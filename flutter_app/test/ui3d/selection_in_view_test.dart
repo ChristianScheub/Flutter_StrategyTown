@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_city_frontend/ui3d/hud/tile_strip_3d.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/free_view.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,14 +112,24 @@ void main() {
     testWidgets('mission 1: the city and the farmer picked by its chip stand free ($label)', (tester) async {
       final c = await open(tester);
       final city = c.read(gameStateProvider).buildings.first;
-      c.read(gameControllerProvider).selectBuilding(city.id);
+      await tester.tapAt(c.read(gameMapControllerProvider)!.screenOf!(city.position)!);
       await frames(tester);
+      expect(c.read(selectionProvider).buildingId, city.id);
       expectFree(tester, c, city.position);
       c.read(gameControllerProvider).trainUnitGeneric(UnitType.farmer);
       await frames(tester);
       final farmer = c.read(gameStateProvider).units.firstWhere((u) => u.type == UnitType.farmer);
-      c.read(gameControllerProvider).selectUnit(farmer.id);
+      // The chip above the sheet (a flat screen has none; there the unit is picked as the chip would).
+      final chip = find.descendant(of: find.byType(TileStrip3D), matching: find.text('Farmer'));
+      if (chip.evaluate().isNotEmpty) {
+        await tester.ensureVisible(chip.first);
+        await frames(tester, 2);
+        await tester.tap(chip.first);
+      } else {
+        c.read(gameControllerProvider).selectUnit(farmer.id);
+      }
       await frames(tester);
+      expect(c.read(selectionProvider).unitId, farmer.id);
       expectFree(tester, c, farmer.position);
       await close(tester);
     });
@@ -190,6 +201,54 @@ void main() {
       c.read(gameControllerProvider).selectUnit(farmer.id);
       await frames(tester, 30);
       expectFree(tester, c, farmer.position);
+      await close(tester);
+    });
+
+    for (final (how, move) in <(String, Future<void> Function(WidgetTester, ProviderContainer))>[
+      ('a drag', (tester, c) => tester.timedDragFrom(
+          size.height > size.width ? Offset(size.width * 0.75, size.height * 0.4) : const Offset(260, 90),
+          Offset(-size.width * 0.6, 0),
+          const Duration(seconds: 3))), // (slow: no glide after it)
+      ('the keys', (tester, c) async => c.read(gameMapControllerProvider)!.panBy!(Offset(-size.width * 0.6, 0))),
+    ]) {
+      testWidgets('$how right after a selection is not taken back ($label)', (tester) async {
+        final c = await open(tester);
+        final city = c.read(gameStateProvider).buildings.first;
+        final map = c.read(gameMapControllerProvider)!;
+        final from = map.screenOf!(city.position)!;
+        c.read(gameControllerProvider).selectBuilding(city.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        await move(tester, c);
+        await tester.pump();
+        final after = map.screenOf!(city.position)!;
+        expect((after - from).distance, greaterThan(size.width * 0.3), reason: 'the player moved the map');
+        await frames(tester);
+        expect((map.screenOf!(city.position)! - after).distance, lessThan(2), reason: 'and it stays there');
+        await close(tester);
+      });
+    }
+
+    testWidgets('"Go to city" flies once, without a standstill on the way ($label)', (tester) async {
+      final c = await open(tester);
+      final city = c.read(gameStateProvider).buildings.first;
+      final map = c.read(gameMapControllerProvider)!;
+      map.jumpToPosition!(const Position(x: 2, y: 2));
+      await frames(tester);
+      c.read(gameControllerProvider).jumpToFirstCity();
+      final steps = <double>[];
+      var last = map.screenOf!(city.position)!;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final now = map.screenOf!(city.position)!;
+        steps.add((now - last).distance);
+        last = now;
+      }
+      final moving = steps.skipWhile((s) => s < 0.01).toList();
+      final end = moving.lastIndexWhere((s) => s >= 0.01);
+      expect(moving, isNotEmpty);
+      // (the eased flight starts and ends with tiny steps; a standstill in its middle would be a second movement)
+      expect(moving.sublist(3, end - 3).every((s) => s > 0.3), isTrue, reason: '$moving');
+      expectFree(tester, c, city.position);
       await close(tester);
     });
 

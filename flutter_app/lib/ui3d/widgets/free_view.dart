@@ -17,9 +17,13 @@ Offset moveIntoFreeView(Rect figure, List<Rect> blocked, Rect view, {required do
     // Up or down reads better than to the side (sheets and top rows run across): first that alone, then a short way aside.
     final down = <double>{
       0,
+      view.top - part.top,
+      view.bottom - part.bottom,
       for (final b in blocked) ...[b.top - gap - part.bottom, b.bottom + gap - part.top],
     };
     final across = <double>{
+      view.left - part.left,
+      view.right - part.right,
       for (final b in blocked) ...[b.left - gap - part.right, b.right + gap - part.left],
     }.where((dx) => dx.abs() <= view.width * 0.2);
     for (final asides in [const [0.0], across]) {
