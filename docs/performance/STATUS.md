@@ -476,3 +476,11 @@ accepted commands were logged and replayed without any computer logic (checksums
   2 % of a late round) and a new table of today's totals with app waits and memory. A first table was measured on a
   stale build (9195bdd) and is being redone.
 
+- **11:30** Merged, same games: PR 661 (territory patch copies its sources once; about 1 % fewer instructions, no timed
+  gain), PR 663 (diplomacy keeps the pair relations across offers; rounds 21-40 about 5 % faster), PR 662 (land
+  searches nobody asks for again are dropped; a little less memory late). Computing only, on the VM, main before 663,
+  hard computers, seeds 1 / 3, seconds: rounds 1-20 4.2 / 3.7, rounds 1-40 12.6 / 11.8, rounds 81-100 32.8 / 30.3,
+  rounds 101-120 26.9 / 41.7. The app adds about 0.6 s of fixed pauses and 1.3 s (early) to 2.8 s (late) of drawing
+  per 20 rounds (measured on an older main, not on a phone), so 40 rounds are about 16-17 s in the app against 14.
+  The late goal is far off. At work: pauses and drawing during autoplay; further small items of rounds 1-40; late
+  units that never do anything.
