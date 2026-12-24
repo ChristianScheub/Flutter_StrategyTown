@@ -16,7 +16,7 @@ GameState field({bool foreign = false, bool alive = false, int turn = 5}) {
       for (var y = 0; y < 20; y++) Tile(position: pos(x, y), type: TileType.grass),
   ];
   return GameState.empty().withEveryoneAtWar().copyWith(
-        map: TileMap.generated(seed: 1, style: WorldStyle.classic).withTiles(tiles),
+        map: TileMap.generated(seed: 1).withTiles(tiles),
         units: [UnitFactory.createUnit(UnitType.dragoon, pos(10, 10), ownerID: 'player')],
         buildings: [
           if (foreign) Building.create(BuildingType.farm, pos(14, 10), ownerID: 'ai_player'),

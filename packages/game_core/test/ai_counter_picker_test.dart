@@ -51,7 +51,7 @@ GameState world({
       for (var y = -10; y <= 10; y++) Tile(position: pos(x, y), type: x >= 1 ? TileType.water : TileType.grass),
   ];
   var s = GameState.empty().withEveryoneAtWar().copyWith(
-        map: TileMap.generated(seed: 1, style: WorldStyle.classic).withTiles(tiles),
+        map: TileMap.generated(seed: 1).withTiles(tiles),
         units: units,
         buildings: [
           ...buildings,

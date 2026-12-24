@@ -113,9 +113,6 @@ void main() {
     for (final v in StartDistance.values) {
       expect(english['startDistance:${v.name}'], v.label);
     }
-    for (final v in WorldStyle.values) {
-      expect(english['worldStyle:${v.name}'], v.label);
-    }
     for (final v in EventFrequency.values) {
       expect(english['eventFrequency:${v.name}.name'], v.label);
       expect(english['eventFrequency:${v.name}.description'], v.description);

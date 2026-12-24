@@ -34,7 +34,7 @@ opponents, so the difference is what the network adds.
 | F | three and four players, opponents with play styles | 200 |
 
 Fog of war is on, random events off, maps of the current
-generator (`WorldStyle.realistic`), start distance near, medium and far in turn,
+generator, start distance near, medium and far in turn,
 at most 2000 rounds (many games run long); an open game counts by the standing at the end.
 
 A game is ended early when a side has held 80 % of the cities and of the army

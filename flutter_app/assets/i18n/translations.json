@@ -1825,7 +1825,6 @@
       "distanceWorld": "{{distance}} distance · random world",
       "summaryCitySpacing": "{{spacing}} city spacing",
       "summaryFog": "fog of war",
-      "summaryClassicWorld": "classic world",
       "summaryEvents": "{{frequency}} events",
       "summarySkyEvents": "{{frequency}} sky events",
       "toughTable": "A tough table. Easy is a good first game.",
@@ -1844,9 +1843,6 @@
       "fogOfWar": "Fog of war",
       "fogOn": "You see {{rivals}} only where your units and buildings see. The computer players see you the same way.",
       "fogOff": "Off: you see every {{rival}}, and the computer players know where your cities are.",
-      "world": "World",
-      "worldRealistic": "Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.",
-      "worldClassic": "Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.",
       "randomEvents": "Random events",
       "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era III.",
       "eventsOff": "Off: no random events. The game plays as it always did.",
@@ -1944,10 +1940,6 @@
       "medium": "Medium",
       "far": "Far",
       "huge": "Huge"
-    },
-    "worldStyle": {
-      "realistic": "Realistic",
-      "classic": "Classic"
     },
     "eventFrequency": {
       "off": {
@@ -4770,6 +4762,7 @@
       "noRecording": "{{done}}, but there was no room for its recording",
       "storageFull": "Storage is full: delete an old save and try again",
       "couldNotSave": "Could not save the game",
+      "removedWorld": "This save uses the old Classic world, which is no longer part of the game, so it cannot be loaded. The save has been kept.",
       "kindQuick": "Quick save",
       "kindAutosave": "Autosave",
       "kindSaved": "Saved"

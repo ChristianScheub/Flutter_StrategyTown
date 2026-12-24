@@ -6,8 +6,8 @@ name: tests
 #  - game-scenarios: the scenarios and their catalog (one smoke test over every scenario);
 #  - flutter-app:    the app's tests (`flutter test`), which no workflow ran before;
 #  - determinism:    fixed AI games on the base and on the head of a pull request must give
-#                    byte-identical results (a refactoring must not move the game); four sets
-#                    (the default world, the classic generator, the options and, since the arsenal
+#                    byte-identical results (a refactoring must not move the game); three sets
+#                    (the default, the options and, since the arsenal
 #                    concept, a late-era set that starts in era V and plays into era VI);
 #  - backend-service: the HTTP backend compiles against the engine (nothing else tests it);
 #  - architecture:    the rules of the pure Dart packages (`tool/arch`): no Flutter, package and layer
@@ -129,7 +129,7 @@ jobs:
     # Only a pull request has a base to compare with.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    # The four sets take about 3 minutes in all on a machine of 4 cores (base and head, PR 3.4 of the arsenal concept timed it), so 60 is far above twice
+    # The three sets take about 3 minutes in all on a machine of 4 cores (base and head, PR 3.4 of the arsenal concept timed it), so 60 is far above twice
     # the time and stays; a set that brings the job near half of it is cut in turns before the limit is raised.
     timeout-minutes: 60
     steps:

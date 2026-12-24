@@ -59,7 +59,7 @@ void main(List<String> args) {
   GameEventLog.includeMoves = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
   final load = opt('load', '');
   if (load.isNotEmpty) {
     c.read(gameStateProvider.notifier)

@@ -128,7 +128,6 @@ void main() {
     test('is named, and a generated world has none', () {
       expect(_europe().scenario, 'europe');
       expect(TileMap(seed: 5).scenario, isNull);
-      expect(TileMap(seed: 5, style: WorldStyle.classic).scenario, isNull);
       expect(TileMap(seed: 5, scenario: 'nowhere').scenario, isNull);
     });
 
@@ -154,10 +153,8 @@ void main() {
 
     test('is written to JSON only when there is one, so old saves are as they were', () {
       expect(TileMap(seed: 5).toJson().containsKey('scenario'), isFalse);
-      expect(TileMap(seed: 5, style: WorldStyle.classic).toJson().containsKey('scenario'), isFalse);
       final old = TileMap.fromJson({'seed': 12, 'overrides': <String, dynamic>{}});
       expect(old.scenario, isNull);
-      expect(old.style, WorldStyle.realistic);
     });
 
     test('makes maps differ, so a map of Europe is never equal to a generated one', () {

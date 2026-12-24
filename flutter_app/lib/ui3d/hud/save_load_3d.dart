@@ -142,7 +142,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (state == null) {
-      _tell(context.t('saveLoad:couldNotLoad', args: {'name': save.name}));
+      _tell(SaveGameService.loadMessage(context.t('saveLoad:couldNotLoad', args: {'name': save.name})));
       return;
     }
     ref.read(gameStateProvider.notifier).loadGameState(state);

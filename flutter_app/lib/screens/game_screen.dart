@@ -1327,7 +1327,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 }
               } else if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(context.t('gameScreen:loadFailed'))),
+                  SnackBar(content: Text(SaveGameService.loadMessage(context.t('gameScreen:loadFailed')))),
                 );
               }
             } else if (mounted) {
