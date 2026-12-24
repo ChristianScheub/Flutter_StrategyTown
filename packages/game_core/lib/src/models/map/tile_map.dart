@@ -430,6 +430,13 @@ class TileMap extends Equatable {
     return n >= openWaterNeighbours;
   }
 
+  /// Whether the tile at ([x], [y]) is water (without making the tile object where that can be told without it).
+  bool isWater(int x, int y) {
+    // The overrides are set up first (that marks the tiles they change).
+    _overridesInt;
+    return _isWaterAt(x, y);
+  }
+
   /// `getTileAt(x, y).type == TileType.water`, read from the byte of a generated tile no map changes. The overrides
   /// must be set up.
   bool _isWaterAt(int x, int y) {
