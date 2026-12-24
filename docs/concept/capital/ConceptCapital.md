@@ -227,7 +227,8 @@ before it falls.
 - This applies to every computer level.
 - A holder the army cannot walk to is not marched on while another enemy can be (D-29).
 - The player's autopilots keep the price back from their purchases under the same condition as a computer player, and
-  the money order says so (D-27). A purchase by hand is never held back.
+  the money order says so (D-27). A purchase by hand is never held back, and buildings on
+  self-repair are still paid at the end of the round.
 
 ### 6.6 Special cases and edge cases
 
@@ -315,7 +316,7 @@ No mockups were made. The built screens (from `flutter_app/test/screenshots/capi
 | D-24 | 2026-12-24 | The holder cannot name the old capital of a running claim as its own. | one city would be in two claims | Decided (implementer) |
 | D-25 | 2026-12-24 | Every capture of a capital counts for the doubling, also when retaken. | the literal reading of "every further lost capital" | Decided (implementer) |
 | D-26 | 2026-12-24 | The old capital goes back also when a realm passing on brings it to the loser or its ally. | otherwise an ally inherits its friend through a chain | Decided (implementer) |
-| D-27 | 2026-12-24 | The autopilots of a player keep the price of a new capital back. | otherwise they spend what the one escape needs | Decided (implementer) |
+| D-27 | 2026-12-24 | The autopilots of a player keep the price of a new capital back from their purchases, not from repairs. | otherwise they spend what the one escape needs | Decided (implementer) |
 | D-28 | 2026-12-24 | Nothing is held back with no city to name and no settler. | the price cannot be used | Decided (implementer) |
 | D-29 | 2026-12-24 | A computer player leaves a holder it cannot walk to while it can fight another enemy. | the army would stand at the shore for the whole countdown | Decided (implementer) |
 

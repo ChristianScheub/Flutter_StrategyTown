@@ -4885,7 +4885,7 @@
       "inCity": "{{name}} in {{city}}",
       "upgrade": "{{name}} to level {{level}}",
       "waits": "{{name}} waits at {{at}} to build the {{what}}: the resources are being saved up.",
-      "capital": "Kept from every autopilot for a new capital: {{cost}}."
+      "capital": "Kept from autopilot purchases for a new capital: {{cost}}. Repairs still spend."
     },
     "combatRunner": {
       "report": "Round {{turn}} · {{orders}} · {{attacks}}",
