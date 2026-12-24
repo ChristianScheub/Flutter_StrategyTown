@@ -45,6 +45,29 @@ class ArchitectRunner extends ChangeNotifier {
   /// Sends the architect to [site] to build [type] there (false: cannot).
   final bool Function(String unitId, Position site, BuildingType type) assign;
 
+  /// Architects with a blueprint of the player's: the autopilot leaves them alone.
+  bool Function(String unitId)? reserved;
+
+  /// What the player's blueprints will build, and where: not planned a second time.
+  List<(BuildingType, Position)> Function(String me)? reservedSites;
+
+  bool _isReserved(String unitId) => reserved?.call(unitId) ?? false;
+
+  /// Whether the blueprints already fill the limit of [type] (libraries, ...).
+  bool _limitTaken(GameState state, String me, BuildingType type) {
+    final max = BuildRules.maxPerPlayer[type];
+    if (max == null) return false;
+    final planned = reservedSites?.call(me).where((s) => s.$1 == type).length ?? 0;
+    return planned > 0 && state.buildings.where((b) => b.ownerID == me && b.type == type).length + planned >= max;
+  }
+
+  Set<Position> _takenSites(String me) => {
+        for (final l in _plans.values)
+          for (final j in l)
+            if (j.site != null) j.site!,
+        for (final s in reservedSites?.call(me) ?? const <(BuildingType, Position)>[]) s.$2,
+      };
+
   /// Whether the research autopilot asks for more libraries and universities.
   final bool Function()? buildMore;
 
@@ -81,7 +104,7 @@ class ArchitectRunner extends ChangeNotifier {
       for (final job in _plans[cityId]!) {
         // A line that is built, or whose architect was taken over, is only cleared on the architects' next run.
         final u = job.unitId;
-        if (u == null || GameState.unitById(state.units, u) == null || isHandsOff(u) || !hasOrder(u)) continue;
+        if (u == null || GameState.unitById(state.units, u) == null || _isReserved(u) || isHandsOff(u) || !hasOrder(u)) continue;
         if (!_stands(state, me, job)) return target(cityId, job);
       }
     }
@@ -132,6 +155,18 @@ class ArchitectRunner extends ChangeNotifier {
     if (list == null) return;
     list.removeWhere((j) => j.id == jobId);
     if (list.isEmpty) _plans.remove(cityId);
+    _changed();
+  }
+
+  /// Where the line [jobId] stands in [cityId]'s plan (-1: not there).
+  int indexOf(String cityId, int jobId) => _plans[cityId]?.indexWhere((j) => j.id == jobId) ?? -1;
+
+  /// Puts a line that was taken out back where it was, with its place. Its
+  /// architect is assigned anew.
+  void putBack(String cityId, BuildJob job, int index) {
+    final list = _plans[cityId] ??= [];
+    final back = BuildJob(job.id, job.type, site: job.site, chosen: job.chosen, source: job.source);
+    list.insert(index.clamp(0, list.length), back);
     _changed();
   }
 
@@ -256,12 +291,7 @@ class ArchitectRunner extends ChangeNotifier {
   void assignSites() {
     final state = read();
     final me = state.currentPlayerId;
-    final taken = <Position>{
-      for (final l in _plans.values)
-        for (final j in l)
-          if (j.site != null) j.site!,
-    };
-    assignSitesFor(state, me, taken);
+    assignSitesFor(state, me, _takenSites(me));
   }
 
   void assignSitesFor(GameState state, String me, Set<Position> taken) {
@@ -318,7 +348,7 @@ class ArchitectRunner extends ChangeNotifier {
         }
         // An architect that is gone or was taken over no longer works on it.
         final u = j.unitId;
-        if (u != null && (GameState.unitById(state.units, u) == null || isHandsOff(u) || !hasOrder(u))) {
+        if (u != null && (GameState.unitById(state.units, u) == null || _isReserved(u) || isHandsOff(u) || !hasOrder(u))) {
           kept.add(j.copyWith(clearUnit: true));
         } else {
           kept.add(j);
@@ -374,12 +404,7 @@ class ArchitectRunner extends ChangeNotifier {
     };
     final kept = held?.call(state, me) ?? const <ResourceType, int>{};
     var budget = {for (final t in ResourceType.values) t: stock.getAmount(t) - keep[t]! - (kept[t] ?? 0)};
-    final taken = <Position>{
-      for (final l in _plans.values)
-        for (final j in l)
-          if (j.site != null) j.site!,
-    };
-    assignSitesFor(state, me, taken);
+    assignSitesFor(state, me, _takenSites(me));
     final heads = _heads(state, me);
     final busy = <String>{
       for (final l in _plans.values)
@@ -392,6 +417,8 @@ class ArchitectRunner extends ChangeNotifier {
       if (!ResearchRules.canBuild(state, me, job.type)) continue;
       if (job.site == null || !ArchitectSites.allowed(state, me, job.type, job.site!)) continue;
       if (job.unitId != null) continue; // an architect is on its way
+      // A blueprint of the player has the tile or fills the limit already.
+      if (_limitTaken(state, me, job.type) || (reservedSites?.call(me).any((s) => s.$2 == job.site) ?? false)) continue;
       final cost = ResearchRules.buildCost(state, me, job.type);
       final affordable = cost.entries.every((e) => (budget[e.key] ?? 0) >= e.value);
       if (!affordable) continue; // saves up: later lines of this plan wait
@@ -423,7 +450,7 @@ class ArchitectRunner extends ChangeNotifier {
     return [
       for (final e in _plans.entries)
         if (!_settings.offCities.contains(e.key) && e.value.isNotEmpty) (e.key, e.value.first),
-    ]..sort((a, b) {
+    ]..sortSame((a, b) {
         if (_settings.defenceFirst && atWar) {
           final d = (defence(a.$2.type) ? 0 : 1).compareTo(defence(b.$2.type) ? 0 : 1);
           if (d != 0) return d;
@@ -447,7 +474,7 @@ class ArchitectRunner extends ChangeNotifier {
     var bestD = 1 << 30;
     for (final u in state.units) {
       if (u.ownerID != me || u.type != UnitType.architect || busy.contains(u.id)) continue;
-      if (hasOrder(u.id) || isHandsOff(u.id) || state.isEmbarked(u.id)) continue;
+      if (_isReserved(u.id) || hasOrder(u.id) || isHandsOff(u.id) || state.isEmbarked(u.id)) continue;
       hasIdle = true;
       final d = u.position.manhattanDistance(site);
       if (d < bestD || (d == bestD && best != null && u.id.compareTo(best.id) < 0)) {

@@ -132,6 +132,29 @@ STRAITS = [
     ((12.50, 56.04), (12.78, 56.04)),  # Oresund between Zealand and Sweden
 ]
 
+# Where a country has too few cities in Natural Earth at least MIN_GAP apart, the spot farthest from the chosen ones
+# is filled up. Each such spot carries the name of a real town at or near it (the list is in the order the spots are
+# chosen). A different input that needs more spots than named here stops the run.
+SPARE_NAMES = {
+    'Austria': ['Lienz', 'Dobersberg', 'Liezen'],
+    'Belgium': ['Turnhout', 'Bouillon', 'Veurne', 'Tournai', 'Saint-Vith', 'Bree'],
+    'Bosnia and Herzegovina': ['Bihać', 'Glamoč', 'Trebinje', 'Skelani'],
+    'Croatia': ['Vela Luka', 'Pitomača', 'Čakovec'],
+    'Denmark': ['Nexø'],
+    'Estonia': ['Salme', 'Vastseliina', 'Kunda'],
+    'Iceland': ['Kirkjubæjarklaustur'],
+    'Ireland': ['Carndonagh', 'Belmullet'],
+    'Latvia': ['Vecpiebalga', 'Nereta', 'Auce', 'Limbaži'],
+    'Lithuania': ['Tauragė', 'Adutiškis', 'Kalvarija', 'Utena', 'Varėna'],
+    'Moldova': ['Lipcani', 'Rîbnița', 'Basarabeasca', 'Ungheni', 'Otaci'],
+    'Netherlands': ['Enschede', 'Den Helder', 'Emmen', 'Venray'],
+    'Serbia': ['Donji Milanovac', 'Tutin', 'Bosilegrad', 'Bela Crkva', 'Bor'],
+    'Slovakia': ['Kežmarok', 'Snina', 'Bardejov', 'Nitra', 'Hnúšťa', 'Veľký Krtíš'],
+    'Slovenia': ['Nova Gorica', 'Črnomelj', 'Koper', 'Celje', 'Murska Sobota', 'Kranjska Gora', 'Ravne na Koroškem'],
+    'Switzerland': ['Scuol', 'La Chaux-de-Fonds'],
+    'Western Balkans': ['Berovo', 'Žabljak', 'Kavadarci', 'Danilovgrad', 'Leposavić', 'Kičevo'],
+}
+
 
 def fetch(cache, name):
     path = os.path.join(cache, name)
@@ -547,9 +570,17 @@ def main():
                     best_d, best = float(d[m]), (int(xs_[j + m]), int(ys_[j + m]))
             if best is None or best_d < MIN_GAP:
                 break
+            names = SPARE_NAMES.get(name, [])
+            if k >= len(names):
+                sys.exit('no town name in SPARE_NAMES for spot %d of %s at column %d, row %d' % (k + 1, name, best[0], best[1]))
+            chosen.append((names[k], best[0], best[1]))
             k += 1
-            chosen.append(('%s %d' % (name, k), best[0], best[1]))
             taken.append(best)
+
+    every = [c[0] for lst in sites.values() for c in lst]
+    twice = sorted({n for n in every if every.count(n) > 1})
+    if twice:
+        sys.exit('two sites with the same name: ' + ', '.join(twice))
 
     # --- the Dart file ---
     body = base64.b64encode(encode_raster(grid)).decode('ascii')

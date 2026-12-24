@@ -33,6 +33,7 @@ import 'map_scan.dart';
 import 'military_module.dart';
 import 'settle_water.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// The hunt for a rival that can only be reached over water ('overseas';
 /// every level plays it, see RuleBasedAgent). A game ends only when the last rival is beaten, and a rival
@@ -146,7 +147,7 @@ class HuntModule {
     var attack = false, settle = false;
     if (cities.isNotEmpty && ready) {
       final home = v.myCities.first.position;
-      if (labs.isEmpty) cities.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+      if (labs.isEmpty) cities.sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
       goal = cities.first.position;
       attack = true;
       mem.huntQuiet = state.turn;
@@ -410,7 +411,7 @@ class HuntModule {
         candidates.add((d + circleWeight * off, p));
       }
     }
-    candidates.sort((a, b) => a.$1.compareTo(b.$1));
+    candidates.sortSame((a, b) => a.$1.compareTo(b.$1));
     // Land with room for a realm before small pockets (a few are measured).
     Position? best;
     for (final (_, p) in candidates.take(_sized)) {
@@ -493,7 +494,7 @@ class HuntModule {
               mem.scouts.values.every((id) => id != u.id) &&
               land.contains(_key(u.position.x, u.position.y)))
             u,
-      ]..sort((a, b) => a.maxActions != b.maxActions
+      ]..sortSame((a, b) => a.maxActions != b.maxActions
           ? b.maxActions.compareTo(a.maxActions)
           : a.position.manhattanDistance(spot!).compareTo(b.position.manhattanDistance(spot)));
       walker = free.firstOrNull;
@@ -683,7 +684,7 @@ class HuntModule {
       parent[k] = null;
       shore.add(p);
     }
-    shore.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+    shore.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
     var layer = shore;
     for (var depth = 1; depth <= bridgeMax && layer.isNotEmpty; depth++) {
       final next = <Position>[];
@@ -749,13 +750,13 @@ class HuntModule {
     final scan = MapScan(s.state);
     final used = <String>{};
     final home = v.myCities.first.position;
-    dams.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+    dams.sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
     for (final dam in dams.take(1)) {
       final soldiers = [
         for (final u in v.army)
           if (!u.isNaval && !u.isAir && !u.isSiege && u.canAct && !mem.drafted.contains(u.id) && !used.contains(u.id))
             u,
-      ]..sort(
+      ]..sortSame(
           (a, b) => a.position.manhattanDistance(dam.position).compareTo(b.position.manhattanDistance(dam.position)));
       for (final u in soldiers.take(damColumn)) {
         used.add(u.id);
@@ -790,10 +791,16 @@ class HuntModule {
     final harbours = [
       for (final b in v.myBuildings)
         if (b.type == BuildingType.harbour && onWater(b.position) && launches(b.position)) b,
-    ]..sort((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
+    ]..sortSame((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
     // A harbour far from the goal is used while a nearer one comes (the way
     // over the sea from it may be long, or beyond the search of a boat).
     final far = harbours.firstOrNull;
+    // A transport boat needs more than a harbour: each step to it is urgent as soon as it is open (the last two
+    // only from era III, whose era keys are not made urgent), or the boats wait for the ordinary order of research
+    // while the rival sits safe behind the water.
+    if (plan.playsToWin && AiExperiment.onFor('seaChain', me) && !ResearchRules.canTrain(s.state, me, UnitType.scoutBoat)) {
+      mem.urgentTechs.addAll(const ['sawmilling', 'seafaring', 'forestry', 'shipbuilding']);
+    }
     final farD = far == null ? 1 << 30 : far.position.manhattanDistance(goal);
     if (farD <= portReach) return far;
     if (!ResearchRules.canBuild(s.state, me, BuildingType.harbour)) {
@@ -873,7 +880,7 @@ class HuntModule {
     final free = [
       for (final a in v.unitsOf(UnitType.architect))
         if (!mem.homeBusy.contains(a.id) && !mem.buildSites.containsKey(a.id) && !mem.siegeArchitects.contains(a.id)) a,
-    ]..sort((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
+    ]..sortSame((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
     final city = v.nearestCity(site);
     final cityNear = city != null && city.position.manhattanDistance(site) <= _builderReach;
     var builder = free.firstOrNull;
@@ -923,7 +930,7 @@ class HuntModule {
       site = null;
       // The coast of that water within my land, nearest the goal first.
       final shore = [..._coast(state.map, water, land)];
-      shore.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+      shore.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
       search:
       for (final w in shore.take(400)) {
         for (var r = 1; r <= 2; r++) {
@@ -947,9 +954,9 @@ class HuntModule {
     var settler = mem.huntSettler == null ? null : GameState.unitById(state.units, mem.huntSettler!);
     if (settler == null || settler.ownerID != me) {
       final settlers = v.unitsOf(UnitType.settler).toList()
-        ..sort((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
+        ..sortSame((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
       final cities = v.myCities.toList()
-        ..sort((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
+        ..sortSame((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
       settler = settlers.firstOrNull;
       // One far away walks for ages: a city nearer the site trains a new one.
       final nearest = cities.firstOrNull?.position.manhattanDistance(site) ?? 0;
@@ -958,7 +965,7 @@ class HuntModule {
     }
     if (settler == null) {
       final cities = v.myCities.toList()
-        ..sort((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
+        ..sortSame((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
       for (final c in cities.take(3)) {
         if (_train(v, c.id, UnitType.settler)) return;
       }
@@ -1158,7 +1165,7 @@ class HuntModule {
     final spots = [
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) Position(x: boat.x + d.$1, y: boat.y + d.$2),
     ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandOn(s.state, me, p)).toList();
-    spots.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+    spots.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
     return spots;
   }
 
@@ -1178,7 +1185,7 @@ class HuntModule {
             mem.scouts.values.every((id) => id != u.id) &&
             land.contains(_key(u.position.x, u.position.y)))
           u,
-    ]..sort((a, b) => a.position.manhattanDistance(port).compareTo(b.position.manhattanDistance(port)));
+    ]..sortSame((a, b) => a.position.manhattanDistance(port).compareTo(b.position.manhattanDistance(port)));
     // The crew chosen in earlier rounds walks on (the nearest by the map are
     // not always the nearest by the road; choosing anew each round sent
     // soldiers to and fro); new soldiers fill the places left.

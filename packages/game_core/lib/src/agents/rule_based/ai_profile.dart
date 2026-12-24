@@ -427,15 +427,11 @@ class AiExperiment {
   /// in one game. Empty in play.
   static final Set<String> eachRound = {};
 
-  /// Simulations: computer players that plan as often as before
-  /// 'lightRhythm', to compare both ways in one game. Empty in play.
-  static final Set<String> oldRhythm = {};
-
   /// Whether [player] works out what changes slowly only every few rounds ('lightRhythm'): the war target of its
   /// diplomacy, the way out for a shut-in army and the wall to break. Not under fog of war: there
   /// the computer played worse with it (45 wins against 58 in 64 games).
   static bool lightRhythm(String player, {required bool fog}) =>
-      !fog && on('lightRhythm') && !oldRhythm.contains(player);
+      !fog && onFor('lightRhythm', player);
 
   /// Simulations: computer players that may step back by land, as before
   /// 'noStepBack', to compare both ways in one game. Empty in play.
@@ -444,6 +440,13 @@ class AiExperiment {
   /// Simulations: computer players that decide for every unit on its own, as
   /// before 'stackMarch', to compare both ways in one game. Empty in play.
   static final Set<String> eachUnit = {};
+
+  /// Simulations: per part, the computer players that play without it, to
+  /// compare old against new in one game. Empty in play.
+  static final Map<String, Set<String>> offFor = {};
+
+  /// Whether [player] plays with [part].
+  static bool onFor(String part, String player) => on(part) && !(offFor[part]?.contains(player) ?? false);
 
   /// Simulations: computer players that rank the units they train by price
   /// also when rich, as before 'richArmy', to compare both ways in one game.

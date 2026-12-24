@@ -11,6 +11,7 @@ import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
+import '../../models/same_sort.dart';
 
 /// Protects what matters (Medium): every city gets a tower of its own, and
 /// the cities that are most exposed to a rival get more. An architect that the
@@ -85,7 +86,7 @@ class DefenceModule {
     // The towers go to the front. The [frontCities] most exposed
     // cities want [frontTowers] towers; the others keep one.
     if (v.opponents.isNotEmpty) {
-      final bySafety = [...v.myCities]..sort((a, b) => v.citySafety(a).compareTo(v.citySafety(b)));
+      final bySafety = [...v.myCities]..sortSame((a, b) => v.citySafety(a).compareTo(v.citySafety(b)));
       _front = {for (final c in bySafety.take(frontCities)) c.id};
     } else {
       _front = null;
@@ -94,7 +95,7 @@ class DefenceModule {
     final lacking = [
       for (final c in v.myCities)
         if (_towersNear(v, c) < _wanted(v, c)) c,
-    ]..sort((a, b) => v.citySafety(a).compareTo(v.citySafety(b)));
+    ]..sortSame((a, b) => v.citySafety(a).compareTo(v.citySafety(b)));
     if (lacking.isEmpty) return;
     final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return;
@@ -115,7 +116,7 @@ class DefenceModule {
     }
     if (tiles.isEmpty) return;
     if (from != null) {
-      tiles.sort((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
+      tiles.sortSame((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
     }
     final site = tiles.first;
     mem.homeBusy.add(architect.id);
@@ -142,7 +143,7 @@ class DefenceModule {
       for (var d = AiExperiment.on('libraryWalls') ? 2 : 1; d <= 2; d++)
         for (final p in scan.ring(library.position, d))
           if (scan.canPlace(s.playerId, BuildingType.defensiveTower, p, spareCityRoom: true)) p,
-    ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    ]..sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     if (sites.isEmpty) return false;
     mem.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
@@ -165,7 +166,7 @@ class DefenceModule {
         if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true) && !s.state.units.any((u) => u.position == p && u.id != architect.id)) p,
     ];
     if (free.isEmpty) return false;
-    free.sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    free.sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     mem.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.wall, free.first);
     return true;
@@ -187,7 +188,7 @@ class DefenceModule {
             b.level >= richWorkLevel &&
             !towers.any((t) => t.position.manhattanDistance(b.position) <= 3))
           b,
-    ]..sort((a, b) => b.level.compareTo(a.level));
+    ]..sortSame((a, b) => b.level.compareTo(a.level));
     if (unguarded.isEmpty) return false;
     final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return false;
@@ -197,7 +198,7 @@ class DefenceModule {
       for (var d = 1; d <= 2; d++)
         for (final p in scan.ring(work.position, d))
           if (scan.canPlace(s.playerId, BuildingType.defensiveTower, p, spareCityRoom: true)) p,
-    ]..sort((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
+    ]..sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     if (sites.isEmpty) return false;
     mem.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);

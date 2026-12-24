@@ -73,6 +73,38 @@ class PropPlacer {
     return 1;
   }
 
+  /// How far from a unit toward the camera plants shrink (tiles), how far behind its middle, half of the width of that
+  /// strip, and the size a plant in it keeps (young growth, not a stump: a stump means harvested wood). A tree of 1.6
+  /// tiles hides about that much ground behind it, so beyond [unitSight] up to [unitFarSight] trees still shrink, but only
+  /// to [unitFarScale].
+  static const double unitSight = 1.9, unitFarSight = 2.8, unitBehind = 0.4, unitHalfWidth = 0.9;
+  static const double unitScale = 0.25, unitFarScale = 0.55;
+
+  /// Right in front of a unit nothing may cover its figure or its ring, not even young growth: up to [unitFront] toward
+  /// the camera (from just behind its middle) and this close beside it, a plant is gone ([goneScale]: too small to see,
+  /// and still a sound transform).
+  static const double unitFront = 0.85, unitFrontBehind = 0.32, unitFrontHalfWidth = 0.55, goneScale = 0.001;
+
+  /// The size (1, [unitFarScale], [unitScale] or [goneScale]) of a plant at ([x], [z]): small where it stands on a unit of [units] or
+  /// between it and the camera. The plants behind a unit keep their size, so a wood stays a wood.
+  static double coverScale(double x, double z, Set<Position> units) {
+    if (units.isEmpty) return 1;
+    final sin = math.sin(ViewGeometry.yaw), cos = math.cos(ViewGeometry.yaw);
+    final far = (unitFarSight + unitHalfWidth).ceil();
+    var size = 1.0;
+    for (var uy = z.round() - far; uy <= z.round() + 1; uy++) {
+      for (var ux = x.round() - far; ux <= x.round() + 1; ux++) {
+        if (!units.contains(Position(x: ux, y: uy))) continue;
+        final toward = (x - ux) * sin + (z - uy) * cos;
+        final across = (x - ux) * cos - (z - uy) * sin;
+        if (toward <= -unitBehind || toward > unitFarSight || across.abs() > unitHalfWidth) continue;
+        if (toward > -unitFrontBehind && toward <= unitFront && across.abs() <= unitFrontHalfWidth) return goneScale;
+        size = math.min(size, toward <= unitSight ? unitScale : unitFarScale);
+      }
+    }
+    return size;
+  }
+
   /// Props of every tile of [key]. Tiles listed in [blocked] (where a building
   /// stands) get nothing, and so do water tiles and tiles with a building on them.
   static List<PropInstance> place(

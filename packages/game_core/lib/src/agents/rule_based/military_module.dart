@@ -28,6 +28,7 @@ import 'land_parts.dart';
 import 'map_scan.dart';
 import 'tactics.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
@@ -123,7 +124,7 @@ class MilitaryModule {
     final candidates = [
       for (final id in ids)
         if (byId[id] case final u? when !u.isNaval && !u.isAir && u.type != UnitType.commander) u,
-    ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+    ]..sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
     final guards = candidates.take(libraryGuards).toList();
     if (guards.isEmpty) return;
     for (final g in guards) {
@@ -197,7 +198,7 @@ class MilitaryModule {
                 when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
                     u.type != UnitType.commander && u.position.manhattanDistance(home) <= 2 * MovementRules.reachBudget(s.state, u))
               u,
-        ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+        ]..sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
         Unit? onWay;
         List<Position>? onWayPath;
         for (final u in candidates) {
@@ -261,7 +262,7 @@ class MilitaryModule {
               when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
                   u.type != UnitType.commander && u.position.manhattanDistance(home) <= MovementRules.reachBudget(s.state, u))
             u,
-      ]..sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+      ]..sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
       for (final u in candidates) {
         if (have >= towerGarrison) break;
         final path = PathFinder.path(s.state, u, home);
@@ -401,7 +402,7 @@ class MilitaryModule {
     }
     for (final (centre, power) in groups) {
       final need = 1.6 * power;
-      free.sort((a, b) => a.position.manhattanDistance(centre).compareTo(b.position.manhattanDistance(centre)));
+      free.sortSame((a, b) => a.position.manhattanDistance(centre).compareTo(b.position.manhattanDistance(centre)));
       var have = 0.0;
       while (free.isNotEmpty && have < need) {
         final u = free.removeAt(0);
@@ -460,7 +461,7 @@ class MilitaryModule {
     // Each unit's distance is worked out once, not at every comparison of the
     // sort (the sort makes the same comparisons, so the same order).
     final keyed = [for (final u in units) (distToThreat(u), u)];
-    keyed.sort((a, b) => a.$1.compareTo(b.$1));
+    keyed.sortSame((a, b) => a.$1.compareTo(b.$1));
     final sorted = [for (final k in keyed) k.$2];
     // The mix of the threat is read once, not for every defender (`matchupPowerOf` is `AiView.powerOf` at weight 0).
     final powerOf = view.matchupPowerOf(threats, weight: weight);

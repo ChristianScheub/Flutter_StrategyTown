@@ -19,6 +19,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// The covert crossing of the computer player (arsenal concept 6.5, stage 2 in a minimal form): its **only distinct verb is the covert move**,
 /// and only at `advanced` (`ArsenalSkill.crossesCovertly`). In the attack phase against a neighbour it moves its stealth units (the
@@ -174,7 +175,7 @@ class CovertModule {
                   plan.mayTarget(s.state, s.playerId, building.position),
             )
             .toList()
-          ..sort(
+          ..sortSame(
             (a, b) => a.position
                 .manhattanDistance(squad.position)
                 .compareTo(b.position.manhattanDistance(squad.position)),

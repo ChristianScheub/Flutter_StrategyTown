@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 
 /// Time for the small movements of the map (water, selection, aircraft).
 ///
-/// Ticks at a low rate and only while [running]: every tick repaints the
-/// whole map on the GPU, so an idle map should not tick at all and a lively
-/// one does not need 60 frames a second.
+/// Ticks at a low rate and only while [running]: every tick is a frame the
+/// GPU draws, so an idle map should not tick at all and a lively one does not
+/// need 60 frames a second. A tick paints only what moves (see `ScenePass`).
 class AmbientClock extends ChangeNotifier {
   Duration _interval;
   final Stopwatch _watch = Stopwatch();

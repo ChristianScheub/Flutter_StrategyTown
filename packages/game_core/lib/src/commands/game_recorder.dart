@@ -17,7 +17,7 @@ import 'game_command.dart';
 /// combat, research effects, diplomacy ...), so a recording can say what rules
 /// it was played under; recordings of another version are not replayed, only
 /// used as data. (The behaviour of the computer players is not part of it.)
-const int rulesVersion = 5;
+const int rulesVersion = 6;
 
 /// A recording of a game: where it started and every command that was accepted,
 /// with a mark at the end of each round. Lines of JSON, one per entry:
@@ -57,8 +57,9 @@ class GameRecorder {
   void completeStart([String? stateJson]) {
     final state = _startState;
     if (state == null) return;
-    _startState = null;
     _lines[0] = '$_startHead,"state":${stateJson ?? jsonEncode(state.toJson())}}';
+    // Only now: should writing it fail, the next asker tries again.
+    _startState = null;
   }
 
   /// Starts a recording at [state] (and makes it the active one).

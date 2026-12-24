@@ -23,6 +23,7 @@ import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 import 'strike_rules.dart';
 import 'tower_balance.dart';
+import '../models/same_sort.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
 class CombatRules {
@@ -86,7 +87,7 @@ class CombatRules {
     }
     if (count <= 32) return firstAir ?? first;
     final candidates = hits.sublist(0, count);
-    candidates.sort((a, b) =>
+    candidates.sortSame((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
     return candidates.first;
   }
@@ -767,10 +768,7 @@ final class _TileIndex {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = units[i];
       if (sameEntry(a, b)) continue;
-      final from = CombatRules._tileKey(a.position), to = CombatRules._tileKey(b.position);
-      if (from == to) continue;
-      _takeAt(from, i);
-      _addAt(to, i);
+      _refile(a, b, i);
     }
     for (var i = n0 - 1; i >= common; i--) {
       _takeAt(CombatRules._tileKey(before[i].position), i);
@@ -780,24 +778,48 @@ final class _TileIndex {
     }
   }
 
-  /// [units] is [before] without one unit: the places after it come down by one.
+  /// [units] is [before] without one unit (one died), with others changed or
+  /// not: the places after it come down by one, and only the units that stand
+  /// on another tile are filed again (the walk over all places below would
+  /// file nearly every one of them again). False, with nothing changed, when
+  /// the two do not line up like that. (The ids only line the lists up: each
+  /// place is filed by the tiles of the two entries paired, whatever they are.)
   bool _removed(List<Unit> before, List<Unit> units) {
     final n1 = units.length;
-    var p = 0;
-    while (p < n1 && sameEntry(before[p], units[p])) {
-      p++;
+    var gone = n1;
+    final changed = <int>[]; // places of [units] that hold another entry
+    for (var i = 0; i < n1; i++) {
+      var a = before[i < gone ? i : i + 1];
+      final b = units[i];
+      if (sameEntry(a, b)) continue;
+      if (a.id != b.id) {
+        if (i >= gone) return false;
+        gone = i;
+        a = before[i + 1];
+        if (sameEntry(a, b)) continue;
+        if (a.id != b.id) return false;
+      }
+      changed.add(i);
     }
-    for (var i = p; i < n1; i++) {
-      if (!sameEntry(before[i + 1], units[i])) return false;
-    }
-    _takeAt(CombatRules._tileKey(before[p].position), p);
-    for (var q = p + 1; q <= n1; q++) {
+    _takeAt(CombatRules._tileKey(before[gone].position), gone);
+    for (var q = gone + 1; q <= n1; q++) {
       final at = _listOf[q]!, slot = _slotOf[q];
       at[slot] = q - 1;
       _listOf[q - 1] = at;
       _slotOf[q - 1] = slot;
     }
+    for (final i in changed) {
+      _refile(before[i < gone ? i : i + 1], units[i], i);
+    }
     return true;
+  }
+
+  /// Files place [i], where [a] was and [b] is now, under the tile of [b].
+  void _refile(Unit a, Unit b, int i) {
+    final from = CombatRules._tileKey(a.position), to = CombatRules._tileKey(b.position);
+    if (from == to) return;
+    _takeAt(from, i);
+    _addAt(to, i);
   }
 
   /// [units] is [before] with one unit more: the places from it go up by one.

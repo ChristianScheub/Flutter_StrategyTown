@@ -23,6 +23,7 @@ import 'counter_picker.dart';
 import 'covert_module.dart';
 import 'map_scan.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// The AI at sea: fishing boats feed it from the water, and a few warships
 /// from the harbour bombard what stands near the coast (the military module
@@ -385,7 +386,7 @@ class FleetModule {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
         Position(x: boat.x + d.$1, y: boat.y + d.$2),
     ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandOn(s.state, s.playerId, p)).toList();
-    spots.sort((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
+    spots.sortSame((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
     return spots;
   }
 
@@ -394,7 +395,7 @@ class FleetModule {
     final room = wanted - NavalRules.cargoOf(s.state, boat.id).length;
     if (room <= 0) return;
     var soldiers = v.army.where((u) => !u.isSiege && u.canAct).toList()
-      ..sort((a, b) => a.position
+      ..sortSame((a, b) => a.position
           .manhattanDistance(boat.position)
           .compareTo(b.position.manhattanDistance(boat.position)));
     // Next logic: only as many soldiers as there is room for are drawn to the

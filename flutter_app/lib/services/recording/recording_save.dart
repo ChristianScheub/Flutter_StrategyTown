@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart' show compute, debugPrint;
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import '../storage/save_store.dart';
 import 'recording_codec.dart';
 
@@ -18,10 +20,11 @@ class RecordingSave {
   /// set by the game screen).
   static List<Object> Function()? textToSave;
 
-  /// The parts of the recording of the game loaded last (an empty list for a
-  /// save without any), until the game screen takes them over. None: no game
-  /// has been loaded since.
-  static List<String>? pending;
+  /// The recording of the game loaded last (an empty list for a save without
+  /// any), until the game screen takes it over: its parts as texts, or a long
+  /// one whole, as the gzip bytes it is stored as (see [RecordingChunk.packed]).
+  /// None: no game has been loaded since.
+  static List<Object>? pending;
 
   /// The recording as it is now ([textToSave]), or null when it cannot be read.
   static List<Object>? snapshot() {
@@ -50,24 +53,23 @@ class RecordingSave {
     }
   }
 
-  /// Reads the recording of [saveKey] into [pending], split into its parts.
-  static Future<void> loadFor(SaveStore store, String saveKey) async => pending = await readParts(await store.read(keyFor(saveKey)));
+  /// The least characters of a stored recording that is left packed when it is loaded.
+  static int leavePackedFrom = 1 << 18;
 
-  /// The least characters of a packed recording that are unpacked off the main isolate.
-  static const int _unpackAside = 1 << 16;
-
-  /// The parts of the recording [packed] (none for a save without any). A long one is unpacked on another isolate,
-  /// which runs while the caller reads the game itself (in a browser, where there is none, at once).
-  static Future<List<String>> readParts(String? packed) async {
-    if (packed == null) return [];
-    try {
-      return packed.length < _unpackAside ? _parts(packed) : await compute(_parts, packed);
-    } catch (_) {
-      return []; // an unreadable recording is dropped; the game still loads
+  /// Reads the recording of [saveKey] into [pending]. A long one stays packed: unpacking a late game's tens of MB held
+  /// up the load, and the next save wants them packed again. (A browser has no other isolate to count it on later.)
+  static Future<void> loadFor(SaveStore store, String saveKey) async {
+    var parts = <Object>[];
+    final packed = await store.read(keyFor(saveKey));
+    if (packed != null) {
+      try {
+        parts = !kIsWeb && packed.length >= leavePackedFrom ? [base64Decode(packed)] : splitParts(RecordingCodec.decode(packed));
+      } catch (_) {
+        parts = []; // an unreadable recording is dropped; the game still loads
+      }
     }
+    pending = parts;
   }
-
-  static List<String> _parts(String packed) => splitParts(RecordingCodec.decode(packed));
 
   static Future<void> deleteFor(SaveStore store, String saveKey) => store.remove(keyFor(saveKey));
 

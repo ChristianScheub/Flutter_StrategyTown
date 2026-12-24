@@ -4,6 +4,14 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart' show compute;
 
+/// A stored recording as it was loaded, not yet checked to read whole. Whoever packs it checks it first (see
+/// [RecordingCodec.whole]).
+class UncheckedRecording {
+  const UncheckedRecording(this.bytes);
+
+  final Uint8List bytes;
+}
+
 /// Packs the text of a recording (many lines of JSON, very repetitive) into a
 /// short string for the app's storage: gzip, then base64. A recording of a long
 /// game is several MB as text and a twelfth of that packed, which is what keeps
@@ -22,7 +30,30 @@ class RecordingCodec {
   /// The text packed by [compress].
   static String expand(Uint8List bytes) => utf8.decode(GZipDecoder().decodeBytes(bytes));
 
-  /// The text made of [chunks] (each a `String` or what [compress] made of one) packed like [encode], off the main
+  /// The text packed in [bytes] if all of it can be read (every member with its checksum and length), else null.
+  /// [expand] gives the readable beginning of damaged bytes without a word, and what is packed behind them is lost.
+  static String? whole(Uint8List bytes) {
+    try {
+      return utf8.decode(const GZipDecoder().decodeBytes(bytes, verify: true, throwOnError: true));
+    } on OutOfMemoryError {
+      rethrow; // says nothing about the bytes
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// What can still be read of bytes that are not [whole], every line ended; empty if nothing can.
+  static String salvage(Uint8List bytes) {
+    try {
+      return [for (final line in expand(bytes).split('\n')) if (line.isNotEmpty) '$line\n'].join();
+    } on OutOfMemoryError {
+      rethrow;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// The text made of [chunks] (each a `String`, what [compress] made of one, or an [UncheckedRecording]) packed like [encode], off the main
   /// isolate; [decode] reads it back and the whole text is never put together on the main isolate. What is packed
   /// already is taken as it is: gzip reads several packed stretches (members) one after the other as one text, and
   /// packing a late game's recording again on every save took over a second and as much memory as its text. Without
@@ -37,7 +68,10 @@ class RecordingCodec {
       if (plain.isNotEmpty) bytes.add(GZipEncoder().encodeBytes(plain.takeBytes()));
     }
 
-    for (final chunk in chunks) {
+    for (var chunk in chunks) {
+      if (chunk is UncheckedRecording) {
+        chunk = whole(chunk.bytes) != null ? chunk.bytes : salvage(chunk.bytes);
+      }
       if (chunk is Uint8List) {
         packPlain();
         bytes.add(chunk);

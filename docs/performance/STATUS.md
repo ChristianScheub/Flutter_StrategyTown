@@ -514,3 +514,21 @@ accepted commands were logged and replayed without any computer logic (checksums
   recording; VM). In review: PR 691 (the four data-loss gaps of the first review are closed; one rare case where
   "main menu" would do nothing is being fixed). Now looked at: what the app does around the computer turns in auto
   pilot, fog of war on and other maps, the rest of the flow, and the computer players (PR 690 still being measured).
+- **18:46** Merged: PR 690 (computers on hard and very hard with full stores field stronger armies, about +33 %; wins
+  not clearly more), PR 691 (saves in files on phones: saving a late game about 2 s instead of 8-15 s on the Linux VM;
+  Android and iOS builds on main green), PR 698 (fog of war: Europe 2020 computer turns 20-30 % less time on the VM; a
+  web-only bug found in review was fixed first). In review: PR 699 (late load about half; a damaged recording must not
+  swallow later turns). Found: the web build sorts equal entries differently from the phones, so the computers play
+  another game there (fix being tried). Result-identical gains in the app itself are used up; now tried: fewer
+  decisions per computer turn without playing weaker, and less garbage from the list copies.
+- **20:12** Merged: PR 699 (a late game loads in about 0.5 s instead of 0.8-1.3 s; VM), PR 701 (the web build now
+  sorts equal entries as the phones do, so the computers play the same game there). The list copies per command
+  cannot be removed with identical results (measured: 6-11 % at most, no safe way; items 22, 48, 95). In work: fewer
+  diplomacy and military computations per computer turn without playing weaker, app start, and the computer players
+  (PR 706: hard and very hard race for the research victory in era VI, in review).
+- **21:46** Merged since the last entry: PR 710 (a marching stack no longer rebuilds the owner sets, about 1 % late,
+  same games), PR 715 (a large map opens about 0.1 s sooner; the mini map's land appears a moment later, agreed by the
+  UX session), PR 706 (hard and very hard race for the research victory in era VI: wins 88 against 69), PR 717 (notes
+  on computer-player levers measured and dropped). Military: no behaviour change found that is faster and as strong.
+  In work: fewer diplomacy computations (no fog only), harvesting when the stores are full, the cost of one attack or
+  move command, and the computer players' early game.

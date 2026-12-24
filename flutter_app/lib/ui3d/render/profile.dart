@@ -7,6 +7,9 @@ abstract final class Ui3dProfile {
   static int paints = 0;
   static int scenePaints = 0;
 
+  /// Paints of the moving layer alone, on top of the still image of the map (never reset).
+  static int movingPaints = 0;
+
   /// How many times the dots of the mini map were made into an image (never reset).
   static int miniMapImages = 0;
   static int recordUs = 0, records = 0;
