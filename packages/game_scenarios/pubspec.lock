@@ -129,7 +129,7 @@ packages:
     source: path
     version: "1.0.0"
   game_world:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       path: "../game_world"
       relative: true
