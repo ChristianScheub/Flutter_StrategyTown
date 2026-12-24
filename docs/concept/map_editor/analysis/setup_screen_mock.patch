@@ -1,0 +1,39 @@
+diff --git a/flutter_app/lib/screens/start/game_setup_screen.dart b/flutter_app/lib/screens/start/game_setup_screen.dart
+index 0d82305..017b2f5 100644
+--- a/flutter_app/lib/screens/start/game_setup_screen.dart
++++ b/flutter_app/lib/screens/start/game_setup_screen.dart
+@@ -21,6 +21,10 @@ import 'start_backdrop.dart';
+ /// The scenario decides what is offered: a start at sites has no rivals, no start distance and no generated world, and what
+ /// its policy fixes is shown but cannot be changed (see `Scenario.hiddenOptions`, `SetupPolicy`).
+ class GameSetupScreen extends StatefulWidget {
++  /// MOCKUP ONLY (concept pictures).
++  static Widget Function(BuildContext)? mockWorld;
++  static bool mockMyMap = false;
++
+   /// What is played: [Scenario.free] for the free game.
+   final Scenario scenario;
+   final GameSetup initial;
+@@ -174,6 +178,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+     if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title(context.t('setup:computerPlayers')), _difficulty(), options]));
+     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+       _title(context.t('setup:yourWorld')),
++      if (GameSetupScreen.mockWorld != null) GameSetupScreen.mockWorld!(context),
+       _label(context.t('setup:rivals')),
+       Row(children: [
+         _RoundButton(key: const ValueKey('fewer'), icon: Icons.remove, onTap: n > GameSetup.minOpponents ? () => _change(_setup.withOpponents(n - 1)) : null),
+@@ -182,6 +187,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+         const SizedBox(width: 8),
+         Text(context.t('setup:maxRivals', args: {'max': GameSetup.maxOpponents}), style: const TextStyle(color: HudStyle.muted)),
+       ]),
++      if (!GameSetupScreen.mockMyMap) ...[
+       _label(context.t('setup:startDistance')),
+       OptionSeg<StartDistance>(
+         keyPrefix: 'distance',
+@@ -196,6 +202,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+         child: Text(context.t('setup:startDistanceHelp', args: {'radius': _setup.distance.radius}),
+             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+       ),
++      ],
+       options,
+       const SizedBox(height: 14),
+       Center(child: _Ring(rivals: n)),
