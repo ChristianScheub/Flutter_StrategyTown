@@ -39,6 +39,10 @@ class ResearchSettings {
 
   /// The technology of the goal "Reach one technology".
   final String? techId;
+
+  /// How many technologies the way to [techId] had when the goal was set from the research screen, for "2 of 13 done"
+  /// (0: not known, e.g. a goal set in the autopilot window). Only a display: the planner does not read it.
+  final int goalSteps;
   final ResearchPreference preference;
 
   /// Technologies a rival or ally has are cheaper (catch-up): take them first.
@@ -59,6 +63,7 @@ class ResearchSettings {
     this.goal = ResearchGoal.recommended,
     this.era = 2,
     this.techId,
+    this.goalSteps = 0,
     this.preference = ResearchPreference.balanced,
     this.preferRival = true,
     this.pickGift = false,
@@ -73,6 +78,7 @@ class ResearchSettings {
     ResearchGoal? goal,
     int? era,
     String? techId,
+    int? goalSteps,
     ResearchPreference? preference,
     bool? preferRival,
     bool? pickGift,
@@ -84,6 +90,8 @@ class ResearchSettings {
         goal: goal ?? this.goal,
         era: era ?? this.era,
         techId: techId ?? this.techId,
+        // A goal chosen elsewhere forgets the length of the old way.
+        goalSteps: goalSteps ?? (techId == null || techId == this.techId ? this.goalSteps : 0),
         preference: preference ?? this.preference,
         preferRival: preferRival ?? this.preferRival,
         pickGift: pickGift ?? this.pickGift,
@@ -98,6 +106,7 @@ class ResearchSettings {
         'goal': goal.name,
         'era': era,
         if (techId != null) 'techId': techId,
+        if (goalSteps > 0) 'goalSteps': goalSteps,
         'preference': preference.name,
         'preferRival': preferRival,
         'pickGift': pickGift,
@@ -120,6 +129,7 @@ class ResearchSettings {
       goal: pick(ResearchGoal.values, json['goal'], ResearchGoal.recommended),
       era: era is int && era >= 2 && era <= TechTree.standard.maxEra ? era : 2,
       techId: json['techId'] is String ? json['techId'] as String : null,
+      goalSteps: json['goalSteps'] is int ? json['goalSteps'] as int : 0,
       preference: pick(ResearchPreference.values, json['preference'], ResearchPreference.balanced),
       preferRival: json['preferRival'] != false,
       pickGift: json['pickGift'] == true,
@@ -135,6 +145,7 @@ class ResearchSettings {
       other.goal == goal &&
       other.era == era &&
       other.techId == techId &&
+      other.goalSteps == goalSteps &&
       other.preference == preference &&
       other.preferRival == preferRival &&
       other.pickGift == pickGift &&
@@ -142,5 +153,5 @@ class ResearchSettings {
       other.buildMore == buildMore;
 
   @override
-  int get hashCode => Object.hash(enabled, goal, era, techId, preference, preferRival, pickGift, mastery, buildMore);
+  int get hashCode => Object.hash(enabled, goal, era, techId, goalSteps, preference, preferRival, pickGift, mastery, buildMore);
 }
