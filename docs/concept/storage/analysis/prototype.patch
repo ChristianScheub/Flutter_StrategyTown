@@ -1,0 +1,488 @@
+diff --git a/packages/game_core/lib/src/agents/rule_based/research_module.dart b/packages/game_core/lib/src/agents/rule_based/research_module.dart
+index dd922958..02fe4581 100644
+--- a/packages/game_core/lib/src/agents/rule_based/research_module.dart
++++ b/packages/game_core/lib/src/agents/rule_based/research_module.dart
+@@ -1,3 +1,5 @@
++import '../../rules/storage_rules.dart';
++import 'storage_module.dart';
+ import '../../rules/movement_rules.dart';
+ import '../../models/buildings/building.dart';
+ import '../../models/map/position.dart';
+@@ -105,6 +107,13 @@ class ResearchModule {
+     // A city that must grow and lacks the people for it gets housing first.
+     if (_needsHousing(v)) return BuildingType.housing;
+     if (v.buildingCount(BuildingType.library) == 0) return BuildingType.library;
++    // PROTOTYPE: a full store and no warehouse left to raise: another warehouse.
++    if (StorageRules.on &&
++        StorageModule.needed(s) &&
++        StorageRules.mayBuild(s.state, s.playerId) &&
++        !v.myBuildings.any((b) => b.type == BuildingType.warehouse && b.level < StorageRules.maxLevel)) {
++      return BuildingType.warehouse;
++    }
+     // Two universities first, then what the technologies unlock (harbour,
+     // airfield, flak), and only then the rest of the universities.
+     // The improved logic, with the market to pay for them, runs more universities.
+@@ -445,8 +454,12 @@ class ResearchModule {
+     final underway = mem.homeProject[builder.id] == type && mem.buildSites.containsKey(builder.id);
+     // Improved logic: while it saves up, the architect already walks to the
+     // site instead of being sent back and forth by the other modules.
+-    final walkAhead = AiExperiment.on('architects') && !underway && !_affordable(v, cost);
+-    if (!underway && !walkAhead && !_affordable(v, cost)) return;
++    // PROTOTYPE: a warehouse is paid from full stores, whatever is saved up for.
++    final affordable = type == BuildingType.warehouse
++        ? s.state.getPlayerResources(s.playerId).hasEnoughMultiple(cost)
++        : _affordable(v, cost);
++    final walkAhead = AiExperiment.on('architects') && !underway && !affordable;
++    if (!underway && !walkAhead && !affordable) return;
+     if (!ResearchRules.canBuild(s.state, s.playerId, type)) return;
+     if (v.visibleEnemyUnits.any((u) =>
+         u.isCombatUnit && u.position.manhattanDistance(builder.position) <= 6)) {
+diff --git a/packages/game_core/lib/src/agents/rule_based/rule_based_agent.dart b/packages/game_core/lib/src/agents/rule_based/rule_based_agent.dart
+index 64d08552..64cb3915 100644
+--- a/packages/game_core/lib/src/agents/rule_based/rule_based_agent.dart
++++ b/packages/game_core/lib/src/agents/rule_based/rule_based_agent.dart
+@@ -1,3 +1,5 @@
++import '../../rules/storage_rules.dart';
++import 'storage_module.dart';
+ import '../combat_session.dart';
+ import '../../commands/game_command.dart';
+ import '../../rules/event_rules.dart';
+@@ -253,6 +255,7 @@ class RuleBasedAgent implements PlayerAgent {
+     if (combat != null) return;
+     // A strategic player upgrades by payback, far beyond level 3; the others
+     // upgrade with their surplus up to level 3.
++    if (StorageRules.on) StorageModule(session).run();
+     timed('upgrade', () => plan.strategicArmy ? UpgradeModule(session, plan).run() : _upgradeWithSurplus(session, plan));
+     if (plan.profile.arsenal.upgradesUnits) {
+       UnitUpgradeModule(session, plan, reserveIron: _memory.reserveIron).run();
+diff --git a/packages/game_core/lib/src/agents/rule_based/storage_module.dart b/packages/game_core/lib/src/agents/rule_based/storage_module.dart
+new file mode 100644
+index 00000000..e55f8e94
+--- /dev/null
++++ b/packages/game_core/lib/src/agents/rule_based/storage_module.dart
+@@ -0,0 +1,31 @@
++/// PROTOTYPE for docs/concept/storage: a computer player raises its warehouses when a store is nearly full.
++library;
++
++import '../../models/buildings/building.dart';
++import '../../models/resource/resource.dart';
++import '../../rules/storage_rules.dart';
++import '../agent_session.dart';
++
++class StorageModule {
++  final AgentSession s;
++  StorageModule(this.s);
++
++  static const double fullShare = 0.9;
++
++  static bool needed(AgentSession s) {
++    final cap = StorageRules.capOf(s.state, s.playerId);
++    final have = s.state.getPlayerResources(s.playerId);
++    return ResourceType.values.any((t) => have.getAmount(t) >= fullShare * cap);
++  }
++
++  void run() {
++    for (var i = 0; i < 3 && needed(s); i++) {
++      Building? low;
++      for (final b in s.state.buildings) {
++        if (b.ownerID != s.playerId || b.type != BuildingType.warehouse || b.level >= StorageRules.maxLevel) continue;
++        if (low == null || b.level < low.level) low = b;
++      }
++      if (low == null || !s.upgrade(low.id)) return;
++    }
++  }
++}
+diff --git a/packages/game_core/lib/src/models/buildings/building.dart b/packages/game_core/lib/src/models/buildings/building.dart
+index a6fad2a5..50cf5040 100644
+--- a/packages/game_core/lib/src/models/buildings/building.dart
++++ b/packages/game_core/lib/src/models/buildings/building.dart
+@@ -241,7 +241,7 @@ const Map<BuildingType, int> maxBuildingLevels = {
+   BuildingType.university: 1,
+   BuildingType.market: 1,
+   BuildingType.dam: 1,
+-  BuildingType.warehouse: 1,
++  BuildingType.warehouse: 10,
+   // Housing gives 3 people per level.
+   BuildingType.housing: 3,
+   BuildingType.greatLibrary: 1,
+diff --git a/packages/game_core/lib/src/models/game/game_state.dart b/packages/game_core/lib/src/models/game/game_state.dart
+index e600b789..8fcb8e04 100644
+--- a/packages/game_core/lib/src/models/game/game_state.dart
++++ b/packages/game_core/lib/src/models/game/game_state.dart
+@@ -34,6 +34,7 @@ import '../buildings/wall.dart';
+ import '../research/player_research.dart';
+ import '../research/technology.dart';
+ import '../buildings/warehouse.dart';
++import '../../rules/storage_rules.dart';
+ import 'package:game_world/game_world.dart' show Maps, RegionLayer;
+ import '../map/position.dart';
+ import '../resource/resource.dart';
+@@ -1075,7 +1076,9 @@ class GameState extends Equatable {
+     var s = this;
+     for (final playerID in playerManager.playerIds) {
+       final current = getPlayerResources(playerID);
+-      s = s.updatePlayerResources(playerID, collectResourcesForPlayer(playerID, current));
++      var got = collectResourcesForPlayer(playerID, current);
++      if (StorageRules.on) got = StorageRules.clamp(this, playerID, current, got);
++      s = s.updatePlayerResources(playerID, got);
+     }
+ 
+     // The units eat; without food they starve.
+diff --git a/packages/game_core/lib/src/models/units/civilian/architect.dart b/packages/game_core/lib/src/models/units/civilian/architect.dart
+index fa76a7c1..a7129de0 100644
+--- a/packages/game_core/lib/src/models/units/civilian/architect.dart
++++ b/packages/game_core/lib/src/models/units/civilian/architect.dart
+@@ -56,6 +56,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
+           BuildingType.mill,
+           BuildingType.masonsLodge,
+           BuildingType.market,
++          BuildingType.warehouse,
+           BuildingType.fortress,
+           BuildingType.harbour,
+           BuildingType.airfield,
+@@ -81,6 +82,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
+           BuildingType.mill: 2,
+           BuildingType.masonsLodge: 2,
+           BuildingType.market: 2,
++          BuildingType.warehouse: 2,
+           BuildingType.fortress: 2,
+           BuildingType.harbour: 2,
+           BuildingType.airfield: 2,
+diff --git a/packages/game_core/lib/src/rules/build_rules.dart b/packages/game_core/lib/src/rules/build_rules.dart
+index f392b062..166722de 100644
+--- a/packages/game_core/lib/src/rules/build_rules.dart
++++ b/packages/game_core/lib/src/rules/build_rules.dart
+@@ -1,3 +1,5 @@
++import 'storage_rules.dart';
++import '../models/buildings/warehouse.dart';
+ import 'strike_rules.dart';
+ import '../models/list_changes.dart';
+ import '../models/buildings/barracks.dart';
+@@ -118,6 +120,11 @@ final Map<BuildingType, _BuildSpec> _buildSpecs = {
+     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.masonsLodge),
+     create: (p, o, _) => MasonsLodge.create(p, ownerID: o),
+   ),
++  BuildingType.warehouse: _BuildSpec(
++    unitMatches: (u) => u is Architect,
++    actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.warehouse),
++    create: (p, o, _) => Warehouse.create(p, ownerID: o),
++  ),
+   BuildingType.market: _BuildSpec(
+     unitMatches: (u) => u is Architect,
+     actionCost: (u) => (u as Architect).getBuildActionCost(BuildingType.market),
+@@ -178,6 +185,7 @@ class BuildRules {
+ 
+   /// Whether [playerId] already has as many of [type] as allowed.
+   static bool _onlyOnce(GameState state, String playerId, BuildingType type) {
++    if (StorageRules.on && type == BuildingType.warehouse && !StorageRules.mayBuild(state, playerId)) return true;
+     final max = maxPerPlayer[type];
+     if (max == null) return false;
+     var count = 0;
+@@ -486,6 +494,9 @@ class BuildRules {
+     final (building, err) = RuleLookup.ownedBuilding(state, playerId, buildingId);
+     if (building == null) return ActionResult.fail(state, err!);
+     if (building.atMaxLevel) return ActionResult.fail(state, ActionError.maxLevel);
++    if (StorageRules.on && building.type == BuildingType.warehouse && building.level >= StorageRules.maxLevel) {
++      return ActionResult.fail(state, ActionError.maxLevel);
++    }
+     if (building is CityCenter) {
+       final why = cityUpgradeError(state, playerId, building);
+       if (why != null) return ActionResult.fail(state, why);
+diff --git a/packages/game_core/lib/src/rules/city_fall.dart b/packages/game_core/lib/src/rules/city_fall.dart
+index 4e201a74..c865e9c7 100644
+--- a/packages/game_core/lib/src/rules/city_fall.dart
++++ b/packages/game_core/lib/src/rules/city_fall.dart
+@@ -1,3 +1,4 @@
++import 'storage_rules.dart';
+ import 'strike_rules.dart';
+ import '../models/buildings/building.dart';
+ import '../models/buildings/city_center.dart';
+@@ -112,6 +113,7 @@ class CityFall {
+       from = from.subtract(e.key, e.value);
+       to = to.add(e.key, e.value);
+     }
++    if (StorageRules.on) to = StorageRules.clamp(next, taker, takerStores, to);
+     next = next.updatePlayerResources(p.victim, from).updatePlayerResources(taker, to);
+     next = DiplomacyRules.recordCityTaken(next, taker, p.victim);
+     return next.copyWith(
+diff --git a/packages/game_core/lib/src/rules/diplomacy_deals.dart b/packages/game_core/lib/src/rules/diplomacy_deals.dart
+index af95e112..8b79263a 100644
+--- a/packages/game_core/lib/src/rules/diplomacy_deals.dart
++++ b/packages/game_core/lib/src/rules/diplomacy_deals.dart
+@@ -1,3 +1,4 @@
++import 'storage_rules.dart';
+ import '../models/game/deal.dart';
+ import '../models/game/diplomacy.dart';
+ import '../models/game/game_state.dart';
+@@ -269,6 +270,10 @@ class DealRules {
+         }
+         ra = ra.subtract(t.tradeGive!, t.tradeGiveAmount).add(t.tradeGet!, t.tradeGetAmount);
+         rb = rb.subtract(t.tradeGet!, t.tradeGetAmount).add(t.tradeGive!, t.tradeGiveAmount);
++        if (StorageRules.on) {
++          ra = StorageRules.clamp(next, deal.a, next.getPlayerResources(deal.a), ra);
++          rb = StorageRules.clamp(next, deal.b, next.getPlayerResources(deal.b), rb);
++        }
+         next = next.updatePlayerResources(deal.a, ra).updatePlayerResources(deal.b, rb);
+       }
+       // The round of its last day moves the last goods and ends it.
+diff --git a/packages/game_core/lib/src/rules/event_rules.dart b/packages/game_core/lib/src/rules/event_rules.dart
+index 55e16125..fea5cf1d 100644
+--- a/packages/game_core/lib/src/rules/event_rules.dart
++++ b/packages/game_core/lib/src/rules/event_rules.dart
+@@ -1,3 +1,4 @@
++import 'storage_rules.dart';
+ import 'dart:math';
+ 
+ import '../models/buildings/building.dart';
+@@ -1264,6 +1265,7 @@ class EventRules {
+       final era = eraOf(s, player);
+       var res = s.getPlayerResources(player);
+       res = res.add(ResourceType.wood, 150 * era).add(ResourceType.stone, 100 * era).add(ResourceType.iron, 50 * era);
++      if (StorageRules.on) res = StorageRules.clamp(s, player, s.getPlayerResources(player), res);
+       s = s.updatePlayerResources(player, res);
+       log.add(EventLogEntry(round: s.turn, kind: EventKind.find, player: player, phase: 'found', detail: 'resources', amount: era));
+     }
+diff --git a/packages/game_core/lib/src/rules/harvest_rules.dart b/packages/game_core/lib/src/rules/harvest_rules.dart
+index 0f88c2e1..d57bc824 100644
+--- a/packages/game_core/lib/src/rules/harvest_rules.dart
++++ b/packages/game_core/lib/src/rules/harvest_rules.dart
+@@ -1,3 +1,4 @@
++import 'storage_rules.dart';
+ import '../models/game/game_state.dart';
+ import '../models/list_changes.dart';
+ import '../models/units/unit_abilities.dart';
+@@ -40,8 +41,10 @@ class HarvestRules {
+       units[i] = u.copyWith(actionsLeft: u.actionsLeft - cost);
+     }
+     ListChanges.replaced(units, state.units, places);
+-    final updated = state.updatePlayerResources(
+-        playerId, state.getPlayerResources(playerId).add(type, amount));
++    final had = state.getPlayerResources(playerId);
++    var has = had.add(type, amount);
++    if (StorageRules.on) has = StorageRules.clamp(state, playerId, had, has);
++    final updated = state.updatePlayerResources(playerId, has);
+     return ActionResult.ok(updated.copyWith(units: units, map: map));
+   }
+ }
+diff --git a/packages/game_core/lib/src/rules/research_rules.dart b/packages/game_core/lib/src/rules/research_rules.dart
+index 1dadd01b..e7853d02 100644
+--- a/packages/game_core/lib/src/rules/research_rules.dart
++++ b/packages/game_core/lib/src/rules/research_rules.dart
+@@ -1,3 +1,4 @@
++import 'storage_rules.dart';
+ import 'objectives/objective_library.dart';
+ import '../models/buildings/building.dart';
+ import '../models/buildings/buildings_by_owner.dart';
+@@ -256,6 +257,9 @@ class ResearchRules {
+   /// What upgrading [building] costs [playerId] after research discounts.
+   static Map<ResourceType, int> upgradeCost(GameState state, String playerId, Building building,
+       {TechTree tree = TechTree.standard}) {
++    if (StorageRules.on && building.type == BuildingType.warehouse) {
++      return StorageRules.price(state, playerId, building.level);
++    }
+     final discount = upgradeDiscount(state, playerId, tree: tree);
+     return building.getUpgradeCost().map((k, v) => MapEntry(k, (v * (1 - discount)).round()));
+   }
+@@ -270,6 +274,7 @@ class ResearchRules {
+   /// What building [type] costs [playerId] (walls get cheaper with masonry).
+   static Map<ResourceType, int> buildCost(GameState state, String playerId, BuildingType type,
+       {TechTree tree = TechTree.standard}) {
++    if (StorageRules.on && type == BuildingType.warehouse) return StorageRules.price(state, playerId);
+     final base = baseBuildingCosts[type] ?? const <ResourceType, int>{};
+     if (type != BuildingType.wall) return base;
+     final discount = _done0(state, playerId, tree)
+diff --git a/packages/game_core/lib/src/rules/storage_rules.dart b/packages/game_core/lib/src/rules/storage_rules.dart
+new file mode 100644
+index 00000000..07162bd6
+--- /dev/null
++++ b/packages/game_core/lib/src/rules/storage_rules.dart
+@@ -0,0 +1,92 @@
++/// PROTOTYPE for docs/concept/storage: a limit on every store that warehouses raise. Not part of the game.
++library;
++
++import 'dart:math';
++
++import '../models/buildings/building.dart';
++import '../models/game/game_state.dart';
++import '../models/resource/resource.dart';
++import '../models/resource/resources_collection.dart';
++import 'era_rules.dart';
++
++class StorageRules {
++  StorageRules._();
++
++  static bool on = false;
++
++  /// What the base store and every warehouse level hold, by era I to VI.
++  static List<int> steps = [500, 1000, 2000, 15000, 20000, 300000];
++  static int maxLevel = 10;
++
++  /// Warehouses a player may have (0: as many as it likes).
++  static int maxCount = 0;
++
++  /// The highest era each player has reached: knowledge lost with a library does not shrink the stores.
++  static final highest = <String, int>{};
++
++  static int count(GameState s, String p) =>
++      s.buildings.where((b) => b.type == BuildingType.warehouse && b.ownerID == p).length;
++
++  static bool mayBuild(GameState s, String p) => maxCount == 0 || count(s, p) < maxCount;
++
++  /// Measurement only: income that did not fit and rounds in which some did not fit, per player.
++  static final wasted = <String, int>{};
++  static final fullRounds = <String, int>{};
++  static final _lastFull = <String, int>{};
++
++  static int step(GameState s, String p) {
++    final era = max(highest[p] ?? 1, EraRules.eraOf(s, p));
++    highest[p] = era;
++    return steps[era.clamp(1, steps.length) - 1];
++  }
++
++  static int levels(GameState s, String p) {
++    var n = 0;
++    for (final b in s.buildings) {
++      if (b.type == BuildingType.warehouse && b.ownerID == p) n += b.level;
++    }
++    return n;
++  }
++
++  static int capOf(GameState s, String p) => step(s, p) * (1 + levels(s, p));
++
++  /// [level] null: a new warehouse; else the upgrade from [level].
++  static Map<ResourceType, int> price(GameState s, String p, [int? level]) {
++    final st = step(s, p);
++    if (level == null) return {ResourceType.wood: st ~/ 10, ResourceType.stone: st ~/ 10, ResourceType.iron: st ~/ 25};
++    final f = 1 + 0.2 * (level - 1);
++    return {
++      ResourceType.wood: (st * 0.2 * f).round(),
++      ResourceType.stone: (st * 0.2 * f).round(),
++      ResourceType.iron: (st * 0.08 * f).round(),
++    };
++  }
++
++  static void reset() {
++    wasted.clear();
++    fullRounds.clear();
++    _lastFull.clear();
++    highest.clear();
++  }
++
++  /// New income above the limit is lost; what is in store already stays.
++  static ResourcesCollection clamp(GameState s, String p, ResourcesCollection before, ResourcesCollection after) {
++    final cap = capOf(s, p);
++    var out = after;
++    var lost = 0;
++    for (final t in ResourceType.values) {
++      final a = after.getAmount(t), b = before.getAmount(t);
++      final keep = max(b, cap);
++      if (a > keep) {
++        lost += a - keep;
++        out = out.subtract(t, a - keep);
++      }
++    }
++    if (lost > 0) {
++      wasted[p] = (wasted[p] ?? 0) + lost;
++      if (_lastFull[p] != s.turn) fullRounds[p] = (fullRounds[p] ?? 0) + 1;
++      _lastFull[p] = s.turn;
++    }
++    return out;
++  }
++}
+diff --git a/packages/game_core/lib/src/rules/trade_rules.dart b/packages/game_core/lib/src/rules/trade_rules.dart
+index a9167b30..5accd646 100644
+--- a/packages/game_core/lib/src/rules/trade_rules.dart
++++ b/packages/game_core/lib/src/rules/trade_rules.dart
+@@ -1,3 +1,4 @@
++import 'storage_rules.dart';
+ import '../models/buildings/building.dart';
+ import '../models/game/game_state.dart';
+ import '../models/resource/resource.dart';
+@@ -29,7 +30,7 @@ class TradeRules {
+     return state.getPlayerResources(owner).getAmount(to) +
+             gained +
+             neighbourBonus(state, owner, market, gained) <=
+-        Resource.maxAmount;
++        (StorageRules.on ? StorageRules.capOf(state, owner) : Resource.maxAmount);
+   }
+ 
+   static ActionResult exchange(GameState state, String playerId, String marketId,
+diff --git a/packages/game_core/tool/acceptance_sim.dart b/packages/game_core/tool/acceptance_sim.dart
+index a3026021..fd695ac5 100644
+--- a/packages/game_core/tool/acceptance_sim.dart
++++ b/packages/game_core/tool/acceptance_sim.dart
+@@ -4,6 +4,7 @@ import 'dart:io';
+ import 'package:game_core/game_core.dart';
+ import 'package:game_core/src/agents/neural/episode.dart';
+ import 'package:game_core/src/agents/rule_based/ai_view.dart';
++import 'package:game_core/src/rules/storage_rules.dart';
+ import 'package:riverpod/riverpod.dart';
+ 
+ import 'overseas_layout.dart';
+@@ -72,6 +73,11 @@ void main(List<String> args) {
+   // `--only a,b`: of the improvements on trial only these (by name; see AiExperiment.trial).
+   only = {for (final s in opt('only', '').split(',')) if (s.isNotEmpty) s};
+   _trace = int.tryParse(opt('trace', '')) ?? 0;
++  // PROTOTYPE `--store on`: the storage limit; `--steps a,b,c,d,e,f`: its size by era.
++  StorageRules.on = opt('store', 'off') == 'on';
++  if (opt('steps', '').isNotEmpty) StorageRules.steps = [for (final v in opt('steps', '').split(',')) int.parse(v)];
++  StorageRules.maxCount = int.parse(opt('maxstores', '0'));
++  StorageRules.maxLevel = int.parse(opt('maxlevel', '10'));
+   final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
+   // `--off a,b`: parts of the AI switched off (see AiExperiment.off), e.g.
+@@ -143,6 +149,8 @@ class _Slot {
+   /// Random events: what they cost (see [EventLogEntry]): droughts and the food
+   /// that spoiled, the droughts it traded for food at the market, plagues and the units they hurt, buildings hurt by floods,
+   /// units and buildings hit by meteorites.
++  /// PROTOTYPE storage: the first round in each era, the largest single stock seen in it, technologies by round.
++  final eraAt = <String, int>{}, maxStock = <String, int>{}, techsAt = <String, int>{};
+   int droughts = 0, spoiled = 0, foodBought = 0, plagues = 0, plagueHurt = 0, floodHurt = 0, meteorHurt = 0, meteorBuildings = 0;
+   Map<String, Object?> toJson(GameState end, String id) => {
+         'out': out,
+@@ -184,6 +192,14 @@ class _Slot {
+             .fold(0.0, (a, u) => a + AiView.strengthOf(u))
+             .round(),
+         'techs': end.researchOf(id).completed.length,
++        'era': EraRules.eraOf(end, id),
++        'eraAt': eraAt,
++        'maxStock': maxStock,
++        'techsAt': techsAt,
++        'warehouses': end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.warehouse).length,
++        'storeLevels': StorageRules.levels(end, id),
++        'wasted': StorageRules.wasted[id] ?? 0,
++        'fullRounds': StorageRules.fullRounds[id] ?? 0,
+         'harbours': end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.harbour).length,
+         'ships': end.units.where((u) => u.ownerID == id && u.isNaval).length,
+         'fishers': end.units.where((u) => u.ownerID == id && u.type == UnitType.fishingBoat).length,
+@@ -330,6 +346,7 @@ Map<String, Object?> _play({
+ }) {
+   GameRng.seed(seed);
+   GameEventLog.entries.clear();
++  StorageRules.reset();
+   final c = ProviderContainer();
+   c.read(initGameForGuiServiceProvider).initAITestGame(
+       aiPlayerCount: players,
+@@ -472,6 +489,14 @@ Map<String, Object?> _play({
+       final slot = slots[id]!;
+       final cities = _cities(s, id);
+       if (cities > slot.peakCities) slot.peakCities = cities;
++      if (!s.isEliminated(id)) {
++        final era = '${EraRules.eraOf(s, id)}';
++        slot.eraAt.putIfAbsent(era, () => round);
++        final have = s.getPlayerResources(id);
++        final most = ResourceType.values.fold(0, (a, t) => have.getAmount(t) > a ? have.getAmount(t) : a);
++        if (most > (slot.maxStock[era] ?? 0)) slot.maxStock[era] = most;
++        if (round % 100 == 0) slot.techsAt['$round'] = s.researchOf(id).completed.length;
++      }
+       if (s.isEliminated(id)) {
+         slot.out ??= round;
+         continue;
+@@ -510,6 +535,7 @@ Map<String, Object?> _play({
+     if (_rich.isNotEmpty) 'rich': _rich,
+     'trial': trial,
+     'end': end.turn,
++    'store': StorageRules.on ? StorageRules.steps : null,
+     'winners': [for (final w in winners) ids.indexOf(w)],
+     'seconds': (watch.elapsedMilliseconds / 1000).round(),
+     'slots': [for (final id in ids) slots[id]!.toJson(end, id)],
