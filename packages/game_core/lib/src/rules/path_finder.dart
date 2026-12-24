@@ -19,6 +19,7 @@ import 'stealth_rules.dart';
 import 'territory_rules.dart';
 import 'territory_source.dart';
 import 'tile_area.dart';
+import '../models/same_entry.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
 /// right), with the action cost determined by the unit's stride.
@@ -1130,7 +1131,7 @@ class _Context {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (a.position.x != b.position.x ||
           a.position.y != b.position.y ||
           a.ownerID != b.ownerID ||
@@ -1168,7 +1169,7 @@ class _Context {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final was = blocks(a), is_ = blocks(b);
       if (was != is_) return null;
       if (was && a.position != b.position) return null;
@@ -1202,7 +1203,7 @@ class _Context {
       Set<int> blockers, List<Unit> before, List<Unit> now, bool Function(Unit) blocks) {
     if (now.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], now[i])) return null;
+        if (!sameEntry(before[i], now[i])) return null;
       }
       final added = now[before.length];
       if (!blocks(added)) return blockers;
@@ -1211,11 +1212,11 @@ class _Context {
     }
     if (now.length + 1 != before.length) return null;
     var at = 0;
-    while (at < now.length && identical(before[at], now[at])) {
+    while (at < now.length && sameEntry(before[at], now[at])) {
       at++;
     }
     for (var i = at; i < now.length; i++) {
-      if (!identical(before[i + 1], now[i])) return null;
+      if (!sameEntry(before[i + 1], now[i])) return null;
     }
     final gone = before[at];
     if (!blocks(gone)) return blockers;

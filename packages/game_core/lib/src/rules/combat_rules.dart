@@ -22,6 +22,7 @@ import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 import 'strike_rules.dart';
 import 'tower_balance.dart';
+import '../models/same_entry.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
 class CombatRules {
@@ -135,9 +136,9 @@ class CombatRules {
       var same = 0, gone = 0, came = 0;
       for (var k = 0; k < 16; k++) {
         final i = (k * (m - 2)) ~/ 15;
-        if (identical(before[i], units[i])) same++;
-        if (identical(before[i + 1], units[i])) gone++;
-        if (identical(before[i], units[i + 1])) came++;
+        if (sameEntry(before[i], units[i])) same++;
+        if (sameEntry(before[i + 1], units[i])) gone++;
+        if (sameEntry(before[i], units[i + 1])) came++;
       }
       if (gone > same) same = gone;
       if (came > same) same = came;
@@ -335,7 +336,7 @@ class CombatRules {
   static bool _samePrefix(List<Building> a, List<Building> b, int n) {
     for (var i = 0; i < n; i++) {
       final x = a[i], y = b[i];
-      if (identical(x, y)) continue;
+      if (sameEntry(x, y)) continue;
       final p = x.position, q = y.position;
       if (p.x != q.x || p.y != q.y) return false;
     }
@@ -349,7 +350,7 @@ class CombatRules {
     for (var k = 0, count = hint?.length ?? a.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final x = a[i], y = b[i];
-      if (identical(x, y)) continue;
+      if (sameEntry(x, y)) continue;
       final p = x.position, q = y.position;
       if (p.x != q.x || p.y != q.y) return false;
     }
@@ -749,7 +750,7 @@ final class _TileIndex {
     for (var k = 0, count = hint?.length ?? common; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = units[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final from = CombatRules._tileKey(a.position), to = CombatRules._tileKey(b.position);
       if (from == to) continue;
       _takeAt(from, i);
@@ -767,11 +768,11 @@ final class _TileIndex {
   bool _removed(List<Unit> before, List<Unit> units) {
     final n1 = units.length;
     var p = 0;
-    while (p < n1 && identical(before[p], units[p])) {
+    while (p < n1 && sameEntry(before[p], units[p])) {
       p++;
     }
     for (var i = p; i < n1; i++) {
-      if (!identical(before[i + 1], units[i])) return false;
+      if (!sameEntry(before[i + 1], units[i])) return false;
     }
     _takeAt(CombatRules._tileKey(before[p].position), p);
     for (var q = p + 1; q <= n1; q++) {
@@ -787,11 +788,11 @@ final class _TileIndex {
   bool _inserted(List<Unit> before, List<Unit> units) {
     final n0 = before.length;
     var p = 0;
-    while (p < n0 && identical(before[p], units[p])) {
+    while (p < n0 && sameEntry(before[p], units[p])) {
       p++;
     }
     for (var i = p; i < n0; i++) {
-      if (!identical(before[i], units[i + 1])) return false;
+      if (!sameEntry(before[i], units[i + 1])) return false;
     }
     while (_slotOf.length <= n0) {
       _slotOf.add(0);

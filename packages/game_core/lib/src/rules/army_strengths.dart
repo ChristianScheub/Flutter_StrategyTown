@@ -2,6 +2,7 @@ import '../agents/rule_based/ai_view.dart';
 import '../models/game/game_state.dart';
 import '../models/research/player_research.dart';
 import '../models/units/unit.dart';
+import '../models/same_entry.dart';
 
 /// The strength of every player's army ([AiView.powerOf] of its fighters,
 /// commanders left out, added up in the order of the list of units), as the
@@ -58,9 +59,9 @@ class ArmyStrengths {
     for (var i = 0; i < now.length; i++, j++) {
       var b = j < before.length ? before[j] : null;
       final n = now[i];
-      if (identical(b, n)) continue;
+      if (sameEntry(b, n)) continue;
       // The unit that went: passed over once.
-      if (longer < 0 && !skipped && b != null && j + 1 < before.length && identical(before[j + 1], n)) {
+      if (longer < 0 && !skipped && b != null && j + 1 < before.length && sameEntry(before[j + 1], n)) {
         skipped = true;
         if (_counts(b)) changed.add(b.ownerID);
         j++;

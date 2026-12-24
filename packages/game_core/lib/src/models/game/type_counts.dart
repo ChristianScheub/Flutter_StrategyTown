@@ -1,8 +1,11 @@
+import 'package:equatable/equatable.dart';
+
 import 'dart:typed_data';
 
 import '../buildings/building.dart';
 import '../list_changes.dart';
 import '../units/unit.dart';
+import '../same_entry.dart';
 
 /// How many buildings (or units) of each type every owner has in a list:
 /// counted once per list (a state's lists are never changed). A list that
@@ -61,7 +64,7 @@ class TypeCounts {
     return _lastUnits = counts;
   }
 
-  static _Counts _counted(List<Object?> list, _Counts? last, int types, String Function(Object?) owner,
+  static _Counts _counted(List<Equatable> list, _Counts? last, int types, String Function(Object?) owner,
       int Function(Object?) type) {
     if (last != null) {
       final followed = _followed(list, last, types, owner, type);
@@ -87,7 +90,7 @@ class TypeCounts {
   /// unit trained or fallen, a building put up); null when it differs
   /// otherwise. Counts are never changed once made: the rows no entry moved in
   /// or out of are shared with [last] (most changes, a move or a hit, keep all).
-  static _Counts? _followed(List<Object?> list, _Counts last, int types, String Function(Object?) owner,
+  static _Counts? _followed(List<Equatable> list, _Counts last, int types, String Function(Object?) owner,
       int Function(Object?) type) {
     final before = last.list;
     final n = before.length, length = list.length;
@@ -110,7 +113,7 @@ class TypeCounts {
       for (var k = 0, count = hint?.length ?? n; k < count; k++) {
         final i = hint == null ? k : hint[k];
         final a = before[i], b = list[i];
-        if (identical(a, b)) continue;
+        if (sameEntry(a, b)) continue;
         // A list made another way: counted afresh.
         if (++replaced > 64) return null;
         final ownerA = owner(a), ownerB = owner(b);
@@ -121,17 +124,17 @@ class TypeCounts {
       }
     } else if (length == n + 1) {
       for (var i = 0; i < n; i++) {
-        if (!identical(before[i], list[i])) return null;
+        if (!sameEntry(before[i], list[i])) return null;
       }
       final added = list[n];
       add(owner(added), type(added), 1);
     } else {
       var gone = 0;
-      while (gone < length && identical(before[gone], list[gone])) {
+      while (gone < length && sameEntry(before[gone], list[gone])) {
         gone++;
       }
       for (var i = gone; i < length; i++) {
-        if (!identical(before[i + 1], list[i])) return null;
+        if (!sameEntry(before[i + 1], list[i])) return null;
       }
       add(owner(before[gone]), type(before[gone]), -1);
     }
@@ -140,7 +143,7 @@ class TypeCounts {
 }
 
 final class _Counts {
-  final List<Object?> list;
+  final List<Equatable> list;
   final int types;
   final Map<String, Int32List> byOwner;
   _Counts(this.list, this.types, this.byOwner);
