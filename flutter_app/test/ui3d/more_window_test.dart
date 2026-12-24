@@ -2,12 +2,15 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/ui_scene/quality/device_hints.dart';
+import 'package:flutter_city_frontend/ui_scene/quality/map_quality.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui_scene/map_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:game_core/game_core.dart';
 
 import 'era_world.dart';
@@ -219,6 +222,21 @@ void main() {
     expectAllClosed('new game');
   });
 
+  testWidgets('Map detail shows its choices and marks the one in use', (tester) async {
+    final before = MapQualityControl.instance;
+    addTearDown(() => MapQualityControl.instance = before);
+    SharedPreferences.setMockInitialValues({});
+    MapQualityControl.instance = MapQualityControl(probe: () => const DeviceHints());
+    await open(tester, realistic: true);
+    await openMore(tester);
+    await tapKey(tester, 'more-settings');
+    ChoiceChip chip(MapQuality q) => tester.widget<ChoiceChip>(find.byKey(ValueKey('map-detail:${q.name}')));
+    expect([for (final q in MapQuality.values) chip(q).selected], [true, false, false, false]);
+    await tapKey(tester, 'map-detail:medium');
+    expect(MapQualityControl.instance.setting, MapQuality.medium);
+    expect(chip(MapQuality.medium).selected, isTrue, reason: 'the page stays open and shows the choice');
+  });
+
   testWidgets('every key the game screen\'s menu runs is reachable in More (read from the source)', (tester) async {
     final src = File('lib/screens/game_screen.dart').readAsStringSync();
     final start = src.indexOf('Future<void> _menuAction(String value) async {');
@@ -229,13 +247,12 @@ void main() {
     final keys = {for (final m in RegExp(r"case '([a-z_0-9]+)'").allMatches(body)) m.group(1)!}
       ..removeAll({'statistics', 'diplomacy', 'research'});
     expect(keys, isNotEmpty);
-    // "Map detail" is only there with the realistic map.
     await open(tester, realistic: true);
     final reached = <String>{};
     final pages = {
       'saveload': ['save', 'load', 'autosave', 'load_autosave', 'new_game', 'main_menu'],
       'players': ['player_management', 'switch_player'],
-      'settings': ['ai_difficulty', 'recording', 'map_style', 'map_quality'],
+      'settings': ['ai_difficulty', 'recording', 'map_style'],
       'help': ['first_steps', 'how_to_play'],
     };
     for (final p in pages.entries) {

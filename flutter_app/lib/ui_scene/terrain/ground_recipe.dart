@@ -76,9 +76,13 @@ const double _rockLightB = 110 / 255;
 const double _rockDarkR = 92 / 255;
 const double _rockDarkG = 82 / 255;
 const double _rockDarkB = 68 / 255;
-const double _snowColourR = 242 / 255;
-const double _snowColourG = 244 / 255;
-const double _snowColourB = 247 / 255;
+// Not pure white: the hillshade brightens lit slopes, and the drifts need room to show.
+const double _snowColourR = 218 / 255;
+const double _snowColourG = 224 / 255;
+const double _snowColourB = 232 / 255;
+const double _snowRockR = 112 / 255;
+const double _snowRockG = 109 / 255;
+const double _snowRockB = 108 / 255;
 const double _deepWaterR = 30 / 255;
 const double _deepWaterG = 66 / 255;
 const double _deepWaterB = 90 / 255;
@@ -447,6 +451,7 @@ class _RecipeGroundJob implements GroundBakeJob {
   late final List<_Cell> _cStrata = [_Cell(_term(12)), _Cell(_term(25)), _Cell(_term(38)), _Cell(_term(51))];
   late final _Cell _cMicro = _Cell(_term(8)), _cBlades = _Cell(_term(50)), _cBlades2 = _Cell(_term(51)), _cTuft = _Cell(_term(52));
   late final _Cell _cDirt = _Cell(_term(23)), _cField = _Cell(_term(91)), _cFoam = _Cell(_term(61));
+  late final _Cell _cDrift = _Cell(_term(67)), _cRib = _Cell(_term(71)), _cRibBroad = _Cell(_term(73));
 
   /// Fractal noise; [scale] is the cell frequency per tile of the first octave.
   double _fbm(double x, double z, int salt, double scale, int octaves) {
@@ -579,12 +584,18 @@ b += (cb_ - b) * w_;
 }
     }
     final snow = _clamp01((h - 3.4) / 0.7) * (1 - slope * 0.6);
-    {
-final w_ = snow;
-r += (_snowColourR - r) * w_;
-g += (_snowColourG - g) * w_;
-b += (_snowColourB - b) * w_;
-}
+    if (snow > 0) {
+      // Grey rock shows through where the wind and the steepness keep the snow off, in slanting ribs; the drifts are uneven.
+      final drift = _vnCell(_cDrift, wx * 3.5, wz * 3.5);
+      // Broad ribs carry the picture on the small textures far out, fine ones the near view.
+      final rib = 0.6 * _vnCell(_cRibBroad, (wx + wz) * 1.1, (wz - wx) * 2.8) + 0.4 * _vnCell(_cRib, (wx + wz) * 3.5, (wz - wx) * 9);
+      final bare = _clamp01((slope - 0.18) * 1.1 + (rib - 0.52) * 3.4 + (drift - 0.57) * 2 + (micro - 0.5) * 0.6) * 0.8;
+      final k = 0.88 + 0.14 * drift + 0.1 * rib;
+      final stone = 0.8 + 0.4 * micro;
+      r += (_snowColourR * k * (1 - bare) + _snowRockR * stone * bare - r) * snow;
+      g += (_snowColourG * k * (1 - bare) + _snowRockG * stone * bare - g) * snow;
+      b += (_snowColourB * (k * 0.5 + 0.5) * (1 - bare) + _snowRockB * stone * bare - b) * snow;
+    }
 
     // Beach just above the water.
     if (h >= -0.02) {

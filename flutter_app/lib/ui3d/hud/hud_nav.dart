@@ -452,7 +452,62 @@ class _Entry {
   final bool danger;
   final ValueKey<String> key;
 
-  const _Entry(this.key, this.icon, this.title, this.status, this.onTap, {this.badge, this.danger = false});
+  /// Shown on a group's page in place of the plain row (a setting with its choices).
+  final Widget? body;
+
+  const _Entry(this.key, this.icon, this.title, this.status, this.onTap, {this.badge, this.danger = false, this.body});
+}
+
+/// The level of detail of the realistic map: one chip per choice, the one in use marked. "Auto" also says what it stands for.
+/// The page stays open, so the choice is seen.
+class _MapDetailRow extends StatefulWidget {
+  const _MapDetailRow();
+
+  @override
+  State<_MapDetailRow> createState() => _MapDetailRowState();
+}
+
+class _MapDetailRowState extends State<_MapDetailRow> {
+  final MapQualityControl _quality = MapQualityControl.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _quality.ensureLoaded();
+  }
+
+  String _label(BuildContext context, MapQuality choice) {
+    if (choice != MapQuality.auto) return choice.label;
+    final now = MapQuality.values.firstWhere((q) => q.tier == _quality.autoTier);
+    return context.t('hudNav:autoDetail', args: {'level': now.label});
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ListTile(
+          leading: const Icon(Icons.tune, color: HudStyle.muted),
+          title: Text(context.t('hudNav:mapDetail'), style: const TextStyle(color: HudStyle.text)),
+        ),
+        // The full width of the page: the four choices fit in one line.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: ListenableBuilder(
+            listenable: _quality,
+            builder: (context, _) => Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final choice in MapQuality.values)
+                ChoiceChip(
+                  key: ValueKey('map-detail:${choice.name}'),
+                  label: Text(_label(context, choice)),
+                  selected: _quality.setting == choice,
+                  onSelected: (_) async {
+                    await _quality.ensureLoaded();
+                    if (_quality.setting != choice) await _quality.choose(choice);
+                  },
+                ),
+            ]),
+          ),
+        ),
+      ]);
 }
 
 /// More: a page of tiles with a search. Everything that used to sit in the
@@ -510,7 +565,10 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
               ),
             ),
             for (final r in rows)
-              ListTile(
+              if (r.body != null)
+                KeyedSubtree(key: r.key, child: r.body!)
+              else
+                ListTile(
                 key: r.key,
                 leading: Icon(r.icon, color: r.danger ? HudStyle.bad : HudStyle.muted),
                 title: Text(r.title, style: TextStyle(color: r.danger ? HudStyle.bad : HudStyle.text)),
@@ -548,16 +606,8 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () => d.onAction('recording')),
         _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, context.t('hudNav:map'), ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
         if (ref.watch(mapStyleProvider) == MapStyle.realistic)
-          _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), _mapQualityStatus(context), () => d.onAction('map_quality')),
+          _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), '', () {}, body: const _MapDetailRow()),
       ];
-
-  /// The chosen level of detail of the realistic map; for "Auto" also what it stands for.
-  String _mapQualityStatus(BuildContext context) {
-    final quality = MapQualityControl.instance;
-    if (quality.setting != MapQuality.auto) return quality.setting.label;
-    final now = MapQuality.values.firstWhere((q) => q.tier == quality.tier);
-    return context.t('hudNav:autoDetail', args: {'level': now.label});
-  }
 
   List<_Entry> get _helpRows => [
         _Entry(const ValueKey('more-first_steps'), Icons.flag_outlined, context.t('hudNav:firstSteps'),

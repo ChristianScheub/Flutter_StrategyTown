@@ -97,7 +97,6 @@ import '../widgets/founding_view.dart';
 import '../ui_scene/map_render_input.dart';
 import '../ui_scene/map_renderer.dart';
 import '../ui_scene/map_style.dart';
-import '../ui_scene/quality/map_quality.dart';
 import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/app_texts.dart';
 import '../l10n/engine_texts.dart';
@@ -1427,10 +1426,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             break;
           case 'map_style':
             ref.read(mapStyleProvider.notifier).toggle();
-            break;
-          case 'map_quality':
-            final quality = MapQualityControl.instance;
-            quality.ensureLoaded().then((_) => quality.choose(quality.setting.next));
             break;
           case 'new_game':
             _newGame();

@@ -19,6 +19,9 @@ const int meshSide = meshQuads + 1;
 /// neighbours with different [ChunkMeshJob.subdivisions].
 const double meshSkirtDrop = 0.4;
 
+/// Ground below this height is shore: the edges of the chunk meshes there are the same for every number of subdivisions.
+const double shoreBand = 0.25;
+
 /// A resumable build of the mesh of one chunk, so the work can be sliced over
 /// frames. Pure Dart (no GPU): the result is flat arrays for the engine.
 ///
@@ -139,10 +142,27 @@ class ChunkMeshJob {
     texCoords[v * 2 + 1] = texCoords[src * 2 + 1];
   }
 
+  /// Height a vertex is drawn at. Neighbours may have different [subdivisions]; on the shared edge near the water a finer mesh
+  /// follows the straight pieces of the coarsest one (two per tile), so the shoreline runs on across the seam without a step.
+  double _surface(int i, int j) {
+    final h = _h(i, j);
+    if (subdivisions <= 2 || subdivisions.isOdd) return h;
+    final onX = j == 0 || j == quads, onZ = i == 0 || i == quads;
+    if (onX == onZ) return h; // inside, or a corner that every mesh has
+    final span = subdivisions ~/ 2;
+    final at = onX ? i : j;
+    final r = at % span;
+    if (r == 0) return h;
+    final a = onX ? _h(i - r, j) : _h(i, j - r);
+    final b = onX ? _h(i - r + span, j) : _h(i, j - r + span);
+    if (math.min(a, b) >= shoreBand) return h;
+    return a + (b - a) * r / span;
+  }
+
   void _fillVertex(int i, int j) {
     final v = j * side + i;
     positions[v * 3] = _baseX + i * _step;
-    positions[v * 3 + 1] = _h(i, j);
+    positions[v * 3 + 1] = _surface(i, j);
     positions[v * 3 + 2] = _baseZ + j * _step;
     // Central differences over one step in each direction.
     final dx = (_h(i + 1, j) - _h(i - 1, j)) / (2 * _step);
