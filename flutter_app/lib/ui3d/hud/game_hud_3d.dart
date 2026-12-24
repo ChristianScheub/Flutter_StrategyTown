@@ -118,6 +118,9 @@ class GameHud3D extends StatefulWidget {
   /// The computer player plays the player's side: the round banner stays away (its digest tells).
   final bool calm;
 
+  /// Only the map, without any control over it (the flight at the end of a game).
+  final bool bare;
+
   /// A calm strip while rounds run on their own (null: none), at the top.
   final Widget? autoplay;
 
@@ -196,6 +199,7 @@ class GameHud3D extends StatefulWidget {
     this.onStats,
     this.missionPanel,
     this.calm = false,
+    this.bare = false,
     this.autoplay,
     this.showCombatOdds = true,
     this.needs,
@@ -435,6 +439,7 @@ class _GameHud3DState extends State<GameHud3D> {
           fit: StackFit.expand,
           children: [
             Positioned.fill(child: widget.map),
+            if (!widget.bare) ...[
             // A soft dark band keeps the resource row readable over bright ground.
             Positioned(
               top: 0,
@@ -617,6 +622,7 @@ class _GameHud3DState extends State<GameHud3D> {
                           }),
                 ),
               ),
+            ],
             ],
           ],
         ),),

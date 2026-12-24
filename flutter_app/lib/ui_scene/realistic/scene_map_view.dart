@@ -541,7 +541,7 @@ class _SceneMapViewState extends State<SceneMapView> {
                       painter: UnitBadgesPainter(camera: _camera, badges: _badges)),
                 ),
               ),
-              SceneMapControls(input: widget.input, camera: _camera),
+              if (!widget.input.ending) SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
               if (SceneDebug.showFps)
                 Positioned(
