@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_city_frontend/services/recording/auto_saver.dart';
 import 'package:flutter_city_frontend/services/recording/recording_codec.dart';
 import 'package:flutter_city_frontend/services/recording/recording_save.dart';
@@ -82,7 +84,7 @@ void main() {
     });
     tearDown(() => RecordingSession.packFrom = packFrom);
 
-    test('the text, the counters and the stored string are those of the unpacked recording', () async {
+    test('the text and the counters are those of the unpacked recording, the stored string holds that text', () async {
       RecordingSession.start(game, previous: ['{"e":"start","note":"Straße 城市"}\n{"e":"cmd","t":1}\n']);
       final earlier = RecordingSession.text;
       final written = <String>[];
@@ -106,7 +108,7 @@ void main() {
       expect(RecordingSession.text, expected);
       expect(RecordingSession.length, expected.length);
       expect(RecordingSession.entries, 1 + written.length);
-      expect(await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks), RecordingCodec.encode(expected));
+      expect(RecordingCodec.decode(await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks)), expected);
     });
 
     test('a saved game gets the whole packed recording', () async {
@@ -116,7 +118,56 @@ void main() {
       final text = RecordingSession.text;
       expect(await SaveGameService.saveGame(game, name: 'packed'), isTrue);
       final key = (await saves()).single['key'] as String;
-      expect((await SharedPreferences.getInstance()).getString(RecordingSave.keyFor(key)), RecordingCodec.encode(text));
+      expect(RecordingCodec.decode((await SharedPreferences.getInstance()).getString(RecordingSave.keyFor(key))!), text);
+    });
+
+    test('without a packed chunk the stored string is that of the whole text', () async {
+      const chunks = ['{"e":"start"}\n', '{"e":"cmd","note":"Zürich"}\n'];
+      expect(await RecordingCodec.encodeChunksInBackground(chunks), RecordingCodec.encode(chunks.join()));
+    });
+
+    test('a recording of several packed pieces is saved, loaded and replayed', () async {
+      var state = game;
+      var x = 5;
+      Future<void> playRound() async {
+        x = x == 5 ? 6 : 5;
+        state = applyAll(state, [MoveUnit('player', 'lj', Position(x: x, y: 5))]);
+        state = TurnService.finishRound(state, recordRound: true);
+        await RecordingSession.pack();
+      }
+
+      RecordingSession.start(state);
+      await playRound();
+      await playRound();
+      await playRound();
+      final first = state;
+      expect(RecordingSession.chunks.whereType<Uint8List>(), hasLength(3));
+      expect(await SaveGameService.saveGame(state, name: 'first'), isTrue);
+      var key = (await saves()).single['key'] as String;
+
+      // Loaded and played on: the earlier part is packed, and more pieces follow it.
+      state = (await SaveGameService.loadGame(key))!;
+      RecordingSession.start(state, previous: RecordingSave.pending);
+      await pumpEventQueue();
+      await playRound();
+      await playRound();
+      await RecordingSession.closed.single.pack();
+      expect(RecordingSession.chunks.whereType<Uint8List>(), hasLength(3));
+      final text = RecordingSession.text;
+      await SaveGameService.deleteSave(key);
+      expect(await SaveGameService.saveGame(state, name: 'second'), isTrue);
+      key = (await saves()).single['key'] as String;
+
+      // The decoder of the browser reads the pieces as the one of the phone does.
+      final stored = (await SharedPreferences.getInstance()).getString(RecordingSave.keyFor(key))!;
+      expect(utf8.decode(const GZipDecoderWeb().decodeBytes(base64Decode(stored))), text);
+      expect(await SaveGameService.loadGame(key), isNotNull);
+      expect(RecordingSave.pending!.join(), text);
+      final replays = [for (final part in RecordingSave.pending!) GameRecorder.replay(part)];
+      expect(replays.map((r) => r.exact), [true, true]);
+      expect(replays.map((r) => r.rounds), [3, 2]);
+      expect(replays.first.state.turn, first.turn);
+      expect(GameRecorder.checksum(replays.last.state), GameRecorder.checksum(state));
     });
   });
 

@@ -30,6 +30,11 @@ dependencies:
   equatable: ^2.0.5
   # Shared preferences for storing game settings
   shared_preferences: ^2.2.0
+  # The folder for the saved games (lib/services/storage). The platform parts are held below the releases that
+  # load them through jni / objective_c, which would add native build steps to the app.
+  path_provider: ^2.1.5
+  path_provider_android: '>=2.2.0 <2.3.0'
+  path_provider_foundation: '>=2.4.0 <2.5.0'
   archive: ^4.7.1
   # IndexedDB for saved games in the browser
   web: ^1.1.0

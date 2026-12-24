@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show compute, debugPrint;
 import '../storage/save_store.dart';
 import 'recording_codec.dart';
 
@@ -51,23 +51,41 @@ class RecordingSave {
   }
 
   /// Reads the recording of [saveKey] into [pending], split into its parts.
-  static Future<void> loadFor(SaveStore store, String saveKey) async {
-    var parts = <String>[];
-    final packed = await store.read(keyFor(saveKey));
-    if (packed != null) {
-      try {
-        parts = splitParts(RecordingCodec.decode(packed));
-      } catch (_) {
-        parts = []; // an unreadable recording is dropped; the game still loads
-      }
+  static Future<void> loadFor(SaveStore store, String saveKey) async => pending = await readParts(await store.read(keyFor(saveKey)));
+
+  /// The least characters of a packed recording that are unpacked off the main isolate.
+  static const int _unpackAside = 1 << 16;
+
+  /// The parts of the recording [packed] (none for a save without any). A long one is unpacked on another isolate,
+  /// which runs while the caller reads the game itself (in a browser, where there is none, at once).
+  static Future<List<String>> readParts(String? packed) async {
+    if (packed == null) return [];
+    try {
+      return packed.length < _unpackAside ? _parts(packed) : await compute(_parts, packed);
+    } catch (_) {
+      return []; // an unreadable recording is dropped; the game still loads
     }
-    pending = parts;
   }
+
+  static List<String> _parts(String packed) => splitParts(RecordingCodec.decode(packed));
 
   static Future<void> deleteFor(SaveStore store, String saveKey) => store.remove(keyFor(saveKey));
 
   /// The parts of a recording text: a new part begins at every start line.
   static List<String> splitParts(String text) {
+    // As the app writes it (every line ended, none empty) the parts are cut out of the text as they are: taking a
+    // late game's tens of MB apart line by line took longer than unpacking them.
+    if (text.endsWith('\n') && !text.startsWith('\n') && !text.contains('\n\n')) {
+      const start = '\n{"e":"start"';
+      final parts = <String>[];
+      var from = 0;
+      for (var at = text.indexOf(start); at >= 0; at = text.indexOf(start, at + 1)) {
+        parts.add(text.substring(from, at + 1));
+        from = at + 1;
+      }
+      parts.add(text.substring(from));
+      return parts;
+    }
     final parts = <String>[];
     var current = StringBuffer();
     for (final line in text.split('\n')) {

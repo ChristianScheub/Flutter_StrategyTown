@@ -16,6 +16,9 @@ class GameMapController {
   /// Where a tile is on the screen (its middle, on the ground), or null when the map cannot say.
   Offset? Function(Position)? screenOf;
 
+  /// Moves the view so that the selected unit and [Position] do not lie under a panel (null: the map cannot).
+  void Function(Position target)? keepClear;
+
   /// Moves the view by a screen distance, as a drag by that distance would.
   void Function(Offset)? panBy;
 

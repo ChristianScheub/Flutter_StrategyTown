@@ -107,6 +107,8 @@ void main() {
         ),
       ),
     ));
+    await tester.tap(find.byKey(const ValueKey('info')));
+    await tester.pump();
     expect(find.text('1 Recruit'), findsOneWidget);
     expect(find.text('2 Veterans'), findsOneWidget);
     expect(find.text('1 Elite'), findsOneWidget);
