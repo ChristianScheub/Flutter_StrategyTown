@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
@@ -10,6 +12,7 @@ import '../../utils/amounts.dart';
 import '../hud/game_hud_3d.dart' show ScrollsItself, TallPanel;
 import '../hud/hud_style.dart';
 import '../hud/model_icon.dart';
+import '../hud/scroll_hint.dart';
 import '../plan/wall_plan.dart';
 import '../plan/wall_plan_draft.dart';
 import 'blueprint_card.dart' show confirmBlueprint;
@@ -200,19 +203,20 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
       final open = d.mode == PlanMode.ring && blocked > 0;
       content = [
         icon('blueprintKeepRow', Icons.chevron_left, context.t('blueprint:brushes'), ui.keepRow),
-        Flexible(
+        Expanded(
+          flex: 2,
           // (as many lines as it takes: nothing is cut)
-          child: Text(
+          child: _lines(Text(
               '${context.t(_toolKey(d))} · '
               '${context.t(d.isDam ? 'blueprint:damRow' : 'blueprint:wallRow', count: tiles)}'
               '${open ? ' · ${context.t('blueprint:gap', count: blocked)}' : ''}',
               key: const ValueKey('blueprintDrawn'),
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: open ? HudStyle.gold : HudStyle.text, height: 1.15)),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: open ? HudStyle.gold : HudStyle.text, height: 1.15))),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: CostRow({for (final e in ResearchRules.buildCost(state, me, d.type).entries) e.key: e.value * tiles},
-              state: state, me: me),
+          child: _lines(CostRow({for (final e in ResearchRules.buildCost(state, me, d.type).entries) e.key: e.value * tiles},
+              state: state, me: me)),
         ),
       ];
       rowTools.addAll([
@@ -250,7 +254,10 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
         ),
       ];
     }
-    return Container(
+    return LayoutBuilder(builder: (context, box) {
+      // Left under the first line: half a target of the tools, so that there is something to scroll to.
+      final line = rowTools.isEmpty ? double.infinity : math.max(HudStyle.touch, box.maxHeight - 8 - HudStyle.touch / 2);
+      return Container(
       key: const ValueKey('blueprintDock'),
       decoration: HudStyle.box(color: HudStyle.panelSolid),
       padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
@@ -271,7 +278,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
               child: Text(context.t('blueprint:tag', args: {'n': runner.numberOf(unit)}),
                   style: const TextStyle(fontWeight: FontWeight.w800, color: HudStyle.gold)),
             ),
-          Expanded(child: Row(children: content)),
+          Expanded(child: ConstrainedBox(constraints: BoxConstraints(maxHeight: line), child: Row(children: content))),
           icon('blueprintUndo', Icons.undo, context.t('blueprint:undo'), ui.canUndo ? ui.undo : null),
           FilledButton(
             key: const ValueKey('blueprintDone'),
@@ -282,7 +289,12 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
           ),
         ]),
         if (rowTools.isNotEmpty)
-          Wrap(
+          Flexible(
+            child: ScrollHint(
+              key: const ValueKey('blueprintToolScroll'),
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 2,
@@ -302,9 +314,16 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
                   ),
             ],
           ),
+              ),
+            ),
+          ),
       ]),
     );
+    });
   }
+
+  /// A part of the first line: as high as its words, scrolling only where the panel is lower than they are.
+  static Widget _lines(Widget child) => SingleChildScrollView(child: child);
 
   /// The mode as one row: what is being put where, the tools, Undo and Done.
   Widget _slimBar(BuildContext context, Unit unit, List<BuildStep> steps) {
