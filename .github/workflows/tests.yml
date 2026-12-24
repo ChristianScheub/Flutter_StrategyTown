@@ -12,33 +12,61 @@ name: tests
 #  - backend-service: the HTTP backend compiles against the engine (nothing else tests it);
 #  - architecture:    the rules of the pure Dart packages (`tool/arch`): no Flutter, package and layer
 #                     boundaries, nothing nondeterministic in the engine, the barrels compile to JavaScript.
+#  - web-build:        the web version builds (pull requests only: on main deploy-pages.yml builds it).
+# `changes` leaves these out when a pull request touches no code. `ci-ok` sums them up: it is the one check to require
+# for a merge, so this workflow has no path filter for pull requests (a filtered workflow would leave it waiting).
 # Every job that builds a package also runs `dart analyze` on it: errors fail everywhere, `game_scenarios` fails on
 # warnings too, and `game_world` (which has the recommended lints) on hints as well. The other packages still have
-# warnings; tighten them as they are cleaned up. The SDK is `stable`, not pinned: a new Dart release with a new
-# warning or hint can turn an analyze step red without any change of the code.
+# warnings; tighten them as they are cleaned up. The SDK is pinned in `tool/sdk_versions.env`.
 on:
   pull_request:
-    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'analysis_options.yaml', '.github/workflows/**']
   push:
     branches: [main]
-    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'analysis_options.yaml', '.github/workflows/**']
+    paths: ['packages/**', 'flutter_app/**', 'backend_service/**', 'tool/arch/**', 'tool/sdk_versions.env', 'analysis_options.yaml', '.github/workflows/**']
 
 permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a pull request replaces its run. On main every commit is tested, so runs there share no group.
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+      - name: Is there code in this change?
+        id: diff
+        # HEAD of a pull request is the merge commit and HEAD^1 the base branch: the diff is what the merge adds.
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            grep -qE '^(packages/|flutter_app/|backend_service/|tool/arch/|tool/sdk_versions\.env|analysis_options\.yaml|\.github/workflows/)' \
+              <<<"$files" || code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   game-core:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
-          sdk: stable
+          sdk: ${{ steps.sdk.outputs.DART_VERSION }}
       - name: Install dependencies
         working-directory: packages/game_core
         run: dart pub get
@@ -50,13 +78,18 @@ jobs:
         run: dart test
 
   game-world:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
-          sdk: stable
+          sdk: ${{ steps.sdk.outputs.DART_VERSION }}
       - name: Install dependencies
         working-directory: packages/game_world
         run: dart pub get
@@ -68,13 +101,18 @@ jobs:
         run: dart test
 
   game-scenarios:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
-          sdk: stable
+          sdk: ${{ steps.sdk.outputs.DART_VERSION }}
       - name: Install dependencies
         working-directory: packages/game_scenarios
         run: dart pub get
@@ -86,13 +124,19 @@ jobs:
         run: dart test
 
   flutter-app:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
+          flutter-version: ${{ steps.sdk.outputs.FLUTTER_VERSION }}
           cache: true
       - name: Install dependencies
         working-directory: flutter_app
@@ -107,14 +151,41 @@ jobs:
         working-directory: flutter_app
         run: flutter test --concurrency=2 --exclude-tags screenshots
 
+  web-build:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.sdk.outputs.FLUTTER_VERSION }}
+          cache: true
+      - name: Install dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+      - name: Build the web app
+        working-directory: flutter_app
+        run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+
   architecture:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
-          sdk: stable
+          sdk: ${{ steps.sdk.outputs.DART_VERSION }}
       - name: Install dependencies
         working-directory: tool/arch
         run: dart pub get
@@ -126,21 +197,39 @@ jobs:
         run: dart test
 
   determinism:
+    needs: changes
     # Only a pull request has a base to compare with.
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     # The three sets take about 3 minutes in all on a machine of 4 cores (base and head, PR 3.4 of the arsenal concept timed it), so 60 is far above twice
     # the time and stays; a set that brings the job near half of it is cut in turns before the limit is raised.
     timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
-          sdk: stable
-      - name: Base against head
-        run: bash packages/game_core/tool/determinism_base_vs_head.sh "${{ github.event.pull_request.head.sha }}" "origin/${{ github.base_ref }}"
+          sdk: ${{ steps.sdk.outputs.DART_VERSION }}
+      - name: Is the game meant to change?
+        id: label
+        # Asked now and not taken from the event: after setting the label, "Re-run failed jobs" is enough.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/${{ github.event.pull_request.number }}/labels" --jq '.[].name')
+          if grep -qx game-change <<<"$labels"; then echo "game_change=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Base against the merge result
+        # HEAD is the merge commit and HEAD^1 the base branch under it, so only what this pull request changes shows.
+        env:
+          GAME_CHANGE: ${{ steps.label.outputs.game_change }}
+        run: bash packages/game_core/tool/determinism_base_vs_head.sh HEAD HEAD^1
       # The whole difference reports of the sets (the log prints only the first lines of each): a content pull
       # request attaches them (section 16 of docs/concept/arsenal/ConceptArsenal.md). Uploaded when the check is red too.
       - name: Difference reports
@@ -152,13 +241,18 @@ jobs:
           if-no-files-found: ignore
 
   backend-service:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
         with:
-          sdk: stable
+          sdk: ${{ steps.sdk.outputs.DART_VERSION }}
       - name: Install dependencies
         working-directory: backend_service
         run: dart pub get
@@ -168,3 +262,17 @@ jobs:
       - name: Compile the server
         working-directory: backend_service
         run: dart compile kernel bin/server.dart -o "${RUNNER_TEMP}/server.dill"
+
+  # The one check a merge waits for. A skipped job counts as passed, a failed or cancelled one does not.
+  ci-ok:
+    needs: [changes, game-core, game-world, game-scenarios, flutter-app, web-build, architecture, determinism, backend-service]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or had nothing to do
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS" > /dev/null

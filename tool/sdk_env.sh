@@ -5,11 +5,9 @@
 #   . tool/sdk_env.sh
 #   dart --version && flutter --version
 #
-# The SDK lives outside the repository (default /opt/flutter, override with FLUTTER_ROOT). CI uses the
-# `stable` channel (`.github/workflows/tests.yml`: dart-lang/setup-dart and subosito/flutter-action, no
-# pinned version); FLUTTER_VERSION is the stable release that was current when this file was written and
-# is recorded in docs/concept/arsenal/analysis/baseline-*.md. The archives come from storage.googleapis.com.
-FLUTTER_VERSION=${FLUTTER_VERSION:-3.50.3}
+# The SDK lives outside the repository (default /opt/flutter, override with FLUTTER_ROOT). The version is the one CI
+# uses (tool/sdk_versions.env). The archives come from storage.googleapis.com.
+FLUTTER_VERSION=${FLUTTER_VERSION:-$(sed -n 's/^FLUTTER_VERSION=//p' "$(dirname "${BASH_SOURCE[0]}")/sdk_versions.env")}
 FLUTTER_ROOT=${FLUTTER_ROOT:-/opt/flutter}
 
 if [ ! -x "$FLUTTER_ROOT/bin/flutter" ]; then

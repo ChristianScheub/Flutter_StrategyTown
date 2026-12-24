@@ -26,6 +26,7 @@ on:
       - 'packages/game_world/**'
       - 'packages/game_scenarios/**'
       - '.github/workflows/release-android.yml'
+      - 'tool/sdk_versions.env'
       - '.github/scripts/**'
       - '.github/gradle/**'
   workflow_dispatch:
@@ -59,10 +60,15 @@ jobs:
           mkdir -p "$HOME/.gradle/init.d"
           cp .github/gradle/maven-central-mirror.gradle "$HOME/.gradle/init.d/"
 
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
+          flutter-version: ${{ steps.sdk.outputs.FLUTTER_VERSION }}
           cache: true
 
       - name: Derive version
