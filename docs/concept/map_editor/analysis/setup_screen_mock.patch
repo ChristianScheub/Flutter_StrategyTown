@@ -1,0 +1,55 @@
+diff --git a/flutter_app/lib/screens/start/game_setup_screen.dart b/flutter_app/lib/screens/start/game_setup_screen.dart
+index 0d82305..f038b29 100644
+--- a/flutter_app/lib/screens/start/game_setup_screen.dart
++++ b/flutter_app/lib/screens/start/game_setup_screen.dart
+@@ -21,6 +21,10 @@ import 'start_backdrop.dart';
+ /// The scenario decides what is offered: a start at sites has no rivals, no start distance and no generated world, and what
+ /// its policy fixes is shown but cannot be changed (see `Scenario.hiddenOptions`, `SetupPolicy`).
+ class GameSetupScreen extends StatefulWidget {
++  /// MOCKUP ONLY (concept pictures).
++  static Widget Function(BuildContext)? mockWorld;
++  static bool mockMyMap = false;
++
+   /// What is played: [Scenario.free] for the free game.
+   final Scenario scenario;
+   final GameSetup initial;
+@@ -178,10 +182,11 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+       Row(children: [
+         _RoundButton(key: const ValueKey('fewer'), icon: Icons.remove, onTap: n > GameSetup.minOpponents ? () => _change(_setup.withOpponents(n - 1)) : null),
+         SizedBox(width: 44, child: Text('$n', key: const ValueKey('rival-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
+-        _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < GameSetup.maxOpponents ? () => _change(_setup.withOpponents(n + 1)) : null),
++        _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < (GameSetupScreen.mockMyMap ? 1 : GameSetup.maxOpponents) ? () => _change(_setup.withOpponents(n + 1)) : null),
+         const SizedBox(width: 8),
+-        Text(context.t('setup:maxRivals', args: {'max': GameSetup.maxOpponents}), style: const TextStyle(color: HudStyle.muted)),
++        Text(context.t('setup:maxRivals', args: {'max': GameSetupScreen.mockMyMap ? 1 : GameSetup.maxOpponents}), style: const TextStyle(color: HudStyle.muted)),
+       ]),
++      if (!GameSetupScreen.mockMyMap) ...[
+       _label(context.t('setup:startDistance')),
+       OptionSeg<StartDistance>(
+         keyPrefix: 'distance',
+@@ -196,6 +201,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+         child: Text(context.t('setup:startDistanceHelp', args: {'radius': _setup.distance.radius}),
+             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+       ),
++      ],
+       options,
+       const SizedBox(height: 14),
+       Center(child: _Ring(rivals: n)),
+@@ -277,7 +283,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+   Widget _rivals({required bool scrollList}) {
+     final rows = [for (var i = 0; i < _setup.opponents; i++) _RivalRow(index: i, setup: _setup, onTap: () => _edit(i))];
+     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+-      _title(context.t('setup:rivals'), context.t('setup:rivalCount', args: {'number': _setup.opponents, 'max': GameSetup.maxOpponents})),
++      _title(context.t('setup:rivals'), context.t('setup:rivalCount', args: {'number': _setup.opponents, 'max': GameSetupScreen.mockMyMap ? 1 : GameSetup.maxOpponents})),
+       const SizedBox(height: 10),
+       Text(context.t('setup:startFromSetup'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
+       const SizedBox(height: 6),
+@@ -513,7 +519,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
+                 child: Center(
+                   child: ConstrainedBox(
+                     constraints: const BoxConstraints(maxWidth: 640),
+-                    child: Column(children: [_sites ? _factionList(scroll: false) : _rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
++                    child: Column(children: [if (GameSetupScreen.mockWorld != null) ...[SizedBox(width: double.infinity, child: _panel(GameSetupScreen.mockWorld!(context))), const SizedBox(height: 10)], _sites ? _factionList(scroll: false) : _rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
+                   ),
+                 ),
+               );
