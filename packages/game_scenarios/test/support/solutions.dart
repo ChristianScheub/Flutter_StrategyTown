@@ -147,4 +147,163 @@ final Map<String, Policy Function()> solutions = {
       bot.state = bot.orchestrator.playPlayer(bot.state, bot.me, profile: AiLevels.hard);
     };
   },
+
+  'caesar_11': () => (bot) {
+        if (bot.state.scenario!.objectives!.stage == 'hold') {
+          holdAt(at(8, 7), recruits: const [UnitType.legionary], army: 14)(bot);
+        } else {
+          hunt(bot, recruits: UnitType.legionary);
+        }
+      },
+  'caesar_12': () => campaignOn(at(22, 8), wave: 16, recruit: UnitType.legionary),
+  'caesar_13': () => (bot) {
+        for (final spot in [at(9, 8), at(9, 9), at(9, 10)]) {
+          if (bot.built(BuildingType.wall).any((w) => w.position == spot)) continue;
+          if (bot.run(BuildAt(bot.me, BuildingType.wall, spot))) continue;
+          for (final architect in bot.mine(UnitType.architect)) {
+            bot.march(architect.id, spot);
+            bot.run(BuildWithUnit(bot.me, architect.id, BuildingType.wall));
+          }
+          break;
+        }
+        if (bot.state.scenario!.objectives!.stage == 'dig') {
+          holdAt(at(7, 8), recruits: const [UnitType.legionary], army: 12)(bot);
+        } else {
+          hunt(bot, recruits: UnitType.legionary);
+        }
+      },
+  'caesar_14': () => (bot) {
+        for (final harbour in bot.built(BuildingType.harbour)) {
+          if (bot.mine(UnitType.galley).length < 6) bot.run(TrainUnit(bot.me, harbour.id, UnitType.galley));
+        }
+        bot.train(UnitType.legionary);
+        final boats = [for (final u in bot.mine(UnitType.galley)) u.id];
+        bot.strike(boats);
+        if (boats.length >= 4) {
+          final ashore = [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.galley && u.position.x >= 20) u.id];
+          bot.strike(ashore);
+          // Loaded boats lie off the shore beside the town and put their men ashore: only a foot soldier takes it.
+          for (final id in boats) {
+            if ((bot.state.cargo[id] ?? const <String>[]).isEmpty) continue;
+            bot.march(id, at(19, boats.indexOf(id).isEven ? 7 : 9));
+            for (final man in [...bot.state.cargo[id] ?? const <String>[]]) {
+              for (final spot in [at(20, 7), at(20, 9)]) {
+                if (bot.run(Disembark(bot.me, man, spot))) break;
+              }
+            }
+          }
+          ferry(bot, from: at(11, 9), quay: at(10, 9), to: at(20, 8));
+          bot.assault([for (final id in boats) if ((bot.state.cargo[id] ?? const <String>[]).isEmpty) id], at(19, 8));
+          bot.assault([for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.galley && u.position.x >= 19) u.id], at(20, 8));
+        }
+      },
+  'caesar_15': () => (bot) {
+        bot.strike();
+        if (bot.state.scenario!.objectives!.stage == 'return') {
+          for (final u in bot.mine()) {
+            if (u.isCombatUnit && u.position.x >= 12) bot.march(u.id, at(8, u.position.y.clamp(7, 8)));
+          }
+        } else {
+          bot.train(UnitType.legionary);
+        }
+      },
+  'caesar_16': () => (bot) {
+        final ashore = [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.galley && u.position.x >= 18) u.id];
+        bot.strike();
+        ferry(bot, from: at(11, 8), quay: at(10, 8), to: at(18, 8));
+        for (final id in ashore) {
+          bot.march(id, at(19, 8));
+        }
+        bot.strike();
+      },
+  'caesar_17': () => holdAt(at(11, 8), recruits: const [UnitType.legionary, UnitType.archer], army: 22),
+  'caesar_18': () => campaignOn(at(23, 8), wave: 12, recruit: UnitType.legionary),
+  'caesar_19': () => (bot) {
+        final stage = bot.state.scenario!.objectives!.stage;
+        if (stage == 'outwork') {
+          final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+          bot.assault(army, at(20, 8));
+        } else {
+          bot.strike();
+          for (final u in bot.mine()) {
+            if (u.isCombatUnit && u.position.x > 9) bot.march(u.id, at(8, 8));
+          }
+        }
+        bot.train(UnitType.legionary);
+      },
+  'caesar_20': () {
+    var charging = false;
+    return (bot) {
+      bot.train(UnitType.legionary);
+      bot.strike();
+      final army = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
+      charging = charging || bot.state.turn >= 18 || army.length >= 30;
+      if (charging) {
+        final east = [for (final id in army) if (bot.unit(id)!.position.x >= 12) id];
+        bot.assault(east, at(24, 12));
+      }
+      for (final id in army) {
+        final u = bot.unit(id);
+        if (u != null && u.position.x < 8 && Bot.distance(u.position, at(6, 12)) > 4) bot.march(id, at(6, 12));
+      }
+      bot.strike();
+    };
+  },
 };
+
+/// Every fighter goes for the nearest foe.
+void hunt(Bot bot, {required UnitType recruits}) {
+  bot.train(recruits);
+  bot.strike();
+  for (final u in bot.mine()) {
+    if (!u.isCombatUnit) continue;
+    final foes = [for (final o in bot.state.units) if (o.ownerID != bot.me) o.position]
+      ..sort((a, b) => Bot.distance(a, u.position).compareTo(Bot.distance(b, u.position)));
+    if (foes.isNotEmpty) bot.march(u.id, foes.first);
+  }
+  bot.strike();
+}
+
+/// The computer player runs the economy; the army waits until [wave] strong and then marches on [place] as one.
+Policy campaignOn(Position place, {required int wave, required UnitType recruit}) {
+  var charging = false;
+  return (bot) {
+    final army = [for (final u in bot.mine()) if (u.isCombatUnit || u.type == UnitType.ram || u.type == UnitType.catapult) u.id];
+    charging = army.length >= wave || (charging && army.length >= wave ~/ 3);
+    if (charging) {
+      bot.assault(army, place);
+      for (final b in bot.built(BuildingType.barracks)) {
+        bot.run(TrainUnit(bot.me, b.id, recruit));
+      }
+    }
+    bot.state = bot.orchestrator.playPlayer(bot.state, bot.me, profile: AiLevels.hard);
+  };
+}
+
+/// Galleys carry the fighters of the home shore to the far one.
+void ferry(Bot bot, {required Position from, required Position quay, required Position to}) {
+  for (final boat in bot.mine(UnitType.galley)) {
+    final aboard = bot.state.cargo[boat.id] ?? const <String>[];
+    final waiting = [
+      for (final u in bot.mine())
+        if (u.isCombatUnit && u.type != UnitType.galley && u.type != UnitType.archer && u.position.x <= quay.x && !bot.state.isEmbarked(u.id)) u.id
+    ];
+    if (aboard.length < 3 && waiting.isNotEmpty && boat.position.x < from.x + 2) {
+      bot.march(boat.id, from);
+      for (final id in waiting) {
+        if (bot.run(Embark(bot.me, id, boat.id))) continue;
+        bot.march(id, quay);
+        bot.run(Embark(bot.me, id, boat.id));
+      }
+    } else if (aboard.isNotEmpty) {
+      bot.march(boat.id, Position(x: to.x - 1, y: bot.unit(boat.id)!.position.y));
+      for (final id in [...aboard]) {
+        for (var y = 6; y <= 11; y++) {
+          if (bot.run(Disembark(bot.me, id, Position(x: to.x, y: y)))) break;
+        }
+      }
+    } else if (waiting.isNotEmpty) {
+      bot.march(boat.id, from);
+    }
+  }
+}

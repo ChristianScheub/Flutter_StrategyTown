@@ -55,3 +55,14 @@ Piece wall(int x, int y) => Piece.building(BuildingType.wall, x, y);
 Piece library(int x, int y) => Piece.building(BuildingType.library, x, y);
 Piece house(int x, int y) => Piece.building(BuildingType.housing, x, y);
 Piece unit(UnitType type, int x, int y, [String? tag]) => Piece.unit(type, x, y, tag: tag);
+
+/// Chapter 2 is set before the middle ages: what comes later in the tree stays closed.
+final Set<String> laterTechs = {for (final t in TechTree.standard.technologies) if (t.era > 2) t.id};
+
+/// What a Roman army of chapter 2 knows.
+const romanTechs = {'bronze_weapons', 'legions', 'horseback_riding', 'archery', 'tools', 'writing', 'mathematics'};
+
+Piece legion(int x, int y, [String? tag]) => Piece.unit(UnitType.legionary, x, y, tag: tag);
+Piece troop(int x, int y, [String? tag]) => Piece.unit(UnitType.soldierTroop, x, y, tag: tag);
+Piece bowman(int x, int y, [String? tag]) => Piece.unit(UnitType.archer, x, y, tag: tag);
+Piece harbour(int x, int y) => Piece.building(BuildingType.harbour, x, y);

@@ -5413,6 +5413,10 @@
         "foundations": {
           "title": "Foundations",
           "card": "Your clan has found the valley of the Aar. The house of Varn wants it too."
+        },
+        "caesar": {
+          "title": "Caesar in Gaul",
+          "card": "Far from the valley, in the year 58 before our era, a Roman governor reads alarming reports."
         }
       },
       "foundations_01": {
@@ -5544,6 +5548,137 @@
         },
         "hint": {
           "free": "Choose your own way; all of it is yours now."
+        }
+      },
+      "caesar_11": {
+        "title": "Bibracte",
+        "brief": "A whole people is on the road with its carts. They must not reach the plain.",
+        "goal": {
+          "hold": "Hold the hill until round 14",
+          "north": "Break the northern column",
+          "south": "Break the southern column",
+          "legions": "Lose no legion",
+          "fast": "Win by round 20"
+        },
+        "hint": {
+          "hill": "Fight from the hill."
+        }
+      },
+      "caesar_12": {
+        "title": "Ariovistus",
+        "brief": "The legions whisper about the German giants. Lead the tenth yourself.",
+        "goal": {
+          "take": "Take the camp of the Suebi",
+          "fast": "Win by round 30",
+          "horse": "Lose no rider and no knight"
+        },
+        "hint": {
+          "giants": "Riders run down archers."
+        }
+      },
+      "caesar_13": {
+        "title": "The Sabis",
+        "brief": "We were still digging when the woods began to shout.",
+        "goal": {
+          "north": "Close the wall: north gap",
+          "mid": "Close the wall: middle gap",
+          "south": "Close the wall: south gap",
+          "alarm": "Stand ready when the woods stir (round 4)",
+          "off": "Drive the Nervii off",
+          "baggage": "Keep the baggage camp",
+          "commander": "Your commander survives"
+        },
+        "hint": {
+          "wall": "Close the wall first."
+        }
+      },
+      "caesar_14": {
+        "title": "The Veneti",
+        "brief": "No legion can catch a sail. Build your own.",
+        "goal": {
+          "ships": "Have 2 galleys at sea",
+          "town": "Take the harbour town of the Veneti",
+          "sink": "Sink two of their ships",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "sail": "Galleys carry three units."
+        }
+      },
+      "caesar_15": {
+        "title": "The Rhine Crossing",
+        "brief": "Boats are for merchants. Rome walks across.",
+        "goal": {
+          "hold": "Hold the bridgehead for 6 rounds",
+          "back": "Bring all your units back",
+          "raze": "Raze their outpost",
+          "fast": "Win by round 25"
+        },
+        "hint": {
+          "guard": "Leave a guard at the near end."
+        }
+      },
+      "caesar_16": {
+        "title": "Across the Ocean",
+        "brief": "The chalk cliffs are full of spears.",
+        "goal": {
+          "ashore": "Land 4 units",
+          "hold": "Hold the beach for 6 rounds",
+          "ships": "Lose no galley",
+          "village": "Take their village"
+        },
+        "hint": {
+          "coast": "Land where the coast is flat."
+        }
+      },
+      "caesar_17": {
+        "title": "The Winter Camp",
+        "brief": "Ambiorix promises safe conduct. Do not trust him. And the Arverni, they say, have a young new chief.",
+        "goal": {
+          "hold": "Hold the camp until round 24",
+          "wall": "The wall is never breached",
+          "commander": "Your commander survives"
+        },
+        "hint": {
+          "repair": "Repair walls between the waves."
+        }
+      },
+      "caesar_18": {
+        "title": "Avaricum",
+        "brief": "Vercingetorix wanted Avaricum burned. The townspeople begged, and he gave way.",
+        "goal": {
+          "town": "Take the town",
+          "fast": "Win by round 40",
+          "granaries": "Lose no farm"
+        },
+        "hint": {
+          "engines": "Fill the gap with a ram or catapult."
+        }
+      },
+      "caesar_19": {
+        "title": "Gergovia",
+        "brief": "Vercingetorix holds the heights and our allies waver. Know when to turn back.",
+        "goal": {
+          "take": "Take the outwork",
+          "home": "Bring 6 units back to camp",
+          "army": "Keep 10 units",
+          "commander": "Lose no commander"
+        },
+        "hint": {
+          "return": "The goal is to return, not to storm."
+        }
+      },
+      "caesar_20": {
+        "title": "Alesia",
+        "brief": "He is inside. All Gaul is coming to free him.",
+        "goal": {
+          "hold": "Hold both rings until round 20",
+          "take": "Take Alesia",
+          "walls": "No wall of your rings is breached",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "outward": "Look outward as well as inward."
         }
       }
     }

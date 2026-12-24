@@ -1,6 +1,16 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_world/game_world.dart';
 
+import 'caesar/m11.dart';
+import 'caesar/m12.dart';
+import 'caesar/m13.dart';
+import 'caesar/m14.dart';
+import 'caesar/m15.dart';
+import 'caesar/m16.dart';
+import 'caesar/m17.dart';
+import 'caesar/m18.dart';
+import 'caesar/m19.dart';
+import 'caesar/m20.dart';
 import 'foundations/m01.dart';
 import 'foundations/m02.dart';
 import 'foundations/m03.dart';
@@ -25,6 +35,10 @@ abstract final class Campaign {
     Chapter('foundations', [
       firstHouses, fullStores, smokeInTheEast, rightWeapon, scholars, robbersKeep, threeNeighbours, acrossTheWater,
       brokenRealm, rivalHouse,
+    ]),
+    Chapter('caesar', [
+      bibracte, ariovistus, sabis, veneti, rhineCrossing,
+      acrossTheOcean, winterCamp, avaricum, gergovia, alesia,
     ]),
   ];
 
