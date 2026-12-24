@@ -11,6 +11,7 @@ import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
+import 'free_view.dart';
 import '../../widgets/map_controller.dart';
 import '../../widgets/map_description.dart';
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
@@ -172,6 +173,9 @@ class GameMap3D extends StatefulWidget {
   /// the map moves just far enough to show them.
   final ValueListenable<List<Rect>>? covered;
 
+  /// Where everything else of the screen lies over the map (top bar, chips, banners, hints), and [covered] too.
+  final ValueListenable<List<Rect>>? blocked;
+
   /// The factions of the scenario (the colours of their land on the mini map); null: none.
   final FactionView? factions;
 
@@ -226,6 +230,7 @@ class GameMap3D extends StatefulWidget {
     this.planInput,
     this.frame,
     this.covered,
+    this.blocked,
     this.cityZones,
     this.defense,
     this.eventMarks,
@@ -245,6 +250,7 @@ class GameMap3D extends StatefulWidget {
           MapTileInput? planInput,
           ValueListenable<TileRect?>? frame,
           ValueListenable<List<Rect>>? covered,
+          ValueListenable<List<Rect>>? blocked,
           CityZoneView? cityZones,
           TerritoryView? territory,
           bool ending = false,
@@ -307,6 +313,7 @@ class GameMap3D extends StatefulWidget {
         planInput: planInput,
         frame: frame,
         covered: covered,
+        blocked: blocked,
         cityZones: cityZones,
         defense: defense,
         eventMarks: eventMarks ?? map.eventMarks,
@@ -477,7 +484,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _attach(widget.controller);
     widget.frame?.addListener(_onFrame);
     _wakeZoom();
-    widget.covered?.addListener(_keepTargetsClear);
+    widget.covered?.addListener(_onCovered);
     if (_stats) SchedulerBinding.instance.addTimingsCallback(_onTimings);
   }
 
@@ -526,16 +533,109 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _failedDraws = 0;
     }
     if (oldWidget.covered != widget.covered) {
-      oldWidget.covered?.removeListener(_keepTargetsClear);
-      widget.covered?.addListener(_keepTargetsClear);
+      oldWidget.covered?.removeListener(_onCovered);
+      widget.covered?.addListener(_onCovered);
     }
-    if (widget.selectedUnitId != null && widget.selectedUnitId != oldWidget.selectedUnitId) {
-      // The panel of the new selection is laid out in this frame; look after it.
+    final newUnit = widget.selectedUnitId != null && widget.selectedUnitId != oldWidget.selectedUnitId;
+    if (newUnit) {
       _clearFor = widget.selectedUnitId;
-      SchedulerBinding.instance.addPostFrameCallback((_) => _keepTargetsClear());
     } else if (widget.selectedUnitId == null) {
       _clearFor = null;
     }
+    // The panel of the new selection is laid out in this frame; look after it.
+    if (newUnit || (widget.selectedBuildingId != null && widget.selectedBuildingId != oldWidget.selectedBuildingId)) {
+      _scheduleReveal();
+    }
+  }
+
+  /// The panel at the bottom or the turn buttons changed their place (a sheet of another height).
+  void _onCovered() {
+    if (_clearTarget != null || widget.focusTarget != null) {
+      _keepTargetsClear();
+    } else if (widget.selectedUnitId != null || widget.selectedBuildingId != null) {
+      _scheduleReveal();
+    }
+  }
+
+  /// Counts the asks for [_reveal]: only the last one of a burst moves the map, once.
+  int _revealRound = 0;
+
+  void _scheduleReveal() {
+    final round = ++_revealRound;
+    afterPanels(() {
+      if (mounted && round == _revealRound) _reveal();
+    });
+  }
+
+  /// A finger or the mouse drags or zooms the map; it is not moved under it.
+  bool _gesturing = false;
+
+  /// The flight under way is one the map began by itself (a jump of the engine, a selection brought into view): a tap
+  /// during it stops it and does nothing else, as the map moves under the finger.
+  bool _autoFlight = false;
+  bool _swallowTap = false;
+
+  /// The keys of the map's own controls, which lie over it too.
+  final GlobalKey _miniMapKey = GlobalKey(), _zoomKey = GlobalKey();
+
+  /// Moves the map, at most once, so that what was just selected (or the target of a jump) stands free of all panels; with
+  /// a newly selected unit, first so far that its move tiles come out from under the panel at the bottom. A figure that is
+  /// free already stays where it is.
+  void _reveal() {
+    final jump = _showing;
+    _showing = null;
+    if (_gesturing || _glide.isActive) return;
+    final (x, y) = _flight.isActive ? _flightTo : (_camera.centerX, _camera.centerY);
+    // The player, or another jump, has taken the view elsewhere since the jump.
+    if (jump != null && (x != jump.x + 0.5 || y != jump.y + 0.5)) return;
+    // (the card of an attack has its own rule, see [_keepTargetsClear])
+    if (jump == null && widget.focusTarget != null) return;
+    final unitId = _clearFor;
+    _clearFor = null;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final unit = widget.units.where((u) => u.id == widget.selectedUnitId).firstOrNull;
+    final city = widget.buildings
+        .where((b) => b.id == widget.selectedBuildingId && b.type == BuildingType.cityCenter)
+        .firstOrNull;
+    final at = jump ?? unit?.position ?? city?.position;
+    if (at == null) return;
+    Rect local(Rect r) => Rect.fromPoints(box.globalToLocal(r.topLeft), box.globalToLocal(r.bottomRight));
+    final covered = [for (final r in widget.covered?.value ?? const <Rect>[]) local(r)];
+    final blocked = [
+      for (final r in widget.blocked?.value ?? const <Rect>[]) local(r),
+      for (final key in [_miniMapKey, _zoomKey])
+        for (final r in paintedRects(key.currentContext?.findRenderObject())) local(r),
+    ];
+    // Without a HUD that tells what stands on the map, the panels of [covered] are all there is.
+    if (widget.blocked == null) blocked.addAll(covered);
+    if (covered.isEmpty && widget.blocked == null) return;
+    final cam = _camera.copy()
+      ..centerX = x
+      ..centerY = y;
+    Offset screenOf(Position p) =>
+        cam.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
+    if (jump == null && unit != null && unit.id == unitId && covered.isNotEmpty) {
+      final shift = keepClearShift([for (final p in {...widget.validMovePositions, ..._targets()}) screenOf(p)],
+          covered, screenOf(unit.position), box.size);
+      cam.panBy(-shift);
+    }
+    final stands = screenOf(at);
+    final k = (cam.zoom / IsoCamera.fromControllerZoomFactor).clamp(0.5, 1.6);
+    // (a unit in a city stands beside the city's houses, not in the middle of the tile: the city's box holds both)
+    final isCity = widget.buildings.any((b) => b.position == at && b.type == BuildingType.cityCenter);
+    final figure = isCity
+        ? Rect.fromLTRB(stands.dx - 36 * k, stands.dy - 52 * k, stands.dx + 36 * k, stands.dy + 18 * k)
+        : Rect.fromLTRB(stands.dx - 20 * k, stands.dy - 38 * k, stands.dx + 20 * k, stands.dy + 10 * k);
+    // The top bar begins at the top; the panel at the bottom is the wide one of [covered].
+    final head = blocked
+        .where((r) => r.top <= 1 && r.width > box.size.width / 2)
+        .fold(0.0, (h, r) => math.max(h, r.bottom));
+    final sheet = covered.where((r) => r.width >= r.height).fold(box.size.height, (s, r) => math.min(s, r.top));
+    cam.panBy(moveIntoFreeView(figure, blocked, Offset.zero & box.size, head: head, sheet: sheet));
+    if ((cam.centerX - x).abs() < 1e-6 && (cam.centerY - y).abs() < 1e-6) return;
+    _flyToWorld(cam.centerX, cam.centerY);
+    _autoFlight = true;
   }
 
   /// The unit whose tiles are still to be kept clear of the panels: only
@@ -556,27 +656,22 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// How far (screen pixels) the tiles one can tap keep away from a panel.
   static const double _clearance = 24;
 
-  /// Moves the map, if needed, so that the tiles the selected unit can go to
-  /// or attack are not under a panel: up for a panel at the bottom, to the
-  /// left for the turn buttons at the side. Never so far that the unit itself
-  /// leaves the view.
+  /// Moves the map, if needed, so that the unit and the target of the attack card are not under the card (the tiles a
+  /// newly selected unit can go to are seen to by [_reveal]).
   void _keepTargetsClear() {
     final id = _clearFor;
+    final target = _clearTarget;
     final covered = widget.covered?.value ?? const <Rect>[];
-    // (a jump under way brings its own target into free view and is not to be replaced, see [_show])
-    if (!mounted || _showing != null || id == null || id != widget.selectedUnitId || covered.isEmpty) return;
+    if (!mounted || target == null || id == null || id != widget.selectedUnitId || covered.isEmpty) return;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return;
     _clearFor = null;
-    final unit = widget.units.where((u) => u.id == id).firstOrNull;
-    if (unit == null) return;
-    Offset screenOf(Position p) => _camera.baseToScreen(IsoProjection.toBase(p.x + 0.5, p.y + 0.5));
-    final target = _clearTarget;
     _clearTarget = null;
+    final unit = widget.units.where((u) => u.id == id).firstOrNull;
     // (held sideways the card of an attack stands beside the unit)
-    if (target != null && box.size.height < 560) return;
-    final tiles = target != null ? {unit.position, target} : {...widget.validMovePositions, ..._targets()};
-    final shift = keepClearShift([for (final p in tiles) screenOf(p)],
+    if (unit == null || box.size.height < 560) return;
+    Offset screenOf(Position p) => _camera.baseToScreen(IsoProjection.toBase(p.x + 0.5, p.y + 0.5));
+    final shift = keepClearShift([screenOf(unit.position), screenOf(target)],
         [for (final r in covered) Rect.fromPoints(box.globalToLocal(r.topLeft), box.globalToLocal(r.bottomRight))],
         screenOf(unit.position), box.size);
     if (shift == Offset.zero) return;
@@ -613,32 +708,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   Position? _showing;
 
   /// A jump of the engine ("Find settler", "Go to city"): flies to [p], and once the panels of what it selected are there,
-  /// moves it out from under them.
+  /// moves it out from under them (see [_reveal]).
   void _show(Position p) {
     if (!mounted) return;
     flyTo(p);
+    _autoFlight = true;
     _showing = p;
-    afterPanels(() {
-      if (!mounted || _showing != p) return;
-      _showing = null;
-      // The keep-clear of the unit this jump selected would now move the view away from [p] again.
-      _clearFor = null;
-      // The player, or another jump, has taken the view elsewhere in the meantime.
-      final (x, y) = _flight.isActive ? _flightTo : (_camera.centerX, _camera.centerY);
-      if (x != p.x + 0.5 || y != p.y + 0.5) return;
-      final box = context.findRenderObject();
-      final covered = widget.covered?.value ?? const <Rect>[];
-      if (box is! RenderBox || !box.hasSize || covered.isEmpty) return;
-      final cam = _camera.copy()
-        ..centerX = p.x + 0.5
-        ..centerY = p.y + 0.5;
-      final at = cam.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
-      final shift = keepClearShift(
-          [at], [for (final r in covered) Rect.fromPoints(box.globalToLocal(r.topLeft), box.globalToLocal(r.bottomRight))], at, box.size);
-      if (shift == Offset.zero) return;
-      cam.panBy(-shift);
-      _flyToWorld(cam.centerX, cam.centerY);
-    });
+    _scheduleReveal();
   }
 
   /// Where tile [p] is on the screen (its middle, on the ground), or null while the map has no place yet.
@@ -699,7 +775,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _handOver();
     widget.frame?.removeListener(_onFrame);
     _coarse.clear();
-    widget.covered?.removeListener(_keepTargetsClear);
+    widget.covered?.removeListener(_onCovered);
     _flight.dispose();
     _motionTicker.dispose();
     _paceTimer?.cancel();
@@ -806,6 +882,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void _flyToWorld(double x, double y, {double? zoom, Duration duration = _flightTime}) {
     if (!mounted) return;
     _stopGlide();
+    // (another place to go: no longer the map's own flight)
+    _autoFlight = _autoFlight && (x, y) == _flightTo;
     _flightFrom = (_camera.centerX, _camera.centerY);
     _flightTo = (x, y);
     _flightZoomFrom = _camera.zoom;
@@ -945,6 +1023,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   bool _drawing = false;
 
   void _onScaleStart(ScaleStartDetails d) {
+    _gesturing = true;
     _flight.stop();
     _stopGlide();
     _lastFocal = d.localFocalPoint;
@@ -994,6 +1073,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   void _onScaleEnd(ScaleEndDetails d) {
+    _gesturing = false;
     if (_drawing) {
       _drawing = false;
       widget.planInput?.onDragEnd?.call();
@@ -1246,6 +1326,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   void _onTapUp(TapUpDetails d) {
+    if (_swallowTap) {
+      _swallowTap = false;
+      return;
+    }
     // A tap on the map closes the window of the flag button.
     if (_bordersOpen) setState(() => _bordersOpen = false);
     // Far out the things are too small to be picked: a tap zooms in on the place.
@@ -1587,6 +1671,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         onPointerSignal: _onPointerSignal,
         onPointerDown: (e) {
           _stopGlide();
+          _swallowTap = _autoFlight && _flight.isActive;
+          if (_swallowTap) _flight.stop();
           if (e.kind == PointerDeviceKind.touch && !_touched) setState(() => _touched = true);
         },
         child: GestureDetector(
@@ -1740,6 +1826,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                       opacity: _zoomFaded && (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600 ? 0.4 : 1,
                       duration: const Duration(milliseconds: 300),
                       child: Column(
+                        key: _zoomKey,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _zoomButton(Icons.add, context.t('sceneMapControls:zoomIn'), 1.25),
@@ -1798,7 +1885,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return Positioned(
       left: 8 + widget.controlsInsets.left,
       top: 8 + widget.controlsInsets.top,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      child: Column(key: _miniMapKey, crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         MiniMap3D(
           map: widget.map,
           explored: explored,

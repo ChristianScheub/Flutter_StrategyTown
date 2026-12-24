@@ -28,6 +28,7 @@ class ClassicMapRenderer implements MapRenderer {
       planInput: input.planInput,
       frame: input.frame,
       covered: input.covered,
+      blocked: input.blocked,
       defense: input.defense,
       cityZones: input.cityZones,
       territory: input.territory,

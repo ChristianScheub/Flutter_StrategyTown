@@ -1,0 +1,171 @@
+// The selected unit or city stands free of every panel: the map moves, once, only as far as needed. Campaign mission 1 (the
+// farmer picked by its chip), upright and sideways, also on small and flat screens.
+import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/screens/game_screen.dart';
+import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
+import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/free_view.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUpAll(Campaign.install);
+
+  group('the way into free view', () {
+    const view = Rect.fromLTWH(0, 0, 400, 800);
+    const figure = Rect.fromLTWH(180, 600, 40, 48);
+    test('a free figure stays', () {
+      expect(moveIntoFreeView(figure, const [Rect.fromLTWH(0, 700, 400, 100)], view, head: 60, sheet: 700), Offset.zero);
+    });
+    test('a covered one goes up, just out', () {
+      final move = moveIntoFreeView(figure, const [Rect.fromLTWH(0, 620, 400, 180)], view, head: 60, sheet: 620);
+      expect(move.dx, 0);
+      expect(figure.shift(move).bottom, 616);
+    });
+    test('without room it goes just above the sheet', () {
+      final move = moveIntoFreeView(
+          figure, const [Rect.fromLTWH(0, 0, 400, 80), Rect.fromLTWH(0, 100, 400, 700)], view, head: 80, sheet: 100);
+      expect(figure.shift(move).bottom, lessThanOrEqualTo(100));
+    });
+  });
+
+  late VoidCallback restore;
+
+  Future<void> frames(WidgetTester tester, [int n = 15]) async {
+    for (var i = 0; i < n; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  for (final (label, size, pad) in const [
+    ('upright 390x844', Size(390, 844), FakeViewPadding(top: 47, bottom: 34)),
+    ('small 360x640', Size(360, 640), FakeViewPadding(top: 24)),
+    ('sideways 844x390', Size(844, 390), FakeViewPadding(left: 47, right: 47, bottom: 21)),
+    ('flat 800x330', Size(800, 330), FakeViewPadding()),
+  ]) {
+    Future<ProviderContainer> open(WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      // (the test font is wider than the app's: a hint bubble overflows with it, as it does without this change)
+      final report = FlutterError.onError;
+      restore = () => FlutterError.onError = report;
+      FlutterError.onError = (d) {
+        if (!d.exceptionAsString().contains('RenderFlex overflowed')) report?.call(d);
+      };
+      SharedPreferences.setMockInitialValues({'setting_coach_slot': true, 'setting_coach_rank': true});
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c
+          .read(gameStateProvider.notifier)
+          .loadGameState(ScenarioStart.build(Campaign.byId('foundations_01')!.resolve(const GameSetup()), worldSeed: 1).state);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = pad;
+      tester.view.viewPadding = pad;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: c, child: MaterialApp(theme: AppTheme.lightTheme, home: const GameScreen())));
+      await frames(tester, 20);
+      for (var i = 0; i < 3 && find.text('Understood').evaluate().isNotEmpty; i++) {
+        await tester.tap(find.text('Understood').first);
+        await frames(tester, 5);
+      }
+      c.read(gameControllerProvider).selectUnit(c.read(gameStateProvider).units.first.id);
+      c.read(gameControllerProvider).foundCity();
+      await frames(tester);
+      c.read(gameControllerProvider).clearSelection();
+      await frames(tester);
+      return c;
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      restore();
+      debugDefaultTargetPlatformOverride = null;
+    }
+
+    /// The tile of [p] is on the screen, and nothing that is painted over the map lies over it.
+    void expectFree(WidgetTester tester, ProviderContainer c, Position p) {
+      final map = c.read(gameMapControllerProvider)!;
+      final at = map.screenOf!(p)!;
+      expect((Offset.zero & size).contains(at), isTrue, reason: 'on the screen: $at');
+      final state = tester.widget<GameMap3D>(find.byType(GameMap3D));
+      for (final r in state.blocked!.value) {
+        expect(r.contains(at), isFalse, reason: 'free at $at, but under $r');
+      }
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets('mission 1: the city and the farmer picked by its chip stand free ($label)', (tester) async {
+      final c = await open(tester);
+      final city = c.read(gameStateProvider).buildings.first;
+      c.read(gameControllerProvider).selectBuilding(city.id);
+      await frames(tester);
+      expectFree(tester, c, city.position);
+      c.read(gameControllerProvider).trainUnitGeneric(UnitType.farmer);
+      await frames(tester);
+      final farmer = c.read(gameStateProvider).units.firstWhere((u) => u.type == UnitType.farmer);
+      c.read(gameControllerProvider).selectUnit(farmer.id);
+      await frames(tester);
+      expectFree(tester, c, farmer.position);
+      await close(tester);
+    });
+
+    testWidgets('a selection from far away is brought into view ($label)', (tester) async {
+      final c = await open(tester);
+      final city = c.read(gameStateProvider).buildings.first;
+      c.read(gameMapControllerProvider)!.jumpToPosition!(const Position(x: 2, y: 2));
+      await frames(tester);
+      c.read(gameControllerProvider).selectBuilding(city.id);
+      await frames(tester);
+      expectFree(tester, c, city.position);
+      await close(tester);
+    });
+
+    testWidgets('a move of the player is not taken back, a free figure does not move ($label)', (tester) async {
+      final c = await open(tester);
+      final city = c.read(gameStateProvider).buildings.first;
+      c.read(gameControllerProvider).selectBuilding(city.id);
+      await frames(tester);
+      final map = c.read(gameMapControllerProvider)!;
+      final before = map.screenOf!(city.position)!;
+      await frames(tester);
+      expect(map.screenOf!(city.position), before);
+      map.panBy!(Offset(0, size.height));
+      await frames(tester);
+      expect(map.screenOf!(city.position)!.dy, greaterThan(size.height * 0.7));
+      await close(tester);
+    });
+
+    testWidgets('a tap while the map moves only stops it ($label)', (tester) async {
+      final c = await open(tester);
+      final city = c.read(gameStateProvider).buildings.first;
+      c.read(gameMapControllerProvider)!.jumpToPosition!(const Position(x: 2, y: 2));
+      await frames(tester);
+      final map = c.read(gameMapControllerProvider)!;
+      final away = map.screenOf!(city.position)!;
+      c.read(gameControllerProvider).selectBuilding(city.id);
+      // Until the map is under way.
+      for (var i = 0; i < 40 && (map.screenOf!(city.position)! - away).distance < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final mid = map.screenOf!(city.position)!;
+      expect((mid - away).distance, greaterThan(20), reason: 'the map moves');
+      // (a spot of the map: beside the panels, under the top bar)
+      await tester.tapAt(size.height > size.width ? Offset(size.width * 0.75, size.height * 0.3) : const Offset(260, 90));
+      await tester.pump(const Duration(milliseconds: 16));
+      final stopped = map.screenOf!(city.position)!;
+      await frames(tester, 3);
+      expect(c.read(selectionProvider).buildingId, city.id, reason: 'the tap selected nothing else');
+      expect((map.screenOf!(city.position)! - stopped).distance, lessThan(2), reason: 'it stays where the tap stopped it');
+      await close(tester);
+    });
+  }
+}

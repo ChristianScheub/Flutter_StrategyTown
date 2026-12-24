@@ -196,6 +196,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// Where the 3D HUD's panels cover the map (the map keeps targets clear).
   final ValueNotifier<List<Rect>> _mapCover = ValueNotifier(const []);
+  final ValueNotifier<List<Rect>> _mapBlocked = ValueNotifier(const []);
 
   /// The game saves itself every 15 minutes (and when the app goes to the
   /// background), with its recording.
@@ -439,6 +440,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         planInput: _blueprint.input,
         frame: _blueprint.frame,
         covered: _mapCover,
+        blocked: _mapBlocked,
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
             selected: selection.selectedBuilding,
             all: _defenseView,
@@ -685,6 +687,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (_blueprints?.beforeSave == _blueprint.beforeSave) _blueprints!.beforeSave = null;
     _blueprint.dispose();
     _mapCover.dispose();
+    _mapBlocked.dispose();
     super.dispose();
   }
 
@@ -1327,6 +1330,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
             cover: _mapCover,
+            blocked: _mapBlocked,
             onNextNeed: _nextNeed,
             // While a blueprint is drawn or a tile is chosen nothing else lies over the map.
             banner: planSheet == null && !choosing ? _armyBanner(gameState) : null,

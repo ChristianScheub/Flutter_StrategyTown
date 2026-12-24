@@ -28,6 +28,7 @@ class MapRenderInput {
   final MapTileInput? planInput;
   final ValueListenable<TileRect?>? frame;
   final ValueListenable<List<Rect>>? covered;
+  final ValueListenable<List<Rect>>? blocked;
   final DefenseView? defense;
   final CityZoneView? cityZones;
 
@@ -64,6 +65,7 @@ class MapRenderInput {
     this.planInput,
     this.frame,
     this.covered,
+    this.blocked,
     this.defense,
     this.cityZones,
     this.territory,
