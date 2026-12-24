@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Sums up the games of run.sh: python3 summarise.py <directory of its .json files, or results.jsonl>."""
+"""Sums up the games of run.sh: python3 summarise.py <results.jsonl or a directory of .json files>."""
 import json
 import pathlib
 import statistics
 import sys
 
-ARMS = ['off', 'open', 'cap', 'tight']
+ARMS = ['off', 'open', 'cap', 'tight', 'brake25', 'brake50']
 
 
 def load(path):
@@ -59,17 +59,21 @@ def main():
             r[f'era {era}: largest stock of anybody'] = fmt(max(seen) if seen else None)
         for round_ in ('100', '200', '300'):
             r[f'technologies at round {round_} (median)'] = fmt(median(s['techsAt'][round_] for s in slots if round_ in s['techsAt'] and s['out'] is None))
+        for round_ in ('100', '200', '300', '400', '500'):
+            seen = [s['stockAt'][round_] for s in slots if round_ in s.get('stockAt', {}) and s['out'] is None]
+            if seen:
+                r[f'largest stock at round {round_} (median)'] = f'{fmt(median(seen))} (n={len(seen)})'
         r['cities at the end (median, alive)'] = fmt(median(s['cities'] for s in alive))
         r['army at the end (median, alive)'] = fmt(median(s['army'] for s in alive))
         r['warehouses (median, alive)'] = fmt(median(s['warehouses'] for s in alive))
         r['warehouse levels (median, alive)'] = fmt(median(s['storeLevels'] for s in alive))
         r['income lost to full stores (median, alive)'] = fmt(median(s['wasted'] for s in alive))
         rows[arm] = r
-    keys = list(rows[arms[0]])
+    keys = list(dict.fromkeys(k for a in arms for k in rows[a]))
     print('| | ' + ' | '.join(arms) + ' |')
     print('|---|' + '---|' * len(arms))
     for k in keys:
-        print(f'| {k} | ' + ' | '.join(str(rows[a][k]) for a in arms) + ' |')
+        print(f'| {k} | ' + ' | '.join(str(rows[a].get(k, '-')) for a in arms) + ' |')
 
 
 if __name__ == '__main__':

@@ -293,10 +293,10 @@ index 1dadd01b..e7853d02 100644
      final discount = _done0(state, playerId, tree)
 diff --git a/packages/game_core/lib/src/rules/storage_rules.dart b/packages/game_core/lib/src/rules/storage_rules.dart
 new file mode 100644
-index 00000000..07162bd6
+index 00000000..2be280d3
 --- /dev/null
 +++ b/packages/game_core/lib/src/rules/storage_rules.dart
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,104 @@
 +/// PROTOTYPE for docs/concept/storage: a limit on every store that warehouses raise. Not part of the game.
 +library;
 +
@@ -319,6 +319,10 @@ index 00000000..07162bd6
 +
 +  /// Warehouses a player may have (0: as many as it likes).
 +  static int maxCount = 0;
++
++  /// Above 0: every level of the realm, the first of a new warehouse too, costs 10 % of the step in wood and stone and
++  /// 4 % in iron, dearer by this share for each level the player already has.
++  static double brake = 0;
 +
 +  /// The highest era each player has reached: knowledge lost with a library does not shrink the stores.
 +  static final highest = <String, int>{};
@@ -352,6 +356,14 @@ index 00000000..07162bd6
 +  /// [level] null: a new warehouse; else the upgrade from [level].
 +  static Map<ResourceType, int> price(GameState s, String p, [int? level]) {
 +    final st = step(s, p);
++    if (brake > 0) {
++      final f = 1 + brake * levels(s, p);
++      return {
++        ResourceType.wood: (st * 0.1 * f).round(),
++        ResourceType.stone: (st * 0.1 * f).round(),
++        ResourceType.iron: (st * 0.04 * f).round(),
++      };
++    }
 +    if (level == null) return {ResourceType.wood: st ~/ 10, ResourceType.stone: st ~/ 10, ResourceType.iron: st ~/ 25};
 +    final f = 1 + 0.2 * (level - 1);
 +    return {
@@ -408,7 +420,7 @@ index a9167b30..5accd646 100644
  
    static ActionResult exchange(GameState state, String playerId, String marketId,
 diff --git a/packages/game_core/tool/acceptance_sim.dart b/packages/game_core/tool/acceptance_sim.dart
-index a3026021..fd695ac5 100644
+index a3026021..9cfd9f4a 100644
 --- a/packages/game_core/tool/acceptance_sim.dart
 +++ b/packages/game_core/tool/acceptance_sim.dart
 @@ -4,6 +4,7 @@ import 'dart:io';
@@ -419,7 +431,7 @@ index a3026021..fd695ac5 100644
  import 'package:riverpod/riverpod.dart';
  
  import 'overseas_layout.dart';
-@@ -72,6 +73,11 @@ void main(List<String> args) {
+@@ -72,6 +73,12 @@ void main(List<String> args) {
    // `--only a,b`: of the improvements on trial only these (by name; see AiExperiment.trial).
    only = {for (final s in opt('only', '').split(',')) if (s.isNotEmpty) s};
    _trace = int.tryParse(opt('trace', '')) ?? 0;
@@ -427,20 +439,21 @@ index a3026021..fd695ac5 100644
 +  StorageRules.on = opt('store', 'off') == 'on';
 +  if (opt('steps', '').isNotEmpty) StorageRules.steps = [for (final v in opt('steps', '').split(',')) int.parse(v)];
 +  StorageRules.maxCount = int.parse(opt('maxstores', '0'));
++  StorageRules.brake = double.parse(opt('brake', '0'));
 +  StorageRules.maxLevel = int.parse(opt('maxlevel', '10'));
    final seesAll = [for (final s in opt('seesall', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
    final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
    // `--off a,b`: parts of the AI switched off (see AiExperiment.off), e.g.
-@@ -143,6 +149,8 @@ class _Slot {
+@@ -143,6 +150,8 @@ class _Slot {
    /// Random events: what they cost (see [EventLogEntry]): droughts and the food
    /// that spoiled, the droughts it traded for food at the market, plagues and the units they hurt, buildings hurt by floods,
    /// units and buildings hit by meteorites.
 +  /// PROTOTYPE storage: the first round in each era, the largest single stock seen in it, technologies by round.
-+  final eraAt = <String, int>{}, maxStock = <String, int>{}, techsAt = <String, int>{};
++  final eraAt = <String, int>{}, maxStock = <String, int>{}, techsAt = <String, int>{}, stockAt = <String, int>{};
    int droughts = 0, spoiled = 0, foodBought = 0, plagues = 0, plagueHurt = 0, floodHurt = 0, meteorHurt = 0, meteorBuildings = 0;
    Map<String, Object?> toJson(GameState end, String id) => {
          'out': out,
-@@ -184,6 +192,14 @@ class _Slot {
+@@ -184,6 +193,15 @@ class _Slot {
              .fold(0.0, (a, u) => a + AiView.strengthOf(u))
              .round(),
          'techs': end.researchOf(id).completed.length,
@@ -448,6 +461,7 @@ index a3026021..fd695ac5 100644
 +        'eraAt': eraAt,
 +        'maxStock': maxStock,
 +        'techsAt': techsAt,
++        'stockAt': stockAt,
 +        'warehouses': end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.warehouse).length,
 +        'storeLevels': StorageRules.levels(end, id),
 +        'wasted': StorageRules.wasted[id] ?? 0,
@@ -455,7 +469,7 @@ index a3026021..fd695ac5 100644
          'harbours': end.buildings.where((b) => b.ownerID == id && b.type == BuildingType.harbour).length,
          'ships': end.units.where((u) => u.ownerID == id && u.isNaval).length,
          'fishers': end.units.where((u) => u.ownerID == id && u.type == UnitType.fishingBoat).length,
-@@ -330,6 +346,7 @@ Map<String, Object?> _play({
+@@ -330,6 +348,7 @@ Map<String, Object?> _play({
  }) {
    GameRng.seed(seed);
    GameEventLog.entries.clear();
@@ -463,7 +477,7 @@ index a3026021..fd695ac5 100644
    final c = ProviderContainer();
    c.read(initGameForGuiServiceProvider).initAITestGame(
        aiPlayerCount: players,
-@@ -472,6 +489,14 @@ Map<String, Object?> _play({
+@@ -472,6 +491,17 @@ Map<String, Object?> _play({
        final slot = slots[id]!;
        final cities = _cities(s, id);
        if (cities > slot.peakCities) slot.peakCities = cities;
@@ -473,12 +487,15 @@ index a3026021..fd695ac5 100644
 +        final have = s.getPlayerResources(id);
 +        final most = ResourceType.values.fold(0, (a, t) => have.getAmount(t) > a ? have.getAmount(t) : a);
 +        if (most > (slot.maxStock[era] ?? 0)) slot.maxStock[era] = most;
-+        if (round % 100 == 0) slot.techsAt['$round'] = s.researchOf(id).completed.length;
++        if (round % 100 == 0) {
++          slot.techsAt['$round'] = s.researchOf(id).completed.length;
++          slot.stockAt['$round'] = most;
++        }
 +      }
        if (s.isEliminated(id)) {
          slot.out ??= round;
          continue;
-@@ -510,6 +535,7 @@ Map<String, Object?> _play({
+@@ -510,6 +540,7 @@ Map<String, Object?> _play({
      if (_rich.isNotEmpty) 'rich': _rich,
      'trial': trial,
      'end': end.turn,

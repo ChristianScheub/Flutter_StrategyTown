@@ -40,15 +40,17 @@
 ### 1.1 In short
 
 Stores of wood, stone, iron and food grow without end today. Every player gets a limit per resource that depends on the
-era, and warehouses raise it. The architect builds warehouses, they have levels, and they get their own switch in the
-auto-upgrade menu. 64 computer games with a throwaway prototype (section 21) show: the limit works only if the number of
-warehouses is limited too; then stores end up a fraction of today's size, the computer players advance 7 to 18 rounds
-later, and games last longer. It ends hoarding, not abundance: in most rounds some income is lost.
+era, and warehouses raise it. There is no maximum number of warehouses, so the free game stays open-ended; every level a
+player owns makes the next one dearer, which slows the growth. The architect builds warehouses, they have levels, and
+they get their own switch in the auto-upgrade menu. In computer games with a throwaway prototype (section 21) the stores
+up to round 300 are a sixth to a third of today's, about half by round 400; the computer players advance later and games
+last longer.
 
 ### 1.2 In plain words
 
 You can only keep so much. When a store is full, what would come on top is gone. To keep more, build a warehouse or
-raise one. A later age needs much more room, and the store grows with the age.
+raise one. You can do that as often as you like, but it gets dearer every time. A later age needs much more room, and
+the store grows with the age.
 
 ## 2. Background and motivation
 
@@ -80,7 +82,7 @@ The warehouse exists with artwork and texts but does nothing, which the encyclop
 
 **Goals**
 
-- Stores stop growing without end.
+- Stores grow much slower than today, without a point where they stop for good (free game).
 - The warehouse has a purpose that the player can see.
 - Nothing the game asks for becomes impossible to buy.
 
@@ -117,6 +119,8 @@ The warehouse exists with artwork and texts but does nothing, which the encyclop
 | R-07 | Computer players build and raise warehouses. | MUST | principle 3 |
 | R-08 | The HUD shows stock and limit and marks a full store. | SHOULD | |
 | R-09 | Auto-harvest does not send workers to a resource whose store is full, and says so. | SHOULD | Q-03 |
+| R-10 | The number of warehouses is not limited. | MUST | D-09 |
+| R-11 | Every warehouse level a player owns makes the next one dearer, and a full store can always pay it. | MUST | D-10 |
 
 | ID | Requirement | Priority |
 |---|---|---|
@@ -145,30 +149,36 @@ limit of the realm.
 - Whatever would raise a store above the limit is lost: building income, harvest, trade deals, loot, finds. The market
   refuses a trade into a full store, as it already does at the technical limit.
 - Stock above the limit (a lost warehouse) stays and can be spent.
-- A conquered warehouse belongs to the conqueror, but only the three highest ones count (D-07).
+- There is no maximum number of warehouses (D-09).
+- A conquered warehouse belongs to the conqueror and counts: more room, and a dearer next level.
 
 ### 6.3 Numbers and tuning values
 
 All numbers are proposals.
 
-| Era | Step | Limit with 3 warehouses of level 5 | Dearest technology (wood) |
+| Era | Step (room of the base store and of each level) | Limit with 10 levels | Dearest technology (wood) |
 |---|---|---|---|
-| I | 300 | 4,800 | 90 |
-| II | 600 | 9,600 | 600 |
-| III | 1,500 | 24,000 | 3,600 |
-| IV | 10,000 | 160,000 | 52,000 |
-| V | 12,000 | 192,000 | 48,000 |
-| VI | 250,000 | 4,000,000 | 1,785,000 |
+| I | 300 | 3,300 | 90 |
+| II | 600 | 6,600 | 600 |
+| III | 1,500 | 16,500 | 3,600 |
+| IV | 10,000 | 110,000 | 52,000 |
+| V | 12,000 | 132,000 | 48,000 |
+| VI | 250,000 | 2,750,000 | 1,785,000 |
 
-- At most **3 warehouses** per player, each up to **level 5** (proposal, see section 21).
-- A new warehouse costs 10 % of the step in wood and stone and 4 % in iron (in era I 30 / 30 / 12).
-- Raising level n to n+1 costs 20 % of the step in wood and stone and 8 % in iron, times `1 + 0.2 × (n − 1)`.
-- A price is at most 32 % of the step, so a full store always pays it.
+- Warehouses go up to **level 10** each, like barracks; for more, build another. Their number is not limited.
+- The next level, the first of a new warehouse too, costs `10 % of the step × (1 + 0.5 × levels already owned)` in wood
+  and stone, and 4 % with the same factor in iron.
 
-Units (dearest 4,000), mastery (level 10 about 84,000, level 30 about 394,000), towers, walls and farms fit under
-these limits in their era. City upgrades do not: they grow exponentially (level 14 to 15 about 179,000, 19 to 20 about
-2.25 million, 29 to 30 about 800 million), so the limit also ends city growth, at level 15 in era V and about 21 in era VI (Q-06).
-The capital needs level 8 and is not touched.
+| Levels owned | Price of the next level (share of the step, wood and stone) | Share of the current limit |
+|---|---|---|
+| 0 | 10 % | 10 % |
+| 10 | 60 % | 5 % |
+| 50 | 260 % | 5 % |
+| 200 | 1,010 % | 5 % |
+
+The price is never more than 10 % of the limit, so a full store can always pay it and nothing is out of reach for good.
+The room a player gains grows only with the square root of what is spent, so the brake gets stronger the longer a game
+lasts. City upgrades, which grow exponentially, stay possible: they only ask for many warehouse levels first.
 
 ### 6.4 User interface and interaction
 
@@ -194,7 +204,7 @@ architect builds another one. A real version also has to
 | Case | Behaviour |
 |---|---|
 | Library destroyed, era falls back | the step stays at the highest era reached |
-| Warehouse destroyed or conquered | stock stays, only new income stops |
+| Warehouse destroyed or conquered | stock stays, only new income stops; the next level gets cheaper for the loser |
 | Old save | no limit (the option is off in it) |
 | Scenario with a large start stock | kept; income stops until it is spent down |
 | Loot larger than the room | the rest is lost; the victim still loses its share |
@@ -204,7 +214,7 @@ architect builds another one. A real version also has to
 | | Today | With this concept |
 |---|---|---|
 | Stores | endless | limited by era and warehouses |
-| Warehouse | cannot be built, does nothing | built by the architect, levels 1 to 5, at most 3 |
+| Warehouse | cannot be built, does nothing | built by the architect, levels 1 to 10, any number, each level dearer |
 | Auto-upgrade | farm, mine, lumber camp | also warehouses, when stores fill |
 
 ### 6.8 Future scope (named, not forgotten)
@@ -243,20 +253,23 @@ There are no UI mockups yet.
 | D-01 | 2026-12-24 | Stores get a limit that warehouses raise. | owner's idea: solves endless resources and gives the warehouse a purpose | Proposed |
 | D-02 | 2026-12-24 | Warehouses have a switch in the auto-upgrade menu. | owner: important for warehouses | Decided |
 | D-03 | 2026-12-24 | Warehouses have levels; a price is a share of what a level adds. | price grows with the era by itself | Proposed |
-| D-04 | 2026-12-24 | At most 3 warehouses, level 5. | measured: without a maximum the limit does not limit | Proposed |
+| D-04 | 2026-12-24 | At most 3 warehouses, level 5. | measured: without a maximum the limit does not limit | Superseded by D-09 |
 | D-05 | 2026-12-24 | Income above the limit is lost; stock stays. | nothing is taken away | Proposed |
 | D-06 | 2026-12-24 | The limit follows the highest era reached. | a lost library would otherwise cut the stores | Proposed |
-| D-07 | 2026-12-24 | Only the three highest warehouses count. | measured: conquest gave up to 8 warehouses and 40 levels | Proposed |
+| D-07 | 2026-12-24 | Only the three highest warehouses count. | measured: conquest gave up to 8 warehouses and 40 levels | Superseded by D-09 |
 | D-08 | 2026-12-24 | Steps of 6.3 (the tighter of the two measured sets). | smaller stores, not slower than the wider set in this sample | Proposed |
+| D-09 | 2026-12-24 | No maximum number of warehouses; the limit only slows. | owner: the free game must be able to go on for ever | Decided |
+| D-10 | 2026-12-24 | The price rises with every level owned (factor 0.5 per level); replaces the price of D-03. | with a flat price late stores are as large as today (21.2) | Proposed |
 
 ## 10. Alternatives considered
 
 | ID | Alternative | Why it was considered | Why it was not chosen |
 |---|---|---|---|
 | A-01 | Warehouse halves the loot when its city falls, no limit | small change, fits "Stores goods" | does not solve endless stores; can be added later |
-| A-02 | Any number of warehouses, level 10 (the first draft) | simple | measured: players simply keep building (median 105 levels), stores stay as large as without a limit |
+| A-02 | Any number of warehouses, level 10 (the first draft) | simple | measured: with a flat price players simply keep building, late stores stay as large as without a limit; a rising price instead (D-10) |
 | A-03 | A flat limit per warehouse, the same in every era | simple | costs span 90 to 1,785,000; either useless early or blocking late |
 | A-04 | Destroy what is above the limit | hard limit | takes away what the player has; breaks old saves |
+| A-05 | At most 3 warehouses of level 5 | holds stores down hardest and costs the fewest rounds (21.2) | the free game must be able to go on for ever (D-09); it also ended city growth |
 
 ## 11. Software architecture
 
@@ -267,7 +280,7 @@ There are no UI mockups yet.
 | `rules/storage_rules.dart` | new | step, limit, price, clipping of an inflow |
 | inflow sites (2.1) | changed | pass every gain through the clipping |
 | `ResearchRules.buildCost/upgradeCost` | changed | warehouse price from the step |
-| `BuildRules`, `Architect` | changed | the architect builds it, maximum number and level |
+| `BuildRules`, `Architect` | changed | the architect builds it, maximum level |
 | AI: research and storage module, reserve | changed | build, raise, sell surplus |
 | auto-upgrade settings and runner | changed | fourth kind with its own trigger |
 | HUD, panel, encyclopedia, translations | changed | show the limit |
@@ -322,7 +335,7 @@ flowchart TD
 flowchart TD
     Start[End of round, auto-upgrade on] --> Full{a store at 90 % or more?}
     Full -->|no| Stop[nothing]
-    Full -->|yes| Low{a warehouse below level 5?}
+    Full -->|yes| Low{a warehouse below level 10?}
     Low -->|yes| Raise[raise the lowest, if paid and within the cap]
     Low -->|no| Tell[round report: build another or all are full]
 ```
@@ -347,22 +360,23 @@ flowchart TD
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| K-01 | Computer players advance later and games last longer (measured, 21.2) | high | high | stage 3 with tournaments before the option is on by default |
+| K-01 | Computer players advance later (era V about 40 rounds) and games last longer (measured, 21.3) | high | high | stage 3 with tournaments before the option is on by default |
 | K-02 | An AI reserve larger than the limit freezes its spending | high if unchanged | high | cap the reserve by the limit |
 | K-03 | The limit feels like a punishment | medium | medium | show it early, say what is lost, option to switch off |
 | K-04 | A source of income is forgotten | medium | low | a test that fills every store and runs each source |
-| K-05 | "Store full" warnings every round annoy (income is lost in two of three rounds) | high | medium | a quiet mark in the top bar, no notice per round |
+| K-05 | "Store full" warnings every round annoy (income is lost in more than half of the rounds) | high | medium | a quiet mark in the top bar, no notice per round |
 
 ## 15. Open questions
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
 | Q-01 | How tight are the steps? | 300 to 250,000 (6.3) or 500 to 300,000 | 6.3; confirm with a larger run | stage 1 | Open |
+| Q-08 | How strong is the brake? | factor 0.25 or 0.5 (measured); price as half of the current limit (not measured; by a rough estimate about three times harder late) | 0.5 | stage 2 | Open |
 | Q-02 | Loot protection as well? | yes, no | not in the first version | stage 2 | Open |
 | Q-03 | What do workers do with a full store? | waste it, stop and tell, go elsewhere | go elsewhere and tell | stage 4 | Open |
 | Q-04 | Limit in running games too? | all games, new games only | new games only, as an option | stage 1 | Open |
-| Q-05 | Do conquered warehouses count beyond 3? | yes, no | no (D-07) | stage 2 | Open |
-| Q-06 | Is it right that cities stop growing at about level 21? | accept; exempt city upgrades (paid over several rounds); flatten their price | accept as a natural end, if the owner agrees | stage 1 | Open |
+| Q-05 | Do conquered warehouses count beyond 3? | yes, no | there is no maximum (D-09) | stage 2 | Closed |
+| Q-06 | Is it right that cities stop growing at about level 21? | accept; exempt city upgrades (paid over several rounds); flatten their price | no hard stop without a maximum (D-09) | stage 1 | Closed |
 | Q-07 | Is ending the hoarding enough? Income still outruns costs. | leave it; lower yields; dearer late upgrades | this concept first, then judge in play | after stage 4 | Open |
 
 ## 16. Implementation plan
@@ -370,7 +384,7 @@ flowchart TD
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
 | 1 | `StorageRules`, option and highest era in the state, clipping at every inflow, option off | tests for every inflow; determinism unchanged | behaviour with the option off | Go |
-| 2 | warehouse buildable, levels, maximum, prices | build and upgrade tests, save round trip | behaviour with the option off | 1 |
+| 2 | warehouse buildable, levels, prices | build and upgrade tests, save round trip | behaviour with the option off | 1 |
 | 3 | computer players | tournaments: not weaker than today with the option on | AI with the option off | 2 |
 | 4 | HUD, auto-upgrade switch, auto-harvest, encyclopedia, option on for new games | screenshots on desktop and phone | | 3 |
 
@@ -382,11 +396,12 @@ Feature flags and compatibility: the game option. Rollback: switch the default o
 
 ## 17. Test and validation plan
 
-- Unit tests: limit and price per era; each inflow clips; stock above the limit stays; maximum number and level.
+- Unit tests: limit and price per era; each inflow clips; stock above the limit stays; maximum level; the price per level owned.
 - Determinism and replay checks: unchanged with the option off; new baseline with it on.
 - Balance and AI tournaments: `acceptance_sim` paired games, option on against off, as in `docs/ai/measuring.md`.
 - UI checks: top bar, warehouse panel and auto menu on desktop and phone.
-- Acceptance criteria: in AI games no store exceeds the limit of its era, and era VI is still reached.
+- Acceptance criteria: in AI games no income goes past the limit, stores at rounds 100 to 300 are a third of today's or
+  less, and era VI is still reached.
 
 ## 18. Review log
 
@@ -398,6 +413,7 @@ Feature flags and compatibility: the game option. Rollback: switch the default o
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | No maximum number of warehouses (owner); price rises with every level; second measurement (21.3). |
 | 2026-12-24 | Document created, with a first measurement. |
 
 ## 20. References
@@ -422,8 +438,11 @@ war, up to round 500: 16 games per variant.
 | cap | at most 3, level 5 | the same |
 | tight | at most 3, level 5 | 300 / 600 / 1,500 / 10,000 / 12,000 / 250,000 |
 
+The second run (21.3) has no maximum: **brake25** and **brake50** use the steps of 6.3 and the rising price with factor
+0.25 and 0.5 (`--brake`), next to **off** and **open** again.
+
 To repeat it: apply the patch, `dart compile exe tool/acceptance_sim.dart -o <bin>` in `packages/game_core`, then
-`analysis/run.sh <bin> <dir>` and `python3 analysis/summarise.py <dir>`. The raw lines of the run reported here are in `analysis/results.jsonl`
+`analysis/run.sh <bin> <dir>` (the second run: `ARMS="off open brake25 brake50" analysis/run.sh <bin> <dir>`) and `python3 analysis/summarise.py <dir>`. The raw lines of the run reported here are in `analysis/results.jsonl`
 (`python3 analysis/summarise.py analysis/results.jsonl`). Raw lines: `analysis/results.jsonl`.
 
 ### 21.2 Results
@@ -449,7 +468,7 @@ Run on 2026-12-24, 16 games per variant. "tight" is the set of steps proposed in
 What follows from it:
 
 - Today hoarding is real: the median largest store in era VI is 15.7 million, nine times the dearest technology.
-- Any number of warehouses limits nothing. Three of level 5 do: the medians sit at the limit.
+- Any number of warehouses at a flat price does not limit the late game. Three of level 5 do: the medians sit at the limit.
 - The limit is reached most of the time, so much income is simply lost. It bounds the stores; it does not make
   resources scarce.
 - Players advance a little later (7 to 18 rounds up to era V), yet more of them reach era VI, because games last about
@@ -458,7 +477,35 @@ What follows from it:
 - The largest store of any single player can lie above the limit: conquered warehouses counted in this run (not so with
   D-07, which was not measured), and a player who lost the library shows up under the earlier era with its old stores.
 
-### 21.3 What the measurement does not show
+### 21.3 Second run: no maximum, rising price
+
+Run on 2026-12-24 on the same maps, 16 games per variant; raw lines in `analysis/results-brake.jsonl`.
+
+| median largest store of a player still in the game | off | open | brake25 | brake50 |
+|---|---|---|---|---|
+| round 100 | 181,066 | 48,276 | 30,902 | 29,727 |
+| round 200 | 2,053,638 | 626,160 | 682,162 | 610,000 |
+| round 300 | 6,724,287 | 3,175,686 | 1,932,983 | 1,553,952 |
+| round 400 | 17,788,948 | 10,482,518 | 7,294,188 | 11,410,363 |
+
+| | off | open | brake25 | brake50 |
+|---|---|---|---|---|
+| era IV reached, rounds later than off (same map, median) | - | +20 | +26 | +29 |
+| era V reached, rounds later | - | +30 | +49 | +39 |
+| era VI reached, rounds later | - | +85 | +72 | +42 |
+| rounds in which income was lost (median player) | 0 % | 50 % | 52 % | 60 % |
+| warehouse levels, median / most | 0 | 105 / 408 | 110 / 350 | 104 / 201 |
+| games decided before round 500 (of 16) | 16 | 11 | 14 | 13 |
+| median last round | 214 | 412 | 444 | 436 |
+
+- The brake works most in the first 300 rounds: a sixth to a third of today's stores. Later income has grown so much that
+  stores reach about half of today's; a stronger brake is Q-08.
+- Factor 0.5 gives stores like 0.25 with fewer levels, so it is proposed.
+- The computer players lose more rounds than with a maximum of three. The likely reason, not checked: the prototype
+  raises a warehouse whenever a store is nearly full, needed or not.
+- Rounds 400 and up rest on few games without a limit, which mostly end earlier.
+
+### 21.4 What the measurement does not show
 
 - One computer level, and it is not tuned for the rule. The network player ("hard") was not measured.
 - No human play, no autopilots of the player, no UI.
