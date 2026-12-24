@@ -5,6 +5,7 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provide
 import 'package:flutter_city_frontend/services/autopilot/architect_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
 import 'package:flutter_city_frontend/services/blueprint/blueprint_runner.dart';
+import 'package:flutter_city_frontend/services/rally/rally_provider.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -472,6 +473,51 @@ void main() {
       expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget, reason: key);
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a blueprint drawn right after a load ends the saved trip of its architect', (tester) async {
+    final c = await open(tester, start());
+    expect(c.read(autoHarvestProvider).sendToRally('a', const Position(x: 6, y: 6), 'city'), isNull);
+    await frames(tester);
+    await tester.runAsync(() => SaveGameService.saveGame(c.read(gameStateProvider), name: 'trip'));
+    await tester.pumpWidget(const SizedBox());
+    final key = (await tester.runAsync(() => SaveGameService.getSaveList()))!.single['key'] as String;
+    final c2 = await open(tester, (await tester.runAsync(() => SaveGameService.loadGame(key)))!);
+    await select(tester, c2, 'a');
+    await draw(tester);
+    await press(tester, 'blueprintDone');
+    await endTurns(tester, c2, 1);
+    expect(c2.read(autoHarvestProvider).onRally('a'), isFalse);
+  });
+
+  testWidgets('a kept blueprint keeps the new architect from the rally point', (tester) async {
+    final c = await open(tester, cityWorld(units: [architect(13, 8, id: 'a')]));
+    await select(tester, c, 'a');
+    await draw(tester);
+    await press(tester, 'blueprintDone');
+    c.read(gameControllerProvider).clearSelection();
+    final blueprints = c.read(blueprintProvider);
+    final s = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).updateState(s.copyWith(units: const []));
+    await frames(tester);
+    blueprints.keepForNext(blueprints.orphansOf(me).single);
+    final now = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).updateState(now.copyWith(units: [architect(12, 8, id: 'new')]));
+    await frames(tester);
+    expect(blueprints.has('new'), isTrue);
+    expect(c.read(rallyProvider).ownAutopilot!(c.read(gameStateProvider).units.single), isTrue);
+  });
+
+  testWidgets('Undo while a step waits for its new tile only calls the move off', (tester) async {
+    final c = await open(tester, start());
+    final hub = c.read(autopilotHubProvider);
+    hub.update(hub.settings.withPaused(true));
+    await select(tester, c, 'a');
+    await draw(tester);
+    await press(tester, 'step-${c.read(blueprintProvider).stepsOf('a').last.id}');
+    await press(tester, 'stepMove');
+    await press(tester, 'blueprintUndo');
+    expect(c.read(blueprintProvider).stepsOf('a'), hasLength(2));
   });
 
   testWidgets('a narrow phone with large text holds the mode and the card', (tester) async {

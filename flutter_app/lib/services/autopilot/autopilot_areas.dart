@@ -51,6 +51,12 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     settlers.restore(loaded['settlers']);
     // (the orders are restored before: a waiting unit has none)
     ref.read(autoHarvestProvider).restoreWaiting(rally.restore(loaded['rally']), next);
+    // A blueprint drawn before this first change could not end the saved trip of its architect: now it does.
+    if (!AutoHarvestSave.blueprintPending) {
+      for (final id in blueprints.plans.keys.toList()) {
+        blueprints.onTaken?.call(id);
+      }
+    }
     conductor.clear();
     return;
   }

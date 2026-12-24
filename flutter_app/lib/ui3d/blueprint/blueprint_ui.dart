@@ -146,7 +146,7 @@ class BlueprintUi extends ChangeNotifier {
   Unit? get unit => _unitId == null || _state == null ? null : GameState.unitById(_state!.units, _unitId!);
   String get _me => unit?.ownerID ?? _state!.currentPlayerId;
   List<BuildStep> get steps => runner().stepsOf(_unitId!);
-  bool get canUndo => (draft?.canUndo ?? false) || draft?.mode == PlanMode.ring || _undo.isNotEmpty;
+  bool get canUndo => movingStep != null || (draft?.canUndo ?? false) || draft?.mode == PlanMode.ring || _undo.isNotEmpty;
 
   // ---- the mode -------------------------------------------------------------
 
@@ -296,6 +296,14 @@ class BlueprintUi extends ChangeNotifier {
   }
 
   void undo() {
+    // Waiting for a step's new tile, Undo only calls the move off.
+    if (movingStep != null) {
+      movingStep = null;
+      slim = false;
+      _refresh();
+      notifyListeners();
+      return;
+    }
     final d = draft;
     if (d != null && d.canUndo) {
       d.undo();

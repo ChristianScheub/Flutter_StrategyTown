@@ -351,6 +351,7 @@ class BlueprintRunner extends ChangeNotifier {
       _orphans.remove(o);
       final number = _numbers[u.id] = _freeNumber(next, u.ownerID);
       _plans[u.id] = Blueprint(unitId: u.id, owner: u.ownerID, steps: o.steps);
+      onTaken?.call(u.id);
       notices.add(BlueprintNotice(u.id, tr('blueprint:takenUp', args: {'n': number})));
       changed = true;
     }

@@ -67,6 +67,10 @@ class GameHud3D extends StatefulWidget {
   /// [actions] is shown although nothing is selected (a blueprint that needs the player).
   final bool pinned;
 
+  /// The player is choosing a tile on the map: [actions] is the narrow bar that says so (shown with or without a
+  /// selection), and the combat preview stays away.
+  final bool picking;
+
   final VoidCallback onEndTurn;
 
   /// The computer players are playing their round: the end turn button shows
@@ -180,6 +184,7 @@ class GameHud3D extends StatefulWidget {
     this.moreMenu,
     required this.actions,
     this.pinned = false,
+    this.picking = false,
     required this.onEndTurn,
     this.turnBusy = false,
     this.modeChip,
@@ -563,8 +568,11 @@ class _GameHud3DState extends State<GameHud3D> {
             // The panel of the selection stands above the bar; the bar itself
             // never moves and is never covered.
             Positioned(
-              left: compact ? 8 : 120,
-              right: compact ? 8 : 120,
+              // (the bar of a tile choice takes the whole width, so that it stays one low row)
+              left: widget.picking
+                  ? 8 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left
+                  : (compact ? 8 : 120),
+              right: widget.picking ? 8 + MediaQuery.paddingOf(context).right : (compact ? 8 : 120),
               bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
               // Never taller than the room between the top bar and the bar (a phone held sideways).
               child: ConstrainedBox(
@@ -863,7 +871,13 @@ class _GameHud3DState extends State<GameHud3D> {
 
   Widget _bottom(Size size) {
     final Widget child;
-    if (_hasSelection || widget.pinned) {
+    if (widget.picking) {
+      // No wider than it needs on a big screen, and never more than half of a low one.
+      child = ConstrainedBox(
+          key: const ValueKey('picking'),
+          constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.45),
+          child: widget.actions);
+    } else if (_hasSelection || widget.pinned) {
       final unit = _sel.selectedUnit;
       final odds = _combatOdds;
       final actions = ConstrainedBox(
@@ -1147,6 +1161,8 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                   child: child,
                 );
               },
+              // The circle does not grow with the text size of the device, so its words do not either: they would
+              // run over the rim. The tooltip and the labels next to the button do grow.
               child: Center(
                   child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -1161,6 +1177,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                             child: LowRateSpinner(color: HudStyle.gold)),
                         SizedBox(height: 4),
                         Text(context.t('gameHud:playingBusy'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: HudStyle.text, fontSize: 10.5 * k, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
                       ],
@@ -1172,6 +1189,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       children: [
                         Icon(Icons.emoji_events, color: const Color(0xFF241A08), size: 28 * k),
                         Text(context.t('gameHud:results'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: const Color(0xFF241A08), fontSize: 12 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                       ],
@@ -1181,9 +1199,11 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       children: [
                         Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28 * k),
                         Text(context.t('gameHud:endTurn'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: HudStyle.text, fontSize: 11 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6 * k)),
                         Text(context.t('gameHud:roundTurn', args: {'turn': widget.turn}),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: const Color(0xFFB8C0CC), fontSize: 10.5 * k, fontWeight: FontWeight.w600)),
                       ],
