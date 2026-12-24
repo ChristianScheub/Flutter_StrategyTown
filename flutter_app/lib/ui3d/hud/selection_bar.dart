@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -35,23 +37,29 @@ class SelectionBar extends StatelessWidget {
     this.buttonsWidth,
   });
 
+  static const _nameStyle = TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w800, height: 1.15);
+
   Widget _nameText(int lines) => Text(name,
-      key: const ValueKey('barName'),
-      maxLines: lines,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w800, height: 1.15));
+      key: const ValueKey('barName'), maxLines: lines, overflow: TextOverflow.ellipsis, style: _nameStyle);
+
+  double _longestWord(BuildContext context) {
+    final painter = TextPainter(textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context));
+    var width = 0.0;
+    for (final word in name.split(' ')) {
+      painter.text = TextSpan(text: word, style: DefaultTextStyle.of(context).style.merge(_nameStyle));
+      painter.layout();
+      width = math.max(width, painter.width);
+    }
+    painter.dispose();
+    return width;
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final narrow = box.maxWidth < 420;
-        final large = MediaQuery.textScalerOf(context).scale(10) > 11.5;
         final title = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          // (one word is made smaller rather than broken in the middle)
-          if (name.contains(' '))
-            _nameText(2)
-          else
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _nameText(1)),
-          if (under != null) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: under),
+          _nameText(name.contains(' ') ? 2 : 1),
+          ?under,
         ]);
         final close = IconButton(
           key: const ValueKey('barClose'),
@@ -64,7 +72,8 @@ class SelectionBar extends StatelessWidget {
         // What the buttons leave for the name: when it is too little, first the model goes, then the name gets the
         // line above the buttons.
         final room = box.maxWidth - 14 - (buttonsWidth?.call(narrow) ?? 150) - HudStyle.touch - 4;
-        final need = large ? 84.0 : 68.0;
+        // (at least the longest word of the name, so that none is broken or made smaller)
+        final need = math.max(_longestWord(context) + 2, MediaQuery.textScalerOf(context).scale(60));
         final picture = portrait != null && !(middle != null && box.maxWidth < 640) && room - 46 >= need;
         final stacked = middle == null && !picture && room < need;
         return Container(
@@ -79,7 +88,14 @@ class SelectionBar extends StatelessWidget {
                     Expanded(child: title),
                     close,
                   ]),
-                  Row(mainAxisAlignment: MainAxisAlignment.end, children: [...buttons(narrow), const SizedBox(width: 6)]),
+                  // (more than fit beside each other: they go on below)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Wrap(
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: buttons(narrow)),
+                  ),
                 ])
               : Row(children: [
                   if (picture) ...[portrait!, const SizedBox(width: 8)],
@@ -112,6 +128,9 @@ class BarButton extends StatelessWidget {
 
   const BarButton({super.key, required this.icon, required this.label, this.tooltip, required this.onTap, this.lit = false});
 
+  /// About how wide such a button is with the player's text size.
+  static double widthOf(BuildContext context) => math.max(50, MediaQuery.textScalerOf(context).scale(12) * 3.2 + 4);
+
   @override
   Widget build(BuildContext context) {
     final color = lit ? HudStyle.gold : HudStyle.text;
@@ -119,15 +138,16 @@ class BarButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        width: 50,
-        constraints: const BoxConstraints(minHeight: 48),
+        // (a long label takes two lines rather than room from the name)
+        constraints: BoxConstraints(minHeight: 48, minWidth: 50, maxWidth: math.max(56, widthOf(context))),
         padding: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(color: lit ? const Color(0x33E3C27E) : null, borderRadius: BorderRadius.circular(10)),
         child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, size: 20, color: color),
-          FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11.5, color: color, fontWeight: FontWeight.w700))),
+          Text(label,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700, height: 1.1)),
         ]),
       ),
     );
@@ -156,12 +176,17 @@ class BarChip extends StatelessWidget {
     required this.onTap,
   });
 
+  /// About how wide such a chip is with the player's text size.
+  static double widthOf(BuildContext context, bool narrow) => narrow
+      ? math.max(64, MediaQuery.textScalerOf(context).scale(12) * 4.2 + 10)
+      : math.max(112, MediaQuery.textScalerOf(context).scale(13.5) * 6 + 30);
+
   @override
   Widget build(BuildContext context) {
     final sign = Icon(icon, size: narrow ? 19 : 18, color: color);
     final chevron = Icon(open ? Icons.expand_more : Icons.chevron_right, size: 16, color: color);
     final word = Text(label,
-        maxLines: 1, style: TextStyle(color: color, fontSize: narrow ? 11.5 : 13.5, fontWeight: FontWeight.w800));
+        maxLines: 1, style: TextStyle(color: color, fontSize: narrow ? 12 : 13.5, fontWeight: FontWeight.w800));
     final radius = BorderRadius.circular(narrow ? 12 : 24);
     return Padding(
       padding: const EdgeInsets.only(right: 2),
@@ -169,7 +194,7 @@ class BarChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: radius,
         child: Container(
-          constraints: BoxConstraints(minHeight: 48, minWidth: 50, maxWidth: narrow ? 62 : 150),
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 50),
           padding: EdgeInsets.symmetric(horizontal: narrow ? 3 : 8),
           decoration: BoxDecoration(
               color: color.withValues(alpha: open ? 0.3 : 0.14),
@@ -178,12 +203,12 @@ class BarChip extends StatelessWidget {
           child: narrow
               ? Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                   Row(mainAxisSize: MainAxisSize.min, children: [sign, chevron]),
-                  FittedBox(fit: BoxFit.scaleDown, child: word),
+                  word,
                 ])
               : Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                   sign,
                   const SizedBox(width: 4),
-                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: word)),
+                  word,
                   chevron,
                 ]),
         ),

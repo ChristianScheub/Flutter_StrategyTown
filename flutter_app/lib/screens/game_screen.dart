@@ -39,6 +39,7 @@ import '../ui3d/hud/stats_3d.dart';
 import '../ui3d/hud/victory_hint.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../services/research_news.dart';
+import '../ui3d/hud/selection_bar.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
 import '../ui3d/hud/round_report.dart';
 import '../ui3d/hud/weather_report.dart';
@@ -1364,21 +1365,30 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               foundNote: _settlerFoundNote(selection.selectedUnit),
               topBanner: _rallyBanner(gameState, selection.selectedUnit),
               buildingExtra: _rallyRow(gameState, selection.selectedBuilding),
-              travelStatus: _travels(gameState, selection.selectedUnit)
+              // (a running plan's card; "Plan walls" itself is a button of the bar, see [_wallButtons])
+              leadExtra: _wallCard(gameState, selection.selectedUnit, plans),
+              trailExtra: _autoHarvestToggle(gameState, selection.selectedUnit),
+              // (only while it is under way: an idle unit has no trip to tell of, and no "Stop" in its bar)
+              travelStatus: _travels(gameState, selection.selectedUnit) &&
+                      ref.watch(autoHarvestProvider).orderOf(selection.selectedUnit!.id)?.destination != null
                   ? TravelButton(
                       key: ValueKey('travel-${selection.selectedUnit!.id}'),
                       gameState: gameState,
                       unit: selection.selectedUnit!)
                   : null,
               travelButtons: [
+                ..._wallButtons(gameState, selection.selectedUnit, plans),
                 if (_travels(gameState, selection.selectedUnit)) TravelBarButtons(unit: selection.selectedUnit!),
               ],
               extra: unitPanelExtras(
                   _autoHarvestToggle(gameState, selection.selectedUnit),
-                  _walls.cardFor(gameState, selection.selectedUnit, plans)),
+                  _wallCard(gameState, selection.selectedUnit, plans)),
             )),
             onTarget: (p) => WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _focusTarget != p) setState(() => _focusTarget = p);
+              if (!mounted || _focusTarget == p) return;
+              setState(() => _focusTarget = p);
+              // The card of an attack covers part of the map: the unit and its target come out from under it.
+              if (p != null) _gameMapController.keepClear?.call(p);
             }),
             onAttack: (at) {
               if (selection.selectedUnit?.spec.nuclearBlast ?? false) {
@@ -2364,6 +2374,28 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         for (final b in state.buildings)
           if (b.ownerID != state.currentPlayerId) b.ownerID,
       });
+
+  /// The card of the running wall plan of [unit] (null: it has none; "Plan walls" stands in the bar).
+  Widget? _wallCard(GameState state, Unit? unit, WallPlanRunner plans) {
+    final card = _walls.cardFor(state, unit, plans);
+    return card is WallPlanCard && card.plan == null ? null : card;
+  }
+
+  /// "Plan walls" (and "Plan dam") for an architect without a plan.
+  List<Widget> _wallButtons(GameState state, Unit? unit, WallPlanRunner plans) {
+    final card = _walls.cardFor(state, unit, plans);
+    if (card is! WallPlanCard || card.plan != null) return const [];
+    return [
+      BarButton(
+          key: const ValueKey('planWalls'), icon: Icons.fort, label: context.t('wallPlan:planWalls'), onTap: card.onPlan),
+      if (card.onPlanDam != null)
+        BarButton(
+            key: const ValueKey('planDam'),
+            icon: Icons.water_rounded,
+            label: context.t('wallPlan:planDam'),
+            onTap: card.onPlanDam),
+    ];
+  }
 
   /// Whether "Send to…" is offered for [unit].
   bool _travels(GameState state, Unit? unit) => unit != null && TravelButton.offeredFor(state, unit);

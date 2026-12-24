@@ -1065,7 +1065,8 @@ class _GameHud3DState extends State<GameHud3D> {
           // A panel without a bar of its own has the chip over it.
           if (!bar && !open && odds.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 4), child: chip(false)),
           // (with its card open a panel with a bar is that bar alone)
-          if (open && bar) panel else Flexible(child: panel),
+          // (sideways there is no height for a panel without a bar beside the card: it waits behind it)
+          if (open && bar) panel else if (!(open && low)) Flexible(child: panel),
         ],
       );
     } else if (_needsFirstCity) {

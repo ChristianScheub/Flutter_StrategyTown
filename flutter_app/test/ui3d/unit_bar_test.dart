@@ -221,7 +221,8 @@ void main() {
       final c = await open(tester);
       c.read(gameControllerProvider).selectBuilding('barracks');
       await frames(tester);
-      final tile = find.byKey(const ValueKey('action:train:soldierTroop'));
+      // (the first tile: the test font is twice as wide as the app's, so fewer fit beside each other here)
+      final tile = find.byKey(const ValueKey('action:train:archer'));
       expect(tile.hitTestable(), findsOneWidget);
       // The whole tile is on the screen, over the bar of the game.
       expect(tester.getRect(tile).bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('hudBar'))).top));

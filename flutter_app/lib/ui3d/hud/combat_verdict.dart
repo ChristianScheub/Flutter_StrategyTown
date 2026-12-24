@@ -10,6 +10,7 @@ import '../../utils/amounts.dart';
 import 'combat_3d.dart';
 import 'hud_style.dart';
 import 'rank_widgets.dart';
+import 'scroll_hint.dart';
 import 'unit_counter_lines.dart';
 import '../../l10n/engine_texts.dart';
 
@@ -296,15 +297,18 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24), border: Border.all(color: HudStyle.rim)),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
-                  const SizedBox(width: 6),
-                  Text(_label(i), maxLines: 1, style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600)),
-                  const Icon(Icons.arrow_drop_down),
-                ]),
-              ),
+              // (never made smaller: a long name takes two lines)
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(_label(i),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w600, height: 1.1)),
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ]),
             ),
           );
     final badge = Container(
@@ -357,6 +361,21 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
     );
     // Sideways there is little height: the buttons stand beside the words, the close button in the other top corner.
     if (low) {
+      // (no sign beside the word: the word keeps its size)
+      final lowAttack = FilledButton(
+        key: const ValueKey('attackButton'),
+        style: FilledButton.styleFrom(
+            backgroundColor: v.level == VerdictLevel.loss ? const Color(0xFF8E3A3A) : const Color(0xFFB8454F),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            visualDensity: VisualDensity.standard,
+            shape: const StadiumBorder()),
+        onPressed: widget.onAttack == null ? null : () => widget.onAttack!(o.at),
+        child: Text(_attackLabel(context, v),
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, height: 1.05)),
+      );
       return HudPanel(
         key: const ValueKey('combatVerdict'),
         padding: const EdgeInsets.fromLTRB(2, 2, 6, 2),
@@ -366,14 +385,15 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [close, Expanded(child: headline())]),
               Flexible(
-                child: SingleChildScrollView(
+                child: ScrollHint(
                   padding: const EdgeInsets.only(left: 8, right: 6),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(v.shortResult,
-                        key: const ValueKey('verdictResult'), style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
+                    // What it can cost stands first: it must not be the line that is scrolled away.
                     Text(v.shortRisk,
                         key: const ValueKey('verdictRisk'),
                         style: TextStyle(color: v.color, fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(v.shortResult,
+                        key: const ValueKey('verdictResult'), style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
                     notes(),
                     if (targets != null) Padding(padding: const EdgeInsets.only(top: 4), child: targets),
                   ]),
@@ -382,14 +402,15 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
             ]),
           ),
           SizedBox(
-            width: 96,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            width: 108,
+            // (scrolls too where a march or large text leave it very little height)
+            child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const SizedBox(height: 2),
-              SizedBox(height: HudStyle.touch, child: attack),
+              SizedBox(height: HudStyle.touch, child: lowAttack),
               const SizedBox(height: 4),
               SizedBox(height: HudStyle.touch, child: whyButton),
             ]),
-          ),
+          )),
         ]),
       );
     }
@@ -408,7 +429,7 @@ class _CombatVerdictCardState extends State<CombatVerdictCard> {
           ]),
           // What scrolls: the verdict and, on Why?, the calculation.
           Flexible(
-            child: SingleChildScrollView(
+            child: ScrollHint(
               padding: const EdgeInsets.only(right: 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 result(),

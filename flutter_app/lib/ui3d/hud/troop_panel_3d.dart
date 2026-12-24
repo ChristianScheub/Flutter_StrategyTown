@@ -8,6 +8,7 @@ import 'fire_stats.dart';
 import 'building_fall.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
+import 'scroll_hint.dart';
 import 'selection_bar.dart';
 import 'model_icon.dart';
 import 'rank_widgets.dart';
@@ -165,7 +166,7 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_info) Flexible(child: SingleChildScrollView(reverse: true, child: infoPanel)),
+        if (_info) Flexible(child: ScrollHint(child: infoPanel)),
         // How many of the ready ones go.
         if (ready > 1)
           Container(
@@ -191,9 +192,9 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
               ready == 0
                   ? context.t('troopPanel:noneReady')
                   : context.t('troopPanel:readyShort', args: {'ready': ready, 'percent': health_}),
-              style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontSize: 11.5)),
+              style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontSize: 12)),
           buttonsWidth: (narrow) =>
-              (widget.targets > 0 ? (narrow ? 64 : 112) : 0) + (ready > 0 ? 100 : 50),
+              (widget.targets > 0 ? BarChip.widthOf(context, narrow) : 0) + BarButton.widthOf(context) * (ready > 0 ? 2 : 1),
           buttons: (narrow) => [
             if (widget.targets > 0 && widget.onTargets != null)
               BarChip(

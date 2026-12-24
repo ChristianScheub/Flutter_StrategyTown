@@ -515,11 +515,6 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _failure = null;
       _failedDraws = 0;
     }
-    // The card of an attack opened: the unit and its target come out from under it.
-    if (widget.focusTarget != null && widget.focusTarget != oldWidget.focusTarget) {
-      _clearFor = widget.selectedUnitId;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _keepTargetsClear());
-    }
     if (oldWidget.covered != widget.covered) {
       oldWidget.covered?.removeListener(_keepTargetsClear);
       widget.covered?.addListener(_keepTargetsClear);
@@ -538,6 +533,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   /// plays on.
   String? _clearFor;
 
+  /// The target of the attack card that has just opened: it and the unit must not lie under the card.
+  Position? _clearTarget;
+
+  void _keepClear(Position target) {
+    _clearFor = widget.selectedUnitId;
+    _clearTarget = target;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _keepTargetsClear());
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
   /// How far (screen pixels) the tiles one can tap keep away from a panel.
   static const double _clearance = 24;
 
@@ -555,7 +560,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final unit = widget.units.where((u) => u.id == id).firstOrNull;
     if (unit == null) return;
     Offset screenOf(Position p) => _camera.baseToScreen(IsoProjection.toBase(p.x + 0.5, p.y + 0.5));
-    final target = widget.focusTarget;
+    final target = _clearTarget;
+    _clearTarget = null;
     // (held sideways the card of an attack stands beside the unit)
     if (target != null && box.size.height < 560) return;
     final tiles = target != null ? {unit.position, target} : {...widget.validMovePositions, ..._targets()};
@@ -606,6 +612,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     c.jumpToPosition = flyTo;
     c.flyToView = _flyToView;
     c.screenOf = _screenOfTile;
+    c.keepClear = _keepClear;
     c.panBy = _panByKeys;
     c.zoomBy = _zoomByKeys;
     c.closeOverlay = _closeBorders;

@@ -28,6 +28,8 @@ void main() {
     ('narrow13', const Size(360, 740), 1.3),
     ('sideways', landscape, 1.0),
     ('sideways13', landscape, 1.3),
+    ('short13', const Size(360, 640), 1.3),
+    ('wide', const Size(844, 390), 1.0),
   ]) {
     testWidgets('selection bar $name', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
@@ -95,6 +97,15 @@ void main() {
         await snap('10-barracks');
         await tap('info');
         await snap('11-barracks-info');
+        step = '15-folded';
+        await openGame(tester, buildingScene(scene), size: size, scale: scale, zoom: 0.75, buildingId: barracksId);
+        await tap('panelFold');
+        await snap('15-folded');
+        step = '16-targets';
+        await openGame(tester, targetsScene(scene), size: size, scale: scale, zoom: 0.75);
+        await snap('16-targets');
+        await tap('verdictChip');
+        await snap('17-targets-card');
         step = '12-settler';
         final c = await openGame(tester, scene, size: size, scale: scale, zoom: 0.75, select: false);
         final state = c.read(gameStateProvider);

@@ -15,6 +15,7 @@ import '../render/scene_painter.dart' show PlacementGhost;
 import '../../services/wall_chain.dart';
 import 'building_info.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
+import 'scroll_hint.dart';
 import 'selection_bar.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
@@ -162,6 +163,10 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict {
   /// Beside what an own building does (its rally point): it makes the card no taller, so the actions stay in view.
   final Widget? buildingExtra;
 
+  /// The parts of [extra] for the line of a phone held sideways: [leadExtra] (the wall plan) stands before the tiles,
+  /// in view without swiping, [trailExtra] (the switches) after them.
+  final Widget? leadExtra, trailExtra;
+
   /// Where a sent unit is heading and why it waits (null: not under way).
   final Widget? travelStatus;
 
@@ -202,6 +207,8 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict {
     this.extra,
     this.topBanner,
     this.buildingExtra,
+    this.leadExtra,
+    this.trailExtra,
     this.travelStatus,
     this.travelButtons = const [],
     this.buildNote,
@@ -853,11 +860,19 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     // Sideways on a phone the tiles stand in the bar's own line: there is no height for a row over it.
     // How many places the bar's buttons take; the tiles stand in its line only if they leave a tile and a half.
     final slots = (mine && unit != null && HudVerdict.of(context)?.chip != null ? 2 : 0) +
-        (mine && unit != null && widget.travelButtons.isNotEmpty ? (widget.travelStatus != null ? 2 : 1) : 0) +
+        (mine && unit != null ? widget.travelButtons.length + (widget.travelStatus != null ? 1 : 0) : 0) +
         (mine && building != null && widget.buildingExtra != null ? 1 : 0) +
         1 +
         (foldable ? 1 : 0);
-    final inline = showTiles && size.height < 560 && size.width >= 600 && slots <= 4;
+    // What is left for the tiles in the line, beside the name (110), the buttons and the close button.
+    final chipShown = mine && unit != null && HudVerdict.of(context)?.chip != null;
+    final forTiles = (size.width >= 720 ? size.width - 240 : size.width - 16) -
+        110 -
+        HudStyle.touch -
+        24 -
+        (slots - (chipShown ? 2 : 0)) * BarButton.widthOf(context) -
+        (chipShown ? BarChip.widthOf(context, false) : 0);
+    final inline = showTiles && size.height < 560 && size.width >= 600 && forTiles >= 150;
     final threat = unit != null && mine ? DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) : 0;
     final breach = building == null ? null : BuildingFall.note(building, mine: mine);
     Widget line(Widget child) => Container(
@@ -902,17 +917,27 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         // "Info" is opened); the bar keeps its place.
         if (rows.isNotEmpty)
           Flexible(
-            child: SingleChildScrollView(
-              key: ValueKey('over-$_info'),
-              reverse: !_info,
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
-            ),
+            child: _info
+                // "Info" reads from the top and says when there is more below.
+                ? ScrollHint(
+                    key: const ValueKey('over-info'),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))
+                : SingleChildScrollView(
+                    key: const ValueKey('over'),
+                    reverse: true,
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+                  ),
           ),
         if (inline) _claimLine(actions),
         _bar(unit, building, mine,
             foldable: foldable,
             slots: slots,
-            middle: inline ? _tiles(actions, hint, false, trail: _folded ? null : extra) : null),
+            middle: inline
+                ? _tiles(actions, hint, false,
+                    lead: _folded ? null : widget.leadExtra, trail: _folded ? null : widget.trailExtra)
+                : null),
       ],
     );
   }
@@ -936,7 +961,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
 
   /// The row of what the selection can build, train or do; it fades out at the right edge, with a chevron, when there
   /// is more to swipe to.
-  Widget _tiles(List<PanelAction> actions, String? hint, bool big, {Widget? trail}) => SizedBox(
+  Widget _tiles(List<PanelAction> actions, String? hint, bool big, {Widget? lead, Widget? trail}) => SizedBox(
         key: const ValueKey('actionTiles'),
         // (larger text needs a taller tile: the name takes two lines)
         height: (big ? 100 : 94) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
@@ -944,20 +969,24 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           builder: (controller) => ListView.separated(
             controller: controller,
             scrollDirection: Axis.horizontal,
-            itemCount: actions.length + (hint == null ? 0 : 1) + (trail == null ? 0 : 1),
+            itemCount: (lead == null ? 0 : 1) + actions.length + (hint == null ? 0 : 1) + (trail == null ? 0 : 1),
             separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, i) {
-              if (i < actions.length) {
-                return _ActionTile(
-                    key: ValueKey(actions[i].id),
-                    action: actions[i],
-                    stock: widget.gameState.getPlayerResources(widget.gameState.currentPlayerId),
-                    big: big,
-                    ghost: _ghostFor(actions[i]),
-                    preview: widget.preview);
+            itemBuilder: (context, at) {
+              if (lead != null && at == 0) {
+                return SizedBox(width: 210, child: Center(child: SingleChildScrollView(child: lead)));
               }
+              final i = at - (lead == null ? 0 : 1);
               if (hint != null && i == actions.length) return _BuildHint(hint);
-              return SizedBox(width: 210, child: Center(child: SingleChildScrollView(child: trail)));
+              if (i >= actions.length) {
+                return SizedBox(width: 210, child: Center(child: SingleChildScrollView(child: trail)));
+              }
+              return _ActionTile(
+                  key: ValueKey(actions[i].id),
+                  action: actions[i],
+                  stock: widget.gameState.getPlayerResources(widget.gameState.currentPlayerId),
+                  big: big,
+                  ghost: _ghostFor(actions[i]),
+                  preview: widget.preview);
             },
             padding: const EdgeInsets.only(right: 24),
           ),
@@ -984,16 +1013,16 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             : ModelIcon.building(building!.type, ownerId: building.ownerID, owner: owner, size: 38),
       ),
       name: _nameOf(unit, building),
-      under: Row(mainAxisSize: MainAxisSize.min, children: [
+      under: Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 2, children: [
         SizedBox(
-            width: 48,
+            width: 40,
             child: BreachBar(hp: hp, max: maxHp, height: 6, falls: building != null && BuildingFall.applies(building))),
         const SizedBox(width: 5),
-        Text(shortAmount(hp), style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
+        Text(shortAmount(hp), style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         if (building != null) ...[const SizedBox(width: 5), _LevelBadge(level: building.level)],
         if (!mine) ...[
           const SizedBox(width: 5),
-          Text(context.t('actionPanel:enemy'), style: const TextStyle(color: HudStyle.bad, fontSize: 11.5)),
+          Text(context.t('actionPanel:enemy'), style: const TextStyle(color: HudStyle.bad, fontSize: 12)),
         ],
         if (rank != UnitRank.recruit) ...[const SizedBox(width: 5), RankMark(rank, size: 14)],
         if (mine && unit != null) ...[const SizedBox(width: 6), _ActionPips(left: unit.actionsLeft, max: unit.maxActions)],
@@ -1001,7 +1030,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       middle: middle,
       // (a button is 50 wide, the verdict's chip 64 in a narrow line)
       buttonsWidth: (narrow) =>
-          (slots - (chip != null ? 2 : 0)) * 50.0 + (chip != null ? (narrow ? 64 : 112) : 0),
+          (slots - (chip != null ? 2 : 0)) * BarButton.widthOf(context) +
+          (chip != null ? BarChip.widthOf(context, narrow) : 0),
       buttons: (narrow) => [
         if (chip != null) chip(narrow),
         if (mine && unit != null) ...widget.travelButtons,
@@ -1339,7 +1369,7 @@ class _ActionPips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
         message: context.t('actionPanel:actionsLeft', args: {'left': left, 'max': max}),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+        child: Wrap(runSpacing: 2, children: [
           for (var i = 0; i < max.clamp(0, 8); i++)
             Container(
               width: 8,
