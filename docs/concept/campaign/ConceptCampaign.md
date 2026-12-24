@@ -235,7 +235,7 @@ meets its rival, the house of Varn.
 |---|---|---|---|---|---|---|---|
 | 1 | The First Houses | found, end turn, workers | one settler, green valley | none | city; farm and lumber camp | none | by round 10; harvest at least once |
 | 2 | Full Stores | upkeep, mine, city level, housing | village, little food | none | city level 3; food balance not negative | round 40 | nobody starved; 12 people (proposal) |
-| 3 | Smoke in the East | wall, tower, soldiers | town without army, a pass to the east | assault | hold to round 18 | city lost | no building lost; Marshal Ida survives (a commander) |
+| 3 | Smoke in the East | wall, tower, soldiers | town without army, a pass to the east | assault | hold to round 18 | city lost | no building lost; a defensive tower standing |
 | 4 | The Right Weapon | counters: pike, horse, bow | barracks, fixed stock | guards in three camps | beat camp 1; camp 2; camp 3 | no army and cannot train | lose at most 2 units; by round 15 |
 | 5 | The Scholars | library, university, research | grown town | assault (small) | research 8 technologies (4 were done within 7 rounds when built) | last library lost | by round 35; two universities busy at the same time once |
 | 6 | The Robbers' Keep | attack, ram, taking a tower | town with barracks | guards in a walled camp | the robbers no longer hold the keep | home city lost; round 40 | capture the keep instead of razing it; the ram survives |
@@ -250,13 +250,13 @@ Briefing and first hint (the full texts live in `translations.json`):
 |---|---|---|
 | 1 | "Your people are tired of walking. Find good ground and stay." | Found the city with the settler. |
 | 2 | "They keep coming. Feed them and give them a roof." | Every city level needs people; housing brings them. |
-| 3 | "Scouts report smoke in the east. You have a few rounds." | A wall in the pass buys time, a tower hurts them. |
+| 3 | "Scouts report smoke in the east. You have a few rounds." | A wall in the pass buys time; an Architect builds a tower next to your land. |
 | 4 | "Old Marshal Ida: pikemen stop riders, riders run down archers, archers thin out pikemen." | Look at the enemy before you choose. |
-| 5 | "What is not written is lost," says the scribe Oren. | Without a library the research is forgotten. |
+| 5 | "What is not written is lost," says the scribe Oren. | Research with the flask button; without a library it is forgotten. |
 | 6 | "The robbers have a house. Take it." | Only a ram or a long siege opens a wall quickly. |
 | 7 | "Three banners, one of them yours. Words first." | Gifts and trade calm a neighbour. |
 | 8 | "Beyond the water the old tales speak of a house full of knowledge." | A harbour needs sawmilling and seafaring. |
-| 9 | "Your cousin ruled. Now clean up." | Feed before you build; dismiss what you cannot feed. |
+| 9 | "Your cousin ruled. Now clean up." | Rounds 1 to 3: the Autopilot takes over routine. Then: feed before you build. |
 | 10 | "Varn says the valley is his. Ida says otherwise." | Choose your own way; all of it is yours now. |
 
 Epilogue of chapter 1: "Varn lowers the banner. The valley of the Aar is yours."
