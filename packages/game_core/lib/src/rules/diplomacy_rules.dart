@@ -1,3 +1,4 @@
+import 'capital_rules.dart';
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_events.dart' show Expulsion;
@@ -231,6 +232,8 @@ class DiplomacyRules {
         return ActionResult.fail(state, ActionError.groupTooBig);
       }
       if (allianceEndsGame(state, from, to)) return ActionResult.fail(state, ActionError.allianceEndsGame);
+      final held = CapitalRules.allianceError(state, {...d.groupOf(from), ...d.groupOf(to)});
+      if (held != null) return ActionResult.fail(state, held);
       // Nobody of the other group may be at war with the one who joins.
       for (final a in d.groupOf(from)) {
         for (final b in d.groupOf(to)) {
@@ -252,9 +255,9 @@ class DiplomacyRules {
   }
 
   /// [player] answers the proposal made by [from].
-  static ActionResult respond(GameState state, String player, String from, bool accept) {
+  static ActionResult respond(GameState state, String player, String from, bool accept, {ProposalKind? kind}) {
     final d = state.diplomacy;
-    final proposal = d.proposals.where((p) => p.from == from && p.to == player).firstOrNull;
+    final proposal = d.proposals.where((p) => p.from == from && p.to == player && (kind == null || p.kind == kind)).firstOrNull;
     if (proposal == null) return ActionResult.fail(state, ActionError.noProposal);
     if (!_known(state, from)) return ActionResult.fail(state, ActionError.diplomacyInvalid);
 
@@ -337,6 +340,8 @@ class DiplomacyRules {
       return ActionResult.fail(state, ActionError.groupTooBig);
     }
     if (members.containsAll(state.activePlayerIds)) return ActionResult.fail(state, ActionError.allianceEndsGame);
+    final held = CapitalRules.allianceError(state, members);
+    if (held != null) return ActionResult.fail(state, held);
     final list = members.toList();
     for (var i = 0; i < list.length; i++) {
       for (var j = i + 1; j < list.length; j++) {

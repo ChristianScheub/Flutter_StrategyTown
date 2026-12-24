@@ -13,33 +13,40 @@ import 'hud_nav.dart';
 import 'tech_tree_3d.dart';
 import 'hud_style.dart';
 import 'income_view.dart';
+import 'share_chart.dart';
+import 'victory_view.dart';
 import 'weather_report.dart';
+import 'diplomacy_3d.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
 
-/// The statistics over the 3D map: the ranking with the score split into its
-/// parts first, then a tab each for the economy, the military, the buildings,
+/// The statistics over the 3D map: how the game is won first (while it runs), then the ranking with the score split into its
+/// parts and a tab each for the economy, the military, the buildings,
 /// research and the timeline (share of every player over the rounds). On a
 /// wide screen the ranking stays on the left and the tabs sit beside it.
 class Stats3D extends ConsumerStatefulWidget {
-  const Stats3D({super.key, this.initialTab = StatsTab.overview, this.initialResource = ResourceType.wood});
+  const Stats3D({super.key, this.initialTab, this.initialResource = ResourceType.wood, this.onLeave});
 
-  final StatsTab initialTab;
+  /// The tab the window opens with; null: "Victory" while the game runs, else the overview.
+  final StatsTab? initialTab;
 
   /// The resource the economy tab opens with.
   final ResourceType initialResource;
 
+  /// Opened from the end of a game: "‹" goes back there, "✕" leaves both (called after this window closed).
+  final VoidCallback? onLeave;
+
   static Future<void> show(BuildContext context,
-      {StatsTab tab = StatsTab.overview, ResourceType resource = ResourceType.wood}) {
+      {StatsTab? tab, ResourceType resource = ResourceType.wood, VoidCallback? onLeave}) {
     final theme = HudStyle.theme(Theme.of(context));
     return Navigator.of(context).push(PageRouteBuilder<void>(
       opaque: false,
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.empire, child: Stats3D(initialTab: tab, initialResource: resource))),
+      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: HudDoor.empire, child: Stats3D(initialTab: tab, initialResource: resource, onLeave: onLeave))),
       transitionsBuilder: (_, a, __, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
@@ -76,7 +83,7 @@ class Stats3D extends ConsumerStatefulWidget {
   ConsumerState<Stats3D> createState() => _Stats3DState();
 }
 
-enum StatsTab { overview, economy, military, buildings, research, timeline, events, eras }
+enum StatsTab { victory, overview, economy, military, buildings, research, timeline, events, eras }
 
 enum TimelineMetric { score, production, army, cities }
 
@@ -101,7 +108,8 @@ String _signed(int v) => v > 0 ? '+${_fmt(v)}' : (v < 0 ? _fmt(v) : '±0');
 const _tabular = [FontFeature.tabularFigures()];
 
 class _Stats3DState extends ConsumerState<Stats3D> {
-  late StatsTab _tab = widget.initialTab;
+  late StatsTab _tab = widget.initialTab ??
+      (ref.read(gameStateProvider).isGameOver ? StatsTab.overview : StatsTab.victory);
   late ResourceType _resource = widget.initialResource;
   TimelineMetric _metric = TimelineMetric.score;
 
@@ -149,6 +157,8 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   @override
   Widget build(BuildContext context) {
     _prepare();
+    // The game ended while the window was open: the Victory tab is gone.
+    if (!_tabList.contains(_tab)) _tab = StatsTab.overview;
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
       child: Focus(
@@ -186,23 +196,32 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   }
 
   Widget _title(BuildContext context) {
-    final players = _ranking.length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
       child: Row(children: [
+        if (widget.onLeave != null)
+          IconButton(
+            key: const ValueKey('stats-back'),
+            tooltip: context.t('common:back'),
+            icon: const Icon(Icons.chevron_left, color: HudStyle.text),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         const Icon(Icons.emoji_events_outlined, color: HudStyle.gold, size: 26),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.t('stats:title'), style: const TextStyle(color: HudStyle.text, fontSize: 20, fontWeight: FontWeight.w700)),
-            Text(context.t('stats:roundPlayers', count: players, args: {'round': _state.turn}),
+            Text(context.t('stats:subtitle', args: {'round': _state.turn}),
                 style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ]),
         ),
         IconButton(
           tooltip: context.t('common:close'),
           icon: const Icon(Icons.close, color: HudStyle.text),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            Navigator.of(context).pop();
+            widget.onLeave?.call();
+          },
         ),
       ]),
     );
@@ -230,11 +249,13 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         ),
       ]),
       Expanded(
-        child: ListView(
-          key: PageStorageKey('stats-${_tab.name}'),
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
-          children: _content(_tab),
-        ),
+        child: _tab == StatsTab.victory
+            ? _victory()
+            : ListView(
+                key: PageStorageKey('stats-${_tab.name}'),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
+                children: _content(_tab),
+              ),
       ),
     ]);
   }
@@ -254,18 +275,29 @@ class _Stats3DState extends ConsumerState<Stats3D> {
         child: Column(children: [
           _tabs(_tabList.where((t) => t != StatsTab.overview).toList(), selected: tab),
           Expanded(
-            child: ListView(
-              key: PageStorageKey('stats-wide-${tab.name}'),
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
-              children: _content(tab),
-            ),
+            child: tab == StatsTab.victory
+                ? _victory()
+                : ListView(
+                    key: PageStorageKey('stats-wide-${tab.name}'),
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
+                    children: _content(tab),
+                  ),
           ),
         ]),
       ),
     ]);
   }
 
+  Widget _victory() => VictoryView(
+        state: _state,
+        color: _color,
+        onDiplomacy: () => Diplomacy3D.show(context),
+        onResearch: () => TechTree3D.show(context),
+      );
+
   List<Widget> _content(StatsTab tab) => switch (tab) {
+        // Its own widget, with its own list (see [_victory]).
+        StatsTab.victory => const [],
         StatsTab.overview => _overview(),
         StatsTab.economy => _economy(),
         StatsTab.military => _military(),
@@ -288,10 +320,14 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// The tabs shown: the events only in a game that has them.
   List<StatsTab> get _tabList => [
         for (final t in StatsTab.values)
-          if (t != StatsTab.events || _state.eventFrequency.isOn || _state.events.log.isNotEmpty) t,
+          if ((t != StatsTab.events || _state.eventFrequency.isOn || _state.events.log.isNotEmpty) &&
+              // A game that is over has no way left to win.
+              (t != StatsTab.victory || !_state.isGameOver))
+            t,
       ];
 
   String _tabLabel(StatsTab t) => switch (t) {
+        StatsTab.victory => context.t('stats:tabVictory'),
         StatsTab.overview => context.t('stats:tabOverview'),
         StatsTab.economy => context.t('stats:tabEconomy'),
         StatsTab.military => context.t('stats:tabMilitary'),
@@ -632,10 +668,12 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final cities = buildings.where((b) => b.type == BuildingType.cityCenter).length;
     final army = _state.units.where((u) => u.ownerID == id && u.isCombatUnit && !concealed.contains(u.id)).length;
     final left = hidden ? null : _state.roundsToTakeCity(id);
-    final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id);
+    final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id) && !CapitalRules.keptIn(_state, id);
     final cityWord = context.t('stats:cityCount', count: cities);
     final buildingWord = context.t('stats:buildingCount', count: buildings.length);
-    final noSettler = left == null ? '' : context.t('stats:noCitySettler', count: left);
+    final claim = CapitalRules.claimOf(_state, id);
+    final noSettler = '${left == null ? '' : context.t('stats:noCitySettler', count: left)}'
+        '${claim == null ? '' : ' · ${context.t('capital:standing', count: CapitalRules.roundsLeft(_state, claim))}'}';
     final text = eliminated
         ? context.t('stats:eliminated')
         : hidden
@@ -654,7 +692,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       padding: const EdgeInsets.only(top: 6),
       child: Text(text,
           key: ValueKey('standing-$id'),
-          style: TextStyle(color: left != null || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 12)),
+          style: TextStyle(color: left != null || (claim != null && !hidden) || eliminated ? HudStyle.bad : HudStyle.muted, fontSize: 12)),
     );
   }
 
@@ -1303,10 +1341,11 @@ class _Stats3DState extends ConsumerState<Stats3D> {
                 Semantics(
                   label: context.t('stats:shareSemantic', args: {'metric': _metricLabel(shown).toLowerCase()}),
                   child: CustomPaint(
-                    painter: _SharePainter(
+                    painter: SharePainter(
                       history: history,
                       ids: ids,
                       colors: {for (final id in ids) id: _color(id)},
+                      value: (p) => _metricOf(p, shown),
                       metric: shown,
                       own: _me,
                     ),
@@ -1376,73 +1415,3 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   }
 }
 
-/// Stacked shares of every player over the rounds (each round adds up to
-/// the full height); the own player is outlined.
-class _SharePainter extends CustomPainter {
-  _SharePainter({
-    required this.history,
-    required this.ids,
-    required this.colors,
-    required this.metric,
-    required this.own,
-  });
-
-  final List<RoundStats> history;
-  final List<String> ids;
-  final Map<String, Color> colors;
-  final TimelineMetric metric;
-  final String own;
-
-  int value(PlayerRoundStats p) => _Stats3DState._metricOf(p, metric);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final n = history.length;
-    if (n < 2 || size.width <= 0) return;
-    // Bottom edge of each player's band per round, from the top player down.
-    final tops = List.generate(ids.length + 1, (_) => List<double>.filled(n, 0));
-    for (var r = 0; r < n; r++) {
-      final players = history[r].players;
-      final total = players.values.fold(0, (a, p) => a + value(p));
-      var acc = 0.0;
-      for (var i = 0; i < ids.length; i++) {
-        tops[i][r] = acc;
-        final p = players[ids[i]];
-        if (total > 0 && p != null) acc += value(p) / total;
-      }
-      tops[ids.length][r] = total > 0 ? acc : 1;
-    }
-    double x(int r) => size.width * r / (n - 1);
-    for (var i = 0; i < ids.length; i++) {
-      final path = Path()..moveTo(x(0), tops[i][0] * size.height);
-      for (var r = 1; r < n; r++) {
-        path.lineTo(x(r), tops[i][r] * size.height);
-      }
-      for (var r = n - 1; r >= 0; r--) {
-        path.lineTo(x(r), tops[i + 1][r] * size.height);
-      }
-      path.close();
-      canvas.drawPath(path, Paint()..color = colors[ids[i]]!.withValues(alpha: ids[i] == own ? 0.95 : 0.78));
-      if (ids[i] == own) {
-        canvas.drawPath(
-            path,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.5
-              ..color = const Color(0xFFEFE8DA));
-      }
-    }
-    // Faint lines every quarter.
-    final grid = Paint()
-      ..color = const Color(0x33EFE8DA)
-      ..strokeWidth = 1;
-    for (var q = 1; q < 4; q++) {
-      final y = size.height * q / 4;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SharePainter old) =>
-      !identical(old.history, history) || old.metric != metric || old.own != own || old.ids.length != ids.length;
-}

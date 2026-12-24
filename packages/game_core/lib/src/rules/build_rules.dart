@@ -1,3 +1,4 @@
+import 'capital_rules.dart';
 import 'strike_rules.dart';
 import '../models/list_changes.dart';
 import '../models/buildings/barracks.dart';
@@ -155,8 +156,8 @@ class BuildRules {
   BuildRules._();
 
   /// Whether [position] has open water right next to it (up, down, left,
-  /// right): in the realistic world a sea or a lake, not a river of one or two
-  /// tiles (see `TileMap.isOpenWater`); in the classic world any water.
+  /// right): a sea or a lake, not a river of one or two tiles (see
+  /// `TileMap.isOpenWater`).
   static bool touchesWater(GameState state, Position position) {
     for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
       if (state.map.isOpenWater(position.x + d.$1, position.y + d.$2)) return true;
@@ -276,8 +277,14 @@ class BuildRules {
     final need = CityArea.peopleNeededFor(next);
     if (need > 0 && CityArea.of(state).peopleOf(state, city.id) < need) return ActionError.needsPeople;
     if (next >= CityArea.capitalLevel) {
+      // The old capital of somebody else does not grow into the holder's while its countdown runs.
+      if (CapitalRules.claimOnCity(state, city.id) != null) return ActionError.capitalClaim;
       final capital = CityArea.capitalOf(state, playerId);
       if (capital != null && capital.id != city.id) return ActionError.capitalTaken;
+      // A lost capital is not replaced by growing: a new one is named first.
+      if (capital == null && CapitalRules.applies(state) && CapitalRules.lostBy(state, playerId) > 0) {
+        return ActionError.capitalTaken;
+      }
     }
     return null;
   }
@@ -288,9 +295,13 @@ class BuildRules {
     if (building == null) return err;
     if (building is! CityCenter) return ActionError.wrongUnitType;
     if (CityArea.capitalOf(state, playerId)?.id == cityId) return ActionError.isCapital;
+    // The old capital of somebody else, whose countdown runs, is not a capital of the holder.
+    if (CapitalRules.claimOnCity(state, cityId) != null) return ActionError.capitalClaim;
     final moved = state.capitalMoved[playerId];
-    if (moved != null && state.turn - moved < CityArea.moveCapitalPause) return ActionError.capitalPause;
-    if (!state.getPlayerResources(playerId).hasEnoughMultiple(CityArea.moveCapitalCost)) {
+    if (moved != null && state.turn - moved < CityArea.moveCapitalPause && CapitalRules.pauseCounts(state, playerId)) {
+      return ActionError.capitalPause;
+    }
+    if (!state.getPlayerResources(playerId).hasEnoughMultiple(CapitalRules.moveCost(state, playerId))) {
       return ActionError.notEnoughResources;
     }
     return null;
@@ -305,20 +316,23 @@ class BuildRules {
     final old = CityArea.capitalOf(state, playerId);
     var buildings = state.buildings;
     if (old != null && old.level >= CityArea.capitalLevel) {
-      buildings = _replaced(buildings, old.id, (b) => _atLevel(b, CityArea.capitalLevel - 1));
+      buildings = _replaced(buildings, old.id, (b) => atLevel(b, CityArea.capitalLevel - 1));
     }
     final paid = state.updatePlayerResources(
-        playerId, state.getPlayerResources(playerId).subtractMultiple(CityArea.moveCapitalCost));
-    return ActionResult.ok(paid.copyWith(
-      buildings: buildings,
-      capitals: {...state.capitals, playerId: cityId},
-      capitalMoved: {...state.capitalMoved, playerId: state.turn},
-    ));
+        playerId, state.getPlayerResources(playerId).subtractMultiple(CapitalRules.moveCost(state, playerId)));
+    return ActionResult.ok(CapitalRules.onCapitalNamed(
+        paid.copyWith(
+          buildings: buildings,
+          capitals: {...state.capitals, playerId: cityId},
+          capitalMoved: {...state.capitalMoved, playerId: state.turn},
+        ),
+        playerId,
+        cityId));
   }
 
   /// [b] at [level], with the health of that level (as a building upgraded
   /// from level 1), keeping its share of health.
-  static Building _atLevel(Building b, int level) {
+  static Building atLevel(Building b, int level) {
     var built = Building.create(b.type, b.position, ownerID: b.ownerID).copyWith(id: b.id);
     for (var l = 1; l < level; l++) {
       built = built.upgrade();
@@ -378,7 +392,8 @@ class BuildRules {
       units: state.units.where((u) => u.id != unit.id).toList(),
       buildings: withAdded<Building>(state.buildings, city),
     );
-    return ActionResult.ok(ScoreService.addCityFoundationPoints(next, unit.ownerID));
+    return ActionResult.ok(ScoreService.addCityFoundationPoints(
+        CapitalRules.firstCapital(next, unit.ownerID, city.id), unit.ownerID));
   }
 
   /// A specialised unit builds [type] on the tile it stands on.
@@ -478,7 +493,9 @@ class BuildRules {
       map: state.map.withTile(tile.copyWith(hasBuilding: true)),
       buildings: withAdded<Building>(state.buildings, building),
     );
-    return ActionResult.ok(ScoreService.addBuildingUpgradePoints(next, building, playerId));
+    // A city placed this way is a city like a founded one.
+    final named = type == BuildingType.cityCenter ? CapitalRules.firstCapital(next, playerId, building.id) : next;
+    return ActionResult.ok(ScoreService.addBuildingUpgradePoints(named, building, playerId));
   }
 
   static ActionResult upgradeBuilding(
@@ -632,6 +649,8 @@ class BuildRules {
     }
     if (building == null) return ActionResult.fail(state, ActionError.buildingNotFound);
     if (building.ownerID != playerId) return ActionResult.fail(state, ActionError.notOwner);
+    final forbidden = CapitalRules.demolishError(state, playerId, building);
+    if (forbidden != null) return ActionResult.fail(state, forbidden);
     final gone = StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
     final units = gone.units.map((u) => u.id == unit.id ? u.copyWith(actionsLeft: 0) : u).toList();
     return ActionResult.ok(gone.copyWith(units: units));

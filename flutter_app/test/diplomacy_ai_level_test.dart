@@ -5,6 +5,7 @@ import 'package:flutter_city_frontend/widgets/ai_level_label.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'diplomacy_window.dart';
 
 void main() {
   GameState start(Map<String, String> levels) => GameState(
@@ -44,6 +45,7 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    await unfold(tester, 'ai_player');
   }
 
   testWidgets('the diplomacy view shows the level of a computer player', (tester) async {

@@ -56,7 +56,7 @@ abstract final class ScenarioStart {
   /// A generated world and one settler per player on a circle (the free game and the games of the tools).
   static StartedGame _circleStart(CirclePlan plan, int worldSeed) {
     var state = GameState.empty();
-    state = state.copyWith(map: TileMap.generated(seed: worldSeed, style: plan.worldStyle));
+    state = state.copyWith(map: TileMap.generated(seed: worldSeed));
 
     // The players in order, each computer player with the profile of its level and play style.
     var players = state.playerManager;
@@ -175,9 +175,18 @@ abstract final class ScenarioStart {
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, e.value, handicap);
     }
 
+    // The real capital of every country (its first city) is its capital from the start (see `CapitalRules`).
+    final capitalIds = <String, String>{
+      for (final f in factions)
+        playerOf[f.id]!: state.buildings
+            .firstWhere((b) => b.type == BuildingType.cityCenter && b.position == capitals[f.id])
+            .id,
+    };
+
     // The map opens on the capital of the faction the player plays; then the options of the set-up.
     final focus = capitals[human.id]!;
     state = state.copyWith(
+      capitals: capitalIds,
       cameraPosition: focus,
       scenario: ScenarioState(
           id: plan.scenario.id,

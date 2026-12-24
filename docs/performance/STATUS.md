@@ -429,4 +429,58 @@ accepted commands were logged and replayed without any computer logic (checksums
   decide once (behaviour change, to be merged only with old-against-new proof; about 10-15 % at most with moving a stack
   in one step), and one small cache release. The 7 s goal for late rounds is not reachable with this many units by what
   was measured so far.
+- **02:46** PR 621 (armies march as stacks; rounds 81-130 about 9 % faster, old against new 38:37 wins) is not merged yet:
+  conflict with main in a test, and the owner asked about towers, so losses to tower fire and towers and cities taken are
+  counted old against new first. Analysis session finished and archived. New session: the non-military modules of the
+  computer players (diplomacy, upgrade, training, economy), same or better play only.
+- **03:55** PR 621 merged: computer armies march as stacks (behaviour change) and a stack is moved with one copy of the
+  unit list (same games). Rounds 81-130, both sides Hard: each step about 9 % less time on its own measurement (the two
+  were not timed together); the second step does not apply with fog of war or random events. Old against new over 48
+  games: wins equal (38:37 before the last merge of main, 20:21 after), losses to tower fire +3 % (noise), cities taken
+  394/326, lost 333/387. Fewer-commands work is finished; its third idea (hold surplus units) was left out (at most about
+  4 %, risk of weaker defence). Still working: non-military modules (training 1.5 %, identical games, in test).
+- **04:55** Owner: keep optimizing and send out finder sessions regularly. Merged, same games: PR 643 (a loaded game
+  shares equal strings, so it plays its computer turns as fast as a fresh one: 2.79/3.15 -> 2.31/2.34 s per round in the
+  app build at round 101) and PR 644 (harbour search reads the tile byte, about 1-3 %, within noise). Waiting for checks:
+  PR 636 (training reads the enemy once a turn; upgrades of a turn with one list copy, about 5-15 % of late rounds by
+  the session's runs). Three sessions at work: computer modules, app side during autoplay, new costs on current main.
+  Today's rule changes on main were measured and added no large cost.
+- **05:10** Merged, same results: PR 646 (explored tracking no longer walks all buildings after each Combat AI order;
+  that human turn 140 -> 79 ms per round) and PR 647 (recorder lines of moves, attacks and upgrades written directly,
+  about 0.7 %). App-side session finished and archived (no other app item of real size; drawing 2-4 % spread out; not
+  measured on a phone, on the realistic map or with fog). New finder session: release build settings, end of round,
+  the autosave stall. PR 636 still waits for main to be merged into its branch.
+- **05:50** Merged, same results: PR 636 (training reads the enemy army and towers once a turn; upgrades of a step share
+  one copy of the building list, upgrade step under half, totals -5 to -15 % on late rounds). Planning wars less often
+  was tried and dropped (about 12 % less army after 400 rounds); asking for a war plan only when needed dropped as well
+  (about 1 % gain for a behaviour change). Release build settings: nothing to gain. Fog of war makes rounds 81-130
+  about 3 times slower (232 s against 74 s); it is off by default and was not measured before. Sessions at work: hunt
+  and economy, autosave stall then fog, allocations and garbage collection.
+- **06:50** Merged, same results: PR 652 (list comparisons without the VM's number check, 0.9 % fewer instructions);
+  the hunt/economy session is finished (nothing else there above 0.3 %). Measured: garbage collection is about 9 % of
+  late rounds, 55 % of the allocated bytes are copies of the unit and building lists; military turns are 39-51 % of
+  late rounds, applying the moves and attacks alone 14-17 %. No change of behaviour was found that gives 10 % in the
+  military turns, so none was built. In review: PR 651 (autosave written in slices; rounds 81-100 with fog of war
+  about 15 % faster). The 7 s goal for late rounds is not reached.
+- **07:50** Merged: PR 651 (autosave written in slices, longest freeze about 150 -> 26 ms on the VM; with fog of war
+  rounds 81-100 about 11 % faster), PR 655 (upgrades batched with fog as well, about 8 % more), same results. In review:
+  PR 656 (trial walls and long marches cheaper, same results). Running: list copies per move; a study of computing
+  the countries on several cores (measure first). The 7 s goal for late rounds is not reached.
+- **08:55** Computing the countries on several cores was studied and prototyped: 4 isolates are slower than one
+  (`parallel-study.md`), not built. Finding used further: carrying out the ~6,300 commands of a late round costs 0.84 s
+  of 2.26 s without any deciding. A new session works on that; another on non-military modules running less often
+  (no single one reaches 5 %). PR 656 (trial walls, long marches) still being compared.
+- **09:50** Merged, same results: PR 656 (trial walls keep the city areas, long marches without a way are answered at
+  once; about 3 % of late rounds in timed parts, not visible in whole runs). Non-military modules running less often:
+  nothing to gain, dropped. At work: the cost of carrying out commands (list copies 44 %, borders 16 %; removable about
+  2 % of a late round) and a new table of today's totals with app waits and memory. A first table was measured on a
+  stale build (9195bdd) and is being redone.
 
+- **11:30** Merged, same games: PR 661 (territory patch copies its sources once; about 1 % fewer instructions, no timed
+  gain), PR 663 (diplomacy keeps the pair relations across offers; rounds 21-40 about 5 % faster), PR 662 (land
+  searches nobody asks for again are dropped; a little less memory late). Computing only, on the VM, main before 663,
+  hard computers, seeds 1 / 3, seconds: rounds 1-20 4.2 / 3.7, rounds 1-40 12.6 / 11.8, rounds 81-100 32.8 / 30.3,
+  rounds 101-120 26.9 / 41.7. The app adds about 0.6 s of fixed pauses and 1.3 s (early) to 2.8 s (late) of drawing
+  per 20 rounds (measured on an older main, not on a phone), so 40 rounds are about 16-17 s in the app against 14.
+  The late goal is far off. At work: pauses and drawing during autoplay; further small items of rounds 1-40; late
+  units that never do anything.

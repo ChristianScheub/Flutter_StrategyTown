@@ -24,6 +24,7 @@ import 'fleet_module.dart';
 import 'cell_index.dart';
 import 'event_response.dart';
 import 'front_builder.dart';
+import 'land_parts.dart';
 import 'map_scan.dart';
 import 'tactics.dart';
 import 'unit_places.dart';
@@ -63,6 +64,7 @@ class MilitaryModule {
     _breakable.clear();
     _anyway.clear();
     _gathered.clear();
+    _stack.clear();
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
@@ -91,14 +93,10 @@ class MilitaryModule {
     }
     switch (plan.phase) {
       case AiPhase.defend:
-        for (final id in ids) {
-          _defend(id);
-        }
+        _command([for (final id in ids) (id, false, null)]);
       case AiPhase.attack:
       case AiPhase.found: // no city left: use the army to win one back
-        for (final id in ids) {
-          _attack(id);
-        }
+        _command([for (final id in ids) (id, true, null)]);
       default:
         for (final id in ids) {
           _hold(id);
@@ -413,16 +411,11 @@ class MilitaryModule {
     }
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;
     final main = groups.isEmpty ? null : groups.first.$1;
-    for (final id in goals.keys) {
-      _defend(id, goalAt: goals[id]);
-    }
-    for (final u in free) {
-      if (u.type == UnitType.commander) {
-        _defend(u.id);
-      } else {
-        campaign ? _attack(u.id) : _defend(u.id, goalAt: main);
-      }
-    }
+    _command([
+      for (final id in goals.keys) (id, false, goals[id]),
+      for (final u in free)
+        if (u.type == UnitType.commander) (u.id, false, null) else (u.id, campaign, campaign ? null : main),
+    ]);
     _evadeAll(ids);
   }
 
@@ -490,14 +483,13 @@ class MilitaryModule {
     final units = [for (final id in ids) if (byId[id] != null) byId[id]!];
     final defenders = defendersAgainst(view, threats, units, weight: plan.profile.arsenal.counterWeight);
     final campaign = plan.phase == AiPhase.attack || plan.attackReady;
-    for (final u in units) {
-      if (defenders.contains(u.id)) _defend(u.id);
-    }
-    for (final u in units) {
-      if (defenders.contains(u.id) || u.type == UnitType.commander) continue;
+    _command([
+      for (final u in units)
+        if (defenders.contains(u.id)) (u.id, false, null),
       // Without a campaign the rest defends as well: whoever can strike first should.
-      campaign ? _attack(u.id) : _defend(u.id);
-    }
+      for (final u in units)
+        if (!defenders.contains(u.id) && u.type != UnitType.commander) (u.id, campaign, null),
+    ]);
     _evadeAll(ids);
   }
 
@@ -607,7 +599,69 @@ class MilitaryModule {
 
   // ---- army behaviour --------------------------------------------------------
 
-  void _defend(String id, {Position? goalAt}) {
+  // ---- stacks -----------------------------------------------------------------
+
+  /// Armies march in stacks: units of one kind on one tile. What the first of
+  /// a stack did with the same order (march there, or stay) the others do
+  /// too, without deciding again ('stackMarch'). Where each went, by what its
+  /// decision is made of; its own tile: it stayed.
+  final _stack = <(int, int, int, int, int, int, bool, Position?), Position>{};
+
+  /// Set by a strike: what was decided before no longer holds.
+  bool _struck = false;
+
+  /// Carries out the orders (unit, whether it attacks or else defends, the goal of its defence) one after the other.
+  /// Units of a stack that follow one another and march off are moved together ([AgentSession.moveAlike]).
+  void _command(List<(String, bool, Position?)> orders) {
+    for (var i = 0; i < orders.length; i++) {
+      final (id, attack, goal) = orders[i];
+      final unit = _unit(id);
+      if (unit == null || !unit.canAct) continue;
+      final key = _stackKey(unit, attack, goal);
+      if (key == null) {
+        attack ? _attackAlone(id) : _defendAlone(id, goal);
+        continue;
+      }
+      final from = unit.position;
+      final to = _stack[key];
+      if (to == from) continue;
+      if (to != null) {
+        final mates = [id];
+        for (var j = i + 1; j < orders.length; j++) {
+          final (other, otherAttack, otherGoal) = orders[j];
+          final mate = _unit(other);
+          if (mate == null || mate.position != from || !mate.canAct || _stackKey(mate, otherAttack, otherGoal) != key) break;
+          mates.add(other);
+        }
+        final moved = s.moveAlike(mates, to);
+        if (moved > 0) {
+          i += moved - 1;
+          continue;
+        }
+      }
+      _struck = false;
+      attack ? _attackAlone(id) : _defendAlone(id, goal);
+      final after = _unit(id);
+      if (!_struck && after != null) _stack[key] = after.position;
+    }
+  }
+
+  /// What the decision of [unit] for an order is made of, or null when it is to decide for itself: a weak unit
+  /// retreats, so it is not copied.
+  (int, int, int, int, int, int, bool, Position?)? _stackKey(Unit unit, bool attack, Position? goal) {
+    final cap = unit.combatCapability;
+    if (cap == null ||
+        cap.currentHealth <= cap.maxHealth * retreatBelow ||
+        !AiExperiment.on('stackMarch') ||
+        AiExperiment.eachUnit.contains(s.playerId)) {
+      return null;
+    }
+    final from = unit.position;
+    return (from.x, from.y, unit.type.index, unit.actionsLeft, MovementRules.reachBudget(s.state, unit), cap.attackRange,
+        attack, goal);
+  }
+
+  void _defendAlone(String id, Position? goalAt) {
     var unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = _view();
@@ -661,7 +715,11 @@ class MilitaryModule {
     if (intruding.isNotEmpty && _engage(unit, const [], intruding)) return;
     bool strike(Unit u) {
       final best = _bestStrike(u);
-      return best != null && s.attack(u.id, best.position);
+      if (best == null) return false;
+      // A strike: its stack does not copy this one.
+      _struck = true;
+      _stack.clear();
+      return s.attack(u.id, best.position);
     }
 
     final atHome = plan.mayTarget(s.state, s.playerId, unit.position) ||
@@ -793,7 +851,7 @@ class MilitaryModule {
     return s.move(unit.id, best!);
   }
 
-  void _attack(String id) {
+  void _attackAlone(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct) return;
     final v = _view();
@@ -1075,9 +1133,12 @@ class MilitaryModule {
     _stayNearCity(unit, v);
   }
 
+  /// Below this share of its health a unit goes back to a city.
+  static const retreatBelow = 0.35;
+
   bool _retreatIfWeak(Unit unit, AiView v) {
     final cap = unit.combatCapability;
-    if (cap == null || cap.currentHealth > cap.maxHealth * 0.35) return false;
+    if (cap == null || cap.currentHealth > cap.maxHealth * retreatBelow) return false;
     final city = v.nearestCity(unit.position);
     if (city == null) return false;
     final step = MapScan(s.state).stepToward(unit, city.position);
@@ -1198,6 +1259,8 @@ class MilitaryModule {
         : scan.tileToAttackFrom(unit, target, cap.attackRange);
     if (stand == null) return false;
     if (stand != unit.position && !s.move(unit.id, stand)) return false;
+    _struck = true;
+    _stack.clear();
     return s.attack(unit.id, target);
   }
 
@@ -1280,8 +1343,8 @@ class MilitaryModule {
   /// Public so that a test can ask.
   Position? landStep(Unit unit, Position goal, Position? plain) {
     final field = _landField(goal, unit.position);
-    final here = field[AiPlan.tileKey(unit.position)];
-    if (here == null) return null;
+    final here = field?[AiPlan.tileKey(unit.position)];
+    if (field == null || here == null) return null;
     final back = AiExperiment.on('noStepBack') &&
         !AiExperiment.stepBack.contains(s.playerId) &&
         plain != null &&
@@ -1304,11 +1367,12 @@ class MilitaryModule {
   }
 
   /// Land distances to a goal, per round (the map and the goal the same).
-  static final Map<int, LandField> _fields = {};
+  static final Map<int, _Field> _fields = {};
   static int _fieldsTurn = -1;
   static Object? _fieldsMap;
 
-  LandField _landField(Position goal, Position from) {
+  /// The distances to [goal] for a unit at [from]; null when no way by land leads from there, and the unit is in none.
+  LandField? _landField(Position goal, Position from) {
     if (_fieldsTurn != s.state.turn || !identical(_fieldsMap, s.state.map)) {
       _fields.clear();
       _fieldsTurn = s.state.turn;
@@ -1316,7 +1380,14 @@ class MilitaryModule {
     }
     final key = AiPlan.tileKey(goal);
     final known = _fields[key];
-    if (known != null && known.containsKey(AiPlan.tileKey(from))) return known;
+    if (known != null) {
+      // Not worked out yet: whoever asked so far had no way, and one more without is not in it either.
+      var field = known.field;
+      if (field == null && !(identical(known.dams, _searchDams) && _parts.cutOff(known.map, known.dams, from, goal))) {
+        field = known.field = _workOut(known);
+      }
+      if (field != null && field.containsKey(AiPlan.tileKey(from))) return field;
+    }
     final reach = goal.manhattanDistance(from) + 40;
     final radius = reach < 60 ? 60 : reach;
     // The same search again (many units go to the same goal; a unit that
@@ -1325,17 +1396,62 @@ class MilitaryModule {
     // the goal and the radius, hence it is kept for as long as those are the
     // same (a building put up or a tile harvested changes none of them).
     final state = s.state;
+    final age = state.turn - _searchedSince;
+    if (age >= _searchRounds || age < 0) {
+      _searchedBefore = _searched;
+      _searched = {};
+      _searchedSince = state.turn;
+    }
     if (!_searchesStillRight(state)) {
       _searched.clear();
+      _searchedBefore.clear();
+      _parts.clear();
       _searchMap = state.map;
       _searchBuildings = state.buildings;
       _searchDams = _damsOf(state.buildings);
     }
-    return _fields[key] = _searched[key * 1048576 + radius] ??= AiPlan.landDistances(state, goal, radius);
+    final search = key * 1048576 + radius;
+    var field = _kept(search);
+    // No way at all: the search is left until a unit asks that may be in it.
+    // Not under fog of war: every player then has a map of its own, the parts
+    // were walked through again and again and cost far more than they saved.
+    if (field == null && !state.fogOfWar && _parts.cutOff(state.map, _searchDams, from, goal)) {
+      _fields[key] = _Field(state.map, _searchDams, goal, radius, search);
+      return null;
+    }
+    field ??= _searched[search] = AiPlan.landDistancesOn(state.map, _searchDams, goal, radius);
+    _fields[key] = _Field(state.map, _searchDams, goal, radius, search)..field = field;
+    return field;
   }
 
-  /// The finished land searches, by goal and radius.
-  static final Map<int, LandField> _searched = {};
+  /// The search [waiting] was left for; kept with the others when the land and the dams are still its own.
+  LandField _workOut(_Field waiting) {
+    LandField search() => AiPlan.landDistancesOn(waiting.map, waiting.dams, waiting.goal, waiting.radius);
+    if (!identical(waiting.dams, _searchDams)) return search();
+    return _kept(waiting.search) ?? (_searched[waiting.search] = search());
+  }
+
+  static final LandParts _parts = LandParts();
+
+  /// The finished search [search], moved over to the ones asked for lately.
+  static LandField? _kept(int search) {
+    var field = _searched[search];
+    if (field == null) {
+      field = _searchedBefore.remove(search);
+      if (field != null) _searched[search] = field;
+    }
+    return field;
+  }
+
+  /// The finished land searches, by goal and radius: those asked for since round
+  /// [_searchedSince], and those of the [_searchRounds] rounds before that. A
+  /// search nobody asked for again in that time is dropped: a field takes up to
+  /// some hundred KB, and kept for good they added up to about 100 MB late in a
+  /// game of many countries. Nearly every one asked for again is asked for in the
+  /// same or the next round, and one that was dropped is simply made again.
+  static Map<int, LandField> _searched = {}, _searchedBefore = {};
+  static int _searchedSince = 0;
+  static const _searchRounds = 4;
   static TileMap? _searchMap;
   static List<Building>? _searchBuildings;
   static Set<int> _searchDams = const {};
@@ -1358,13 +1474,23 @@ class MilitaryModule {
     if (!identical(_searchBuildings, state.buildings)) {
       final dams = _damsOf(state.buildings);
       if (dams.length != _searchDams.length || !dams.containsAll(_searchDams)) return false;
-      _searchDams = dams;
     }
     if (!TileMap.sameLand(old, state.map)) return false;
     _searchMap = state.map;
     _searchBuildings = state.buildings;
     return true;
   }
+}
+
+/// The land distances to [goal] within [radius] (see [MilitaryModule._landField]), worked out when first needed.
+final class _Field {
+  _Field(this.map, this.dams, this.goal, this.radius, this.search);
+  final TileMap map;
+  final Set<int> dams;
+  final Position goal;
+  /// The key of this search among the finished ones.
+  final int radius, search;
+  LandField? field;
 }
 
 /// A list of units and its grid (see [MilitaryModule._gridOf]).

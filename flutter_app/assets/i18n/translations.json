@@ -23,13 +23,12 @@
       "tagline": "Found cities. Shape a world.",
       "continue": "Continue",
       "newFreeGame": "New free game",
-      "takesAboutAMinute": "Takes about a minute",
+      "learnStepByStep": "Learn the game step by step",
       "scenarioGame": "Scenario Game",
       "loadGame": "Load game",
       "howToPlay": "How to play",
-      "options": "Options",
       "newHere": "New here? ",
-      "newHereText": "Start a game: pick your rivals and go.",
+      "newHereText": "The campaign shows you how to play.",
       "savedJustNow": "saved just now",
       "savedMinutesAgo": "saved {{count}} min ago",
       "savedHoursAgo": "saved {{count}} h ago",
@@ -38,11 +37,6 @@
       "scenarioNotLoaded": "The scenario could not be loaded.",
       "scenarioNotStarted": "The scenario could not be started.",
       "campaign": "Campaign"
-    },
-    "options": {
-      "title": "Options",
-      "firstSteps": "Show first steps in new games",
-      "firstStepsHelp": "The list of goals for a new player. Without it, only the first game has it."
     },
     "unit": {
       "settler": {
@@ -1171,7 +1165,7 @@
       "none": "No role"
     },
     "encyclopedia": {
-      "title": "Encyclopedia",
+      "title": "How to play",
       "searchHint": "Search everything…",
       "all": "All",
       "nothingFound": "Nothing found.",
@@ -1182,9 +1176,8 @@
       "era": "{{roman}} {{name}}"
     },
     "codexStart": {
-      "tab": "Start",
+      "tab": "Basics",
       "next": "Next: {{page}}",
-      "firstSteps": "First steps",
       "readMore": "Read more",
       "welcome": {
         "title": "How to play",
@@ -1326,6 +1319,10 @@
         "homeless": {
           "title": "Never lose your home",
           "text": "Without a city and without a settler you have {{rounds}} rounds to take a city, or you are out."
+        },
+        "capital": {
+          "title": "Guard your capital",
+          "text": "If it is taken you have {{rounds}} rounds to take it back or to name a new one, or your realm goes to whoever holds it."
         },
         "science": {
           "title": "Win by research",
@@ -1565,10 +1562,33 @@
         "grow4": "One university per city, two from level {{universityLevel}}. A city of level {{landmarkLevel}} has room for a landmark, the capital for two.",
         "capitalTitle": "Capital",
         "capital1": "Only your capital can reach level {{capital}}.",
-        "capital2": "Moving it costs {{wood}} wood, {{stone}} stone and {{food}} food, at most once in {{pause}} rounds. The old capital drops below level {{capital}}.",
+        "capital2": "Making another city the capital costs resources that grow with the era (see Capital). The old capital drops below level {{capital}}.",
         "fallTitle": "When a city falls",
         "fall1": "It keeps half its levels (level {{capturedFrom}} becomes {{captured}}) and half its health.",
         "fall2": "The former owner's buildings inside the smaller area go to the winner, who also takes a share of every store: 1 divided by the number of cities the loser had."
+      },
+      "capital": {
+        "title": "Capital",
+        "subtitle": "Losing it, winning it back, the price",
+        "intro": "Every player has a capital. Whoever takes yours and holds it takes your whole realm.",
+        "yoursTitle": "Your capital",
+        "yours1": "The first city you own is your capital. In a scenario that is the real capital of your country.",
+        "yours2": "Only the capital can reach level {{level}}.",
+        "yours3": "You can make another city the capital, at most once in {{pause}} rounds. A capital cannot be demolished.",
+        "takenTitle": "When your capital is taken",
+        "taken1": "A countdown of {{rounds}} rounds starts.",
+        "taken2": "Take the city back, or make another of your cities the capital (no waiting time after a capture). A peace does not stop the countdown.",
+        "taken3": "If the countdown runs out, the holder gets all your cities, buildings and stores, and your soldiers disband.",
+        "taken4": "If the old capital passes to another player, they need at least {{hold}} rounds with it. The countdown never gets shorter.",
+        "taken5": "If an ally of yours takes it, it is yours again.",
+        "taken6": "While the countdown runs you cannot demolish or give resources away, and you cannot ally with the holder.",
+        "taken7": "A lost capital is not replaced for free: founding or growing a city does not make it the capital.",
+        "priceTitle": "Price of a new capital",
+        "priceValue": "{{amount}} wood, stone and iron",
+        "price1": "Each of the three. The price follows the highest era you ever reached.",
+        "price2": "From the second capital you lose, it doubles each time.",
+        "campaignTitle": "Campaign",
+        "campaign1": "In campaign missions this rule does not apply: the goals of the mission count."
       },
       "borders": {
         "title": "Borders and land",
@@ -1787,6 +1807,7 @@
         "loseTitle": "Being out",
         "lose1": "You are out when you have no city, no barracks, no settler and no fighting unit left.",
         "lose2": "Without a city and without a settler you have {{homeless}} rounds to take a city.",
+        "lose4": "Lose your capital, and whoever holds it for {{rounds}} rounds gets your realm (see Capital).",
         "lose3": "The game also ends when no human player is left."
       }
     },
@@ -1825,7 +1846,6 @@
       "distanceWorld": "{{distance}} distance · random world",
       "summaryCitySpacing": "{{spacing}} city spacing",
       "summaryFog": "fog of war",
-      "summaryClassicWorld": "classic world",
       "summaryEvents": "{{frequency}} events",
       "summarySkyEvents": "{{frequency}} sky events",
       "toughTable": "A tough table. Easy is a good first game.",
@@ -1844,9 +1864,6 @@
       "fogOfWar": "Fog of war",
       "fogOn": "You see {{rivals}} only where your units and buildings see. The computer players see you the same way.",
       "fogOff": "Off: you see every {{rival}}, and the computer players know where your cities are.",
-      "world": "World",
-      "worldRealistic": "Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.",
-      "worldClassic": "Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.",
       "randomEvents": "Random events",
       "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era III.",
       "eventsOff": "Off: no random events. The game plays as it always did.",
@@ -1944,10 +1961,6 @@
       "medium": "Medium",
       "far": "Far",
       "huge": "Huge"
-    },
-    "worldStyle": {
-      "realistic": "Realistic",
-      "classic": "Classic"
     },
     "eventFrequency": {
       "off": {
@@ -2125,8 +2138,6 @@
       "map": "Map",
       "mapDetail": "Map detail",
       "autoDetail": "Auto ({{level}})",
-      "firstSteps": "First steps",
-      "stepsOf": "{{done}} of {{total}}",
       "howToPlay": "How to play",
       "autopilot": "Autopilot",
       "defenceView": "Defence view",
@@ -2146,9 +2157,9 @@
       "players": "Players",
       "multiplayerSwitch": "multiplayer · switch",
       "settings": "Settings",
-      "settingsStatus": "AI · recording · map",
+      "settingsStatus": "AI · map",
       "help": "Help",
-      "helpStatus": "First steps {{done}} of {{total}}",
+      "helpStatus": "How to play",
       "goToCity": "Go to city",
       "findSettler": "Find settler",
       "goToRival": "Go to rival capital",
@@ -2640,11 +2651,11 @@
       "roundBanner": "ROUND {{round}}"
     },
     "stats": {
-      "title": "Statistics",
-      "roundPlayers": "Round {{round}} · {{count}} player",
-      "roundPlayers_plural": "Round {{round}} · {{count}} players",
+      "title": "Empire",
+      "subtitle": "Statistics · Round {{round}}",
       "humanPlayer": "Human player",
       "you": "{{name}} (you)",
+      "tabVictory": "Victory",
       "tabOverview": "Overview",
       "tabEconomy": "Economy",
       "tabMilitary": "Military",
@@ -2765,8 +2776,44 @@
       "notPossible": "Not possible: {{reason}}",
       "noCitySettler": "No city and no settler: {{count}} round left to take a city.",
       "noCitySettler_plural": "No city and no settler: {{count}} rounds left to take a city.",
-      "offersToYou": "Offers to you",
-      "youAndOthers": "You and the others",
+      "tabOffers": "Offers",
+      "tabOffersCount": "Offers · {{number}}",
+      "tabCountries": "Countries",
+      "tabWorld": "World",
+      "searchCountry": "Search country",
+      "clearSearch": "Clear search",
+      "found": "{{found}} of {{total}}",
+      "noMatch": "No country matches “{{query}}”",
+      "searchedAll": "Searched all {{count}} country, in every group.",
+      "searchedAll_plural": "Searched all {{count}} countries, in every group.",
+      "groupWar": "At war",
+      "groupAlly": "Allies",
+      "groupPact": "Pacts",
+      "groupPeace": "Peace",
+      "groupTitle": "{{group}} · {{number}}",
+      "rowWarSince": "war since round {{round}}",
+      "rowAllied": "the alliance can be left",
+      "rowBinding": "binding {{count}} more round",
+      "rowBinding_plural": "binding {{count}} more rounds",
+      "rowPactLeft": "{{count}} round left",
+      "rowPactLeft_plural": "{{count}} rounds left",
+      "rowOffersYou": "offers {{kind}}",
+      "rowYouOffered": "you offered {{kind}}",
+      "moreAbout": "More about {{name}}",
+      "lessAbout": "Less about {{name}}",
+      "tabEra": "Era",
+      "tabDeals": "Deals",
+      "noDeals": "No deals are running between you.",
+      "noOffersToYou": "No offers to you",
+      "noOffersHint": "New ones show up here and on the Diplomacy button.",
+      "waitsOneRound": "An offer waits one round.",
+      "sentByYou": "Sent by you · {{number}}",
+      "youOffered": "You offered: {{kind}}",
+      "answerEnd": "Answer at the end of your round",
+      "mustAgree": "{{names}} must agree too",
+      "betweenCount": "Between the others · {{number}}",
+      "showAll": "Show all {{number}}",
+      "howItWorks": "How diplomacy works",
       "nobodyLeft": "Nobody else is left.",
       "betweenOthers": "Between the others",
       "allAtPeace": "All the others are at peace with each other.",
@@ -3513,6 +3560,8 @@
       "upgradesBack": "{{types}}, back in {{count}} round",
       "upgradesBack_plural": "{{types}}, back in {{count}} rounds",
       "upgradesOff": "Raise farms, mines and camps",
+      "settlersOff": "Settlers wait for your orders",
+      "settlersOn": "Free settlers look for new land",
       "pausedAll": "Everything is paused.",
       "actsForYou": "The autopilot acts for you on your turn.",
       "resumeAll": "Resume all",
@@ -3822,19 +3871,6 @@
       "openAttack": "Land open, you may attack",
       "openUntil": "Open until the deal ends"
     },
-    "firstStepsView": {
-      "title": "First steps",
-      "callout": "New: your first steps",
-      "progress": "{{done}} of {{total}}",
-      "allDone": "All done. You know the basics.",
-      "howToPlay": "How to play",
-      "hideGoals": "Hide goals",
-      "go": "Go ›",
-      "hideTitle": "Hide the goals?",
-      "hideBody": "They leave the map in this and every new game. You find them again under Menu → First steps, or switch them back on in the Options.",
-      "keep": "Keep",
-      "hide": "Hide"
-    },
     "eraMoment": {
       "newEra": "NEW ERA REACHED",
       "roundStanding": "Round {{round}} · {{standing}}",
@@ -3914,6 +3950,9 @@
       "canMove": "The capital can move again after {{rounds}} rounds.",
       "title": "Make {{name}} the capital?",
       "costs": "Costs {{cost}}.",
+      "costsDoubled": "Costs {{cost}}: doubled once for a capital lost before.",
+      "costsDoubled_plural": "Costs {{cost}}: doubled {{count}} times for capitals lost before.",
+      "endsCountdown": "The countdown for your lost capital ends.",
       "makeCapital": "Make capital"
     },
     "nuclearLaunchDialog": {
@@ -3949,6 +3988,32 @@
       "weak": "Weak against",
       "entry": "{{role}} x{{factor}}"
     },
+    "gameEnd": {
+      "youWon": "You won",
+      "youWonTogether": "You won together",
+      "youLost": "You lost",
+      "missionWon": "Mission won",
+      "missionFailed": "Mission failed",
+      "tapToSkip": "Tap to skip",
+      "realm": "Your realm · 1 city",
+      "realm_plural": "Your realm · {{count}} cities",
+      "fightOn": "1 country fights on without you",
+      "fightOn_plural": "{{count}} countries fight on without you",
+      "outInRound": "You are out in round {{turn}}.",
+      "loaded": "Loaded game · ended in round {{turn}}",
+      "rounds": "Rounds",
+      "cities": "Cities",
+      "mostCities": "Most cities",
+      "destroyed": "Destroyed",
+      "lost": "Units lost",
+      "you": "You",
+      "shares": "Share of score · round {{from}} to {{to}}",
+      "lookAtMap": "Look at the map",
+      "notSavedTitle": "Start a new game?",
+      "notSaved": "This finished game is not saved automatically.",
+      "saveFirst": "Save first",
+      "capitalFell": "{{holder}} kept your capital: your realm passed to them in round {{turn}}."
+    },
     "gameOver3d": {
       "statistics": "Statistics",
       "newGame": "New game"
@@ -3981,6 +4046,7 @@
       "and": " and "
     },
     "hudWindow": {
+      "back": "Back",
       "close": "Close",
       "howItWorks": "How it works"
     },
@@ -4052,6 +4118,8 @@
       "needsCityLevel5": "Needs a City (level 5)",
       "onlyTheCapital": "Only the capital",
       "yourCapital": "Your capital",
+      "countdownRunning": "Countdown running",
+      "capitalStays": "A capital stays",
       "noGrowthPlague": "Cities do not grow during a plague",
       "notPossible": "Not possible",
       "needsPeopleCount": "Needs {{need}} people ({{have}})",
@@ -4181,7 +4249,12 @@
       "buildingGoes_plural": "{{count}} buildings go to you",
       "lastCity": "Their last city: you take all their stores ({{loot}})",
       "lootShare": "Loot: {{loot}} (1/{{cities}} of their stores)",
-      "levelHealthGarrison": "Level {{level}} → {{after}}, health {{hp}}/{{max}}, no garrison"
+      "levelHealthGarrison": "Level {{level}} → {{after}}, health {{hp}}/{{max}}, no garrison",
+      "theirCapital": "Their capital: hold it for {{rounds}} rounds and their realm is yours",
+      "capitalBack": "Your capital: the countdown ends",
+      "capitalReturns": "The capital of {{loser}}, your ally: it goes back to them",
+      "capitalStill": "Old capital of {{loser}}: hold it for {{count}} more round and the realm is yours",
+      "capitalStill_plural": "Old capital of {{loser}}: hold it for {{count}} more rounds and the realm is yours"
     },
     "diplomacyWarFacts": {
       "theirAllies": "Their allies",
@@ -4213,6 +4286,52 @@
       "likelyNo": "likely no",
       "unsure": "unsure"
     },
+    "victoryView": {
+      "conquest": "Conquest",
+      "alliance": "Alliance",
+      "research": "Research",
+      "filter_all": "All {{number}}",
+      "filter_war": "At war {{number}}",
+      "filter_allies": "Allies {{number}}",
+      "rivalsLeft": "{{count}} rival still in · {{out}} out",
+      "rivalsLeft_plural": "{{count}} rivals still in · {{out}} out",
+      "conquestRule": "Win when every rival is out. A country is out when its captured capital is held for {{capital}} rounds, with no city, barracks, settler or fighter left, or after {{rounds}} rounds without a city and a settler. The score does not decide.",
+      "noHome": "You have no city and no settler",
+      "noHomeRounds": "Take a city in {{count}} round, or you are out.",
+      "noHomeRounds_plural": "Take a city in {{count}} rounds, or you are out.",
+      "more": "{{number}} more",
+      "allies": "Allies: {{number}} of {{max}} possible",
+      "allianceRule": "An alliance wins when nobody else is left. Up to {{max}} players.",
+      "noAlliance": "No alliance possible",
+      "noAllianceWhy": "With one rival left, an alliance would end the game, so it cannot be made.",
+      "yourAlliance": "Your alliance",
+      "stillToBeOut": "Still to be out",
+      "countries": "{{count}} country",
+      "countries_plural": "{{count}} countries",
+      "outside": "Everyone outside your alliance.",
+      "openDiplomacy": "Open diplomacy",
+      "pathToAgi": "Your way to AGI II",
+      "eraReached": "Era {{era}} (you are in era {{mine}})",
+      "stepDone": "{{tech}} finished",
+      "stepOpen": "{{tech}} not started",
+      "stepRunning": "{{tech}} · {{count}} round left",
+      "stepRunning_plural": "{{tech}} · {{count}} rounds left",
+      "whoIsAhead": "Who is ahead",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left",
+      "finished": "finished",
+      "notStarted": "not started",
+      "raceRule": "A rival shows up once they finished AGI I or started AGI II. Allies do not share a research victory.",
+      "openResearch": "Open research",
+      "againstYou": "Against you",
+      "hintTitle": "How to win?",
+      "hintOpen": "Open Empire",
+      "capitalMine": "Your capital is taken",
+      "capitalHeld": "You hold the capital of {{loser}}",
+      "capitalOther": "{{holder}} holds the capital of {{loser}}",
+      "capitalOtherRounds": "{{city}}: the realm passes in {{count}} round.",
+      "capitalOtherRounds_plural": "{{city}}: the realm passes in {{count}} rounds."
+    },
     "gameOverText": {
       "missionWon": "Mission accomplished in round {{turn}}.",
       "missionLost": "The mission failed in round {{turn}}.",
@@ -4220,12 +4339,11 @@
       "defeat": "Defeat",
       "researchVictoryFor": "Research victory for {{names}}. AGI II was completed in round {{turn}}. Allies do not share the victory.",
       "victory": "Victory!",
-      "gameOver": "Game over",
       "allianceWon": "Your alliance is the last one standing. You won together in round {{turn}}.",
       "soloWon": "All opponents are eliminated. You won in round {{turn}}.",
       "takenOver": "{{names}} has taken over. You have no city and no settler left.",
       "takenOver_plural": "{{names}} have taken over. You have no city and no settler left.",
-      "noHumanLeft": "No human player is left in the game."
+      "noHumanLeft": "You are out in round {{turn}}."
     },
     "sendBuildText": {
       "grassland": "Grassland",
@@ -4490,36 +4608,6 @@
       "blockedCityTooSmall": "Needs a City (level 5)",
       "blockedOther": "Not possible"
     },
-    "firstSteps": {
-      "foundCity": {
-        "title": "Found your city",
-        "hint": "Tap your settler, then \"Found city\""
-      },
-      "trainFarmer": {
-        "title": "Train a Farmer",
-        "hint": "50 food · in your city panel"
-      },
-      "workField": {
-        "title": "Put the farmer to work",
-        "hint": "tap a field, then Harvest"
-      },
-      "chooseResearch": {
-        "title": "Choose research",
-        "hint": "the flask button"
-      },
-      "trainLumberjack": {
-        "title": "Train a Lumberjack",
-        "hint": "wood for buildings"
-      },
-      "buildTower": {
-        "title": "Build a defensive tower",
-        "hint": "protects the city"
-      },
-      "tryAutopilot": {
-        "title": "Try the Autopilot",
-        "hint": "Manual · Selective · Full"
-      }
-    },
     "autoHarvestNotes": {
       "moreNotices": "… and {{count}} more",
       "unitFallback": "Unit",
@@ -4692,7 +4780,57 @@
       },
       "combat": {
         "title": "Combat AI"
+      },
+      "settlers": {
+        "title": "Settlers"
       }
+    },
+    "settlerRunner": {
+      "founded": "A settler founded {{name}}.",
+      "walking": "A settler heads for a new site near {{city}}, {{count}} tile to go.",
+      "walking_plural": "A settler heads for a new site near {{city}}, {{count}} tiles to go.",
+      "walkingFirst": "A settler heads for the site of your first city, {{count}} tile to go.",
+      "walkingFirst_plural": "A settler heads for the site of your first city, {{count}} tiles to go.",
+      "arrived": "A settler is at its site near {{city}} and founds a city next turn. Take over to stop it.",
+      "arrivedFirst": "A settler is at the site of your first city and founds it next turn. Take over to stop it.",
+      "walkingMany": "{{count}} settlers on the way: {{tiles}} tiles to go.",
+      "and": "{{first}} and {{last}}",
+      "waitsForEnemy": "A settler waits: enemies are in reach.",
+      "noSite": "A settler finds no safe site for a city.",
+      "blocked": "A settler cannot get on: the way is closed.",
+      "siteRefused": "A settler cannot found a city there after all. It looks for another site."
+    },
+    "settlerAutopilot": {
+      "title": "Settlers",
+      "switch": "Settler autopilot",
+      "intro": "Free settlers walk to good land and found cities by themselves.",
+      "paused": "Everything is paused (Autopilot: Resume all).",
+      "yourSettlers": "Your settlers",
+      "none": "You have no settler. Train one in a city, or add a line in Training.",
+      "near": "{{unit}} near {{city}}",
+      "offStatus": "Waits for your orders",
+      "byHandStatus": "You control it",
+      "pausedStatus": "Paused",
+      "waitsStatus": "Waits: enemies in reach",
+      "noSiteStatus": "Finds no safe site",
+      "blockedStatus": "The way is closed",
+      "refusedStatus": "No city there: looks for another site",
+      "nextTurnFound": "Next turn",
+      "nextTurnStatus": "Sets off next turn",
+      "arrivedStatus": "Founds next turn",
+      "headingStatus": "New city site: {{count}} tile away",
+      "headingStatus_plural": "New city site: {{count}} tiles away",
+      "headingFirstStatus": "Site of your first city: {{count}} tile away",
+      "headingFirstStatus_plural": "Site of your first city: {{count}} tiles away",
+      "takeOver": "Take over",
+      "giveBack": "Back to autopilot",
+      "panelNote": "The autopilot is taking it to a good site. It founds there by itself.",
+      "panelNoteArrived": "It is at its site and founds a city next turn. Take over to stop it.",
+      "mapSite": "City site",
+      "mapSiteNumbered": "Settler {{number}} · city site",
+      "show": "Show on map",
+      "numbered": "{{unit}} {{number}} near {{city}}",
+      "help": "Founding costs nothing. A settler you move or send somewhere is yours until you tap Back to autopilot. The autopilot picks sites like the computer players do, never on another player's land, and keeps out of reach of enemies you are at war with."
     },
     "researchPlanner": {
       "recommended": "recommended",
@@ -4746,7 +4884,8 @@
       "paused": "Autopilot paused. Nothing is held.",
       "inCity": "{{name}} in {{city}}",
       "upgrade": "{{name}} to level {{level}}",
-      "waits": "{{name}} waits at {{at}} to build the {{what}}: the resources are being saved up."
+      "waits": "{{name}} waits at {{at}} to build the {{what}}: the resources are being saved up.",
+      "capital": "Kept from autopilot purchases for a new capital: {{cost}}. Repairs still spend."
     },
     "combatRunner": {
       "report": "Round {{turn}} · {{orders}} · {{attacks}}",
@@ -4770,6 +4909,7 @@
       "noRecording": "{{done}}, but there was no room for its recording",
       "storageFull": "Storage is full: delete an old save and try again",
       "couldNotSave": "Could not save the game",
+      "removedWorld": "This save uses the old Classic world, which is no longer part of the game, so it cannot be loaded. The save has been kept.",
       "kindQuick": "Quick save",
       "kindAutosave": "Autosave",
       "kindSaved": "Saved"
@@ -4824,6 +4964,8 @@
     "buildingDemolish": {
       "tearDown": "Tear down {{name}}",
       "cityCentreStays": "The city centre stays",
+      "capitalStays": "The capital cannot be torn down",
+      "countdownRunning": "Nothing is torn down while your capital counts down",
       "noActionsLeft": "No actions left",
       "notPossibleHere": "Not possible here",
       "lastCity": "This is your last city and you have no settler: you have {{rounds}} rounds to take a city, or you lose.",
@@ -5067,7 +5209,8 @@
       "techPriceTooLow": "price too low: the technology is worth more to them",
       "dealNotWorthIt": "the deal is not worth it to them",
       "sideAgainst": "you are too far ahead: they side against you",
-      "sameLeader": "you stand against the same leader"
+      "sameLeader": "you stand against the same leader",
+      "holdCapital": "you hold their capital"
     },
     "dealFactor": {
       "techToThem": "Technology to them",
@@ -5390,6 +5533,8 @@
       "capitalTaken": "Only the capital can reach this level",
       "isCapital": "This city is the capital already",
       "capitalPause": "The capital moved a short while ago",
+      "capitalClaim": "Not while a captured capital is counting down",
+      "capitalStands": "A capital cannot be demolished",
       "repairedThisRound": "Already repaired this round",
       "noSuchEvent": "This event cannot be decided now",
       "noMarket": "Needs a market",
@@ -5588,10 +5733,10 @@
         "goal": {
           "hold": "Hold the town until round 18",
           "walls": "Lose no building",
-          "ida": "Marshal Ida, your commander, survives"
+          "tower": "Have a defensive tower standing"
         },
         "hint": {
-          "pass": "A wall in the pass buys time, a tower hurts them."
+          "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself."
         }
       },
       "foundations_04": {
@@ -5617,7 +5762,7 @@
           "busy": "Two universities work at the same time"
         },
         "hint": {
-          "library": "Without a library the research is forgotten."
+          "library": "Choose what to research with the flask button. Without a library the research is forgotten."
         }
       },
       "foundations_06": {
@@ -5670,7 +5815,8 @@
           "fast": "Win by round 35"
         },
         "hint": {
-          "food": "Feed before you build; dismiss what you cannot feed."
+          "food": "Feed before you build; dismiss what you cannot feed.",
+          "autopilot": "Three cities are a lot of work. The Autopilot can take over the harvest and other routine."
         }
       },
       "foundations_10": {
@@ -5820,6 +5966,39 @@
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
       "catchUpAlly": "ally: −{{percent}}%"
+    },
+    "capital": {
+      "title": "Capital countdown",
+      "chip": "Capital · {{count}}",
+      "lost": "{{holder}} holds {{city}}, your capital. This is the last round to take it back or to name a new one.",
+      "lost_plural": "{{holder}} holds {{city}}, your capital. {{count}} rounds to take it back or to name a new one.",
+      "holding": "You hold {{city}}: the realm of {{loser}} is yours at the end of this round.",
+      "holding_plural": "You hold {{city}}: the realm of {{loser}} is yours in {{count}} rounds.",
+      "price": "A new capital costs {{cost}}.",
+      "show": "Show {{city}}",
+      "standing": "capital lost, {{count}} round left",
+      "standing_plural": "capital lost, {{count}} rounds left",
+      "oldCapital": "Old capital of {{loser}}: {{count}} round left",
+      "oldCapital_plural": "Old capital of {{loser}}: {{count}} rounds left",
+      "takenMine": "{{holder}} took your capital {{city}}: {{count}} round to take it back or to name a new one.",
+      "takenMine_plural": "{{holder}} took your capital {{city}}: {{count}} rounds to take it back or to name a new one.",
+      "takenByMe": "You took {{city}}, the capital of {{loser}}. Hold it for {{count}} round and the realm is yours.",
+      "takenByMe_plural": "You took {{city}}, the capital of {{loser}}. Hold it for {{count}} rounds and the realm is yours.",
+      "takenOther": "{{holder}} took {{city}}, the capital of {{loser}}.",
+      "passedMine": "{{holder}} now holds your old capital {{city}}: {{count}} round left.",
+      "passedMine_plural": "{{holder}} now holds your old capital {{city}}: {{count}} rounds left.",
+      "passedToMe": "{{city}}, the old capital of {{loser}}, is yours now. Hold it for {{count}} round.",
+      "passedToMe_plural": "{{city}}, the old capital of {{loser}}, is yours now. Hold it for {{count}} rounds.",
+      "regainedMine": "{{city}} is your capital again.",
+      "regainedOther": "{{loser}} has its capital {{city}} back.",
+      "movedMine": "{{city}} is your new capital. The countdown is over.",
+      "movedOther": "{{loser}} made {{city}} its capital: the countdown is over.",
+      "fellMine": "Your realm passed to {{holder}}.",
+      "fellToMe": "The realm of {{loser}} is yours: {{count}} city joins you.",
+      "fellToMe_plural": "The realm of {{loser}} is yours: {{count}} cities join you.",
+      "fellOther": "{{loser}} fell: the realm passed to {{holder}}.",
+      "regainedFromMe": "{{loser}} has its capital {{city}} back: your countdown is over.",
+      "passedFromMe": "{{holder}} took {{city}}: the realm of {{loser}} is no longer yours to win."
     }
   }
 }

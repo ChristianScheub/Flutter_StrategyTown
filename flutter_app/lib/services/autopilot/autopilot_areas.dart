@@ -10,6 +10,7 @@ import 'mode_provider.dart';
 import 'research_provider.dart';
 import 'rotation_provider.dart';
 import 'combat_provider.dart';
+import 'settler_provider.dart';
 import 'rotation_runner.dart';
 import 'training_provider.dart';
 import 'research_settings.dart';
@@ -26,6 +27,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   final repair = ref.read(repairAutopilotProvider);
   final rotation = ref.read(rotationAutopilotProvider);
   final combat = ref.read(combatAutopilotProvider);
+  final settlers = ref.read(settlerAutopilotProvider);
   final conductor = ref.read(autopilotConductorProvider);
   final mode = ref.read(modeRunnerProvider);
   if (loaded != null) {
@@ -38,6 +40,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     final (rotationSettings, sent, released) = RotationRunner.fromJson(loaded['rotation']);
     rotation.restore(rotationSettings, sent, released);
     combat.restore(loaded['combat']);
+    settlers.restore(loaded['settlers']);
     conductor.clear();
     return;
   }
@@ -51,6 +54,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
     repair.clearAll();
     rotation.clearAll();
     combat.restore(null);
+    settlers.clearAll();
     conductor.clear();
     mode.clearAll();
     return;
@@ -60,6 +64,7 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
   architects.observe(before, next);
   training.observe(before, next);
   repair.observe(before, next);
+  settlers.observe(before, next);
   conductor.observe(before, next);
   mode.observe(before, next);
 }

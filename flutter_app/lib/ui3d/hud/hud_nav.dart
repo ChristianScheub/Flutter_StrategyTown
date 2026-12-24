@@ -1,11 +1,10 @@
 // ignore: deprecated_member_use
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
-import '../codex/codex_strings.dart';
 import '../../services/autopilot/hub_provider.dart';
-import '../../services/first_steps/first_steps.dart';
 import '../../l10n/app_texts.dart';
 import '../../ui_scene/map_style.dart';
 import '../../ui_scene/quality/map_quality.dart';
@@ -13,6 +12,8 @@ import 'mode_chip.dart' show areasOn;
 import '../../services/autopilot/hub_settings.dart' show ControlMode;
 import 'hud_style.dart';
 import 'hud_window.dart';
+import 'more_pages.dart';
+import 'save_load_3d.dart';
 
 /// The doors of the bottom bar.
 enum HudDoor { empire, research, diplomacy, more }
@@ -200,6 +201,13 @@ class HudBar extends StatelessWidget {
       tooltip: HudStyle.withKey(context, context.t('hudNav:empireTip', args: {'rank': rank}), 'S'),
       onTap: onEmpire,
       lit: active == HudDoor.empire,
+      // My place by score, while there is still something to win.
+      tag: ranking.length > 1 &&
+              !state.isGameOver &&
+              state.scenario?.objectives == null &&
+              ranking.any((e) => e.key == me)
+          ? '#$place'
+          : null,
       rail: rail,
     );
     final research = _Door(
@@ -297,6 +305,9 @@ class _Door extends StatelessWidget {
   final bool lit;
   final bool rail;
 
+  /// A small gold tag with a trophy over the door (my place), or null.
+  final String? tag;
+
   const _Door({
     super.key,
     required this.icon,
@@ -310,6 +321,7 @@ class _Door extends StatelessWidget {
     this.badgeKey,
     this.lit = false,
     this.rail = false,
+    this.tag,
   });
 
   @override
@@ -335,6 +347,25 @@ class _Door extends StatelessWidget {
               const SizedBox(height: 2),
               Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
+            if (tag != null)
+              Positioned(
+                top: rail ? 3 : -5,
+                right: rail ? 6 : 4,
+                child: IgnorePointer(
+                  child: Container(
+                    key: const ValueKey('empirePlace'),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(color: HudStyle.gold, borderRadius: BorderRadius.circular(9)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.emoji_events, size: 11, color: Color(0xFF241A08)),
+                      const SizedBox(width: 2),
+                      Text(tag!,
+                          textScaler: TextScaler.noScaling,
+                          style: const TextStyle(color: Color(0xFF241A08), fontSize: 11, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
+              ),
             if (count != null || dot || alarm)
               Positioned(
                 top: 10,
@@ -404,9 +435,10 @@ class HudToolPill extends StatelessWidget {
 
 /// What the More window needs from the game screen and the HUD.
 class MoreMenuData {
-  /// Runs a menu entry of the game screen: save, load, autosave, load_autosave,
-  /// new_game, main_menu, player_management, switch_player,
-  /// ai_difficulty, recording, first_steps, how_to_play, autopilot.
+  /// Runs a menu entry of the game screen: autosave, load_autosave, new_game,
+  /// main_menu, switch_player, map_style, how_to_play,
+  /// autopilot. (Save, load, the players, the AI difficulty and the recording are
+  /// pages of the More window itself.)
   final void Function(String key) onAction;
   final bool canLeaveToMenu;
 
@@ -453,7 +485,84 @@ class _Entry {
   final bool danger;
   final ValueKey<String> key;
 
-  const _Entry(this.key, this.icon, this.title, this.status, this.onTap, {this.badge, this.danger = false});
+  /// Set: the entry is a page within the More window (and [onTap] is not used).
+  final _Page? page;
+
+  /// Shown on its page in place of the plain row (a setting with its choices).
+  final Widget? body;
+
+  const _Entry(this.key, this.icon, this.title, this.status, this.onTap, {this.badge, this.danger = false, this.page, this.body});
+}
+
+/// The pages of the More window. Each knows the page "‹" leads back to (null: the start).
+enum _Page {
+  saveLoad(Icons.save_outlined, 'hudNav:saveLoad'),
+  players(Icons.group_outlined, 'hudNav:players'),
+  settings(Icons.settings_outlined, 'hudNav:settings'),
+  help(Icons.explore_outlined, 'hudNav:help'),
+  save(Icons.save_outlined, 'hudNav:saveGame', saveLoad),
+  load(Icons.folder_open_outlined, 'hudNav:loadGame', saveLoad),
+  managePlayers(Icons.manage_accounts_outlined, 'hudNav:managePlayers', players),
+  difficulty(Icons.speed, 'hudNav:aiDifficulty', settings),
+  recording(Icons.fiber_manual_record, 'hudNav:recording', saveLoad);
+
+  final IconData icon;
+  final String titleKey;
+  final _Page? parent;
+
+  const _Page(this.icon, this.titleKey, [this.parent]);
+}
+
+/// The level of detail of the realistic map: one chip per choice, the one in use marked. "Auto" also says what it stands for.
+/// The page stays open, so the choice is seen.
+class _MapDetailRow extends StatefulWidget {
+  const _MapDetailRow();
+
+  @override
+  State<_MapDetailRow> createState() => _MapDetailRowState();
+}
+
+class _MapDetailRowState extends State<_MapDetailRow> {
+  final MapQualityControl _quality = MapQualityControl.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _quality.ensureLoaded();
+  }
+
+  String _label(BuildContext context, MapQuality choice) {
+    if (choice != MapQuality.auto) return choice.label;
+    final now = MapQuality.values.firstWhere((q) => q.tier == _quality.autoTier);
+    return context.t('hudNav:autoDetail', args: {'level': now.label});
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ListTile(
+          leading: const Icon(Icons.tune, color: HudStyle.muted),
+          title: Text(context.t('hudNav:mapDetail'), style: const TextStyle(color: HudStyle.text)),
+        ),
+        // The full width of the page: the four choices fit in one line.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: ListenableBuilder(
+            listenable: _quality,
+            builder: (context, _) => Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final choice in MapQuality.values)
+                ChoiceChip(
+                  key: ValueKey('map-detail:${choice.name}'),
+                  label: Text(_label(context, choice)),
+                  selected: _quality.setting == choice,
+                  onSelected: (_) async {
+                    await _quality.ensureLoaded();
+                    if (_quality.setting != choice) await _quality.choose(choice);
+                  },
+                ),
+            ]),
+          ),
+        ),
+      ]);
 }
 
 /// More: a page of tiles with a search. Everything that used to sit in the
@@ -469,18 +578,64 @@ class MoreWindow extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context, {required MoreMenuData data, required VoidCallback onEras}) =>
       HudWindow.show(context, MoreWindow(data: data, onEras: onEras), door: HudDoor.more);
 
+  static final List<_MoreWindowState> _open = [];
+
+  /// The bar's More door, tapped while More is open on one of its pages: back to the start of the
+  /// window. False if there is no such page (the door then closes the window).
+  static bool backToStart() => _open.isNotEmpty && _open.last._toStart();
+
   @override
   ConsumerState<MoreWindow> createState() => _MoreWindowState();
 }
 
 class _MoreWindowState extends ConsumerState<MoreWindow> {
   String _query = '';
+  final _search = TextEditingController();
+  final _focus = FocusNode(debugLabel: 'more');
+
+  /// The page shown; null: the start with the tiles.
+  _Page? _shown;
+
+  /// Counts the returns by the bar's door: the start then begins at its top again.
+  int _starts = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    MoreWindow._open.add(this);
+  }
+
+  @override
+  void dispose() {
+    MoreWindow._open.remove(this);
+    _search.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _go(_Page? page) {
+    setState(() => _shown = page);
+    // The focused row is gone with its page: keep Escape working.
+    _focus.requestFocus();
+  }
+
+  void _back() => _go(_shown?.parent);
+
+  bool _toStart() {
+    if (_shown == null) return false;
+    _search.clear();
+    _query = '';
+    _starts++;
+    _go(null);
+    return true;
+  }
+
+  /// A tile or a row: opens its page here, or closes the window and runs.
+  void _tap(_Entry e) => e.page != null ? _go(e.page) : _run(e.onTap);
 
   MoreMenuData get d => widget.data;
 
-  // Watched in build (live: the statuses follow the game while the window is open).
-  late FirstStepsController _steps;
-  late GameState _state;
+  // Set in build.
   String _autopilot = tr('hudNavText:manual');
 
   /// Runs [f] after the window closes (the entry opens its own window).
@@ -489,87 +644,34 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     f();
   }
 
-  /// A page of a group (Save & load, Players, Settings, Help): the window
-  /// of the group over this one; "‹ More" goes back.
-  void _page(String title, IconData icon, List<_Entry> rows) {
-    HudWindow.show(
-      context,
-      HudWindow(
-        title: title,
-        icon: icon,
-        maxWidth: 440,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const ValueKey('morePageBack'),
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.chevron_left),
-                label: Text(context.t('common:more')),
-              ),
-            ),
-            for (final r in rows)
-              ListTile(
-                key: r.key,
-                leading: Icon(r.icon, color: r.danger ? HudStyle.bad : HudStyle.muted),
-                title: Text(r.title, style: TextStyle(color: r.danger ? HudStyle.bad : HudStyle.text)),
-                trailing: r.status.isEmpty ? null : Text(r.status, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-                onTap: () {
-                  // Close this page and More, then run it.
-                  Navigator.of(context).pop();
-                  _run(r.onTap);
-                },
-              ),
-          ],
-        ),
-      ),
-      door: HudDoor.more,
-    );
-  }
-
   List<_Entry> get _saveRows => [
-        _Entry(const ValueKey('more-save'), Icons.save_outlined, context.t('hudNav:saveGame'), '', () => d.onAction('save')),
-        _Entry(const ValueKey('more-load'), Icons.folder_open_outlined, context.t('hudNav:loadGame'), '', () => d.onAction('load')),
+        _Entry(const ValueKey('more-save'), Icons.save_outlined, context.t('hudNav:saveGame'), '', () {}, page: _Page.save),
+        _Entry(const ValueKey('more-load'), Icons.folder_open_outlined, context.t('hudNav:loadGame'), '', () {}, page: _Page.load),
         _Entry(const ValueKey('more-autosave'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
         _Entry(const ValueKey('more-load_autosave'), Icons.restore, context.t('hudNav:loadLastAutosave'), '', () => d.onAction('load_autosave')),
+        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
         _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
         if (d.canLeaveToMenu)
           _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), context.t('hudNav:asksFirst'), () => d.onAction('main_menu'), danger: true),
       ];
 
   List<_Entry> get _playerRows => [
-        _Entry(const ValueKey('more-player_management'), Icons.manage_accounts_outlined, context.t('hudNav:managePlayers'), '', () => d.onAction('player_management')),
+        _Entry(const ValueKey('more-player_management'), Icons.manage_accounts_outlined, context.t('hudNav:managePlayers'), '', () {}, page: _Page.managePlayers),
         _Entry(const ValueKey('more-switch_player'), Icons.switch_account_outlined, context.t('hudNav:switchPlayer'), '', () => d.onAction('switch_player')),
       ];
 
   List<_Entry> get _settingsRows => [
-        _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, context.t('hudNav:aiDifficulty'), '', () => d.onAction('ai_difficulty')),
-        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () => d.onAction('recording')),
+        _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, context.t('hudNav:aiDifficulty'), '', () {}, page: _Page.difficulty),
         _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, context.t('hudNav:map'), ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
         if (ref.watch(mapStyleProvider) == MapStyle.realistic)
-          _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), _mapQualityStatus(context), () => d.onAction('map_quality')),
+          _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), '', () {}, page: _Page.settings, body: const _MapDetailRow()),
       ];
 
-  /// The chosen level of detail of the realistic map; for "Auto" also what it stands for.
-  String _mapQualityStatus(BuildContext context) {
-    final quality = MapQualityControl.instance;
-    if (quality.setting != MapQuality.auto) return quality.setting.label;
-    final now = MapQuality.values.firstWhere((q) => q.tier == quality.tier);
-    return context.t('hudNav:autoDetail', args: {'level': now.label});
-  }
-
   List<_Entry> get _helpRows => [
-        _Entry(const ValueKey('more-first_steps'), Icons.flag_outlined, context.t('hudNav:firstSteps'),
-            context.t('hudNav:stepsOf', args: {'done': _steps.done(_state, _state.currentPlayerId).length, 'total': FirstStep.values.length}), () => d.onAction('first_steps')),
         _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, context.t('hudNav:howToPlay'), '', () => d.onAction('how_to_play')),
-        _Entry(const ValueKey('more-encyclopedia'), Icons.auto_stories_outlined, CodexStrings.of(context).title, '',
-            () => d.onAction('encyclopedia')),
       ];
 
   List<_Entry> _tiles() {
-    final steps = _steps.done(_state, _state.currentPlayerId).length;
     return [
       _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, context.t('hudNav:autopilot'), _autopilot, () => d.onAction('autopilot')),
       if (d.onDefenseView != null)
@@ -580,11 +682,10 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
       if (d.onReport != null)
         _Entry(const ValueKey('more-report'), Icons.receipt_long_outlined, context.t('hudNav:roundReport'),
             (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', args: {'count': d.reportCount!}) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
-      _Entry(const ValueKey('more-saveload'), Icons.save_outlined, context.t('hudNav:saveLoad'), context.t('hudNav:saveLoadStatus'), () => _page(context.t('hudNav:saveLoad'), Icons.save_outlined, _saveRows)),
-      _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () => _page(context.t('hudNav:players'), Icons.group_outlined, _playerRows)),
-      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, context.t('hudNav:settings'), context.t('hudNav:settingsStatus'), () => _page(context.t('hudNav:settings'), Icons.settings_outlined, _settingsRows)),
-      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus', args: {'done': steps, 'total': FirstStep.values.length}), () => _page(context.t('hudNav:help'), Icons.explore_outlined, _helpRows),
-          badge: _steps.enabledThisGame && steps < FirstStep.values.length ? '${FirstStep.values.length - steps}' : null),
+      _Entry(const ValueKey('more-saveload'), Icons.save_outlined, context.t('hudNav:saveLoad'), context.t('hudNav:saveLoadStatus'), () {}, page: _Page.saveLoad),
+      _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),
+      _Entry(const ValueKey('more-settings'), Icons.settings_outlined, context.t('hudNav:settings'), context.t('hudNav:settingsStatus'), () {}, page: _Page.settings),
+      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus'), () {}, page: _Page.help),
     ];
   }
 
@@ -601,8 +702,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
 
   @override
   Widget build(BuildContext context) {
-    _steps = ref.watch(firstStepsProvider);
-    _state = ref.watch(gameStateProvider);
     final hub = ref.watch(autopilotHubProvider).settings;
     final on = hub.mode == ControlMode.selective ? areasOn(ref) : 0;
     _autopilot = on == 0 ? hub.mode.label : context.t('hudNav:areasOn', args: {'mode': hub.mode.label, 'count': on});
@@ -630,7 +729,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     Widget tile(_Entry e) => InkWell(
           key: e.key,
           borderRadius: BorderRadius.circular(14),
-          onTap: () => e.key.value.startsWith('more-') && _isPage(e.key.value) ? e.onTap() : _run(e.onTap),
+          onTap: () => _tap(e),
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: BoxDecoration(
@@ -661,15 +760,14 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
             ]),
           ),
         );
-    return HudWindow(
-      title: context.t('common:more'),
-      icon: Icons.apps,
-      maxWidth: 520,
-      child: ListView(
+    return _window(
+      ListView(
+        key: PageStorageKey('moreStart$_starts'),
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
         children: [
           TextField(
             key: const ValueKey('moreSearch'),
+            controller: _search,
             onChanged: (v) => setState(() => _query = v),
             style: const TextStyle(color: HudStyle.text),
             decoration: InputDecoration(
@@ -708,7 +806,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
                 key: ValueKey('found-${r.key.value}'),
                 leading: Icon(r.icon, color: r.danger ? HudStyle.bad : HudStyle.gold),
                 title: Text(r.title, style: const TextStyle(color: HudStyle.text)),
-                onTap: () => _run(r.onTap),
+                onTap: () => _tap(r),
               ),
           ],
           if (tiles.isEmpty && deep.isEmpty && quick.isEmpty)
@@ -718,5 +816,78 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     );
   }
 
-  static bool _isPage(String key) => const {'more-saveload', 'more-players', 'more-settings', 'more-help'}.contains(key);
+  /// The window itself, around the start or the page shown: its title bar leads back and closes.
+  Widget _window(Widget start) {
+    final page = _shown;
+    final window = HudWindow(
+      title: page == null ? context.t('common:more') : context.t(page.titleKey),
+      icon: page?.icon ?? Icons.apps,
+      maxWidth: 520,
+      focusNode: _focus,
+      onBack: page == null ? null : _back,
+      child: page == null ? start : KeyedSubtree(key: ValueKey(page), child: _content(page)),
+    );
+    // Android's back (and the browser's) goes one level back too.
+    return PopScope(
+      canPop: page == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: _swipeBack(window),
+    );
+  }
+
+  /// iOS: a swipe from the left edge goes one level back, from the start to the map.
+  /// (On the web the browser's own swipe arrives as "back".)
+  Widget _swipeBack(Widget window) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return window;
+    return Stack(children: [
+      window,
+      Positioned(
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 24,
+        child: GestureDetector(
+          key: const ValueKey('moreSwipeBack'),
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: (drag) {
+            if ((drag.primaryVelocity ?? 0) > 200) Navigator.of(context).maybePop();
+          },
+        ),
+      ),
+    ]);
+  }
+
+  Widget _content(_Page page) => switch (page) {
+        _Page.saveLoad => _rows(_saveRows),
+        _Page.players => _rows(_playerRows),
+        _Page.settings => _rows(_settingsRows),
+        _Page.help => _rows(_helpRows),
+        _Page.save => SaveLoad3D(saving: true, onDone: _close),
+        _Page.load => SaveLoad3D(saving: false, onDone: _close),
+        _Page.managePlayers => ManagePlayersPage(onDone: _close),
+        _Page.recording => RecordingPage(onDone: _close),
+        // A level for all goes back to Settings.
+        _Page.difficulty => DifficultyPage(onPickedForAll: _back),
+      };
+
+  void _close() => Navigator.of(context).pop();
+
+  Widget _rows(List<_Entry> rows) => ListView(
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
+        children: [
+          for (final r in rows)
+            if (r.body != null)
+              KeyedSubtree(key: r.key, child: r.body!)
+            else
+              ListTile(
+              key: r.key,
+              leading: Icon(r.icon, color: r.danger ? HudStyle.bad : HudStyle.muted),
+              title: Text(r.title, style: TextStyle(color: r.danger ? HudStyle.bad : HudStyle.text)),
+              trailing: r.status.isEmpty ? null : Text(r.status, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              onTap: () => _tap(r),
+            ),
+        ],
+      );
 }

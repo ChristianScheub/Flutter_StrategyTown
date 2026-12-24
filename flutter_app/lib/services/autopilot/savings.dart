@@ -19,9 +19,14 @@ class SavingTarget {
 /// What the saving areas keep back. An area that saves up keeps the price of its next purchase from the areas below it in the
 /// money order. Only the autopilot looks at this: the player's own clicks and orders are never held back.
 class Savings {
-  Savings({required this.settings, required this.targets});
+  Savings({required this.settings, required this.targets, this.first});
 
   final HubSettings Function() settings;
+
+  /// Kept from every area whatever the money order says: the price of a new capital while a countdown runs.
+  final Map<ResourceType, int> Function(GameState state, String me)? first;
+
+  Map<ResourceType, int> firstOf(GameState state, String me) => first?.call(state, me) ?? const {};
 
   /// The next purchase of each area that spends money; null when it is off or has nothing to buy.
   final Map<AutopilotArea, SavingTarget? Function(GameState state, String me)> targets;
@@ -29,8 +34,14 @@ class Savings {
   SavingTarget? targetOf(AutopilotArea area, GameState state, String me) => targets[area]?.call(state, me);
 
   /// What the saving areas ranked above [area] keep from it.
-  Map<ResourceType, int> heldFrom(AutopilotArea area, GameState state, String me) =>
-      _heldBy(settings().rankOf(area), state, me);
+  Map<ResourceType, int> heldFrom(AutopilotArea area, GameState state, String me) {
+    final above = _heldBy(settings().rankOf(area), state, me), before = firstOf(state, me);
+    if (before.isEmpty) return above;
+    return {
+      ...above,
+      for (final e in before.entries) e.key: (above[e.key] ?? 0) + e.value,
+    };
+  }
 
   /// What the saving [area] needs out of the store that is left to it before it can buy: the price of its next purchase and,
   /// on top, its own reserve.

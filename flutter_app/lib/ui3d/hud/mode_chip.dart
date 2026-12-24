@@ -13,8 +13,8 @@ import '../../services/autopilot/repair_provider.dart';
 import '../../services/autopilot/research_provider.dart';
 import '../../services/autopilot/rotation_provider.dart';
 import '../../services/autopilot/combat_provider.dart';
+import '../../services/autopilot/settler_provider.dart';
 import '../../services/autopilot/training_provider.dart';
-import '../../services/first_steps/first_steps.dart';
 import 'autopilot_hub.dart';
 import 'hud_style.dart';
 import 'round_digest_sheet.dart';
@@ -32,6 +32,7 @@ int areasOn(WidgetRef ref) =>
       ref.watch(repairAutopilotProvider).settings.enabled,
       ref.watch(rotationAutopilotProvider).settings.enabled,
       ref.watch(combatAutopilotProvider).enabledFor(ref.watch(gameStateProvider.select((s) => s.currentPlayerId))),
+      ref.watch(settlerAutopilotProvider).enabledFor(ref.watch(gameStateProvider.select((s) => s.currentPlayerId))),
     ].where((on) => on).length;
 
 /// The small pill in the HUD that shows how much the player has handed over
@@ -57,7 +58,6 @@ class ModeChip extends ConsumerWidget {
       onSelected: (v) {
         switch (v) {
           case 'open':
-            ref.read(firstStepsProvider).triedAutopilot();
             AutopilotHub.show(context);
           case 'digest':
             RoundDigestSheet.show(context);

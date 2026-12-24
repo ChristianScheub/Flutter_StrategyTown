@@ -23,6 +23,7 @@ import 'counter_picker.dart';
 import 'fortify_module.dart';
 import 'idle_army.dart';
 import 'event_response.dart';
+import 'farm_work.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
 /// the safest, least built-up city; soldiers from a barracks.
@@ -34,6 +35,30 @@ class TrainingModule {
   TrainingModule(this.s, this.plan, this.mem);
 
   static const _maxPerTurn = 4;
+
+  // Without fog of war the training moves no enemy and builds it no tower, so
+  // what is read from them is worked out once a turn instead of after every new
+  // soldier. One thing can change: a recruit next to a concealed enemy unit
+  // finds it, and then the army is read again (the number concealed drops).
+  late final bool _enemyFixed = !s.state.fogOfWar;
+  EnemyMix? _keptEnemy;
+  int _keptHidden = 0;
+  final Map<Position, bool> _keptFire = {};
+
+  /// The enemy army [v] has in sight, [v] being a view of the session's state
+  /// (kept between recruits; public for its test).
+  EnemyMix enemy(AiView v) {
+    if (!_enemyFixed) return EnemyMix(v.enemyArmy);
+    final hidden = s.real.units.length - s.state.units.length;
+    if (hidden != _keptHidden) {
+      _keptEnemy = null;
+      _keptHidden = hidden;
+    }
+    return _keptEnemy ??= EnemyMix(v.enemyArmy);
+  }
+
+  bool _underFire(AiView v, Position p) =>
+      _enemyFixed ? _keptFire[p] ??= v.underTowerFire(p) : v.underTowerFire(p);
 
   /// A player with a strategic army can train more per round.
   int get _perTurn => (plan.strategicArmy ? 10 : _maxPerTurn) + _levyOfTheRich;
@@ -81,7 +106,10 @@ class TrainingModule {
   }
 
   List<UnitType> _wishlist(AiView v) {
-    final farmsNeeded = _need(plan.farmsTarget - v.buildingCount(BuildingType.farm) - v.unitCount(UnitType.farmer));
+    // No more farmers than there are fields for: the others would only eat.
+    final farmers = v.unitCount(UnitType.farmer);
+    var farmsNeeded = _need(plan.farmsTarget - v.buildingCount(BuildingType.farm) - farmers);
+    if (farmsNeeded > 0) farmsNeeded = max(0, min(farmsNeeded, FarmWork.fields(v, farmers + farmsNeeded) - farmers));
     final lumberNeeded = _need(plan.lumberTarget - v.buildingCount(BuildingType.lumberCamp) - v.unitCount(UnitType.lumberjack));
     final minesNeeded = _need(plan.minesTarget - v.buildingCount(BuildingType.mine) - v.unitCount(UnitType.miner));
     final workers = <UnitType>[
@@ -103,7 +131,12 @@ class TrainingModule {
         v.unitCount(UnitType.lumberjack) +
         v.unitCount(UnitType.miner);
     if (v.amount(ResourceType.food) >= 200 && civilians + workers.length < 1 + v.myCities.length) {
-      workers.add([UnitType.farmer, UnitType.miner][civilians % 2]);
+      // A farmer only if there is still a field for one; nobody takes the place otherwise.
+      if (civilians.isOdd) {
+        workers.add(UnitType.miner);
+      } else if (FarmWork.fields(v, farmers + farmsNeeded + 1) > farmers + farmsNeeded) {
+        workers.add(UnitType.farmer);
+      }
     }
 
     // Settling goes on beside the arming: an army of a hundred and two cities
@@ -240,7 +273,8 @@ class TrainingModule {
     final byStrength = options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!));
     // The arsenal concept (stage 1, 6.5): the picker orders the candidates of this class by how well they meet the enemy army that
     // is in sight; at `ArsenalSkill.none` (Very easy and Easy) it returns the list as it is, strongest first, as before.
-    return CounterPicker.rankLand(v, plan.profile, byStrength, strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers));
+    return CounterPicker.rankLand(v, plan.profile, byStrength,
+        strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers), enemy: () => enemy(v));
   }
 
   /// What a unit of [type] costs at the first of [trainers] that trains it (the sum of the amounts of the price).
@@ -280,7 +314,7 @@ class TrainingModule {
       final b = buildings[i];
       if ((b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
           b is UnitTrainer &&
-          !v.underTowerFire(b.position)) {
+          !_underFire(v, b.position)) {
         trainers.add(b as UnitTrainer);
       }
     }
@@ -347,7 +381,7 @@ class TrainingModule {
       buildings = v.myBuildings
           .where((b) =>
               (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
-              !v.underTowerFire(b.position))
+              !_underFire(v, b.position))
           .toList();
     } else {
       // Civilians keep a food reserve for a soldier when the posture asks for

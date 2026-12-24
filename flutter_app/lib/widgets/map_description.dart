@@ -46,6 +46,9 @@ class MapDescription {
   /// Where own exploring units are heading (a flag and a dashed line each).
   final List<ExploreMark> exploreMarks;
 
+  /// Where the settler autopilot takes the player's settlers (the tile outlined, a gold flag, a name).
+  final List<SettlerSite> settlerSites;
+
   /// While a settler is selected in a game with a city gap: the zones round
   /// the cities and the free sites (null: none).
   final FoundingView? founding;
@@ -85,10 +88,18 @@ class MapDescription {
     this.travelDestinations = const [],
     this.travelRoutes = const [],
     this.exploreMarks = const [],
+    this.settlerSites = const [],
     this.founding,
     this.onOverview,
     this.territoryOn = true,
     this.onTerritory,
     this.eventMarks,
   });
+}
+
+/// A city site a settler of the autopilot is heading for.
+class SettlerSite {
+  final Position position;
+  final String label;
+  const SettlerSite(this.position, this.label);
 }

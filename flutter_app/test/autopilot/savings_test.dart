@@ -281,6 +281,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('every area leaves the price of a new capital alone while a countdown runs', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    var state = town();
+    final capital = state.buildings.firstWhere((b) => b.type == BuildingType.cityCenter);
+    state = state.copyWith(
+        turn: 20,
+        capitals: {me: capital.id},
+        buildings: [...state.buildings, Building.create(BuildingType.cityCenter, const Position(x: 22, y: 22), ownerID: me)]);
+    c.read(gameStateProvider.notifier).updateState(state);
+    final savings = c.read(autopilotHubProvider).savings;
+    expect(savings.heldFrom(AutopilotArea.workers, state, me), isEmpty);
+    final lost = CombatRules.captureBuilding(state, capital, 'ai_player');
+    expect(lost.capitalClaims, hasLength(1));
+    for (final area in AutopilotArea.values) {
+      expect(savings.heldFrom(area, lost, me)[ResourceType.iron], 500, reason: area.name);
+    }
+    // Nothing is kept from the other player.
+    expect(savings.heldFrom(AutopilotArea.workers, lost, 'ai_player'), isEmpty);
+  });
+
   test('the hub hands every area what the areas above it save', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);

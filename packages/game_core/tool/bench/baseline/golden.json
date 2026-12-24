@@ -2,1133 +2,1098 @@
  "schema": 1,
  "note": "Fingerprints of fixed games. Change them only when the game is MEANT to play differently (a rule or an AI change), never for a speed-up. See tool/bench/README.md.",
  "meta": {
-  "commit": "136a4257",
+  "commit": "a4adbbc",
   "dirty": false,
-  "dart": "3.14.0",
-  "time": "2026-12-22T00:35:06.198625Z"
+  "dart": "3.14.4",
+  "time": "2026-12-24T03:01:44.543342Z"
  },
  "games": {
   "ci-a-p2-s21": {
-   "spec": "422f21331c139657",
-   "about": "seed=21 players=2 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "4783aad4dd7cfaf9",
+   "about": "seed=21 players=2 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "ai_player_2",
-    "turn": 80,
-    "final": 810319340,
-    "rounds": 2484309472,
-    "ids": 23255,
+    "turn": 81,
+    "final": 3074722313,
+    "rounds": 950589655,
+    "ids": 23972,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 6470,
-    "lines": 6549,
-    "trail": "e82df5ca5ea74eaf",
+    "commands": 7244,
+    "lines": 7324,
+    "trail": "c986aa2885521b68",
     "checkpoints": {
-     "10": "e6ec521be3b898c9",
-     "20": "b3da8e8d36c1c7eb",
-     "30": "281ec866edd46733",
-     "40": "105d03e8d2701084",
-     "50": "bef463f078c58ddb",
-     "60": "37b46186068925a9",
-     "70": "9d1b5be2e10ad749",
-     "80": "e82df5ca5ea74eaf"
+     "10": "a9b8ddd91cec6fc4",
+     "20": "5a251644a64ec8c6",
+     "30": "e204e8d1f108eb50",
+     "40": "7a6f8955cd6b2803",
+     "50": "7ac0c375ddcde77c",
+     "60": "29bc7669248fc1e1",
+     "70": "2f93e25d59350a05",
+     "80": "eb710769adbf8112"
     },
-    "stateTrail": "52c35f700ff48092"
+    "stateTrail": "d1d710ba67ffbe4b"
    }
   },
   "ci-a-p3-s21": {
-   "spec": "5c0cfaeec0edb998",
-   "about": "seed=21 players=3 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "d52743110f6514d4",
+   "about": "seed=21 players=3 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "ai_player_2",
-    "turn": 192,
-    "final": 3167879748,
-    "rounds": 2593038481,
-    "ids": 241044,
+    "turn": 183,
+    "final": 3376089033,
+    "rounds": 1684962796,
+    "ids": 131889,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 70147,
-    "lines": 70338,
-    "trail": "ece3836c50d40720",
+    "commands": 60903,
+    "lines": 61085,
+    "trail": "b682c54f3735b6e0",
     "checkpoints": {
-     "10": "5628d7d887f8e38d",
-     "20": "dcd6a002f5f1a280",
-     "30": "9cb29285611d7f23",
-     "40": "1cbf425080ee1727",
-     "50": "fb3f2057bcb5c73f",
-     "60": "7afce181fa6ecc72",
-     "70": "da43f89e2bdce6f1",
-     "80": "1d86d482799db355",
-     "90": "bb5a6778d916d25e",
-     "100": "d54a785da3670469",
-     "110": "bfe82c11b41ac61d",
-     "120": "c8a751bb032692fc",
-     "130": "97ac333552ce8bde",
-     "140": "ece3f0e1c6a76a8f",
-     "150": "f88076af656cd5d3",
-     "160": "9898a57eaf5a6a00",
-     "170": "26fda182b9092a47",
-     "180": "1f7ceb640d988068",
-     "190": "b24f142e9ab7e017"
+     "10": "147d14ecd38e4e95",
+     "20": "3efc14c9e7ff3ee5",
+     "30": "3f25cc169e41bde3",
+     "40": "947ec343edb2e182",
+     "50": "5c97eb0bd4ac9b49",
+     "60": "aa7381757d92d929",
+     "70": "4b46cb71b19b4922",
+     "80": "e556312adf2c3050",
+     "90": "6ba045c7d00cb6f4",
+     "100": "a413c4e3d82d5b08",
+     "110": "3abefe34c54d9985",
+     "120": "b8510343e7f34952",
+     "130": "1c8f31c390303f8b",
+     "140": "6e8253692623408f",
+     "150": "1b25fcfe6d6bf8d3",
+     "160": "1f81103270838c71",
+     "170": "ed437f20184f676e",
+     "180": "559c0cb87532e1dd"
     },
-    "stateTrail": "16f8a8657619f1b3"
+    "stateTrail": "8ee001c5efd377c0"
    }
   },
   "ci-a-p4-s21": {
-   "spec": "e0401a81ba8f8809",
-   "about": "seed=21 players=4 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "73d7e3d9930f74c7",
+   "about": "seed=21 players=4 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "ai_player_2",
-    "turn": 182,
-    "final": 151691676,
-    "rounds": 2794541039,
-    "ids": 109464,
+    "turn": 139,
+    "final": 2020067033,
+    "rounds": 1329510339,
+    "ids": 131575,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 72125,
-    "lines": 72306,
-    "trail": "7f4cc9c8a7a0d326",
+    "commands": 42615,
+    "lines": 42753,
+    "trail": "2f4f6b7e1984e1ba",
     "checkpoints": {
-     "10": "5c0e41b9f64fd1d0",
-     "20": "1be4a6fa70ced0e2",
-     "30": "24ef2b6f68b87ecb",
-     "40": "808fd6b799f283c0",
-     "50": "6522975bcc3046f0",
-     "60": "37ae2681a84a5df7",
-     "70": "d29f6777f7c87217",
-     "80": "260963daa7d3378e",
-     "90": "cf381654b53ac5b8",
-     "100": "32094593e0e17c80",
-     "110": "27cf00bac9e19a94",
-     "120": "9475d820fdc3338b",
-     "130": "50d6fba3ec6e20bc",
-     "140": "46170848a90a083e",
-     "150": "b3da8c0c8ffa8a10",
-     "160": "88501c097f51d3ec",
-     "170": "16a1509189a23a50",
-     "180": "55faad611b7bafe9"
+     "10": "e42db9b7a11e7151",
+     "20": "20062298ffcc0b56",
+     "30": "3e1dc813708adc70",
+     "40": "eca883bccad6b1cc",
+     "50": "8c01eaf802dbc900",
+     "60": "d675ddaace5eece8",
+     "70": "82dd7a73d74f4bd2",
+     "80": "c2584a87e1d0d923",
+     "90": "dd9a22cb44efba14",
+     "100": "baadd8e0609cc09d",
+     "110": "2977e25d21508843",
+     "120": "d7356af12b5b7ccc",
+     "130": "4fc394b96b17b61f"
     },
-    "stateTrail": "e725cf13777b6331"
+    "stateTrail": "6c28d5b6ee282c48"
    }
   },
   "ci-a-p4-s33": {
-   "spec": "b6876b44220d1636",
-   "about": "seed=33 players=4 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "b0b1fc8ef2be9356",
+   "about": "seed=33 players=4 distance=medium levels=medium,hard,easy,veryEasy turns=250 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
-    "winner": "ai_player_1+ai_player_2+ai_player_3",
-    "turn": 126,
-    "final": 676718760,
-    "rounds": 276524463,
-    "ids": 69511,
+    "winner": "ai_player_1+ai_player_2",
+    "turn": 99,
+    "final": 3623648030,
+    "rounds": 3055670119,
+    "ids": 67553,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 30502,
-    "lines": 30627,
-    "trail": "44bb2d18cad441e9",
+    "commands": 13187,
+    "lines": 13285,
+    "trail": "d9dc1ec881d3cedf",
     "checkpoints": {
-     "10": "dc42e0ad1779f531",
-     "20": "55bdd2fa44538d32",
-     "30": "65b96701bb6f855d",
-     "40": "eef9ab418c2b0df3",
-     "50": "e6c0689ae4817a37",
-     "60": "a1b80ab378903176",
-     "70": "018bbc6e2b698975",
-     "80": "805fc328b63f72e4",
-     "90": "2730f6206a7f6375",
-     "100": "a36fc6b4097ea450",
-     "110": "62a282c8328084cf",
-     "120": "1e172e3c11238318"
+     "10": "96ae52d813b6dc65",
+     "20": "408f497c5cfb7215",
+     "30": "975b5d539c6b0a66",
+     "40": "8fd5d7c7f0956a05",
+     "50": "055509629366d9b4",
+     "60": "aa724357960db28a",
+     "70": "3b018a5f334e1b10",
+     "80": "0224a6ec28d6e02a",
+     "90": "26638e4ad730f27e"
     },
-    "stateTrail": "a3861557e960b414"
+    "stateTrail": "fbdbcd3a85a3e004"
    }
   },
   "ci-b-p3-s5": {
-   "spec": "75388703adc323b5",
-   "about": "seed=5 players=3 distance=far levels=hard,medium,medium,easy turns=300 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "9d54f0f8357e7d2b",
+   "about": "seed=5 players=3 distance=far levels=hard,medium,medium,easy turns=300 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 301,
-    "final": 320245835,
-    "rounds": 3812584935,
-    "ids": 733895,
+    "final": 1501405940,
+    "rounds": 2541858859,
+    "ids": 768313,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 191878,
-    "lines": 192178,
-    "trail": "e024599300e30515",
+    "commands": 139285,
+    "lines": 139585,
+    "trail": "e248372422fb0436",
     "checkpoints": {
-     "10": "3579fda77fa5cf3b",
-     "20": "98ad6390be70cc68",
-     "30": "dfe812d514c19a4f",
-     "40": "9bd8841b295d15f7",
-     "50": "fdd23fb42b60b44f",
-     "60": "b8ca6681b9734080",
-     "70": "f8ef287d748b99de",
-     "80": "da93e18e9a88d9c4",
-     "90": "f33a6211448423af",
-     "100": "daf4f5c8c3d10fea",
-     "110": "ad14265f29e26d81",
-     "120": "738963143a6c7f9b",
-     "130": "b4e720064e746749",
-     "140": "4dda7248442ec101",
-     "150": "2fb8a78024f10908",
-     "160": "f32f35cb96378d78",
-     "170": "9b8d2eae3d87cc12",
-     "180": "62b5fa164878cc2c",
-     "190": "902c09741b9b2531",
-     "200": "9ceff47bad625b5a",
-     "210": "e61e9a8e0833e01a",
-     "220": "2e082fbbe68aafd2",
-     "230": "695c293f88612352",
-     "240": "6a8a23ca2afb096b",
-     "250": "7ed8b9aa0305d42a",
-     "260": "88ea8400c90bda18",
-     "270": "3e3e1e2778e4705c",
-     "280": "5f3a155ce67cebfd",
-     "290": "b0139edb70406560",
-     "300": "fa2622cd5ba9d534"
+     "10": "8bcb3ed64d8dd3be",
+     "20": "132f64014deebd11",
+     "30": "82e028170fcf4f5d",
+     "40": "b4781f042e49029f",
+     "50": "269c5bff9f97d82d",
+     "60": "b812fee0468509ea",
+     "70": "efcafef43645788c",
+     "80": "7d8250180e9434c8",
+     "90": "670722a0535e0bb3",
+     "100": "c56aae26474d3bf4",
+     "110": "bd5e5f92b13b5959",
+     "120": "ec4407d3c97cbde4",
+     "130": "2ee3de8d814a8894",
+     "140": "833d6e6fa05daade",
+     "150": "36f661413e21a887",
+     "160": "62ffefcc2a8a0b7e",
+     "170": "9d4e19b4d16124cb",
+     "180": "706fb001d61071b0",
+     "190": "57d8944b5a7a1e8f",
+     "200": "18a1b41a43e82c97",
+     "210": "e71a51b76f547558",
+     "220": "8cadacca15a0e2b3",
+     "230": "95fb01b938c3cff5",
+     "240": "41908177d5220c2b",
+     "250": "33bd201b1aee8ce4",
+     "260": "7449e8217911a1cc",
+     "270": "cda393092c954144",
+     "280": "e5bc30de07fcf4d2",
+     "290": "1e5739be2d5eba91",
+     "300": "2a4e6ab210a8000b"
     },
-    "stateTrail": "c4c9b4c948d23048"
+    "stateTrail": "21c6b09db7f38b31"
    }
   },
   "ci-b-p4-s13": {
-   "spec": "0e8d1f4bcf8a54ed",
-   "about": "seed=13 players=4 distance=far levels=hard,medium,medium,easy turns=300 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "21b7f90d33cfc113",
+   "about": "seed=13 players=4 distance=far levels=hard,medium,medium,easy turns=300 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "ai_player_1+ai_player_2+ai_player_3",
-    "turn": 99,
-    "final": 2717409120,
-    "rounds": 2568541652,
-    "ids": 69096,
+    "turn": 101,
+    "final": 1050552985,
+    "rounds": 2279544340,
+    "ids": 45303,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 16306,
-    "lines": 16404,
-    "trail": "9de084b4dc057e89",
+    "commands": 17800,
+    "lines": 17900,
+    "trail": "e0e73de6206821ae",
     "checkpoints": {
-     "10": "d90d5509522e126a",
-     "20": "774e2862e7afccf6",
-     "30": "52c2fdd96860b8c5",
-     "40": "af42a4723d4979e4",
-     "50": "45b49ccfdc9a4f38",
-     "60": "7f2686475e4ae80b",
-     "70": "e207410a26d40b3f",
-     "80": "9553315395bcb665",
-     "90": "3da3ad877ac60178"
+     "10": "40ee3bccd8e726d3",
+     "20": "1e7fda25cf918dc3",
+     "30": "a10530ddf860b99b",
+     "40": "f3566eb9fdb9d58b",
+     "50": "0a13b78cd5a786f2",
+     "60": "a12372a9af3ca972",
+     "70": "00117c208dd9aef1",
+     "80": "6d1d6080fa598ad3",
+     "90": "cd195a0764ca0af8",
+     "100": "e0a3422f8620be10"
     },
-    "stateTrail": "c1d7027f03f27e32"
-   }
-  },
-  "classic-world": {
-   "spec": "01e7f96f540cb390",
-   "about": "seed=3 players=3 distance=near levels=medium,easy,veryEasy turns=150 fog=false deep=false classic=true events=off sky=off evlog=false save=- human=false",
-   "behaviour": {
-    "winner": "ai_player_1",
-    "turn": 144,
-    "final": 1239959874,
-    "rounds": 159771591,
-    "ids": 43212,
-    "agentErrors": 0
-   },
-   "verify": {
-    "commands": 21110,
-    "lines": 21253,
-    "trail": "8d5c61d089133f65",
-    "checkpoints": {
-     "10": "4ea336972df8b780",
-     "20": "a02464f191f78e76",
-     "30": "fcf571b0adf15e47",
-     "40": "4554f6eeddd52e58",
-     "50": "dfd9046f0f43e324",
-     "60": "4ccd8185788ed213",
-     "70": "2dc1e4998d8b1996",
-     "80": "146e80c477636a38",
-     "90": "054bd9a8f7cf09fd",
-     "100": "57358a14800877d2",
-     "110": "6430b00c2bd12148",
-     "120": "3c6a520e1526294a",
-     "130": "c84e63c9cdfe8145",
-     "140": "3390415c429fb7fe"
-    },
-    "stateTrail": "5eb502002b73a7c9"
+    "stateTrail": "7ff342823440a4d9"
    }
   },
   "deep-4p": {
-   "spec": "3d77e3b59b5db762",
-   "about": "seed=31 players=4 distance=medium levels=hardRules,medium,mediumEnhanced,easy turns=200 fog=false deep=true classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "b1233e31edca92b9",
+   "about": "seed=31 players=4 distance=medium levels=hardRules,medium,mediumEnhanced,easy turns=200 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 201,
-    "final": 1939414745,
-    "rounds": 2846106889,
-    "ids": 544770,
+    "final": 721406894,
+    "rounds": 1558071839,
+    "ids": 468776,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 110180,
-    "lines": 110380,
-    "trail": "dca6958eae2d1518",
+    "commands": 106701,
+    "lines": 106901,
+    "trail": "d5dd69c31950e078",
     "checkpoints": {
-     "10": "ad663987e2549e6d",
-     "20": "3f3ce05eebb93549",
-     "30": "e9e05f8c62ac61f9",
-     "40": "42fe964392c662fb",
-     "50": "ed24a7d07789ec54",
-     "60": "bfe8198ea62d0167",
-     "70": "e8fccdabfd60cb9d",
-     "80": "7d0c13f84246f1a6",
-     "90": "4a78369b6aa13ba1",
-     "100": "044e13d82b488ba9",
-     "110": "87bea67cf9bffb67",
-     "120": "e363869d5f147a12",
-     "130": "7b18ae62082de7d1",
-     "140": "e6fbd38302a97581",
-     "150": "9c55ee412d880453",
-     "160": "476602f19270550b",
-     "170": "1b0d5725633f8b2a",
-     "180": "efde0eea089dd99e",
-     "190": "d9559c3961d08036",
-     "200": "357a11ddaa1d370c"
+     "10": "9fb6cc62b02ce138",
+     "20": "022bcec0906d2de1",
+     "30": "2297b3bda602c9b0",
+     "40": "31f8892945821d7d",
+     "50": "10b37b7aa0361bdf",
+     "60": "42b12aab5ee59445",
+     "70": "8dd59cdc84c70265",
+     "80": "06a6ced6ff4c29af",
+     "90": "80eadf8faba35022",
+     "100": "5389ae5d3c8c7062",
+     "110": "1aece3ecc55b8f64",
+     "120": "87d674bc05d4a5b1",
+     "130": "3ddcc9c5fdc7dfc6",
+     "140": "9643b8fee3d6b9d6",
+     "150": "d6ea2509e8c72d8e",
+     "160": "ebaeda7b90dd3e63",
+     "170": "3c7f023672a1caa7",
+     "180": "6e0b9468156bc9ab",
+     "190": "ab18a80ee51ce0b6",
+     "200": "1b913ee493e22ba4"
     },
-    "stateTrail": "71c25a7ba43fb3a1"
+    "stateTrail": "8f829eb98bf4340d"
    }
   },
   "duel-medium": {
-   "spec": "8da4ff004f74cc47",
-   "about": "seed=21 players=2 distance=near levels=medium turns=120 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "f142ede70be88829",
+   "about": "seed=21 players=2 distance=near levels=medium turns=120 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 121,
-    "final": 636770092,
-    "rounds": 1526857228,
-    "ids": 84906,
+    "final": 2351048276,
+    "rounds": 3163423893,
+    "ids": 57201,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 16093,
-    "lines": 16213,
-    "trail": "148230c63a37a7e6",
+    "commands": 13106,
+    "lines": 13226,
+    "trail": "8346a5bd2c215585",
     "checkpoints": {
-     "10": "3b24bbd029d3dd89",
-     "20": "71b9f110c9c8d58b",
-     "30": "fd7809e43b7b9633",
-     "40": "63f4d9f0019b0625",
-     "50": "4bc688f858a75934",
-     "60": "044c512f337fdbf0",
-     "70": "31882fd75de46e83",
-     "80": "73f9839454358822",
-     "90": "bb2aa11b198616b4",
-     "100": "5abb5a11b490f971",
-     "110": "c4a4392d07ec8ae7",
-     "120": "0c60b4c7e4c5b213"
+     "10": "b61d0c60bb0f001e",
+     "20": "57f19440878b2849",
+     "30": "e5989e4af91bbb90",
+     "40": "c3075f666a77b997",
+     "50": "f2da9ee81e11fa9b",
+     "60": "7c3b9f6d1736c3f8",
+     "70": "535db3dfa16d16c1",
+     "80": "62ec65a20a2c430d",
+     "90": "39aadc3e03be0468",
+     "100": "0d9a61634db84e96",
+     "110": "dc709ebb330cf7bd",
+     "120": "72e98a2aa792d631"
     },
-    "stateTrail": "fa10f2cf2f227f6d"
+    "stateTrail": "600c71dc4c971c1e"
    }
   },
   "events-wild-4p": {
-   "spec": "70aa488fea3fe927",
-   "about": "seed=23 players=4 distance=medium levels=medium,hardRules,medium,easy turns=200 fog=false deep=false classic=false events=wild sky=wild evlog=true save=- human=false",
+   "spec": "b9535d762e7a1a0b",
+   "about": "seed=23 players=4 distance=medium levels=medium,hardRules,medium,easy turns=200 fog=false events=wild sky=wild evlog=true save=- human=false",
    "behaviour": {
-    "winner": "ai_player_2+ai_player_3",
-    "turn": 169,
-    "final": 2613512748,
-    "rounds": 1802309796,
-    "ids": 256367,
+    "winner": "none",
+    "turn": 201,
+    "final": 89372730,
+    "rounds": 1145170167,
+    "ids": 384539,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 74412,
-    "lines": 74580,
-    "trail": "67ee45a4cd4873a2",
+    "commands": 102858,
+    "lines": 103058,
+    "trail": "be9e5034718e3d2c",
     "checkpoints": {
-     "10": "4184d234df60583f",
-     "20": "ad10095a5c71173d",
-     "30": "2f0d164ea369380e",
-     "40": "188147aabfd0f946",
-     "50": "ef24228fcaf96247",
-     "60": "24e864e7a705b122",
-     "70": "3bc932e7f5146ff8",
-     "80": "a9b9f3dcde67de8c",
-     "90": "f6c4d80262ab7c2f",
-     "100": "54eb82bdf9b30cb6",
-     "110": "9552cd190507b483",
-     "120": "b1f957de73c1d8dd",
-     "130": "22c4804f53c5e7b8",
-     "140": "befdc3ae09f5360e",
-     "150": "38ea4c437b035e65",
-     "160": "6ab8bba091342187"
+     "10": "589e55052493679b",
+     "20": "d6ca5da053133480",
+     "30": "22411e9f6f5aa984",
+     "40": "1b6271b299ac14d7",
+     "50": "34d18f8431785680",
+     "60": "d76ccaa11167eca1",
+     "70": "6025c160ea69cff0",
+     "80": "75b987f95798cc9e",
+     "90": "573e890d85c2fc80",
+     "100": "49677bc7e05d975e",
+     "110": "e05bdbf16beea498",
+     "120": "2954355ac87af2dc",
+     "130": "2ef8fe465b6c3918",
+     "140": "c60c7299812567c9",
+     "150": "a6a4ea2242acf700",
+     "160": "f65cb81ae12edaf6",
+     "170": "797cabb0e0d34654",
+     "180": "0175de85d70f0734",
+     "190": "12dd6ecf012c0a58",
+     "200": "b37991631eca320b"
     },
-    "stateTrail": "9afb367643af6a88",
-    "eventLines": 88522,
-    "eventTrail": "86391583a3bb5916"
+    "stateTrail": "8419fed6364ff146",
+    "eventLines": 120555,
+    "eventTrail": "b84eb05af053ca5d"
    }
   },
   "ffa3-late": {
-   "spec": "3a5337b6fed1ea41",
-   "about": "seed=21 players=3 distance=medium levels=medium,hardRules,easy turns=250 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "be84ee1551227ecf",
+   "about": "seed=21 players=3 distance=medium levels=medium,hardRules,easy turns=250 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
-    "winner": "none",
-    "turn": 251,
-    "final": 2520150461,
-    "rounds": 2951605596,
-    "ids": 446187,
+    "winner": "ai_player_2",
+    "turn": 159,
+    "final": 1966194026,
+    "rounds": 3216789453,
+    "ids": 80200,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 102908,
-    "lines": 103158,
-    "trail": "49a577030c522b12",
+    "commands": 38683,
+    "lines": 38841,
+    "trail": "e3c922360589af07",
     "checkpoints": {
-     "10": "5812baf6967f2e20",
-     "20": "380767d1a3903c37",
-     "30": "9d183d7b24337be6",
-     "40": "18531aee8bd6384d",
-     "50": "22408a6c57fa6e1b",
-     "60": "dd8e316917fc1d66",
-     "70": "c9bec7f9d3f838c7",
-     "80": "216991d0624e0e72",
-     "90": "4f3d24772c97e2cf",
-     "100": "f31e0df8ba886446",
-     "110": "c224b37b74743c6f",
-     "120": "ac71d77f49db3a5d",
-     "130": "1eda2ba04bcd1b9c",
-     "140": "07e688b07a51d6ca",
-     "150": "cecae7146d2da508",
-     "160": "1b9a0b30f8d6d700",
-     "170": "c2a0a364a20c1bc1",
-     "180": "ad7fd40196bcf22f",
-     "190": "004fd932076061fe",
-     "200": "b617bee802bf77e1",
-     "210": "f539560c529db8e8",
-     "220": "39d1ff0d352bd5f1",
-     "230": "58ef1f0f2489583b",
-     "240": "752bc55b963d14f3",
-     "250": "40a01e153c6ce42e"
+     "10": "1ac15cd15775a0d6",
+     "20": "b6031b569d44547f",
+     "30": "7b4c4360a957726f",
+     "40": "7c72942aea030c9b",
+     "50": "6f2a6f36d12b74cd",
+     "60": "0171e0373cae65c0",
+     "70": "41d6d8ac5c7b244c",
+     "80": "49659663328fff28",
+     "90": "4891125cc039d992",
+     "100": "bcb52dec1f76a66a",
+     "110": "3a9a66d320f080db",
+     "120": "d6316b3e1aed4f13",
+     "130": "5af0007a559f6e37",
+     "140": "8810cea493520705",
+     "150": "47534f92f39697d5"
     },
-    "stateTrail": "02d2f9a45fcf58e3"
+    "stateTrail": "06b154b0315a202c"
    }
   },
   "ffa4-evlog": {
-   "spec": "167a9a5fe4da5ce7",
-   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=60 fog=false deep=false classic=false events=off sky=off evlog=true save=- human=false",
+   "spec": "f669c953985c2f43",
+   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=60 fog=false events=off sky=off evlog=true save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 61,
-    "final": 1909043374,
-    "rounds": 1142576979,
-    "ids": 11812,
+    "final": 3794031628,
+    "rounds": 2296764411,
+    "ids": 15301,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 5999,
-    "lines": 6059,
-    "trail": "d81e89cb6d1c61ab",
+    "commands": 5400,
+    "lines": 5460,
+    "trail": "efee405f3e2d7262",
     "checkpoints": {
-     "10": "719ce19811161849",
-     "20": "7542e7c084dc7941",
-     "30": "c58cff705b53d8d8",
-     "40": "9809d38d6a5d550a",
-     "50": "3d5191b5c40136ff",
-     "60": "f987156c8c89fd96"
+     "10": "b9be377f686820f8",
+     "20": "4e581612a2124984",
+     "30": "e3c7f7c0e16be294",
+     "40": "d433f797ac6b6b57",
+     "50": "a04d0364a6b091de",
+     "60": "69169eb4b49c66c2"
     },
-    "stateTrail": "35ddc42ab2ab1c66",
-    "eventLines": 6621,
-    "eventTrail": "b5c753dfa3859325"
+    "stateTrail": "dd0c277fd68e68b9",
+    "eventLines": 5877,
+    "eventTrail": "57560e8208d96cc0"
    }
   },
   "ffa4-mixed": {
-   "spec": "207f5ffddf791d3a",
-   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=110 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "71c105001a188472",
+   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=110 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 111,
-    "final": 2267049902,
-    "rounds": 2408756331,
-    "ids": 81491,
+    "final": 377495839,
+    "rounds": 1478797541,
+    "ids": 116682,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 28368,
-    "lines": 28478,
-    "trail": "07586ecbae0389cd",
+    "commands": 30905,
+    "lines": 31015,
+    "trail": "06461c9b9363c39b",
     "checkpoints": {
-     "10": "0601289b6fc39825",
-     "20": "c455d18275138845",
-     "30": "229b75e9e79c999c",
-     "40": "d2c941b986adf546",
-     "50": "d766e5d00c9e8403",
-     "60": "62c2c6c769ecf3fa",
-     "70": "a325f11906a0ca0c",
-     "80": "457f72834188914f",
-     "90": "f4d22a31e7c64bea",
-     "100": "836e30e18e66716c",
-     "110": "452a2bd83529c530"
+     "10": "f428cd70e0b66c40",
+     "20": "38ff83f9dddba07c",
+     "30": "de884c1bfde6abbc",
+     "40": "27034fcd805aeabf",
+     "50": "e98d3b61041c1296",
+     "60": "191789af40c74e9a",
+     "70": "4a4802a48a23282d",
+     "80": "89ce7dc8da8f73ed",
+     "90": "367a123f6dc2f253",
+     "100": "45595993ffab7fc3",
+     "110": "c11d3fcf126f58ed"
     },
-    "stateTrail": "0e568a533264734c"
+    "stateTrail": "18640bae7ed862e6"
    }
   },
   "fog-4p": {
-   "spec": "dd58cea73c8a50fd",
-   "about": "seed=32 players=4 distance=medium levels=hardRules,medium,mediumEnhanced,easy turns=200 fog=true deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "9bca4679d7d950e3",
+   "about": "seed=32 players=4 distance=medium levels=hardRules,medium,mediumEnhanced,easy turns=200 fog=true events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 201,
-    "final": 2964355771,
-    "rounds": 3241184203,
-    "ids": 274143,
+    "final": 559287300,
+    "rounds": 3701387493,
+    "ids": 327950,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 77000,
-    "lines": 77200,
-    "trail": "c6e656a92fb8da10",
+    "commands": 93342,
+    "lines": 93542,
+    "trail": "8d6fc9dbc769dfa8",
     "checkpoints": {
-     "10": "1b31a7679c456ee6",
-     "20": "549ce0eac2612d6f",
-     "30": "23c6a080845c8785",
-     "40": "9ae4f44c48cd708a",
-     "50": "a7975459e08805f7",
-     "60": "b95d0ab4f545caf0",
-     "70": "8aa0da661156ff30",
-     "80": "2c237bedbbc51801",
-     "90": "94a85212c73503fc",
-     "100": "99874385fdb9dd89",
-     "110": "971c7804b8823f9f",
-     "120": "121d51d88ca62bd2",
-     "130": "87aceb2d2a7760e3",
-     "140": "20623393b7af4302",
-     "150": "b70f1d35c379271e",
-     "160": "4ff3046fdbe726e5",
-     "170": "21cd7caec7d1efbd",
-     "180": "a7d2801932d4516d",
-     "190": "8bc0962f0bdae2ef",
-     "200": "a923ff9e4db216ea"
+     "10": "482e62ba188b3db2",
+     "20": "ae45240a3c08529b",
+     "30": "0865c7679af8b0c7",
+     "40": "d099b3dee7128e33",
+     "50": "dc12cbc8574cd30b",
+     "60": "330b739ca73d31ae",
+     "70": "cc472c6a8acaab78",
+     "80": "9ca83593feedd84c",
+     "90": "f62d41954ac5cd3e",
+     "100": "e92a85903861f5ec",
+     "110": "5cd861effa4d9b96",
+     "120": "463d95239058887e",
+     "130": "1413fb200a07b137",
+     "140": "998d5ef82051d755",
+     "150": "f4b7aadb1bfc814c",
+     "160": "693904a498afd86f",
+     "170": "a82d090608ce601d",
+     "180": "4e3db62df2c79758",
+     "190": "f29fa8bc7a733d09",
+     "200": "1a51650623429e4a"
     },
-    "stateTrail": "4552d54140495613"
+    "stateTrail": "3f343889ec0cffa5"
    }
   },
   "fog-deep-4p": {
-   "spec": "8cba9aebf2161759",
-   "about": "seed=33 players=4 distance=medium levels=hardRules,medium,mediumEnhanced,easy turns=200 fog=true deep=true classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "69cc7e8234bdf9a6",
+   "about": "seed=33 players=4 distance=medium levels=hardRules,medium,mediumEnhanced,easy turns=200 fog=true events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 201,
-    "final": 1195142306,
-    "rounds": 4192070649,
-    "ids": 553533,
+    "final": 2257049452,
+    "rounds": 2911548134,
+    "ids": 55833,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 83708,
-    "lines": 83908,
-    "trail": "927142b70054710b",
+    "commands": 32155,
+    "lines": 32355,
+    "trail": "26b6900f17791d03",
     "checkpoints": {
-     "10": "333084278369eed4",
-     "20": "26cc7602e7356b44",
-     "30": "f5d08454d5f6b689",
-     "40": "d55e925184896db3",
-     "50": "ff12f189f8bebc7c",
-     "60": "b383f4672a4692ab",
-     "70": "962f5aec3de17012",
-     "80": "a8506d4786feb87c",
-     "90": "8bd18c53f9abff19",
-     "100": "c91ac592143fb815",
-     "110": "f6b69c69b8f83cee",
-     "120": "f06cfd225465f605",
-     "130": "6609e41942000f1e",
-     "140": "6e3d2388d3c9446f",
-     "150": "1a7fd0c1af837686",
-     "160": "cdc4e5b90e86bf6e",
-     "170": "e545853369e50d0a",
-     "180": "0500041618507353",
-     "190": "06ff11be59ca9ead",
-     "200": "239e384015ff3591"
+     "10": "cb73393670cb4cda",
+     "20": "0fde491712d7ba1d",
+     "30": "3ef53340b59bd0cc",
+     "40": "aa4f83a3411d1be2",
+     "50": "aff219c0cc38acbe",
+     "60": "3f0bf40f3facd1e5",
+     "70": "c625a6a5478ec0a5",
+     "80": "72dec19298aecfa6",
+     "90": "a22f870bca5024d7",
+     "100": "f80330e47c2d6195",
+     "110": "9a6573dcd0f400b0",
+     "120": "4ffe944a4b058c4e",
+     "130": "75e71236d6fdf3db",
+     "140": "2b206bb599a3f18d",
+     "150": "b21d4ca30882591d",
+     "160": "b2d26c43bd851304",
+     "170": "6df6d30b1c8bb808",
+     "180": "87f38d1100f6bb40",
+     "190": "e33da20f28ed615c",
+     "200": "bfddcefba6135d4a"
     },
-    "stateTrail": "f659aa2c675bf6e3"
+    "stateTrail": "2223853bb0390d4b"
    }
   },
   "fog-deep-events": {
-   "spec": "b6e91533743ecaed",
-   "about": "seed=11 players=3 distance=medium levels=hardRules,medium,easy turns=150 fog=true deep=true classic=false events=wild sky=wild evlog=false save=- human=false",
-   "behaviour": {
-    "winner": "ai_player_1+ai_player_2",
-    "turn": 126,
-    "final": 1876563394,
-    "rounds": 760165255,
-    "ids": 52749,
-    "agentErrors": 0
-   },
-   "verify": {
-    "commands": 17523,
-    "lines": 17648,
-    "trail": "428293ca3a70de42",
-    "checkpoints": {
-     "10": "f69ed3019d6d4806",
-     "20": "618fd7911753b764",
-     "30": "b72d8d980fb5aa2d",
-     "40": "5d1d8ecfd68e0287",
-     "50": "44865deb6e8834f8",
-     "60": "c276f50e56ec8437",
-     "70": "90c663bddaac3f83",
-     "80": "7c1805268b03e66a",
-     "90": "2cb28f05cae75dca",
-     "100": "f76e22933dc61a76",
-     "110": "98bae4f34dbaf11d",
-     "120": "11e49ec4227657c3"
-    },
-    "stateTrail": "f2c4182ba33c253a"
-   }
-  },
-  "fog-near": {
-   "spec": "d2e1be571f89bfb5",
-   "about": "seed=17 players=3 distance=near levels=hardRules,medium,medium turns=200 fog=true deep=false classic=false events=off sky=off evlog=true save=- human=false",
-   "behaviour": {
-    "winner": "ai_player_1+ai_player_3",
-    "turn": 142,
-    "final": 563146605,
-    "rounds": 2797306402,
-    "ids": 90744,
-    "agentErrors": 0
-   },
-   "verify": {
-    "commands": 33811,
-    "lines": 33952,
-    "trail": "291fb1b45ac6862b",
-    "checkpoints": {
-     "10": "d604554c161a46bf",
-     "20": "147fffa137633329",
-     "30": "6e342d8b5b2841f0",
-     "40": "909d2aa1a086159b",
-     "50": "f0ef8bddbbcb020a",
-     "60": "9faf3341651736bb",
-     "70": "dbe25c927dde57f7",
-     "80": "58ad0e37aacdbb8c",
-     "90": "e751af7b12c14804",
-     "100": "a5104ee9a098036f",
-     "110": "8f79156af283d2e9",
-     "120": "716b50a5e8fa69cb",
-     "130": "3872b6a38f078722",
-     "140": "9f119982fbd0ab34"
-    },
-    "stateTrail": "4e0c0817c989a799",
-    "eventLines": 39003,
-    "eventTrail": "cc274e370c43568e"
-   }
-  },
-  "huge-4p": {
-   "spec": "8d58b7fa1033d4f3",
-   "about": "seed=3 players=4 distance=huge levels=medium turns=80 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
-   "behaviour": {
-    "winner": "none",
-    "turn": 81,
-    "final": 1552952184,
-    "rounds": 4089546041,
-    "ids": 8459,
-    "agentErrors": 0
-   },
-   "verify": {
-    "commands": 5314,
-    "lines": 5394,
-    "trail": "b22e54a7eaa4e53d",
-    "checkpoints": {
-     "10": "2d3ad7e3f4a4c520",
-     "20": "72211d578ce66869",
-     "30": "ec9594cb5fa82b18",
-     "40": "566648293e0cdd15",
-     "50": "ae14277f6e959961",
-     "60": "e26f3ff6781dc2bf",
-     "70": "cc3f0d2b2da186d9",
-     "80": "f2cb5075ba0fa93e"
-    },
-    "stateTrail": "fa26a6711963778f"
-   }
-  },
-  "huge-6p": {
-   "spec": "0ee921262efaf317",
-   "about": "seed=35 players=6 distance=huge levels=hardRules,medium,mediumEnhanced,easy,medium,hardRules turns=120 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
-   "behaviour": {
-    "winner": "none",
-    "turn": 121,
-    "final": 974250865,
-    "rounds": 2714607380,
-    "ids": 111630,
-    "agentErrors": 0
-   },
-   "verify": {
-    "commands": 56901,
-    "lines": 57021,
-    "trail": "16a8e6d9f0b21198",
-    "checkpoints": {
-     "10": "44da8969c5021442",
-     "20": "31179e24bb9955d3",
-     "30": "8af7e66a83de4e5e",
-     "40": "f92a62ce7528ead8",
-     "50": "bfbddf95005d63e1",
-     "60": "9bfb71c6ec55edcf",
-     "70": "5d5f713fea83a764",
-     "80": "6d176c43c5f4b6ee",
-     "90": "2ce8104cde6650be",
-     "100": "dce0822daf87b164",
-     "110": "88fc90081656e6f8",
-     "120": "424e9eaa5a91905e"
-    },
-    "stateTrail": "1f7b380e2b3af2cc"
-   }
-  },
-  "huge-fog-deep-4p": {
-   "spec": "c2291660292d5f4a",
-   "about": "seed=34 players=4 distance=huge levels=hardRules,medium,mediumEnhanced,easy turns=150 fog=true deep=true classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "e486e5a89deecf46",
+   "about": "seed=11 players=3 distance=medium levels=hardRules,medium,easy turns=150 fog=true events=wild sky=wild evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 151,
-    "final": 3470688829,
-    "rounds": 3359452610,
-    "ids": 76909,
+    "final": 453881670,
+    "rounds": 3216347682,
+    "ids": 134174,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 45232,
-    "lines": 45382,
-    "trail": "12669af460d82422",
+    "commands": 49800,
+    "lines": 49950,
+    "trail": "59cbeee9ce13b531",
     "checkpoints": {
-     "10": "0e80ee3ff98509ba",
-     "20": "38d82213b66bd4b4",
-     "30": "0b64ec822a999fe5",
-     "40": "74c57e4a3d0dcdf3",
-     "50": "d026ba36a7957f50",
-     "60": "16be6be939a137c0",
-     "70": "3a41d0cd1ea4ea20",
-     "80": "1a22b45bcfdc9d96",
-     "90": "bf5ff69bd2e23eaa",
-     "100": "db407ede69296038",
-     "110": "43237076a3924c75",
-     "120": "a187b650be433200",
-     "130": "c48c2ca9da6f5ead",
-     "140": "bfe28076dd9bba93",
-     "150": "19fd5d39e2c69f4b"
+     "10": "18d837735eced2bf",
+     "20": "17813399b5e053d3",
+     "30": "ded1172e36881bbc",
+     "40": "bb917a613bc9f1c4",
+     "50": "94925a8d69ed6366",
+     "60": "f6f8282074d1b078",
+     "70": "534796fb0ff29b74",
+     "80": "30c78191d573af0e",
+     "90": "8ffc18da42d08b9e",
+     "100": "237fa76bdb8fedf4",
+     "110": "9dc6afcab63c1753",
+     "120": "7ff62f05405c3ecc",
+     "130": "050bad8cf147dba5",
+     "140": "88a14fc65f102fa1",
+     "150": "93783564bfdc94e9"
     },
-    "stateTrail": "4b809b9a6b7dfd64"
+    "stateTrail": "e72cbcd315768627"
+   }
+  },
+  "fog-near": {
+   "spec": "e2921896de4bfd0d",
+   "about": "seed=17 players=3 distance=near levels=hardRules,medium,medium turns=200 fog=true events=off sky=off evlog=true save=- human=false",
+   "behaviour": {
+    "winner": "ai_player_1+ai_player_2",
+    "turn": 195,
+    "final": 2251342603,
+    "rounds": 813272666,
+    "ids": 251190,
+    "agentErrors": 0
+   },
+   "verify": {
+    "commands": 55497,
+    "lines": 55691,
+    "trail": "6b5a8d89086cb8c6",
+    "checkpoints": {
+     "10": "ad2b3a9d1ee8a7c3",
+     "20": "b731a3156e506cff",
+     "30": "4d263cd6573a5688",
+     "40": "74fa6bb63c4775cf",
+     "50": "7023b8f2ae4398fe",
+     "60": "4ddcd5962048a4d6",
+     "70": "2ef48547befb499a",
+     "80": "d74b8747f07d2612",
+     "90": "82cf84ecf095da22",
+     "100": "37aec3620f4fa4dc",
+     "110": "ea28cd9387ee6896",
+     "120": "308de331190caabf",
+     "130": "315d6ea42d73bda9",
+     "140": "1ef8627766651517",
+     "150": "b110742945750fec",
+     "160": "68408b54a6c8795e",
+     "170": "36838db761cc6bf6",
+     "180": "d02539c1541186d4",
+     "190": "e4076215cc4cc157"
+    },
+    "stateTrail": "c8fb34e29103c88e",
+    "eventLines": 67107,
+    "eventTrail": "1f9b767ec896c1dd"
+   }
+  },
+  "huge-4p": {
+   "spec": "2487e2e2efeb791d",
+   "about": "seed=3 players=4 distance=huge levels=medium turns=80 fog=false events=off sky=off evlog=false save=- human=false",
+   "behaviour": {
+    "winner": "none",
+    "turn": 81,
+    "final": 3002616669,
+    "rounds": 4272364901,
+    "ids": 8957,
+    "agentErrors": 0
+   },
+   "verify": {
+    "commands": 5428,
+    "lines": 5508,
+    "trail": "961396012a581455",
+    "checkpoints": {
+     "10": "cdbbf420ad2fba9d",
+     "20": "17e1de3258f05bf3",
+     "30": "8ae8b5c22edb818e",
+     "40": "63ee9eac89333212",
+     "50": "c845ec54079860a8",
+     "60": "6afcd1945b876f0d",
+     "70": "9889ca6e6d111424",
+     "80": "c39132e928181e5d"
+    },
+    "stateTrail": "5c6c6f86147f582f"
+   }
+  },
+  "huge-6p": {
+   "spec": "250907889de261b9",
+   "about": "seed=35 players=6 distance=huge levels=hardRules,medium,mediumEnhanced,easy,medium,hardRules turns=120 fog=false events=off sky=off evlog=false save=- human=false",
+   "behaviour": {
+    "winner": "none",
+    "turn": 121,
+    "final": 1164538174,
+    "rounds": 4087740363,
+    "ids": 175606,
+    "agentErrors": 0
+   },
+   "verify": {
+    "commands": 50151,
+    "lines": 50271,
+    "trail": "e47153fc8c98319d",
+    "checkpoints": {
+     "10": "023d72ad9b501a23",
+     "20": "8cc83398a381cfab",
+     "30": "ffe54056ab5acb99",
+     "40": "6da36a1f138dd40e",
+     "50": "70e290c326d59857",
+     "60": "8e13cca366c8e936",
+     "70": "94af07a9cc84613c",
+     "80": "0075a50b70a4c3c1",
+     "90": "80521dcd9f2b62a6",
+     "100": "914515f23939dbba",
+     "110": "28a0be061e60e431",
+     "120": "fd14f3ad42c0da20"
+    },
+    "stateTrail": "81fe7723884135c1"
+   }
+  },
+  "huge-fog-deep-4p": {
+   "spec": "79e46ff692748d91",
+   "about": "seed=34 players=4 distance=huge levels=hardRules,medium,mediumEnhanced,easy turns=150 fog=true events=off sky=off evlog=false save=- human=false",
+   "behaviour": {
+    "winner": "none",
+    "turn": 151,
+    "final": 166272005,
+    "rounds": 3689049922,
+    "ids": 161547,
+    "agentErrors": 0
+   },
+   "verify": {
+    "commands": 54291,
+    "lines": 54441,
+    "trail": "6a2e58927d08beda",
+    "checkpoints": {
+     "10": "749dbdc325d8e1bc",
+     "20": "b44469c0c60158f8",
+     "30": "7f09378b1045d105",
+     "40": "2b2b67af941f2afe",
+     "50": "7dd36942b5c40a07",
+     "60": "943f0871516c38a8",
+     "70": "307e500ff2ca7a66",
+     "80": "cd8667fbb9fbf53a",
+     "90": "83da824612ba3c79",
+     "100": "dcea24c7e4ff07dc",
+     "110": "98766daaa3808c01",
+     "120": "cf7f09f8182b2df0",
+     "130": "2f2635e0fd3cf120",
+     "140": "9d22d4b4cd3231cb",
+     "150": "639a336a03e5108d"
+    },
+    "stateTrail": "d5c9b052c3bf4f3e"
    }
   },
   "lvl-easy": {
-   "spec": "dbe63be0230edb58",
-   "about": "seed=5 players=3 distance=medium levels=easy turns=100 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "cdee2b702abc6294",
+   "about": "seed=5 players=3 distance=medium levels=easy turns=100 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 101,
-    "final": 2099641846,
-    "rounds": 2845673138,
-    "ids": 5118,
+    "final": 430369261,
+    "rounds": 1373400295,
+    "ids": 5484,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 3250,
-    "lines": 3350,
-    "trail": "c89ab817de68d370",
+    "commands": 3056,
+    "lines": 3156,
+    "trail": "88f9493f7bb3f9df",
     "checkpoints": {
-     "10": "4fa5cc4a7c8735d0",
-     "20": "31a4d9bf58653a34",
-     "30": "8d2d6158046cc8c1",
-     "40": "ab1a8ef8eba31611",
-     "50": "45aa66a51e6d0257",
-     "60": "bbea6bb33084e656",
-     "70": "21bdf1f06a90732e",
-     "80": "83f91423ab31d360",
-     "90": "b55ddea0e736297b",
-     "100": "0a3354936324d347"
+     "10": "6607cc08f3e315c4",
+     "20": "5fcd3c3c32757a34",
+     "30": "65d4ab2759399752",
+     "40": "7a0b844bd7f57dc7",
+     "50": "4873b85e957e9766",
+     "60": "582f09870206e18b",
+     "70": "3012e8bc354bc49a",
+     "80": "99de944e391f6977",
+     "90": "b13ae0d4b850163b",
+     "100": "0d2fa8cc7321cd02"
     },
-    "stateTrail": "421e9cbd8af9ee6f"
+    "stateTrail": "b0bb03b2f0a31223"
    }
   },
   "lvl-hard": {
-   "spec": "bb87232586556584",
-   "about": "seed=5 players=3 distance=medium levels=hard turns=60 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "4988c00eefe30828",
+   "about": "seed=5 players=3 distance=medium levels=hard turns=60 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 61,
-    "final": 1140272250,
-    "rounds": 2327436909,
-    "ids": 16918,
+    "final": 1065455771,
+    "rounds": 3995111141,
+    "ids": 11823,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 5363,
-    "lines": 5423,
-    "trail": "f59a129403bb4a65",
+    "commands": 3095,
+    "lines": 3155,
+    "trail": "54139946b8ee9028",
     "checkpoints": {
-     "10": "6bbd13844ed2ad38",
-     "20": "fa7fa8a702f54069",
-     "30": "7be18dba7b4ff5c9",
-     "40": "40691a1322ef2e7a",
-     "50": "3ae5232d4193eaf5",
-     "60": "698bfc929776b471"
+     "10": "089e84efbabbd3c8",
+     "20": "1f3efad3853606db",
+     "30": "38dc63e5e92bf9b8",
+     "40": "b06d079106d31f0a",
+     "50": "593d5fd1ae3eac2f",
+     "60": "795e67ce8943365c"
     },
-    "stateTrail": "5bdc87c85732b6c6"
+    "stateTrail": "f9f4f4f581e7f5e2"
    }
   },
   "lvl-hardRules": {
-   "spec": "2f446070cee8bd04",
-   "about": "seed=5 players=3 distance=medium levels=hardRules turns=100 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "8c8086ddb1c8a2a8",
+   "about": "seed=5 players=3 distance=medium levels=hardRules turns=100 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 101,
-    "final": 274311880,
-    "rounds": 2279133332,
-    "ids": 70641,
+    "final": 1057117943,
+    "rounds": 610696019,
+    "ids": 68980,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 23810,
-    "lines": 23910,
-    "trail": "6b70f218af010281",
+    "commands": 21743,
+    "lines": 21843,
+    "trail": "f36a5415e017f946",
     "checkpoints": {
-     "10": "a96002af9bd3c13a",
-     "20": "d91a6798e6e543d6",
-     "30": "022439e16a1d5e5e",
-     "40": "79176186ce7daab5",
-     "50": "08c196777d1a00f2",
-     "60": "aefe9ecf56c4f265",
-     "70": "28355db9ee8c8bcf",
-     "80": "6e0ddf03517c9ebd",
-     "90": "41a1da4f99e851a7",
-     "100": "668d3d91e20f0046"
+     "10": "21787d2854f1562c",
+     "20": "e344722e045a23d6",
+     "30": "950fa263ac295436",
+     "40": "b42ca256bcdb27f0",
+     "50": "987ab9ab59688acf",
+     "60": "5a5c4bd06a9d8275",
+     "70": "1a7574d5d6b0cbdd",
+     "80": "613e1a5767acb4b6",
+     "90": "21dfaf785b2f1077",
+     "100": "4e2627d7ec5d9bc4"
     },
-    "stateTrail": "f20adff8593d1939"
+    "stateTrail": "06f8bf53c270c172"
    }
   },
   "lvl-medium": {
-   "spec": "67ed5037af2ec9ab",
-   "about": "seed=5 players=3 distance=medium levels=medium turns=100 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "fe0e4ad91c4ab445",
+   "about": "seed=5 players=3 distance=medium levels=medium turns=100 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 101,
-    "final": 3105323716,
-    "rounds": 2732156884,
-    "ids": 23277,
+    "final": 2866922346,
+    "rounds": 2035207257,
+    "ids": 21996,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 5499,
-    "lines": 5599,
-    "trail": "0a83711c1c021377",
+    "commands": 5120,
+    "lines": 5220,
+    "trail": "8f15005a8077a6a9",
     "checkpoints": {
-     "10": "ae9b53adcba6c22f",
-     "20": "8cb06a675b62c92d",
-     "30": "0c0fa5c2625dfe95",
-     "40": "7445a6ba877d72cc",
-     "50": "797434ba98a9a7df",
-     "60": "4e585b89bf41a67c",
-     "70": "b13dc548bb99e1c8",
-     "80": "ad89108a751400d5",
-     "90": "eeed9a5e6b8b045a",
-     "100": "6ac9f9f7537add11"
+     "10": "9d1f15ad7c4abefb",
+     "20": "4562aa53bbee0ae1",
+     "30": "6bc028d53dac8684",
+     "40": "259598b6ffc11d58",
+     "50": "91dbc381c9c8ab3c",
+     "60": "b0fc58db22bf19c9",
+     "70": "2db96e48e3ffb3a7",
+     "80": "0e71f3535e02b55c",
+     "90": "b4e605ed8c6a7eac",
+     "100": "a685f241b0d20cb3"
     },
-    "stateTrail": "788c3fabcbd62e53"
+    "stateTrail": "b0f710b96a5e94f6"
    }
   },
   "lvl-mediumEnhanced": {
-   "spec": "361cd3ddba5fad4d",
-   "about": "seed=5 players=3 distance=medium levels=mediumEnhanced turns=100 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "d770a3043c55dc73",
+   "about": "seed=5 players=3 distance=medium levels=mediumEnhanced turns=100 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 101,
-    "final": 1256699557,
-    "rounds": 4202615044,
-    "ids": 24098,
+    "final": 1288799548,
+    "rounds": 2960803618,
+    "ids": 27745,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 29717,
-    "lines": 29817,
-    "trail": "7d37be5179330d86",
+    "commands": 25853,
+    "lines": 25953,
+    "trail": "27f30ac8946d87ac",
     "checkpoints": {
-     "10": "5ed9bed05d514492",
-     "20": "86b4ce5480e1af4c",
-     "30": "cf490e58fc101059",
-     "40": "1ed2f4658731e720",
-     "50": "040e17b98b528886",
-     "60": "d76daa9b295b61d3",
-     "70": "2b2d26e30d0ebf56",
-     "80": "17eb1b767705faf4",
-     "90": "551452cb4c0d7d3b",
-     "100": "b3dd6cf591d2dacc"
+     "10": "1730de483c7d8e81",
+     "20": "81bbbfb739f64972",
+     "30": "887a07f5a325826d",
+     "40": "e28424e0748fed72",
+     "50": "f3e3420f8466cdda",
+     "60": "bd2c2792f33e4fff",
+     "70": "2b6b59c38455c7dd",
+     "80": "aa9edffc3006c7d6",
+     "90": "b83665750bcd4e18",
+     "100": "5a2a021a1c4f8065"
     },
-    "stateTrail": "76c48f2a09a799d5"
+    "stateTrail": "6013e777c3f6e25a"
    }
   },
   "lvl-veryEasy": {
-   "spec": "fc100c4d1e26f28c",
-   "about": "seed=5 players=3 distance=medium levels=veryEasy turns=100 fog=false deep=false classic=false events=off sky=off evlog=false save=- human=false",
+   "spec": "a62f8852e2d47ae0",
+   "about": "seed=5 players=3 distance=medium levels=veryEasy turns=100 fog=false events=off sky=off evlog=false save=- human=false",
    "behaviour": {
     "winner": "none",
     "turn": 101,
-    "final": 2603645366,
-    "rounds": 2672925416,
-    "ids": 3435,
+    "final": 1830810051,
+    "rounds": 3437313053,
+    "ids": 3454,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 2501,
-    "lines": 2601,
-    "trail": "e73f60e61b4d1da8",
+    "commands": 2141,
+    "lines": 2241,
+    "trail": "8bd95a2443aa1b76",
     "checkpoints": {
-     "10": "e564105dfef3a68b",
-     "20": "46b144e24b9d7b1a",
-     "30": "4f04202355cd49f6",
-     "40": "5ed231e897f5d1dc",
-     "50": "266ead0dca30023d",
-     "60": "c24f4887609f872f",
-     "70": "6c7de01f019b44d2",
-     "80": "9675a01b221979f0",
-     "90": "9d547c151a5388ce",
-     "100": "894b9bb91e158d01"
+     "10": "9e6928ee0c9c323c",
+     "20": "4ba90c34aea8e120",
+     "30": "6e2c50e6cbb2ea88",
+     "40": "25c98bce5f4b3e27",
+     "50": "126fad2408ede294",
+     "60": "414a1b79d454a26c",
+     "70": "292f3fe58d0987f2",
+     "80": "d513589b036c11b8",
+     "90": "5289d9b28a05578b",
+     "100": "27b448a1e5b6f794"
     },
-    "stateTrail": "69cc867751c78d1f"
+    "stateTrail": "87cbdda063227589"
    }
   },
   "mix-levels": {
-   "spec": "e86bfaf3999d73cb",
-   "about": "seed=9 players=4 distance=medium levels=mediumEnhanced,mediumNext,hardRules,hard turns=200 fog=false deep=false classic=false events=off sky=off evlog=true save=- human=false",
+   "spec": "1b737ac6565a20ff",
+   "about": "seed=9 players=4 distance=medium levels=mediumEnhanced,mediumNext,hardRules,hard turns=200 fog=false events=off sky=off evlog=true save=- human=false",
    "behaviour": {
-    "winner": "ai_player_1+ai_player_2",
-    "turn": 154,
-    "final": 813103998,
-    "rounds": 1958900208,
-    "ids": 326019,
+    "winner": "none",
+    "turn": 201,
+    "final": 3690727983,
+    "rounds": 3673772599,
+    "ids": 686016,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 74042,
-    "lines": 74195,
-    "trail": "484bbbe0c27e21b7",
+    "commands": 124180,
+    "lines": 124380,
+    "trail": "a0a6a320e3367075",
     "checkpoints": {
-     "10": "a530bc1674a7925c",
-     "20": "cb067da509fbd787",
-     "30": "9947a7217f38a075",
-     "40": "d4a00be2e26b2926",
-     "50": "2b6a5a049cc6a11b",
-     "60": "e4c58e7fdd45d7f6",
-     "70": "9cd727aa6031b61c",
-     "80": "258f51f5b41d9a5a",
-     "90": "ef0f1b634b28119e",
-     "100": "3602eec5c23d6c1f",
-     "110": "f6fe11589007347f",
-     "120": "265b5f9513525f2e",
-     "130": "c3fd323777012c4d",
-     "140": "1dccadf6755aa8ea",
-     "150": "768a163e8dcb9b84"
+     "10": "6208226e14477c44",
+     "20": "94cfec8ca35cdf97",
+     "30": "2ed35aacf0491fd4",
+     "40": "8c0f09651edd5bc4",
+     "50": "455006c9b9908e8e",
+     "60": "28f67404dfb339b4",
+     "70": "0a00173d52b11f36",
+     "80": "2e94cd2bfc041695",
+     "90": "d6bee5b8f007a4ed",
+     "100": "4f9c85ab006c08ca",
+     "110": "44072758bae142a8",
+     "120": "93e0dbfaae719e8f",
+     "130": "2a213778e3249d21",
+     "140": "f8097786e2c60918",
+     "150": "4db1fdad6feb6dc5",
+     "160": "8b9b438ce552a16a",
+     "170": "b0a0e90403337d1b",
+     "180": "971707053d785a6f",
+     "190": "844cb0651bd3ca53",
+     "200": "0ca7dfdf6c89122b"
     },
-    "stateTrail": "4e4fa8a7f1d2812c",
-    "eventLines": 89724,
-    "eventTrail": "1aa88b530ad0a9e3"
+    "stateTrail": "7c6e090242f4d89a",
+    "eventLines": 148300,
+    "eventTrail": "da6d31eda134730e"
    }
   },
   "save-air": {
-   "spec": "1f42e4d640c8e885",
-   "about": "seed=1 players=2 distance=medium levels=mediumEnhanced turns=60 fog=false deep=false classic=false events=off sky=off evlog=false save=air_demo human=false",
+   "spec": "dde690bdbf86c1bf",
+   "about": "seed=1 players=2 distance=medium levels=mediumEnhanced turns=60 fog=false events=off sky=off evlog=false save=air_demo human=false",
    "behaviour": {
     "winner": "none",
     "turn": 126,
-    "final": 2270915253,
-    "rounds": 2214648918,
-    "ids": 20969,
+    "final": 1460236167,
+    "rounds": 917678579,
+    "ids": 19575,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 2410,
-    "lines": 2470,
-    "trail": "458bf25cee21b5a0",
+    "commands": 2350,
+    "lines": 2410,
+    "trail": "41a004aaf7d645ad",
     "checkpoints": {
-     "70": "419e9c2da06b936f",
-     "80": "52dfe1c51cabf7cd",
-     "90": "a38ad716c820dcaf",
-     "100": "21f8d43792a55020",
-     "110": "212d328ebb5f2f94",
-     "120": "9b11e761c98a4dea"
+     "70": "d0742d9eb830986b",
+     "80": "e7d3e219079c9555",
+     "90": "056c0df18d80e002",
+     "100": "71d105bd7939949b",
+     "110": "46fd5d1e49ab64c2",
+     "120": "7f34bd5b7ce290a6"
     },
-    "stateTrail": "91d113eccb691c14"
+    "stateTrail": "005f29cdd578336a"
    }
   },
   "save-late": {
-   "spec": "6a511ba49876d3cf",
-   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=10 fog=false deep=false classic=false events=off sky=off evlog=false save=late_r300 human=false",
+   "spec": "c49c38ec5dd35f71",
+   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=10 fog=false events=off sky=off evlog=false save=late_r300 human=false",
    "behaviour": {
     "winner": "none",
     "turn": 310,
-    "final": 230017483,
-    "rounds": 577349415,
-    "ids": 117086,
+    "final": 3479857943,
+    "rounds": 2879072362,
+    "ids": 117085,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 6315,
-    "lines": 6325,
-    "trail": "942fe540840c0e67",
+    "commands": 6372,
+    "lines": 6382,
+    "trail": "cf42ea8ba165540c",
     "checkpoints": {
-     "310": "942fe540840c0e67"
+     "310": "cf42ea8ba165540c"
     },
-    "stateTrail": "bc4410ad27b1eed9"
+    "stateTrail": "9a8b3031cbc90fce"
    }
   },
   "save-mid": {
-   "spec": "d6b86d093e980849",
-   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=15 fog=false deep=false classic=false events=off sky=off evlog=false save=mid_r125 human=false",
+   "spec": "d0230f9dd61886f5",
+   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=15 fog=false events=off sky=off evlog=false save=mid_r125 human=false",
    "behaviour": {
     "winner": "none",
     "turn": 140,
-    "final": 188017798,
-    "rounds": 2862764058,
-    "ids": 72842,
+    "final": 3028761957,
+    "rounds": 3313702365,
+    "ids": 34165,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 19412,
-    "lines": 19427,
-    "trail": "2093d01de81f3638",
+    "commands": 15233,
+    "lines": 15248,
+    "trail": "58df62e38caad9bc",
     "checkpoints": {
-     "130": "f8e30c3d5e506aa3",
-     "140": "2093d01de81f3638"
+     "130": "0529e7d09ed7c80b",
+     "140": "58df62e38caad9bc"
     },
-    "stateTrail": "cad7a0d58794c07b"
+    "stateTrail": "a40305efb73f1081"
    }
   },
   "save-mid-human": {
-   "spec": "3a8ec643a0f76a02",
-   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=20 fog=false deep=false classic=false events=off sky=off evlog=false save=mid_r125 human=true",
+   "spec": "fdab42a9a7c7d1ee",
+   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=20 fog=false events=off sky=off evlog=false save=mid_r125 human=true",
    "behaviour": {
     "winner": "none",
     "turn": 145,
-    "final": 3781271609,
-    "rounds": 1104180864,
-    "ids": 50004,
+    "final": 3839211252,
+    "rounds": 3318047681,
+    "ids": 25480,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 21091,
-    "lines": 21111,
-    "trail": "c41a9c3a230e0c49",
+    "commands": 15745,
+    "lines": 15765,
+    "trail": "fef1c2a9f3c1fb83",
     "checkpoints": {
-     "130": "1f7c8b8508183468",
-     "140": "9011583c4327f1e2"
+     "130": "aac0fda598bf75e0",
+     "140": "e31d0388d08a0f0d"
     },
-    "stateTrail": "b58681824315b246"
+    "stateTrail": "f324ffbdfa202b43"
    }
   },
   "save-overseas": {
-   "spec": "b60702714b341ae2",
-   "about": "seed=7 players=2 distance=medium levels=mediumEnhanced turns=60 fog=false deep=false classic=false events=off sky=off evlog=false save=overseas_demo human=false",
+   "spec": "f622462959f46784",
+   "about": "seed=7 players=2 distance=medium levels=mediumEnhanced turns=60 fog=false events=off sky=off evlog=false save=overseas_demo human=false",
    "behaviour": {
     "winner": "none",
     "turn": 61,
-    "final": 3371206037,
-    "rounds": 3638024687,
-    "ids": 1763,
+    "final": 2884895954,
+    "rounds": 2687926317,
+    "ids": 1094,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 1026,
-    "lines": 1086,
-    "trail": "5c779861b0d8df2b",
+    "commands": 997,
+    "lines": 1057,
+    "trail": "b9397f7178b9600f",
     "checkpoints": {
-     "10": "7c6690e9432cd99a",
-     "20": "6849f34fb1997adc",
-     "30": "e3ee7632f672639e",
-     "40": "8ad1d6f720958d03",
-     "50": "af7fd1aff41db1c6",
-     "60": "e459390119b16dce"
+     "10": "ae14115912ff8cde",
+     "20": "75cfac5ca9741c22",
+     "30": "597ddb7b9de9987c",
+     "40": "4f6e4eacae2c8817",
+     "50": "dd5832f5afa25216",
+     "60": "67028d3a371d43fd"
     },
-    "stateTrail": "09c8020399dc2048"
+    "stateTrail": "6e4643deadb5d8d9"
    }
   },
   "save-stealth": {
-   "spec": "1ed340f6e058e9d7",
-   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=15 fog=false deep=false classic=false events=off sky=off evlog=false save=stealth_r125 human=false",
+   "spec": "be79457710257183",
+   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=15 fog=false events=off sky=off evlog=false save=stealth_r125 human=false",
    "behaviour": {
     "winner": "none",
     "turn": 140,
-    "final": 767541881,
-    "rounds": 2486155777,
-    "ids": 67840,
+    "final": 2423460256,
+    "rounds": 200733778,
+    "ids": 37239,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 19061,
-    "lines": 19076,
-    "trail": "42aa0dd78df540b5",
+    "commands": 14938,
+    "lines": 14953,
+    "trail": "096aba4dcdf83509",
     "checkpoints": {
-     "130": "5d88c258d066cf76",
-     "140": "42aa0dd78df540b5"
+     "130": "b1cb28357f8a2dda",
+     "140": "096aba4dcdf83509"
     },
-    "stateTrail": "a61dfb4ac581715c"
+    "stateTrail": "d863cdcfb0dacd7c"
    }
   },
   "save-stealth-air": {
-   "spec": "18f97653a5737ea4",
-   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=15 fog=false deep=false classic=false events=off sky=off evlog=false save=stealth_air_r125 human=false",
+   "spec": "f64e38564e7df340",
+   "about": "seed=7 players=4 distance=medium levels=medium,medium,hard,medium turns=15 fog=false events=off sky=off evlog=false save=stealth_air_r125 human=false",
    "behaviour": {
     "winner": "none",
     "turn": 140,
-    "final": 3798910825,
-    "rounds": 2570178321,
-    "ids": 75648,
+    "final": 1283001263,
+    "rounds": 1292555800,
+    "ids": 32219,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 19241,
-    "lines": 19256,
-    "trail": "e34aed947858a19a",
+    "commands": 15483,
+    "lines": 15498,
+    "trail": "2befdcf188fdc984",
     "checkpoints": {
-     "130": "3966eb20ca6f6d9d",
-     "140": "e34aed947858a19a"
+     "130": "1b5a8c0cd395c0a5",
+     "140": "2befdcf188fdc984"
     },
-    "stateTrail": "b8cfeb16ce033bb4"
+    "stateTrail": "9c536f8c9432ea26"
    }
   },
   "save-stride": {
-   "spec": "f55c59010cea91cd",
-   "about": "seed=7 players=4 distance=medium levels=medium turns=10 fog=false deep=false classic=false events=off sky=off evlog=false save=stride_r30 human=false",
+   "spec": "ef21feabf5fe92f1",
+   "about": "seed=7 players=4 distance=medium levels=medium turns=10 fog=false events=off sky=off evlog=false save=stride_r30 human=false",
    "behaviour": {
     "winner": "none",
     "turn": 40,
-    "final": 1815461563,
-    "rounds": 2671031105,
-    "ids": 40451,
+    "final": 3240645579,
+    "rounds": 4089785716,
+    "ids": 40745,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 828,
-    "lines": 838,
-    "trail": "dd2ba5f85ac926e4",
+    "commands": 848,
+    "lines": 858,
+    "trail": "0825a7411279dda5",
     "checkpoints": {
-     "40": "dd2ba5f85ac926e4"
+     "40": "0825a7411279dda5"
     },
-    "stateTrail": "1b75690c3d05ee86"
+    "stateTrail": "304bb657977e0031"
    }
   },
   "save-stride-off": {
-   "spec": "9e1a28e4f9344104",
-   "about": "seed=7 players=4 distance=medium levels=medium turns=10 fog=false deep=false classic=false events=off sky=off evlog=false save=stride_r30 human=false stripTech=exoskeletons",
+   "spec": "6c9f4fc25a28a8b0",
+   "about": "seed=7 players=4 distance=medium levels=medium turns=10 fog=false events=off sky=off evlog=false save=stride_r30 human=false stripTech=exoskeletons",
    "behaviour": {
     "winner": "none",
     "turn": 40,
-    "final": 3343783877,
-    "rounds": 2184517334,
-    "ids": 39529,
+    "final": 3843087247,
+    "rounds": 67979540,
+    "ids": 39520,
     "agentErrors": 0
    },
    "verify": {
-    "commands": 814,
-    "lines": 824,
-    "trail": "7635270bd14f84fe",
+    "commands": 835,
+    "lines": 845,
+    "trail": "3f2282e7f0b3ece4",
     "checkpoints": {
-     "40": "7635270bd14f84fe"
+     "40": "3f2282e7f0b3ece4"
     },
-    "stateTrail": "c0352ecd39167643"
+    "stateTrail": "7aa9de2055ee34ab"
    }
   }
  }

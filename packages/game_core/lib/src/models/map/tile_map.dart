@@ -6,7 +6,18 @@ import 'position.dart';
 import '../resource/resource.dart';
 import 'tile.dart';
 import 'package:game_world/game_world.dart';
-import 'world_style.dart';
+
+/// A saved map whose terrain was made by a generator that is not part of the game any more (the "Classic" world). Its
+/// terrain cannot be made again from the seed, so loading it would put the saved game on a completely different map.
+class UnsupportedWorldException implements Exception {
+  /// The `style` the saved map names.
+  final String style;
+
+  const UnsupportedWorldException(this.style);
+
+  @override
+  String toString() => 'UnsupportedWorldException: the saved map uses the "$style" world, which no longer exists';
+}
 
 /// Immutable world map.
 ///
@@ -35,25 +46,25 @@ class TileMap extends Equatable {
   /// ([europeScenario]) or loaded map instead of a generated world (a name that is not a map gives a
   /// generated one); the seed then only shapes the forests and resources on its land. The shim
   /// of the older code: new code says what it means with [TileMap.generated] or [TileMap.fixed].
-  TileMap({int? seed, WorldStyle style = WorldStyle.realistic, String? scenario})
-      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null, style,
+  TileMap({int? seed, String? scenario})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null,
             scenario != null && Maps.has(scenario) ? Maps.worldOf(scenario) : null,
             scenario != null && Maps.has(scenario) ? scenario : null);
 
-  /// A generated world of the seed (a random one if none is given) in [style]: the free game.
-  TileMap.generated({int? seed, WorldStyle style = WorldStyle.realistic})
-      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null, style);
+  /// A generated world of the seed (a random one if none is given): the free game.
+  TileMap.generated({int? seed})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null);
 
   /// The fixed map [mapId] (see [Maps]); the seed only shapes the forests and resources on its
   /// land. Throws a [MapNotLoadedError] for a map that is not there.
   TileMap.fixed(String mapId, {int? seed})
       : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null,
-            WorldStyle.realistic, Maps.worldOf(mapId), mapId);
+            Maps.worldOf(mapId), mapId);
 
-  /// The same map as it was made: the same seed, style and world, none of the changes of play. (What the
+  /// The same map as it was made: the same seed and world, none of the changes of play. (What the
   /// terrain events use to work out the land of a game afresh.)
   TileMap pristine() =>
-      TileMap._(seed, _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null, style, _world, mapId);
+      TileMap._(seed, _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null, _world, mapId);
 
   /// The id of the fixed map this is (see [Maps]), or null for a generated world.
   final String? mapId;
@@ -69,14 +80,14 @@ class TileMap extends Equatable {
   /// on the map of Europe, or -1 (sea, free land, or another kind of map). Interim, like the
   /// countries in `europeNations`: no display reads it any more (they ask the region layer and the factions); it goes with
   /// the interim Europe data when the map comes from a file (Phase M).
-  int nationIndexAt(int x, int y) => _world?.nationIndexAt(x, y) ?? -1;
+  int nationIndexAt(int x, int y) => _world.nationIndexAt(x, y);
 
   /// The terrain of the tile ([x], [y]) as the map of the world alone says it (water where it has the sea, a river or a lake,
   /// a mountain where its relief has one, else grass): no generated detail (forests, resources) and none of the changes of the
   /// game. For the picture of a world too large to ask every tile; null for a generated world, which has no map to read.
   TileType? mapTypeAt(int x, int y) {
     final world = _world;
-    if (world == null || world.frame == null) return null;
+    if (world.frame == null) return null;
     final ground = world.groundAt(x, y);
     if (ground != null) return _groundTile(Position(x: x, y: y), ground).type;
     final kind = world.kindAt(x, y);
@@ -89,15 +100,11 @@ class TileMap extends Equatable {
   int get madeTileCount => _grid.count + _generated.length;
 
   /// The extent of the world of a fixed map (null: a generated world, which has no end the display could frame).
-  WorldFrame? get frame => _world?.frame;
+  WorldFrame? get frame => _world.frame;
 
-  /// How the terrain is generated (see [WorldStyle]); part of what makes the
-  /// map, like the [seed].
-  final WorldStyle style;
-
-  /// The water of a [WorldStyle.realistic] map (null for the classic one),
-  /// shared by the copies of the map like the generated tiles.
-  final WorldSource? _world;
+  /// Where the water (and on a fixed map the ground) comes from, shared by the copies of the map like the generated
+  /// tiles.
+  final WorldSource _world;
 
   /// The same tiles as [_generated] and [_overrides], keyed by one integer:
   /// building a string key for every look-up was the main cost of path
@@ -106,11 +113,11 @@ class TileMap extends Equatable {
 
   TileMap._(this.seed, this._changes, this._generated,
       [Map<int, Tile>? generatedByKey, this._overridesGiven, _TileGrid? grid, _Step? at, this._older,
-      this._previous, this.style = WorldStyle.realistic, WorldSource? world, this.mapId])
+      this._previous, WorldSource? world, this.mapId])
       : _at = at ?? _Step.first(),
         _generatedByKey = generatedByKey ?? <int, Tile>{},
         _grid = grid ?? _TileGrid(),
-        _world = world ?? (style == WorldStyle.realistic ? WorldGen(seed) : null);
+        _world = world ?? WorldGen(seed);
 
   /// The tiles near the centre in arrays, shared together with [_generated].
   final _TileGrid _grid;
@@ -145,7 +152,7 @@ class TileMap extends Equatable {
   bool isValidPosition(Position position) {
     const maxSize = 1000;
     if (position.x.abs() <= maxSize && position.y.abs() <= maxSize) return true;
-    return _world?.frame?.contains(position.x, position.y) ?? false;
+    return _world.frame?.contains(position.x, position.y) ?? false;
   }
 
   Tile getTile(Position position) => getTileAt(position.x, position.y, position);
@@ -244,7 +251,6 @@ class TileMap extends Equatable {
       _Step(full ? null : _at, x, y, before, tile),
       full ? _at : _older,
       WeakReference(this),
-      style,
       _world,
       mapId,
     );
@@ -276,16 +282,14 @@ class TileMap extends Equatable {
       null,
       null,
       null,
-      style,
       _world,
       mapId,
     );
   }
 
-  /// What the water layer of a realistic map says about ([x], [y]): one of the
-  /// [WorldKind]s ([WorldKind.land] on a classic map, which has no layer). It
-  /// is the generated world, whatever has been changed since.
-  int waterKindAt(int x, int y) => _world?.kindAt(x, y) ?? WorldKind.land;
+  /// What the water layer of the map says about ([x], [y]): one of the
+  /// [WorldKind]s. It is the generated world, whatever has been changed since.
+  int waterKindAt(int x, int y) => _world.kindAt(x, y);
 
   /// The map [map] was made from with [withTile], and the tile it changed
   /// (every other tile is the same), or null: also when nothing else holds that
@@ -384,11 +388,11 @@ class TileMap extends Equatable {
   /// seed and the position like everything else on the map.
   Tile _withFish(Tile tile) {
     // A world that says its ground exactly gets no random fish.
-    if (tile.type != TileType.water || tile.resourceType != null || _world?.groundAt(tile.position.x, tile.position.y) != null) return tile;
+    if (tile.type != TileType.water || tile.resourceType != null || _world.groundAt(tile.position.x, tile.position.y) != null) return tile;
     final r = Random(_cellSeed(tile.position.x, tile.position.y) ^ 0x4F15);
     if (r.nextInt(100) >= 8) return tile;
     // Not in a river or a creek: only where the water is wide (a sea or a lake).
-    if (_world != null && _waterNeighbours(tile.position.x, tile.position.y) < openWaterNeighbours) return tile;
+    if (_waterNeighbours(tile.position.x, tile.position.y) < openWaterNeighbours) return tile;
     return tile.copyWith(resourceType: ResourceType.food, resourceAmount: 60 + r.nextInt(60));
   }
 
@@ -396,9 +400,9 @@ class TileMap extends Equatable {
   /// water (sea or lake), as opposed to a river of one or two tiles.
   static const int openWaterNeighbours = 5;
 
-  /// How many of the 8 tiles around ([x], [y]) are water in the realistic world.
+  /// How many of the 8 tiles around ([x], [y]) are water in the generated world.
   int _waterNeighbours(int x, int y) {
-    final world = _world!;
+    final world = _world;
     var n = 0;
     for (var dy = -1; dy <= 1; dy++) {
       for (var dx = -1; dx <= 1; dx++) {
@@ -411,19 +415,29 @@ class TileMap extends Equatable {
   }
 
   /// Whether ([x], [y]) is water that boats and harbours treat as open water:
-  /// any water in the classic world; in the realistic world a sea or a lake,
-  /// not a river of one or two tiles (where the water is too narrow to build
-  /// a harbour).
+  /// a sea or a lake, not a river of one or two tiles (where the water is too
+  /// narrow to build a harbour).
   bool isOpenWater(int x, int y) {
-    if (getTileAt(x, y).type != TileType.water) return false;
-    if (_world == null) return true;
+    // The overrides are set up first (that marks the tiles they change).
+    _overridesInt;
+    if (!_isWaterAt(x, y)) return false;
     var n = 0;
     for (var dy = -1; dy <= 1; dy++) {
       for (var dx = -1; dx <= 1; dx++) {
-        if ((dx != 0 || dy != 0) && getTileAt(x + dx, y + dy).type == TileType.water) n++;
+        if ((dx != 0 || dy != 0) && _isWaterAt(x + dx, y + dy)) n++;
       }
     }
     return n >= openWaterNeighbours;
+  }
+
+  /// `getTileAt(x, y).type == TileType.water`, read from the byte of a generated tile no map changes. The overrides
+  /// must be set up.
+  bool _isWaterAt(int x, int y) {
+    if (_TileGrid.covers(x, y)) {
+      final flags = _grid._flags[_TileGrid.flagAt(x, y)];
+      if (flags & _TileGrid.overridden == 0 && flags & _TileGrid.walkState != 0) return flags & _TileGrid.water != 0;
+    }
+    return getTileAt(x, y).type == TileType.water;
   }
 
   int _cellSeed(int x, int y) =>
@@ -433,10 +447,10 @@ class TileMap extends Equatable {
   /// of its own: a mountain on the real range (a mountain without iron cannot be walked; three in ten hold
   /// iron, which leaves passes), none elsewhere.
   Tile _generateTile(Position position) {
-    final ground = _world?.groundAt(position.x, position.y);
+    final ground = _world.groundAt(position.x, position.y);
     if (ground != null) return _groundTile(position, ground);
     final tile = _generateBaseTile(position);
-    final relief = _world?.relief;
+    final relief = _world.relief;
     if (relief == null || tile.type == TileType.water) return tile;
     if (relief.isMountain(position.x, position.y)) {
       final r = Random(_cellSeed(position.x, position.y) ^ 0x5A17);
@@ -463,18 +477,13 @@ class TileMap extends Equatable {
   }
 
   Tile _generateBaseTile(Position position) {
-    // The realistic world: its water first (seas, rivers, lakes, fords); the
-    // rest is the classic terrain without the classic water, so mountains,
-    // forests and resources are the same in both styles.
-    final world = _world;
-    if (world != null) {
-      final kind = world.kindAt(position.x, position.y);
-      if (kind == WorldKind.sea || kind == WorldKind.river || kind == WorldKind.lake) {
-        return Tile(position: position, type: TileType.water);
-      }
-      if (kind == WorldKind.ford) return Tile(position: position, type: TileType.grass);
+    // The water of the world first (seas, rivers, lakes, fords); the rest of the
+    // terrain (mountains, forests, grass, resources) has no water of its own.
+    final kind = _world.kindAt(position.x, position.y);
+    if (kind == WorldKind.sea || kind == WorldKind.river || kind == WorldKind.lake) {
+      return Tile(position: position, type: TileType.water);
     }
-    final classicWater = world == null;
+    if (kind == WorldKind.ford) return Tile(position: position, type: TileType.grass);
     // Per-tile randomness derived from seed + position, so generation is reproducible.
     final rnd = Random(_cellSeed(position.x, position.y));
     // Enhanced procedural generation
@@ -493,43 +502,16 @@ class TileMap extends Equatable {
     final chunkSeed = chunkX * 1000 + chunkY;
     final featureRandom = Random(chunkSeed * 31 + (seed % 65521));
     
-    // Create water bodies (lakes)
-    if (featureRandom.nextInt(100) < 15) {  // 15% chance for a lake
-      final lakeX = chunkX * 15 + featureRandom.nextInt(15);
-      final lakeY = chunkY * 15 + featureRandom.nextInt(15);
-      final lakeSize = featureRandom.nextInt(5) + 3;  // 3-7 tiles wide
-      
-      // Lakes are circular
-      if (classicWater && _isPartOfFeature(position.x, position.y, lakeX, lakeY, lakeSize)) {
-        return Tile(
-          position: position,
-          type: TileType.water,
-        );
-      }
+    // The two blocks below place nothing: they were the ponds and rivers of the first generator. Their random draws
+    // stay, because what follows draws from the same two streams, and a seed must keep giving the same map (a save
+    // only holds the seed and the changed tiles).
+    if (featureRandom.nextInt(100) < 15) {
+      featureRandom.nextInt(15);
+      featureRandom.nextInt(15);
+      featureRandom.nextInt(5);
     }
-    
-    // Create rivers (more linear water features)
-    final riverSeed = position.x * position.y % 100;
-    // (The random draw below is made in the realistic world too, so the
-    // resources that follow come out as they do in the classic one.)
-    if (riverSeed < 3) { // 3% chance for a river
-      // Either horizontal or vertical river
-      if (position.x % 50 == 0 || position.y % 40 == 0) {
-        // Add some meandering by checking nearby positions
-        final riverWiggle = rnd.nextInt(3) - 1;
-        if (classicWater && position.x % 50 == 0 && (position.y + riverWiggle) % 3 == 0) {
-          return Tile(
-            position: position,
-            type: TileType.water,
-          );
-        }
-        if (classicWater && position.y % 40 == 0 && (position.x + riverWiggle) % 3 == 0) {
-          return Tile(
-            position: position,
-            type: TileType.water,
-          );
-        }
-      }
+    if (position.x * position.y % 100 < 3 && (position.x % 50 == 0 || position.y % 40 == 0)) {
+      rnd.nextInt(3);
     }
     
     // Create mountain ranges
@@ -575,9 +557,7 @@ class TileMap extends Equatable {
     }
     
     // Base terrain using perlin noise
-    if (perlin < 0.25 && classicWater) {
-      type = TileType.water;
-    } else if (perlin > 0.85) {
+    if (perlin > 0.85) {
       type = TileType.mountain;
       
       // Mountains have a chance of iron
@@ -645,8 +625,6 @@ class TileMap extends Equatable {
 
   Map<String, dynamic> toJson() => {
         'seed': seed,
-        // Only the classic world is named: no entry means the realistic one.
-        if (style != WorldStyle.realistic) 'style': style.name,
         if (mapId != null) 'scenario': mapId,
         'overrides': {
           for (final e in _overrides.entries) e.key: e.value.toJson(),
@@ -656,11 +634,16 @@ class TileMap extends Equatable {
   /// The id of the fixed map a saved map names (the key is `scenario` in the saves, `mapId` is read too), or null.
   static String? mapIdOfJson(Map<String, dynamic>? json) => (json?['mapId'] ?? json?['scenario']) as String?;
 
+  /// Whether a saved map names a world that cannot be made any more (the removed "Classic" one). A map without a `style`
+  /// entry (every map that is written today) is the realistic one.
+  static bool isRemovedWorld(Map<String, dynamic> json) => json['style'] != null && json['style'] != 'realistic';
+
+  /// Throws an [UnsupportedWorldException] for a map of the removed "Classic" world (see [isRemovedWorld]).
   factory TileMap.fromJson(Map<String, dynamic> json) {
+    if (isRemovedWorld(json)) throw UnsupportedWorldException('${json['style']}');
     final seed = (json['seed'] as int?) ?? 0;
     // Old saves stored every generated tile under 'tiles'; treat them as overrides.
     final raw = (json['overrides'] ?? json['tiles'] ?? const {}) as Map<String, dynamic>;
-    final style = WorldStyle.values.firstWhere((s) => s.name == json['style'], orElse: () => WorldStyle.realistic);
     // The id of the fixed map (the key is still `scenario`, as in the saves; `mapId` is read too).
     final mapId = mapIdOfJson(json);
     return TileMap._(
@@ -675,14 +658,13 @@ class TileMap extends Equatable {
       null,
       null,
       null,
-      style,
       mapId == null ? null : Maps.worldOf(mapId),
       mapId,
     );
   }
 
   @override
-  List<Object?> get props => [seed, style, mapId, _overrides];
+  List<Object?> get props => [seed, mapId, _overrides];
 }
 
 /// One change in the history of a map: the tile at ([x], [y]) went from
@@ -876,10 +858,11 @@ class _TileGrid {
   /// One byte per tile of the covered area, in one array (a read from a list
   /// of arrays costs a call each). The two lowest bits ([walkState]) tell for
   /// a generated tile whether it is walkable (1), not (2), or not known yet
-  /// (0); [overridden] is set for each tile some map changes.
+  /// (0), and [water] is set for a known one that is water; [overridden] is set
+  /// for each tile some map changes.
   final Uint8List _flags = Uint8List(2 * _half * 2 * _half);
 
-  static const walkState = 3, overridden = 4;
+  static const walkState = 3, overridden = 4, water = 8;
 
   static bool covers(int x, int y) => x >= -_half && x < _half && y >= -_half && y < _half;
 
@@ -899,7 +882,8 @@ class _TileGrid {
   void put(int chunk, int slot, int flagAt, Tile tile) {
     count++;
     (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
-    _flags[flagAt] = (_flags[flagAt] & overridden) | (tile.isWalkable ? 1 : 2);
+    _flags[flagAt] =
+        (_flags[flagAt] & overridden) | (tile.isWalkable ? 1 : 2) | (tile.type == TileType.water ? water : 0);
   }
 
   void markOverridden(int x, int y) {

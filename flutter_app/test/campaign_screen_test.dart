@@ -13,13 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUpAll(Campaign.install);
 
-  testWidgets('the chapter shows stars and locks, the briefing names the goals', (tester) async {
+  testWidgets('the chapter shows stars, every mission is open, the briefing names the goals', (tester) async {
     SharedPreferences.setMockInitialValues({'setting_campaign_stars': '{"foundations_01":2}'});
     await tester.pumpWidget(const MaterialApp(home: CampaignScreen()));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('2 of 30 stars'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_outline), findsWidgets);
-    expect(tester.widget<ListTile>(find.byKey(const ValueKey('mission-foundations_02'))).enabled, isTrue);
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
+    expect(tester.widget<ListTile>(find.byKey(const ValueKey('mission-foundations_03'))).enabled, isTrue);
     await tester.tap(find.byKey(const ValueKey('mission-foundations_02')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('• Grow the city to level 3'), findsOneWidget);
@@ -41,7 +41,8 @@ void main() {
 
     final progress = state.scenario!.objectives!.copyWith(verdict: const Verdict(won: true, round: 4, stars: 3));
     c.read(gameStateProvider.notifier).loadGameState(state.copyWith(scenario: state.scenario!.withObjectives(progress)));
-    for (var i = 0; i < 8; i++) {
+    // The word, the flight and the sheet of the end.
+    for (var i = 0; i < 16; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
     expect(find.byKey(const Key('gameOverTitle')), findsOneWidget);

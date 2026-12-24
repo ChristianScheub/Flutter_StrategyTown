@@ -118,11 +118,14 @@ class GameHud3D extends StatefulWidget {
   /// The computer player plays the player's side: the round banner stays away (its digest tells).
   final bool calm;
 
+  /// Only the map, without any control over it (the flight at the end of a game).
+  final bool bare;
+
   /// A calm strip while rounds run on their own (null: none), at the top.
   final Widget? autoplay;
 
-  /// The button of the first steps (a list of goals for a new player), above the round buttons.
-  final Widget? firstSteps;
+  /// The goals of a campaign mission (null: no mission).
+  final Widget? missionPanel;
 
   /// Shows what the selected unit could attack, above the actions (off while
   /// a troop is selected: its panel says what the whole troop would do).
@@ -194,8 +197,9 @@ class GameHud3D extends StatefulWidget {
     this.onTarget,
     this.onDiplomacy,
     this.onStats,
-    this.firstSteps,
+    this.missionPanel,
     this.calm = false,
+    this.bare = false,
     this.autoplay,
     this.showCombatOdds = true,
     this.needs,
@@ -435,6 +439,7 @@ class _GameHud3DState extends State<GameHud3D> {
           fit: StackFit.expand,
           children: [
             Positioned.fill(child: widget.map),
+            if (!widget.bare) ...[
             // A soft dark band keeps the resource row readable over bright ground.
             Positioned(
               top: 0,
@@ -485,12 +490,12 @@ class _GameHud3DState extends State<GameHud3D> {
                 ],
               ),
             ),
-            // The first steps stand beside the world-map button on the left (under the minimap).
-            if (widget.firstSteps != null)
+            // The mission goals stand beside the world-map button on the left (under the minimap).
+            if (widget.missionPanel != null)
               Positioned(
                   top: MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
                   left: 60 + (rail ? HudBar.railWidth : 0),
-                  child: widget.firstSteps!),
+                  child: widget.missionPanel!),
             if (widget.report != null)
               compact
                   ? Positioned(
@@ -617,6 +622,7 @@ class _GameHud3DState extends State<GameHud3D> {
                           }),
                 ),
               ),
+            ],
             ],
           ],
         ),),
@@ -782,6 +788,8 @@ class _GameHud3DState extends State<GameHud3D> {
   VoidCallback? _door(HudDoor door, VoidCallback? action, HudDoor? active) {
     if (action == null) return null;
     return () {
+      // More on one of its pages: its door leads to the start of the window.
+      if (door == HudDoor.more && active == door && MoreWindow.backToStart()) return;
       _closePages();
       if (active != door) action();
     };

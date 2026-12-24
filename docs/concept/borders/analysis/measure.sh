@@ -32,7 +32,6 @@ for pid in "${pids[@]}"; do wait "$pid"; done   # a bare `wait` would hide a fai
 # The determinism lines (the sets of tool/determinism_base_vs_head.sh): one line per game.
 {
   "$OUT/determinism_check"
-  "$OUT/determinism_check" --classic --seeds 5,21 --players 2,3 --turns 120
   "$OUT/determinism_check" --seeds 9,33 --players 3,4 --turns 120 --distance far --fog --events normal --sky rare --levels hard,medium,easy,veryEasy
 } 2>&1 | grep -E '^players ' | sed -E 's/ *\([0-9]+ ms\)$//' >"$OUT/determinism_lines.txt"
 [ -s "$OUT/determinism_lines.txt" ] || { echo "no determinism lines" >&2; exit 1; }

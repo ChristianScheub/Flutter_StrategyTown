@@ -23,6 +23,8 @@ class CommandCodec {
         'type': c.type,
         'playerId': c.playerId,
         ...switch (c) {
+          // moveUnit, attack and upgradeBuilding are also written by hand in `GameRecorder.commandLine`: a field added or
+          // changed here has to be added there too, or recordings lose it.
           MoveUnit() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y, if (c.covert) 'covert': true},
           FoundCity() => {'unitId': c.unitId},
           BuildWithUnit() => {'unitId': c.unitId, 'buildingType': c.buildingType.name},
@@ -33,10 +35,12 @@ class CommandCodec {
             },
           Harvest() => {'unitId': c.unitId},
           TrainUnit() => {'buildingId': c.buildingId, 'unitType': c.unitType.name},
+          // Also in `GameRecorder.commandLine` (see MoveUnit).
           UpgradeBuilding() => {'buildingId': c.buildingId},
           UpgradeUnit() => {'unitId': c.unitId},
           RepairWall() => {'buildingId': c.buildingId},
           SetAutoRepair() => {'buildingId': c.buildingId, 'on': c.on},
+          // Also in `GameRecorder.commandLine` (see MoveUnit).
           Attack() => {'unitId': c.unitId, 'x': c.target.x, 'y': c.target.y},
           LayMine() => {'unitId': c.unitId},
           Demolish() => {'unitId': c.unitId},
@@ -62,7 +66,7 @@ class CommandCodec {
           Propose() => {'other': c.other, 'kind': c.kind.name, if (c.terms != null) 'terms': c.terms!.toJson()},
           EndDeal() => {'other': c.other},
           ChooseEventOption() => {'eventKey': c.eventKey, 'option': c.option},
-          Respond() => {'from': c.from, 'accept': c.accept},
+          Respond() => {'from': c.from, 'accept': c.accept, if (c.kind != null) 'kind': c.kind!.name},
           LeaveAlliance() => <String, dynamic>{},
           StealTechnology() => {'spyId': c.spyId, 'techId': c.techId},
           Hack() => {'target': c.target},
@@ -112,7 +116,8 @@ class CommandCodec {
       'endDeal' => EndDeal(player, _string(json, 'other')),
       'chooseEventOption' => ChooseEventOption(player, _string(json, 'eventKey'), _string(json, 'option')),
       'respond' => Respond(player, _string(json, 'from'),
-          json['accept'] is bool ? json['accept'] as bool : throw const CommandParseException('Missing or invalid "accept"')),
+          json['accept'] is bool ? json['accept'] as bool : throw const CommandParseException('Missing or invalid "accept"'),
+          kind: json['kind'] == null ? null : _enum(ProposalKind.values, json, 'kind')),
       'leaveAlliance' => LeaveAlliance(player),
       'stealTechnology' => StealTechnology(player, _string(json, 'spyId'), _string(json, 'techId')),
       'hack' => Hack(player, _string(json, 'target')),

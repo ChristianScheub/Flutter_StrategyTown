@@ -36,7 +36,13 @@ void main() {
     // (7 before), 4 and 6 do not. The set swaps 4 for 5.
     // With farms on wheat fields only, of the seeds 1 to 10 the seeds 1, 2, 3, 4 and 6 decide (before the change 6 of the 10
     // did), 5 does not. The set swaps 5 for 4.
-    for (final seed in [2, 3, 4]) {
+    // With no more farmers trained than there are fields for, the seeds 2, 4, 6, 7 and 9 decide; 3 does not. The set swaps
+    // 3 for 6.
+    // With stacks marching as one ('stackMarch'), of the seeds 1 to 12 the seeds 1, 2, 4, 5, 7, 9 and 11 decide; without it
+    // 2, 4, 6, 7 and 9. The set swaps 6 for 5.
+    // With the capital rule (a captured capital passes the realm on after 15 rounds), of the seeds 1 to 10 the seeds 1, 4, 5, 6,
+    // 7, 9 and 10 decide (6 of the 10 did before); 2 does not. The set swaps 2 for 7.
+    for (final seed in [4, 5, 7]) {
       // Hard: the slow lower levels may well leave a game open after 250 rounds.
       test('a 3-player game of Hard with seed $seed ends with a winner', () {
         final end = play(seed: seed, players: 3, level: AiDifficulty.hardRules);

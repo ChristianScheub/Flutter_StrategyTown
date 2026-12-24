@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_texts.dart';
-import '../../services/first_steps/first_steps.dart';
 import '../../services/save_game_service.dart';
 import '../../ui3d/codex/codex_window.dart';
 import '../../ui3d/hud/hud_style.dart';
@@ -11,7 +10,8 @@ import 'start_backdrop.dart';
 import 'start_flow.dart';
 
 /// The first screen: Continue (the newest autosave or quick save, when there is one), New free game,
-/// Scenario Game, Load game, How to play and Options, in front of the 3D landscape.
+/// Campaign, Scenario Game, Load game and How to play, in front of the 3D landscape. Without a saved game
+/// the Campaign comes first, as the big button.
 class StartScreen extends ConsumerStatefulWidget {
   const StartScreen({super.key});
 
@@ -67,38 +67,6 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   /// The encyclopedia on its start pages; there is no game to tell what is researched.
   void _howToPlay() => CodexWindow.open(context);
 
-  Future<void> _options() async {
-    final steps = ref.read(firstStepsProvider);
-    await steps.load();
-    var showSteps = steps.always;
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => Theme(
-        data: HudStyle.theme(Theme.of(context)),
-        child: StatefulBuilder(
-          builder: (context, set) => AlertDialog(
-            title: Text(context.t('options:title')),
-            content: Column(mainAxisSize: MainAxisSize.min, children: [
-              SwitchListTile(
-                key: const ValueKey('option-first-steps'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(context.t('options:firstSteps')),
-                subtitle: Text(context.t('options:firstStepsHelp')),
-                value: showSteps,
-                onChanged: (v) async {
-                  await steps.setAlways(v);
-                  set(() => showSteps = v);
-                },
-              ),
-            ]),
-            actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(context.t('common:close')))],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _menu(double width) {
     final line = _continueLine;
     return SizedBox(
@@ -128,16 +96,19 @@ class _StartScreenState extends ConsumerState<StartScreen> {
             ),
           ),
         ],
-        if (_loaded && _latest == null)
+        if (_loaded && _latest == null) ...[
           _Primary(
-              key: const ValueKey('new-game'),
-              title: context.t('start:newFreeGame'),
-              subtitle: context.t('start:takesAboutAMinute'),
-              onTap: () => _go(() => StartFlow.newGame(context, ref)))
-        else
+              key: const ValueKey('campaign'),
+              title: context.t('start:campaign'),
+              subtitle: context.t('start:learnStepByStep'),
+              onTap: () => _go(() => StartFlow.campaign(context, ref))),
+          const SizedBox(height: 12),
           _MenuButton(key: const ValueKey('new-game'), label: context.t('start:newFreeGame'), onTap: () => _go(() => StartFlow.newGame(context, ref))),
-        const SizedBox(height: 12),
-        _MenuButton(key: const ValueKey('campaign'), label: context.t('start:campaign'), onTap: () => _go(() => StartFlow.campaign(context, ref))),
+        ] else ...[
+          _MenuButton(key: const ValueKey('new-game'), label: context.t('start:newFreeGame'), onTap: () => _go(() => StartFlow.newGame(context, ref))),
+          const SizedBox(height: 12),
+          _MenuButton(key: const ValueKey('campaign'), label: context.t('start:campaign'), onTap: () => _go(() => StartFlow.campaign(context, ref))),
+        ],
         const SizedBox(height: 12),
         _MenuButton(key: const ValueKey('scenario-game'), label: context.t('start:scenarioGame'), onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
         if (_latest != null) ...[
@@ -146,8 +117,6 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         ],
         const SizedBox(height: 12),
         _MenuButton(key: const ValueKey('how-to-play'), label: context.t('start:howToPlay'), onTap: _howToPlay),
-        const SizedBox(height: 12),
-        _MenuButton(key: const ValueKey('options'), label: context.t('start:options'), onTap: _options),
       ]),
     );
   }

@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../services/autopilot/hub_settings.dart';
 import '../../services/autopilot/savings.dart';
+import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
 
@@ -37,6 +38,16 @@ class MoneyOrder extends StatelessWidget {
             key: const ValueKey('hubMoneyPaused'),
             style: const TextStyle(color: HudStyle.bad, fontWeight: FontWeight.w700, fontSize: 12.5)),
       ],
+      if (state.isHumanPlayer(state.currentPlayerId))
+        if (savings.firstOf(state, state.currentPlayerId) case final kept when kept.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+              context.t('savings:capital', args: {
+                'cost': kept.entries.map((e) => '${shortCost(e.value)} ${e.key.wordIn(context)}').join(', ')
+              }),
+              key: const ValueKey('hubMoneyCapital'),
+              style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 12.5)),
+        ],
       const SizedBox(height: 8),
       _header(context),
       for (final a in settings.order) ...[

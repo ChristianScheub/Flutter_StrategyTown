@@ -84,7 +84,9 @@ class _SceneMapViewState extends State<SceneMapView> {
       start: widget.input.map.cameraPosition,
       // Water is drawn at level 0, a tap on it is a tap on the surface.
       heightAt: (x, z) => math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, x, z)),
-    );
+    )
+      // As close as the classic map starts.
+      ..setControllerZoom(1);
     // The badges follow the camera at once: a map at a low frame rate draws the 3D picture along.
     _camera.addListener(() {
       if (_frameCap != null) _viewController.requestFrame(settleFrames: 1);
@@ -539,7 +541,7 @@ class _SceneMapViewState extends State<SceneMapView> {
                       painter: UnitBadgesPainter(camera: _camera, badges: _badges)),
                 ),
               ),
-              SceneMapControls(input: widget.input, camera: _camera),
+              if (!widget.input.ending) SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
               if (SceneDebug.showFps)
                 Positioned(

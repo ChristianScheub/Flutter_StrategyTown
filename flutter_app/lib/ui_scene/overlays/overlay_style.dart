@@ -40,10 +40,10 @@ abstract final class OverlayStyle {
 
   /// An owner colour as the ground and the rings show it: pulled a third of the way to its own grey, so that whose land or unit
   /// it is stays clear without looking painted on. Badges keep the full colour.
-  static int muted(int argb) {
+  static int muted(int argb, [double amount = 0.32]) {
     final r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
     final grey = 0.3 * r + 0.59 * g + 0.11 * b;
-    int mix(int v) => (v + (grey - v) * 0.32).round().clamp(0, 255);
+    int mix(int v) => (v + (grey - v) * amount).round().clamp(0, 255);
     return (argb & 0xFF000000) | (mix(r) << 16) | (mix(g) << 8) | mix(b);
   }
 

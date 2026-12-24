@@ -91,16 +91,12 @@ class CodexContext {
   /// The entry of [ref] (null: nothing lists it).
   final CodexEntry? Function(CodexRef ref) find;
 
-  /// Opens the game's list of first steps (null: no game to tick them off).
-  final VoidCallback? onFirstSteps;
-
   const CodexContext({
     required this.state,
     required this.strings,
     required this.wide,
     required this.open,
     required this.find,
-    this.onFirstSteps,
   });
 
   Set<String> get researched {

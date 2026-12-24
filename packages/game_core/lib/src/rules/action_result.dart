@@ -177,6 +177,12 @@ enum ActionError {
   /// The capital moved a short while ago.
   capitalPause,
 
+  /// Not while a captured capital is counting down (see `CapitalRules`).
+  capitalClaim,
+
+  /// A capital cannot be demolished.
+  capitalStands,
+
   /// The building was repaired this round already (a tenth a round).
   repairedThisRound,
 

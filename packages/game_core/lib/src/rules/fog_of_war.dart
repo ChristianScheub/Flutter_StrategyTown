@@ -1,3 +1,4 @@
+import '../models/same_entry.dart';
 import 'dart:typed_data';
 
 import '../commands/game_command.dart';
@@ -10,6 +11,7 @@ import '../models/id_table.dart';
 import '../models/list_changes.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
+import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 
 /// What one player sees now in a game with fog of war: everything within
@@ -104,8 +106,16 @@ class Vision {
 
   /// The space centre's reveal is personal and does not change ordinary sight.
   static bool spaceReveal(GameState state, String player) =>
-      state.fogOfWar && state.turn % 20 == 0 &&
-      state.buildings.any((b) => b.type == BuildingType.spaceCentre && b.ownerID == player);
+      state.fogOfWar && state.turn % 20 == 0 && _spaceCentreOwners(state.buildings).contains(player);
+
+  /// Who has a space centre in [buildings], kept for the list it was found in (a state's list never changes): asked
+  /// after every command in those rounds.
+  static Set<String> _spaceCentreOwners(List<Building> buildings) => _spaceCentres[buildings] ??= {
+        for (final b in buildings)
+          if (b.type == BuildingType.spaceCentre) b.ownerID,
+      };
+
+  static final Expando<Set<String>> _spaceCentres = Expando();
 
   factory Vision.of(GameState state, String player, {bool reveal = false}) {
     final side = sideOf(state, player);
@@ -325,7 +335,7 @@ class Perception {
     var before = 0; // hidden places before the entry at hand (both lists of places ascend)
     for (final i in changed) {
       final was = last.baseUnits[i], now = units[i];
-      if (identical(was, now)) continue;
+      if (sameEntry(was, now)) continue;
       while (before < hidden.length && hidden[before] < i) {
         before++;
       }
@@ -658,11 +668,16 @@ class PerceptionTracker {
     if (vision?._reveal == true || Vision.spaceReveal(real, player)) return null;
     if (before == null || known == null || vision == null) return null;
     // The memories change in a turn only on tiles in sight (which show what
-    // is there now), and resources do not count here: the alliances and the
-    // round must be the same.
-    if (!identical(before.diplomacy, real.diplomacy) || before.turn != real.turn) return null;
+    // is there now), and resources do not count here: the round must be the
+    // same, and so must those who share their sight. (Of diplomacy nothing else
+    // counts: most changes, an offer or a war declared, leave the side as it is.)
+    if (before.turn != real.turn) return null;
     if (Vision.sightOf(before) != Vision.sightOf(real)) return null;
     final side = Vision.sideOf(real, player);
+    if (!identical(before.diplomacy, real.diplomacy) &&
+        (side.length != _shownSide.length || !side.containsAll(_shownSide))) {
+      return null;
+    }
 
     // Buildings that only changed (a level, health, a unit trained): the
     // ones shown as they are now change with them; remembered ones stay.
@@ -691,7 +706,7 @@ class PerceptionTracker {
       final n = beforeUnits.length;
       if (realUnits.length == n + 1) {
         for (var i = 0; i < n; i++) {
-          if (!identical(beforeUnits[i], realUnits[i])) return null;
+          if (!sameEntry(beforeUnits[i], realUnits[i])) return null;
         }
         added = realUnits.last;
         if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
@@ -701,7 +716,7 @@ class PerceptionTracker {
         if (gone < 0) return null;
         changed = [
           for (var i = 0; i < n - 1; i++)
-            if (!identical(beforeUnits[i < gone ? i : i + 1], realUnits[i])) i,
+            if (!sameEntry(beforeUnits[i < gone ? i : i + 1], realUnits[i])) i,
         ];
       } else {
         return null;
@@ -860,7 +875,8 @@ class PerceptionTracker {
         return _restart();
       }
     }
-    final units = known.units.sublist(0); // a copy (sublist copies in one go)
+    // A copy in one go, with a new unit in it at once (growing a long copy afterwards costs far more than the copy).
+    final units = added == null ? known.units.sublist(0) : known.units + [added];
     final places = <int>[];
     for (final i in changed) {
       final at = _place[wasAt(i)];
@@ -871,9 +887,8 @@ class PerceptionTracker {
     final goneAt = gone >= 0 ? _place[gone] : -1;
     if (added != null) {
       final grown = Int32List(_place.length + 1)..setRange(0, _place.length, _place);
-      grown[_place.length] = units.length;
+      grown[_place.length] = units.length - 1;
       _place = grown;
-      units.add(added);
     } else if (gone >= 0) {
       // The places after the unit gone move up by one, as do the known ones
       // after it when it was known.
@@ -921,7 +936,7 @@ class PerceptionTracker {
     return gone;
   }
 
-  static bool _sameId(Unit a, Unit b) => identical(a, b) || identical(a.id, b.id) || a.id == b.id;
+  static bool _sameId(Unit a, Unit b) => sameEntry(a, b) || identical(a.id, b.id) || a.id == b.id;
 
   GameState? _restart() {
     _real = null;
@@ -1095,9 +1110,14 @@ class FogRules {
     }
     return switch (command) {
       BuildAt c => c.position,
-      TrainUnit c => after.buildings.where((b) => b.id == c.buildingId).firstOrNull?.position,
+      TrainUnit c => _positionOfBuilding(after.buildings, c.buildingId),
       _ => null,
     };
+  }
+
+  static Position? _positionOfBuilding(List<Building> buildings, String id) {
+    final at = RuleLookup.placeOfBuilding(buildings, id);
+    return at < 0 ? null : buildings[at].position;
   }
 
   /// The cells of the game's buildings (see [afterCommand]).
@@ -1290,7 +1310,7 @@ class _BuildingCells {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = was[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final p = a.position, q = b.position;
       if (p.x != q.x || p.y != q.y) return false;
       if (owners && a.ownerID != b.ownerID) return false;
@@ -1306,7 +1326,7 @@ class _BuildingCells {
     final owners = _skip != null;
     for (var i = 0; i < was.length; i++) {
       final a = was[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final p = a.position, q = b.position;
       if (p.x != q.x || p.y != q.y) return false;
       if (owners && a.ownerID != b.ownerID) return false;

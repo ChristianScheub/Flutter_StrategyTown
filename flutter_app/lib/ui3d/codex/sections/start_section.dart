@@ -119,6 +119,10 @@ List<StartStep> startSteps(String id, BuildContext context) {
         const StartStep('conquest', icon: Icons.flag_outlined),
         StartStep('homeless',
             icon: Icons.home_outlined, args: {'rounds': GameState.homelessLimit}),
+        const StartStep('capital',
+            icon: Icons.workspace_premium_rounded,
+            link: CodexRef.rule('capital'),
+            args: {'rounds': CapitalRules.claimRounds}),
         StartStep('science',
             icon: Icons.science_outlined,
             link: const CodexRef.tech(ResearchRules.victoryTech),
@@ -180,21 +184,10 @@ class _StartPage extends StatelessWidget {
         if (codex.find(CodexRef.rule(id)) case final rule?) rule,
     ];
     final next = _pages.indexOf(page) + 1;
-    final onFirstSteps = codex.onFirstSteps;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       CodexHero(wide: codex.wide, art: entry.art, title: entry.title, text: entry.text),
       const SizedBox(height: 14),
       for (final (i, step) in steps.indexed) _card(context, step, number: page.numbered ? i + 1 : null),
-      if (onFirstSteps != null && (page.id == 'welcome' || page.id == 'firstRounds'))
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const ValueKey('howToFirstSteps'),
-            onPressed: onFirstSteps,
-            icon: const Icon(Icons.flag_outlined),
-            label: Text(context.t('codexStart:firstSteps')),
-          ),
-        ),
       if (rules.isNotEmpty)
         CodexBlock(
           context.t('codexStart:readMore'),

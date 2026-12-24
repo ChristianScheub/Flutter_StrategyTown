@@ -70,7 +70,6 @@ flowchart LR
 | Opponents | `agents/player_agent.dart`, `agents/turn_orchestrator.dart` | `PlayerAgent.playTurn(AgentSession)`; rule based, neural, erratic |
 | Round end | `services/game/turn_service.dart` (`finishRound`), also used by replays | upkeep, research, events, fog, stats |
 | Commands | `commands/command_executor.dart` | every move of a player or an AI |
-| First steps | `flutter_app/lib/services/first_steps/` | a checklist with its own conditions |
 | Texts | `flutter_app/assets/i18n/translations.json` | all player texts, one file |
 
 ### 2.2 Problem
@@ -213,10 +212,8 @@ flowchart TB
 7. **Stars.** Read when the mission is won.
 8. **Hints.** A hint is a condition, a text key and an optional place. The app shows the first hint whose condition
    holds. Hints are not saved and can be switched off.
-9. **Unlocking.** A mission opens when the one before it in its chapter is won. The first mission of chapter 1 is
-   open; the first mission of chapter 2 opens when mission 6 is won (proposal), so a player who knows the basics is
-   not held back by the later lessons. The price: chapter 1 may still be unfinished, so each chapter card and each
-   chapter end has its own framing text (6.3).
+9. **No unlocking.** Every mission of every chapter can be started at any time. The order is a recommendation (the
+   lessons build on each other), so each chapter card and each chapter end has its own framing text (6.3).
 10. **Rounds.** "hold to round N" is a goal that holds from the start of round N. "hold N rounds" holds when N rounds
     have passed since the stage began and the thing to hold is still so. "by round N" as a star means the win comes
     before round N ends. "round N" in the column Defeat is a limit: the end of round N without a win is a defeat (a
@@ -237,7 +234,7 @@ meets its rival, the house of Varn.
 |---|---|---|---|---|---|---|---|
 | 1 | The First Houses | found, end turn, workers | one settler, green valley | none | city; farm and lumber camp | none | by round 10; harvest at least once |
 | 2 | Full Stores | upkeep, mine, city level, housing | village, little food | none | city level 3; food balance not negative | round 40 | nobody starved; 12 people (proposal) |
-| 3 | Smoke in the East | wall, tower, soldiers | town without army, a pass to the east | assault | hold to round 18 | city lost | no building lost; Marshal Ida survives (a commander) |
+| 3 | Smoke in the East | wall, tower, soldiers | town without army, a pass to the east | assault | hold to round 18 | city lost | no building lost; a defensive tower standing |
 | 4 | The Right Weapon | counters: pike, horse, bow | barracks, fixed stock | guards in three camps | beat camp 1; camp 2; camp 3 | no army and cannot train | lose at most 2 units; by round 15 |
 | 5 | The Scholars | library, university, research | grown town | assault (small) | research 8 technologies (4 were done within 7 rounds when built) | last library lost | by round 35; two universities busy at the same time once |
 | 6 | The Robbers' Keep | attack, ram, taking a tower | town with barracks | guards in a walled camp | the robbers no longer hold the keep | home city lost; round 40 | capture the keep instead of razing it; the ram survives |
@@ -252,13 +249,13 @@ Briefing and first hint (the full texts live in `translations.json`):
 |---|---|---|
 | 1 | "Your people are tired of walking. Find good ground and stay." | Found the city with the settler. |
 | 2 | "They keep coming. Feed them and give them a roof." | Every city level needs people; housing brings them. |
-| 3 | "Scouts report smoke in the east. You have a few rounds." | A wall in the pass buys time, a tower hurts them. |
+| 3 | "Scouts report smoke in the east. You have a few rounds." | A wall in the pass buys time; an Architect builds a tower next to your land. |
 | 4 | "Old Marshal Ida: pikemen stop riders, riders run down archers, archers thin out pikemen." | Look at the enemy before you choose. |
-| 5 | "What is not written is lost," says the scribe Oren. | Without a library the research is forgotten. |
+| 5 | "What is not written is lost," says the scribe Oren. | Research with the flask button; without a library it is forgotten. |
 | 6 | "The robbers have a house. Take it." | Only a ram or a long siege opens a wall quickly. |
 | 7 | "Three banners, one of them yours. Words first." | Gifts and trade calm a neighbour. |
 | 8 | "Beyond the water the old tales speak of a house full of knowledge." | A harbour needs sawmilling and seafaring. |
-| 9 | "Your cousin ruled. Now clean up." | Feed before you build; dismiss what you cannot feed. |
+| 9 | "Your cousin ruled. Now clean up." | Rounds 1 to 3: the Autopilot takes over routine. Then: feed before you build. |
 | 10 | "Varn says the valley is his. Ida says otherwise." | Choose your own way; all of it is yours now. |
 
 Epilogue of chapter 1: "Varn lowers the banner. The valley of the Aar is yours."
@@ -303,7 +300,7 @@ siege engineering) and close everything later.
 
 ### 6.4 User interface and interaction
 
-Start screen gets "Campaign". Then: chapter cards, mission list (stars, locks), briefing (story, goals, star goals),
+Start screen gets "Campaign". Then: chapter cards, mission list (stars), briefing (story, goals, star goals),
 game. In the game a goal panel lists the stage's goals with a tick each, and one hint line below it. The end screen
 shows stars, "next mission" and "again". All texts by key: `campaign:<missionId>.title|brief|goal.<id>|hint.<id>`.
 Closed things are not offered (the UI asks `canBuild`/`canTrain`).
@@ -348,7 +345,7 @@ war with the player (missions 16 and 19).
 ### 6.8 Future scope
 
 More chapters (Napoleon, the wars of Wilhelm I.); a map view for chapter choice; daily challenge built from
-conditions; objectives for free scenarios ("Europe without nuclear weapons"); first steps rebuilt on conditions.
+conditions; objectives for free scenarios ("Europe without nuclear weapons").
 
 ### 6.9 How to extend it later
 

@@ -154,6 +154,12 @@ class ActionPanel3D extends StatefulWidget {
   /// More for a selected unit, under the header (the auto-harvest switch).
   final Widget? extra;
 
+  /// Shown instead of the hint of where a grey building could be put up (null: the hint).
+  final String? buildNote;
+
+  /// Why "Found city" waits, when the panel's own reason would mislead (null: its own).
+  final String? foundNote;
+
   const ActionPanel3D({
     super.key,
     required this.gameState,
@@ -180,6 +186,8 @@ class ActionPanel3D extends StatefulWidget {
     this.aiLevelOf,
     this.preview,
     this.extra,
+    this.buildNote,
+    this.foundNote,
   });
 
   /// Whether the screen is driven by fingers (phones and tablets), where
@@ -350,6 +358,8 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cityTooSmall => _tr(context, 'actionCards:needsCityLevel5'),
         ActionError.capitalTaken => _tr(context, 'actionCards:onlyTheCapital'),
         ActionError.isCapital => _tr(context, 'actionCards:yourCapital'),
+        ActionError.capitalClaim => _tr(context, 'actionCards:countdownRunning'),
+        ActionError.capitalStands => _tr(context, 'actionCards:capitalStays'),
         ActionError.plague => _tr(context, 'actionCards:noGrowthPlague'),
         _ => _tr(context, 'actionCards:notPossible'),
       };
@@ -418,7 +428,7 @@ class ActionPanel3D extends StatefulWidget {
           builds: BuildingType.cityCenter,
           actionsNeeded: r.error == ActionError.actionsSpent ? 0 : null,
           label: _tr(context, 'actionCards:foundCity'),
-          blocked: foundWhy(r.error),
+          blocked: foundWhy(r.error) == null ? null : cb.foundNote ?? foundWhy(r.error),
           onPressed: cb.onFoundCity));
     }
     final tile = state.map.getTile(unit.position);
@@ -607,7 +617,8 @@ class ActionPanel3D extends StatefulWidget {
     if (up.ok ||
         up.error == ActionError.notEnoughResources ||
         up.error == ActionError.needsPeople ||
-        up.error == ActionError.capitalTaken) {
+        up.error == ActionError.capitalTaken ||
+        up.error == ActionError.capitalClaim) {
       final effect = BuildingLevelText.next(b);
       // A farm, lumber camp or mine: when the upgrade pays itself back.
       final payback = UpgradePayback.of(state, me, b);
@@ -668,7 +679,7 @@ class ActionPanel3D extends StatefulWidget {
         emoji: '👑',
         art: const Icon(Icons.workspace_premium_rounded, color: HudStyle.gold, size: 28),
         label: _tr(context, e == ActionError.isCapital ? 'actionCards:capital' : 'actionCards:makeCapital'),
-        cost: e == ActionError.isCapital ? const {} : CityArea.moveCapitalCost,
+        cost: e == ActionError.isCapital ? const {} : CapitalRules.moveCost(state, me),
         paid: e != ActionError.isCapital,
         blocked: e == ActionError.capitalPause && since != null
             ? _tr(context, 'actionCards:capitalAgain', count: CityArea.moveCapitalPause - (state.turn - since))
@@ -789,7 +800,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     }
     final big = ActionPanel3D.touch(context);
     final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget, context);
-    final hint = unit == null ? null : ActionPanel3D.buildHint(actions, context);
+    final hint = unit == null ? null : widget.buildNote ?? ActionPanel3D.buildHint(actions, context);
     return Container(
       decoration: HudStyle.box(color: HudStyle.panelSolid),
       padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),

@@ -1,4 +1,5 @@
 export 'combat_session.dart';
+export 'settler_pilot.dart';
 export 'agent_session.dart';
 export 'player_agent.dart';
 export 'turn_orchestrator.dart';
