@@ -803,4 +803,25 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('selectionBar')), matching: tiles), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a small phone with a row tool: whole hint, the number stays, targets large enough', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'victory_coach_seen': true});
+    final c = await open(tester, start(), size: const Size(360, 640));
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    expect(find.text('A1'), findsOneWidget, reason: 'for whom, also with one architect');
+    expect(find.textContaining('· Blueprint'), findsNothing);
+    expect(find.text('Close'), findsOneWidget);
+    for (final key in ['blueprintAbort', 'blueprintKeepRow', 'mode-tap', 'mode-line', 'blueprintDone']) {
+      final box = tester.getSize(find.byKey(ValueKey(key)));
+      expect(box.height, greaterThanOrEqualTo(44), reason: key);
+    }
+    expect(find.textContaining('Tap tiles in build order').hitTestable(), findsOneWidget);
+    await press(tester, 'blueprintKeepRow');
+    expect(find.textContaining('· Blueprint'), findsOneWidget, reason: 'the usual title is back');
+    expect(tester.takeException(), isNull);
+  });
 }
