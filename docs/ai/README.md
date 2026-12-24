@@ -7,6 +7,7 @@ starting a measurement or an idea; most cheap ideas have already been tried.
 |---|---|
 | [measuring.md](measuring.md) | tools, flags, statistics, the measurement protocol and its traps |
 | [findings.md](findings.md) | what was merged and what was measured and dropped, with numbers |
+| [mechanics.md](mechanics.md) | which mechanics every level really uses, counted in played games |
 | [levels-and-styles.md](levels-and-styles.md) | the level ladder, the six styles, how they map to the menu |
 | [counter-picker.md](counter-picker.md) | what the computer players train against what they see: the counter table, `CounterPicker`, `matchupPower`, the levels |
 | [covert-module.md](covert-module.md) | what the computer players do with stealth units and detectors: the covert move at `advanced`, the destroyer wish and the research wishes from `basic` |
