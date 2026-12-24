@@ -7,6 +7,8 @@ import '../models/game/diplomacy.dart';
 import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
+import '../models/units/unit.dart';
+import '../models/resource/resources_collection.dart';
 import 'action_result.dart';
 import 'build_rules.dart';
 import 'city_area.dart';
@@ -117,6 +119,25 @@ class CapitalRules {
   static bool keptIn(GameState state, String playerId) {
     if (state.capitalClaims.isEmpty || claimOf(state, playerId) == null) return false;
     return state.diplomacy.alliesOf(playerId).any(state.hasMeans);
+  }
+
+  /// What [playerId] keeps back for a new capital: the price, while the countdown runs against it, it has a city to name
+  /// (or a settler to found one), and its stores pay the price or its income brings the rest in time. Else nothing (the
+  /// stores go into the fight for the old one). The computer players and the autopilot spend around it.
+  static Map<ResourceType, int> reserve(GameState state, String playerId) {
+    final claim = claimOf(state, playerId);
+    if (claim == null) return const {};
+    final canName = state.buildings
+            .any((b) => b.type == BuildingType.cityCenter && b.ownerID == playerId && claimOnCity(state, b.id) == null) ||
+        state.units.any((u) => u.ownerID == playerId && u.type == UnitType.settler);
+    if (!canName) return const {};
+    final price = moveCost(state, playerId);
+    final stores = state.getPlayerResources(playerId);
+    if (stores.hasEnoughMultiple(price)) return price;
+    final income = state.collectResourcesForPlayer(playerId, ResourcesCollection.empty());
+    final rounds = roundsLeft(state, claim) - 1;
+    final reachable = price.entries.every((e) => stores.getAmount(e.key) + income.getAmount(e.key) * rounds >= e.value);
+    return reachable ? price : const {};
   }
 
   // ---- the life of a capital ---------------------------------------------------------
@@ -250,7 +271,7 @@ class CapitalRules {
       next = StrikeRules.onBuildingLost(next, b);
     }
     next = _told(next, CapitalNewsKind.fell,
-        loser: loser, holder: holder, cityId: claim.cityId, round: state.turn - 1, cities: cities);
+        loser: loser, holder: holder, cityId: claim.cityId, round: state.turn - 1, lastRound: claim.lastRound, cities: cities);
     // Old capitals of others that the loser held pass on with the realm.
     for (final other in List.of(next.capitalClaims)) {
       if (!ids.contains(other.cityId)) continue;

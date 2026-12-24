@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_memory.dart';
+import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/capital_module.dart';
 import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
@@ -257,12 +258,29 @@ void main() {
     });
 
     test('a realm that passes on brings a held capital to a new holder, who needs five rounds', () {
-      var s = take(four(), 0, 0, foe); // foe holds mine
-      s = take(s.copyWith(turn: 33), 20, 0, third); // third holds foe's, ends after 48
-      s = rounds(s, 16);
-      expect(s.turn, 49);
+      var s = take(four(), 20, 0, third); // third holds foe's, ends after round 35
+      s = take(s.copyWith(turn: 22), 0, 0, foe); // foe holds mine, ends after round 37
+      s = rounds(s, 14);
+      expect(s.turn, 36);
       expect(s.isEliminated(foe), isTrue);
-      expect(s.isEliminated(me), isTrue, reason: 'mine ran out long before');
+      final mine = s.capitalClaims.single;
+      expect((mine.loser, mine.holder, mine.lastRound), (me, third, 40), reason: 'five rounds from round 35 on');
+      s = rounds(s, 4);
+      expect(s.isEliminated(me), isFalse);
+      s = rounds(s, 1);
+      expect(s.isEliminated(me), isTrue);
+      expect(at(s, 8, 0).ownerID, third);
+    });
+
+    test('running trades of the loser end with the capture, without counting as broken', () {
+      var s = four().copyWith(diplomacy: const Diplomacy());
+      const terms = DealTerms(
+          tradeGive: ResourceType.wood, tradeGet: ResourceType.stone, tradeGiveAmount: 20, tradeGetAmount: 20, rounds: 30);
+      s = DealRules.accept(s, Proposal(me, third, ProposalKind.deal, s.turn, terms)).state;
+      expect(s.diplomacy.deals, hasLength(1));
+      s = take(s, 0, 0, foe);
+      expect(s.diplomacy.deals, isEmpty);
+      expect(s.diplomacy.incidents.where((i) => i.kind == IncidentKind.dealEnded), isEmpty);
     });
 
     test('a realm that passes to an ally of the loser brings the capital home', () {
@@ -441,10 +459,31 @@ void main() {
       expect(session.state.capitalClaims.map((c) => c.loser), [me]);
     });
 
-    test('holds the price back only while its income brings it in time', () {
-      expect(CapitalModule.reserve(lost(), foe)[ResourceType.wood], 500);
-      expect(CapitalModule.reserve(broke(lost()), foe), isEmpty, reason: 'no income to speak of');
-      expect(CapitalModule.reserve(lost(), me), isEmpty);
+    test('holds the price back while it can pay, or its income brings it in time', () {
+      expect(CapitalRules.reserve(lost(), foe)[ResourceType.wood], 500);
+      expect(CapitalRules.reserve(broke(lost()), foe), isEmpty, reason: 'no income to speak of');
+      expect(CapitalRules.reserve(lost(), me), isEmpty);
+      // A little short of the price: nothing comes in without workshops, with them it does.
+      var short = ResourcesCollection.empty();
+      for (final t in [ResourceType.wood, ResourceType.stone, ResourceType.iron]) {
+        short = short.add(t, 480);
+      }
+      final idle = lost().updatePlayerResources(foe, short);
+      expect(CapitalRules.reserve(idle, foe), isEmpty);
+      final working = idle.copyWith(buildings: [
+        ...idle.buildings,
+        Building.create(BuildingType.lumberCamp, pos(28, 3), ownerID: foe),
+        Building.create(BuildingType.mine, pos(28, 4), ownerID: foe),
+      ]);
+      expect(working.getPlayerResources(foe).hasEnoughMultiple(CapitalRules.moveCost(working, foe)), isFalse);
+      expect(CapitalRules.reserve(working, foe)[ResourceType.iron], 500);
+    });
+
+    test('holds nothing back with no city to name and no settler to found one', () {
+      final s = lost().copyWith(buildings: lost().buildings.where((b) => b.position != pos(28, 0)).toList());
+      expect(CapitalRules.reserve(s, foe), isEmpty);
+      final settler = UnitFactory.createUnit(UnitType.settler, pos(27, 0), ownerID: foe);
+      expect(CapitalRules.reserve(s.copyWith(units: [...s.units, settler]), foe), isNotEmpty);
     });
 
     test('fights the holder when it cannot pay, and makes no peace with them', () {
@@ -456,6 +495,51 @@ void main() {
           profile: AiDifficulty.medium.profile, memory: AiMemory());
       expect(asked.yes, isFalse);
       expect(asked.why, 'you hold their capital');
+    });
+
+    /// [s] with [n] more soldiers for [owner] from (x, y) on.
+    GameState armed(GameState s, String owner, int n, int x, int y) =>
+        s.copyWith(units: [...s.units, for (var i = 0; i < n; i++) soldier(x + i % 6, y + i ~/ 6, owner: owner)]);
+
+    String? targetOf(GameState s) =>
+        AiPlan.decide(AiView(s, me, planning: true), AiMemory(), AiDifficulty.hardRules.profile).targetOwner;
+
+    test('its plan marches on the holder while they are at war, however well defended', () {
+      var s = armed(four(), me, 12, 2, 5);
+      s = s.copyWith(buildings: [
+        ...s.buildings,
+        for (var i = 0; i < 6; i++) Building.create(BuildingType.defensiveTower, pos(19 + i, 1), ownerID: foe),
+      ]);
+      expect(targetOf(s), isNot(foe), reason: 'without a countdown a weaker neighbour is the target');
+      expect(targetOf(take(s, 0, 0, foe)), foe);
+    });
+
+    test('a holder across the water is left while another enemy can be walked to', () {
+      // My capital lies across the water, next to the cities of the holder; an island of a world, so that the way is known.
+      final capital = city(20, -8, owner: me, level: 4);
+      var s = world(
+        buildings: [city(0, 0, owner: me), city(8, 0, owner: me), capital, city(24, 0, owner: foe), city(-20, 0, owner: third)],
+        capitals: {me: capital.id},
+      );
+      var map = s.map;
+      for (var x = -31; x <= 31; x++) {
+        for (var y = -16; y <= 16; y++) {
+          if (x == 14 || x.abs() == 31 || y.abs() == 16) map = map.withTile(Tile(position: pos(x, y), type: TileType.water));
+        }
+      }
+      s = take(armed(s.copyWith(map: map), me, 12, 2, 5), 20, -8, foe);
+      expect(s.capitalClaims.single.holder, foe);
+      expect(targetOf(s), third);
+    });
+
+    test('an enemy capital counts as nearer than it is', () {
+      final s = four();
+      final far = at(s, 28, 0);
+      final named = s.copyWith(capitals: {...s.capitals, foe: far.id});
+      final plain = s.copyWith(capitals: {...s.capitals}..remove(foe));
+      Position? goal(GameState g) => AiPlan.campaignTargetOf(AiView(g, me, planning: true), foe);
+      expect(goal(plain), pos(20, 0));
+      expect(goal(named), far.position);
     });
 
     test('goes for the taken capital before any nearer city', () {

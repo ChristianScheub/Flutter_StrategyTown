@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/auto_harvest_provider.dart';
 import '../auto_harvest/auto_harvest_save.dart';
@@ -66,7 +67,7 @@ final autopilotHubProvider = ChangeNotifierProvider<AutopilotHubState>((ref) {
     combat.paused = paused;
     settlers.paused = paused;
   };
-  final savings = Savings(settings: () => hub.settings, targets: {
+  final savings = Savings(settings: () => hub.settings, first: CapitalRules.reserve, targets: {
     AutopilotArea.workers: harvest.savingTarget,
     AutopilotArea.research: research.savingTarget,
     AutopilotArea.architects: architects.savingTarget,
