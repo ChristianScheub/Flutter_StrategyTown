@@ -90,17 +90,18 @@ String actionErrorText(ActionError error) => tr('engineActionError:${error.name}
 /// [MasteryRules.reasonText]: why a level of [line] cannot be bought ([next] and [wait] as there).
 String masteryReasonText(ActionError error, MasteryLine line, int? next, int wait) {
   final english = MasteryRules.reasonText(error, line, next, wait);
-  String text(String id, [Map<String, Object> args = const {}]) => tr('engineMasteryReason:$id', args: args, fallback: english);
+  String text(String id, {int? count, Map<String, Object> args = const {}}) =>
+      tr('engineMasteryReason:$id', count: count, args: args, fallback: english);
   return switch (error) {
     // A line with a reason of its own (none at the moment) keeps the engine's words.
     ActionError.masteryLocked => MasteryRules.info(line).lockedReason == null ? text('notAvailable') : english,
     ActionError.masteryMaxLevel => text('highestLevel'),
-    ActionError.masteryCapReached => text('capReached', {'era': EraRules.romanOf(MasteryRules.tierOf(next ?? MasteryRules.mainLevels))}),
-    ActionError.masteryTailNeedsTen => text('tailNeedsTen', {'level': MasteryRules.mainLevels}),
+    ActionError.masteryCapReached => text('capReached', args: {'era': EraRules.romanOf(MasteryRules.tierOf(next ?? MasteryRules.mainLevels))}),
+    ActionError.masteryTailNeedsTen => text('tailNeedsTen', args: {'level': MasteryRules.mainLevels}),
     ActionError.masteryRunning => text('running'),
     ActionError.noLibrary => text('noLibrary'),
     ActionError.noUniversity => text('noUniversity'),
-    ActionError.universityBusy => wait > 0 ? text('universityBusyWait', {'rounds': wait}) : text('universityBusy'),
+    ActionError.universityBusy => wait > 0 ? text('universityBusyWait', count: wait) : text('universityBusy'),
     ActionError.notEnoughResources => text('notEnoughResources'),
     _ => actionErrorText(error),
   };

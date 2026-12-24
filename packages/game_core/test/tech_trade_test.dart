@@ -219,7 +219,7 @@ void main() {
       // h could sell it to b (h is a person, so only three rounds count)... not yet:
       const sell = DealTerms(techGet: gunpowder, give: pay);
       expect(TechTradeRules.problem(s.copyWith(turn: 110), 'b', 'h', sell)!.rule, TechTradeRule.resale);
-      expect(TechTradeRules.problem(s.copyWith(turn: 119), 'b', 'h', sell)!.reason, contains('1 more rounds'));
+      expect(TechTradeRules.problem(s.copyWith(turn: 119), 'b', 'h', sell)!.reason, contains('1 more round'));
       expect(TechTradeRules.problem(s.copyWith(turn: 120), 'b', 'h', sell), isNull);
       // The one who sold it may sell it on again at once (it was researched).
       expect(TechTradeRules.problem(s.copyWith(turn: 104), 'c', 'a', sell), isNull);

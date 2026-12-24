@@ -1217,7 +1217,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                     })
                 : _eraCoachOpen && gameState.isCurrentPlayerHuman
                 ? EraCoach(
-                    roman: EraRules.romanOf(EraRules.eraOf(gameState, gameState.currentPlayerId)),
+                    era: EraRules.eraOf(gameState, gameState.currentPlayerId),
                     onUnderstood: () {
                       SettingsService.saveEraCoachSeen(true);
                       setState(() => _eraCoachOpen = false);

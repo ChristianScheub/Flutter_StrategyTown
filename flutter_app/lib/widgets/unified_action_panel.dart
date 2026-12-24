@@ -899,7 +899,7 @@ class ActionPanel extends StatelessWidget {
     if (!hasLibrary) {
       children.add(Text(context.t('unifiedActionPanel:noLibrary')));
     } else if (running != null) {
-      children.add(Text(context.t('unifiedActionPanel:researching', args: {'name': name(running.techId), 'turns': running.turnsLeft})));
+      children.add(Text(context.t('unifiedActionPanel:researching', count: running.turnsLeft, args: {'name': name(running.techId)})));
     } else if (techs.isEmpty) {
       children.add(Text(context.t('unifiedActionPanel:idleEmpty'),
           style: TextStyle(fontStyle: FontStyle.italic)));
@@ -916,7 +916,7 @@ class ActionPanel extends StatelessWidget {
                       .hasEnoughMultiple(t.cost)
                   ? () => onStartResearch(t.id)
                   : null,
-              child: Text(context.t('unifiedActionPanel:techRounds', args: {'name': t.nameIn(context), 'turns': t.turns})),
+              child: Text(context.t('unifiedActionPanel:techRounds', count: t.turns, args: {'name': t.nameIn(context)})),
             ),
         ],
       ));

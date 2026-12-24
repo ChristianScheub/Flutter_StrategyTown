@@ -635,7 +635,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     final eliminated = cities == 0 && !_state.units.any((u) => u.ownerID == id);
     final cityWord = context.t('stats:cityCount', count: cities);
     final buildingWord = context.t('stats:buildingCount', count: buildings.length);
-    final noSettler = left == null ? '' : context.t('stats:noCitySettler', args: {'rounds': left});
+    final noSettler = left == null ? '' : context.t('stats:noCitySettler', count: left);
     final text = eliminated
         ? context.t('stats:eliminated')
         : hidden
