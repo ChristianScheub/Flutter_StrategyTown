@@ -9,7 +9,7 @@ import 'check.dart' show weightsFile;
 /// `lib/src/agents/neural/hard_weights.dart`. The weights before stay in
 /// `tool/saves/adaptive_gen100.json`. Run from the package directory.
 ///
-///   dart run tool/training/install.dart <training dir or weights file>
+///   `dart run tool/training/install.dart <training dir or weights file>`
 void main(List<String> args) {
   final file = args.isEmpty ? null : weightsFile(args.first);
   if (file == null) {

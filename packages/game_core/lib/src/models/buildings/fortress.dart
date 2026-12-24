@@ -10,20 +10,16 @@ import 'building_abilities.dart';
 /// train soldiers, all in one building.
 class Fortress extends Building implements UnitTrainer {
   Fortress({
-    required String id,
-    required Position position,
-    int level = 1,
+    required super.id,
+    required super.position,
+    super.level,
     int? maxHealth,
     int? currentHealth,
-    required String ownerID,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.fortress,
-          position: position,
-          level: level,
           maxHealth: maxHealth ?? 400,
           currentHealth: currentHealth ?? maxHealth ?? 400,
-          ownerID: ownerID,
         );
 
   factory Fortress.create(Position position, {required String ownerID}) =>

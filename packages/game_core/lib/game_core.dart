@@ -1,5 +1,5 @@
 // Game Core Library - Public API
-library game_core;
+library;
 
 // Export models
 export 'src/models/models.dart';

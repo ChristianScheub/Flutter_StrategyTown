@@ -180,7 +180,7 @@ Future<void> _run() async {
 
   final all = totals.values.fold<int>(0, (a, b) => a + b);
   _out('');
-  _out('--- ${playedRounds} rounds, ${(all / 1000).round()} ms of work, ${wall.elapsedMilliseconds} ms of wall time ---');
+  _out('--- $playedRounds rounds, ${(all / 1000).round()} ms of work, ${wall.elapsedMilliseconds} ms of wall time ---');
   for (final e in totals.entries) {
     _out('  ${e.key.padRight(10)} ${_ms(e.value)} ms  ${(100 * e.value / (all == 0 ? 1 : all)).toStringAsFixed(1).padLeft(5)} %  '
         '${_ms(e.value ~/ (playedRounds == 0 ? 1 : playedRounds))} ms a round');

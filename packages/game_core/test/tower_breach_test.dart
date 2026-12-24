@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/units/capabilities/combat_capability.dart';
-import 'package:game_core/src/rules/tower_balance.dart';
 import 'package:test/test.dart';
 
 /// Towers, fortresses and flak towers fall by damage (docs/tower-breach.md).
@@ -233,7 +232,7 @@ void main() {
       final r = CombatRules.attack(w, me, sol.id, pos(0, 0));
       expect(r.ok, isTrue);
       expect(building(r.state, tw.id).level, 12);
-      expect(r.state.playerManager.getPlayer(me)!.glory, glory0 + ScoreService.BUILDING_CAPTURE_POINTS + 25,
+      expect(r.state.playerManager.getPlayer(me)!.glory, glory0 + ScoreService.buildingCapturePoints + 25,
           reason: 'level 25, not 12');
       expect(r.state.autoRepair, isEmpty);
     });

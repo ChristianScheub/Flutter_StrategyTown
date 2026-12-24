@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/episode.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'early_call.dart';

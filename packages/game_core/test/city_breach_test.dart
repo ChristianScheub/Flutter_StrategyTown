@@ -1,6 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
-import 'package:game_core/src/rules/tower_balance.dart';
 import 'package:test/test.dart';
 
 /// City centres fall by damage like towers (docs/city-fall.md, docs/tower-breach.md).

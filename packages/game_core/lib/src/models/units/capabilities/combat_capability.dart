@@ -34,7 +34,7 @@ class CombatCapability extends UnitCapability {
     this.xp = 0,
     this.guardRound = 0,
     this.exposedRound = 0,
-  }) : this.currentHealth = currentHealth ?? maxHealth;  // defaults to maxHealth if not provided
+  }) : currentHealth = currentHealth ?? maxHealth;  // defaults to maxHealth if not provided
 
   bool canAttackAt(Position unitPosition, Position targetPosition) {
     final distance = unitPosition.manhattanDistance(targetPosition);

@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/ai_threat.dart' show Posture;
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/cyber_module.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:test/test.dart';
