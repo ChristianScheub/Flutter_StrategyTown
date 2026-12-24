@@ -104,10 +104,10 @@ class AutoWorkerService {
   AutoWorkerService._();
 
   /// Whether [tile] is a site for [type] that a worker may build on: the farm
-  /// on open grass without a resource (a field with food is for harvesting),
-  /// the lumber camp in a forest, the mine on stone (iron has no autopilot).
+  /// on a wheat field, the lumber camp in a forest, the mine on stone (iron has
+  /// no autopilot).
   static bool fits(BuildingType type, Tile tile) => switch (type) {
-        BuildingType.farm => tile.canBuildFarm() && tile.resourceType == null,
+        BuildingType.farm => tile.canBuildFarm(),
         BuildingType.lumberCamp => tile.canBuildLumberCamp(),
         BuildingType.mine => tile.canBuildMine() && tile.resourceType == ResourceType.stone,
         _ => false,

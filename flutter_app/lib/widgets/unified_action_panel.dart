@@ -330,7 +330,7 @@ class ActionPanel extends StatelessWidget {
       }
     }
     
-    // Farmer action - build farm on grass
+    // Farmer action - build farm on a wheat field
     if (!embedded && unit is BuilderUnit && unit.type == UnitType.farmer) {
       final builderUnit = unit as BuilderUnit;
       // Check if the tile under the unit is suitable for a farm

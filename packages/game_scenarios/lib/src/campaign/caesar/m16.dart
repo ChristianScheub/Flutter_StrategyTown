@@ -7,7 +7,7 @@ import '../sketch.dart';
 final acrossTheOcean = mission(
   id: 'caesar_16',
   title: 'Across the Ocean',
-  rows: (Sketch(30, 18)..water(11, 1, 17, 16)..mountain(18, 1, 18, 5)..mountain(18, 12, 18, 16)..forest(2, 2, 5, 4)..forest(25, 2, 27, 4)).rows,
+  rows: (Sketch(30, 18)..water(11, 1, 17, 16)..mountain(18, 1, 18, 5)..mountain(18, 12, 18, 16)..forest(2, 2, 5, 4)..forest(25, 2, 27, 4)..food(6, 4, 8, 4)).rows,
   sides: [
     player([
       city(7, 8, level: 4), library(6, 8), farm(4, 7), farm(4, 8), farm(4, 9), harbour(10, 8), barracks(7, 10),

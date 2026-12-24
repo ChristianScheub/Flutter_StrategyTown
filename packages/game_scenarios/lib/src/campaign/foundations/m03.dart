@@ -12,7 +12,7 @@ final smokeInTheEast = mission(
         ..mountain(13, 8, 13, 12)
         ..forest(3, 2, 5, 4)
         ..stone(3, 10, 5, 11)
-        ..iron(9, 2, 9, 3))
+        ..iron(9, 2, 9, 3)..food(2, 5, 2, 7))
       .rows,
   sides: [
     player([city(6, 6, level: 3), farm(4, 6), farm(4, 7), barracks(8, 8), unit(UnitType.commander, 8, 6, 'ida'), unit(UnitType.soldierTroop, 9, 6)],

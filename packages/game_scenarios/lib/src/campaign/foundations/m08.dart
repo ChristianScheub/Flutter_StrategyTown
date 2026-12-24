@@ -12,7 +12,7 @@ final acrossTheWater = mission(
         ..forest(2, 2, 4, 4)
         ..stone(2, 11, 3, 12)
         ..forest(23, 2, 26, 4)
-        ..stone(26, 11, 27, 12))
+        ..stone(26, 11, 27, 12)..food(7, 4, 9, 4))
       .rows,
   sides: [
     player([

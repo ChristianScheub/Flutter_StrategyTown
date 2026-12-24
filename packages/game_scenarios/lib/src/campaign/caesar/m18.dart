@@ -7,7 +7,7 @@ import '../sketch.dart';
 final avaricum = mission(
   id: 'caesar_18',
   title: 'Avaricum',
-  rows: (Sketch(30, 18)..water(17, 1, 18, 6)..water(17, 11, 18, 16)..forest(2, 2, 5, 4)..stone(2, 13, 3, 14)..iron(8, 1, 9, 1)..food(24, 13, 26, 14)).rows,
+  rows: (Sketch(30, 18)..water(17, 1, 18, 6)..water(17, 11, 18, 16)..forest(2, 2, 5, 4)..stone(2, 13, 3, 14)..iron(8, 1, 9, 1)..food(24, 13, 26, 14)..food(2, 7, 2, 9)).rows,
   sides: [
     player([
       city(6, 8, level: 4), library(5, 8), farm(3, 7), farm(3, 8), farm(3, 9), farm(4, 10), barracks(8, 7), barracks(8, 9),
