@@ -4,6 +4,10 @@ import 'package:game_core/game_core.dart';
 import 'hub_provider.dart';
 import 'mode_runner.dart';
 
+/// How long a picture of the map stands while rounds run on their own: rounds that follow each other more closely than
+/// this share one (zero: one for every round).
+final mapRedrawInRunsProvider = Provider<Duration>((ref) => const Duration(seconds: 1));
+
 /// The full mode of the human player (see [ModeRunner]).
 final modeRunnerProvider = ChangeNotifierProvider<ModeRunner>((ref) {
   final hub = ref.read(autopilotHubProvider);

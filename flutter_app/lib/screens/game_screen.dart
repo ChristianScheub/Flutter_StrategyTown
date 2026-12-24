@@ -348,6 +348,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Widget? _heldMap;
   Object? _heldFor;
 
+  /// While rounds run on their own: what the held map was made for apart from the round, and the time it stands for
+  /// ([mapRedrawInRunsProvider]) while it has not passed.
+  Object? _heldView;
+  Timer? _heldTimer;
+
   /// Counts what was changed on this screen itself (see [setState]) or in what the map is made of beside the game.
   int _mapRevision = 0;
 
@@ -357,14 +362,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.setState(fn);
   }
 
-  /// The map. While rounds run on their own ("Run N rounds") it is drawn once per round: the very same widget stays until the
-  /// round turns, and none of its inputs is worked out in between. What the player does (a selection, a view switched, a jump)
+  /// The map. While rounds run on their own ("Run N rounds") it is drawn at most once per round, and at most once in the time
+  /// of [mapRedrawInRunsProvider]: the very same widget stays until then, and none of its inputs is worked out in between. What the player does (a selection, a view switched, a jump)
   /// makes it anew; so does the end of the run, a stop, a take-over and the end of the game.
   Widget _mapWhileRounds(GameState gameState, ResolvedSelection selection) {
     final run = ref.watch(modeRunnerProvider).running && !gameState.isGameOver;
-    final madeFor = (
+    final view = (
       ref.watch(gameGenerationProvider),
-      gameState.turn,
       gameState.currentPlayerId,
       gameState.cameraPosition,
       ref.watch(selectionProvider),
@@ -375,12 +379,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _mapRevision,
       GameHud3D.mapInsetsFor(context),
     );
+    final madeFor = (gameState.turn, view);
     final held = _heldMap;
-    final map = run && held != null && _heldFor == madeFor
-        ? held
-        : _mapOf(_gameMap(gameState, selection), gameState, selection);
+    final keep = run && held != null && (_heldFor == madeFor || _heldView == view && (_heldTimer?.isActive ?? false));
+    final map = keep ? held : _mapOf(_gameMap(gameState, selection), gameState, selection);
     _heldMap = map;
-    _heldFor = madeFor;
+    if (!keep) {
+      _heldFor = madeFor;
+      _heldView = view;
+      _heldTimer?.cancel();
+      final stands = ref.read(mapRedrawInRunsProvider);
+      // Nothing to do when it has passed: the next change of the round finds the timer over.
+      _heldTimer = run && stands > Duration.zero ? Timer(stands, () {}) : null;
+    }
     return MapStill(still: run, child: map);
   }
 
@@ -599,6 +610,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
+    _heldTimer?.cancel();
     // Clean up: the provider only after this frame (it must not change while the tree is torn down),
     // and only if no newer game screen has taken it over.
     final holder = _mapControllerHolder, mine = _gameMapController;
