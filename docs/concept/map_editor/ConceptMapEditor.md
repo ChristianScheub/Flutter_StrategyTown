@@ -134,7 +134,7 @@ map needs.
 | R-07 | Undo and redo in the editor | MUST | D-13 |
 | R-08 | Start from a ready shape instead of an empty map | MUST for flow 2, else SHOULD | D-10, D-19 |
 | R-09 | Export and import a map | MUST | D-26 |
-| R-10 | Land units cannot leave a drawn map (the sea around it is water) | MUST | D-22 |
+| R-10 | Land units cannot leave a drawn map, unless the endless world is on (R-14) | MUST | D-22, D-25 |
 | R-11 | A set-up with a drawn map is remembered apart from the random-world set-up | MUST | D-16 |
 | R-12 | Paint single tiles | MUST for flows 1 and 3, later for flow 2 | D-14 |
 | R-13 | The player chooses how many players there are and where each starts, also in an endless world; no stage drops this | MUST | owner, 2026-12-24 |
@@ -205,15 +205,26 @@ A fish tile is water (`TileType.water`, resource food, amount 60 (proposal)); th
 
 **Endless world** (D-25). Off (default): as above, open sea around the map. On: the map lies in the middle and
 everything outside its frame is made like the free game's world, from the game's seed; the game then has no frame, as a
-free game. The edge is blended: in a ring of 8 tiles (proposal) outside the frame, water and land continue from the
-nearest edge tile of the map with a chance that falls with the distance (a hash of seed and position, exact on the web),
-then the generator alone decides. Start places stay inside the map, and the validator checks only the map.
+free game. Inside the map `groundAt` answers exactly. Outside it is null, also in an edge ring; the ring (8 tiles,
+proposal) only changes `kindAt` (sea or land), so forests, resources and fish come from the generator as in a free
+game. In the ring the kind of the nearest edge tile (the position clamped to the map; distance the larger of |dx| and
+|dy|) wins with a chance that falls with the distance; the chance is compared with a smooth value (hashes on a 4-tile
+grid, interpolated, plain integer arithmetic as `WorldGen._hash`), not one draw per tile, so the coast has no single
+specks. A test counts isolated ring tiles. Start places stay inside the map and the validator checks only the map.
+The rules of this section about the open sea and "no random resources", R-10 and "fish only where drawn" hold inside
+the map only when the switch is on.
 
-**Export and import** (D-26). A map is exported as its JSON text (11.2), without the recipe of flow 2, and imported by
-pasting such a text. It is foreign input: at most 64 KiB (proposal), the known version, sides, legend and start limits
-of the format, a name of at most 40 characters without control characters, and then the same `MapCheck` as saving: a
-map with a blocking problem is not imported. Each refusal says in plain words what is wrong. No file picker or share
-sheet, so no new package; it works in the browser and on a phone.
+**Export and import** (D-26, D-29). The export is a short prefix with the version, then base64url of the map's JSON
+(11.2, without the recipe) with run-length coded rows: chat apps cannot take `~` for strikethrough, and the text stays
+short. White space is ignored on import. It is foreign input: the size limit (64 KiB, proposal) applies to the text and
+again to the decoded data; every field is type-checked before use and any failure is a refusal, never a thrown error;
+there are exactly `h` rows of `w` legend characters, starts are integer pairs inside the map, unknown fields are
+dropped, and the id is always computed, never read. A name has at most 40 characters (the limit of rename too) and no
+control, line-break or bidirectional-control characters. A text that is no map is refused, each kind with its own
+sentence (incomplete, from a newer version, too large). A readable map then gets the same `MapCheck` as playing; one
+with a blocking problem is imported as a **draft** (D-28). An import never overwrites a map (a taken name gets a
+number); a full library or storage refuses with a message. A draft cannot be exported, and the button says why. No file
+picker or share sheet, so no new package; it works in the browser and on a phone.
 
 Warnings do not block. The connectivity and city checks call the engine's rules (`Tile.isWalkable`,
 `BuildRules.citySiteError`) instead of copying them.
@@ -282,6 +293,10 @@ do not show them yet):
   stamps", not "Go back".
 - Every implementation step is shown to the UX expert again, with real screens.
 
+**Conditions of the UX expert for the additions** (2026-12-24): the import error has no arrow (it leads nowhere); a
+locked "+" says why ("Use a larger map"), and the limits 2 and 9 are as clear; the whole "Endless world" row can be
+tapped and its off state has a contrast of at least 3:1; "Copy text" gets a short confirmation.
+
 **Flow 1 "Paint"** (top-down editor). New map -> size and template -> paint with a palette (8 ground kinds, start,
 fill, brush 1/3/5; the "Mirror" tool in the pictures is later, 6.8) -> "Done" runs the check -> back to the set-up -> Start game. 6 taps to the first real game,
 painting not counted.
@@ -294,15 +309,16 @@ the first real game.
 - Generator: `shape(shape, size, water, forest, mountains, seed, places) -> DrawnMap`, a pure function. It places the
   starts on the largest land, clears the tiles round each, puts the resources near (D-19) and joins the starts by land,
   so every result passes `MapCheck` (tested for every shape at the slider ends, every size, many seeds).
-- Start places: default 2; "+" adds one on the free grass of the same connected land farthest from the others; "-" removes the last. Up to 9 on every
-  size as long as they fit (D-27). "Shuffle" and the sliders make a new map with fresh starts (undo brings the old one).
+- Start places: default 2; "+" adds one on the free grass of the same connected land farthest from the others; "-" removes the last. Up to 9 on every size (D-27). "Shuffle" and the sliders make a new map with fresh starts (undo brings the old one).
+- Edit: an imported map has no recipe; it opens with its stored tiles, where starts and name can be changed, and
+  "Make a new shape" (asks first, it replaces the tiles) leads to size, shape, sliders and "Shuffle".
 - Edit: a map with a recipe opens with its stored map and starts; it is generated again only when size, shape, a slider
   or "Shuffle" is used. "Use map" replaces that map (saved games keep theirs).
 - Leaving with unsaved changes asks first.
 
-In flow 2, "+" and "-" set how many start places there are (2 to 9) and a tap moves each one (R-13). The cap by map
-size is replaced by what fits: "+" stops when no free grass 10 tiles from the others is left and says to take a larger
-map (D-27).
+In flow 2, "+" and "-" set how many start places there are (2 to 9) and a tap moves each one (R-13). The generator
+makes room for the chosen number (it clears the ground round each start and joins them by land), so the sliders never
+lower it; "+" is locked at 9, or when moved starts leave no free place 10 tiles from the others, and says why.
 
 **Flow 3 "Build in the world"** (3D view). New map opens a generated world in the real 3D view with a palette like the
 build bar; tap or drag paints. "Test" starts a game on the map at once with the remembered drawn-map set-up (none yet:
@@ -331,7 +347,7 @@ draw exact maps, choose flow 1. Flow 3 is the most fun to look at but costs the 
 ### 6.5 Computer players and AI behaviour
 
 No change to AI code is planned. The AI already plays on fixed maps with a frame (Europe); `LandParts` uses
-`map.frame`. One assumption matters here: `SettleWater` (`agents/rule_based/settle_water.dart`) calls land of at most 600
+`map.frame` (inactive with the endless world, which has no frame, as in a free game). One assumption matters here: `SettleWater` (`agents/rule_based/settle_water.dart`) calls land of at most 600
 tiles poor when it has fewer than 8 resource tiles, no wood, or neither stone nor iron, and then ships settlers over
 water (read, not run). "Land" is the walkable land its cities stand on, with connected starts the one region they
 share (other islands do not count), so the validator counts that region and warns when it is that small.
@@ -449,8 +465,7 @@ Version 1 as recommended is steps 1 to 6, 8 and 9; the "Touch up" button and ste
 | 40 | [`images/f3-11-editor-t.png`](images/f3-11-editor-t.png) | Flow 3: Editor, 360 x 640, text 1.3 | mockup (app theme and widgets) |
 | 41 | [`images/f3-12-play-l.png`](images/f3-12-play-l.png) | Flow 3: Game, 844 x 390 | real game screen on a drawn map (engine `SketchWorld`) |
 
-The owner's additions of 2026-12-24 (switch for an endless world, import and export; a mockup, ask of the UX expert in
-section 18): 
+The owner's additions of 2026-12-24 (switch for an endless world, import and export; a mockup; the UX expert's answer is in section 18, the picture does not show the conditions yet and shows the export as raw text, not the form of D-29):
 
 ![Additions](images/04-additions-endless-import-export.png)
 
@@ -497,6 +512,8 @@ section 18):
 | D-25 | 2026-12-24 | An "Endless world" switch, off by default; on, the map sits in a generated world (the sea of D-22 applies when off) | The owner's wish | Decided |
 | D-26 | 2026-12-24 | Export and import of maps in version 1, as a text to copy and paste | The owner's wish; no new package, works on web and phone | Decided (form proposed) |
 | D-27 | 2026-12-24 | Up to 9 start places on every size as far as they fit; no cap by size | The owner: the player chooses how many and where | Proposed |
+| D-28 | 2026-12-24 | An imported map with rule problems is kept as a draft; only unreadable text is refused. Changes that part of D-26 | UX expert's condition | Proposed |
+| D-29 | 2026-12-24 | The export text is versioned, run-length coded and base64url, not raw JSON | Chat apps eat `~`; message limits | Proposed |
 
 ## 10. Alternatives considered
 
@@ -530,6 +547,7 @@ section 18):
 | Flood plan cache | `terrain_events.dart` `_plans`: the key gets the `mapId` (today only `_scans` has it) | changed |
 | `MapLibrary` (list, read, write, delete) | `flutter_app/lib/services/map_library.dart` over `SaveStore` | new |
 | Editor screens and painter | `flutter_app/lib/screens/editor/` (the flow chosen in 6.4) | new |
+| Endless switch | `TileMap.drawn(map, seed, endless:)`, `SetupChoice` and `initSinglePlayerGame` carry `endless` with the map, `CirclePlan`, the drawn-map set-up memory | changed |
 | Set-up screen (World switch, map chosen, hidden distance, capped opponents) | `start_flow.dart`, `game_setup_screen.dart` | changed |
 | Texts | `translations.json`, `engine_texts.dart` for the issue kinds | changed |
 | Test game (flow 3 only): not autosaved, way back to the editor | `services/recording/auto_saver.dart`, game screen | changed |
@@ -561,6 +579,11 @@ Shape of the data (rows and width shortened to fit here):
 - In the library: one `SaveStore` entry per map (`map.<number>`, holding the map and its date); the list is made from
   the keys with that prefix, so there is no second list to keep in step. The prefix is added to `isSaveKey`
   (`move_saves.dart`), which copies such keys unchanged; stage 3 tests that move.
+- Endless world: `endless` belongs to the game, not to `DrawnMap` (not in the content hash, the library entry or the
+  export). A game save then has `scenario: "drawn:<hash>:endless"` and `map.endless: true`; `fromJson` builds
+  `DrawnWorld(map, outside: the generator of the seed)` with `frame` null. A suffix and a field that disagree fail the
+  load. The suffix keeps the two apart in everything keyed by seed and map id (`TileMap.props`, `TerrainEvents`,
+  `TerrainHeight`, `game_map_3d.dart`).
 - A flow 2 map also keeps its recipe `{shape, size, water, forest, mountains, seed}` in the library entry only (not
   hashed, not in saves).
 - Not stored: validation results, undo history, previews (derived).
@@ -744,7 +767,7 @@ Effort is a relative size (S, M, L), not a date.
 | 1 (S) | `game_world`: `DrawnMap`, codec, `DrawnWorld`, `GroundKind.fish` with its `_groundTile` case; shapes if flow 2 | Unit and web tests; codec round trip; arch test | all behaviour | Go |
 | 2 (M) | `game_core`: `TileMap.drawn`, save/load, `CirclePlan` with places, `MapCheck`, AI games on test maps | Save/load and replay tests; determinism green | free game, scenarios, missions | 1 |
 | 2b (M) | Endless world in the engine: `DrawnWorld` with the generator outside and the edge ring, `endless` in the save beside the map (the map id gets a suffix, so caches keep the two apart) | Same seed gives the same world on VM and web; save, load, replay; computer games | a game with the switch off | 2 |
-| 3 (flow 2: M, flow 1: L, flow 3: larger than L) | App: map library, screens of the chosen flow, set-up changes, texts | pseudo screens test, UX agreement, screenshots; a first-time user plays an own map within five minutes (timed with at least three people) | other screens except the agreed entry | 2 |
+| 3 (flow 2: M, flow 1: L, flow 3: larger than L) | App: map library, screens of the chosen flow, set-up changes (with the endless switch), texts | pseudo screens test, UX agreement, screenshots; a first-time user plays an own map within five minutes (timed with at least three people) | other screens except the agreed entry | 2, 2b |
 | 4 (M) | After flow 2: the painting editor. After flow 1 or 3: more templates and shapes. Both: warnings shown on the map | UX agreement | stage 2 data format | 3 |
 | 5 (S, right after 3) | Export and import as text, with its screens | round trip; broken and oversized texts refused with a message; UX agreement | format v1 | 3 |
 
@@ -757,14 +780,14 @@ Usual rules for each: UX agreement before a code change that touches a screen, a
 | PR | Stage | Content | Changes behaviour |
 |---|---|---|---|
 | 1 | 1 | Data model, codec, world, fish | no |
-| 2 | 1 | Shapes (flow 2; the test that every shape passes `MapCheck` comes with PR 4) | no |
+| 2 | 1 | Shapes (the test that every shape passes `MapCheck` comes with PR 4) | no |
 | 3 | 2 | World in `TileMap`, save and load, flood cache key | no (no way to make a drawn map yet) |
 | 4 | 2 | Start with places, `MapCheck` | no |
-| 5 | 3 | Map library | no |
-| 6 | 3 | Screens and set-up entry | yes, the feature appears |
-| 7 | 4 | Second editor or more shapes, warnings | yes |
-| 8 | 2b | Endless world, engine | no (the switch comes with PR 6) |
-| 9 | 5 | Export and import | yes |
+| 5 | 2b | Endless world in the engine | no (no switch yet) |
+| 6 | 3 | Map library | no |
+| 7 | 3 | Screens, set-up entry and the endless switch | yes, the feature appears |
+| 8 | 5 | Export and import | yes |
+| 9 | 4 | Second editor or more shapes, warnings | yes |
 
 Feature flags and compatibility: none needed; the entry appears with stage 3. Format version `v` in the map.
 
@@ -781,6 +804,7 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 - Balance and AI tournaments: AI games on test maps (open 48, pass 64, lakes 64, nine starts on 96); no crash, every
   side founds a second city by round 60 (proposal), at least 9 of 10 games; one of them a small land without ore.
 - UI checks: screenshots of the new screens (phone portrait and landscape), pseudo-language screen test, tap targets.
+- AI games include an endless island map and nine starts on 48; the generator tests nine starts on every size.
 - Endless world: the tiles inside the frame are the map's, outside they repeat for the same seed; switch off is as before.
 - Import: too long, not JSON, wrong version, wrong sizes, bad characters, unplayable map: each refused with its message.
 - Acceptance criteria: on a phone, from the start screen to a running game on an own map with two players in under
@@ -835,11 +859,14 @@ Rollback: revert the app entry; saves made on drawn maps would then not load, so
 | 2026-12-24 | UX expert, the finished pictures (commit 3999265) | all three flows | **Agreed with conditions**: all three may go to the owner; ten earlier points done, size choice in flow 2 fine. Conditions: no cut texts at 360 x 640 / 1.3; safe button strong when leaving stamps; ask again with real screens. The globe button under the notch is noted as an existing fault | Recorded in 6.4; Q-04 |
 | 2026-12-24 | Fable agent, final acceptance ([summary](reviews/2026-12-24-fable.md)) | diff, template, code claims, pictures | **Accepted**, no blocking finding; seven small text points | All fixed. The UX expert's answers live in that session and are quoted in this log |
 | 2026-12-24 | The owner, after the Go (relayed by the coordinator session and checked there) | flow 2 | Endless-world switch; number and places of the players stay choosable; import and export now; sea around the map is fine; islands later | D-25 to D-27, R-13, R-14, R-09, stages 2b and 5 |
+| 2026-12-24 | UX expert, the additions (mockup picture) | endless switch, import and export, places | **Agreed with conditions**: place and form fit | Recorded in 6.4 and D-28 |
+| 2026-12-24 | Opus, the addendum ([summary](reviews/2026-12-24-opus.md)) | engine design, import, order | PR order, ring noise, `endless` not in the save format, Edit of imports, places guarantee, export text, rules without "switch off" | All accepted: 6.2, 6.4, 11.1, 11.2, 16, D-29 |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-24 | UX expert agreed with conditions to the additions; Opus review of the addendum (D-28, D-29). |
 | 2026-12-24 | The owner's additions: endless world, import and export, players and places (D-25 to D-27). |
 | 2026-12-24 | Fable accepted; owner's Go recorded; status Accepted. |
 | 2026-12-24 | UX expert agreed with conditions to the pictures (6.4, 18). |
