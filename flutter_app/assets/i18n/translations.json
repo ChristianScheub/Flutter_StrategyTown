@@ -4009,7 +4009,8 @@
       "lookAtMap": "Look at the map",
       "notSavedTitle": "Start a new game?",
       "notSaved": "This finished game is not saved automatically.",
-      "saveFirst": "Save first"
+      "saveFirst": "Save first",
+      "capitalFell": "{{holder}} kept your capital: your realm passed to them in round {{turn}}."
     },
     "gameOver3d": {
       "statistics": "Statistics",

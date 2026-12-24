@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/building_fall.dart';
 import 'package:flutter_city_frontend/ui3d/hud/capital_panel.dart';
+import 'package:flutter_city_frontend/ui3d/hud/game_end_view.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -90,6 +91,20 @@ void main() {
       expect(BuildingFall.captureFacts(lost, lost.buildings.firstWhere((b) => b.id == before.buildings[0].id), 'player').first,
           'Your capital: the countdown ends');
     });
+  });
+
+  test('the end of the game says why, and looks at the old capital', () {
+    var s = start();
+    // The only other city is gone, so that the countdown ends the game for the player.
+    s = s.copyWith(buildings: [s.buildings[0], s.buildings[2], s.buildings[3]], units: const []);
+    s = taken(s, 0, 'ai_player');
+    expect(endPosition(s, 'player'), const Position(x: 4, y: 4));
+    s = TurnService.finishRound(s);
+    expect(s.isEliminated('player'), isTrue);
+    final end = GameEndData.of(s);
+    expect(end.victory, isFalse);
+    expect(end.why, contains('kept your capital'));
+    expect(endPosition(s, 'player'), const Position(x: 4, y: 4));
   });
 
   group('the news of the round', () {
