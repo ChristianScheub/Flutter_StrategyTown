@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,12 +8,14 @@ import '../../l10n/app_texts.dart';
 import '../../services/save_game_service.dart';
 import '../../ui3d/codex/codex_window.dart';
 import '../../ui3d/hud/hud_style.dart';
+import '../../ui3d/hud/scroll_hint.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
 
 /// The first screen: Continue (the newest autosave or quick save, when there is one), New free game,
 /// Campaign, Scenario Game, Load game and How to play, in front of the 3D landscape. Without a saved game
-/// the Campaign comes first, as the big button.
+/// the Campaign comes first, as the big button. A low landscape window (a phone on its side) shows the title
+/// on the left and the menu on the right; wherever the height is still too little, the screen scrolls.
 class StartScreen extends ConsumerStatefulWidget {
   const StartScreen({super.key});
 
@@ -67,7 +71,8 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   /// The encyclopedia on its start pages; there is no game to tell what is researched.
   void _howToPlay() => CodexWindow.open(context);
 
-  Widget _menu(double width) {
+  /// [gap] is the room between two entries: less in a low window, so that they all fit.
+  Widget _menu(double width, {double gap = 12}) {
     final line = _continueLine;
     return SizedBox(
       width: width,
@@ -81,10 +86,10 @@ class _StartScreenState extends ConsumerState<StartScreen> {
             subtitle: line,
             onTap: () => _go(() => StartFlow.continueGame(context, ref)),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: gap),
         ] else ...[
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: gap),
             child: Container(
               key: const ValueKey('new-here'),
               padding: const EdgeInsets.fromLTRB(12, 4, 0, 4),
@@ -102,20 +107,20 @@ class _StartScreenState extends ConsumerState<StartScreen> {
               title: context.t('start:campaign'),
               subtitle: context.t('start:learnStepByStep'),
               onTap: () => _go(() => StartFlow.campaign(context, ref))),
-          const SizedBox(height: 12),
+          SizedBox(height: gap),
           _MenuButton(key: const ValueKey('new-game'), label: context.t('start:newFreeGame'), onTap: () => _go(() => StartFlow.newGame(context, ref))),
         ] else ...[
           _MenuButton(key: const ValueKey('new-game'), label: context.t('start:newFreeGame'), onTap: () => _go(() => StartFlow.newGame(context, ref))),
-          const SizedBox(height: 12),
+          SizedBox(height: gap),
           _MenuButton(key: const ValueKey('campaign'), label: context.t('start:campaign'), onTap: () => _go(() => StartFlow.campaign(context, ref))),
         ],
-        const SizedBox(height: 12),
+        SizedBox(height: gap),
         _MenuButton(key: const ValueKey('scenario-game'), label: context.t('start:scenarioGame'), onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
         if (_latest != null) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: gap),
           _MenuButton(key: const ValueKey('load-game'), label: context.t('start:loadGame'), onTap: () => _go(() => StartFlow.loadGame(context, ref))),
         ],
-        const SizedBox(height: 12),
+        SizedBox(height: gap),
         _MenuButton(key: const ValueKey('how-to-play'), label: context.t('start:howToPlay'), onTap: _howToPlay),
       ]),
     );
@@ -128,12 +133,19 @@ class _StartScreenState extends ConsumerState<StartScreen> {
       child: Scaffold(
         backgroundColor: const Color(0xFF101826),
         body: LayoutBuilder(builder: (context, c) {
-          final wide = c.maxWidth >= 700;
-          final title = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          final sideBySide = c.maxWidth > c.maxHeight && c.maxHeight < 640;
+          final wide = sideBySide || c.maxWidth >= 700;
+          final title = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const _Crest(),
             const SizedBox(height: 10),
-            Text(context.t('start:title'),
-                style: TextStyle(fontFamily: 'Georgia', fontSize: wide ? 40 : 34, height: 1.05, letterSpacing: 4, color: HudStyle.gold, fontWeight: FontWeight.w600)),
+            // The name keeps its two lines: it gets smaller where they are too wide (a narrow column, large text).
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(context.t('start:title'),
+                  softWrap: false,
+                  style: TextStyle(fontFamily: 'Georgia', fontSize: wide ? 40 : 34, height: 1.05, letterSpacing: 4, color: HudStyle.gold, fontWeight: FontWeight.w600)),
+            ),
             const SizedBox(height: 10),
             Text(context.t('start:tagline'), style: const TextStyle(color: HudStyle.muted, fontSize: 15, letterSpacing: .5)),
           ]);
@@ -149,21 +161,56 @@ class _StartScreenState extends ConsumerState<StartScreen> {
               ),
             ),
             SafeArea(
-              child: wide
+              child: sideBySide
                   ? Padding(
-                      padding: const EdgeInsets.only(left: 80, top: 24, bottom: 24),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [title, const SizedBox(height: 40), _menu(320)]),
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Row(children: [
+                        Expanded(child: Align(alignment: Alignment.centerLeft, child: title)),
+                        const SizedBox(width: 24),
+                        SizedBox(
+                          width: math.min(320, c.maxWidth * .45),
+                          child: _Scrollable(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [_menu(double.infinity, gap: 8)]),
+                          ),
+                        ),
+                      ]),
                     )
-                  : Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 36, 24, 28),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const Spacer(), _menu(double.infinity)]),
-                    ),
+                  : wide
+                      ? _Scrollable(
+                          padding: const EdgeInsets.only(left: 80, top: 24, bottom: 24),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [title, const SizedBox(height: 40), _menu(320)]),
+                        )
+                      : _Scrollable(
+                          // Very large text needs the room above the title, so that the way on stays in view.
+                          padding: EdgeInsets.fromLTRB(24, MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 12 : 36, 24, 28),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                            title,
+                            // Keeps the menu off the tagline once there is no room left between them.
+                            Padding(padding: const EdgeInsets.only(top: 8), child: _menu(double.infinity)),
+                          ]),
+                        ),
             ),
           ]);
         }),
       ),
     );
   }
+}
+
+/// [child] with at least the height there is, so that it can place itself in it; it scrolls when it needs more.
+class _Scrollable extends StatelessWidget {
+  final EdgeInsets padding;
+  final Widget child;
+  const _Scrollable({required this.padding, required this.child});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) => ScrollHint(
+          padding: padding,
+          child: ConstrainedBox(constraints: BoxConstraints(minHeight: math.max(0, c.maxHeight - padding.vertical)), child: child),
+        ),
+      );
 }
 
 class _Primary extends StatelessWidget {
@@ -173,15 +220,20 @@ class _Primary extends StatelessWidget {
   const _Primary({super.key, required this.title, required this.subtitle, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 68,
+  Widget build(BuildContext context) => ConstrainedBox(
+        // At least this high: large text or a longer language makes it grow instead of being cut.
+        constraints: const BoxConstraints(minHeight: 68),
         child: FilledButton(
           onPressed: onTap,
-          style: FilledButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 16)),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            // One line: the button has a fixed height, and another language can be longer.
-            Text(title, style: const TextStyle(fontSize: 18), maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (subtitle.isNotEmpty) Text(subtitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400), overflow: TextOverflow.ellipsis),
+          style: FilledButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            // The round ends of the 68 high button, also when it grows: a pill would cut into the text.
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(34))),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 18)),
+            if (subtitle.isNotEmpty) Text(subtitle, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),
           ]),
         ),
       );
@@ -193,11 +245,11 @@ class _MenuButton extends StatelessWidget {
   const _MenuButton({super.key, required this.label, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 48,
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
         child: ElevatedButton(
           onPressed: onTap,
-          style: ElevatedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 16)),
+          style: ElevatedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
           child: Text(label, style: const TextStyle(fontSize: 16)),
         ),
       );
