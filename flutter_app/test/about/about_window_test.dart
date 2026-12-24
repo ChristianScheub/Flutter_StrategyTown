@@ -17,7 +17,8 @@ void main() {
         LicenseEntryWithLineBreaks(['alpha'], 'A second text'),
       ]);
 
-  Future<void> show(WidgetTester tester, {Size size = const Size(390, 844), double textScale = 1}) async {
+  Future<void> show(WidgetTester tester,
+      {Size size = const Size(390, 844), double textScale = 1, Stream<LicenseEntry> Function()? from}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -27,7 +28,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         home: Builder(
       builder: (context) => TextButton(
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AboutWindow(licences: licences))),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AboutWindow(licences: from ?? licences))),
         child: const Text('open'),
       ),
     )));
@@ -80,6 +81,33 @@ void main() {
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(manifest, isNot(contains('uses-permission')),
         reason: 'a new permission changes what web/privacy.html, the texts of "privacy" and docs/store/play-store.md say');
+  });
+
+  testWidgets('the licences of the fonts are listed with those of the packages', (tester) async {
+    final names = await tester.runAsync(() async => [await for (final e in appLicences()) ...e.packages]);
+    expect(names, containsAll(['Material Icons', 'Roboto']));
+  });
+
+  testWidgets('licences that do not load say so', (tester) async {
+    await show(tester, from: () => Stream<LicenseEntry>.error(StateError('no licences')));
+    await tap(tester, 'about-licences');
+    expect(find.text('The licences could not be loaded.'), findsOneWidget);
+    await tap(tester, 'morePageBack');
+    expect(find.byKey(const ValueKey('about-privacy')), findsOneWidget);
+  });
+
+  testWidgets('the list of packages keeps its place', (tester) async {
+    await show(tester,
+        from: () => Stream.fromIterable(
+            [for (var i = 10; i < 70; i++) LicenseEntryWithLineBreaks(['package$i'], 'Text $i')]));
+    await tap(tester, 'about-licences');
+    await tester.scrollUntilVisible(find.text('package50'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('package50'));
+    await tester.pumpAndSettle();
+    final before = tester.getTopLeft(find.text('package50')).dy;
+    await tap(tester, 'about-package-package50');
+    await tap(tester, 'morePageBack');
+    expect(tester.getTopLeft(find.text('package50')).dy, before);
   });
 
   testWidgets('the language of the legal texts is kept from page to page, and back leads one level up', (tester) async {

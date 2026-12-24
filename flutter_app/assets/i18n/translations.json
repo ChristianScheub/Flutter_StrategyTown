@@ -6233,7 +6233,8 @@
       "german": "Deutsch",
       "english": "English",
       "licenceCount": "{{count}} licence",
-      "licenceCount_plural": "{{count}} licences"
+      "licenceCount_plural": "{{count}} licences",
+      "licencesFailed": "The licences could not be loaded."
     },
     "privacy": {
       "de": {
@@ -6248,7 +6249,7 @@
         },
         "device": {
           "title": "Was auf deinem Gerät bleibt",
-          "text": "Spielstände und Einstellungen werden nur auf deinem Gerät gespeichert, in der Web-Version im Speicher deines Browsers. Du löschst sie im Spiel (Spielstände), über die App-Daten oder Browserdaten oder durch Deinstallieren. Eine Spielaufzeichnung kommt nur dann in die Zwischenablage, wenn du sie selbst kopierst."
+          "text": "Spielstände und Einstellungen werden nur auf deinem Gerät gespeichert, in der Web-Version im Speicher deines Browsers. Du löschst sie im Spiel (Spielstände), über die App-Daten oder Browserdaten oder durch Deinstallieren; eine Sicherung in deinem Google-Konto bleibt dabei bestehen. Eine Spielaufzeichnung kommt nur dann in die Zwischenablage, wenn du sie selbst kopierst."
         },
         "android": {
           "title": "Android-App",
@@ -6260,7 +6261,7 @@
         },
         "web": {
           "title": "Web-Version",
-          "text": "Die Web-Version und diese Seite liegen auf GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nFehlt für ein Symbol oder Emoji die Schrift, lädt das Spiel im Browser sie von Google Fonts (fonts.gstatic.com, Google). Dabei erhält Google deine IP-Adresse und Angaben zum Browser.\nhttps://policies.google.com/privacy\n\nRechtsgrundlage ist unser berechtigtes Interesse, das Spiel im Browser anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in die USA übertragen werden."
+          "text": "Die Web-Version und diese Seite liegen auf GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nFehlt für ein Symbol oder Emoji die Schrift, lädt das Spiel im Browser sie von Google Fonts (fonts.gstatic.com, Google). Dabei erhält Google deine IP-Adresse und Angaben zum Browser.\nhttps://policies.google.com/privacy\n\nRechtsgrundlage ist unser berechtigtes Interesse, das Spiel im Browser anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in die USA übertragen werden. Wie lange GitHub und Google diese Daten speichern, steht in ihren Erklärungen."
         },
         "contact": {
           "title": "Wenn du uns schreibst",
@@ -6269,6 +6270,10 @@
         "rights": {
           "title": "Deine Rechte",
           "text": "Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, für uns beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg."
+        },
+        "objection": {
+          "title": "Widerspruchsrecht",
+          "text": "Du kannst der Verarbeitung in der Web-Version, die auf unserem berechtigten Interesse beruht, jederzeit aus Gründen widersprechen, die sich aus deiner besonderen Situation ergeben."
         },
         "changes": {
           "title": "Stand",
@@ -6287,7 +6292,7 @@
         },
         "device": {
           "title": "What stays on your device",
-          "text": "Saved games and settings are stored only on your device, in the web version in your browser’s storage. You delete them in the game (saved games), through the app data or browser data, or by uninstalling. A game recording goes to the clipboard only when you copy it yourself."
+          "text": "Saved games and settings are stored only on your device, in the web version in your browser’s storage. You delete them in the game (saved games), through the app data or browser data, or by uninstalling; a backup in your Google account remains. A game recording goes to the clipboard only when you copy it yourself."
         },
         "android": {
           "title": "Android app",
@@ -6299,7 +6304,7 @@
         },
         "web": {
           "title": "Web version",
-          "text": "The web version and this page are hosted on GitHub Pages (GitHub, Inc., USA). When you open them, GitHub processes technical data such as your IP address.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nWhen the font for a symbol or emoji is missing, the game in the browser loads it from Google Fonts (fonts.gstatic.com, Google). Google then receives your IP address and details of your browser.\nhttps://policies.google.com/privacy\n\nThe legal basis is our legitimate interest in offering the game in the browser (Art. 6(1)(f) GDPR). The data may be transferred to the USA."
+          "text": "The web version and this page are hosted on GitHub Pages (GitHub, Inc., USA). When you open them, GitHub processes technical data such as your IP address.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nWhen the font for a symbol or emoji is missing, the game in the browser loads it from Google Fonts (fonts.gstatic.com, Google). Google then receives your IP address and details of your browser.\nhttps://policies.google.com/privacy\n\nThe legal basis is our legitimate interest in offering the game in the browser (Art. 6(1)(f) GDPR). The data may be transferred to the USA. Their statements say how long GitHub and Google keep these data."
         },
         "contact": {
           "title": "If you write to us",
@@ -6308,6 +6313,10 @@
         "rights": {
           "title": "Your rights",
           "text": "You have the right of access, rectification, erasure, restriction of processing, data portability and objection. You can complain to a data protection authority; ours is the State Commissioner for Data Protection and Freedom of Information of Baden-Württemberg."
+        },
+        "objection": {
+          "title": "Right to object",
+          "text": "You can object at any time, on grounds relating to your particular situation, to the processing in the web version that rests on our legitimate interest."
         },
         "changes": {
           "title": "Date",
@@ -6354,7 +6363,7 @@
       },
       "fonts": {
         "title": "Fonts and icons",
-        "text": "Roboto and Material Icons by Google (Apache License 2.0). In the browser, symbols and emoji come from the Noto fonts (SIL Open Font License 1.1)."
+        "text": "Roboto by Google (Apache License 2.0) and Material Icons by Google (CC BY 4.0). In the browser, symbols and emoji come from the Noto fonts (SIL Open Font License 1.1)."
       }
     }
   }

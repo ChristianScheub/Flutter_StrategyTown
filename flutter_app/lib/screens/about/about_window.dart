@@ -5,6 +5,7 @@
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/app_texts.dart';
 import '../../ui3d/hud/hud_style.dart';
@@ -14,17 +15,31 @@ import '../../ui3d/hud/hud_window.dart';
 const appVersion = '1.0.0';
 
 /// The parts of the privacy policy and of the legal notice, in the order shown.
-const privacyParts = ['intro', 'controller', 'device', 'android', 'play', 'web', 'contact', 'rights', 'changes'];
+const privacyParts = ['intro', 'controller', 'device', 'android', 'play', 'web', 'contact', 'rights', 'objection', 'changes'];
 const imprintParts = ['provider', 'contact'];
 const _creditParts = ['earth', 'terrain', 'art', 'fonts'];
 
 /// The smallest size of what one taps here.
 const _touch = 48.0;
 
+/// The fonts the app brings with it, which Flutter does not collect with the packages: name and licence file.
+const _fontLicences = {
+  'Material Icons': 'assets/licences/MaterialIcons_LICENSE.txt',
+  'Roboto': 'assets/licences/Roboto_LICENSE.txt',
+};
+
+/// What the licence page lists: what Flutter has collected from the packages, and the fonts.
+Stream<LicenseEntry> appLicences() async* {
+  yield* LicenseRegistry.licenses;
+  for (final MapEntry(key: name, value: file) in _fontLicences.entries) {
+    yield LicenseEntryWithLineBreaks([name], await rootBundle.loadString(file));
+  }
+}
+
 enum _Page { start, privacy, imprint, credits, licences }
 
 class AboutWindow extends StatefulWidget {
-  /// Where the licences come from (null: what Flutter has collected from the packages).
+  /// Where the licences come from (null: [appLicences]).
   final Stream<LicenseEntry> Function()? licences;
 
   const AboutWindow({super.key, this.licences});
@@ -56,7 +71,7 @@ class _AboutWindowState extends State<AboutWindow> {
 
   Future<Map<String, List<LicenseEntry>>> _collect() async {
     final found = <String, List<LicenseEntry>>{};
-    await for (final entry in (widget.licences ?? () => LicenseRegistry.licenses)()) {
+    await for (final entry in (widget.licences ?? appLicences)()) {
       for (final package in entry.packages) {
         (found[package] ??= []).add(entry);
       }
@@ -159,6 +174,12 @@ class _AboutWindowState extends State<AboutWindow> {
   Widget _licencePage() => FutureBuilder<Map<String, List<LicenseEntry>>>(
         future: _licences,
         builder: (context, found) {
+          if (found.hasError) {
+            return Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(context.t('about:licencesFailed'), style: const TextStyle(color: HudStyle.text, fontSize: 14)),
+            );
+          }
           final licences = found.data;
           if (licences == null) return const Center(child: CircularProgressIndicator());
           final package = _package;
@@ -185,7 +206,8 @@ class _AboutWindowState extends State<AboutWindow> {
           }
           final names = licences.keys.toList();
           return ListView.builder(
-            key: const ValueKey('about-licence-list'),
+            // Keeps its place while the text of one licence is shown.
+            key: const PageStorageKey('about-licence-list'),
             padding: const EdgeInsets.all(12),
             itemCount: names.length,
             itemBuilder: (context, i) => _Row(
