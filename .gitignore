@@ -45,3 +45,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Build outputs of the app and the packages (`/build/` above covers only the root)
+flutter_app/build/
+packages/*/build/
