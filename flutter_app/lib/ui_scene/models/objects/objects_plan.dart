@@ -327,4 +327,4 @@ Map<String, (int, int)> stackSlots(Iterable<UnitView> units) {
 }
 
 /// The middle radius of a ground unit's ring (tiles).
-const double teamRingMid = 0.18;
+const double teamRingMid = 0.225;

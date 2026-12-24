@@ -11,6 +11,7 @@ import '../scene_layer.dart';
 import '../terrain/chunk_key.dart';
 import '../realistic/scene_debug.dart';
 import '../terrain/terrain_height.dart';
+import 'plant_clearing.dart';
 import 'prop_chunk_book.dart';
 import 'prop_placer.dart';
 import 'prop_tint.dart';
@@ -21,7 +22,7 @@ import 'vegetation_table.dart';
 /// Props of a chunk are placed once ([PropPlacer]), then drawn with one
 /// [InstancedMesh] per model part and chunk. Chunks are built a few per frame
 /// (never a whole area in one frame) and freed when the view moves away.
-class PropsLayer implements SceneLayer, BusyLayer {
+class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   final VegetationTable table;
 
   /// Chunks built per frame at most.
@@ -127,6 +128,17 @@ class PropsLayer implements SceneLayer, BusyLayer {
   }
 
   int _thin = 0;
+
+  /// The plants in front of units are small (see [PlantClearing]); where each plant of the large groups is drawn, so that it
+  /// can change its size without building its group again.
+  final PlantClearing _clearing = PlantClearing();
+  final Map<vm.Matrix4, List<(InstancedMesh, int, vm.Matrix4)>> _slots = Map.identity();
+  final Map<_GroupId, List<vm.Matrix4>> _groupPlants = {};
+  double _time = 0;
+  Object? _unitsOfMap;
+
+  @override
+  bool get animating => _clearing.moving;
 
   /// Variants that count as small props.
   static const Set<String> smallVariants = {
@@ -453,9 +465,86 @@ class PropsLayer implements SceneLayer, BusyLayer {
         building = true;
       }
     }
+    _followUnits(frame);
     if (_rebuildGroups(s)) building = true;
     _busy = building;
     if (!_settled && !building && _loading == 0) _settled = true;
+  }
+
+  /// The tiles of the units the player sees: own ones, and others only in sight (so that nothing under the fog shows).
+  static Set<Position> unitTiles({
+    required Iterable<Unit> units,
+    required Iterable<Unit> enemyUnits,
+    bool Function(Position p)? inSight,
+  }) =>
+      {
+        for (final u in units)
+          if (!u.isAir) u.position,
+        for (final u in enemyUnits)
+          if (!u.isAir && (inSight == null || inSight(u.position))) u.position,
+      };
+
+  /// Shrinks the plants in front of units and lets those of the places the units left grow back.
+  void _followUnits(SceneFrame frame) {
+    _time = frame.time;
+    final map = frame.input.map;
+    if (!identical(map, _unitsOfMap)) {
+      _unitsOfMap = map;
+      final changed = _clearing.follow(
+        unitTiles(units: map.units, enemyUnits: map.enemyUnits ?? const [], inSight: map.inSight),
+        frame.time,
+        plantsNear: _plantsNear,
+        jump: frame.still,
+      );
+      if (frame.still) _resize(changed.toSet());
+    }
+    final moving = _clearing.step(frame.time);
+    if (moving.isNotEmpty) _resize(moving.toSet());
+  }
+
+  /// The chunks that hold plants which a unit on one of [tiles] could cover.
+  Set<ChunkKey> _chunksNear(Iterable<Position> tiles) => {
+        for (final p in tiles)
+          for (final dx in const [-1, 4])
+            for (final dy in const [-1, 4]) ChunkKey.of(p.x + dx, p.y + dy)
+      };
+
+  Iterable<(double, double)> _plantsNear(Set<Position> tiles) sync* {
+    for (final key in _chunksNear(tiles)) {
+      for (final list in _data[key]?.large.values ?? const <List<vm.Matrix4>>[]) {
+        for (final m in list) {
+          final t = m.getTranslation();
+          if (tiles.any((p) => (t.x - p.x - 1).abs() <= 3 && (t.z - p.y - 1).abs() <= 3)) yield (t.x, t.z);
+        }
+      }
+    }
+  }
+
+  /// Gives the drawn plants at [places] their size of now.
+  void _resize(Set<(double, double)> places) {
+    if (places.isEmpty) return;
+    final chunks = _chunksNear({for (final p in places) Position(x: p.$1.round() - 1, y: p.$2.round() - 1)});
+    for (final key in chunks) {
+      for (final list in _data[key]?.large.values ?? const <List<vm.Matrix4>>[]) {
+        for (final m in list) {
+          final slots = _slots[m];
+          if (slots == null) continue;
+          final t = m.getTranslation();
+          if (!places.contains((t.x, t.z))) continue;
+          final sized = _sized(m);
+          for (final (mesh, index, offset) in slots) {
+            mesh.setInstanceTransform(index, sized * offset);
+          }
+        }
+      }
+    }
+  }
+
+  /// [placed] at the size the units around leave it.
+  vm.Matrix4 _sized(vm.Matrix4 placed) {
+    final t = placed.getTranslation();
+    final f = _clearing.factor(t.x, t.z, _time);
+    return f == 1 ? placed : (placed.clone()..scaleByDouble(f, f, f, 1));
   }
 
   /// Whether a chunk at [distance] tiles from the view centre, seen from a camera
@@ -503,6 +592,10 @@ class PropsLayer implements SceneLayer, BusyLayer {
       }
     }
     _groupNodes.clear();
+    _slots.clear();
+    _groupPlants.clear();
+    _clearing.clear();
+    _unitsOfMap = null;
     _data.clear();
     _hidden.clear();
     _exploredStamp = null;
@@ -540,6 +633,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
       _dirty.remove(id);
       for (final node in _groupNodes.remove(id) ?? const <Node>[]) {
         scene.remove(node);
+      }
+      for (final m in _groupPlants.remove(id) ?? const <vm.Matrix4>[]) {
+        _slots.remove(m);
       }
       final nodes = _buildGroup(scene, id);
       if (nodes.isNotEmpty) _groupNodes[id] = nodes;
@@ -584,10 +680,12 @@ class PropsLayer implements SceneLayer, BusyLayer {
         // needs to draw them, so only the big plants are culled one by one.
         final mesh = InstancedMesh(geometry: part.geometry, material: part.material, cullInstances: !id.small);
         for (final placed in entry.value) {
-          mesh.addInstance(placed * part.offset);
+          final index = mesh.addInstance((id.small ? placed : _sized(placed)) * part.offset);
+          if (!id.small) _slot(id, placed, mesh, index, part.offset);
         }
-        // The plants of a group never move once placed (a changed group is built again), so the
-        // engine keeps their shadow tiles between frames instead of drawing them into every cascade.
+        // The plants of a group never move once placed (a changed group is built again; only those in front of a unit
+        // change their size, which tells the engine), so the engine keeps their shadow tiles between frames instead of
+        // drawing them into every cascade.
         final node = Node(name: 'props ${id.gx},${id.gz} $kind')
           ..addComponent(InstancedMeshComponent(mesh))
           ..shadowStatic = SceneDebug.staticShadows;
@@ -601,7 +699,8 @@ class PropsLayer implements SceneLayer, BusyLayer {
         if (useProxy) {
           final proxyMesh = InstancedMesh(geometry: proxies[i].geometry, material: part.material, cullInstances: true);
           for (final placed in entry.value) {
-            proxyMesh.addInstance(placed * proxies[i].offset);
+            final index = proxyMesh.addInstance(_sized(placed) * proxies[i].offset);
+            _slot(id, placed, proxyMesh, index, proxies[i].offset);
           }
           final proxy = Node(name: 'props shadow ${id.gx},${id.gz} $kind')
             ..addComponent(InstancedMeshComponent(proxyMesh))
@@ -613,6 +712,14 @@ class PropsLayer implements SceneLayer, BusyLayer {
       }
     }
     return nodes;
+  }
+
+  void _slot(_GroupId id, vm.Matrix4 placed, InstancedMesh mesh, int index, vm.Matrix4 offset) {
+    (_slots[placed] ??= () {
+      (_groupPlants[id] ??= []).add(placed);
+      return <(InstancedMesh, int, vm.Matrix4)>[];
+    }())
+        .add((mesh, index, offset));
   }
 
   /// The transform of [node] inside its glb (all parents up to the root).
