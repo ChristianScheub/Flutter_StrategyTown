@@ -568,6 +568,31 @@ class ScenePainter extends CustomPainter {
 
   static (Object, _BorderPaths)? _borders;
 
+  /// The points of outlines and sides on the hills, for one [terrain]: they are the same in every view of the camera, and
+  /// working out the heights under them anew in each frame of a scroll or zoom was most of its time far out.
+  static Object? _linesOn;
+  static final Map<int, List<Offset>> _lines = {};
+
+  /// Far more than the screen shows at once (some thousand tiles far out).
+  static const _linesKept = 60000;
+
+  /// [make] for the tile [x], [y] and the line [kind] (0: its whole outline, 1 to 4: a side), kept while the ground stays.
+  List<Offset> _kept(int x, int y, int kind, List<Offset> Function() make) {
+    final on = terrain;
+    if (on == null) return make();
+    if (on != _linesOn || _lines.length >= _linesKept) {
+      _lines.clear();
+      _linesOn = on;
+    }
+    // (no shifts: in a browser they keep 32 bits only)
+    return _lines[(x * 0x100000 + y) * 8 + kind] ??= make();
+  }
+
+  List<Offset> _tileLoop(Position p) => _kept(p.x, p.y, 0, () => _outlineLoop(p, 0));
+
+  List<Offset> _sideLine(int x, int y, int dx, int dy) =>
+      _kept(x, y, dx != 0 ? (dx > 0 ? 1 : 2) : (dy > 0 ? 3 : 4), () => _edgeLine(Position(x: x, y: y), dx, dy));
+
   /// The outlines of the tint band and of the border lines of [v] as far as the screen shows them. Kept while the land, the
   /// ground and the view of the camera stay: most frames of an animation move none of them, and the paths are some thousand
   /// outlines on the hills.
@@ -581,13 +606,13 @@ class ScenePainter extends CustomPainter {
     final tint = <String, Path>{};
     for (final (p, owner) in v.band) {
       // (the points go straight into the owner's path: a path for each tile, copied over, costs twice as much in a browser)
-      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPolygon(_outlineLoop(p, 0), true);
+      if (shows(p.x, p.y)) (tint[owner] ??= Path()).addPolygon(_tileLoop(p), true);
     }
     final byOwner = <String, Path>{};
     final inner = <String, Path>{};
     for (final e in v.edges) {
       if (!shows(e.x, e.y)) continue;
-      final line = _edgeLine(Position(x: e.x, y: e.y), e.dx, e.dy);
+      final line = _sideLine(e.x, e.y, e.dx, e.dy);
       (byOwner[e.owner] ??= Path()).addPolygon(line, false);
       final other = e.other;
       if (other != null) (inner[other] ??= Path()).addPolygon(line, false);
@@ -629,7 +654,7 @@ class ScenePainter extends CustomPainter {
           if (old != null && _sameTiles(kept.beforeIndex[key]!, tiles)) return old;
           final byOwner = <String, Path>{};
           for (final (p, owner) in tiles) {
-            (byOwner[owner] ??= Path()).addPolygon(_outlineLoop(p, 0), true);
+            (byOwner[owner] ??= Path()).addPolygon(_tileLoop(p), true);
           }
           return byOwner;
         }();
