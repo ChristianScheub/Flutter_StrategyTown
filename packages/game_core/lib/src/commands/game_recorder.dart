@@ -65,7 +65,31 @@ class GameRecorder {
 
   /// [ids] is how many ids had been drawn when the command began.
   void command(GameState before, GameCommand c, int ids) {
-    lines.add(jsonEncode({'e': 'cmd', 't': before.turn, 'i': ids, 'c': CommandCodec.toJson(c)}));
+    lines.add(commandLine(before.turn, ids, c));
+  }
+
+  /// The line of a command: the text `jsonEncode` would write for it. The commands a late round gives by the thousand
+  /// (moves, attacks, upgrades) are written directly, which takes a fifth of the time; the others go through the codec.
+  static String commandLine(int turn, int ids, GameCommand c) {
+    final body = switch (c) {
+      MoveUnit() => '{"type":"moveUnit","playerId":${_quoted(c.playerId)},"unitId":${_quoted(c.unitId)},'
+          '"x":${c.target.x},"y":${c.target.y}${c.covert ? ',"covert":true' : ''}}',
+      Attack() => '{"type":"attack","playerId":${_quoted(c.playerId)},"unitId":${_quoted(c.unitId)},'
+          '"x":${c.target.x},"y":${c.target.y}}',
+      UpgradeBuilding() =>
+        '{"type":"upgradeBuilding","playerId":${_quoted(c.playerId)},"buildingId":${_quoted(c.buildingId)}}',
+      _ => jsonEncode(CommandCodec.toJson(c)),
+    };
+    return '{"e":"cmd","t":$turn,"i":$ids,"c":$body}';
+  }
+
+  /// [text] as a JSON string. One with nothing to escape (every id of the game) is only put in quotes.
+  static String _quoted(String text) {
+    for (var i = 0; i < text.length; i++) {
+      final c = text.codeUnitAt(i);
+      if (c < 0x20 || c == 0x22 || c == 0x5c || c >= 0xd800) return jsonEncode(text);
+    }
+    return '"$text"';
   }
 
   /// The levels of the computer players were changed: not a command, but part
