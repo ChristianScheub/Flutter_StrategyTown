@@ -4,8 +4,6 @@ import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import '../storage/save_store.dart';
 import 'recording_codec.dart';
 
@@ -27,7 +28,7 @@ class RecordingSave {
     try {
       return textToSave?.call() ?? const [];
     } catch (e) {
-      print('Error saving the recording: $e');
+      debugPrint('Error saving the recording: $e');
       return null;
     }
   }
@@ -44,7 +45,7 @@ class RecordingSave {
       await store.write(keyFor(saveKey), await RecordingCodec.encodeChunksInBackground(text));
       return true;
     } catch (e) {
-      print('Error saving the recording: $e');
+      debugPrint('Error saving the recording: $e');
       return false;
     }
   }

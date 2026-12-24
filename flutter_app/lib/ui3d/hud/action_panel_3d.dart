@@ -154,6 +154,18 @@ class ActionPanel3D extends StatefulWidget {
   /// More for a selected unit, under the header (the auto-harvest switch).
   final Widget? extra;
 
+  /// Over everything else of an own unit (it waits at a rally point).
+  final Widget? topBanner;
+
+  /// Beside what an own building does (its rally point): it makes the card no taller, so the actions stay in view.
+  final Widget? buildingExtra;
+
+  /// Shown instead of the hint of where a grey building could be put up (null: the hint).
+  final String? buildNote;
+
+  /// Why "Found city" waits, when the panel's own reason would mislead (null: its own).
+  final String? foundNote;
+
   const ActionPanel3D({
     super.key,
     required this.gameState,
@@ -180,6 +192,10 @@ class ActionPanel3D extends StatefulWidget {
     this.aiLevelOf,
     this.preview,
     this.extra,
+    this.topBanner,
+    this.buildingExtra,
+    this.buildNote,
+    this.foundNote,
   });
 
   /// Whether the screen is driven by fingers (phones and tablets), where
@@ -350,6 +366,8 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cityTooSmall => _tr(context, 'actionCards:needsCityLevel5'),
         ActionError.capitalTaken => _tr(context, 'actionCards:onlyTheCapital'),
         ActionError.isCapital => _tr(context, 'actionCards:yourCapital'),
+        ActionError.capitalClaim => _tr(context, 'actionCards:countdownRunning'),
+        ActionError.capitalStands => _tr(context, 'actionCards:capitalStays'),
         ActionError.plague => _tr(context, 'actionCards:noGrowthPlague'),
         _ => _tr(context, 'actionCards:notPossible'),
       };
@@ -418,7 +436,7 @@ class ActionPanel3D extends StatefulWidget {
           builds: BuildingType.cityCenter,
           actionsNeeded: r.error == ActionError.actionsSpent ? 0 : null,
           label: _tr(context, 'actionCards:foundCity'),
-          blocked: foundWhy(r.error),
+          blocked: foundWhy(r.error) == null ? null : cb.foundNote ?? foundWhy(r.error),
           onPressed: cb.onFoundCity));
     }
     final tile = state.map.getTile(unit.position);
@@ -607,7 +625,8 @@ class ActionPanel3D extends StatefulWidget {
     if (up.ok ||
         up.error == ActionError.notEnoughResources ||
         up.error == ActionError.needsPeople ||
-        up.error == ActionError.capitalTaken) {
+        up.error == ActionError.capitalTaken ||
+        up.error == ActionError.capitalClaim) {
       final effect = BuildingLevelText.next(b);
       // A farm, lumber camp or mine: when the upgrade pays itself back.
       final payback = UpgradePayback.of(state, me, b);
@@ -668,7 +687,7 @@ class ActionPanel3D extends StatefulWidget {
         emoji: '👑',
         art: const Icon(Icons.workspace_premium_rounded, color: HudStyle.gold, size: 28),
         label: _tr(context, e == ActionError.isCapital ? 'actionCards:capital' : 'actionCards:makeCapital'),
-        cost: e == ActionError.isCapital ? const {} : CityArea.moveCapitalCost,
+        cost: e == ActionError.isCapital ? const {} : CapitalRules.moveCost(state, me),
         paid: e != ActionError.isCapital,
         blocked: e == ActionError.capitalPause && since != null
             ? _tr(context, 'actionCards:capitalAgain', count: CityArea.moveCapitalPause - (state.turn - since))
@@ -789,7 +808,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     }
     final big = ActionPanel3D.touch(context);
     final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget, context);
-    final hint = unit == null ? null : ActionPanel3D.buildHint(actions, context);
+    final hint = unit == null ? null : widget.buildNote ?? ActionPanel3D.buildHint(actions, context);
     return Container(
       decoration: HudStyle.box(color: HudStyle.panelSolid),
       padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
@@ -797,11 +816,18 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (unit != null && widget.topBanner != null) widget.topBanner!,
           _header(unit, building, big),
           // What my building does (and brings each round).
           if (building != null && building.ownerID == widget.gameState.currentPlayerId) ...[
             const SizedBox(height: 8),
-            BuildingInfo(state: widget.gameState, building: building),
+            if (widget.buildingExtra == null)
+              BuildingInfo(state: widget.gameState, building: building)
+            else
+              Row(children: [
+                Expanded(child: BuildingInfo(state: widget.gameState, building: building)),
+                widget.buildingExtra!,
+              ]),
           ],
           // Standing in reach of an enemy tower: what its shot does tonight.
           if (unit != null && unit.ownerID == widget.gameState.currentPlayerId)
@@ -820,7 +846,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             const SizedBox(height: 6),
             widget.extra!,
           ],
+          // (on a small phone with large text a building's card gives the arrow's height to the prices of what it trains)
           if (actions.isNotEmpty || (unit != null && widget.extra != null))
+            if (_folded || building == null || MediaQuery.sizeOf(context).height / (MediaQuery.textScalerOf(context).scale(10) / 10) >= 600)
             Center(
               child: InkWell(
                 key: const ValueKey('panelFold'),
@@ -854,7 +882,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               ),
             SizedBox(height: big ? 10 : 8),
             SizedBox(
-              height: big ? 100 : 88,
+              // (larger text needs a taller tile: the name takes two lines)
+              height: (big ? 100 : 88) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
               // The row fades out at the right edge, with a chevron, when
               // there is more to swipe to.
               child: EdgeFadeRow(
@@ -862,7 +891,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   controller: controller,
                   scrollDirection: Axis.horizontal,
                   itemCount: actions.length + (hint == null ? 0 : 1),
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, i) => i == actions.length
                       ? _BuildHint(hint!)
                       : _ActionTile(

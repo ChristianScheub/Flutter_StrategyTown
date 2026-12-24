@@ -3,13 +3,12 @@ import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/rules/rules.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
-import 'package:game_core/src/services/game/game_state_notifier.dart';
 
 /// Selection-based entry points for building-related actions. The game rules
 /// live in the rule layer and are reached through commands; this class only
 /// resolves the current selection and the acting player.
 class BuildingService extends BaseGameService {
-  BuildingService(GameStateNotifier notifier) : super(notifier);
+  BuildingService(super.notifier);
 
   String get _player => state.currentPlayerId;
 

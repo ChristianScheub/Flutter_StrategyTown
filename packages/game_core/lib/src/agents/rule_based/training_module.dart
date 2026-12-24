@@ -36,6 +36,30 @@ class TrainingModule {
 
   static const _maxPerTurn = 4;
 
+  // Without fog of war the training moves no enemy and builds it no tower, so
+  // what is read from them is worked out once a turn instead of after every new
+  // soldier. One thing can change: a recruit next to a concealed enemy unit
+  // finds it, and then the army is read again (the number concealed drops).
+  late final bool _enemyFixed = !s.state.fogOfWar;
+  EnemyMix? _keptEnemy;
+  int _keptHidden = 0;
+  final Map<Position, bool> _keptFire = {};
+
+  /// The enemy army [v] has in sight, [v] being a view of the session's state
+  /// (kept between recruits; public for its test).
+  EnemyMix enemy(AiView v) {
+    if (!_enemyFixed) return EnemyMix(v.enemyArmy);
+    final hidden = s.real.units.length - s.state.units.length;
+    if (hidden != _keptHidden) {
+      _keptEnemy = null;
+      _keptHidden = hidden;
+    }
+    return _keptEnemy ??= EnemyMix(v.enemyArmy);
+  }
+
+  bool _underFire(AiView v, Position p) =>
+      _enemyFixed ? _keptFire[p] ??= v.underTowerFire(p) : v.underTowerFire(p);
+
   /// A player with a strategic army can train more per round.
   int get _perTurn => (plan.strategicArmy ? 10 : _maxPerTurn) + _levyOfTheRich;
 
@@ -65,16 +89,22 @@ class TrainingModule {
     var trained = 0;
     if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, v.turn) &&
         v.unitCount(UnitType.mobileRadar) == 0 && ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileRadar) &&
-        _train(UnitType.mobileRadar)) trained++;
+        _train(UnitType.mobileRadar)) {
+      trained++;
+    }
     if (plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
         v.enemyAirSeen && v.unitCount(UnitType.samLauncher) == 0 &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.samLauncher) &&
-        _train(UnitType.samLauncher, exact: true)) trained++;
+        _train(UnitType.samLauncher, exact: true)) {
+      trained++;
+    }
     if (plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
         v.roleCount(CombatRole.fighter) == 0 &&
         v.unitCount(UnitType.mobileFlak) == 0 && v.enemyDronesSeen &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileFlak) &&
-        _train(UnitType.mobileFlak, exact: true)) trained++;
+        _train(UnitType.mobileFlak, exact: true)) {
+      trained++;
+    }
     for (final type in _wishlist(v)) {
       if (trained >= _perTurn) break;
       if (_train(type)) trained++;
@@ -249,7 +279,8 @@ class TrainingModule {
     final byStrength = options.keys.toList()..sort((a, b) => options[b]!.compareTo(options[a]!));
     // The arsenal concept (stage 1, 6.5): the picker orders the candidates of this class by how well they meet the enemy army that
     // is in sight; at `ArsenalSkill.none` (Very easy and Easy) it returns the list as it is, strongest first, as before.
-    return CounterPicker.rankLand(v, plan.profile, byStrength, strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers));
+    return CounterPicker.rankLand(v, plan.profile, byStrength,
+        strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers), enemy: () => enemy(v));
   }
 
   /// What a unit of [type] costs at the first of [trainers] that trains it (the sum of the amounts of the price).
@@ -289,7 +320,7 @@ class TrainingModule {
       final b = buildings[i];
       if ((b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
           b is UnitTrainer &&
-          !v.underTowerFire(b.position)) {
+          !_underFire(v, b.position)) {
         trainers.add(b as UnitTrainer);
       }
     }
@@ -356,7 +387,7 @@ class TrainingModule {
       buildings = v.myBuildings
           .where((b) =>
               (b.type == BuildingType.barracks || b.type == BuildingType.fortress) &&
-              !v.underTowerFire(b.position))
+              !_underFire(v, b.position))
           .toList();
     } else {
       // Civilians keep a food reserve for a soldier when the posture asks for

@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_world/game_world.dart';
 import 'package:test/test.dart';
 
 /// A field with a wall of mountains and one gap, closed by a wall of the player.

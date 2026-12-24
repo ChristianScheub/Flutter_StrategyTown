@@ -20,7 +20,9 @@ abstract final class EspionageRules {
     final at = spy.position;
     final target = Territory.of(state).ownerIdAt(at.x, at.y);
     if (target == null || target == spy.ownerID ||
-        state.diplomacy.status(spy.ownerID, target) == DiplomaticStatus.alliance) return null;
+        state.diplomacy.status(spy.ownerID, target) == DiplomaticStatus.alliance) {
+      return null;
+    }
     for (final b in state.buildings) {
       if (b.ownerID == target && b.type == BuildingType.cityCenter && b.position.manhattanDistance(at) <= reach) return target;
     }

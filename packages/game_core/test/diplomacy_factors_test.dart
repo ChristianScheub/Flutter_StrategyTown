@@ -1,9 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
-import 'package:game_core/src/agents/rule_based/ai_profile.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
 import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
@@ -96,6 +92,10 @@ class LegacyDecision {
   ({bool yes, String why}) decide(String other, ProposalKind kind) {
     final theirs = _strengthOf(other);
     final mine = _mine;
+    // No peace and no pact with whoever holds the own captured capital.
+    if (kind != ProposalKind.alliance && CapitalRules.claimOf(state, me)?.holder == other) {
+      return (yes: false, why: 'you hold their capital');
+    }
     switch (kind) {
       case ProposalKind.peace:
         final since = state.diplomacy.relation(me, other).since;

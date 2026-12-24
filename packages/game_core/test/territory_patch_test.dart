@@ -88,6 +88,26 @@ class _Watch implements GameRecorder {
 }
 
 void main() {
+  test('the territory kept for a trial wall is that of a fresh build', () {
+    var state = GameState.empty().copyWith(buildings: [
+      Building.create(BuildingType.cityCenter, Position(x: 0, y: 0), ownerID: 'p0'),
+      Building.create(BuildingType.cityCenter, Position(x: 9, y: 4), ownerID: 'p1'),
+      Building.create(BuildingType.defensiveTower, Position(x: -6, y: 2), ownerID: 'p1'),
+    ]);
+    Territory.of(state);
+    for (var x = -8; x <= 8; x += 2) {
+      final p = Position(x: x, y: 5);
+      final wall = state.copyWith(
+        map: state.map.withTile(state.map.getTile(p).copyWith(hasBuilding: true)),
+        buildings: [...state.buildings, Wall.create(p, ownerID: 'p0')],
+      );
+      Territory.keepForWhatIf(wall, state);
+      expectSame(Territory.of(wall), wall, 'wall at $x');
+      // The game itself still has its own.
+      expectSame(Territory.of(state), state, 'after wall at $x');
+    }
+  });
+
   setUp(Territory.clearCache);
   tearDown(() => GameRecorder.active = null);
 

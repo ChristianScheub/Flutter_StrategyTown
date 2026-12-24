@@ -7,23 +7,14 @@ import 'building.dart';
 /// in the rules (see CityArea, ResearchRules and CyberRules).
 class CityBuilding extends Building {
   CityBuilding({
-    required String id,
-    required BuildingType type,
-    required Position position,
-    int level = 1,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
-  })  : assert(cityLifeTypes.contains(type)),
-        super(
-          id: id,
-          type: type,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
-        );
+    required super.id,
+    required super.type,
+    required super.position,
+    super.level,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
+  })  : assert(cityLifeTypes.contains(type));
 
   /// The building types this class stands for.
   static const cityLifeTypes = {

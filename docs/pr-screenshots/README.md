@@ -236,3 +236,17 @@ Phone 390x800; the `-full` pictures are tall to show the whole list.
 | `05-waiting-economy` | A level 2 city without the technologies: lines wait, with their reason |
 | `06-no-template`, `07-research-narrow-large-text` | No template chosen; 360 px with large text |
 | `08-architects-sheet`, `09-plan-window` | Choice for new cities and per city; the entry in a city's plan |
+
+## Research tree on a phone (`research-phone/`)
+
+`flutter_app/test/screenshots/research_phone_screenshots_test.dart`, run like the others with `--dart-define=SCREENSHOTS=true` (390 × 844, two device pixels per logical one; sideways 844 × 390).
+
+| Files | Show |
+| --- | --- |
+| `01`–`05` | The list of an era, the details, "Where to research", just started, "Your universities" |
+| `06`–`09` | Search, a locked technology with the way there, the goal set, the goal |
+| `10`–`13` | Era choice, a locked large era, era IV, the Digital Age by branches |
+| `14` | Not enough resources |
+| `15`, `16` | Phone held sideways |
+| `17`–`19` | Text size 1.3, also at 360 wide |
+| `20`–`22` | A new era with what it brings, the list after it, "Choose next research" in the round report |

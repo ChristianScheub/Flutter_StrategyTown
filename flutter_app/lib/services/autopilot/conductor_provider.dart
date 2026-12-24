@@ -13,6 +13,7 @@ import 'repair_provider.dart';
 import 'research_provider.dart';
 import 'rotation_provider.dart';
 import 'combat_provider.dart';
+import 'settler_provider.dart';
 import 'training_provider.dart';
 
 /// The conductor of the autopilot areas: it starts their turns in the order
@@ -62,6 +63,7 @@ final autopilotConductorProvider = Provider<AutopilotConductor>((ref) {
       AutopilotArea.repair: repair.startTurn,
       AutopilotArea.rotation: rotation.startTurn,
       AutopilotArea.combat: ref.read(combatAutopilotProvider).startTurn,
+      AutopilotArea.settlers: ref.read(settlerAutopilotProvider).startTurn,
     },
   );
 });

@@ -152,7 +152,7 @@ class _SceneMapViewState extends State<SceneMapView> {
         }).catchError((Object e, StackTrace st) {
           debugPrint('Realistic map layer ${layer.name} failed: $e');
         });
-    final first = layers.where((l) => l is TerrainLayer).toList();
+    final first = layers.whereType<TerrainLayer>().toList();
     await Future.wait([for (final l in first) attach(l)]);
     if (_disposed) return;
     await Future.wait([for (final l in layers) if (!first.contains(l)) attach(l)]);
@@ -541,7 +541,7 @@ class _SceneMapViewState extends State<SceneMapView> {
                       painter: UnitBadgesPainter(camera: _camera, badges: _badges)),
                 ),
               ),
-              SceneMapControls(input: widget.input, camera: _camera),
+              if (!widget.input.ending) SceneMapControls(input: widget.input, camera: _camera),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
               if (SceneDebug.showFps)
                 Positioned(
@@ -550,7 +550,7 @@ class _SceneMapViewState extends State<SceneMapView> {
                   child: IgnorePointer(
                     child: ValueListenableBuilder<String>(
                       valueListenable: _fps,
-                      builder: (_, text, __) => DecoratedBox(
+                      builder: (_, text, _) => DecoratedBox(
                         decoration: BoxDecoration(color: const Color(0xAA000000), borderRadius: BorderRadius.circular(4)),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),

@@ -1,13 +1,27 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
 /// 2. Full Stores: grow the village to level 3 without letting anyone starve.
 final fullStores = mission(
   id: 'foundations_02',
   title: 'Full Stores',
-  rows: (Sketch(20, 14)..forest(2, 2, 5, 4)..stone(13, 3, 15, 4)..iron(16, 9, 17, 10)..food(5, 10, 6, 11)).rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~',
+    '~~fff......^^^...~~~',
+    '~ffffff....^^^.....~',
+    '~fffff......^^.sss.~',
+    '~~fff.......^..sss.~',
+    '~~~................~',
+    '~~..wwww..........~~',
+    '~...wwww...........~',
+    '~~..www.......~~~..~',
+    '~~~.........~~~www~~',
+    '~..~~~.....~~~wwwI~~',
+    '~.....~~~..~~.wwwII~',
+    '~~............ww..~~',
+    '~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([city(9, 7), farm(7, 7), unit(UnitType.farmer, 11, 7), unit(UnitType.miner, 9, 9)],
         stock: stock(wood: 750, stone: 520, food: 120)),

@@ -126,9 +126,10 @@ ActionResult _apply(GameState state, GameCommand command) {
     Propose c => DiplomacyRules.propose(state, c.playerId, c.other, c.kind, terms: c.terms),
     EndDeal c => DealRules.end(state, c.playerId, c.other),
     ChooseEventOption c => EventRules.choose(state, c.playerId, c.eventKey, c.option),
-    Respond c => DiplomacyRules.respond(state, c.playerId, c.from, c.accept),
+    Respond c => DiplomacyRules.respond(state, c.playerId, c.from, c.accept, kind: c.kind),
     LeaveAlliance c => DiplomacyRules.leaveAlliance(state, c.playerId),
     StealTechnology c => EspionageRules.steal(state, c.playerId, c.spyId, c.techId),
     Hack c => CyberRules.hack(state, c.playerId, c.target),
+    GiveUp c => SurrenderRules.giveUp(state, c.playerId),
   };
 }

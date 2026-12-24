@@ -215,7 +215,7 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
     if (!hasView) return null;
     final ray = ViewGeometry.ray(screenPoint, _size, aim.dx, aim.dy, _zoom);
     final h = heightAt;
-    final hit = ViewGeometry.hitTerrain(ray, h == null ? (_, __) => 0.0 : h);
+    final hit = ViewGeometry.hitTerrain(ray, h ?? (_, _) => 0.0);
     if (hit == null) return null;
     return Position(x: hit.x.round(), y: hit.z.round());
   }

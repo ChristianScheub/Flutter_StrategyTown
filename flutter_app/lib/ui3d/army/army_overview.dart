@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart' show AiView;
 import '../hud/round_report.dart' show nearestCityName;
 import '../render/defense_view.dart';
 
@@ -209,6 +208,7 @@ class ArmyOverview {
     GameState state, {
     Map<String, AutoOrder> orders = const {},
     Set<String> builders = const {},
+    Set<String> waiting = const {},
     Map<String, List<String>> marches = const {},
     Map<String, MarchStop> stops = const {},
     Set<String>? known,
@@ -262,6 +262,8 @@ class ArmyOverview {
         danger.add(u);
         continue;
       }
+      // Waits at a rally point as the player wished: nothing to remind of.
+      if (waiting.contains(u.id)) continue;
       if (reminders.idleWorkers && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
         idle.add(u);
         continue;
@@ -292,7 +294,7 @@ class ArmyOverview {
       ..._emptyCities(state, own, enemies),
       ..._fronts(state, danger, enemies),
       for (final e in stops.entries)
-        if (_march(state, e.key, marches[e.key] ?? const [], e.value) case final need?) need,
+        ?_march(state, e.key, marches[e.key] ?? const [], e.value),
       if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle), tr('armyOverview:noOrder', args: {'units': armyName(idle)})),
       if (fresh.isNotEmpty)
         _group(
@@ -336,7 +338,9 @@ class ArmyOverview {
 
   static List<List<Unit>> _upgradeGroups(List<Unit> units) {
     final byType = <UnitType, List<Unit>>{};
-    for (final u in units) (byType[u.type] ??= []).add(u);
+    for (final u in units) {
+      (byType[u.type] ??= []).add(u);
+    }
     return byType.values.toList();
   }
 
@@ -448,7 +452,7 @@ class ArmyOverview {
   static ArmyNeed? _march(GameState state, String group, List<String> ids, MarchStop stop) {
     final units = [
       for (final id in ids)
-        if (GameState.unitById(state.units, id) case final u?) u,
+        ?GameState.unitById(state.units, id),
     ];
     if (units.isEmpty) return null;
     final (focus, type) = _focus(units);

@@ -2,8 +2,6 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
-import 'package:game_core/src/services/game/turn_service.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// Plays games against an erratic opponent: one that plays like Medium without

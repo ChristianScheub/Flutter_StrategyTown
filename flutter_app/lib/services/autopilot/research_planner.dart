@@ -44,16 +44,8 @@ class ResearchPlanner {
       case ResearchGoal.tech:
         final id = s.techId;
         if (id == null || r.completed.contains(id) || tree.byId(id) == null) return const [];
-        final closure = <String>{};
-        void walk(String t) {
-          if (!closure.add(t)) return;
-          for (final q in tree.byId(t)?.requires ?? const <String>[]) {
-            walk(q);
-          }
-        }
-
-        walk(id);
-        wanted = {for (final t in open) if (closure.contains(t.id)) t.id};
+        final needed = neededFor(state, me, id, s.preference);
+        wanted = {for (final t in open) if (needed.contains(t.id)) t.id};
     }
     final pool = [for (final t in open) if (wanted == null || wanted.contains(t.id)) t];
     if (pool.isEmpty) return const [];
@@ -67,11 +59,7 @@ class ResearchPlanner {
       final time = EraView.timeOf(state, me, t, visible: vis);
       final saved = s.preferRival ? time.base - time.now : 0;
       final isKey = t.id == keyId || t.id == TechTree.eraKeys[t.era];
-      final fit = switch (s.preference) {
-        ResearchPreference.balanced => 0,
-        ResearchPreference.economy => EraView.isMilitary(t) ? 1 : 0,
-        ResearchPreference.military => EraView.isMilitary(t) ? 0 : 1,
-      };
+      final fit = _fit(t, s.preference);
       final rank = t.id == star ? -2 : (isKey ? -1 : 0);
       scored.add((t, rank, -saved, fit, time.now));
     }
@@ -98,6 +86,75 @@ class ResearchPlanner {
         ),
     ];
   }
+
+  /// What is still to be researched to get [target]: the technology and what
+  /// it requires, and for every closed era on the way the key technology of
+  /// the era before with what that requires, filled up with more of that era
+  /// until its share opens the next one.
+  static Set<String> neededFor(GameState state, String me, String target, ResearchPreference preference) {
+    final tree = TechTree.standard;
+    final r = state.researchOf(me);
+    // What is running counts as known: it opens eras as soon as it is done.
+    final known = {...r.completed, for (final a in r.active.values) a.techId};
+    final needed = <String>{};
+    Set<String> missing(String id) {
+      final out = <String>{};
+      void walk(String t) {
+        if (known.contains(t) || needed.contains(t) || !out.add(t)) return;
+        for (final q in tree.byId(t)?.requires ?? const <String>[]) {
+          walk(q);
+        }
+      }
+
+      walk(id);
+      return out;
+    }
+
+    needed.addAll(missing(target));
+    final closed = [
+      for (var era = 1; era < tree.byId(target)!.era; era++)
+        if (!ResearchRules.eraUnlocked(state, me, era + 1)) era,
+    ];
+    for (final era in closed) {
+      final key = TechTree.eraKeys[era];
+      if (key != null) needed.addAll(missing(key));
+    }
+
+    // Latest era first: what a filler requires counts for the earlier ones.
+    final locked = ObjectiveLibrary.locksOf(state, me)?.techs ?? const <String>{};
+    for (final era in closed.reversed) {
+      final ofEra = [for (final t in tree.technologies) if (t.era == era) t];
+      final quota = (ofEra.length * TechTree.eraProgress).ceil();
+      while (ofEra.where((t) => known.contains(t.id) || needed.contains(t.id)).length < quota) {
+        // The one that fits the preference and takes the fewest rounds with
+        // what it still requires; the first in the tree on a tie.
+        Set<String>? best;
+        var bestFit = 0, bestTurns = 0;
+        for (final t in ofEra) {
+          if (known.contains(t.id) || needed.contains(t.id)) continue;
+          final chain = missing(t.id);
+          if (chain.any((id) => locked.contains(id) || !tree.byId(id)!.implemented)) continue;
+          final fit = _fit(t, preference);
+          final turns = chain.fold<int>(0, (sum, id) => sum + tree.byId(id)!.turns);
+          if (best == null || fit < bestFit || (fit == bestFit && turns < bestTurns)) {
+            best = chain;
+            bestFit = fit;
+            bestTurns = turns;
+          }
+        }
+        if (best == null) break;
+        needed.addAll(best);
+      }
+    }
+    return needed;
+  }
+
+  /// 0 when [t] is what [preference] looks for, 1 when not.
+  static int _fit(Technology t, ResearchPreference preference) => switch (preference) {
+        ResearchPreference.balanced => 0,
+        ResearchPreference.economy => EraView.isMilitary(t) ? 1 : 0,
+        ResearchPreference.military => EraView.isMilitary(t) ? 0 : 1,
+      };
 
   /// The universities that are free to start something now.
   static List<Building> freeUniversities(GameState state, String me) {

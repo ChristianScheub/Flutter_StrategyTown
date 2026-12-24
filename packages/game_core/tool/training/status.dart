@@ -3,7 +3,7 @@ import 'dart:io';
 
 /// Shows how far a training run is, in German.
 ///
-///   dart run tool/training/status.dart <training dir>
+///   `dart run tool/training/status.dart <training dir>`
 void main(List<String> args) {
   final dir = args.isEmpty ? '' : args.first;
   final history = File('$dir/history.jsonl');

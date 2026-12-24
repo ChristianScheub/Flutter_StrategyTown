@@ -7,6 +7,7 @@ import 'package:flutter_city_frontend/ui3d/hud/deal_tech.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_gift.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_help.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
+import 'package:flutter_city_frontend/ui3d/hud/era_view.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
 import 'era_world.dart';
+import '../diplomacy_window.dart';
 
 /// Every tap target of the new screens is at least 44 x 44 logical pixels. The
 /// list of all targets found is printed (name, size), like the measurement of
@@ -120,6 +122,36 @@ void main() {
       check(tester, 'research tree $name');
     });
 
+    // The phone's sheets: the details, the universities, the eras, the search and the goal.
+    if (size != desktop) {
+      testWidgets('research sheets $name', (tester) async {
+        final s = world();
+        await app(tester, s, size, (c) => HudStyle.themed(c, const TechTree3D()));
+        Future<void> tapKey(String key) async {
+          await tester.tap(find.byKey(ValueKey(key)));
+          await tester.pumpAndSettle();
+        }
+
+        for (final sheet in ['uniRow', 'eraPicker', 'searchButton']) {
+          await tapKey(sheet);
+          check(tester, '$sheet $name');
+          await tapKey('techClose');
+        }
+        final star = EraView.recommended(s, 'h')!;
+        await tester.tap(find.descendant(of: find.byKey(ValueKey('tech-$star')), matching: find.text(TechTree.standard.byId(star)!.name)));
+        await tester.pumpAndSettle();
+        check(tester, 'details $name');
+        await tapKey('uniPick');
+        check(tester, 'where $name');
+        await tapKey('techClose');
+        await tester.tap(find.descendant(of: find.byKey(ValueKey('tech-$star')), matching: find.text(TechTree.standard.byId(star)!.name)));
+        await tester.pumpAndSettle();
+        await tapKey('goalSet');
+        await tapKey('goalRow');
+        check(tester, 'goal $name');
+      });
+    }
+
     testWidgets('mastery panel and buy dialog $name', (tester) async {
       await app(tester, world(), size, (c) => HudStyle.themed(c, const TechTree3D(tab: TechTreeTab.mastery)));
       check(tester, 'mastery panel $name');
@@ -190,7 +222,8 @@ void main() {
     });
   }
 
-  for (final size in [landscape, portrait, desktop]) testWidgets('verdict card ${size.width.round()}', (tester) async {
+  for (final size in [landscape, portrait, desktop]) {
+    testWidgets('verdict card ${size.width.round()}', (tester) async {
     final prev = FlutterError.onError;
     FlutterError.onError = (d) => print('ERR ${d.exception} ${d.informationCollector?.call().map((n) => n.toDescription()).join(' | ')}');
     addTearDown(() => FlutterError.onError = prev);
@@ -214,6 +247,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+  }
 
   testWidgets('help dialogs and rival card', (tester) async {
     tester.view.physicalSize = const Size(1200, 2600);
@@ -232,6 +266,7 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    await about(tester, 'c', 'era');
     final chips = find.byWidgetPredicate((w) => w.key is ValueKey && (w.key as ValueKey).value.toString().startsWith('catch-up-chip-'));
     for (final e in chips.evaluate()) {
       report.writeln('  catch-up chip ${(e.renderObject as RenderBox).size}');

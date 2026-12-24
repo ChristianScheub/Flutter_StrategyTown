@@ -4,8 +4,6 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
-bool _water(int kind) => kind == WorldKind.sea || kind == WorldKind.river || kind == WorldKind.lake;
-
 void main() {
   group('realistic world: terrain', () {
     test('the same seed gives the same water, in any order and far from the origin', () {

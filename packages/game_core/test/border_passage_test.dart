@@ -1,11 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
-import 'package:game_core/src/agents/rule_based/deal_policy.dart';
-import 'package:game_core/src/agents/rule_based/diplomacy_module.dart';
 import 'package:game_core/src/agents/rule_based/passage_exit.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 /// The right of passage (concept ConceptBorder.md 6.2, D-22, P-09): a lasting deal term that opens the land of the other player

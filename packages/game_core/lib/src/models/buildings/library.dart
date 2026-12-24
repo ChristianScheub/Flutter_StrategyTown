@@ -4,20 +4,14 @@ import 'building.dart';
 
 class Library extends Building {
   Library({
-    required String id,
-    required Position position,
-    int level = 1,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.level,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.library,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory Library.create(Position position, {required String ownerID}) =>

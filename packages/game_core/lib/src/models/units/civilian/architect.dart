@@ -12,32 +12,25 @@ import '../capabilities/harvesting_capability.dart';
 
 class Architect extends CivilianUnit implements BuilderUnit {
   static const int buildRange = 2;
+  @override
+  // ignore: overridden_fields
   final BuildingCapability? buildingCapability;
 
   const Architect({
-    required String id,
-    required Position position,
-    int actionsLeft = 2,
-    bool isSelected = false,
-    int maxHealth = 50,
-    int? currentHealth,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 2,
+    super.isSelected,
+    super.maxHealth,
+    super.currentHealth,
+    super.creationTurn,
+    super.hasBuiltSomething,
     this.buildingCapability,
-    required String ownerID,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: UnitType.architect,
-          position: position,
           maxActions: 2,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
           buildingCapability: buildingCapability,
-          ownerID: ownerID,
         );
 
   factory Architect.create(Position position, {int creationTurn = 0, required String ownerID}) {

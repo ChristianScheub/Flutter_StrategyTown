@@ -15,6 +15,7 @@ final architectAutopilotProvider = ChangeNotifierProvider<ArchitectRunner>((ref)
     hasOrder: harvest.hasOrder,
     isHandsOff: harvest.isHandsOff,
     assign: harvest.assignBuild,
+    endRally: harvest.endRally,
     buildMore: () => ref.read(researchAutopilotProvider).settings.buildMore,
   );
   AutoHarvestSave.areaToSave['architects'] = runner.toJson;

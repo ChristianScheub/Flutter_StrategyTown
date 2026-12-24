@@ -1,8 +1,6 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
-import 'package:game_core/src/rules/tower_balance.dart';
 import 'package:test/test.dart';
 
 Building atLevel(BuildingType type, int level) {

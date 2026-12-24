@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../../rules/capital_rules.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_state.dart';
@@ -252,8 +254,17 @@ class AiPlan {
     final leader = profile.arsenal.watchesResearchRace && v.state.researchVictory
         ? v.state.activePlayerIds.where((id) => id != v.me && ResearchRules.runningFinal(v.state, id)).firstOrNull
         : null;
+    // Whoever holds its captured capital is the one to fight, while they are at war.
+    final claim = CapitalRules.claimOf(v.state, v.me);
+    // Not across the water while another enemy can be walked to: the countdown would be spent at the shore.
+    final retake = claim != null &&
+            DiplomacyRules.atWar(v.state, v.me, claim.holder) &&
+            IdleArmy.preferReachable(v, mem, profile, claim.holder) == claim.holder
+        ? claim
+        : null;
     // A war enemy the army can walk to goes before one it cannot.
-    final targetOwnerEarly = leader ??
+    final targetOwnerEarly = retake?.holder ??
+        leader ??
         IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy));
     final probe = v.army.firstOrNull;
     // Only cities the army can reach by land are a campaign's goal;
@@ -276,7 +287,13 @@ class AiPlan {
     final lab = labs.where((b) => access[tileKey(b.position)] == true).firstOrNull;
     final byLand = noCityByLand ? _reachableBuilding(v, mem, targetOwnerEarly, walker.position) : null;
     final landShut = noCityByLand && cityCount > 0 && byLand == null && lab == null;
-    final campaign = lab?.position ?? byLand ??
+    // The old capital itself is the goal of the campaign, if it is known and can be walked to.
+    final oldCapital = retake == null
+        ? null
+        : v.citiesOf(retake.holder).where((c) => c.id == retake.cityId && !unreachable.contains(c.position)).firstOrNull;
+    final campaign = oldCapital?.position ??
+        lab?.position ??
+        byLand ??
         (profile.coordination.atLeast(Coordination.gathered) && AiExperiment.on('campaign') && targetOwnerEarly != null
             ? campaignTargetOf(v, targetOwnerEarly,
                 keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null, skip: {...unreachable, ...shut})
@@ -355,7 +372,8 @@ class AiPlan {
       Posture.defensive => 2 * profile.wariness,
     };
 
-    final targetOwner = leader ??
+    final targetOwner = retake?.holder ??
+        leader ??
         IdleArmy.preferReachable(v, mem, profile, v.weakestNeighbour(distanceWeight: k.distanceWeight, busyDiscount: busy));
     final threats = v.threatsNear(radius: 7);
     final threatStrength = threats.fold(0.0, (sum, u) => sum + AiView.powerOf(v.state, u));
@@ -380,10 +398,14 @@ class AiPlan {
       if (seen >= remembered) mem.seenDefence[targetOwner] = (turn, seen);
       knownDefence = max(seen, remembered);
     }
-    final attackReady = _attackReady(v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness, siegeNeed, campaign,
+    // Taking a capital back does not wait for the safest odds: the countdown runs.
+    final urgency = retake != null ? retakeBoldness : 0.0;
+    final need = retake != null ? (siegeNeed * 0.6).round() : siegeNeed;
+    final attackReady = _attackReady(
+            v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness - urgency, need, campaign,
             known: knownDefence) ||
         (mem.lastPhase == AiPhase.attack.name &&
-            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness, (siegeNeed * 0.6).round(), campaign,
+            _attackReady(v, targetOwner, profile, -bold + k.attackBoldness - urgency, (siegeNeed * 0.6).round(), campaign,
                 known: knownDefence));
     final wantsExpansion = turn >= 6 &&
         cities < citiesTarget &&
@@ -614,7 +636,9 @@ class AiPlan {
   static Map<ResourceType, int> agiReserve(AiView v, AiProfile profile) {
     if (!profile.arsenal.watchesResearchRace || !v.state.researchVictory) return const {};
     if (!ResearchRules.hasLibrary(v.state, v.me) ||
-        !v.myBuildings.any((b) => b.type == BuildingType.university)) return const {};
+        !v.myBuildings.any((b) => b.type == BuildingType.university)) {
+      return const {};
+    }
     final r = v.state.researchOf(v.me);
     if (r.active.values.any((a) => a.techId == 'agi_1' || a.techId == ResearchRules.victoryTech)) return const {};
     if (!r.completed.contains('computers') && !r.completed.contains('agi_1')) return const {};
@@ -706,6 +730,8 @@ class AiPlan {
     }
     Position? best;
     var bestCost = double.infinity;
+    // The rival's capital is worth a longer march: who takes it may get the whole realm.
+    final capital = v.enemyCapitalOf(owner);
     for (final c in cities) {
       if (skip.contains(c.position)) continue;
       final towers = v.knownEnemyTowers
@@ -714,6 +740,7 @@ class AiPlan {
       final cost = c.position.manhattanDistance(origin) +
           localDefence(v, c.position, radius: 10) / 15 +
           12 * towers -
+          (c.id == capital ? capitalBonus : 0) -
           (c.position == keep ? campaignStick : 0);
       if (cost < bestCost) {
         bestCost = cost;
@@ -748,6 +775,12 @@ class AiPlan {
 
   /// How many tiles farther the army marches for the enemy's library.
   static const double libraryBonus = 25;
+
+  /// How many tiles farther it marches for the enemy's capital.
+  static const int capitalBonus = 20;
+
+  /// How much bolder an attack is that wins back the own capital.
+  static const double retakeBoldness = 0.35;
 
   /// the cities of [owner] the army at [from]
   /// cannot reach by land. Land is every walkable tile and every dam; the
@@ -1040,8 +1073,12 @@ class AiPlan {
     for (final b in state.buildings) {
       if (b.type == BuildingType.dam) (dams ??= <int>{}).add(tileKey(b.position));
     }
-    return LandField._search(state.map, dams, goal, radius);
+    return landDistancesOn(state.map, dams, goal, radius);
   }
+
+  /// [landDistances] on [map] with [dams] (their tile keys).
+  static LandField landDistancesOn(TileMap map, Set<int>? dams, Position goal, int radius) =>
+      LandField._search(map, dams, goal, radius);
 }
 
 /// An answer of [AiPlan.landReachable] with what it was asked and made from.
@@ -1059,7 +1096,7 @@ final class _ReachMemo {
 /// its own, not a [Map]: one more kind of map in the program would make every
 /// map call in it a little slower to dispatch.)
 final class LandField {
-  LandField._(this._gx, this._gy, this._minX, this._minY, this._w, this._h, this._dist, this._order, this._n);
+  LandField._(this._gx, this._gy, this._minX, this._minY, this._w, this._h, this._dist);
 
   static const int _none = 0xFFFF;
 
@@ -1071,10 +1108,6 @@ final class LandField {
   /// Steps per place in the box ([_none]: not in the field). A search finds at
   /// most [AiPlan.landReachTiles] + 3 tiles, so the steps fit in 16 bits.
   final Uint16List _dist;
-
-  /// The tiles (as places in the box) in the order they were found.
-  final Int32List _order;
-  final int _n;
 
   // Work areas that every search reuses (a search is never started from inside
   // another one): per tile of the square around the goal, the number of the
@@ -1230,16 +1263,11 @@ final class LandField {
     }
     final bw = maxX - minX + 1, bh = maxY - minY + 1;
     final dist = Uint16List(bw * bh)..fillRange(0, bw * bh, _none);
-    final order = Int32List(n);
     for (var i = 0; i < n; i++) {
-      final place = (ry[i] - minY) * bw + (rx[i] - minX);
-      dist[place] = steps[queue[i]];
-      order[i] = place;
+      dist[(ry[i] - minY) * bw + (rx[i] - minX)] = steps[queue[i]];
     }
-    return LandField._(gx, gy, minX, minY, bw, bh, dist, order, n);
+    return LandField._(gx, gy, minX, minY, bw, bh, dist);
   }
-
-  int _keyOf(int place) => (_gx + _minX + place % _w + 16384) * 32768 + (_gy + _minY + place ~/ _w + 16384);
 
   /// The steps from the tile with this key to the goal, null if it is not in the field.
   int? operator [](int key) {
@@ -1252,10 +1280,4 @@ final class LandField {
   }
 
   bool containsKey(int key) => this[key] != null;
-
-  /// How many tiles are in the field.
-  int get length => _n;
-
-  /// The keys of the tiles, in the order they were found.
-  Iterable<int> get keys => [for (var i = 0; i < _n; i++) _keyOf(_order[i])];
 }

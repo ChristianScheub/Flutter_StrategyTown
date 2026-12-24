@@ -418,14 +418,33 @@ class TileMap extends Equatable {
   /// a sea or a lake, not a river of one or two tiles (where the water is too
   /// narrow to build a harbour).
   bool isOpenWater(int x, int y) {
-    if (getTileAt(x, y).type != TileType.water) return false;
+    // The overrides are set up first (that marks the tiles they change).
+    _overridesInt;
+    if (!_isWaterAt(x, y)) return false;
     var n = 0;
     for (var dy = -1; dy <= 1; dy++) {
       for (var dx = -1; dx <= 1; dx++) {
-        if ((dx != 0 || dy != 0) && getTileAt(x + dx, y + dy).type == TileType.water) n++;
+        if ((dx != 0 || dy != 0) && _isWaterAt(x + dx, y + dy)) n++;
       }
     }
     return n >= openWaterNeighbours;
+  }
+
+  /// Whether the tile at ([x], [y]) is water (without making the tile object where that can be told without it).
+  bool isWater(int x, int y) {
+    // The overrides are set up first (that marks the tiles they change).
+    _overridesInt;
+    return _isWaterAt(x, y);
+  }
+
+  /// `getTileAt(x, y).type == TileType.water`, read from the byte of a generated tile no map changes. The overrides
+  /// must be set up.
+  bool _isWaterAt(int x, int y) {
+    if (_TileGrid.covers(x, y)) {
+      final flags = _grid._flags[_TileGrid.flagAt(x, y)];
+      if (flags & _TileGrid.overridden == 0 && flags & _TileGrid.walkState != 0) return flags & _TileGrid.water != 0;
+    }
+    return getTileAt(x, y).type == TileType.water;
   }
 
   int _cellSeed(int x, int y) =>
@@ -846,10 +865,11 @@ class _TileGrid {
   /// One byte per tile of the covered area, in one array (a read from a list
   /// of arrays costs a call each). The two lowest bits ([walkState]) tell for
   /// a generated tile whether it is walkable (1), not (2), or not known yet
-  /// (0); [overridden] is set for each tile some map changes.
+  /// (0), and [water] is set for a known one that is water; [overridden] is set
+  /// for each tile some map changes.
   final Uint8List _flags = Uint8List(2 * _half * 2 * _half);
 
-  static const walkState = 3, overridden = 4;
+  static const walkState = 3, overridden = 4, water = 8;
 
   static bool covers(int x, int y) => x >= -_half && x < _half && y >= -_half && y < _half;
 
@@ -869,7 +889,8 @@ class _TileGrid {
   void put(int chunk, int slot, int flagAt, Tile tile) {
     count++;
     (_tiles[chunk] ??= List<Tile?>.filled(_side * _side, null))[slot] = tile;
-    _flags[flagAt] = (_flags[flagAt] & overridden) | (tile.isWalkable ? 1 : 2);
+    _flags[flagAt] =
+        (_flags[flagAt] & overridden) | (tile.isWalkable ? 1 : 2) | (tile.type == TileType.water ? water : 0);
   }
 
   void markOverridden(int x, int y) {

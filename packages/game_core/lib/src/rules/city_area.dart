@@ -209,6 +209,16 @@ class CityArea {
     return area;
   }
 
+  /// Keeps the area of [whatIf], a copy of [from] with buildings more or less that are no cities and a map with the same
+  /// sites (a tile marked as built on), taken over from that of [from] and without a place in the ring: asked the usual way,
+  /// every trial copy took the place of the game's own area, which then had to be made again from the cities and the map.
+  static void keepForWhatIf(GameState whatIf, GameState from) {
+    final area = _reuse(of(from), whatIf.buildings);
+    if (area == null) return;
+    _kept[whatIf.buildings] = area;
+    _keptMap[whatIf.buildings] = whatIf.map;
+  }
+
   static const _ringSize = 8;
   static final List<CityArea?> _ringAreas = List.filled(_ringSize, null);
   static final List<Object?> _ringMaps = List.filled(_ringSize, null);

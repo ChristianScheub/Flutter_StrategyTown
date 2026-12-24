@@ -9,7 +9,7 @@ import 'package:game_core/game_core.dart';
 
 import 'fake_map.dart';
 
-/// Every model on one sheet. Set UI3D_GALLERY=<file.png> to look at it.
+/// Every model on one sheet. Set `UI3D_GALLERY=<file.png>` to look at it.
 void main() {
   test('every building and unit type can be drawn', () async {
     final models = ModelPainter();

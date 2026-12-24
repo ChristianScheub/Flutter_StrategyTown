@@ -13,28 +13,19 @@ class Settler extends CivilianUnit implements SettlerCapable {
   final bool canFoundCityNow;
 
   const Settler({
-    required String id,
-    required Position position,
-    int actionsLeft = 2,
-    bool isSelected = false,
-    int maxHealth = 50,
-    int? currentHealth,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 2,
+    super.isSelected,
+    super.maxHealth,
+    super.currentHealth,
     this.canFoundCityNow = true,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: UnitType.settler,
-          position: position,
           maxActions: 2,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
         );
 
   factory Settler.create(Position position, {int creationTurn = 0, required String ownerID}) {

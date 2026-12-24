@@ -1,5 +1,7 @@
+import 'capital_module.dart';
 import '../combat_session.dart';
 import '../../commands/game_command.dart';
+import '../../rules/capital_rules.dart';
 import '../../rules/event_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
@@ -156,6 +158,8 @@ class RuleBasedAgent implements PlayerAgent {
     if (combat == null) timed('diplomacy', () => DiplomacyModule(session, _memory, effective).run());
     // A right of passage that ends soon: the units leave the land of the partner (again at the end of the turn).
     PassageExit.leave(session);
+    // A captured capital: name another one as soon as it can be paid for.
+    if (combat == null) CapitalModule(session).run();
     final decided = timed('plan', () => AiPlan.decide(AiView(session.state, session.playerId), _memory, effective));
     // "AI defends" of the Combat AI: the same reading of the game, but no campaign.
     final plan = combat != null && combat.defendOnly
@@ -163,7 +167,10 @@ class RuleBasedAgent implements PlayerAgent {
         : decided;
     // All training, construction and building upgrades pass through the session,
     // including the modules which normally decide using only a food floor.
-    if (combat == null && AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty) {
+    final capitalReserve =
+        combat == null ? CapitalRules.reserve(session.state, session.playerId) : const <ResourceType, int>{};
+    if (combat == null &&
+        (capitalReserve.isNotEmpty || AiPlan.agiReserve(AiView(session.state, session.playerId), effective).isNotEmpty)) {
       var reported = false;
       session.allowsPurchase = (command, against) {
         final state = session.state;
@@ -187,7 +194,10 @@ class RuleBasedAgent implements PlayerAgent {
           return true;
         }
         final view = AiView(state, me);
-        final allowed = plan.canSpend(view, cost, against: against);
+        // The price of a new capital is held back while it can be saved up in time.
+        final keepsCapital = capitalReserve.entries
+            .every((e) => (cost[e.key] ?? 0) == 0 || view.amount(e.key) - (cost[e.key] ?? 0) >= e.value);
+        final allowed = keepsCapital && plan.canSpend(view, cost, against: against);
         if (!allowed && command is TrainUnit && !reported && onTrainingReserved != null &&
             !plan.savingForBarracks && view.canAfford(cost)) {
           reported = true;
@@ -207,8 +217,14 @@ class RuleBasedAgent implements PlayerAgent {
     final air = AirModule(session, plan, _memory);
     final fleet = FleetModule(session, plan, _memory);
     // Idle stock is turned into what is short (at the market research brings).
-    if (combat == null && profile.researches && AiExperiment.on('trade')) timed('trade', () => TradeModule(session,
-        reserve: plan.phase == AiPhase.defend ? const {} : AiPlan.agiReserve(AiView(session.state, session.playerId), effective)).run());
+    if (combat == null && profile.researches && AiExperiment.on('trade')) {
+      timed('trade', () => TradeModule(session,
+        reserve: {
+          if (plan.phase != AiPhase.defend) ...AiPlan.agiReserve(AiView(session.state, session.playerId), effective),
+          // What is saved for a new capital is not sold either.
+          ...capitalReserve,
+        }).run());
+    }
     // Every level: the hunt for a rival that only the water leads to (before
     // the research side, which would take its architect). What needs research
     // (harbours, dams) only a level that researches gets.

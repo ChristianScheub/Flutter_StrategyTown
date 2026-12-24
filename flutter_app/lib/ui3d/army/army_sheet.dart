@@ -606,7 +606,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                   Icon(open ? Icons.expand_less : Icons.expand_more, color: HudStyle.muted)
                 else if (onTap != null && action == null)
                   const Icon(Icons.chevron_right, color: HudStyle.muted),
-                if (action != null) action,
+                ?action,
               ]),
             ),
           ),

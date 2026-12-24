@@ -11,6 +11,7 @@ import '../../models/units/unit_factory.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/territory.dart';
 import '../../rules/territory_rules.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
@@ -170,6 +171,7 @@ class FrontBuilder {
           map: world.map.withTile(tile.copyWith(hasBuilding: true)),
           buildings: [...world.buildings, wall],
         );
+        Territory.keepForWhatIf(hypo, world);
         PathFinder.sideHint = hint;
         return PathFinder.path(hypo, probe, front.position, maxNodes: 8000)?.length;
       });

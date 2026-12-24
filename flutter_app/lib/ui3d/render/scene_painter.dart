@@ -1,3 +1,5 @@
+import '../hud/hud_style.dart';
+import '../../widgets/map_description.dart' show RallyFlag, SettlerSite;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
@@ -116,6 +118,13 @@ class SceneOverlay {
   /// Own exploring units: where each stands and where it is heading.
   final List<(Position, Position)> exploring;
 
+  /// The city sites of the autopilot's settlers.
+  final List<SettlerSite> settlerSites;
+
+  /// The player's rally points and the way to the selected building's.
+  final List<RallyFlag> rallyFlags;
+  final List<Position> rallyPath;
+
   /// The zones round the cities and the free sites for a selected settler
   /// (null: none).
   final FoundingView? founding;
@@ -125,6 +134,9 @@ class SceneOverlay {
 
   /// The borders of the land the player knows (null: the layer is off, or there is none).
   final TerritoryView? territory;
+
+  /// The own borders shine in gold (the end of a game).
+  final bool goldBorders;
 
   /// Whether the whole land is tinted (else only its outer tiles), and the name signs of the pieces of land (empty: none).
   final bool landTint;
@@ -153,9 +165,13 @@ class SceneOverlay {
     this.routeStops = const [],
     this.goals = const [],
     this.exploring = const [],
+    this.settlerSites = const [],
+    this.rallyFlags = const [],
+    this.rallyPath = const [],
     this.founding,
     this.zones,
     this.territory,
+    this.goldBorders = false,
     this.landTint = false,
     this.landSigns = const [],
     this.territoryFade = 1,
@@ -247,7 +263,7 @@ class ScenePainter extends CustomPainter {
     Listenable? repaint,
   }) : super(
             repaint: Listenable.merge(
-                [clock, plannedGhosts, if (repaint != null) repaint, if (ghost != null) ghost, if (wallPlan != null) wallPlan]));
+                [clock, plannedGhosts, ?repaint, ?ghost, ?wallPlan]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -303,6 +319,8 @@ class ScenePainter extends CustomPainter {
       // The counts above everything, so no model covers them.
       _troopBadges(canvas, badges, buildingBadges);
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
+      if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
+      if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -540,6 +558,17 @@ class ScenePainter extends CustomPainter {
         ..color = colorOf(e.key)
         ..strokeWidth = 1.1;
       canvas.drawPath(e.value, line);
+    }
+    final mine = byOwner[v.me];
+    if (overlay.goldBorders && mine != null) {
+      line
+        ..color = const Color(0x59FFD978)
+        ..strokeWidth = 7;
+      canvas.drawPath(mine, line);
+      line
+        ..color = const Color(0xFFFFE29A)
+        ..strokeWidth = 2.6;
+      canvas.drawPath(mine, line);
     }
   }
 
@@ -964,6 +993,124 @@ class ScenePainter extends CustomPainter {
         ..lineTo(top.dx, top.dy + 8)
         ..close();
       canvas.drawPath(flag, Paint()..color = _exploreColor);
+    }
+  }
+
+  /// The sites the autopilot takes settlers to: in gold (not the red of the travel flags), the tile outlined and the
+  /// settler named, as a city cannot be taken back.
+  void _settlerSites(Canvas canvas) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    for (final site in overlay.settlerSites) {
+      final p = site.position;
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final h = field.standHeight(p.x, p.y);
+      final diamond = Path()
+        ..addPolygon([
+          IsoProjection.toBase(p.x.toDouble(), p.y.toDouble(), h),
+          IsoProjection.toBase(p.x + 1.0, p.y.toDouble(), h),
+          IsoProjection.toBase(p.x + 1.0, p.y + 1.0, h),
+          IsoProjection.toBase(p.x.toDouble(), p.y + 1.0, h),
+        ], true);
+      canvas.drawPath(diamond, Paint()..color = HudStyle.gold.withValues(alpha: 0.28));
+      canvas.drawPath(
+          diamond,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6
+            ..color = HudStyle.gold);
+      final base = _groundOf(p);
+      canvas.save();
+      canvas.translate(base.dx, base.dy);
+      canvas.scale(k);
+      canvas.drawLine(
+          Offset.zero,
+          const Offset(0, -28),
+          Paint()
+            ..color = const Color(0xFF4E342E)
+            ..strokeWidth = 2);
+      canvas.drawPath(
+          Path()
+            ..moveTo(0, -28)
+            ..lineTo(15, -23)
+            ..lineTo(0, -18)
+            ..close(),
+          Paint()..color = HudStyle.gold);
+      final name = _signText(site.label, 12, FontWeight.w700, HudStyle.text);
+      final back = Rect.fromCenter(center: const Offset(0, -42), width: name.width + 14, height: name.height + 8);
+      canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(9)), Paint()..color = const Color(0xE6101722));
+      name.paint(canvas, back.topLeft + const Offset(7, 4));
+      canvas.restore();
+    }
+  }
+
+  /// The rally points: the tile outlined, a gold flag and the building's name; and the dashed way to the selected one.
+  void _rally(Canvas canvas) {
+    final path = overlay.rallyPath;
+    if (path.length > 1) {
+      final line = Path()..moveTo(_groundOf(path.first).dx, _groundOf(path.first).dy);
+      for (final p in path.skip(1)) {
+        line.lineTo(_groundOf(p).dx, _groundOf(p).dy);
+      }
+      final dashes = _dashed(line, 8, 6);
+      canvas.drawPath(
+          dashes,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = const Color(0x99000000)
+            ..strokeWidth = 4.2);
+      canvas.drawPath(
+          dashes,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = HudStyle.gold
+            ..strokeWidth = 2.2);
+    }
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    for (final flag in overlay.rallyFlags) {
+      final p = flag.position;
+      if (!camera.tileMayShow(p.x, p.y)) continue;
+      final h = field.standHeight(p.x, p.y);
+      canvas.drawPath(
+          Path()
+            ..addPolygon([
+              IsoProjection.toBase(p.x.toDouble(), p.y.toDouble(), h),
+              IsoProjection.toBase(p.x + 1.0, p.y.toDouble(), h),
+              IsoProjection.toBase(p.x + 1.0, p.y + 1.0, h),
+              IsoProjection.toBase(p.x.toDouble(), p.y + 1.0, h),
+            ], true),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2
+            ..color = HudStyle.gold);
+      final base = _groundOf(p);
+      canvas.save();
+      canvas.translate(base.dx, base.dy);
+      canvas.scale(k);
+      canvas.drawLine(
+          Offset.zero,
+          const Offset(0, -34),
+          Paint()
+            ..color = const Color(0xFF2B1F10)
+            ..strokeWidth = 3.4);
+      final cloth = Path()
+        ..moveTo(0, -34)
+        ..lineTo(18, -28)
+        ..lineTo(0, -21)
+        ..close();
+      canvas.drawPath(cloth, Paint()..color = HudStyle.gold);
+      canvas.drawPath(
+          cloth,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = const Color(0xFF2B1F10));
+      if (flag.label.isNotEmpty) {
+        final name = _signText(flag.label, 12, FontWeight.w700, HudStyle.text);
+        final back = Rect.fromCenter(center: const Offset(0, 16), width: name.width + 14, height: name.height + 6);
+        canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
+        name.paint(canvas, back.topLeft + const Offset(7, 3));
+      }
+      canvas.restore();
     }
   }
 

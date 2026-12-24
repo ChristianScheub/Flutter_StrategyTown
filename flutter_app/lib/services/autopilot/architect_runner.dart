@@ -28,6 +28,7 @@ class ArchitectRunner extends ChangeNotifier {
     required this.isHandsOff,
     required this.assign,
     this.buildMore,
+    this.endRally,
     void Function(void Function())? schedule,
   }) : _schedule = schedule ?? scheduleMicrotask;
 
@@ -37,6 +38,9 @@ class ArchitectRunner extends ChangeNotifier {
   /// Whether the unit has an order of its own / was taken over by the player.
   final bool Function(String unitId) hasOrder;
   final bool Function(String unitId) isHandsOff;
+
+  /// Ends the way to a rally point (walking or waiting) of the units named.
+  final void Function(Iterable<String> unitIds)? endRally;
 
   /// Sends the architect to [site] to build [type] there (false: cannot).
   final bool Function(String unitId, Position site, BuildingType type) assign;
@@ -296,6 +300,11 @@ class ArchitectRunner extends ChangeNotifier {
     if (_running || paused || !_settings.enabled) return;
     final start = read();
     if (start.currentPlayerId != playerId || !start.isHumanPlayer(playerId) || start.isGameOver) return;
+    // The architects are this autopilot's while it is on: it goes before a rally point.
+    endRally?.call([
+      for (final u in start.units)
+        if (u.ownerID == playerId && u.type == UnitType.architect) u.id,
+    ]);
     _running = true;
     final lines = <String>[];
     try {

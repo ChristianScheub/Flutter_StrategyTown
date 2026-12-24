@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:riverpod/riverpod.dart';
 
@@ -169,7 +168,9 @@ Map<String, ({int? first, int? second})> referencePayments() {
   final results = <String, ({int? first, int? second})>{};
   for (final id in saved.activePlayerIds) {
     if (!ResearchRules.hasLibrary(saved, id) ||
-        !saved.buildings.any((b) => b.ownerID == id && b.type == BuildingType.university)) continue;
+        !saved.buildings.any((b) => b.ownerID == id && b.type == BuildingType.university)) {
+      continue;
+    }
     GameRng.seed(1);
     final memory = AiMemory();
     var state = saved.copyWith(currentPlayerId: id, researchVictory: true,

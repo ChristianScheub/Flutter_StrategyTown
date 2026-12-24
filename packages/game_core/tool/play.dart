@@ -2,9 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/defence_module.dart';
 import 'package:game_core/src/agents/rule_based/economy_module.dart';
 import 'package:game_core/src/agents/rule_based/expansion_module.dart';
@@ -13,8 +11,6 @@ import 'package:game_core/src/agents/rule_based/map_scan.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/training_module.dart';
 import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
-import 'package:game_core/src/services/controlService/init_game_for_gui_service.dart'
-    show PlayerConfig;
 import 'package:riverpod/riverpod.dart';
 
 /// Play one seat yourself against AI players from a terminal (or a script).

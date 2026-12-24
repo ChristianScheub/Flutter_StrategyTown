@@ -4,7 +4,7 @@ import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
-import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/models/engine_log.dart';
 
 // Create a controller typedef to avoid dependencies on app code
 typedef JumpToPositionCallback = void Function(Position position);
@@ -22,7 +22,7 @@ final gameMapControllerProvider = StateProvider<GameMapController?>((ref) => nul
 class CameraService extends BaseGameService {
   final Ref _ref;
 
-  CameraService(GameStateNotifier notifier, this._ref) : super(notifier);
+  CameraService(super.notifier, this._ref);
 
   void moveCamera(Position newPosition) {
     updateState(state.copyWith(cameraPosition: newPosition));
@@ -33,14 +33,10 @@ class CameraService extends BaseGameService {
       (building) => building.type == BuildingType.cityCenter
     ).toList();
     
-    print('Gefundene Städte: ${cityCenters.length}');
     if (cityCenters.isNotEmpty) {
-      final firstCityPos = cityCenters.first.position;
-      print('Erste Stadt Position: (${firstCityPos.x}, ${firstCityPos.y})');
-      return firstCityPos;
+      return cityCenters.first.position;
     }
     
-    print('Keine Städte gefunden!');
     return null;
   }
 
@@ -50,14 +46,10 @@ class CameraService extends BaseGameService {
       (unit) => unit.type == UnitType.settler
     ).toList();
     
-    print('Gefundene Siedler für aktuellen Spieler: ${currentPlayerSettlers.length}');
     if (currentPlayerSettlers.isNotEmpty) {
-      final firstSettlerPos = currentPlayerSettlers.first.position;
-      print('Erster Siedler Position: (${firstSettlerPos.x}, ${firstSettlerPos.y})');
-      return firstSettlerPos;
+      return currentPlayerSettlers.first.position;
     }
     
-    print('Keine Siedler für aktuellen Spieler gefunden!');
     return null;
   }
 
@@ -74,7 +66,6 @@ class CameraService extends BaseGameService {
     if (cityCenters.isNotEmpty) {
       _selectBuilding(cityCenters.first.id);
       _jumpCameraToPosition(firstCityPosition);
-      print('Stadt ausgewählt! ID: ${cityCenters.first.id}, Position: (${firstCityPosition.x}, ${firstCityPosition.y})');
     }
   }
 
@@ -92,7 +83,6 @@ class CameraService extends BaseGameService {
     if (currentPlayerSettlers.isNotEmpty) {
       _selectUnit(currentPlayerSettlers.first.id);
       _jumpCameraToPosition(firstSettlerPosition);
-      print('Siedler ausgewählt! ID: ${currentPlayerSettlers.first.id}, Position: (${firstSettlerPosition.x}, ${firstSettlerPosition.y})');
     }
   }
 
@@ -117,10 +107,11 @@ class CameraService extends BaseGameService {
 
   void _jumpCameraToPosition(Position position) {
     final controller = _ref.read(gameMapControllerProvider);
-    if (controller?.jumpToPosition != null) {
-      controller!.jumpToPosition!(position);
+    final jump = controller?.jumpToPosition;
+    if (jump != null) {
+      jump(position);
     } else {
-      print('GameMap controller not initialized or jumpToPosition is null');
+      engineLog('GameMap controller not initialized or jumpToPosition is null');
     }
   }
 }

@@ -8,6 +8,7 @@ import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
 import 'package:game_core/src/scenario/kit.dart';
+import 'package:game_core/src/models/engine_log.dart';
 
 /// Service für Spielaktionen
 /// Stellt eine vereinfachte API für alle Spielaktionen zur Verfügung
@@ -21,46 +22,14 @@ class GameActionService {
   
   /// Wählt eine Einheit aus (nur wenn sie dem aktuellen Spieler gehört)
   void selectUnit(String unitId) {
-    print('GameActionService.selectUnit called with ID: $unitId');
-    print('Current player ID: "${_currentState.currentPlayerId}"');
-    print('Available players: ${_currentState.playerManager.playerIds}');
-    
-    // First, try to find the unit by ID in ALL units (regardless of owner)
-    Unit? unit = _currentState.units.where((u) => u.id == unitId).firstOrNull;
-    
-    if (unit != null) {
-      print('🚶 Unit found in global list: ${unit.type}');
-      print('🚶 Unit owner ID: "${unit.ownerID}"');
-      print('🚶 Unit owner ID length: ${unit.ownerID.length}');
-      print('🚶 Current player ID: "${_currentState.currentPlayerId}"');
-      print('🚶 Current player ID length: ${_currentState.currentPlayerId.length}');
-    }
-    
-    // Now check if it belongs to any modern player
-    Unit? ownedUnit;
-    for (final playerId in _currentState.playerManager.playerIds) {
-      print('Checking player: "$playerId"');
-      final playerUnits = _currentState.getUnitsByOwner(playerId);
-      print('Player $playerId has ${playerUnits.length} units');
-      
-      ownedUnit = playerUnits.where((u) => u.id == unitId).firstOrNull;
-      if (ownedUnit != null) {
-        print('Unit found in player units: ${ownedUnit.type}');
-        break;
-      }
-    }
-    
-    // Use the unit from global list for ownership check
-    unit = ownedUnit ?? unit;
-    
-    // Prüfe, ob die Einheit dem aktuellen Spieler gehört
+    final unit = _currentState.units.where((u) => u.id == unitId).firstOrNull;
     if (unit == null) {
-      print('Kann Einheit $unitId nicht auswählen: Einheit existiert nicht');
+      engineLog('Kann Einheit $unitId nicht auswählen: Einheit existiert nicht');
       return;
     }
 
     if (unit.ownerID != _currentState.currentPlayerId) {
-      print('Einheit gehört nicht dem aktuellen Spieler, aber Details werden angezeigt.');
+      // Einheit gehört nicht dem aktuellen Spieler, aber Details werden angezeigt.
       _gameNotifier.selectUnitForDetails(unit.id);
       return;
     }
@@ -71,50 +40,11 @@ class GameActionService {
 
   /// Wählt ein Gebäude aus (nur wenn es dem aktuellen Spieler gehört)
   void selectBuilding(String buildingId) {
-    print('GameActionService.selectBuilding called with ID: $buildingId');
-    print('Current player ID: "${_currentState.currentPlayerId}"');
-    print('Available players: ${_currentState.playerManager.playerIds}');
-    
-    // First, try to find the building by ID in ALL buildings (regardless of owner)
-    Building? building = _currentState.buildings.where((b) => b.id == buildingId).firstOrNull;
-    
-    if (building != null) {
-      print('🏢 Building found in global list: ${building.displayName}');
-      print('🏢 Building owner ID: "${building.ownerID}"');
-      print('🏢 Building owner ID length: ${building.ownerID.length}');
-      print('🏢 Current player ID: "${_currentState.currentPlayerId}"');
-      print('🏢 Current player ID length: ${_currentState.currentPlayerId.length}');
-    }
-    
-    // Now check if it belongs to any modern player
-    Building? ownedBuilding;
-    for (final playerId in _currentState.playerManager.playerIds) {
-      print('Checking player: "$playerId"');
-      final playerBuildings = _currentState.getBuildingsByOwner(playerId);
-      print('Player $playerId has ${playerBuildings.length} buildings');
-      
-      ownedBuilding = playerBuildings.where((b) => b.id == buildingId).firstOrNull;
-      if (ownedBuilding != null) {
-        print('Building found in player buildings: ${ownedBuilding.displayName}');
-        break;
-      }
-    }
-    
-    // Use the building from global list for ownership check
-    building = ownedBuilding ?? building;
-    
-    // Prüfe, ob das Gebäude dem aktuellen Spieler gehört
+    final building = _currentState.buildings.where((b) => b.id == buildingId).firstOrNull;
     if (building == null || building.ownerID != _currentState.currentPlayerId) {
-      if (building != null) {
-        print('🚨 Building owner ID: "${building.ownerID}"');
-        print('🚨 Current player ID: "${_currentState.currentPlayerId}"');
-        print('🚨 String length check - Building: ${building.ownerID.length}, Current: ${_currentState.currentPlayerId.length}');
-      }
-      print('Kann Gebäude $buildingId nicht auswählen: gehört nicht dem aktuellen Spieler');
+      engineLog('Kann Gebäude $buildingId nicht auswählen: gehört nicht dem aktuellen Spieler');
       return;
     }
-    
-    print('Selecting building: ${building.displayName}');
     _gameNotifier.selectBuilding(buildingId);
   }
   
@@ -144,7 +74,7 @@ class GameActionService {
       // Position für den Bau auswählen
       return _gameNotifier.buildBuilding(position).ok;
     } catch (e) {
-      print('Fehler beim Bauen des Gebäudes: $e');
+      engineLog('Fehler beim Bauen des Gebäudes: $e');
       return false;
     }
   }
@@ -166,7 +96,7 @@ class GameActionService {
     try {
       return _gameNotifier.foundCity().ok;
     } catch (e) {
-      print('Fehler beim Gründen der Stadt: $e');
+      engineLog('Fehler beim Gründen der Stadt: $e');
       return false;
     }
   }
@@ -176,7 +106,7 @@ class GameActionService {
     try {
       return _gameNotifier.harvestResource().ok;
     } catch (e) {
-      print('Fehler beim Ernten der Ressourcen: $e');
+      engineLog('Fehler beim Ernten der Ressourcen: $e');
       return false;
     }
   }
@@ -209,7 +139,7 @@ class GameActionService {
     try {
       return _gameNotifier.startResearch(techId).ok;
     } catch (e) {
-      print('Error starting research: $e');
+      engineLog('Error starting research: $e');
       return false;
     }
   }
@@ -219,7 +149,7 @@ class GameActionService {
     try {
       return _gameNotifier.repairWall().ok;
     } catch (e) {
-      print('Fehler beim Reparieren der Mauer: $e');
+      engineLog('Fehler beim Reparieren der Mauer: $e');
       return false;
     }
   }
@@ -229,7 +159,7 @@ class GameActionService {
     try {
       return _gameNotifier.upgradeBuilding().ok;
     } catch (e) {
-      print('Fehler beim Verbessern des Gebäudes: $e');
+      engineLog('Fehler beim Verbessern des Gebäudes: $e');
       return false;
     }
   }

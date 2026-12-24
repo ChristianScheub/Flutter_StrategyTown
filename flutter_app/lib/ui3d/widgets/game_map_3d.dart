@@ -100,6 +100,11 @@ class GameMap3D extends StatefulWidget {
   /// Where own exploring units are heading (a flag and a dashed line each).
   final List<ExploreMark> exploreMarks;
 
+  /// The sites of the autopilot's settlers.
+  final List<SettlerSite> settlerSites;
+  final List<RallyFlag> rallyFlags;
+  final List<Position> rallyPath;
+
   /// While a settler is selected in a game with a city gap: the zones round
   /// the cities and the free sites (null: none).
   final FoundingView? founding;
@@ -120,6 +125,9 @@ class GameMap3D extends StatefulWidget {
 
   /// The borders of the land the player knows (null: none, or the layer is off).
   final TerritoryView? territory;
+
+  /// The end of a game: the own borders shine in gold and the map shows none of its controls.
+  final bool ending;
 
   /// Keeps the map's own controls (mini map, zoom buttons, position) this far
   /// from the edges, for panels laid over the map.
@@ -198,6 +206,9 @@ class GameMap3D extends StatefulWidget {
     this.travelDestinations = const [],
     this.travelRoutes = const [],
     this.exploreMarks = const [],
+    this.settlerSites = const [],
+    this.rallyFlags = const [],
+    this.rallyPath = const [],
     this.founding,
     this.onOverview,
     this.territoryOn = true,
@@ -208,6 +219,7 @@ class GameMap3D extends StatefulWidget {
     this.onLandTint,
     this.onLandNames,
     this.territory,
+    this.ending = false,
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
@@ -239,6 +251,7 @@ class GameMap3D extends StatefulWidget {
           ValueListenable<List<Rect>>? covered,
           CityZoneView? cityZones,
           TerritoryView? territory,
+          bool ending = false,
           bool landTint = false,
           bool landNames = false,
           List<LandSign> landSigns = const [],
@@ -275,6 +288,9 @@ class GameMap3D extends StatefulWidget {
         travelDestinations: map.travelDestinations,
         travelRoutes: map.travelRoutes,
         exploreMarks: map.exploreMarks,
+        settlerSites: map.settlerSites,
+        rallyFlags: map.rallyFlags,
+        rallyPath: map.rallyPath,
         founding: map.founding,
         onOverview: map.onOverview,
         territoryOn: map.territoryOn,
@@ -285,6 +301,7 @@ class GameMap3D extends StatefulWidget {
         onLandTint: onLandTint,
         onLandNames: onLandNames,
         territory: territory,
+        ending: ending,
         controlsInsets: controlsInsets,
         showPosition: showPosition,
         ghost: ghost,
@@ -378,6 +395,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   late final Ticker _flight;
   static const Duration _flightTime = Duration(milliseconds: 450), _flightStepMax = Duration(milliseconds: 50);
   Duration _flightAt = Duration.zero, _flightLast = Duration.zero;
+  Duration _flightDuration = _flightTime;
   (double, double) _flightFrom = (0, 0);
   (double, double) _flightTo = (0, 0);
 
@@ -483,29 +501,29 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(GameMap3D old) {
-    super.didUpdateWidget(old);
-    if (old.cameraPosition != widget.cameraPosition) flyTo(widget.cameraPosition);
-    if (old.controller != widget.controller) _attach(widget.controller);
-    if (old.frame != widget.frame) {
-      old.frame?.removeListener(_onFrame);
+  void didUpdateWidget(GameMap3D oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cameraPosition != widget.cameraPosition) flyTo(widget.cameraPosition);
+    if (oldWidget.controller != widget.controller) _attach(widget.controller);
+    if (oldWidget.frame != widget.frame) {
+      oldWidget.frame?.removeListener(_onFrame);
       widget.frame?.addListener(_onFrame);
     }
-    if (old.map.seed != widget.map.seed || old.map.mapId != widget.map.mapId) {
+    if (oldWidget.map.seed != widget.map.seed || oldWidget.map.mapId != widget.map.mapId) {
       // Another world: nothing of the old one may stand in for it.
       _terrain.clear();
       _coarse.clear();
       _farMap = null;
     }
-    if (!identical(old.map, widget.map)) {
+    if (!identical(oldWidget.map, widget.map)) {
       _failure = null;
       _failedDraws = 0;
     }
-    if (old.covered != widget.covered) {
-      old.covered?.removeListener(_keepTargetsClear);
+    if (oldWidget.covered != widget.covered) {
+      oldWidget.covered?.removeListener(_keepTargetsClear);
       widget.covered?.addListener(_keepTargetsClear);
     }
-    if (widget.selectedUnitId != null && widget.selectedUnitId != old.selectedUnitId) {
+    if (widget.selectedUnitId != null && widget.selectedUnitId != oldWidget.selectedUnitId) {
       // The panel of the new selection is laid out in this frame; look after it.
       _clearFor = widget.selectedUnitId;
       SchedulerBinding.instance.addPostFrameCallback((_) => _keepTargetsClear());
@@ -581,6 +599,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   void _attach(GameMapController? c) {
     if (c == null) return;
     c.jumpToPosition = flyTo;
+    c.flyToView = _flyToView;
     c.screenOf = _screenOfTile;
     c.panBy = _panByKeys;
     c.zoomBy = _zoomByKeys;
@@ -655,6 +674,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         c.leftView = (tile: Position(x: x, y: y), zoom: zoom.clamp(0.1, 2.5));
         if (c.jumpToPosition == ownJump) {
           c.jumpToPosition = null;
+          c.flyToView = null;
           c.setZoom = null;
         }
         return;
@@ -666,6 +686,24 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// Moves the view smoothly so that tile [p] is in the middle.
   void flyTo(Position p) => _flyToWorld(p.x + 0.5, p.y + 0.5);
+
+  /// A slow flight that also zooms: [zoom] as for [GameMapController.setZoom], [lift] screen pixels above the middle
+  /// where the tile is to stand (a sheet covers the lower part), [duration] null for no motion at all.
+  void _flyToView(Position p, {required double zoom, double lift = 0, Duration? duration}) {
+    final to = (_camera.zoomFloor > zoom * IsoCamera.fromControllerZoomFactor
+        ? _camera.zoomFloor
+        : math.min(zoom * IsoCamera.fromControllerZoomFactor, IsoCamera.maxZoom));
+    final was = (_camera.centerX, _camera.centerY, _camera.zoom);
+    _camera.centerX = p.x + 0.5;
+    _camera.centerY = p.y + 0.5;
+    _camera.zoom = to;
+    _camera.panBy(Offset(0, -lift));
+    final target = (_camera.centerX, _camera.centerY);
+    _camera.centerX = was.$1;
+    _camera.centerY = was.$2;
+    _camera.zoom = was.$3;
+    _flyToWorld(target.$1, target.$2, zoom: to, duration: duration ?? Duration.zero);
+  }
 
   /// Brings [widget.frame] into the upper half of the view, which a bottom
   /// sheet leaves free, zooming out if it does not fit there.
@@ -697,7 +735,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   double _flightZoomFrom = 1, _flightZoomTo = 1;
 
   /// Moves the view to ([x], [y]); with [zoom] it zooms there as well, always as a flight.
-  void _flyToWorld(double x, double y, {double? zoom}) {
+  void _flyToWorld(double x, double y, {double? zoom, Duration duration = _flightTime}) {
     if (!mounted) return;
     _stopGlide();
     _flightFrom = (_camera.centerX, _camera.centerY);
@@ -706,7 +744,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flightZoomTo = zoom == null ? _camera.zoom : zoom.clamp(_camera.zoomFloor, IsoCamera.maxZoom);
     final far = (_flightTo.$1 - _flightFrom.$1).abs() + (_flightTo.$2 - _flightFrom.$2).abs() > 80;
     // (a far move, a hidden map, and a person who asked for no motion: the view is there at once)
-    if ((far && zoom == null) || !TickerMode.valuesOf(context).enabled || SemanticsBinding.instance.disableAnimations) {
+    _flightDuration = duration;
+    if ((far && zoom == null) || duration == Duration.zero || !TickerMode.valuesOf(context).enabled || SemanticsBinding.instance.disableAnimations) {
       if (_flight.isActive) _flight.stop();
       setState(() {
         _camera.centerX = _flightTo.$1;
@@ -726,7 +765,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final step = elapsed - _flightLast;
     _flightLast = elapsed;
     _flightAt += step > _flightStepMax ? _flightStepMax : step;
-    final value = (_flightAt.inMicroseconds / _flightTime.inMicroseconds).clamp(0.0, 1.0);
+    final value = (_flightAt.inMicroseconds / _flightDuration.inMicroseconds).clamp(0.0, 1.0);
     _onFlight(value);
     if (value >= 1 && _flight.isActive) _flight.stop();
   }
@@ -1562,12 +1601,16 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                               goals: widget.travelDestinations,
                               exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
                               founding: widget.founding,
+                              settlerSites: widget.settlerSites,
+                              rallyFlags: widget.rallyFlags,
+                              rallyPath: widget.rallyPath,
                               zones: widget.cityZones,
                               // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
                               territory: coarseAmount < 1 ? widget.territory : null,
                               territoryFade: 1 - coarseAmount,
                               landTint: widget.landTint,
                               landSigns: widget.landSigns,
+                              goldBorders: widget.ending,
                               defense: widget.defense,
                               events: widget.eventMarks,
                             ),
@@ -1597,7 +1640,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                   ]),
                 ),
               ),
-              if (widget.showPosition)
+              if (widget.showPosition && !widget.ending)
                 Positioned(
                   bottom: 10 + widget.controlsInsets.bottom,
                   left: 10 + widget.controlsInsets.left,
@@ -1617,7 +1660,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                 ),
               // Phones and tablets zoom with two fingers; the buttons are
               // for mouse and trackpad.
-              if (!_fingers)
+              if (!_fingers && !widget.ending)
                 Positioned(
                   left: 10 + widget.controlsInsets.left,
                   top: widget.controlsInsets.top,
@@ -1642,7 +1685,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                 ),
               // Nothing known yet (before the first game starts): no mini map,
               // else only its view frame would stand there, like a broken sign.
-              if (explored != null && explored.count > 0) _miniMap(explored),
+              if (explored != null && explored.count > 0 && !widget.ending) _miniMap(explored),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
             ],
           ),

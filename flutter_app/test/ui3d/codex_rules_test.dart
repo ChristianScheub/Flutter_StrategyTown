@@ -35,7 +35,7 @@ void main() {
     final entries = const RulesSection().entries(context);
     // Other pages link to these ids.
     expect([for (final e in entries) e.ref.id], [
-      'turns', 'cities', 'borders', 'combat', 'veterans', 'eras', //
+      'turns', 'cities', 'capital', 'borders', 'combat', 'veterans', 'eras', //
       'diplomacy', 'events', 'fog', 'seaair', 'missiles', 'victory',
     ]);
     for (final article in RuleArticle.values) {

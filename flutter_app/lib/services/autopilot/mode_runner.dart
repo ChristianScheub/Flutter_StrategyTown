@@ -19,7 +19,7 @@ class ModeRunner extends ChangeNotifier {
     required this.releaseSide,
     required this.endTurn,
     void Function(void Function())? schedule,
-    this.pace = Duration.zero,
+    this.pace,
   }) : _schedule = schedule ?? scheduleMicrotask;
 
   final GameState Function() read;
@@ -34,9 +34,10 @@ class ModeRunner extends ChangeNotifier {
   final Future<void> Function() endTurn;
   final void Function(void Function()) _schedule;
 
-  /// The pause between rounds that run on their own, so that the units are seen
-  /// moving on the map (zero: none, as in tests).
-  final Duration pace;
+  /// How long a round that runs on its own waits before it ends. Zero: not at all, only until the event loop has
+  /// done what the start of the turn queued (the screen draws in the pause the end of the round begins with). Null:
+  /// the round is ended through [schedule], as in tests.
+  final Duration? pace;
 
   /// What was done this round, waiting for the player's confirmation.
   RoundDigest? pending;
@@ -145,11 +146,12 @@ class ModeRunner extends ChangeNotifier {
         skipLeft--;
         pending = null;
         _batch.add(digest);
-        if (pace == Duration.zero) {
+        final wait = pace;
+        if (wait == null) {
           _schedule(() => endTurn());
         } else {
           // Only if the rounds still run when the pause is over (a pause or a take-over stops them).
-          Timer(pace, () {
+          Timer(wait, () {
             if (isFull && _played == key) endTurn();
           });
         }

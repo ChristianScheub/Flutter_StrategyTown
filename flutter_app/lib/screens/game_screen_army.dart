@@ -39,6 +39,7 @@ extension _ArmyCommand on _GameScreenState {
       identityHashCode(state),
       Object.hashAll([for (final e in orders.entries) Object.hash(e.key, e.value)]),
       Object.hashAll(plans.keys),
+      Object.hashAllUnordered(runner.waitingAtRally),
       Object.hashAll(stops.keys),
       reminders,
       identityHashCode(_roundStart),
@@ -53,6 +54,7 @@ extension _ArmyCommand on _GameScreenState {
       _known(state),
       orders: orders,
       builders: plans.keys.toSet(),
+      waiting: runner.waitingAtRally,
       marches: runner.marches,
       stops: stops,
       known: known,
@@ -149,7 +151,7 @@ extension _ArmyCommand on _GameScreenState {
                   final members = runner.marches[m.group] ?? const <String>[];
                   final units = [
                     for (final id in members)
-                      if (GameState.unitById(state.units, id) case final u?) u,
+                      ?GameState.unitById(state.units, id),
                   ];
                   if (units.isNotEmpty) _lookAtUnits(units.first.position, units);
                 },
@@ -240,7 +242,7 @@ extension _ArmyCommand on _GameScreenState {
     for (final e in runner.marches.entries) {
       final units = [
         for (final id in e.value)
-          if (GameState.unitById(state.units, id) case final u?) u,
+          ?GameState.unitById(state.units, id),
       ];
       final goal = runner.marchGoal(e.key);
       if (units.isEmpty || goal == null) continue;
@@ -625,7 +627,7 @@ extension _ArmyCommand on _GameScreenState {
     final turns = route?.turns;
     final others = [
       for (final id in draft.others)
-        if (GameState.unitById(state.units, id) case final u?) u,
+        ?GameState.unitById(state.units, id),
     ];
     final kinds = <UnitType, int>{};
     for (final u in units) {
@@ -763,7 +765,7 @@ extension _ArmyCommand on _GameScreenState {
     if (goal == null) return null;
     final members = [
       for (final id in runner.marches[group] ?? const <String>[])
-        if (GameState.unitById(state.units, id) case final u?) u,
+        ?GameState.unitById(state.units, id),
     ];
     final kinds = {for (final u in members) u.type};
     final pacer = MarchService.pacer(members, state: state);
