@@ -5,7 +5,7 @@
 #   tool/check.sh                              every job
 #   tool/check.sh architecture flutter-app     only these
 #
-# Needs the Flutter SDK (`. tool/sdk_env.sh` installs it where there is none) and node (for game-core).
+# Needs the Flutter SDK (`. tool/sdk_env.sh` installs it where there is none) and node (for game-core and game-world).
 # determinism compares the last commit with the point where the branch left origin/main, so commit first. For a change
 # that is meant to move the game: GAME_CHANGE=1 tool/check.sh determinism
 
@@ -26,6 +26,7 @@ job_game_world() {
   dart pub get
   dart analyze --fatal-infos
   dart test
+  dart test -p node test/drawn_map_test.dart
 }
 
 job_game_scenarios() {
