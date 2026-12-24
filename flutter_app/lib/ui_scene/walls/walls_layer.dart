@@ -9,7 +9,7 @@ import '../models/instance_batches.dart';
 import '../models/model_library.dart';
 import '../models/model_manifest.dart';
 import '../models/objects/objects_plan.dart' show reconcile;
-import '../models/objects_layer.dart' show ModelLookup;
+import '../models/objects_layer.dart' show ModelLookup, instantiateWithBase;
 import '../models/owner_tint.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
@@ -106,6 +106,7 @@ class WallsLayer implements SceneLayer {
       radius: frame.viewRadius,
       inSight: map.inSight,
       explored: map.explored == null ? null : (p) => map.explored!.shows(p),
+      eraOf: map.eras.styleOf,
     );
     final owners = OwnerColors.of({
       for (final b in map.enemyBuildings ?? const <Building>[]) b.ownerID,
@@ -116,13 +117,13 @@ class WallsLayer implements SceneLayer {
     for (final t in tiles) {
       final color = OwnerTint.tone(owners.of(t.ownerId, own: t.own), t.dimmed);
       _colors[t.id] = color;
-      _wanted[t.id] = '${t.mask}|${t.towers}|${color.toArgb32()}|${t.dimmed}';
+      _wanted[t.id] = '${t.mask}|${t.towers}|${t.era}|${color.toArgb32()}|${t.dimmed}';
     }
     _pos = {for (final t in tiles) t.id: math.Point(t.x, t.y)};
   }
 
-  ModelEntry? _entry(WallPieceKind kind) =>
-      _lookups.putIfAbsent(kind.modelKind, () => table.lookup(kind.modelKind, tier: 1));
+  ModelEntry? _entry(WallPieceKind kind, int? era) =>
+      _lookups.putIfAbsent('${kind.modelKind}#$era', () => table.lookup(kind.modelKind, era: era, tier: 1));
 
   Future<void> _create(Scene scene, TileMap tiles, String id) async {
     final tile = _tiles[id];
@@ -135,15 +136,9 @@ class WallsLayer implements SceneLayer {
     double ground(num x, num z) => TerrainHeight.at(tiles, x.toDouble(), z.toDouble());
     final here = ground(tile.x, tile.y);
     for (final (piece, rise, lift) in _fit(tile, ground, here)) {
-      final entry = _entry(piece.kind);
-      Node? model;
-      try {
-        if (entry != null) model = await library.instantiate(entry.id);
-      } catch (_) {
-        model = null;
-      }
+      final (model, used) = await instantiateWithBase(library, table, piece.kind.modelKind, 1, _entry(piece.kind, tile.era));
       if (model == null) continue;
-      _ownerTint.apply(model, entry?.ownerMaterial, color);
+      _ownerTint.apply(model, used?.ownerMaterial, color);
       root.add(Node(localTransform: pieceTransform(piece, rise: rise, lift: lift))..add(model));
       any = true;
     }

@@ -77,6 +77,9 @@ class WallTile {
   /// Those of [mask] that lead to a tower (or city centre, fortress), not to a wall.
   final int towers;
 
+  /// The era the wall is drawn in (see `BuildingEras`); null: unknown, the base model.
+  final int? era;
+
   const WallTile({
     required this.id,
     required this.x,
@@ -86,6 +89,7 @@ class WallTile {
     required this.dimmed,
     required this.mask,
     this.towers = 0,
+    this.era,
   });
 }
 
@@ -162,6 +166,7 @@ class WallPlan {
     required double radius,
     bool Function(Position p)? inSight,
     bool Function(Position p)? explored,
+    int Function(Building b)? eraOf,
   }) {
     final walls = [
       for (final b in buildings)
@@ -188,6 +193,7 @@ class WallPlan {
       radius: radius,
       inSight: inSight,
       explored: explored,
+      eraOf: eraOf,
     );
     return [
       for (final v in sel.buildings)
@@ -210,6 +216,7 @@ class WallPlan {
       dimmed: v.dimmed,
       mask: mask,
       towers: towers,
+      era: v.era,
     );
   }
 }

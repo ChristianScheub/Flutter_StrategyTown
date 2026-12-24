@@ -36,7 +36,8 @@
       "savedDaysAgo": "saved {{count}} d ago",
       "saveNotLoaded": "That save could not be loaded.",
       "scenarioNotLoaded": "The scenario could not be loaded.",
-      "scenarioNotStarted": "The scenario could not be started."
+      "scenarioNotStarted": "The scenario could not be started.",
+      "campaign": "Campaign"
     },
     "options": {
       "title": "Options",
@@ -5470,6 +5471,288 @@
       "universityBusy": "No free university",
       "universityBusyWait": "No free university (one is free in {{rounds}} rounds)",
       "notEnoughResources": "Not enough resources"
+    },
+    "campaign": {
+      "start": "Start mission",
+      "next": "Next mission",
+      "again": "Play again",
+      "goals": "Goals",
+      "bonus": "Bonus stars",
+      "starsOf": "{{won}} of {{all}} stars",
+      "roundLimit": "Round {{round}} of {{limit}}",
+      "withinRounds": "You have {{limit}} rounds.",
+      "chapters": {
+        "foundations": {
+          "title": "Foundations",
+          "card": "Your clan has found the valley of the Aar. The house of Varn wants it too."
+        },
+        "caesar": {
+          "title": "Caesar in Gaul",
+          "card": "Far from the valley, in the year 58 before our era, a Roman governor reads alarming reports."
+        }
+      },
+      "foundations_01": {
+        "title": "The First Houses",
+        "brief": "Your people are tired of walking. Find good ground and stay.",
+        "goal": {
+          "city": "Found a city",
+          "farm": "Build a farm",
+          "lumber": "Build a lumber camp",
+          "fast": "Win by round 10",
+          "harvest": "Harvest at least once"
+        },
+        "hint": {
+          "found": "Found the city with the settler.",
+          "workers": "Train workers in the city; they build where they stand."
+        }
+      },
+      "foundations_02": {
+        "title": "Full Stores",
+        "brief": "They keep coming. Feed them and give them a roof.",
+        "goal": {
+          "level3": "Grow the city to level 3",
+          "balance": "The food stock does not shrink",
+          "fed": "Nobody starves",
+          "people": "12 people in your city"
+        },
+        "hint": {
+          "housing": "Every city level needs people; housing brings them."
+        }
+      },
+      "foundations_03": {
+        "title": "Smoke in the East",
+        "brief": "Scouts report smoke in the east. You have a few rounds.",
+        "goal": {
+          "hold": "Hold the town until round 18",
+          "walls": "Lose no building",
+          "ida": "Marshal Ida, your commander, survives"
+        },
+        "hint": {
+          "pass": "A wall in the pass buys time, a tower hurts them."
+        }
+      },
+      "foundations_04": {
+        "title": "The Right Weapon",
+        "brief": "Old Marshal Ida: pikemen stop riders, riders run down archers, archers thin out pikemen.",
+        "goal": {
+          "riders": "Beat the camp of riders",
+          "archers": "Beat the camp of archers",
+          "pikes": "Beat the camp of pikemen",
+          "few": "Lose at most 2 units",
+          "fast": "Win by round 15"
+        },
+        "hint": {
+          "counter": "Look at the enemy before you choose."
+        }
+      },
+      "foundations_05": {
+        "title": "The Scholars",
+        "brief": "What is not written is lost, says the scribe Oren.",
+        "goal": {
+          "research": "Research 8 technologies",
+          "fast": "Win by round 35",
+          "busy": "Two universities work at the same time"
+        },
+        "hint": {
+          "library": "Without a library the research is forgotten."
+        }
+      },
+      "foundations_06": {
+        "title": "The Robbers' Keep",
+        "brief": "The robbers have a house. Take it.",
+        "goal": {
+          "keep": "Take or destroy the robbers' tower",
+          "take": "Capture the tower instead of razing it",
+          "ram": "Your ram survives"
+        },
+        "hint": {
+          "ram": "Only a ram or a long siege opens a wall quickly."
+        }
+      },
+      "foundations_07": {
+        "title": "Three Neighbours",
+        "brief": "Three banners, one of them yours. Words first.",
+        "goal": {
+          "ally": "Ally with the Millers or the Traders",
+          "wolves": "Be at peace with the Wolves",
+          "time": "Keep it so until round 8",
+          "soon": "An alliance by round 20",
+          "peaceful": "Never declare war"
+        },
+        "hint": {
+          "talk": "Gifts and trade calm a neighbour."
+        }
+      },
+      "foundations_08": {
+        "title": "Across the Water",
+        "brief": "Beyond the water the old tales speak of a house full of knowledge.",
+        "goal": {
+          "ruin": "Find the ruin on the far island",
+          "colony": "Found a city on the far island",
+          "ships": "Lose no ship",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "boat": "Train a galley at your harbour; a unit beside it can board."
+        }
+      },
+      "foundations_09": {
+        "title": "The Broken Realm",
+        "brief": "Your cousin ruled. Now clean up.",
+        "goal": {
+          "drought": "Hold all three cities through the drought (round 21)",
+          "time": "Hold until round 25",
+          "clear": "No enemy unit on your land",
+          "fed": "Nobody starves",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "food": "Feed before you build; dismiss what you cannot feed."
+        }
+      },
+      "foundations_10": {
+        "title": "The Rival",
+        "brief": "Varn says the valley is his. Ida says otherwise.",
+        "goal": {
+          "varnheim": "Take the city of Varnheim",
+          "fast": "Win by round 60",
+          "learned": "Keep all your libraries"
+        },
+        "hint": {
+          "free": "Choose your own way; all of it is yours now."
+        }
+      },
+      "caesar_11": {
+        "title": "Bibracte",
+        "brief": "A whole people is on the road with its carts. They must not reach the plain.",
+        "goal": {
+          "hold": "Hold the hill until round 14",
+          "north": "Break the northern column",
+          "south": "Break the southern column",
+          "legions": "Lose no legion",
+          "fast": "Win by round 20"
+        },
+        "hint": {
+          "hill": "Fight from the hill."
+        }
+      },
+      "caesar_12": {
+        "title": "Ariovistus",
+        "brief": "The legions whisper about the German giants. Lead the tenth yourself.",
+        "goal": {
+          "take": "Take the camp of the Suebi",
+          "fast": "Win by round 30",
+          "horse": "Lose no rider and no knight"
+        },
+        "hint": {
+          "giants": "Riders run down archers."
+        }
+      },
+      "caesar_13": {
+        "title": "The Sabis",
+        "brief": "We were still digging when the woods began to shout.",
+        "goal": {
+          "north": "Close the wall: north gap",
+          "mid": "Close the wall: middle gap",
+          "south": "Close the wall: south gap",
+          "alarm": "Stand ready when the woods stir (round 4)",
+          "off": "Drive the Nervii off",
+          "baggage": "Keep the baggage camp",
+          "commander": "Your commander survives"
+        },
+        "hint": {
+          "wall": "Close the wall first."
+        }
+      },
+      "caesar_14": {
+        "title": "The Veneti",
+        "brief": "No legion can catch a sail. Build your own.",
+        "goal": {
+          "ships": "Have 2 galleys at sea",
+          "town": "Take the harbour town of the Veneti",
+          "sink": "Sink two of their ships",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "sail": "Galleys carry three units."
+        }
+      },
+      "caesar_15": {
+        "title": "The Rhine Crossing",
+        "brief": "Boats are for merchants. Rome walks across.",
+        "goal": {
+          "hold": "Hold the bridgehead for 6 rounds",
+          "back": "Bring all your units back",
+          "raze": "Raze their outpost",
+          "fast": "Win by round 25"
+        },
+        "hint": {
+          "guard": "Leave a guard at the near end."
+        }
+      },
+      "caesar_16": {
+        "title": "Across the Ocean",
+        "brief": "The chalk cliffs are full of spears.",
+        "goal": {
+          "ashore": "Land 4 units",
+          "hold": "Hold the beach for 6 rounds",
+          "ships": "Lose no galley",
+          "village": "Take their village"
+        },
+        "hint": {
+          "coast": "Land where the coast is flat."
+        }
+      },
+      "caesar_17": {
+        "title": "The Winter Camp",
+        "brief": "Ambiorix promises safe conduct. Do not trust him. And the Arverni, they say, have a young new chief.",
+        "goal": {
+          "hold": "Hold the camp until round 24",
+          "wall": "The wall is never breached",
+          "commander": "Your commander survives"
+        },
+        "hint": {
+          "repair": "Repair walls between the waves."
+        }
+      },
+      "caesar_18": {
+        "title": "Avaricum",
+        "brief": "Vercingetorix wanted Avaricum burned. The townspeople begged, and he gave way.",
+        "goal": {
+          "town": "Take the town",
+          "fast": "Win by round 40",
+          "granaries": "Lose no farm"
+        },
+        "hint": {
+          "engines": "Fill the gap with a ram or catapult."
+        }
+      },
+      "caesar_19": {
+        "title": "Gergovia",
+        "brief": "Vercingetorix holds the heights and our allies waver. Know when to turn back.",
+        "goal": {
+          "take": "Take the outwork",
+          "home": "Bring 6 units back to camp",
+          "army": "Keep 10 units",
+          "commander": "Lose no commander"
+        },
+        "hint": {
+          "return": "The goal is to return, not to storm."
+        }
+      },
+      "caesar_20": {
+        "title": "Alesia",
+        "brief": "He is inside. All Gaul is coming to free him.",
+        "goal": {
+          "hold": "Hold both rings until round 20",
+          "take": "Take Alesia",
+          "walls": "No wall of your rings is breached",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "outward": "Look outward as well as inward."
+        }
+      }
     },
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
