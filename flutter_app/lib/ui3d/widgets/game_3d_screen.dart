@@ -22,8 +22,8 @@ import '../hud/stats_3d.dart';
 import '../hud/world_overview.dart';
 import '../hud/tech_tree_3d.dart';
 import '../render/scene_painter.dart' show OwnerColors, PlacementGhost;
-import '../plan/wall_plan_runner.dart';
-import '../plan/wall_plan_ui.dart';
+import '../../services/blueprint/blueprint_runner.dart';
+import '../blueprint/blueprint_ui.dart';
 import 'game_map_3d.dart';
 import '../../widgets/demolish_confirm.dart';
 import '../../widgets/ai_level_label.dart';
@@ -47,8 +47,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   final ValueNotifier<PlacementGhost?> _ghost = ValueNotifier(null);
   final ExploredArea _explored = ExploredArea();
 
-  /// The wall plan being laid out and what the map shows of plans.
-  final WallPlanUi _walls = WallPlanUi();
+  /// The blueprint mode and what the map shows of blueprints.
+  late final BlueprintUi _blueprint = BlueprintUi(runner: () => ref.read(blueprintProvider));
 
   /// Below the dark theme, for dialogs.
   BuildContext? _hudContext;
@@ -60,17 +60,17 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
       if (holder.mounted && identical(holder.state, mine)) holder.state = null;
     });
     _ghost.dispose();
-    _walls.dispose();
+    _blueprint.dispose();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    _walls.addListener(_onWalls);
+    _blueprint.addListener(_onBlueprint);
     _jumpTarget = ref.read(mapJumpTargetProvider.notifier);
-    ref.read(wallPlanProvider).onNotices = (notices) {
-      if (mounted) showWallPlanNotices(_hudContext ?? context, notices);
+    ref.read(blueprintProvider).onNotices = (notices) {
+      if (mounted) showBlueprintNotices(_hudContext ?? context, notices);
     };
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _jumpTarget.state = _mapController;
@@ -78,7 +78,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     });
   }
 
-  void _onWalls() {
+  void _onBlueprint() {
     if (mounted) setState(() {});
   }
 
@@ -91,7 +91,8 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
   /// A game that enters (a start, a load) starts the picture again.
   void _onNewGame(GameState game) {
     _explored.clear();
-    ref.read(wallPlanProvider).clearAll();
+    _blueprint.discard();
+    ref.read(blueprintProvider).enterGame(ref.read(gameGenerationProvider), null);
     _seeNow(game);
   }
 
@@ -114,7 +115,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
 
   void _message(String text) {
     final hud = _hudContext;
-    showWallPlanNotices(hud != null && hud.mounted ? hud : context, [PlanNotice('', text)]);
+    showBlueprintNotices(hud != null && hud.mounted ? hud : context, [BlueprintNotice('', text)]);
   }
 
   void _showGameOver(GameState state) {
@@ -133,7 +134,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     ref.listen<int>(gameGenerationProvider, (_, _) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (before, next) {
       _trackExplored(before, next);
-      wallPlansOnGameChanged(ref.read(wallPlanProvider), before, next);
+      ref.read(blueprintProvider).observe(before, next);
       if (next.isGameOver && !(before?.isGameOver ?? false)) _showGameOver(next);
     });
     if (_explored.count == 0 && gameState.playerManager.playerIds.isNotEmpty) {
@@ -145,9 +146,11 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     final controller = ref.read(gameControllerProvider);
     // The selected architect tears down its building once it is confirmed.
     void demolish() => DemolishConfirm.run(context, gameState, selection.selectedUnit?.id, controller.demolish);
-    final plans = ref.watch(wallPlanProvider);
-    _walls.sync(gameState, selection.selectedUnitId, plans);
-    final planSheet = _walls.sheet(plans, onMessage: (text) => _message(text));
+    ref.watch(blueprintProvider);
+    _blueprint
+      ..onMessage = _message
+      ..sync(gameState, selection.selectedUnitId);
+    final planSheet = _blueprint.dock();
 
     return Theme(
       data: HudStyle.theme(Theme.of(context)),
@@ -201,9 +204,9 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               controlsInsets: GameHud3D.mapInsetsFor(context),
               showPosition: false,
               ghost: _ghost,
-              wallPlan: _walls.view,
-              planInput: _walls.input,
-              frame: _walls.frame,
+              wallPlan: _blueprint.view,
+              planInput: _blueprint.input,
+              frame: _blueprint.frame,
               attackTargets:
                   selection.selectedUnit == null ? const {} : CombatPreview.targets(gameState, selection.selectedUnit!),
             ),
@@ -267,7 +270,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   aiLevelOf: (id) => AiLevelLabel.of(ref, gameState, id),
                   onClose: controller.clearSelection,
                   preview: _ghost,
-                  extra: _walls.cardFor(gameState, selection.selectedUnit, plans),
+                  extra: _blueprint.cardFor(gameState, selection.selectedUnit, stopped: false, onResumeAll: () {}),
                 ),
             turnBusy: ref.watch(turnRunningProvider),
             onEndTurn: () {

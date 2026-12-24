@@ -24,7 +24,14 @@ class GhostPlan extends OverlayPlan {
 
   /// Null when there is nothing to draw.
   static GhostPlan? of(PlacementGhost? ghost, List<PlacementGhost> planned, WallPlanView? wall) {
-    final plan = GhostPlan(ghost: ghost, planned: List.of(planned), wall: wall);
+    final plan = GhostPlan(
+        ghost: ghost,
+        planned: [
+          ...planned,
+          // The blueprint's buildings stand like the autopilot's planned ones.
+          for (final (type, at) in [...?wall?.buildings, ...?wall?.cityJobs]) PlacementGhost(type, at, ok: true),
+        ],
+        wall: wall);
     return plan.isEmpty ? null : plan;
   }
 

@@ -267,6 +267,10 @@ class AutoHarvestRunner extends ChangeNotifier {
   AutoOrder? orderOf(String unitId) => _orders[unitId];
   bool hasOrder(String unitId) => _orders.containsKey(unitId);
 
+  /// The unit whose order is being carried out right now (its order may be gone already).
+  String? _acting;
+  bool isActing(String unitId) => _acting == unitId;
+
   // ---- rally points (see `RallyRunner`) ------------------------------------------------
 
   /// Units that reached their rally point and wait there: they have no order, the autopilots leave them alone, and they are
@@ -624,6 +628,13 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// player is told once, not every turn.
   final Set<String> _waiting = {};
 
+  /// Drops the order of [unitId] without taking the unit over: another order of the player's (a blueprint) replaces it.
+  void dropOrder(String unitId) {
+    final handed = _handsOff.contains(unitId);
+    clearOrder(unitId);
+    if (!handed) _handsOff.remove(unitId);
+  }
+
   /// Switches the order of [unitId] off.
   void clearOrder(String unitId) {
     _routes.forget(unitId);
@@ -919,11 +930,13 @@ class AutoHarvestRunner extends ChangeNotifier {
           }
           changed = true;
         }
+        _acting = id;
         for (final step in plan.steps) {
           final result = dispatch(step.command);
           if (!result.ok) break; // the game said no: drop the rest of this unit's steps, keep the order
           _own.add(result.state);
         }
+        _acting = null;
         if (rallies) {
           if (GameState.unitById(read().units, id)?.position == order.destination) {
             (rallied[order.destination!] ??= []).add(id);
@@ -955,6 +968,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       }
     } finally {
       _running = false;
+      _acting = null;
     }
     if (changed) notifyListeners();
     if (notices.isNotEmpty) onNotices?.call(notices);

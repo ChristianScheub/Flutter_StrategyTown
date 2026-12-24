@@ -8,6 +8,7 @@ import '../autopilot/architect_provider.dart';
 import '../autopilot/hub_provider.dart';
 import '../autopilot/hub_settings.dart';
 import '../autopilot/settler_provider.dart';
+import '../blueprint/blueprint_runner.dart';
 import 'rally_runner.dart';
 
 /// The human player's rally points.
@@ -32,6 +33,8 @@ final ChangeNotifierProvider<RallyRunner> rallyProvider = ChangeNotifierProvider
     turnsOf: harvest.travelTurns,
     computerPlays: () => ref.read(autopilotHubProvider).settings.mode == ControlMode.full,
     ownAutopilot: (unit) {
+      // An architect who took up a blueprint has work: the rally point does not send him away.
+      if (ref.read(blueprintProvider).has(unit.id)) return true;
       // "Stop all" and Manual pause the autopilots: then the rally point applies.
       if (ref.read(autopilotHubProvider).paused) return false;
       return switch (unit.type) {
