@@ -210,47 +210,30 @@ void main() {
     ]);
   });
 
-  test('why a mastery level cannot be bought, and the names of refusals', () {
-    final named = (english['engineActionError'] as Map<String, dynamic>).keys.toSet();
-    // What BuyMastery and ChooseEraGift can answer.
-    expect(
-        named,
-        containsAll([
-          for (final e in ActionError.values)
-            if (e.name.startsWith('mastery') ||
-                const {
-                  ActionError.cannotAct,
-                  ActionError.gameOver,
-                  ActionError.eliminated,
-                  ActionError.noEraGift,
-                  ActionError.noLibrary,
-                  ActionError.noUniversity,
-                  ActionError.universityBusy,
-                  ActionError.notEnoughResources,
-                }.contains(e))
-              e.name,
-        ]));
-
-    final fromFile = <(String Function(), String)>[];
-    final asTheyAre = <(String Function(), String)>[];
+  test('why a mastery level cannot be bought', () {
+    final words = english['engineActionError'] as Map<String, dynamic>;
+    final cases = <(String Function(), String)>[];
     for (final e in ActionError.values) {
-      (named.contains(e.name) ? fromFile : asTheyAre).add((() => actionErrorText(e), e.name));
       for (final line in MasteryLine.values) {
         for (final next in [null, 1, 3, 9, 11]) {
           for (final wait in [0, 1, 4]) {
             final engine = MasteryRules.reasonText(e, line, next, wait);
-            final shown = (() => masteryReasonText(e, line, next, wait), engine);
-            // A refusal without a name in the file is shown as the engine names it.
-            (engine == e.name && !named.contains(e.name) ? asTheyAre : fromFile).add(shown);
+            // Where the engine only has the identifier, the app says it in words.
+            cases.add((() => masteryReasonText(e, line, next, wait), engine == e.name ? words[e.name] as String : engine));
           }
         }
       }
     }
-    check(fromFile);
-    AppTexts.use(source);
-    for (final (shown, engine) in asTheyAre) {
-      expect(shown(), engine);
+    check(cases);
+  });
+
+  test('every refusal of a command is said in words', () {
+    final words = english['engineActionError'] as Map<String, dynamic>;
+    expect(words.keys.toSet(), {for (final e in ActionError.values) e.name});
+    for (final e in ActionError.values) {
+      expect(words[e.name], isNot(e.name), reason: e.name);
     }
+    check([for (final e in ActionError.values) (() => actionErrorText(e), words[e.name] as String)]);
   });
 }
 
