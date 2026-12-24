@@ -61,4 +61,33 @@ void main() {
     final json = GameState.empty().copyWith(map: TileMap.generated(seed: 3)).toJson()['map'] as Map;
     expect(json.keys, unorderedEquals(['seed', 'overrides']));
   });
+
+  test('a recorded game on a drawn map replays on the drawn map', () {
+    TurnOrchestrator.verbose = false;
+    GameRng.seed(11);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2);
+    final notifier = container.read(gameStateProvider.notifier);
+    var state = container.read(gameStateProvider);
+    final places = _map().starts;
+    state = state.copyWith(map: TileMap.drawn(_map(), seed: 11), units: [
+      for (var i = 0; i < state.units.length; i++)
+        state.units[i].copyWith(position: Position(x: places[i % 2].$1, y: places[i % 2].$2 + i ~/ 2)),
+    ]);
+    notifier.loadGameState(state);
+    final recorder = GameRecorder.start(container.read(gameStateProvider));
+    for (var i = 0; i < 5; i++) {
+      container.read(gameControllerProvider).endTurn();
+    }
+    recorder.stop();
+    final replay = GameRecorder.replay(recorder.toText());
+    expect(replay.mismatches, 0);
+    expect(replay.rejected, 0);
+    expect(replay.rounds, greaterThan(0));
+    // The checksum leaves the map out: look at it itself.
+    expect(replay.state.map.drawn!.id, _map().id);
+    expect(replay.state.map.getTile(Position(x: -24, y: -24)).type, TileType.forest);
+    GameRng.unseed();
+  });
 }
