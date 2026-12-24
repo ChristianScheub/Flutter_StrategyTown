@@ -795,6 +795,11 @@ class HuntModule {
     // A harbour far from the goal is used while a nearer one comes (the way
     // over the sea from it may be long, or beyond the search of a boat).
     final far = harbours.firstOrNull;
+    // A transport boat needs more than a harbour: the whole way to it comes first, or the boats wait for the
+    // ordinary order of research while the rival sits safe behind the water.
+    if (plan.playsToWin && AiExperiment.onFor('seaChain', me) && !ResearchRules.canTrain(s.state, me, UnitType.scoutBoat)) {
+      mem.urgentTechs.addAll(const ['sawmilling', 'seafaring', 'forestry', 'shipbuilding']);
+    }
     final farD = far == null ? 1 << 30 : far.position.manhattanDistance(goal);
     if (farD <= portReach) return far;
     if (!ResearchRules.canBuild(s.state, me, BuildingType.harbour)) {

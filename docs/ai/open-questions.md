@@ -17,6 +17,10 @@
 - **Network.** The built-in network was trained on old rules and trails hard; it needs retraining.
 - **Offer forecast.** Before the first played round the forecast shows "their plan is not known".
 
+- **A player across water is nearly safe among several players.** 4 player ring map with one island: the island loses 0.4 to
+  1.1 cities a game, the mainland players 7 to 10. The hunt over water only runs while no rival at war can be reached by land,
+  and war targets are picked by reach and distance.
+
 ## Ideas not tried
 
 - A fallback with empty memory for the offer forecast.
