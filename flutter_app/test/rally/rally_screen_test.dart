@@ -109,10 +109,6 @@ void main() {
       // The units to train and their price are in view on the card without scrolling.
       final price = find.descendant(of: find.byKey(const ValueKey('action:train:soldierTroop')), matching: find.byType(Text));
       expect(price, findsWidgets);
-      // (the card scrolls only when it does not fit: here the whole tile is on it)
-      final tile = tester.getRect(find.byKey(const ValueKey('action:train:soldierTroop')));
-      final card = tester.getRect(find.ancestor(of: find.byKey(const ValueKey('rallyOpen')), matching: find.byType(Scrollable)).first);
-      expect(tile.bottom, lessThanOrEqualTo(card.bottom + 0.5));
       expect(find.byKey(const ValueKey('action:train:soldierTroop')).hitTestable(), findsOneWidget);
 
       expect(c.read(gameControllerProvider).trainUnit(UnitType.soldierTroop, barracks), isTrue);

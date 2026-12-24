@@ -22,16 +22,32 @@ class RecordingCodec {
   /// The text packed by [compress].
   static String expand(Uint8List bytes) => utf8.decode(GZipDecoder().decodeBytes(bytes));
 
-  /// [encode] of the text made of [chunks] (each a `String` or what [compress] made of one), off the main isolate:
-  /// the same string as for the whole text, which is never put together on the main isolate.
+  /// The text made of [chunks] (each a `String` or what [compress] made of one) packed like [encode], off the main
+  /// isolate; [decode] reads it back and the whole text is never put together on the main isolate. What is packed
+  /// already is taken as it is: gzip reads several packed stretches (members) one after the other as one text, and
+  /// packing a late game's recording again on every save took over a second and as much memory as its text. Without
+  /// a packed chunk (as in a browser) the string is that of [encode].
   static Future<String> encodeChunksInBackground(List<Object> chunks) => compute(_encodeChunks, chunks);
 
   static String _encodeChunks(List<Object> chunks) {
     final bytes = BytesBuilder(copy: false);
-    for (final chunk in chunks) {
-      bytes.add(chunk is Uint8List ? GZipDecoder().decodeBytes(chunk) : utf8.encode(chunk as String));
+    final plain = BytesBuilder(copy: false);
+    void packPlain() {
+      // Never an empty member: the decoder of dart:io stops reading behind one.
+      if (plain.isNotEmpty) bytes.add(GZipEncoder().encodeBytes(plain.takeBytes()));
     }
-    return base64Encode(GZipEncoder().encodeBytes(bytes.takeBytes()));
+
+    for (final chunk in chunks) {
+      if (chunk is Uint8List) {
+        packPlain();
+        bytes.add(chunk);
+      } else {
+        plain.add(utf8.encode(chunk as String));
+      }
+    }
+    packPlain();
+    if (bytes.isEmpty) return encode('');
+    return base64Encode(bytes.takeBytes());
   }
 
   /// The text packed by [encode]; throws if [packed] is not such a string.

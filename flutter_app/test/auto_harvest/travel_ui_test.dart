@@ -24,7 +24,10 @@ void main() {
           child: MaterialApp(
             home: Scaffold(body: Consumer(builder: (context, ref, _) {
               final s = ref.watch(gameStateProvider);
-              return TravelButton(gameState: s, unit: GameState.unitById(s.units, unitId)!);
+              // As the selection's panel has them: where it is heading, over the buttons of the bar.
+              final unit = GameState.unitById(s.units, unitId)!;
+              if (!TravelButton.offeredFor(s, unit)) return const SizedBox.shrink();
+              return Column(children: [TravelButton(gameState: s, unit: unit), TravelBarButtons(unit: unit)]);
             })),
           ),
         ),
@@ -33,11 +36,10 @@ void main() {
   testWidgets('"Send to…" waits for a tap; the tap sends the unit and tells how long', (tester) async {
     final c = containerWith(world(testMap(), [unitAt(UnitType.soldierTroop, 2, 2, id: 'sol')]));
     await pumpButton(tester, c, 'sol');
-    expect(find.text('Send to…'), findsOneWidget);
+    expect(find.text('Send to'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('travel')));
     await tester.pump();
     expect(c.read(travelPickProvider), 'sol');
-    expect(find.text('Tap the destination… (cancel)'), findsOneWidget);
 
     // The tap on the map (what the game screen does with it).
     final text = TravelButton.sendPicked(c.read(autoHarvestProvider), c.read(travelPickProvider.notifier),
@@ -53,17 +55,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('travel-stop')));
     await tester.pump();
     expect(c.read(autoHarvestProvider).hasOrder('sol'), isFalse);
-    expect(find.text('Send to…'), findsOneWidget);
+    expect(find.text('Send to'), findsOneWidget);
   });
 
-  testWidgets('a second tap on the chip cancels choosing; an ordinary tap is not taken', (tester) async {
+  testWidgets('without "Send to…" an ordinary tap is not taken', (tester) async {
     final c = containerWith(world(testMap(), [unitAt(UnitType.settler, 2, 2, id: 's')]));
     await pumpButton(tester, c, 's');
-    await tester.tap(find.byKey(const ValueKey('travel')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('travel')));
-    await tester.pump();
-    expect(c.read(travelPickProvider), isNull);
     expect(
         TravelButton.sendPicked(c.read(autoHarvestProvider), c.read(travelPickProvider.notifier),
             c.read(gameStateProvider), const Position(x: 9, y: 9)),
@@ -75,13 +72,6 @@ void main() {
       (tester) async {
     final c = containerWith(world(testMap(), [unitAt(UnitType.settler, 2, 2, id: 's')]));
     await pumpButton(tester, c, 's');
-    await tester.tap(find.byKey(const ValueKey('travel')));
-    await tester.pump();
-    // (what to do is said by the bar of the game screen, see map_pick_test.dart; the button itself cancels as well)
-    expect(find.textContaining('(cancel)'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('travel')));
-    await tester.pump();
-    expect(c.read(travelPickProvider), isNull);
     await tester.tap(find.byKey(const ValueKey('travel')));
     await tester.pump();
     final text = TravelButton.sendPicked(c.read(autoHarvestProvider), c.read(travelPickProvider.notifier),

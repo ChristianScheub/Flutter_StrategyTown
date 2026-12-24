@@ -71,7 +71,7 @@ void main() {
       final onError = FlutterError.onError;
       FlutterError.onError = (d) {
         // ignore: avoid_print
-        if (d.exceptionAsString().contains('overflowed')) print('OVERFLOW $suffix: $d');
+        if (d.exceptionAsString().contains('overflowed')) print('OVERFLOW $suffix: ${d.toString().split('\n').where((l) => l.contains('overflowed') || l.contains('.dart:')).take(3).join(' | ')}');
       };
       try {
         SharedPreferences.setMockInitialValues({'victory_coach_seen': true});
@@ -82,8 +82,10 @@ void main() {
           for (var i = 0; i < crowd; i++) UnitFactory.createUnit(UnitType.architect, Position(x: capital.x - 6 + i, y: capital.y + 5), ownerID: me),
         ]));
         if (safe) {
-          // The notch and the gesture bar of a phone held sideways.
-          tester.view.padding = const FakeViewPadding(left: 94, right: 94, bottom: 42);
+          // The notch and the gesture bar.
+          tester.view.padding = size.width > size.height
+              ? const FakeViewPadding(left: 47, right: 47, bottom: 21)
+              : const FakeViewPadding(top: 47, bottom: 34);
           tester.view.viewPadding = tester.view.padding;
           addTearDown(tester.view.resetPadding);
           addTearDown(tester.view.resetViewPadding);
@@ -225,6 +227,15 @@ void main() {
         await dialog('12-discard-changes', 'blueprintAbort', expand: true);
         await press('blueprintDone');
         await picture('7-running');
+        for (final (name, key) in [('7b-tiles', 'panelFold'), ('7c-info', 'info')]) {
+          final button = find.byKey(ValueKey(key));
+          if (button.evaluate().isEmpty) continue;
+          await tester.tap(button.first);
+          await settle(tester, frames: 8);
+          await picture(name, move: false);
+          await tester.tap(button.first);
+          await settle(tester, frames: 8);
+        }
         await dialog('13-clear', 'blueprintClear');
 
         // Short of stone: the card says why.
@@ -327,11 +338,10 @@ void main() {
     }, skip: !enabled);
   }
 
-  shots('', const Size(390, 800), 1);
-  shots('-narrow', const Size(360, 740), 1.3);
-  shots('-sideways', const Size(800, 330), 1);
-  shots('-sideways-large', const Size(800, 330), 1.3);
-  shots('-sideways-safe', const Size(844, 390), 1, safe: true);
-  shots('-crowd', const Size(800, 330), 1.3, crowd: 7);
+  shots('', const Size(390, 844), 1, safe: true);
+  shots('-narrow', const Size(360, 640), 1.3, safe: true);
+  shots('-sideways', const Size(844, 390), 1, safe: true);
+  shots('-sideways-large', const Size(800, 330), 1.3, safe: true);
+  shots('-crowd', const Size(800, 330), 1.3, safe: true, crowd: 7);
   shots('-crowd-safe', const Size(844, 390), 1, safe: true, crowd: 7);
 }

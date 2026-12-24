@@ -85,7 +85,7 @@ class StrikeModule {
 
     final state = session.state;
     // Everything below fires a missile or trains one in a silo: without either there is nothing to look for.
-    if (!state.units.any((u) => u.ownerID == me && u.spec.expendable) &&
+    if (!AiView(state, me).myUnits.any((u) => u.spec.expendable) &&
         !BuildingsByOwner.of(state.buildings, me).any((b) => b is MissileSilo)) {
       return;
     }

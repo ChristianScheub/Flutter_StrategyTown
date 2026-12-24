@@ -410,3 +410,8 @@ the same run (frame times within the noise).
    works through the existing `jumpToPosition`). I am going ahead without the
    change until told otherwise. *Resolved without that change, see
    Decisions.*
+
+## Selection bar (phone first)
+
+A selection now stands in one bar instead of a tall card; the attack preview opens on request and closes. See
+`docs/unit-controls.md`.

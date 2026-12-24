@@ -1,3 +1,4 @@
+import '../../rules/combat_rules.dart';
 import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
@@ -229,7 +230,12 @@ class FortifyModule {
       s.state.map.getTile(p).canBuildDefenceOn &&
       BuildRules.zoneError(s.state, s.playerId, BuildingType.wall, p) == null;
 
-  bool _stands(Position p) => s.state.buildings.any((b) => b.position == p && b.ownerID == s.playerId && Tile.isDefence(b.type));
+  bool _stands(Position p) {
+    // From the index by tile: asked for every tile of the plan, and a late game has ~17 000 buildings.
+    final buildings = s.state.buildings;
+    return CombatRules.buildingPlacesWithin(buildings, p, 0)
+        .any((i) => buildings[i].ownerID == s.playerId && Tile.isDefence(buildings[i].type));
+  }
 
   /// The plan is worked out again when it is old, when a tile of it cannot
   /// be built on any more, or when all of it stands and the ring is not closed.
