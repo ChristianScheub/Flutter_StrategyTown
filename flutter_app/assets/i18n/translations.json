@@ -23,7 +23,7 @@
       "pickChosen_plural": "Chosen: {{count}} tiles away, about {{turns}}.",
       "turns": "{{count}} turn",
       "turns_plural": "{{count}} turns",
-      "wholeCity": "Also for the other buildings of {{city}}",
+      "wholeCity": "Whole city",
       "cancel": "Cancel",
       "setHere": "Set here",
       "needsWater": "Boats need water. That tile is land.",
@@ -2473,7 +2473,7 @@
       "sendTo": "Send to…",
       "pickingTip": "Tap a tile on the map; tap here to cancel",
       "sendTip": "Choose a far tile: the unit walks there by itself, turn by turn",
-      "tapDestination": "Tap the destination on the map (up to {{max}} tiles away)"
+      "tapDestination": "Tap where the {{name}} should go"
     },
     "modeChip": {
       "manual": "Manual",

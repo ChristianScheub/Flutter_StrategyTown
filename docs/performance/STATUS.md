@@ -492,3 +492,8 @@ accepted commands were logged and replayed without any computer logic (checksums
   Measured and not built: holding the rest of the screen during a run too (0.2-0.3 s per 40 rounds). Units that never do
   anything are 15-48 % of the late units but 5-10 % of a late round, and training less does not lower the late number.
   At work: cost by kind of low-level Dart work; work that the computer players compute and then throw away.
+- **14:45** Merged, same games: PR 679 (units looked up by id without text compares, stealth note over the stealth units
+  only; 0.6 % fewer instructions, no timed gain). Looking by kind of low-level Dart work found nothing larger. The owner
+  asked for more: three sessions on speed (work computed and thrown away; what grows too fast late and the slowest
+  turns; the whole flow a player waits for) and one on the computer players as opponents (all levels, use of every
+  mechanic, proven better before a merge).

@@ -78,11 +78,6 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
   void _pickOnMap(BuildingType type, {int? jobId}) {
     ref.read(planSitePickProvider.notifier).state = PlanSitePick(widget.cityId, type, jobId: jobId);
     Navigator.of(context).pop();
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-          duration: const Duration(seconds: 4),
-          content: Text(context.t('planPanel:tapCityTile', args: {'name': type.nameIn(context)}))));
   }
 
   @override
