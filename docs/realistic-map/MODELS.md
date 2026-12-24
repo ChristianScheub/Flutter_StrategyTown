@@ -71,7 +71,9 @@ as the classic map (`BuildingEras.styleOf`, `lib/ui3d/render/building_eras.dart`
 (middle ages) and the fallback: a kind without a model for an era shows it, and so does an era model that cannot be loaded.
 Models of one era are not preloaded. Units have no eras.
 
-The base model is the look of era II, except for buildings that start later (the market's stalls are its era III).
+The base model is the look of era II, except where the base model belongs to another era: the market's stalls are its
+era III (it opens then), the library, university and great library's classical fronts are III, the amphitheatre is I, and the
+airfield, flak tower and missile silo are V. Buildings that only exist in era VI have their base model alone.
 Only eras in which a building can be built have a model. Ids are `<base id>_e<era>`, all on the town atlas (no new
 textures). The wall gate is never drawn.
 
@@ -79,6 +81,7 @@ textures). The wall gate is never drawn.
 |---|---|
 | `build_eras.py` (`manifest_eras.json`) | city centre, housing (three tiers), farm, barracks, walls; also the shared parts |
 | `build_eras_economy.py` (`manifest_eras_economy.json`) | mine, lumber camp, warehouse, sawmill, mill, masons' lodge, granary, market |
+| `build_eras_civic.py` (`manifest_eras_civic.json`) | defensive tower, library, university, great library, arena, fortress, harbour, lighthouse, dam, airfield, flak tower, missile silo |
 
 ## Loading
 

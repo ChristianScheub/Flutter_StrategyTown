@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_city_frontend/ui3d/render/building_eras.dart';
@@ -28,6 +29,18 @@ const _withEras = {
   'masonsLodge': ([1], 2),
   'granary': ([1], 2),
   'market': ([1], 3),
+  'defensiveTower': ([1], 2),
+  'library': ([1], 3),
+  'university': ([1], 3),
+  'greatLibrary': ([1], 3),
+  'arena': ([1], 1),
+  'fortress': ([1], 2),
+  'harbour': ([1], 2),
+  'lighthouse': ([1], 2),
+  'dam': ([1], 2),
+  'airfield': ([1], 5),
+  'flakTower': ([1], 5),
+  'missileSilo': ([1], 5),
 };
 
 class _Lookup implements ModelLookup {
@@ -67,6 +80,13 @@ void main() {
       final type = types[e.kind];
       if (type != null) expect(e.era, greaterThanOrEqualTo(BuildingEras.unlockEra(type)), reason: e.id);
       expect(manifest.texturesOf(e.file), isNotNull, reason: '${e.id}: textures must be shared');
+    }
+  });
+
+  test('a model with owner cloth says so, so that it gets the colour of its owner', () {
+    for (final e in eraEntries) {
+      final cloth = latin1.decode(File('assets/models/${e.file}').readAsBytesSync()).contains('"owner_cloth"');
+      expect(e.ownerMaterial, cloth ? 'owner_cloth' : null, reason: e.id);
     }
   });
 
