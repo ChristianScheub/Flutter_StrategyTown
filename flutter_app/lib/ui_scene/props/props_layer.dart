@@ -92,6 +92,12 @@ class PropsLayer implements SceneLayer, BusyLayer {
   /// Bushes: the large plants that are thinned when zoomed out (trees keep their number).
   static const Set<String> bushVariants = {'bush_a', 'bush_b', 'bush_c', 'forest_bush'};
 
+  /// The kinds that are trees (what is lowered in front of buildings).
+  static const Set<String> treeKinds = {
+    'spruce_a', 'spruce_b', 'pine_a', 'spruce_snow', 'oak_a', 'oak_b', 'oak_c', 'birch_a', 'birch_b', //
+    'oak_single_a', 'oak_single_b', 'oak_single_c', 'birch_single_a', 'birch_single_b',
+  };
+
   /// The share of the small props and of the bushes that stay at thinning level 0 (close), 1 and
   /// 2 (zoomed far out, where a tuft or a bush is a few pixels and the meadow stays as green).
   static const List<double> smallKeep = [1.0, 0.65, 0.4];
@@ -305,6 +311,9 @@ class PropsLayer implements SceneLayer, BusyLayer {
 
   Set<Position> _finds = {};
 
+  /// The buildings on the map and how far trees in front of them are lowered (see [PropPlacer.treeScale]).
+  Map<Position, double> _screens = {};
+
   /// Whether a tile has been explored (null: the whole world is shown). Plants of
   /// unexplored tiles are not drawn: they would stand bright above the fog.
   bool Function(int x, int y)? _explored;
@@ -374,10 +383,28 @@ class PropsLayer implements SceneLayer, BusyLayer {
     final finds = {for (final r in frame.input.map.eventMarks?.ruins ?? const <RuinMark>[]) r.at};
     final blocked = {for (final b in frame.input.map.buildings) b.position, ...finds};
     var building = _followExplored(frame.input.map.explored);
-    // A find appeared or is gone: its chunk, if built, is placed again.
-    final changed = {...finds.difference(_finds), ..._finds.difference(finds)};
+    final screens = {
+      for (final b in [...frame.input.map.buildings, ...?frame.input.map.enemyBuildings])
+        if (b.type != BuildingType.wall)
+          b.position: b.type == BuildingType.cityCenter ? PropPlacer.centreSight : PropPlacer.buildingSight,
+    };
+    // A find or a building appeared or is gone: the chunks around it, if built, are placed again.
+    final changed = {
+      ...finds.difference(_finds),
+      ..._finds.difference(finds),
+      for (final p in screens.keys)
+        if (screens[p] != _screens[p]) p,
+      for (final p in _screens.keys)
+        if (!screens.containsKey(p)) p,
+    };
     _finds = finds;
-    for (final key in {for (final p in changed) ChunkKey.of(p.x, p.y)}) {
+    _screens = screens;
+    // (the lowered trees stand up to 4 tiles toward +x and +z of a building)
+    for (final key in {
+      for (final p in changed)
+        for (final dx in const [-1, 4])
+          for (final dy in const [-1, 4]) ChunkKey.of(p.x + dx, p.y + dy)
+    }) {
       if (!_data.containsKey(key)) continue;
       _data[key] = _place(key, map, blocked);
       _dirty.add(_GroupId.of(key, small: false));
@@ -493,10 +520,11 @@ class PropsLayer implements SceneLayer, BusyLayer {
     final out = _ChunkProps();
     for (final p in PropPlacer.place(map, key, table, blocked: blocked)) {
       final y = TerrainHeight.at(map, p.x, p.z);
+      final tall = treeKinds.contains(p.kind);
       final placed = vm.Matrix4.compose(
         vm.Vector3(p.x, y, p.z),
         vm.Quaternion.axisAngle(vm.Vector3(0, 1, 0), p.yawRadians),
-        vm.Vector3.all(p.scale),
+        vm.Vector3.all(tall ? p.scale * PropPlacer.treeScale(p.x, p.z, _screens) : p.scale),
       );
       final target = smallVariants.contains(p.kind) ? out.small : out.large;
       target.putIfAbsent(p.kind, () => []).add(placed);
