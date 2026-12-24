@@ -129,8 +129,8 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   int _thin = 0;
 
-  /// The plants in front of units are small (see [PlantClearing]); where each plant of the large groups is drawn, so that it
-  /// can change its size without building its group again.
+  /// The plants in front of units are small (see [PlantClearing]); where each plant is drawn, so that it can change its
+  /// size without building its group again.
   final PlantClearing _clearing = PlantClearing();
   final Map<vm.Matrix4, List<(InstancedMesh, int, vm.Matrix4)>> _slots = Map.identity();
   final Map<_GroupId, List<vm.Matrix4>> _groupPlants = {};
@@ -511,7 +511,7 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   Iterable<(double, double)> _plantsNear(Set<Position> tiles) sync* {
     for (final key in _chunksNear(tiles)) {
-      for (final list in _data[key]?.large.values ?? const <List<vm.Matrix4>>[]) {
+      for (final list in _data[key]?.all ?? const <List<vm.Matrix4>>[]) {
         for (final m in list) {
           final t = m.getTranslation();
           if (tiles.any((p) => (t.x - p.x - 1).abs() <= 3 && (t.z - p.y - 1).abs() <= 3)) yield (t.x, t.z);
@@ -525,7 +525,7 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     if (places.isEmpty) return;
     final chunks = _chunksNear({for (final p in places) Position(x: p.$1.round() - 1, y: p.$2.round() - 1)});
     for (final key in chunks) {
-      for (final list in _data[key]?.large.values ?? const <List<vm.Matrix4>>[]) {
+      for (final list in _data[key]?.all ?? const <List<vm.Matrix4>>[]) {
         for (final m in list) {
           final slots = _slots[m];
           if (slots == null) continue;
@@ -693,7 +693,7 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final proxies = id.small || !shadows ? null : (far ? (SceneDebug.off('nofar2') ? null : _far2Parts[variant.file]) : _farParts[variant.file]);
       final useProxy = proxies != null && proxies.length == parts.length;
       // Worked out once per plant: every part and the shadow proxy are drawn at the same size.
-      final sized = id.small ? entry.value : [for (final placed in entry.value) _sized(placed)];
+      final sized = [for (final placed in entry.value) _sized(placed)];
       for (var i = 0; i < parts.length; i++) {
         final part = parts[i];
         // Culling checks every instance in the Dart code each frame (and once more per shadow
@@ -702,7 +702,7 @@ class PropsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         final mesh = InstancedMesh(geometry: part.geometry, material: part.material, cullInstances: !id.small);
         for (var n = 0; n < sized.length; n++) {
           final index = mesh.addInstance(sized[n] * part.offset);
-          if (!id.small) _slot(id, entry.value[n], mesh, index, part.offset);
+          _slot(id, entry.value[n], mesh, index, part.offset);
         }
         // The plants of a group never move once placed (a changed group is built again; only those in front of a unit
         // change their size, which tells the engine), so the engine keeps their shadow tiles between frames instead of
@@ -767,6 +767,9 @@ class _Part {
 class _ChunkProps {
   final Map<String, List<vm.Matrix4>> large = {};
   final Map<String, List<vm.Matrix4>> small = {};
+
+  /// Every placed plant, large and small: grass and ferns would cover a unit's ring too.
+  Iterable<List<vm.Matrix4>> get all => large.values.followedBy(small.values);
 }
 
 /// One group of chunks that share their meshes (large or small props).

@@ -83,7 +83,7 @@ class PropPlacer {
   /// Right in front of a unit nothing may cover its figure or its ring, not even young growth: up to [unitFront] toward
   /// the camera (from just behind its middle) and this close beside it, a plant is gone ([goneScale]: too small to see,
   /// and still a sound transform).
-  static const double unitFront = 0.85, unitFrontBehind = 0.15, unitFrontHalfWidth = 0.55, goneScale = 0.001;
+  static const double unitFront = 0.85, unitFrontBehind = 0.32, unitFrontHalfWidth = 0.55, goneScale = 0.001;
 
   /// The size (1, [unitFarScale], [unitScale] or [goneScale]) of a plant at ([x], [z]): small where it stands on a unit of [units] or
   /// between it and the camera. The plants behind a unit keep their size, so a wood stays a wood.

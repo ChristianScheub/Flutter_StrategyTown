@@ -21,6 +21,8 @@ void main() {
     // On the unit and right in front of it nothing is left that could cover its figure or ring.
     expect(size(0, 0), PropPlacer.goneScale);
     expect(size(0.5, 0.5), PropPlacer.goneScale);
+    // Also the back of its ring.
+    expect(size(-0.2, -0.2), PropPlacer.goneScale);
     // A little farther and beside that: young growth.
     expect(size(1, 0.6), PropPlacer.unitScale);
     expect(size(0.6, -0.4), PropPlacer.unitScale);
