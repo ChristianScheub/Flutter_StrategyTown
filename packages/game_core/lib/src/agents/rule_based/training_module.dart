@@ -36,14 +36,26 @@ class TrainingModule {
 
   static const _maxPerTurn = 4;
 
-  // Without fog of war the training changes neither the enemy's army nor its
-  // towers, so what is read from them is worked out once a turn instead of
-  // after every new soldier.
+  // Without fog of war the training moves no enemy and builds it no tower, so
+  // what is read from them is worked out once a turn instead of after every new
+  // soldier. One thing can change: a recruit next to a concealed enemy unit
+  // finds it, and then the army is read again (the number concealed drops).
   late final bool _enemyFixed = !s.state.fogOfWar;
   EnemyMix? _keptEnemy;
+  int _keptHidden = 0;
   final Map<Position, bool> _keptFire = {};
 
-  EnemyMix _enemy(AiView v) => _enemyFixed ? _keptEnemy ??= EnemyMix(v.enemyArmy) : EnemyMix(v.enemyArmy);
+  /// The enemy army [v] has in sight, [v] being a view of the session's state
+  /// (kept between recruits; public for its test).
+  EnemyMix enemy(AiView v) {
+    if (!_enemyFixed) return EnemyMix(v.enemyArmy);
+    final hidden = s.real.units.length - s.state.units.length;
+    if (hidden != _keptHidden) {
+      _keptEnemy = null;
+      _keptHidden = hidden;
+    }
+    return _keptEnemy ??= EnemyMix(v.enemyArmy);
+  }
 
   bool _underFire(AiView v, Position p) =>
       _enemyFixed ? _keptFire[p] ??= v.underTowerFire(p) : v.underTowerFire(p);
@@ -262,7 +274,7 @@ class TrainingModule {
     // The arsenal concept (stage 1, 6.5): the picker orders the candidates of this class by how well they meet the enemy army that
     // is in sight; at `ArsenalSkill.none` (Very easy and Easy) it returns the list as it is, strongest first, as before.
     return CounterPicker.rankLand(v, plan.profile, byStrength,
-        strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers), enemy: () => _enemy(v));
+        strengthOf: (t) => options[t]!, costOf: (t) => _priceOf(t, trainers), enemy: () => enemy(v));
   }
 
   /// What a unit of [type] costs at the first of [trainers] that trains it (the sum of the amounts of the price).
