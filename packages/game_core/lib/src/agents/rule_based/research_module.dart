@@ -108,10 +108,16 @@ class ResearchModule {
     // Two universities first, then what the technologies unlock (harbour,
     // airfield, flak), and only then the rest of the universities.
     // The improved logic, with the market to pay for them, runs more universities.
-    final universities = AiExperiment.on('universities')
+    var universities = AiExperiment.on('universities')
         ? (2 + v.myCities.length ~/ 2).clamp(2, 6)
         : (1 + v.myCities.length ~/ 2).clamp(1, 4);
-    final earlyUniversities = universities < 2 ? universities : 2;
+    // Racing for the research victory: a university in every city, each works on its own technology.
+    final racing = plan.playsToWin &&
+        v.state.researchVictory &&
+        AiExperiment.trial(s.playerId, 'raceUni') &&
+        v.amount(ResourceType.food) >= 20000;
+    if (racing) universities = v.myCities.length.clamp(universities, 14);
+    final earlyUniversities = racing ? universities : (universities < 2 ? universities : 2);
     if (v.buildingCount(BuildingType.university) < earlyUniversities && _universityRoom(v, earlyUniversities)) {
       return BuildingType.university;
     }
@@ -569,6 +575,14 @@ class ResearchModule {
   bool _buyMastery(AiView v) {
     final r = s.state.researchOf(s.playerId);
     if (EraRules.eraOf(s.state, s.playerId) < _masteryEra) return false;
+    // In the last era the universities race for the research victory.
+    if (plan.playsToWin &&
+        v.state.researchVictory &&
+        AiExperiment.trial(s.playerId, 'raceFocus') &&
+        EraRules.eraOf(s.state, s.playerId) >= 6 &&
+        ResearchRules.available(s.state, s.playerId).isNotEmpty) {
+      return false;
+    }
     final universities = v.buildingCount(BuildingType.university);
     if (r.masteryActive.length >= universities ~/ 2 && ResearchRules.available(s.state, s.playerId).isNotEmpty) {
       return false;
