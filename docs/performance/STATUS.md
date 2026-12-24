@@ -433,4 +433,21 @@ accepted commands were logged and replayed without any computer logic (checksums
   conflict with main in a test, and the owner asked about towers, so losses to tower fire and towers and cities taken are
   counted old against new first. Analysis session finished and archived. New session: the non-military modules of the
   computer players (diplomacy, upgrade, training, economy), same or better play only.
+- **03:55** PR 621 merged: computer armies march as stacks (behaviour change) and a stack is moved with one copy of the
+  unit list (same games). Rounds 81-130, both sides Hard: each step about 9 % less time on its own measurement (the two
+  were not timed together); the second step does not apply with fog of war or random events. Old against new over 48
+  games: wins equal (38:37 before the last merge of main, 20:21 after), losses to tower fire +3 % (noise), cities taken
+  394/326, lost 333/387. Fewer-commands work is finished; its third idea (hold surplus units) was left out (at most about
+  4 %, risk of weaker defence). Still working: non-military modules (training 1.5 %, identical games, in test).
+- **04:55** Owner: keep optimizing and send out finder sessions regularly. Merged, same games: PR 643 (a loaded game
+  shares equal strings, so it plays its computer turns as fast as a fresh one: 2.79/3.15 -> 2.31/2.34 s per round in the
+  app build at round 101) and PR 644 (harbour search reads the tile byte, about 1-3 %, within noise). Waiting for checks:
+  PR 636 (training reads the enemy once a turn; upgrades of a turn with one list copy, about 5-15 % of late rounds by
+  the session's runs). Three sessions at work: computer modules, app side during autoplay, new costs on current main.
+  Today's rule changes on main were measured and added no large cost.
+- **05:10** Merged, same results: PR 646 (explored tracking no longer walks all buildings after each Combat AI order;
+  that human turn 140 -> 79 ms per round) and PR 647 (recorder lines of moves, attacks and upgrades written directly,
+  about 0.7 %). App-side session finished and archived (no other app item of real size; drawing 2-4 % spread out; not
+  measured on a phone, on the realistic map or with fog). New finder session: release build settings, end of round,
+  the autosave stall. PR 636 still waits for main to be merged into its branch.
 

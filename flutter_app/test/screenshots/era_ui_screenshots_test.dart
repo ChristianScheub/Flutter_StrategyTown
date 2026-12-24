@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'era_ui_scenario.dart';
 import 'scenario.dart';
 import 'shot_tools.dart';
+import '../diplomacy_window.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 
@@ -312,9 +313,8 @@ void main() {
     if (!show) return c;
     Diplomacy3D.show(screen(tester));
     await settle(tester, frames: 8);
+    await about(tester, EraScenario.rival3, 'era');
     final f = find.byKey(ValueKey('rival-era-${EraScenario.rival3}'));
-    await tester.scrollUntilVisible(f, 150,
-        scrollable: find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first);
     Scrollable.ensureVisible(tester.element(f), alignment: 0.0, duration: Duration.zero);
     await settle(tester, frames: 4);
     return c;

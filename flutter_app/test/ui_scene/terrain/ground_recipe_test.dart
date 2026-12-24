@@ -34,14 +34,14 @@ void main() {
   const chunk = ChunkKey(3, -2);
 
   // Checksums of the baked pixels (rgba, then normal). The colour sums were taken before the baker was sped up (noise lattice
-  // cache, local variables): a speed-up must not change the picture. Taken again for the calmer palette. The normal sums were taken when the normal map was
+  // cache, local variables): a speed-up must not change the picture. Taken again for the calmer palette and for the rock showing through the snow. The normal sums were taken when the normal map was
   // computed straight from the relief instead of from the colour bake's coarse grid.
   test('the baked pixels do not change', () {
     const expected = {
-      '0,0': (12994393, 6623507),
+      '0,0': (10800203, 6623507),
       '3,-2': (11622718, 10124645),
       '-5,4': (9354246, 673652),
-      '10,10': (10633147, 2657554),
+      '10,10': (15666268, 2657554),
     };
     final seen = <String, (int, int)>{};
     for (final key in const [ChunkKey(0, 0), ChunkKey(3, -2), ChunkKey(-5, 4), ChunkKey(10, 10)]) {

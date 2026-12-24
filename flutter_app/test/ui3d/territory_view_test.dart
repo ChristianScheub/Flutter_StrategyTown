@@ -191,6 +191,9 @@ void main() {
       expect(TerritoryPlan.of(v, OwnerColors.of({'ai_player', 'aaa'})), isNot(plan), reason: 'another palette is another plan');
       expect(plan.colors.keys.toSet(), {'player', 'ai_player'});
       expect(TerritoryPlan.of(null, OwnerColors.of(const {})), isNull);
+      expect(TerritoryPlan.of(v, OwnerColors.of({'ai_player'}), far: true), isNot(plan), reason: 'zoomed far out: wider lines');
+      expect(TerritoryPlan.farAt(0.8, was: false), isFalse);
+      expect(TerritoryPlan.farAt(0.8, was: true), isTrue, reason: 'a margin, so that the lines do not flip');
     });
   });
 }

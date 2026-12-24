@@ -32,6 +32,7 @@ import '../ui3d/hud/game_hud_3d.dart';
 import '../ui3d/hud/game_over_3d.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/stats_3d.dart';
+import '../ui3d/hud/victory_hint.dart';
 import '../ui3d/hud/tech_tree_3d.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
 import '../ui3d/hud/round_report.dart';
@@ -98,7 +99,6 @@ import '../widgets/founding_view.dart';
 import '../ui_scene/map_render_input.dart';
 import '../ui_scene/map_renderer.dart';
 import '../ui_scene/map_style.dart';
-import '../ui_scene/quality/map_quality.dart';
 import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/engine_texts.dart';
 
@@ -240,6 +240,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The hint about ranks (shown with the first promotion, until "Understood").
   bool _rankTip = false;
   bool _rankTipSeen = true;
+
+  /// Whether "How to win? Open Empire" is still to be shown.
+  bool _victoryHint = false;
   bool _eraStampSeen = false;
 
   /// The first hint of the era chip: shown until "Understood".
@@ -491,6 +494,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       showWallPlanNotices(_dialogContext, notices);
     };
     SettingsService.loadCoachSeen('rank').then((seen) => _rankTipSeen = seen);
+    SettingsService.loadCoachSeen('victory').then((seen) {
+      if (!seen && mounted) setState(() => _victoryHint = true);
+    });
     SettingsService.loadEraCoachSeen().then((seen) {
       if (!seen && mounted) setState(() => _eraCoachOpen = true);
     });
@@ -636,6 +642,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           ),
         ));
     }
+  }
+
+  // The Empire: it opens on "Victory", which is what the hint on the map points to.
+  void _showEmpire() {
+    _victoryHintSeen();
+    Stats3D.show(context);
+  }
+
+  /// The hint is shown until the Empire was opened once (or the hint closed).
+  void _victoryHintSeen() {
+    if (!_victoryHint) return;
+    SettingsService.saveCoachSeen('victory');
+    setState(() => _victoryHint = false);
   }
 
   // The diplomacy screen
@@ -1101,6 +1120,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                       SettingsService.saveEraCoachSeen(true);
                       setState(() => _eraCoachOpen = false);
                     })
+                : _victoryHint && gameState.isCurrentPlayerHuman && !gameState.isGameOver && gameState.turn > 1
+                ? VictoryHint(onOpen: _showEmpire, onClose: _victoryHintSeen)
                 : null,
             actions: planSheet ??
                 _sendBuildSheet(gameState) ??
@@ -1159,7 +1180,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
-            onStats: () => Stats3D.show(context),
+            onStats: _showEmpire,
             missionPanel:
                 Campaign.byId(gameState.scenario?.id ?? '') == null ? null : MissionPanel(state: gameState),
             calm: ref.watch(modeRunnerProvider).quiet,
@@ -1326,10 +1347,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           case 'map_style':
             ref.read(mapStyleProvider.notifier).toggle();
             break;
-          case 'map_quality':
-            final quality = MapQualityControl.instance;
-            quality.ensureLoaded().then((_) => quality.choose(quality.setting.next));
-            break;
           case 'new_game':
             _newGame();
             break;
@@ -1340,7 +1357,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             _leaveToMenu();
             break;
           case 'statistics':
-            Stats3D.show(context);
+            _showEmpire();
             break;
           case 'diplomacy':
             _showDiplomacy();

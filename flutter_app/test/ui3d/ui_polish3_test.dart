@@ -50,8 +50,10 @@ Future<void> openWith(WidgetTester tester, GameState state, void Function(BuildC
 void main() {
   testWidgets('diplomacy: with one rival there is nothing "between the others"', (tester) async {
     await openWith(tester, twoPlayers(), Diplomacy3D.show);
-    expect(find.text('BETWEEN THE OTHERS'), findsNothing);
-    expect(find.text('YOU AND THE OTHERS'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('diplomacy-tab-world')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reputation')), findsOneWidget);
+    expect(find.textContaining('BETWEEN THE OTHERS'), findsNothing);
   });
 
   group('statistics', () {

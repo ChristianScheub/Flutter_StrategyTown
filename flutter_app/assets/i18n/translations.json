@@ -2627,6 +2627,7 @@
       "subtitle": "Statistics · Round {{round}}",
       "humanPlayer": "Human player",
       "you": "{{name}} (you)",
+      "tabVictory": "Victory",
       "tabOverview": "Overview",
       "tabEconomy": "Economy",
       "tabMilitary": "Military",
@@ -2747,8 +2748,44 @@
       "notPossible": "Not possible: {{reason}}",
       "noCitySettler": "No city and no settler: {{count}} round left to take a city.",
       "noCitySettler_plural": "No city and no settler: {{count}} rounds left to take a city.",
-      "offersToYou": "Offers to you",
-      "youAndOthers": "You and the others",
+      "tabOffers": "Offers",
+      "tabOffersCount": "Offers · {{number}}",
+      "tabCountries": "Countries",
+      "tabWorld": "World",
+      "searchCountry": "Search country",
+      "clearSearch": "Clear search",
+      "found": "{{found}} of {{total}}",
+      "noMatch": "No country matches “{{query}}”",
+      "searchedAll": "Searched all {{count}} country, in every group.",
+      "searchedAll_plural": "Searched all {{count}} countries, in every group.",
+      "groupWar": "At war",
+      "groupAlly": "Allies",
+      "groupPact": "Pacts",
+      "groupPeace": "Peace",
+      "groupTitle": "{{group}} · {{number}}",
+      "rowWarSince": "war since round {{round}}",
+      "rowAllied": "the alliance can be left",
+      "rowBinding": "binding {{count}} more round",
+      "rowBinding_plural": "binding {{count}} more rounds",
+      "rowPactLeft": "{{count}} round left",
+      "rowPactLeft_plural": "{{count}} rounds left",
+      "rowOffersYou": "offers {{kind}}",
+      "rowYouOffered": "you offered {{kind}}",
+      "moreAbout": "More about {{name}}",
+      "lessAbout": "Less about {{name}}",
+      "tabEra": "Era",
+      "tabDeals": "Deals",
+      "noDeals": "No deals are running between you.",
+      "noOffersToYou": "No offers to you",
+      "noOffersHint": "New ones show up here and on the Diplomacy button.",
+      "waitsOneRound": "An offer waits one round.",
+      "sentByYou": "Sent by you · {{number}}",
+      "youOffered": "You offered: {{kind}}",
+      "answerEnd": "Answer at the end of your round",
+      "mustAgree": "{{names}} must agree too",
+      "betweenCount": "Between the others · {{number}}",
+      "showAll": "Show all {{number}}",
+      "howItWorks": "How diplomacy works",
       "nobodyLeft": "Nobody else is left.",
       "betweenOthers": "Between the others",
       "allAtPeace": "All the others are at peace with each other.",
@@ -4183,6 +4220,47 @@
       "likelyNo": "likely no",
       "unsure": "unsure"
     },
+    "victoryView": {
+      "conquest": "Conquest",
+      "alliance": "Alliance",
+      "research": "Research",
+      "filter_all": "All {{number}}",
+      "filter_war": "At war {{number}}",
+      "filter_allies": "Allies {{number}}",
+      "rivalsLeft": "{{count}} rival still in · {{out}} out",
+      "rivalsLeft_plural": "{{count}} rivals still in · {{out}} out",
+      "conquestRule": "Win when every rival is out. A country is out with no city, barracks, settler or fighter left, or after {{rounds}} rounds without a city and a settler. The score does not decide.",
+      "noHome": "You have no city and no settler",
+      "noHomeRounds": "Take a city in {{count}} round, or you are out.",
+      "noHomeRounds_plural": "Take a city in {{count}} rounds, or you are out.",
+      "more": "{{number}} more",
+      "allies": "Allies: {{number}} of {{max}} possible",
+      "allianceRule": "An alliance wins when nobody else is left. Up to {{max}} players.",
+      "noAlliance": "No alliance possible",
+      "noAllianceWhy": "With one rival left, an alliance would end the game, so it cannot be made.",
+      "yourAlliance": "Your alliance",
+      "stillToBeOut": "Still to be out",
+      "countries": "{{count}} country",
+      "countries_plural": "{{count}} countries",
+      "outside": "Everyone outside your alliance.",
+      "openDiplomacy": "Open diplomacy",
+      "pathToAgi": "Your way to AGI II",
+      "eraReached": "Era {{era}} (you are in era {{mine}})",
+      "stepDone": "{{tech}} finished",
+      "stepOpen": "{{tech}} not started",
+      "stepRunning": "{{tech}} · {{count}} round left",
+      "stepRunning_plural": "{{tech}} · {{count}} rounds left",
+      "whoIsAhead": "Who is ahead",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left",
+      "finished": "finished",
+      "notStarted": "not started",
+      "raceRule": "A rival shows up once they finished AGI I or started AGI II. Allies do not share a research victory.",
+      "openResearch": "Open research",
+      "againstYou": "Against you",
+      "hintTitle": "How to win?",
+      "hintOpen": "Open Empire"
+    },
     "gameOverText": {
       "missionWon": "Mission accomplished in round {{turn}}.",
       "missionLost": "The mission failed in round {{turn}}.",
@@ -5529,10 +5607,10 @@
         "goal": {
           "hold": "Hold the town until round 18",
           "walls": "Lose no building",
-          "ida": "Marshal Ida, your commander, survives"
+          "tower": "Have a defensive tower standing"
         },
         "hint": {
-          "pass": "A wall in the pass buys time, a tower hurts them."
+          "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself."
         }
       },
       "foundations_04": {
@@ -5558,7 +5636,7 @@
           "busy": "Two universities work at the same time"
         },
         "hint": {
-          "library": "Without a library the research is forgotten."
+          "library": "Choose what to research with the flask button. Without a library the research is forgotten."
         }
       },
       "foundations_06": {
@@ -5611,7 +5689,8 @@
           "fast": "Win by round 35"
         },
         "hint": {
-          "food": "Feed before you build; dismiss what you cannot feed."
+          "food": "Feed before you build; dismiss what you cannot feed.",
+          "autopilot": "Three cities are a lot of work. The Autopilot can take over the harvest and other routine."
         }
       },
       "foundations_10": {

@@ -35,7 +35,7 @@ final smokeInTheEast = mission(
       ]),
     ],
     defeat: [Not(Buildings(BuildingType.cityCenter))],
-    stars: [Goal('walls', LostAtMost(0, buildings: BuildingType.values)), Goal('ida', Units(types: {UnitType.commander}))],
+    stars: [Goal('walls', LostAtMost(0, buildings: BuildingType.values)), Goal('tower', Buildings(BuildingType.defensiveTower))],
     hints: [Hint('pass', Not(RoundReached(5)))],
   ),
 );

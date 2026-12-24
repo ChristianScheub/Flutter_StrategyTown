@@ -215,9 +215,7 @@ void main() {
       expect(next.tier, QualityTier.high);
     });
 
-    test('the setting goes round in the list', () {
-      expect(MapQuality.auto.next, MapQuality.high);
-      expect(MapQuality.low.next, MapQuality.auto);
+    test('a stored name that means nothing is Auto', () {
       expect(MapQuality.byName('nonsense'), MapQuality.auto);
     });
   });
