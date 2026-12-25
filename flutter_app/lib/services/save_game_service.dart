@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, visibleForTesting;
 import 'package:flutter/scheduler.dart' show AppLifecycleState, SchedulerBinding;
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 import '../l10n/app_texts.dart';
 import '../widgets/explored_area.dart';
@@ -31,6 +32,9 @@ enum SaveProblem {
 enum LoadProblem {
   /// The save was played on the "Classic" world, which is no longer part of the game.
   removedWorld,
+
+  /// The save was played on a mission of the campaign that was rebuilt or removed.
+  removedMission,
 }
 
 /// Handles saving and loading game states (see [SaveStore] for where they are kept).
@@ -55,6 +59,7 @@ class SaveGameService {
   /// What to tell the player when [loadGame] gave nothing: [failed], unless the reason is known.
   static String loadMessage(String failed) => switch (lastLoadProblem) {
         LoadProblem.removedWorld => tr('saveGame:removedWorld'),
+        LoadProblem.removedMission => tr('saveGame:removedMission'),
         null => failed,
       };
 
@@ -203,6 +208,11 @@ class SaveGameService {
 
       final Map<String, dynamic> gameStateJson = decodeSharingStrings(SaveCodec.unpack(stored));
       final explored = (gameStateJson['explored'] as List?)?.cast<int>();
+      // Checked first: reading such a save fails at its map, which says nothing to the player.
+      if (_isRemovedMission(gameStateJson['scenario'])) {
+        lastLoadProblem = LoadProblem.removedMission;
+        return null;
+      }
       final loaded = GameState.fromJson(gameStateJson);
       await AutoHarvestSave.loadFor(store, saveKey);
       await RecordingSave.loadFor(store, saveKey);
@@ -216,6 +226,10 @@ class SaveGameService {
     }
   }
   
+  /// Whether [scenario] (of a save) is a mission the campaign no longer has.
+  static bool _isRemovedMission(Object? scenario) =>
+      scenario is Map<String, dynamic> && scenario['objectives'] != null && Campaign.byId(scenario['id'] as String) == null;
+
   /// [jsonDecode], with one `String` for all equal values. The decoder makes a new one for every occurrence, so the
   /// owner of each unit and building was a string of its own, and telling two owners apart meant reading them letter
   /// by letter: a loaded Europe 2020 game played its computer turns about a fifth slower than the same game never

@@ -10,6 +10,9 @@ import '../widgets/rally_ui.dart';
 import '../services/settings_service.dart';
 import '../ui3d/hud/research_tree_model.dart';
 import '../ui3d/hud/mission_panel.dart';
+import '../ui3d/hud/battle_moments.dart';
+import '../ui3d/hud/battle_view.dart';
+import 'start/removed_mission_dialog.dart';
 import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
 import '../ui3d/render/building_eras.dart';
@@ -274,6 +277,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// whether the full-screen moment was shown before (the first time only).
   final Map<String, int> _eraKnown = {};
   EraMoment? _eraMoment;
+
+  /// A great battle: the act the player has been shown, the one still to be shown, and the flight of the enemy army
+  /// (waiting for the player's turn, then on the screen; true: its general fell). A loaded game is no news.
+  int? _actSeen;
+  BattleView? _actDue;
+  bool? _fledDue, _fled;
 
   /// The target the fight verdict is about (the map rings it).
   Position? _focusTarget;
@@ -620,6 +629,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   void _onNewGame(GameState game) {
+    _actSeen = BattleView.of(game)?.act;
+    _actDue = null;
+    _fledDue = _fled = null;
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
     _autoSaver.reset();
@@ -1025,6 +1037,40 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       } else {
         setState(() => _eraMoment = moment);
       }
+    });
+  }
+
+  /// A great battle moves on: a new act is shown full screen, a broken army as a message on the map, both when the
+  /// player is to move (after the enemy's turn, not in the middle of it). Shown only; nothing is changed.
+  void _trackBattle(GameState? previous, GameState next) {
+    final battle = BattleView.of(next);
+    if (battle == null) {
+      _actSeen = _actDue = null;
+      _fledDue = _fled = null;
+      return;
+    }
+    final before = previous?.scenario?.id == battle.id ? BattleView.of(previous) : null;
+    _actSeen ??= before?.act ?? battle.act;
+    if (before != null && !before.broken && battle.broken) _fledDue = battle.generalFell;
+    if (next.currentPlayerId != battle.progress.side || battle.progress.verdict != null) return;
+    if (_fledDue != null) {
+      final fled = _fledDue;
+      _fledDue = null;
+      setState(() => _fled = fled);
+    }
+    if (battle.act <= _actSeen!) return;
+    _actSeen = battle.act;
+    _actDue = battle;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final due = _actDue;
+      _actDue = null;
+      if (!mounted || due == null) return;
+      showGeneralDialog<void>(
+        context: _dialogContext,
+        barrierColor: Colors.transparent,
+        transitionDuration: const Duration(milliseconds: 150),
+        pageBuilder: (dialogContext, _, _) => ActStamp(battle: due, onDone: () => Navigator.of(dialogContext).maybePop()),
+      );
     });
   }
 
@@ -1469,7 +1515,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onStats: _showEmpire,
             // A mission shows its goals there; other games the countdowns of captured capitals.
             missionPanel: Campaign.byId(gameState.scenario?.id ?? '') != null
-                ? MissionPanel(state: gameState)
+                ? MissionPanel(
+                    state: gameState, onLookAt: (p) => (_gameMapController.show ?? _gameMapController.jumpToPosition)?.call(p))
                 : gameState.isCurrentPlayerHuman && CapitalPanel.claimsOf(gameState, gameState.currentPlayerId).isNotEmpty
                     ? CapitalPanel(
                         state: gameState,
@@ -1477,6 +1524,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                         onLookAt: (p) => _gameMapController.jumpToPosition?.call(p),
                         onOptions: SurrenderRules.canGiveUp(gameState, gameState.currentPlayerId) ? _giveUpOptions : null)
                     : null,
+            notice: _fled == null ? null : FleeMessage(generalFell: _fled!, onClose: () => setState(() => _fled = null)),
             calm: ref.watch(modeRunnerProvider).quiet,
             autoplay: const AutoplayStrip(),
             onSwitchPlayer: _switchToNextPlayer,
@@ -1635,6 +1683,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                   );
                 }
               } else if (mounted) {
+                if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
+                  await RemovedMissionDialog.showInGame(_dialogContext, ref);
+                  return;
+                }
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(SaveGameService.loadMessage(context.t('gameScreen:loadFailed')))),
                 );
@@ -2875,6 +2927,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackRound(previous, next);
       _trackReport(previous, next);
       _trackEra(previous, next);
+      _trackBattle(previous, next);
       _trackPromotions(previous, next);
       _trackResearchDone(previous, next);
       _trackEvents(previous, next);

@@ -59,6 +59,29 @@ final class Hint {
   final Position? at;
 }
 
+/// What the app shows of a great battle, a mission played in acts (its stages) against an army that breaks.
+/// Only for the screens: nothing in the rules reads it.
+final class Battle {
+  const Battle(
+      {required this.side, required this.army, required this.general, required this.fleesBelow, required this.breaks, required this.places});
+
+  /// The enemy side whose army it is.
+  final String side;
+
+  /// The groups that are counted, and the group of its general.
+  final Set<String> army;
+  final String general;
+
+  /// Fewer units of [army] than this and the army flees.
+  final int fleesBelow;
+
+  /// The id of the trigger that breaks the army.
+  final String breaks;
+
+  /// The places of each goal on the map: goal id -> tiles.
+  final Map<String, List<Position>> places;
+}
+
 /// What the mission side may not build, train or research.
 final class Locks {
   const Locks({this.buildings = const {}, this.units = const {}, this.techs = const {}});
@@ -78,6 +101,7 @@ final class Objectives {
     this.hints = const [],
     this.triggers = const [],
     this.orders = const [],
+    this.battle,
   });
 
   final List<Stage> stages;
@@ -98,4 +122,7 @@ final class Objectives {
 
   /// What the computer sides do, the first order that applies to a unit counting.
   final List<Order> orders;
+
+  /// Set for a great battle (null: any other mission).
+  final Battle? battle;
 }

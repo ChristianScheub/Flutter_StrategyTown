@@ -22,6 +22,10 @@ import 'package:flutter_city_frontend/screens/start/scenario_menu_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_city_frontend/screens/start/removed_mission_dialog.dart';
+import 'package:flutter_city_frontend/ui3d/hud/battle_moments.dart';
+import 'package:flutter_city_frontend/ui3d/hud/battle_view.dart';
+import 'package:flutter_city_frontend/ui3d/hud/mission_panel.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_city_frontend/ui3d/codex/codex_window.dart';
 import 'package:flutter_city_frontend/ui3d/hud/autopilot_hub.dart';
@@ -51,6 +55,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ui3d/alesia_world.dart';
 import '../ui3d/era_world.dart';
 import 'pseudo_language.dart';
 
@@ -66,6 +71,13 @@ const _sizes = {'portrait': Size(390, 844), 'landscape': Size(844, 390)};
 /// The map of the player that the screens of the map editor show (its name is a number: a name is not translated).
 const _recipe = MapRecipe(shape: MapShape.island, seed: 7);
 final _ownMap = SavedMap(key: 'map.1', map: MapShapes.generate(_recipe, name: '1'), recipe: _recipe, changed: DateTime(2026));
+
+Widget _actPanel() => Scaffold(
+    body: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+            padding: const EdgeInsets.only(left: 60, top: 60),
+            child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 200), child: MissionPanel(state: alesiaStart())))));
 
 /// Screens that fill the window.
 final _pages = <String, Widget Function()>{
@@ -87,11 +99,20 @@ final _pages = <String, Widget Function()>{
   'game': () => const GameScreen(),
   'game with a unit': () => const GameScreen(),
   'game with a city': () => const GameScreen(),
+  // The act panel by itself, in a quarter of the height as on the map (the HUD around it is the one of 'game').
+  'great battle': () => _actPanel(),
+  'great battle with its goals': () => _actPanel(),
   'mastery': () => const Scaffold(body: MasteryPanel()),
 };
 
 /// Windows, dialogs and sheets, opened over an empty screen.
 final _windows = <String, void Function(BuildContext)>{
+  'new act': (context) => showDialog<void>(
+      context: context, builder: (_) => ActStamp(battle: BattleView.of(alesiaRelief(alesiaStart()))!, onDone: () {})),
+  'army flees': (context) => showDialog<void>(context: context, builder: (_) => Center(child: FleeMessage(generalFell: true, onClose: () {}))),
+  'army flees, too few': (context) =>
+      showDialog<void>(context: context, builder: (_) => Center(child: FleeMessage(generalFell: false, onClose: () {}))),
+  'save of a rebuilt mission': RemovedMissionDialog.ask,
   'encyclopedia': CodexWindow.open,
   'about': AboutWindow.open,
   'more': (context) => MoreWindow.show(context,
@@ -286,6 +307,10 @@ void main() {
           if (_windows.containsKey(name)) await tester.tap(find.byKey(_openKey));
           _selections[name]?.call(container);
           await _settle(tester);
+          if (name.endsWith('with its goals')) {
+            await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
+            await _settle(tester);
+          }
           final shown = container.read(gameStateProvider);
           for (final paragraph in tester.allRenderObjects.whereType<RenderParagraph>()) {
             final text = paragraph.text.toPlainText(includeSemanticsLabels: false);

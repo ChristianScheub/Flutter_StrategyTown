@@ -5100,7 +5100,8 @@
       "removedWorld": "This save uses the old Classic world, which is no longer part of the game, so it cannot be loaded. The save has been kept.",
       "kindQuick": "Quick save",
       "kindAutosave": "Autosave",
-      "kindSaved": "Saved"
+      "kindSaved": "Saved",
+      "removedMission": "This mission was rebuilt, so this save no longer loads. Start it again."
     },
     "digestLines": {
       "digestRound": "Round {{round}}",
@@ -6132,8 +6133,34 @@
         },
         "hint": {
           "relief": "The relief comes from outside the ring, the sally from inside."
+        },
+        "act": {
+          "relief": "The ring is closed. The relief army attacks.",
+          "town": "The relief army is beaten. Alesia stands alone."
         }
-      }
+      },
+      "act": {
+        "deploy": "Deploy",
+        "battle": "Battle",
+        "decision": "Decision"
+      },
+      "actShort": "Act {{number}}",
+      "actTitle": "Act {{number}}: {{name}}",
+      "actStamp": "Act {{number}} · {{name}}",
+      "newGoal": "New goal: {{goals}}",
+      "newGoal_plural": "New goals: {{goals}}",
+      "continue": "Continue",
+      "enemyShort": "Enemy {{left}}/{{total}}",
+      "enemyArmy": "Enemy army: {{left}} of {{total}} units",
+      "fleeRule": "The enemy flees below {{count}} units or if its general falls",
+      "fleeRuleFog": "The enemy flees if its general falls",
+      "fled": "The enemy army flees!",
+      "fledGeneral": "The enemy general has fallen. The rest flees.",
+      "fledFew": "Too few are left. The rest flees.",
+      "goalDone": "{{goal}}, done. Show on the map",
+      "goalOpen": "{{goal}}, not done. Show on the map",
+      "hideGoals": "Hide goals",
+      "backToList": "Back to the list"
     },
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
@@ -11680,7 +11707,8 @@
       "removedWorld": "Dieser Spielstand nutzt die alte Klassik-Welt, die nicht mehr zum Spiel gehört, und kann nicht geladen werden. Er bleibt erhalten.",
       "kindQuick": "Schnellstand",
       "kindAutosave": "Autosave",
-      "kindSaved": "Gespeichert"
+      "kindSaved": "Gespeichert",
+      "removedMission": "Diese Mission wurde überarbeitet, der Spielstand lässt sich nicht mehr laden. Starte sie neu."
     },
     "digestLines": {
       "digestRound": "Runde {{round}}",
@@ -12712,8 +12740,34 @@
         },
         "hint": {
           "relief": "Der Entsatz kommt von außen, der Ausfall von innen."
+        },
+        "act": {
+          "relief": "Der Ring ist geschlossen. Das Entsatzheer greift an.",
+          "town": "Das Entsatzheer ist geschlagen. Alesia steht allein."
         }
-      }
+      },
+      "act": {
+        "deploy": "Aufstellung",
+        "battle": "Schlacht",
+        "decision": "Entscheidung"
+      },
+      "actShort": "Akt {{number}}",
+      "actTitle": "Akt {{number}}: {{name}}",
+      "actStamp": "Akt {{number}} · {{name}}",
+      "newGoal": "Neues Ziel: {{goals}}",
+      "newGoal_plural": "Neue Ziele: {{goals}}",
+      "continue": "Weiter",
+      "enemyShort": "Feind {{left}}/{{total}}",
+      "enemyArmy": "Feindheer: {{left}} von {{total}} Einheiten",
+      "fleeRule": "Der Feind flieht unter {{count}} Einheiten oder wenn sein Feldherr fällt",
+      "fleeRuleFog": "Der Feind flieht, wenn sein Feldherr fällt",
+      "fled": "Das feindliche Heer flieht!",
+      "fledGeneral": "Der feindliche Feldherr ist gefallen. Der Rest flieht.",
+      "fledFew": "Zu wenige sind übrig. Der Rest flieht.",
+      "goalDone": "{{goal}}, erfüllt. Auf der Karte zeigen",
+      "goalOpen": "{{goal}}, offen. Auf der Karte zeigen",
+      "hideGoals": "Ziele ausblenden",
+      "backToList": "Zurück zur Liste"
     },
     "eraView": {
       "catchUpSeen": "gesehen: −{{percent}} %",

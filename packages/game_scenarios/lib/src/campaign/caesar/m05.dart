@@ -12,6 +12,9 @@ const _food = 99999;
 const _front = 'relief.front', _upper = 'relief.upper', _lower = 'relief.lower', _general = 'relief.general';
 const _sections = {_front, _upper, _lower};
 
+/// The army breaks below this many of its sections' fighters.
+const _fleesBelow = 29;
+
 /// 5. Alesia, 52 BC: close the inner ring round the town, beat the army that comes to free it, then take the town.
 ///
 /// The player stands between two rings: the inner one (walls with two gaps) closes the height of Alesia, the outer one
@@ -103,7 +106,7 @@ final alesia = mission(
     ],
     triggers: const [
       // The army breaks: its general is beaten, or half of its fighters are gone.
-      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: 29)]), [
+      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _general}),
       ]),
       // The relief does not wait for ever: the ring closed, or round 10.
@@ -122,5 +125,17 @@ final alesia = mission(
     stars: const [Goal('walls', LostAtMost(0, buildings: {BuildingType.wall})), Goal('fast', ByRound(40))],
     locks: antiquity,
     hints: const [Hint('relief', Not(InStage('town')))],
+    battle: Battle(
+      side: 'relief',
+      army: _sections,
+      general: _general,
+      fleesBelow: _fleesBelow,
+      breaks: 'break',
+      places: {
+        'ring': [for (final (x, y) in _gaps) Position(x: x, y: y)],
+        'relief': const [Position(x: 10, y: 14)],
+        'take': const [Position(x: 36, y: 14)],
+      },
+    ),
   ),
 );

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../screens/start/removed_mission_dialog.dart';
 import '../../services/save_game_service.dart';
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
@@ -141,6 +142,10 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (state == null) {
+      if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
+        if (await RemovedMissionDialog.showInGame(context, ref) && mounted) _done();
+        return;
+      }
       _tell(SaveGameService.loadMessage(context.t('saveLoad:couldNotLoad', args: {'name': save.name})));
       return;
     }
