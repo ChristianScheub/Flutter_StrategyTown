@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// About 1180: break the Merkit camp and bring Börte home.
 final genghisBride = mission(
+  age: 2,
   id: 'genghis_01',
   title: 'The Stolen Bride',
   rows: (Sketch(32, 22)
@@ -44,10 +45,10 @@ final genghisBride = mission(
     defeat: const [GroupBroken({'borte'}, fewerThan: 1), Not(Units())],
     roundLimit: 40,
     stars: const [
-      Goal('few', LostAtMost(2, units: {UnitType.rider, UnitType.archer, UnitType.commander})),
-      Goal('fast', ByRound(25)),
+      Goal('few', LostAtMost(3, units: {UnitType.rider, UnitType.archer, UnitType.commander})),
+      Goal('fast', ByRound(30)),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [Hint('camp', InStage('camp'))],
   ),
 );

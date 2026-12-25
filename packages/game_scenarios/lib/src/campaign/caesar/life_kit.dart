@@ -9,3 +9,6 @@ List<Piece> block(UnitType type, int x, int y, int n, {int width = 1, String? ta
 
 /// The commander falls.
 const commanderLost = Not(Units(types: {UnitType.commander}));
+
+/// What a Macedonian army knows.
+const macedonTechs = {'bronze_weapons', 'horseback_riding', 'archery', 'drill', 'pike_formations', 'tools', 'writing', 'mathematics'};

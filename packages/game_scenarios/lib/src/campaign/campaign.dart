@@ -1,5 +1,15 @@
 import 'package:game_core/game_core.dart';
 
+import 'alexander/a01.dart';
+import 'alexander/a02.dart';
+import 'alexander/a03.dart';
+import 'alexander/a04.dart';
+import 'alexander/a05.dart';
+import 'alexander/a06.dart';
+import 'alexander/a07.dart';
+import 'alexander/a08.dart';
+import 'alexander/a09.dart';
+import 'alexander/a10.dart';
 import 'caesar/c01.dart';
 import 'caesar/c02.dart';
 import 'caesar/c03.dart';
@@ -34,6 +44,10 @@ abstract final class Campaign {
     Chapter('foundations', [
       firstHouses, fullStores, smokeInTheEast, rightWeapon, scholars, robbersKeep, threeNeighbours, acrossTheWater,
       brokenRealm, rivalHouse,
+    ]),
+    Chapter('alexander', [
+      alexanderChaeronea, alexanderGranicus, alexanderIssus, alexanderTyre, alexanderGaugamela, alexanderGates,
+      alexanderJaxartes, alexanderSpitamenes, alexanderForts, alexanderHydaspes,
     ]),
     Chapter('caesar', [
       caesarPirates, caesarBibracte, caesarCliffs, gergovia, alesia,

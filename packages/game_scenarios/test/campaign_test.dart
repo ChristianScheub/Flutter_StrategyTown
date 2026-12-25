@@ -46,6 +46,39 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  // The age every chapter is set in. A new chapter must be entered here.
+  const ages = {'foundations': 1, 'alexander': 1, 'caesar': 1, 'hannibal': 1, 'genghis': 2, 'frederick': 3,
+    'napoleon': 3, 'ww1': 4, 'ww2': 5, 'modern': 6};
+
+  test('every mission starts for all its sides in the era of its chapter', () {
+    for (final chapter in Campaign.chapters) {
+      expect(ages, contains(chapter.id));
+      for (final m in chapter.missions) {
+        final state = startOf(m);
+        for (final id in {ScenarioStart.humanId, ...state.scenario!.factionOf.keys}) {
+          // (the research of the side, and the era it shows)
+          expect(EraRules.eraOf(state, id), ages[chapter.id], reason: '${m.id} $id');
+        }
+      }
+    }
+  });
+
+  test('a mission of antiquity stays in it, whatever is researched', () {
+    for (final chapter in [for (final c in Campaign.chapters) if (c.id == 'alexander' || c.id == 'caesar') c]) {
+      for (final m in chapter.missions) {
+        var state = startOf(m);
+        final r = state.researchOf(ScenarioStart.humanId);
+        state = state.copyWith(research: {
+          ...state.research,
+          ScenarioStart.humanId: r.copyWith(
+              completed: {...r.completed, for (final t in TechTree.standard.technologies) if (t.era == 1) t.id}),
+        });
+        expect(EraRules.eraOf(state, ScenarioStart.humanId), 1, reason: m.id);
+        expect(ResearchRules.available(state, ScenarioStart.humanId).where((t) => t.era > 1), isEmpty, reason: m.id);
+      }
+    }
+  });
+
   // The screens of the campaign take the first and the last mission of a chapter.
   test('no chapter is empty', () {
     for (final c in Campaign.chapters) {
@@ -86,7 +119,8 @@ void main() {
           if (u.ownerID == me && u.type == UnitType.settler) u.position,
       ];
       if (homes.isEmpty) {
-        expect(const ['foundations_04', 'caesar_02', 'caesar_06', 'caesar_07', 'caesar_09'], contains(m.id));
+        expect(const ['foundations_04', 'caesar_02', 'caesar_06', 'caesar_07', 'caesar_09', 'alexander_02', 'alexander_03', 'alexander_05',
+          'alexander_06', 'alexander_07'], contains(m.id));
         continue;
       }
       final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);

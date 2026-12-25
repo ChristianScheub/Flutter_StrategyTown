@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Chotusitz, 1742: the main army holds the village until the king is back.
 final frederickChotusitz = mission(
+  age: 3,
   id: 'frederick_02',
   title: 'Chotusitz',
   rows: (Sketch(32, 20)..water(8, 2, 10, 4)..food(3, 13, 5, 14)).rows,
@@ -40,7 +41,7 @@ final frederickChotusitz = mission(
     ],
     defeat: const [Not(HeldPlace(8, 9)), Not(Units(min: 6))],
     roundLimit: 35,
-    stars: const [Goal('foot', LostAtMost(4, units: {UnitType.musketeer})), Goal('fast', ByRound(20))],
+    stars: const [Goal('foot', LostAtMost(4, units: {UnitType.musketeer})), Goal('fast', ByRound(28))],
     locks: powderAge,
     hints: const [Hint('hold', InStage('village'))],
   ),

@@ -38,12 +38,15 @@ class ResearchPlanner {
       case ResearchGoal.recommended:
         break;
       case ResearchGoal.era:
+        // (an era the mission does not reach is no goal: research what there is)
+        if (s.era > ResearchRules.eraCap(state)) break;
         if (era >= s.era) return const [];
         // Everything of the eras below the target that can be started.
         wanted = {for (final t in open) if (t.era < s.era) t.id};
       case ResearchGoal.tech:
         final id = s.techId;
         if (id == null || r.completed.contains(id) || tree.byId(id) == null) return const [];
+        if (ResearchRules.closedByMission(state, me, tree.byId(id)!)) break;
         final needed = neededFor(state, me, id, s.preference);
         wanted = {for (final t in open) if (needed.contains(t.id)) t.id};
     }
@@ -58,7 +61,9 @@ class ResearchPlanner {
     for (final t in pool) {
       final time = EraView.timeOf(state, me, t, visible: vis);
       final saved = s.preferRival ? time.base - time.now : 0;
-      final isKey = t.id == keyId || t.id == TechTree.eraKeys[t.era];
+      // (a key opens nothing where the mission ends in its era)
+      final cap = ResearchRules.eraCap(state);
+      final isKey = t.id == keyId && era < cap || t.id == TechTree.eraKeys[t.era] && t.era < cap;
       final fit = _fit(t, s.preference);
       final rank = t.id == star ? -2 : (isKey ? -1 : 0);
       scored.add((t, rank, -saved, fit, time.now));

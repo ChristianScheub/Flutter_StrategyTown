@@ -1,0 +1,49 @@
+import 'package:game_core/game_core.dart';
+
+import '../caesar/life_kit.dart';
+import '../mission_kit.dart';
+import '../sketch.dart';
+
+/// The raids of Spitamenes, 329 BC: hold three villages, then catch him at his camp.
+final alexanderSpitamenes = mission(
+  id: 'alexander_08',
+  title: 'The Raids of Spitamenes',
+  rows: (Sketch(36, 26)
+        ..mountain(28, 1, 28, 9)
+        ..mountain(28, 15, 28, 24)
+        ..water(18, 1, 18, 5)
+        ..water(18, 9, 18, 16)
+        ..water(18, 20, 18, 24)
+        ..food(2, 11, 3, 14))
+      .rows,
+  sides: [
+    player([
+      city(5, 12, level: 3), library(4, 12), farm(2, 11), farm(2, 12), farm(2, 13), barracks(6, 14),
+      tower(14, 4), tower(14, 12), tower(14, 21),
+      unit(UnitType.commander, 7, 12), ...block(UnitType.pikeman, 9, 9, 6), ...block(UnitType.rider, 10, 8, 8),
+      ...block(UnitType.archer, 8, 11, 4),
+    ], techs: macedonTechs, stock: stock(wood: 500, stone: 300, iron: 200, food: 3600)),
+    scripted('raiders', 'Raiders', SeatRole.assault),
+    scripted('spitamenes', 'Spitamenes', SeatRole.guard, [...block(UnitType.rider, 32, 9, 6, tag: 'spit'), house(33, 12)]),
+  ],
+  wars: warWith(['raiders', 'spitamenes']),
+  alliances: const [Alliance(['raiders', 'spitamenes'])],
+  objectives: Objectives(
+    stages: [
+      Stage('hold', const [
+        Goal('villages', Lasting('villages', 8, AllOf([HeldPlace(14, 4), HeldPlace(14, 12), HeldPlace(14, 21)]))),
+      ]),
+      const Stage('catch', [Goal('catch', GroupBeaten('spit'))]),
+    ],
+    triggers: const [
+      Trigger('raid1', RoundReached(1), [Spawn('raiders', [(UnitType.rider, 24, 3), (UnitType.rider, 24, 4), (UnitType.rider, 25, 3), (UnitType.rider, 25, 4), (UnitType.rider, 26, 3), (UnitType.rider, 26, 4)], tag: 'raid1')]),
+      Trigger('raid2', RoundReached(3), [Spawn('raiders', [(UnitType.rider, 24, 21), (UnitType.rider, 24, 22), (UnitType.rider, 25, 21), (UnitType.rider, 25, 22), (UnitType.rider, 26, 21), (UnitType.rider, 26, 22)], tag: 'raid2')]),
+      Trigger('raid3', RoundReached(5), [Spawn('raiders', [(UnitType.rider, 24, 11), (UnitType.rider, 24, 12), (UnitType.rider, 25, 11), (UnitType.rider, 25, 12), (UnitType.rider, 26, 11), (UnitType.rider, 26, 12)], tag: 'raid3')]),
+    ],
+    defeat: const [Not(HeldPlace(5, 12)), commanderLost, Not(Units(min: 6))],
+    roundLimit: 60,
+    stars: const [Goal('towers', LostAtMost(0, buildings: {BuildingType.defensiveTower})), Goal('fast', ByRound(35))],
+    locks: antiquity,
+    hints: const [Hint('smoke', InStage('hold'))],
+  ),
+);

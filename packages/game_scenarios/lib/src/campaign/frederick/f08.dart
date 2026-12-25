@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Rossbach, 1757: break the marching column before it reaches the far farm.
 final frederickRossbach = mission(
+  age: 3,
   id: 'frederick_08',
   title: 'Rossbach',
   rows: (Sketch(54, 22)
@@ -41,7 +42,7 @@ final frederickRossbach = mission(
     roundLimit: 35,
     stars: const [
       Goal('few', LostAtMost(7, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon})),
-      Goal('fast', ByRound(19)),
+      Goal('fast', ByRound(26)),
     ],
     locks: powderAge,
     hints: const [Hint('head', RoundReached(1))],

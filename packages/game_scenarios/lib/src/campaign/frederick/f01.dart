@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Mollwitz, 1741: the horse runs, the foot stands.
 final frederickMollwitz = mission(
+  age: 3,
   id: 'frederick_01',
   title: 'Mollwitz',
   rows: (Sketch(30, 18)..forest(1, 1, 8, 2)..food(2, 14, 4, 15)).rows,

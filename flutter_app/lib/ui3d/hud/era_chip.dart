@@ -275,7 +275,7 @@ class EraComparison extends StatelessWidget {
             key: const ValueKey('eraHelpButton'),
             tooltip: context.t('eraChip:helpTip'),
             icon: const Icon(Icons.help_outline),
-            onPressed: onHelp ?? () => EraHelp.show(context),
+            onPressed: onHelp ?? () => EraHelp.show(context, capped: ResearchRules.eraCapped(state)),
           ),
           if (!embedded)
             IconButton(
@@ -375,7 +375,8 @@ class EraComparison extends StatelessWidget {
       final diffText = !isMe && diff != 0 ? ' (${diff > 0 ? '+' : '−'}${diff.abs()})' : '';
       final techs = context.t('eraChip:techs', count: techCount, args: {'count': techCount}) + diffText;
       detail = next == null
-          ? context.t('eraChip:techsLastEra', args: {'techs': techs})
+          // (in a mission set in its time there is no next era, and this is not the last one either)
+          ? ResearchRules.eraCapped(state) ? techs : context.t('eraChip:techsLastEra', args: {'techs': techs})
           : context.t('eraChip:techsToNext', args: {'techs': techs, 'percent': '${r.percent}', 'next': next});
     }
     final (IconData, Color, String)? trend = switch (cmp) {

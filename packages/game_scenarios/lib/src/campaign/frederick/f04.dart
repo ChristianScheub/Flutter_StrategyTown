@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Soor, 1745: storm the battery on the height, then keep the camp from the hussars.
 final frederickSoor = mission(
+  age: 3,
   id: 'frederick_04',
   title: 'Surprised at Soor',
   rows: (Sketch(32, 22)

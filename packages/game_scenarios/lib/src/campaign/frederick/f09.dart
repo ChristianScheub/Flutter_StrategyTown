@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Neumarkt, 1757: take the Austrian ovens, then march on to Leuthen.
 final frederickNeumarkt = mission(
+  age: 3,
   id: 'frederick_09',
   title: 'The Bakery of Neumarkt',
   rows: (Sketch(40, 22)
@@ -51,7 +52,7 @@ final frederickNeumarkt = mission(
     ],
     defeat: const [Not(Units(min: 18))],
     roundLimit: 40,
-    stars: const [Goal('strong', Units(min: 27)), Goal('fast', ByRound(28))],
+    stars: const [Goal('strong', Units(min: 27)), Goal('fast', ByRound(36))],
     locks: powderAge,
     hints: const [Hint('bakery', InStage('bakery'))],
   ),

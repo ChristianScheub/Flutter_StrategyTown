@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Kolin, 1757: a battery falls and it looks won; then the way home is the fight.
 final frederickKolin = mission(
+  age: 3,
   id: 'frederick_07',
   title: 'Kolin',
   rows: (Sketch(36, 24)
