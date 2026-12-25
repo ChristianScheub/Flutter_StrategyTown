@@ -6782,9 +6782,9 @@
       "roundsLeft_plural": "{{count}} rounds left",
       "foch_01": {
         "title": "Lorraine",
-        "brief": "The order is to attack. Machine-gun teams on the ridge will not let you pass, and more troops hide in the wood on your flank. Silence them, then lead your army back over the river.",
+        "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops hide in the wood on your flank. Silence them, then lead your army back over the river.",
         "goal": {
-          "guns": "Destroy the 4 machine-gun teams on the ridge",
+          "guns": "Destroy the 4 machine-gun teams behind the wall",
           "out": "Bring 12 units back over the crossing",
           "army": "Keep at least 18 units",
           "fast": "Win by round 36"
@@ -6816,7 +6816,7 @@
       },
       "foch_03": {
         "title": "The Saint-Gond Marshes",
-        "brief": "In August your son was killed. Now your army is the centre of the line. Three causeways cross the marsh: stop them there, and when their guard commits, strike into the gap. Guard your commander against raiders.",
+        "brief": "In August your son was killed. Now your army is the centre of the line. Three causeways cross the marsh: stop them there. Their guard will come round your flank: beat it. Guard your commander against raiders.",
         "goal": {
           "guard": "Destroy their guard division",
           "village": "Take the village behind the marsh",
@@ -6836,12 +6836,12 @@
         "brief": "Belgians, British and French hold the last corner of Belgium. British ships shell the coast, and the sea can drown the plain. Get the lock keepers to the sluice house before the line breaks.",
         "goal": {
           "water": "Bring both lock keepers to the sluice house",
-          "out": "Destroy their 4 howitzers cut off by the water",
+          "out": "Destroy the 4 howitzers they left behind",
           "allies": "Both allied armies survive",
           "fleet": "Keep every warship"
         },
         "hint": {
-          "fleet": "Use the ships against the columns on the coast."
+          "fleet": "Lead the keepers along the coast, under cover of your ships."
         },
         "lose": {
           "1": "A lock keeper is lost",
@@ -6850,16 +6850,16 @@
       },
       "foch_05": {
         "title": "Vimy Ridge",
-        "brief": "Small gains, great losses. An airship shows you their battery behind the ridge. Silence it, take the pillboxes, and watch the railway: their reserves come by train. Guard your commander against raiders. In reality there was no breakthrough.",
+        "brief": "Small gains, great losses. An airship shows you their battery behind the ridge. Silence it, take the pillboxes, and watch your flank: their reserves come by train. Guard your commander against raiders. In reality there was no breakthrough.",
         "goal": {
           "guns": "Destroy the battery behind the ridge",
           "line": "Take the 3 pillboxes",
-          "rail": "Beat the reserves at the station",
+          "rail": "Beat their reserves",
           "army": "Lose at most 12 units",
           "fast": "Win by round 34"
         },
         "hint": {
-          "airship": "Bring the airship back to the field before its fuel is gone."
+          "airship": "End each round with the airship near the airfield."
         },
         "lose": {
           "1": "Fewer than 12 units are left",
@@ -6868,7 +6868,7 @@
       },
       "foch_06": {
         "title": "The Somme",
-        "brief": "Since July this battle has drawn their troops away from Verdun. Your British ally is pinned between two lines with its new tanks. Break through to them. Guard your commander against raiders. In reality there was no breakthrough.",
+        "brief": "Since July this battle has drawn their troops away from Verdun. Your British ally is pinned between two lines; new tanks will follow. Break through to them. Guard your commander against raiders. In reality there was no breakthrough.",
         "goal": {
           "reach": "Reach the British with 6 units",
           "back": "Destroy the counter-attack",
@@ -6947,7 +6947,7 @@
           "fast": "End it by round 55"
         },
         "hint": {
-          "headquarters": "Visit the British headquarters: the house where their tanks wait.",
+          "headquarters": "Visit the British headquarters: the house among their troops on your flank.",
           "pershing": "Now the American headquarters: the house among their troops, on your other flank."
         },
         "act": {
@@ -14210,9 +14210,9 @@
       "roundsLeft_plural": "Noch {{count}} Runden",
       "foch_01": {
         "title": "Lothringen",
-        "brief": "Der Befehl lautet Angriff. MG-Trupps auf dem Höhenzug lassen dich nicht vorbei, und im Wald an deiner Flanke liegen weitere Truppen. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
+        "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und im Wald an deiner Flanke liegen weitere Truppen. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
         "goal": {
-          "guns": "Vernichte die 4 MG-Trupps auf dem Höhenzug",
+          "guns": "Vernichte die 4 MG-Trupps hinter der Mauer",
           "out": "Bring 12 Einheiten über die Furt zurück",
           "army": "Behalte mindestens 18 Einheiten",
           "fast": "Siege bis Runde 36"
@@ -14231,7 +14231,7 @@
         "goal": {
           "guns": "Zerstöre die 4 Belagerungshaubitzen",
           "assault": "Schlage den Sturm auf Nancy zurück",
-          "farms": "Behalte jeden Hof",
+          "farms": "Behalte jede Farm",
           "army": "Verliere höchstens 16 Einheiten"
         },
         "hint": {
@@ -14244,7 +14244,7 @@
       },
       "foch_03": {
         "title": "Die Sümpfe von Saint-Gond",
-        "brief": "Im August ist dein Sohn gefallen. Nun ist deine Armee die Mitte der Front. Drei Dämme führen durch den Sumpf: Halte sie auf, und wenn ihre Garde antritt, stoß in die Lücke. Schütze deinen Feldherrn vor Überfällen.",
+        "brief": "Im August ist dein Sohn gefallen. Nun ist deine Armee die Mitte der Front. Drei Dämme führen durch den Sumpf: Halte sie auf. Ihre Garde kommt um deine Flanke herum: Schlag sie. Schütze deinen Feldherrn vor Überfällen.",
         "goal": {
           "guard": "Vernichte ihre Gardedivision",
           "village": "Nimm das Dorf hinter dem Sumpf ein",
@@ -14264,12 +14264,12 @@
         "brief": "Belgier, Briten und Franzosen halten den letzten Zipfel Belgiens. Britische Schiffe beschießen die Küste, und das Meer kann die Ebene fluten. Bring die Schleusenwärter zum Schleusenhaus, bevor die Front bricht.",
         "goal": {
           "water": "Bring beide Schleusenwärter zum Schleusenhaus",
-          "out": "Zerstöre ihre 4 vom Wasser abgeschnittenen Haubitzen",
+          "out": "Zerstöre die 4 zurückgelassenen Haubitzen",
           "allies": "Beide verbündeten Armeen überleben",
           "fleet": "Behalte alle Kriegsschiffe"
         },
         "hint": {
-          "fleet": "Setz die Schiffe gegen die Kolonnen an der Küste ein."
+          "fleet": "Führ die Wärter an der Küste entlang, im Schutz deiner Schiffe."
         },
         "lose": {
           "1": "Ein Schleusenwärter fällt",
@@ -14278,16 +14278,16 @@
       },
       "foch_05": {
         "title": "Die Höhe von Vimy",
-        "brief": "Kleine Gewinne, große Verluste. Ein Luftschiff zeigt dir ihre Batterie hinter dem Rücken. Bring sie zum Schweigen, nimm die Bunker und achte auf die Bahn: Ihre Reserven kommen mit dem Zug. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
+        "brief": "Kleine Gewinne, große Verluste. Ein Luftschiff zeigt dir ihre Batterie hinter dem Rücken. Bring sie zum Schweigen, nimm die Bunker und achte auf die Flanke: Ihre Reserven kommen mit dem Zug. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
         "goal": {
           "guns": "Zerstöre die Batterie hinter dem Höhenzug",
           "line": "Nimm die 3 Bunker ein",
-          "rail": "Schlage die Reserven am Bahnhof",
+          "rail": "Schlage ihre Reserven",
           "army": "Verliere höchstens 12 Einheiten",
           "fast": "Siege bis Runde 34"
         },
         "hint": {
-          "airship": "Hol das Luftschiff zurück, bevor der Treibstoff zur Neige geht."
+          "airship": "Beende jede Runde mit dem Luftschiff nahe am Flugplatz."
         },
         "lose": {
           "1": "Weniger als 12 Einheiten übrig sind",
@@ -14296,7 +14296,7 @@
       },
       "foch_06": {
         "title": "Die Somme",
-        "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt mit seinen neuen Panzern zwischen zwei Linien fest. Brich zu ihm durch. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
+        "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt zwischen zwei Linien fest; neue Panzer folgen. Brich zu ihm durch. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
         "goal": {
           "reach": "Erreiche die Briten mit 6 Einheiten",
           "back": "Zerschlage den Gegenangriff",
@@ -14375,7 +14375,7 @@
           "fast": "Beende es bis Runde 55"
         },
         "hint": {
-          "headquarters": "Besuche das britische Hauptquartier: das Haus, bei dem ihre Panzer warten.",
+          "headquarters": "Besuche das britische Hauptquartier: das Haus bei ihren Truppen an deiner Flanke.",
           "pershing": "Nun das amerikanische Hauptquartier: das Haus bei ihren Truppen an deiner anderen Flanke."
         },
         "act": {
