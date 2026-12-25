@@ -9,6 +9,7 @@ import '../../services/settings_service.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/scroll_hint.dart';
 import 'campaign_common.dart';
+import 'chapter_portrait.dart';
 import 'mission_road_screen.dart';
 
 export 'mission_briefing_screen.dart' show showMissionBriefing;
@@ -347,48 +348,76 @@ class _ChapterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = ChapterState.of(chapter, stars);
     final won = starsWon(chapter, stars), all = chapter.missions.length * 3;
-    final content = ScrollHint(
-      strip: true,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(context.t('campaign:chapters.${chapter.id}.title'),
-            style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 14)),
-        if (last)
-          Text(context.t('campaignScreens:lastPlayed'), style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        Text(context.t('campaign:chapters.${chapter.id}.card'), style: const TextStyle(color: HudStyle.muted, fontSize: 15)),
-        const SizedBox(height: 10),
-        Text(context.t('campaign:starsOf', args: {'won': won, 'all': all}), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
-        const SizedBox(height: 6),
-        LinearProgressIndicator(value: won / all, minHeight: 6, color: HudStyle.gold, backgroundColor: const Color(0x22FFFFFF)),
-      ]),
-    );
     final button = FilledButton(
       key: ValueKey('open-${chapter.id}'),
       style: campaignButton,
       onPressed: onOpen,
       child: Text(context.t('campaignScreens:openChapter'), textAlign: TextAlign.center),
     );
+    final head = <Widget>[
+      Text(context.t('campaign:chapters.${chapter.id}.title'),
+          style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 14)),
+    ];
+    final tail = <Widget>[
+      if (last)
+        Text(context.t('campaignScreens:lastPlayed'),
+            style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 10),
+      Text(context.t('campaign:chapters.${chapter.id}.card'), style: const TextStyle(color: HudStyle.muted, fontSize: 15)),
+      const SizedBox(height: 14),
+      Text(context.t('campaign:starsOf', args: {'won': won, 'all': all}), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+      const SizedBox(height: 6),
+      LinearProgressIndicator(value: all == 0 ? 0 : won / all, minHeight: 6, color: HudStyle.gold, backgroundColor: HudStyle.rim),
+    ];
+    Widget text(List<Widget> children, {bool fill = false}) => ScrollHint(
+          strip: true,
+          fill: fill,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+          child: fill
+              ? IntrinsicHeight(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children))
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        );
     return Container(
       key: ValueKey('chapter-${chapter.id}'),
       decoration: HudStyle.box(),
-      child: LayoutBuilder(
-        // A low, wide card (a phone held sideways) has its button beside the text, which keeps the height.
-        builder: (context, box) => box.maxHeight < 300 && box.maxWidth >= 480
-            ? Row(children: [
-                Expanded(child: content),
-                Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * .4), child: button),
-                ),
-              ])
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(child: content),
-                Padding(padding: const EdgeInsets.all(8), child: Center(child: button)),
-              ]),
-      ),
+      child: LayoutBuilder(builder: (context, box) {
+        // Low and wide (a phone held sideways): the figure and the button move beside the text, so that the text keeps
+        // the height.
+        if (box.maxHeight < 300 && box.maxWidth >= 480) {
+          final side = box.maxWidth * .4;
+          final action = Padding(
+            padding: const EdgeInsets.all(8),
+            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: side), child: button),
+          );
+          // Room for a figure above the button, whatever the size of its label.
+          final figure = box.maxHeight >= ChapterPortrait.minHeight + 24 + MediaQuery.textScalerOf(context).scale(48);
+          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: Align(alignment: Alignment.topLeft, child: text([...head, const SizedBox(height: 4), ...tail]))),
+            if (figure)
+              SizedBox(
+                width: side,
+                child: Column(children: [Expanded(child: ChapterPortrait(chapter.id)), action]),
+              )
+            else
+              Center(child: action),
+          ]);
+        }
+        return Column(children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: text([
+                ...head,
+                Expanded(child: ChapterPortrait(chapter.id, maxHeight: box.maxHeight * .6)),
+                ...tail,
+              ], fill: true),
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(8), child: Center(child: button)),
+        ]);
+      }),
     );
   }
 }

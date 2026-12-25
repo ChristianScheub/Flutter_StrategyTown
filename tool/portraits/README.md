@@ -5,8 +5,8 @@ is built by these scripts, there are no foreign models or textures.
 
 Render again (Python 3.13 and `pip install bpy`, no Blender window, no GPU):
 
-    python tool/portraits/render.py assets/images/chapters          # all chapters
-    python tool/portraits/render.py assets/images/chapters caesar   # one of them
+    python tool/portraits/render.py flutter_app/assets/chapters          # all chapters
+    python tool/portraits/render.py flutter_app/assets/chapters caesar   # one of them
 
 - `kit.py` — solids and paint, muted as the figures on the map.
 - `figure.py` — the shared body: head, torso, arms, cloak.
