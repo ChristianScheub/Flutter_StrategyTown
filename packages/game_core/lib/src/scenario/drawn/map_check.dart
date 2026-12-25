@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:game_world/game_world.dart';
 
 import '../../models/map/position.dart';
@@ -5,12 +7,14 @@ import '../../models/map/tile.dart';
 import '../../models/map/tile_map.dart';
 import '../../models/resource/resource.dart';
 import '../../models/same_sort.dart';
+import '../../rules/city_area.dart';
 
 /// What can be wrong with a drawn map. The app has a sentence for each.
 enum MapIssueKind {
   tooFewStarts(blocking: true),
   startNotFree(blocking: true),
   startHemmedIn(blocking: true),
+  startNoRoom(blocking: true),
   startCutOff(blocking: true),
   startsTooClose(blocking: true),
   startsNear(blocking: false),
@@ -50,6 +54,9 @@ abstract final class MapCheck {
   /// The least of the 8 tiles round a start that must be walkable.
   static const int minRoom = 4;
 
+  /// How far round a start the first city may build (the core of a new city and the two tiles it fills up from).
+  static final int cityReach = CityArea.radiusFor(1) + 2;
+
   /// Land of at most this many tiles is small to the computer players (`SettleWater.smallLand`).
   static const int littleLandTiles = 600;
 
@@ -60,7 +67,9 @@ abstract final class MapCheck {
     if (starts.length < 2) issues.add(const MapIssue(MapIssueKind.tooFewStarts));
     if (starts.isEmpty) return issues;
     final tiles = TileMap.drawn(map, seed: 0);
-    final land = _landFrom(tiles, map, starts.first);
+    // The land is that of the first start a city can stand on (a broken first one would make every other look cut off).
+    final first = starts.indexWhere((at) => tiles.getTile(at).canBuildOn);
+    final land = first < 0 ? null : _Land(tiles, map, starts[first]);
     for (var i = 0; i < starts.length; i++) {
       final at = starts[i];
       final tile = tiles.getTile(at);
@@ -75,7 +84,8 @@ abstract final class MapCheck {
         }
       }
       if (room < minRoom) issues.add(MapIssue(MapIssueKind.startHemmedIn, start: i, at: at));
-      if (i > 0 && !land.contains(at)) issues.add(MapIssue(MapIssueKind.startCutOff, start: i, other: 0, at: at));
+      if (_sites(tiles, at) < CityArea.minSitesFor(1)) issues.add(MapIssue(MapIssueKind.startNoRoom, start: i, at: at));
+      if (land != null && !land.contains(at)) issues.add(MapIssue(MapIssueKind.startCutOff, start: i, other: first, at: at));
       // The nearest of the starts before it: one note for a start, not one for every pair.
       int? nearest;
       for (var j = 0; j < i; j++) {
@@ -96,7 +106,7 @@ abstract final class MapCheck {
         if (!_has(tiles, at, reach, wanted)) issues.add(MapIssue(kind, start: i, at: at));
       }
     }
-    if (land.length <= littleLandTiles) issues.add(MapIssue(MapIssueKind.littleLand, at: starts.first));
+    if (land != null && land.size <= littleLandTiles) issues.add(MapIssue(MapIssueKind.littleLand, at: starts[first]));
     issues.sortSame((a, b) => a.kind.index != b.kind.index ? a.kind.index - b.kind.index : (a.start ?? -1) - (b.start ?? -1));
     return issues;
   }
@@ -115,17 +125,53 @@ abstract final class MapCheck {
     return false;
   }
 
-  /// The tiles reached on foot (four directions) from [from]; nothing outside the map is walkable.
-  static Set<Position> _landFrom(TileMap tiles, DrawnMap map, Position from) {
-    final frame = map.frame;
-    final seen = <Position>{from}, todo = [from];
-    while (todo.isNotEmpty) {
-      final p = todo.removeLast();
-      for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final next = Position(x: p.x + dx, y: p.y + dy);
-        if (frame.contains(next.x, next.y) && tiles.isWalkableAt(next.x, next.y) && seen.add(next)) todo.add(next);
+  /// How many tiles beside [at] a building of its city could stand on (grass without a resource).
+  static int _sites(TileMap tiles, Position at) {
+    var n = 0;
+    for (var dy = -cityReach; dy <= cityReach; dy++) {
+      for (var dx = -(cityReach - dy.abs()); dx <= cityReach - dy.abs(); dx++) {
+        if ((dx != 0 || dy != 0) && tiles.getTileAt(at.x + dx, at.y + dy).canBuildOn) n++;
       }
     }
-    return seen;
+    return n;
   }
+}
+
+/// The tiles reached on foot (four directions) from a tile of a drawn map; nothing outside the map is walkable.
+final class _Land {
+  _Land(TileMap tiles, DrawnMap map, Position from)
+      : _originX = map.frame.originX,
+        _originY = map.frame.originY,
+        _w = map.width,
+        _seen = Uint8List(map.width * map.height) {
+    final h = map.height, todo = Int32List(_w * h);
+    var head = 0;
+    void visit(int x, int y) {
+      final i = y * _w + x;
+      if (_seen[i] == 0 && tiles.isWalkableAt(x + _originX, y + _originY)) {
+        _seen[i] = 1;
+        todo[size++] = i;
+      }
+    }
+
+    final start = (from.y - _originY) * _w + from.x - _originX;
+    _seen[start] = 1;
+    todo[size++] = start;
+    while (head < size) {
+      final i = todo[head++], x = i % _w, y = i ~/ _w;
+      if (x + 1 < _w) visit(x + 1, y);
+      if (x > 0) visit(x - 1, y);
+      if (y + 1 < h) visit(x, y + 1);
+      if (y > 0) visit(x, y - 1);
+    }
+  }
+
+  final int _originX, _originY, _w;
+  final Uint8List _seen;
+
+  /// How many tiles it has.
+  int size = 0;
+
+  bool contains(Position p) => _seen[(p.y - _originY) * _w + p.x - _originX] == 1;
+
 }

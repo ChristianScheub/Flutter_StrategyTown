@@ -191,6 +191,7 @@ Validator (`MapCheck`, pure function, returns a list of issues with a kind and a
 | At least 2 start places, at most 9, none twice | blocking | |
 | Every start on grass without resource (the city site rule) | blocking | names the start |
 | At least 4 of the 8 tiles around every start are walkable (as `SettlerCircle`) | blocking | |
+| At least 8 building sites (grass without a resource) within 4 tiles of every start (`CityArea.minSitesFor(1)`) | blocking | |
 | All starts on one connected land (4-neighbour walk, iron mountains are walkable) | blocking in the first version (D-11) | names the start that is cut off |
 | Starts at least 10 tiles apart (Manhattan distance, as `cityGap`) | blocking below 10, warning below 20 (proposal) | |
 | Each start has wood, stone and food within 10 tiles | warning (proposal) | |
