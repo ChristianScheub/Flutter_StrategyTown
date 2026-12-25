@@ -6,6 +6,10 @@ class Bot {
   Bot(String id, {int worldSeed = 1})
       : state = ScenarioStart.build(Campaign.byId(id)!.resolve(const GameSetup()), worldSeed: worldSeed).state;
 
+  /// For a mission that is not in the campaign list yet.
+  Bot.of(Scenario mission, {int worldSeed = 1})
+      : state = ScenarioStart.build(mission.resolve(const GameSetup()), worldSeed: worldSeed).state;
+
   GameState state;
   final orchestrator = TurnOrchestrator();
   String get me => ScenarioStart.humanId;

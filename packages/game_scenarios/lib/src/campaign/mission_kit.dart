@@ -34,7 +34,7 @@ Side player(List<Piece> pieces, {Set<String> techs = const {}, Map<ResourceType,
 /// A side that follows a script; it never runs out of food ([food] must cover its army up to the round limit). One with
 /// [techs] needs a library among its [pieces].
 Side scripted(String id, String name, SeatRole role,
-        [List<Piece> pieces = const [], Set<String> techs = const {}, int food = 9999]) =>
+        [List<Piece> pieces = const [], Set<String> techs = const {}, int food = 99999]) =>
     Side(Seat.ai(name, id: id), pieces, role: role, techs: techs, stock: {ResourceType.food: food});
 
 /// A side played by the computer player, with its level and play style (names of `AiDifficulty` and `Doctrine`).
