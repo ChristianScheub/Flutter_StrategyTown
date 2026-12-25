@@ -554,3 +554,10 @@ change. Before > after, command plus first frame: move one unit 75 > 54 ms, sele
 a tap on a tile 30 > 14. These wall times include waiting for the next screen refresh; the work itself for a selection is
 about 4-17 ms on the VM. Left, each about 1-4 ms: the map's layout and motion after a move or a new selected unit, the
 rank badge after a move; the camera's glide to a selection is drawing of the map.
+
+- **01:46** Merged since the last entry: PR 736 (selecting a stack late in a game about half the time) and PR 740 (the
+  move of a large stack 149 -> 27 ms; both VM, same pixels and games). PR 734 (computer players reconsider slow things
+  less often) is being closed: review found that a shut-in army could stop asking for passage, and only 1.8 % was shown.
+  Build settings stay as they are (the owner wants the game itself faster). In work: harvesting only while it matters
+  against the buildings' income (about 9 % of late rounds, being checked for strength), garbage and repeated walks,
+  diplomacy with identical results (about 1 %).
