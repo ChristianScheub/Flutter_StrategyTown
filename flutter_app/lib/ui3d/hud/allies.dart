@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../l10n/app_texts.dart';
+import '../render/scene_painter.dart' show OwnerColors;
 
 /// The player's allies in a campaign mission: their own colours everywhere things are coloured by their owner (no enemy
 /// gets one of them) and the word "Ally" beside their name. Free games, where alliances come and go, are not touched.
@@ -35,6 +36,12 @@ abstract final class Allies {
 
   static String _key = '';
   static Map<String, Color> _colours = const {};
+
+  /// The colour of [owner]'s marks on the small maps, which otherwise show every other country as [rival].
+  static Color mark(String owner, Color rival) {
+    final c = OwnerColors.assigned[owner];
+    return c != null && shades.contains(c) ? c : rival;
+  }
 
   /// [name], marked when [id] is an ally of [me].
   static String named(GameState state, String me, String id, String name) =>

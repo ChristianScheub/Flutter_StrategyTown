@@ -4,6 +4,7 @@ import '../../l10n/app_texts.dart';
 import '../../utils/unit_names.dart';
 import '../hud/building_fall.dart';
 import '../../l10n/engine_texts.dart';
+import '../hud/combat_3d.dart' show Clash;
 
 export '../../utils/unit_names.dart' show troopName;
 
@@ -122,6 +123,9 @@ class TroopAttack {
   /// The owner of what stands on the tile.
   final String? defender;
 
+  /// The first unit on the tile, or else the building there.
+  final String? targetId;
+
   final GameState result;
 
   const TroopAttack._({
@@ -142,6 +146,7 @@ class TroopAttack {
     required this.breachAfter,
     required this.captureFacts,
     required this.defender,
+    required this.targetId,
     required this.result,
   });
 
@@ -193,6 +198,7 @@ class TroopAttack {
           ? BuildingFall.captureFacts(state, building, player)
           : const [],
       defender: hostile.firstOrNull?.ownerID ?? building?.ownerID,
+      targetId: hostile.firstOrNull?.id ?? building?.id,
       result: s,
     );
   }
@@ -240,8 +246,12 @@ class TroopAttack {
 
   bool get possible => attackers.isNotEmpty;
 
-  /// Whether one thing was attacked: a single unit, or a building with no units on it.
-  bool get oneTarget => unitsBefore + (building == null ? 0 : 1) == 1;
+  /// Whether [card] shows this very attack: one thing was attacked (a single unit, or a building with no units on it) by
+  /// units of one kind, and that thing is what the card shows (splash may show a neighbour).
+  bool toldBy(Clash card) =>
+      unitsBefore + (building == null ? 0 : 1) == 1 &&
+      card.defenderId == targetId &&
+      {for (final id in attackers) GameState.unitById(result.units, id)?.type}.length == 1;
 
   /// The same attackers with the same outcome as [other].
   bool sameOutcome(TroopAttack other) =>

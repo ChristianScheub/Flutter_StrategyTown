@@ -12,6 +12,7 @@ import 'feel.dart';
 import 'hud_style.dart';
 import 'research_texts.dart';
 import '../../l10n/engine_texts.dart';
+import 'scroll_hint.dart';
 
 /// What the moment of a new era says (the first time full screen, later a
 /// banner): the era and how it stands to the rivals the player may see.
@@ -350,28 +351,31 @@ class _NoticeBannerState extends State<NoticeBanner> {
         constraints: BoxConstraints(maxWidth: 520, minHeight: 56, maxHeight: MediaQuery.sizeOf(context).height * 0.45),
         padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
         decoration: HudStyle.box(color: const Color(0xF2131A24), radius: 16),
-        child: SingleChildScrollView(
-          child: IntrinsicWidth(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
+        child: IntrinsicWidth(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // Only the words scroll: the close button and the two actions stay in sight.
+            Flexible(
+              child: Row(children: [
                 PopIn(child: widget.leading),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(widget.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
-                    Text(widget.text,
-                        maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-                  ]),
+                  child: ScrollHint(
+                    strip: true,
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(widget.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
+                      Text(widget.text, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                    ]),
+                  ),
                 ),
                 IconButton(tooltip: context.t('common:close'), icon: const Icon(Icons.close, size: 20), onPressed: widget.onClose),
               ]),
-              // The buttons have their own row: beside the text they left the title no room.
-              if (actions.isNotEmpty) Wrap(alignment: WrapAlignment.end, spacing: 4, children: actions),
-            ]),
-          ),
+            ),
+            // The buttons have their own row: beside the text they left the title no room.
+            if (actions.isNotEmpty) Wrap(alignment: WrapAlignment.end, spacing: 4, children: actions),
+          ]),
         ),
       ),
     );

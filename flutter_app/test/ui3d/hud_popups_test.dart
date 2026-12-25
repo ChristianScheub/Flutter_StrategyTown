@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/ui3d/hud/allies.dart';
+import 'package:flutter_city_frontend/ui3d/hud/combat_3d.dart';
+import 'package:flutter_city_frontend/ui3d/troops/troop.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
 import 'package:flutter_city_frontend/ui3d/hud/rank_widgets.dart';
 import 'package:flutter_city_frontend/ui3d/render/scene_painter.dart';
@@ -9,8 +11,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 
+/// Land with everyone at war, for an attack by hand.
+GameState _field(List<Unit> units) {
+  var map = TileMap(seed: 1);
+  for (var x = -6; x <= 6; x++) {
+    for (var y = -6; y <= 6; y++) {
+      map = map.withTile(Tile(position: Position(x: x, y: y), type: TileType.grass, hasBuilding: false));
+    }
+  }
+  return GameState.empty().withEveryoneAtWar().copyWith(
+      map: map, units: units, playerManager: PlayerManager.withDefaultPlayersAndAI(), currentPlayerId: 'player');
+}
+
+Unit _unit(UnitType type, int x, {String owner = 'ai_player', int y = 0}) =>
+    UnitFactory.createUnit(type, Position(x: x, y: y), ownerID: owner);
+
 void main() {
-  for (final size in const [Size(390, 844), Size(844, 390)]) {
+  /// Attacks [targets] tile (2, 0) with [attacker] and says whether the combat card tells the whole of it.
+  bool toldBy(Unit attacker, List<Unit> targets) {
+    final state = _field([attacker, ...targets]);
+    final plan = TroopAttack.plan(state, [attacker], const Position(x: 2, y: 0));
+    expect(plan.possible, isTrue);
+    return plan.toldBy(Clash.between(state, plan.result, attacker.id)!);
+  }
+
+  test('the note after an attack is left out only when the card shows that very attack', () {
+    final archer = _unit(UnitType.archer, 0, owner: 'player');
+    expect(toldBy(archer, [_unit(UnitType.knight, 2)]), isTrue);
+    expect(toldBy(archer, [_unit(UnitType.knight, 2), _unit(UnitType.archer, 2)]), isFalse);
+    // Splash: the card may show the neighbour it also hit instead of the target.
+    final launcher = _unit(UnitType.rocketLauncher, 0, owner: 'player');
+    expect(toldBy(launcher, [_unit(UnitType.archer, 2, y: 1), _unit(UnitType.knight, 2)]), isFalse);
+  });
+
+  for (final size in const [Size(390, 844), Size(844, 390), Size(800, 330), Size(360, 640)]) {
     testWidgets('the notice keeps its title and stays small at ${size.width.toInt()}', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -27,7 +61,7 @@ void main() {
                   child: NoticeBanner(
                       leading: const RankMark(UnitRank.elite, size: 34),
                       title: 'Beförderungen',
-                      text: 'Bogenschütze ist jetzt Veteran, Soldatentrupp ist jetzt Elite',
+                      text: 'Wissenschaftliche Methode, Eisenverarbeitung, Fortgeschrittene Landwirtschaft',
                       onClose: () {},
                       onShow: () {},
                       onReport: () {})))));
@@ -37,6 +71,8 @@ void main() {
       expect(tester.renderObject<RenderParagraph>(find.text('Beförderungen')).didExceedMaxLines, isFalse);
       for (final key in ['noticeBannerShow', 'noticeBannerReport']) {
         expect(tester.getSize(find.byKey(ValueKey(key))).height, greaterThanOrEqualTo(48));
+        // In sight and tappable, not scrolled away.
+        expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget);
       }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 8));
