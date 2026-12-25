@@ -1,0 +1,949 @@
+# Concept: Local LLM opponent (optional download)
+
+> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
+
+| | |
+|---|---|
+| **Status** | Draft |
+| **Created** | 2026-12-25 |
+| **Last updated** | 2026-12-25 |
+| **Implementation** | Not planned (no Go yet, see section 16) |
+| **Scope** | `flutter_app` (a new service layer, settings and setup screens), the tools in `packages/game_core/tool` (a measuring variant). `packages/game_core/lib/src/agents/**` stays untouched (C-01); the game rules and saves do not change. |
+| **Related** | [`docs/ai/README.md`](../../ai/README.md), [`docs/ai/levels-and-styles.md`](../../ai/levels-and-styles.md), [`docs/ai/measuring.md`](../../ai/measuring.md), [`docs/ai_levels.md`](../../ai_levels.md), [`concept_template.md`](../concept_template.md) |
+
+## Table of contents
+
+1. [Summary](#1-summary)
+2. [Background and motivation](#2-background-and-motivation)
+3. [Goals, non-goals, constraints and principles](#3-goals-non-goals-constraints-and-principles)
+4. [Requirements](#4-requirements)
+5. [Glossary](#5-glossary)
+6. [The concept](#6-the-concept)
+7. [Visuals: mockups and screenshots](#7-visuals-mockups-and-screenshots)
+8. [Where the content of this document lives](#8-where-the-content-of-this-document-lives)
+9. [Design decisions](#9-design-decisions)
+10. [Alternatives considered](#10-alternatives-considered)
+11. [Software architecture](#11-software-architecture)
+12. [UML and other diagrams](#12-uml-and-other-diagrams)
+13. [Impact analysis](#13-impact-analysis)
+14. [Risks and mitigations](#14-risks-and-mitigations)
+15. [Open questions](#15-open-questions)
+16. [Implementation plan](#16-implementation-plan)
+17. [Test and validation plan](#17-test-and-validation-plan)
+18. [Review log](#18-review-log)
+19. [History](#19-history)
+20. [References](#20-references)
+21. [Appendix](#21-appendix)
+
+## 1. Summary
+
+### 1.1 In short
+
+A new, optional kind of computer opponent whose big decisions come from a **small language model (LLM) that runs on the
+player's own device**. It is meant as *another kind of opponent*, not as a stronger one (D-02): it plays differently, it can say
+why, and it can speak in character. It does not move units itself. Every few rounds the model reads a short text summary of what
+the opponent knows, answers with a **style** (one of the six doctrines) plus a few **dial tweaks**, and the existing rule AI (the
+"Hard" logic) carries the decisions out. This is exactly the seam the trained neural network ("Adaptive AI") already uses
+(`externalKnobs`, section 2.1), so the engine, the saves and the rule code do not change (C-01, C-02).
+
+The model is **not part of the app** (D-03). It is a separate download that the player starts on purpose (about 0.4 to 1.1 GB,
+Wi-Fi by default, resumable, checked against a pinned SHA-256, deletable). Without the model the game is unchanged and the option
+shows how to get it. If the model is missing, slow or answers nonsense, the seat falls back to the Adaptive AI, so a turn never
+waits and a game never stalls (D-08).
+
+Cost: medium to large, in six stages (section 16): core with a fake runtime and a measuring tool, model manager, screens, an
+Android runtime, then the other platforms and an optional "voice" for diplomacy lines. The largest risks are the native runtime
+on four platforms, battery and heat on phones, and the quality of a very small model (section 14).
+
+### 1.2 In plain words
+
+Today every computer opponent is the same brain with different dials, and the "Adaptive AI" is a tiny trained network that
+turns those dials. A language model can turn the very same dials, but it works differently: it reads a description of the game
+in words and decides in words. That makes it unpredictable in a human way, lets it give a reason ("I am arming because you are
+the weakest and I have iron"), and lets it talk in character. It will probably not beat the Hard AI, and it does not have to:
+the hard work (building, moving, fighting) stays with the proven rule AI, so the model can only steer, not ruin, the game. The
+model file is big, so it is a download the player chooses, like an add-on, and the app stays as small as it is.
+
+## 2. Background and motivation
+
+### 2.1 Current state
+
+Checked in the code on 2026-12-25 (read, not run). Nothing in `docs/`, `packages/game_core/lib` or `flutter_app/lib` mentions a
+language model or any on-device machine-learning runtime other than the small trained network.
+
+| Piece | Where | What it does today |
+|---|---|---|
+| Agent interface | `packages/game_core/lib/src/agents/player_agent.dart` | `PlayerAgent.playTurn(AgentSession)`: synchronous, one call per AI player and round. The comment already says "a learned model behind the REST API can be another". |
+| Choice of agent | `agents/turn_orchestrator.dart` (constructor, `_agentFactory`) | `profile.neural ? NeuralAgent : RuleBasedAgent`, wrapped by `ErraticAgent` when the profile has noise. |
+| The network as a strategist | `agents/neural/neural_agent.dart` | `NeuralAgent` decides the **14 strategy dials** every `interval = 3` rounds and hands them to the rule AI (`inner.knobs`, `inner.dialOffset`). If `externalKnobs[player]` is set, it uses those dials and asks no network. Without an external value and without a network it plays neutral dials. |
+| The seam | `externalKnobs` (`neural_agent.dart`, top level `Map<String, StrategyKnobs>`) | Set by the training environment (`tool/training/environment.dart`, `agents/neural/game_env.dart`). Not exported by `package:game_core/game_core.dart` (`services.dart` exports `agents/agents.dart`, which does not export `neural/` or `StrategyKnobs`). The app already uses implementation imports with `// ignore: implementation_imports` in three services (`auto_explore_service.dart`, `march_service.dart`, `auto_travel_service.dart`). |
+| The dials | `agents/rule_based/strategy_knobs.dart` | `StrategyKnobs`: aggression, caution, expansion, armySize, martialResearch, navalAirResearch, ranged, siege, air, sea, pacts, alliances, targetWeak, eagerness; each -1..+1, 0 = "as the rules always did"; `fromList` clamps; `count = 14`. Six named vectors exist (`StrategyKnobs.rusher`, `.turtle`, `.boomer`, `.skyAndSea`, `.raider`, neutral). |
+| The doctrines | `agents/rule_based/doctrine.dart`, `docs/ai/levels-and-styles.md` | `Doctrine` (balanced, rusher, turtle, boomer, skyAndSea, raider) each carries its `knobs`; menu names Strategist, Warlord, Bastion, Pioneer, Admiral, Raider; the adaptive style re-decides every `Doctrine.every = 10` rounds. |
+| What the network sees | `agents/neural/observation.dart` | `Observation.encode(state, me, memory, phase)`: 54 numbers (`33 + 3 * 7`): own empire, research, diplomacy, and three opponents (nearest, weakest, strongest). Built from the player's known state. Not exported publicly. |
+| The network | `agents/neural/hard_weights.dart` | `[54, 32, 14]`, about 23 KB of weights, trained by evolution strategies (`tool/train_es.dart`) against Medium and its styles. Built in; `AiDifficulty.hard` ("Adaptive AI") is offered when `hardIsTrained`. |
+| Strength of the dials | `docs/ai/levels-and-styles.md` | Measured at 1000 rounds with fog: Adaptive AI against Hard **51.2 % +/- 7.9**; Hard against Medium 100 % (24 of 24 decided). Styles differ: in a six-player game the rusher was the weakest, the turtle the strongest. So the dials move play a little, not a lot. |
+| Level storage | `models/game/game_setup.dart`, `models/game/game_state.dart` (`aiLevels`) | `GameSetup.levels` are `AiDifficulty.name` strings; `GameState.aiLevels` (player id to level name) is saved and restored (`game_state_notifier.dart` sets the profiles on load). |
+| Setup screen | `flutter_app/lib/screens/start/rival_sheet.dart` | Per rival: level list (`LevelInfo.available`) and play style. |
+| Words of the AI | `agents/rule_based/diplomacy_texts.dart` | `DiplomacyTexts.say(doctrine, occasion, turn, speaker)`: five occasions (offerPeace, refuse, offerTrade, tribute, thanks), two sentences per doctrine and occasion, "display only: it changes no decision", picked by a hash so the same game says the same. Used by the app in `ui3d/hud/diplomacy_forecast.dart` (about line 111) with translation keys `rivalLine:...`. |
+| When the AI plays | `services/game/turn_service.dart` | `nextTurn()` runs all AI players synchronously; a stepped variant gives each AI player its own step with pauses (`slice` 50 ms). The AI plays when the human ends the turn. |
+| Recordings | `commands/game_recorder.dart` (lines 18 to 31) | A recording holds the start and **every accepted command, the computer players' too**, plus a checksum per round; "the behaviour of the computer players is not part of it". So a replay does not run the AI again. |
+| Platforms | `.github/workflows/` | Web to GitHub Pages (`flutter build web --release`); Android APK and iOS IPA built in CI and attached to GitHub releases (tags `v*`); iOS deployment target 13.0; `minSdk = flutter.minSdkVersion`. A native-assets build hook already exists (`flutter_app/hook/build.dart`, used by `flutter_scene`). |
+| File storage | `services/storage/save_store_open_io.dart`, `..._web.dart` | A platform split (files through `path_provider` / IndexedDB in the browser) with a test hook for the folder. `path_provider` is a declared dependency; `crypto` and `ffi` are only transitive (in `pubspec.lock`). |
+| Rules for AI work | `docs/ai/README.md` | One brain for all levels, levels differ by dials; **do not touch `lib/src/agents/neural/`, `tool/train_es.dart`, `tool/saves/*`**; the judge is the hard facts at round 1000, fog first; measuring protocol in `docs/ai/measuring.md`. |
+
+**Not verified** (the authoring environment cannot reach `huggingface.co`, has no GPU and no phone): that any runtime builds in
+this repository's CI for Android or iOS; model sizes, licence texts, download addresses and hosting limits such as the size limit of a release file (the numbers
+in section 6.3, section 15 and the appendix are from memory and must be checked in stage 1); decoding speed, memory and battery on real devices; whether a 0.5 to 2 B
+model can produce useful dials at all (section 17 says how to find out).
+
+### 2.2 Problem
+
+- Every opponent level is the same rule AI with other dials; the Adaptive AI is a numeric network. Players get no *different
+  kind* of opponent and no explanation of why a rival acts as it does.
+- The words of the AI are two canned sentences per doctrine and occasion. They are good, but they repeat in a long game.
+- The owner wants another kind of opponent, as an option next to the trained network, without making the app bigger by
+  gigabytes (user, 2026-12-25).
+
+### 2.3 Why now
+
+- The seam exists and is stable: a numeric dial vector set from outside (`externalKnobs`), the doctrines as ready-made vectors,
+  a known state per player. No rule change is needed.
+- Small instruction-tuned models (about 0.5 to 2 billion parameters, 4-bit quantised) now run on recent phones and in browsers
+  with WebGPU; choosing a style from a short text is within their reach.
+- The trained network is the owner's own project and is not touched (C-01). The language model is an independent option next to
+  it, and the measuring tools of `docs/ai/` can compare the two (section 17).
+- The realistic map is being optimised for performance by another line of work (user, 2026-12-25). A language model on a phone
+  competes for CPU, GPU and heat; this is why the plan keeps all inference off the main isolate and makes it pausable (section
+  11.4) and why the Android runtime comes late (stage 4).
+
+## 3. Goals, non-goals, constraints and principles
+
+**Goals**
+
+- G-01 Another kind of opponent: chosen per rival in the setup like a level, playing visibly differently from the rule AI.
+- G-02 Fully local: after the download, no network is needed and no data leaves the device.
+- G-03 The app does not grow by the model. The player gets the model only on purpose, with its size shown first.
+- G-04 Never harms the game: no waiting, no stall, no crash when the model is missing, slow, broken or deleted.
+- G-05 Explainable and in character: a short reason for the current plan and, later, diplomacy lines in a persona.
+- G-06 Measurable with the tools the project already uses (paired games, fog, decision tapes), and cheap to switch off.
+- G-07 Staged: the first stage runs on a desktop against a local server, so the idea can be judged before any phone work.
+
+**Non-goals** (explicitly out of scope)
+
+- NG-01 Being stronger than Hard or the Adaptive AI (D-02). No strength claim is made in the app.
+- NG-02 The model giving commands, moving units or building: it only sets dials and words. No agentic play.
+- NG-03 A cloud model (OpenAI, Anthropic, Google, ...): no accounts, keys, costs or data leaving the device (D-05). A "bring your
+  own server address" field may exist as a developer feature (Q-05), never as the normal path.
+- NG-04 Training or fine-tuning a model. The first version uses an existing small instruction model as it is.
+- NG-05 Free-text chat between the human and the AI, an advisor for the human, or story generation (section 6.8).
+- NG-06 Online multiplayer or any mode that needs identical AI decisions on two machines (Concept Multiplayer): an LLM seat is for
+  single-player games.
+- NG-07 Changing `lib/src/agents/**`, the rules, the save format of the game or the checksum.
+- NG-08 Bundling the model, or downloading executable code (D-03, A-04).
+
+**Hard constraints**
+
+| ID | Constraint | Source |
+|---|---|---|
+| C-01 | `packages/game_core/lib/src/agents/**` (notably `agents/neural/`), `tool/train_es.dart` and `tool/saves/*` are not changed. The seam is used as it is. | `docs/ai/README.md` rules; owner's own work area (D-26 of the borders concept: the network is the owner's task) |
+| C-02 | `packages/game_core` stays pure Dart and deterministic; no model, runtime, network or file code goes into it. | `determinism_check`, web arithmetic, `docs/ai/README.md` |
+| C-03 | A turn never waits for the model: no `await` of inference in the turn path; the model's answer arrives whenever it arrives. | G-04; `TurnService.nextTurn` is synchronous |
+| C-04 | The prompt is built from what the AI player knows (its known state under fog of war), never from the true state. | Fog of war is the favourite mode (`docs/ai/README.md`) |
+| C-05 | The installers do not contain model weights. A download starts only by an explicit action of the player. On mobile data it asks first. | User, 2026-12-25 (D-03); D-13 |
+| C-06 | No telemetry. The only network use is the one download (and, optionally, a small manifest check). | G-02 |
+| C-07 | The game, saves and settings work without the model. A save with an LLM seat opens without the model. | G-04 |
+| C-08 | The web build keeps compiling: native or `dart:io` code sits behind conditional imports, as the save store does. | `save_store_open_io.dart` / `_web.dart` pattern |
+| C-09 | The licence of the chosen model is shown to the player and obeyed (attribution, use policy). | Model licences (section 6.3) |
+| C-10 | The model download is verified against a SHA-256 pinned in the app before it is used. | K-04, K-13 |
+
+**Guiding principles**
+
+1. **One brain.** The model supplies dials and words; the rule AI executes. Nothing the model says can make an illegal move.
+2. **Bounded.** Every answer is parsed strictly, clamped and rate-limited; a bad answer costs nothing but a missed update.
+3. **Asynchronous and optional.** Inference runs beside the game, never in it. The fallback ladder always has a next rung.
+4. **Honest labelling.** "Experimental", with the size, the speed and the licence visible, and no promise of strength.
+5. **Measured like the rest.** The same paired games, mirrored seats and fog as the rule AI levels; tapes make runs repeatable.
+
+## 4. Requirements
+
+| ID | Requirement | Priority | Source / decision |
+|---|---|---|---|
+| R-01 | A rival can be set to "Mind (LLM, experimental)" in the setup (rival sheet) when the model is installed. | MUST | G-01 |
+| R-02 | With no model installed the entry is shown but disabled, with the download size and a way to the download page. | MUST | G-03, C-07 |
+| R-03 | An LLM seat plays as the Hard logic with dials taken from the model's last valid answer, re-asked every 3 rounds (proposal). | MUST | D-03, D-04 |
+| R-04 | When the model has no valid answer, the seat plays as the Adaptive AI (its built-in network), then with neutral dials. | MUST | D-08 |
+| R-05 | The model manager downloads with progress, pause/resume, Wi-Fi-only by default, free-space check, SHA-256 verification, and can delete the model. | MUST | C-05, C-10 |
+| R-06 | The prompt contains only what the AI knows; names and texts from the game are sanitised before they go into it. | MUST | C-04, K-10 |
+| R-07 | Answers are accepted only as the documented JSON; style must be one of the six doctrines; tweaks only for the 14 known dials; values clamped to -1..1; per-decision change limit (proposal 0.6). | MUST | D-09 |
+| R-08 | An LLM seat is saved by the app next to the game save and restored on load; without the model the seat plays as the Adaptive AI and says so once. | MUST | D-10, C-07 |
+| R-09 | The foreign-player card shows "Mind (LLM)" as the AI level of such a seat. | SHOULD | G-01 |
+| R-10 | The plan's short reason ("why") is shown to the player only where it cannot leak the AI's knowledge (no fog, or after the game). | SHOULD | D-14 |
+| R-11 | The strategist is paused while the app is in the background and can be limited ("think only while it is my turn", "quality: fast/normal"). | SHOULD | K-03, K-07 |
+| R-12 | A test button in the model page runs one sample decision and shows speed and result. | SHOULD | Q-07 |
+| R-13 | Diplomacy lines in a persona ("voice"), cached, short, filtered, falling back to the canned sentences. | MAY | G-05; stage 6 |
+| R-14 | A tool replays recorded decisions ("tapes") in the AI simulators so that runs are repeatable and cheap. | MUST | D-15 |
+| R-15 | A developer switch can use an OpenAI-compatible HTTP server (Ollama, LM Studio, llama.cpp server) instead of the on-device runtime. | SHOULD | D-07, stage 1 |
+
+Non-functional requirements:
+
+| ID | Requirement | Priority |
+|---|---|---|
+| N-01 | The main isolate never runs inference; a decision never delays a frame or a turn. | MUST |
+| N-02 | Decision latency (prompt in, valid answer out) at most 45 s on a reference mid-range phone and 15 s on a desktop (proposal); a slower answer is dropped. | SHOULD |
+| N-03 | The installers grow by at most 15 MB per CPU architecture for the runtime (proposal; to be measured in stage 4). | SHOULD |
+| N-04 | The model's memory is released after an idle time (proposal 2 minutes) and when the game is left. | SHOULD |
+| N-05 | A device with too little memory (proposal: below 4 GB) does not offer the on-device model. | SHOULD |
+| N-06 | Saves, recordings, checksums, `determinism_check` and all existing tests are unchanged. | MUST |
+| N-07 | Works with the app's languages for the "voice"; the dials and the schema are language-free. | SHOULD |
+
+## 5. Glossary
+
+| Term | Meaning in this concept |
+|---|---|
+| LLM | Large language model; here always a small one (about 0.5 to 2 billion parameters). |
+| Mind | Working name of the LLM opponent (Q-01); "Strategist" is already the menu name of the adaptive doctrine. |
+| Dials / knobs | The 14 numbers of `StrategyKnobs` (-1..+1) that bend the rule AI's decisions. |
+| Doctrine / style | A named dial vector (balanced, rusher, turtle, boomer, skyAndSea, raider). |
+| Seat | One computer player (`ai_player_N`). An LLM seat is a seat whose dials come from the model. |
+| Plan / decision | The model's answer: style, tweaks, reason, optional line. |
+| Tape | A file of recorded decisions (seat, round, dials) that a simulator replays instead of asking a model. |
+| Runtime | The software that runs a model file (llama.cpp, WebLLM, an HTTP server, ...). |
+| Model manager | The part of the app that downloads, verifies, stores and deletes the model file. |
+| GGUF, Q4 | The common file format for local models, and a 4-bit quantisation of the weights (a quarter of the 16-bit size). |
+| Prefill / decode | Reading the prompt, and producing the answer token by token. |
+| Grammar / schema constraint | A decoding mode that allows only output matching a grammar or JSON schema. |
+| Fallback ladder | The order of what plays a seat when the model has no answer (section 6.2). |
+
+## 6. The concept
+
+### 6.1 Overview
+
+Three parts, all in the app, none in `game_core`:
+
+1. **Model manager**: knows the models the app may use (a small manifest bundled in the app: name, size, address, SHA-256,
+   licence), downloads, verifies, stores and deletes the file.
+2. **Runtime**: one interface (`LlmRuntime`) with adapters: an OpenAI-compatible HTTP client (first, for development and
+   desktop), llama.cpp through FFI (Android, iOS, desktop), WebLLM through JavaScript interop (web), and later possibly the
+   system model of the phone.
+3. **Strategist** (and later **Voice**): builds the prompt from the AI's known state, asks the runtime in the background,
+   validates the answer, turns it into dials and writes them into `externalKnobs[seat]`; keeps a short decision log.
+
+```mermaid
+flowchart LR
+    H[Human ends the turn] --> O[TurnOrchestrator runs AI seats]
+    O --> N[NeuralAgent reads externalKnobs]
+    N --> R[Rule AI plays the turn]
+    S[Strategist in the app] -->|writes dials| K[(externalKnobs)]
+    K --> N
+    S -->|prompt| RT[LlmRuntime]
+    RT -->|JSON plan| S
+    M[Model manager] -->|model file| RT
+```
+
+The game loop is not changed. The strategist is a background helper that keeps one value up to date (the dials of a seat); the
+agent already reads that value on every turn.
+
+### 6.2 Rules
+
+**Which seats.** Any computer rival can be an LLM seat (R-01), at most two per game (D-16, proposal), because every seat adds a
+decision to ask. A seat is a normal Adaptive AI seat in the game (`aiLevels` says `hard`; its profile is `neural`), plus a marker
+kept by the app (D-10). The engine therefore needs no new level and a save without the app's marker is still a valid game.
+Precondition: the built-in network exists (`hardIsTrained`, true today). Should that ever change, the seat would use
+`AiDifficulty.hardRules.profile.copyWith(neural: true)` (the same trick the training environment uses), which plays neutral
+dials until the model answers.
+
+**When it asks.** At the start of each round (when the human's turn begins), for every LLM seat that is due (its last applied
+decision is 3 or more rounds old; first request in round 1), the strategist asks one decision, one seat at a time. The human's
+own turn is the time the model has: the AI seats play only when the human ends the turn. An answer that arrives late is kept and
+used from the next AI turn on; a request that is still running when the next one is due is dropped, not stacked.
+
+**What it is asked.** A fixed system prompt (the role, the 14 dials in one line each, the six styles, the answer schema) and a
+state summary of the AI's *known* game (section 21.A): round, own cities, army, resources, food balance, research, the phase the
+rule AI is in, threat level, wars, pacts and alliances, and up to three rivals (nearest, weakest, strongest) with status, city
+difference, strength ratio and distance. All numbers are rounded and worded ("about twice as strong"). Player and city names
+are cut to a safe character set and length (K-10). Size target: at most 900 tokens in, 160 out (proposal).
+
+**What it answers.** JSON only (section 21.B):
+
+```json
+{"style": "turtle", "tweaks": {"pacts": 0.5, "siege": -0.5}, "why": "...", "say": "..."}
+```
+
+`style` is one of `balanced, rusher, turtle, boomer, skyAndSea, raider`; `tweaks` has at most four of the 14 dial names with
+values in steps of 0.5 between -1 and 1; `why` is at most 140 characters; `say` is optional and at most 120.
+
+**From answer to dials.** `dials = clamp(doctrine(style).knobs + tweaks, -1, 1)`. Then a **change limit**: no dial moves more
+than 0.6 from the dials last applied (proposal), and a **commitment rule**: a *different* style is taken over only if the current
+one is at least 9 rounds old (the adaptive doctrine re-decides every 10 rounds); tweaks always apply. This keeps a model that
+flips its mind every time from wrecking the economy. The result is written to `externalKnobs[seat]`.
+
+**Fallback ladder** (the next rung is used the moment the one above fails; the seat never idles):
+
+1. the model's last valid answer (kept for at most 6 rounds without a fresh one, proposal);
+2. no external dials: `NeuralAgent` asks its own network, i.e. the seat plays the Adaptive AI (`externalKnobs[seat]` is removed);
+3. no network: neutral dials (the Hard logic as it is).
+
+After three failures in a row (no answer in time, unparsable, schema broken) the seat shows "Mind is not answering: playing as
+Adaptive AI" and retries every 3 rounds. The decision log counts every case.
+
+**Fog of war.** The prompt is built from the AI's known state (C-04). The *reason* the model gives ("I attack you because you
+are weakest and I know where your cities are") can reveal what the AI knows, so it is shown to the human live only without fog
+of war, and otherwise only after the game ends (D-14). The optional diplomacy *line* is limited to the five occasions the player
+already sees today and must not contain numbers or names of places.
+
+**Voice (stage 6, optional).** For the five occasions of `DiplomacyTexts` the app may ask the model for one sentence in the
+persona of the seat's current style (Warlord, Bastion, Pioneer, Admiral, Raider, Strategist), in the app's language, cached per
+seat, occasion and 10-round block. The text is display only, exactly as the canned lines are, and it is filtered (length,
+characters, a small deny list); a failed or filtered line falls back to the canned sentence. Decisions stay with `DealPolicy`.
+
+**Measuring.** The simulators cannot ask a model, and their games must be repeatable. A **tape** is a file with one line per
+decision: seat, round, the 14 dials and the style. A new tool plays a game with `externalKnobs` fed from a tape (section 17).
+Tapes come from real model runs (a device or the desktop server) or from a **scripted strategist** (simple rules that pick styles
+and tweaks), which also serves as the CI stand-in for the model.
+
+### 6.3 Numbers and tuning values
+
+All numbers are proposals until measured (stage 1 and stage 4).
+
+| Value | Proposal | Why |
+|---|---|---|
+| Decision interval | 3 rounds | Same as `NeuralAgent.interval`; hides latency. |
+| Prompt budget | 900 tokens in (system about 450, cached; state about 400), 160 out | Keeps prefill short on phones. |
+| Sampling | temperature 0.3, top-p 0.9, fixed seed from (game seed, seat, round) where the runtime supports it | Few surprises, repeatable where possible. |
+| Timeout | 45 s on a phone, 15 s on a desktop | N-02. |
+| Change limit per dial | 0.6 per decision | Bounds the damage of a bad answer. |
+| Style commitment | 9 rounds | `Doctrine.every = 10`. |
+| Answer kept without a fresh one | 6 rounds | Two missed intervals. |
+| Failures before "not answering" | 3 | |
+| LLM seats per game | 2 | Cost and heat. |
+| Idle unload | 2 minutes | N-04. |
+| Minimum memory | 4 GB | N-05. |
+
+**Model candidates** (all from memory, not verified: check size, licence, whether the file is freely downloadable, and the exact
+file in stage 1). Sizes are for a 4-bit GGUF file.
+
+| Model | Parameters | File (approx.) | Licence | Notes |
+|---|---|---|---|---|
+| Qwen2.5-0.5B-Instruct | 0.5 B | 0.4 GB | Apache-2.0 | Fastest, weakest; multilingual. A "fast" setting. |
+| Qwen2.5-1.5B-Instruct | 1.5 B | 1.0 to 1.1 GB | Apache-2.0 | First candidate for "normal". |
+| SmolLM2-1.7B-Instruct | 1.7 B | 1.0 to 1.1 GB | Apache-2.0 | Mostly English. |
+| Llama-3.2-1B-Instruct | 1.2 B | 0.8 GB | Llama 3.2 Community Licence | Attribution and use policy; the usual download needs a licence acceptance (gated). |
+| Gemma-3-1B-it | 1 B | 0.6 to 0.8 GB | Gemma Terms of Use | Gated download; use terms. |
+| Qwen2.5-3B-Instruct | 3 B | about 2 GB | not Apache (research licence) | Excluded: too big and a different licence. |
+
+Preference (D-12): an **ungated model with a permissive licence** (the Apache-2.0 ones), because a download that needs a login
+or a licence click-through cannot be a one-tap download, and because we may then host a copy ourselves. Expected decode speed on
+a recent phone CPU for a 1 B model at 4 bits is "some tens of tokens per second" and the prefill of a few hundred tokens takes
+seconds, so one decision takes roughly 10 to 30 seconds (proposal, to be measured in stage 4); memory is roughly 1.3 to 2 times
+the file size.
+
+### 6.4 User interface and interaction
+
+Text wireframes are in the appendix (21.E); they are mockups, not screenshots.
+
+**Model page** (More menu > "AI models"). One card for the Mind model: state (not installed / downloading 42 % / installed,
+size on disk), the buttons Download, Pause, Resume, Delete, "Test run", the licence line, a note "Runs on this device. Nothing is
+sent anywhere." and two switches: "Download on Wi-Fi only" (on by default) and "Think only while it is my turn" (off).
+Before the first download it shows the size, the free space and says that the app itself does not grow.
+
+**Setup.** In the rival sheet's level list a new row "Mind (LLM, experimental)" with the line "A small language model picks the
+style; plays differently from the Adaptive AI". Not installed: the row is greyed and offers "Get the model (about 1 GB)". The
+style picker is hidden for such a seat (the model chooses), as for the Adaptive AI.
+
+**In the game.** The foreign card chip reads "AI: Mind (LLM)". While a decision is being worked out, a small "thinking" mark may
+show on the AI strip; it never blocks. A "Mind's plan" detail shows the current style and, where allowed (D-14), the reason.
+When the model is not answering, one notice says so.
+
+**On the web.** The page first checks for WebGPU; without it the row says "needs a browser with WebGPU".
+
+**Download details.** Resumable (HTTP Range), written to a `.part` file in the app support folder, hashed while it is written,
+moved into place only when the hash matches; on mismatch the file is deleted and the error is told. A cancelled or failed
+download can be resumed later. The model is never deleted by an app update.
+
+### 6.5 Computer players and AI behaviour
+
+An LLM seat is the Hard logic with changing dials, so every decision the rules make (build, research, move, fight, diplomacy
+answers by `DealPolicy`) is unchanged; only the dials move every few rounds. Consequences:
+
+- The strength lies in a band set by the existing levels: with sensible dials about as strong as the Adaptive AI or Hard (the
+  measured effect of the dials is small, 51.2 % +/- 7.9 for the network); with unlucky dials (a rusher style held too long) as
+  weak as the weakest style. It will not collapse to Easy level because the rule logic is the same.
+- It plays *differently*: style shifts over the game, in a way that depends on the model, the persona and the situation.
+- It is not reproducible from the seed alone, which is fine for single-player (recordings hold the commands, see 6.6).
+
+### 6.6 Special cases and edge cases
+
+| Case | Behaviour |
+|---|---|
+| Model not installed when a save with an LLM seat is loaded | The seat plays as the Adaptive AI; one notice. The marker stays, so installing the model later brings the seat back. |
+| Download interrupted, no space, hash mismatch | Resume later / error with the needed space / file deleted and error; the game is not affected. |
+| Two LLM seats | One request at a time, in seat order; each seat has its own state; the runtime is shared. |
+| The human ends the turn at once | The AI plays with the dials it has; the answer lands for the next round. |
+| Autoplay at high speed (AI-only game) | The seat mostly plays on old dials; accepted and documented. |
+| App in the background, phone call, battery saver | In-flight request is cancelled; no new request; the seat plays on old dials. |
+| Replays and recordings | A recording holds the commands of the LLM seat like any other (`game_recorder.dart`), so a replay does not need the model. The decision log is for people, not for replays. |
+| Game over screen | The decision log of each LLM seat (round, style, reason) can be shown (D-14). |
+| Language change during a game | Dials and schema are language-free; only the optional line follows the new language. |
+| Player or city names with odd text | Sanitised before the prompt (K-10); the answer is clamped anyway. |
+| Memory pressure | The runtime unloads; the next decision reloads (slower); on repeated failure the seat falls back. |
+| Model file replaced by a newer one | The manifest pins the hash per model id; a new file is a new id (K-13). |
+| Scenario games with fixed factions | Unchanged: the strategist only sets dials. Scenario seats keep their own rules. |
+
+### 6.7 Comparison matrix
+
+| | Adaptive AI (trained network) | Mind (language model) |
+|---|---|---|
+| Decides | the same 14 dials | the same 14 dials, via a style plus tweaks |
+| Size | about 23 KB, built in | 0.4 to 1.1 GB, separate download |
+| Latency | microseconds, in the turn | seconds to tens of seconds, beside the turn |
+| Reproducible | yes (from the seed) | no; a tape makes a run repeatable |
+| Trained against the game | yes, by evolution strategies | no (an existing general model) |
+| Explains itself | no | yes (short reason, persona) |
+| Strength | measured, 51.2 % against Hard | not a goal; bounded by the rule AI |
+| Platforms | all | after the runtime work: Android first, then others |
+| Failure mode | none known | no answer, bad JSON, slow: falls back to the left column |
+
+### 6.8 Future scope (named, not forgotten)
+
+- Free-text conversation with the AI rulers; "ask the advisor" for the human using the same runtime.
+- The model naming a war target (needs a seam for targets; today there is only `targetWeak`, Q-08).
+- A system model without our own download (Android AICore / Gemini Nano, Apple Foundation Models) as another runtime adapter.
+- A small model fine-tuned on tournament logs, or distilled from the trained network.
+- Persona packs and an "explain this rival" screen after the game.
+
+### 6.9 How to extend it later
+
+- **A new runtime:** implement `LlmRuntime` (load, generate, unload, capabilities) and register it for a platform; the strategist
+  and the model manager do not change.
+- **A new model:** add an entry to the bundled manifest (id, name, size, address, SHA-256, licence, prompt format); the model
+  page lists it.
+- **A new persona or occasion:** add a persona text and, for the voice, an occasion with its canned fallback.
+
+## 7. Visuals: mockups and screenshots
+
+No images yet. Text wireframes of the model page, the rival sheet row and the in-game chip are in the appendix (21.E); real
+screenshots and mockup images follow with stage 3.
+
+## 8. Where the content of this document lives
+
+| Looking for | Section |
+|---|---|
+| What was decided, when and why | 9 |
+| What was considered and rejected | 10 |
+| Why the software is built this way | 11 (ADRs) |
+| Pictures of structure and flow | 12 |
+| What is unclear | 15 |
+| What reviewers found and what was done | 18 |
+| What changed in this document and when | 19 |
+
+## 9. Design decisions
+
+| ID | Date | Decision | Rationale | Status |
+|---|---|---|---|---|
+| D-01 | 2026-12-22 | The language model runs locally on the player's device. | Owner: "ein lokales". No accounts, keys or data leaving the device. | Decided |
+| D-02 | 2026-12-25 | The LLM opponent is "another opponent", not necessarily a better one; no strength goal. | Owner, 2026-12-25. Lets us keep the rule AI in charge of execution. | Decided |
+| D-03 | 2026-12-25 | The model is a separate download after installation, offered to the player; the app does not get 1.5 GB bigger. | Owner, 2026-12-25. | Decided |
+| D-04 | 2026-12-25 | Hybrid: the model sets a style and a few dial tweaks every 3 rounds; the Hard rule logic plays. | Small models cannot play moves; the seam exists; bounded effect. | Proposed |
+| D-05 | 2026-12-25 | No cloud API in the normal path. | D-01; privacy, offline, cost. | Proposed |
+| D-06 | 2026-12-25 | All new code lives in `flutter_app` (services, screens) and new tools; none in `game_core` or `agents/**`. | C-01, C-02. | Proposed |
+| D-07 | 2026-12-25 | One `LlmRuntime` interface; the OpenAI-compatible HTTP adapter comes first, then llama.cpp (FFI), then WebLLM. | Judge the idea on a desktop before any native work. | Proposed |
+| D-08 | 2026-12-25 | Never wait: asynchronous decisions and a fallback ladder (last answer, Adaptive AI, neutral dials). | C-03, G-04. | Proposed |
+| D-09 | 2026-12-25 | Output is a style (6 doctrines) plus at most four tweaks in steps of 0.5, a reason and an optional line, not 14 free numbers. | Small models are unreliable with many floats; the doctrines are ready-made vectors. | Proposed |
+| D-10 | 2026-12-25 | An LLM seat is an Adaptive AI seat (`hard`) in the game plus an app-side marker saved next to the save. | No new `AiDifficulty` value in `agents/`; a save stays valid without the app marker. | Proposed |
+| D-11 | 2026-12-25 | Working name "Mind (LLM, experimental)". | "Strategist" is taken by the adaptive doctrine. | Proposed |
+| D-12 | 2026-12-25 | First model: an ungated model with a permissive licence (Qwen2.5 1.5B, 0.5B as "fast"), checked in stage 1. | A one-tap download needs no login or click-through; we may host a copy. | Proposed |
+| D-13 | 2026-12-25 | Downloads start only on an explicit tap, Wi-Fi only by default, size and space shown first. | C-05. | Proposed |
+| D-14 | 2026-12-25 | The model's reason is shown live only without fog of war, otherwise after the game. | It can reveal the AI's knowledge (C-04). | Proposed |
+| D-15 | 2026-12-25 | Measure with tapes and a scripted strategist; the protocol of `docs/ai/measuring.md`. | Repeatable and cheap runs. | Proposed |
+| D-16 | 2026-12-25 | At most two LLM seats per game. | Cost and heat. | Proposed |
+| D-17 | 2026-12-25 | The app reaches `externalKnobs` by an implementation import with `// ignore: implementation_imports`, as three services already do; a tidy public export is a request to the owner, not part of this work. | C-01. | Proposed |
+
+## 10. Alternatives considered
+
+| ID | Alternative | Why it was considered | Why it was not chosen |
+|---|---|---|---|
+| A-01 | A cloud model through an API | Much stronger language models, no download. | Accounts, keys, costs, privacy, no offline play; the owner asked for a local one (D-01). |
+| A-02 | The model plays the turn itself (agentic: it issues commands) | The "real" LLM opponent. | Far too slow and error-prone for hundreds of commands per round; the rule AI already plays well. |
+| A-03 | Bundle the model in the app | Simplest for the player. | 0.4 to 1.1 GB more in every installer; rejected by the owner (D-03). |
+| A-04 | Download the runtime library as well | Smaller installers. | Downloading executable code is not allowed on iOS and is a security risk; the runtime is small (target 15 MB) and stays in the app. |
+| A-05 | The model sets all 14 dials as free numbers | More freedom. | Small models are poor at many floats; doctrine plus tweaks is reliable (D-09). |
+| A-06 | A new `AiDifficulty.llm` level in `agents/` | A clean entry in the ladder. | It touches the owner's area (C-01) and makes saves depend on it; the app-side marker does not (D-10). |
+| A-07 | LLM code in `game_core` | One place for the AI. | Breaks determinism, web arithmetic and the pure-Dart rule (C-02). |
+| A-08 | Run the model on a server (`backend_service`) | One strong model for everybody. | Hosting cost, latency, privacy, no offline; could be a later adapter. |
+| A-09 | A bigger model (3 to 8 B) | Better answers. | Size 2 to 5 GB, memory and heat on phones; licences differ; no strength goal anyway. |
+| A-10 | Only improve the canned diplomacy lines | Cheap variety. | Possible and independent; it does not give a different *kind* of opponent. Keep it in mind as the fallback of the voice. |
+| A-11 | Host the weights on GitHub releases, on Hugging Face or on a CDN | Where the file lives. | Not decided: Hugging Face is the usual source but several models there are gated; releases allow single files up to 2 GB and fit the existing release flow; a CDN costs money. See Q-03. |
+| A-12 | The system model of the phone (AICore, Foundation Models) | No download at all. | Only on some devices, different APIs, not verified here; kept as a future adapter (6.8). |
+
+## 11. Software architecture
+
+### 11.1 Components and responsibilities
+
+New code under `flutter_app/lib/services/llm/` (names are proposals):
+
+| Component | Responsibility |
+|---|---|
+| `LlmModelSpec`, `models.json` (asset) | The models the app may use: id, display name, file size, address(es), SHA-256, licence name and text link, context length, prompt format. A few KB; the weights are not an asset. |
+| `ModelStore` (platform split) | Folder in the app support directory (`path_provider`, with a test hook like `supportFolder`), `.part` files, free-space check, verified move, delete, "which model is installed". On the web it delegates to the runtime's own cache. |
+| `ModelDownloader` | HTTP download with Range resume, progress stream, pause, Wi-Fi policy, streamed SHA-256. New direct dependencies: `crypto` (already transitive) and, for the metered-connection check, a connectivity package (Q-10). |
+| `LlmRuntime` + adapters | `load`, `generate(request)`, `unload`, `capabilities`. `OpenAiCompatibleRuntime` (HTTP), `LlamaCppRuntime` (FFI, own isolate), `WebLlmRuntime` (JS interop), later `SystemModelRuntime`. |
+| `StrategistPrompt` | Builds system prompt and state summary from the AI's known state (`Perception`), using public `GameState` queries only; sanitises text. |
+| `PlanParser` | Lenient extraction of the first JSON object, strict schema check, clamping. |
+| `DialMapper` | Style plus tweaks to dials; change limit; commitment rule. |
+| `LlmStrategist` (Riverpod notifier) | One state machine per seat (idle, asked, answered, failing), cadence, one request at a time, fallback ladder, writes and removes `externalKnobs[seat]`, keeps the decision log and the statistics. |
+| `LlmSeats` + save extension | Which seats are LLM seats, saved next to the game save in the way the auto-harvest orders are (`auto_harvest_save.dart`). |
+| `LlmVoice` (stage 6) | Lines for the five occasions: cache, filter, fallback. |
+| Screens | `AiModelsPage`, the row in `rival_sheet.dart`, the chip in `foreign_card_3d.dart`, the plan detail. |
+| Tools (`packages/game_core/tool`) | A new tape player next to `acceptance_sim.dart` (the existing tools are not edited) and a tape writer used by the app's debug build. |
+
+### 11.2 Data model and persistence
+
+- **Not in `GameState` and not in the game save.** The game keeps saying `hard` for the seat (`aiLevels`).
+- **App side:** the set of LLM seat ids (saved with the save, same pattern as the auto-harvest orders); the model registry
+  (installed model id, file name, size, hash, install date) as a small JSON in the support folder; settings in
+  `shared_preferences` (Wi-Fi only, think only on my turn, quality).
+- **Decision log:** last 50 decisions per seat (round, style, tweaks, reason, latency, source: model / fallback), kept in memory
+  and in the app save so the game-over screen can show them. Prompts and raw answers are not stored (privacy, space), except in a
+  debug build that writes tapes.
+- **Migration:** none. Old saves have no marker; saves with a marker opened by an older app version simply play the seat as the
+  Adaptive AI.
+
+### 11.3 Interfaces and commands
+
+- **No new game command, no change to `executeCommand`, `GameState` or the checksum.**
+- **Seam:** `externalKnobs[seat]` is set or removed (D-17). `NeuralAgent` reads it on every turn of that seat.
+- **Profile:** the seat's profile stays the Adaptive AI's (`neural: true`); set through the existing
+  `GameStateNotifier.setAiPlayerProfile` where needed.
+- **Entry points that change:** the rival sheet and the setup choice (a marker per rival), the start path (apply markers after
+  the game exists), the save and load path of the app (marker), the game screen (lifecycle of the strategist), the More menu
+  (model page), the foreign card (chip), the game-over screen (log), and `diplomacy_forecast.dart` (voice, stage 6).
+- **Tools:** a tape format (JSON lines: `{"seat":"ai_player_2","round":7,"style":"turtle","dials":[...14 numbers...]}`) and a
+  simulator that sets `externalKnobs` from it before each round.
+
+### 11.4 Determinism, performance and platform constraints
+
+- **Determinism.** The game is untouched. Recordings hold commands, not decisions (`game_recorder.dart`), so replays work
+  without the model. `determinism_check` and the tournaments run without any model; tapes make LLM seats repeatable in them.
+- **Threads.** Inference never runs on the main isolate: the HTTP adapter is I/O, the FFI adapter runs in its own isolate, the
+  web adapter uses the browser's worker. A request is cancellable.
+- **Memory and heat.** The model stays loaded only while a game with an LLM seat is open and for the idle time after the last
+  request; the strategist asks nothing while the app is in the background; a measured latency of more than twice the median
+  doubles the interval (thermal throttling guard, proposal).
+- **Web.** The model is cached by the browser through the runtime (quota may evict it, K-14); WebGPU is required; the
+  `dart:io` parts are behind conditional imports (C-08).
+- **Installer size.** Only the runtime library (target at most 15 MB per CPU architecture, N-03) is added to the Android and iOS
+  builds, through the native-assets hook mechanism the app already uses or a plugin; measured in stage 4.
+- **Tests.** All of it runs against a fake runtime that returns scripted JSON, in `flutter test`, as in the other app tests.
+
+### 11.5 Architecture decision records (ADR)
+
+#### ADR-001: Hybrid through the existing dial seam
+
+- **Status:** Proposed
+- **Date:** 2026-12-25
+- **Context:** `NeuralAgent` already decides 14 dials every 3 rounds and takes dials from outside (`externalKnobs`); the rule AI
+  executes. A language model cannot play moves reliably or quickly.
+- **Decision:** The strategist writes dials into `externalKnobs[seat]`; the seat is an Adaptive AI seat with an app-side marker.
+- **Consequences:** No change in `agents/**` or `game_core`; the fallback (no external dials) is the Adaptive AI for free;
+  strength is bounded; `externalKnobs` is a global map (one game at a time, as the training environment assumes) and is reached
+  by an implementation import (D-17).
+- **Alternatives:** A-02, A-06, A-07.
+
+#### ADR-002: One runtime interface, the HTTP adapter first
+
+- **Status:** Proposed
+- **Date:** 2026-12-25
+- **Context:** Four platforms with four ways to run a model, and an unproven idea.
+- **Decision:** `LlmRuntime` with adapters; stage 1 uses an OpenAI-compatible HTTP server (Ollama, LM Studio, llama.cpp server)
+  on a desktop, with schema-constrained output where the server supports it.
+- **Consequences:** The prompt, parser, mapper, strategist, tapes and measurement can be built and judged before any native
+  work; the HTTP adapter stays as a developer feature (Q-05). Native adapters follow with the same tests.
+- **Alternatives:** native first (costly before the idea is shown to work), WebLLM first (WebGPU only).
+
+#### ADR-003: Model delivery: manifest in the app, weights downloaded, hash pinned
+
+- **Status:** Proposed
+- **Date:** 2026-12-25
+- **Context:** The app must not grow by the model (D-03); a wrong or swapped file would be loaded by native code.
+- **Decision:** The app bundles a small manifest (id, size, address, SHA-256, licence); the downloader verifies the hash before
+  the file is used; the file lives in the app support folder; deleting it frees the space.
+- **Consequences:** A new model or a new file needs an app release to be pinned; hosting is a separate decision (Q-03); the
+  downloader is real code with its own tests (resume, mismatch, disk full).
+- **Alternatives:** A-03, A-04, A-11.
+
+#### ADR-004: Seats are saved by the app, not by the game
+
+- **Status:** Proposed
+- **Date:** 2026-12-25
+- **Context:** `aiLevels` stores a level *name* that the engine must know; the engine is the owner's area.
+- **Decision:** Keep `hard` in the game and a marker in the app's own save extension.
+- **Consequences:** Old and new apps open each other's saves; an app without the extension plays the seat as the Adaptive AI.
+- **Alternatives:** A-06.
+
+#### ADR-005: Asynchronous cadence with a fallback ladder
+
+- **Status:** Proposed
+- **Date:** 2026-12-25
+- **Context:** Inference takes seconds to tens of seconds; the AI turn is synchronous.
+- **Decision:** Ask at the start of the human's turn, apply on arrival, never wait; ladder: last answer, Adaptive AI, neutral.
+- **Consequences:** Decisions lag one round at times; very fast autoplay mostly runs on old dials; a turn is never delayed.
+- **Alternatives:** blocking the AI turn until the answer is there (a stalled game on a slow phone).
+
+## 12. UML and other diagrams
+
+### 12.1 Overview (block diagram)
+
+```mermaid
+flowchart TB
+    subgraph App["flutter_app"]
+        UI["Screens: model page, rival sheet, chip"]
+        MM["Model manager: manifest, downloader, store"]
+        ST["LlmStrategist: prompt, parse, map, ladder"]
+        RT["LlmRuntime adapters"]
+        SV["LlmSeats save extension"]
+    end
+    subgraph Core["packages/game_core (unchanged)"]
+        TO["TurnOrchestrator"]
+        NA["NeuralAgent"]
+        EK[("externalKnobs")]
+        RA["Rule AI (Hard logic)"]
+    end
+    UI --> MM
+    UI --> SV
+    MM --> RT
+    ST --> RT
+    ST --> EK
+    TO --> NA
+    EK --> NA
+    NA --> RA
+```
+
+### 12.2 Structure (class diagram)
+
+```mermaid
+classDiagram
+    class LlmRuntime {
+        <<interface>>
+        +load(model)
+        +generate(request) Future~String~
+        +unload()
+        +capabilities
+    }
+    class OpenAiCompatibleRuntime
+    class LlamaCppRuntime
+    class WebLlmRuntime
+    LlmRuntime <|.. OpenAiCompatibleRuntime
+    LlmRuntime <|.. LlamaCppRuntime
+    LlmRuntime <|.. WebLlmRuntime
+    class LlmStrategist {
+        +onRoundStart(state)
+        +decisionLog(seat)
+    }
+    class StrategistPrompt
+    class PlanParser
+    class DialMapper
+    class ModelStore
+    class ModelDownloader
+    LlmStrategist --> LlmRuntime
+    LlmStrategist --> StrategistPrompt
+    LlmStrategist --> PlanParser
+    LlmStrategist --> DialMapper
+    ModelDownloader --> ModelStore
+    LlmRuntime --> ModelStore
+```
+
+### 12.3 Behaviour (sequence diagram): one decision
+
+```mermaid
+sequenceDiagram
+    participant H as Human turn starts
+    participant S as LlmStrategist
+    participant P as Prompt and parser
+    participant R as LlmRuntime
+    participant K as externalKnobs
+    participant A as NeuralAgent and rule AI
+    H->>S: round start, seat is due
+    S->>P: build summary from the known state
+    S->>R: generate(prompt, schema)
+    Note over S,R: the human plays meanwhile
+    R-->>S: JSON text
+    S->>P: parse, validate, map to dials
+    S->>K: set dials for the seat
+    H->>A: human ends the turn
+    A->>K: read dials, play the AI turn
+```
+
+### 12.4 Life cycle (state diagram): the model file
+
+```mermaid
+stateDiagram-v2
+    [*] --> NotInstalled
+    NotInstalled --> Downloading: player taps Download
+    Downloading --> Paused: pause or no Wi-Fi
+    Paused --> Downloading: resume
+    Downloading --> Verifying: all bytes received
+    Verifying --> Installed: hash matches
+    Verifying --> NotInstalled: hash differs, file deleted
+    Downloading --> NotInstalled: cancelled or no space
+    Installed --> Loaded: a game with an LLM seat starts
+    Loaded --> Installed: idle unload or game left
+    Installed --> NotInstalled: player deletes the model
+```
+
+### 12.5 Logic (flowchart): who plays the seat this turn
+
+```mermaid
+flowchart TD
+    Start["AI turn of an LLM seat"] --> Q1{"Valid answer, at most 6 rounds old?"}
+    Q1 -->|yes| D1["Play with the model's dials"]
+    Q1 -->|no| Q2{"Built-in network available?"}
+    Q2 -->|yes| D2["Remove external dials: Adaptive AI plays"]
+    Q2 -->|no| D3["Neutral dials: Hard logic plays"]
+```
+
+## 13. Impact analysis
+
+| Area | Impact | Action needed |
+|---|---|---|
+| Game rules (`packages/game_core`) | None. | None (C-02). |
+| Computer players / AI | A new source of dials for one seat kind; `agents/**` untouched. | Measure against the ladder (section 17); ask the owner about a public export of `externalKnobs` (Q-09). |
+| Saves and migration | App-side marker only; the game save is unchanged. | Save extension; old saves unaffected. |
+| Replays, commands, determinism | Recordings hold commands; no change. Tournaments use tapes. | Tape tool and scripted strategist. |
+| Backend / multiplayer | None; LLM seats are single-player (NG-06). | A note in the multiplayer concept when it is built. |
+| UI and rendering | A model page, a setup row, a chip, a detail view; no change to the map. | Screens in HUD style; phone layouts. |
+| Balance | A new opponent kind with a band of strength; the ladder is not changed. | Measure; label as experimental. |
+| Performance | Inference competes for CPU, GPU, memory and battery on phones. | Own isolate, pausable, 1 to 2 seats, idle unload; coordinate with the map performance work. |
+| Build and CI | A native runtime for Android and iOS; web interop. | Stage 4 spike; keep the web build compiling; CI for the runtime build. |
+| Distribution | Hosting of the weights (cost, availability, licence). | Decide Q-03 before stage 2 ships. |
+| Documentation and tests | New docs, new tests with a fake runtime, device measurements. | This concept; `docs/ai/` entry when built. |
+
+## 14. Risks and mitigations
+
+| ID | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| K-01 | The native runtime does not build or run reliably on Android, iOS and desktop (FFI, native assets, CI time). | High | High | Stage 1 needs none; stage 4 is a spike with an exit criterion; the HTTP adapter stays; start with Android only. |
+| K-02 | A 0.5 to 1.5 B model gives poor or inconsistent plans (bad JSON, flip-flopping). | Medium | Medium | Schema-constrained decoding where available, strict parser, doctrine plus tweaks, change limit, commitment rule, fallback ladder. The measured effect of dials is small anyway. |
+| K-03 | Battery, heat and memory on phones. | High | Medium | Own isolate, 1 to 2 seats, interval 3, pause in background, idle unload, thermal guard, minimum memory, "think only on my turn". |
+| K-04 | Hosting the weights: availability, cost, link rot, licence of redistribution. | Medium | High | Pinned SHA-256, more than one address in the manifest, a permissive licence so we can mirror (D-12), decision in Q-03. |
+| K-05 | The best-known small models are gated (login or licence click). | Medium | Medium | Prefer ungated Apache-2.0 models (D-12). |
+| K-06 | Distribution rules of app stores about downloaded content. | Low today | Medium | Today the apps are sideloaded releases; weights are data, not code (A-04); re-check before any store release. |
+| K-07 | Interference with the ongoing performance work on the realistic map. | Medium | Medium | All inference off the main isolate; pausable; the Android runtime comes after the map work settles (stage 4). |
+| K-08 | Players expect a strong opponent from the word "AI". | Medium | Low | Label "experimental", no strength claim, text in the setup row. |
+| K-09 | The reason or voice line leaks what the AI knows under fog. | Medium | Medium | D-14; limits on the line; filter. |
+| K-10 | Prompt injection through player or city names. | Low | Low | Sanitise; the answer is clamped dials only, so the worst case is odd dials within the limits. |
+| K-11 | Offensive or odd voice lines from a small model. | Medium | Low | Length, character and deny-list filter; fallback to canned lines; voice is the last stage. |
+| K-12 | Maintenance of a second AI path. | Medium | Medium | Everything in one folder behind one interface; tests with a fake runtime; no change to the shared code. |
+| K-13 | A new file version under the same name silently changes behaviour. | Low | Medium | One manifest entry per file; hash pinned; new file means new id. |
+| K-14 | The browser evicts the cached model. | Medium | Low | Ask for persistent storage; treat a missing cache as "not installed". |
+| K-15 | Licence obligations are missed (attribution, use policy). | Low | Medium | Licence line and text link on the model page; review per model before adding it to the manifest. |
+| K-16 | Flaky tests from timing and I/O. | Medium | Low | Fake runtime, fake clock, local test server for the downloader. |
+| K-17 | `externalKnobs` is a global map: two games in one process would share it. | Low | Low | One game at a time in the app; clear it on game end and load; documented. |
+
+## 15. Open questions
+
+| ID | Question | Options | Recommendation | Needed by | Status |
+|---|---|---|---|---|---|
+| Q-01 | Name of the opponent. | Mind; Oracle; Sage; "LLM" only | Mind (working name) | stage 3 | Open |
+| Q-02 | Which model first, and is there a "fast" and a "normal" choice? | Qwen2.5 0.5B / 1.5B; SmolLM2 1.7B; a gated model | Qwen2.5 1.5B normal, 0.5B fast; verify files and licences in stage 1 | stage 1 | Open |
+| Q-03 | Where do the weights live? | GitHub release assets (up to 2 GB per file, fits the release flow); Hugging Face direct; own CDN | Mirror the pinned file as a release asset of this repository if the licence allows, with the original address as a second source | before stage 2 ships | Open |
+| Q-04 | Which platform first for the on-device runtime? | Android; desktop; web; iOS | Android (APK is the main release); desktop through the HTTP adapter meanwhile | stage 4 | Open |
+| Q-05 | Is the "own server address" field allowed in release builds? | developer only; hidden setting; off | Hidden setting, off by default, a warning for non-local addresses | stage 1 | Open |
+| Q-06 | Show the reason live in fog games? | never; live; after the game | After the game (D-14) | stage 3 | Open |
+| Q-07 | Minimum device? | 4 GB / 6 GB RAM; arm64 only | 4 GB, arm64; refine with measurements | stage 4 | Open |
+| Q-08 | Should the model be able to name a war target? | not now; add a seam in `agents/` | Not now; ask the owner when the dials prove useful | after stage 4 | Open |
+| Q-09 | Ask the owner for a public export of `externalKnobs` and `StrategyKnobs`? | implementation import (D-17); a small export | Implementation import first; ask when the feature ships | stage 1 | Open |
+| Q-10 | Which package detects a metered (mobile data) connection? | `connectivity_plus`; a platform channel of our own; ask every time on mobile | `connectivity_plus`, or ask every time if the dependency is unwanted | stage 2 | Open |
+| Q-11 | Which languages must the voice support? | the app's languages; English only first | English first, then the app's languages as far as the model is good enough | stage 6 | Open |
+| Q-12 | Is the decision latency acceptable on a mid-range phone? | measure | Measure in stage 4 on at least two devices | stage 4 | Open |
+| Q-13 | How many games and which seeds for the strength band? | the usual protocol (16 paired / 40 paired) | The protocol of `docs/ai/measuring.md`, tapes from a desktop run | stage 1 | Open |
+
+## 16. Implementation plan
+
+| Stage | Scope | Exit criteria | Must not change | Depends on |
+|---|---|---|---|---|
+| 1 | Core in `flutter_app/lib/services/llm/`: prompt builder, parser, dial mapper, strategist with the fallback ladder, seat marker, a fake runtime, the HTTP runtime (developer switch), the scripted strategist, the tape format and a tape player tool; first measurements with a desktop model (Ollama or LM Studio). | Unit tests green; a desktop game with an LLM seat plays 200 rounds without a stall; valid-answer rate and latency measured; paired games against the Adaptive AI, Hard and a scripted strategist written down. | `agents/**`, `game_core`, saves, checksums, existing tests | none |
+| 2 | Model manager: manifest asset, store, downloader (resume, Wi-Fi policy, hash), delete; tests with a local server. | Download, resume, mismatch, no-space and delete work in tests; a real file downloads on a desktop and a phone. | Everything in stage 1 | stage 1; Q-03 |
+| 3 | Screens: model page, setup row, chip, plan detail, save and load of the seat marker, game-over log; feature behind a build flag until stage 4. | Screenshots reviewed; save and load keep the seat; a missing model degrades as in 6.6. | Setup flow for other levels, `GameSetup` | stages 1 and 2 |
+| 4 | On-device runtime for Android (llama.cpp through FFI or native assets), device measurements, thermal and memory guards. | A real game on two phones; latency, memory, battery and installer growth measured against N-02 to N-05; decision in the history whether to continue. | The rest of the app's performance (measured before and after) | stage 3; the map performance work settled |
+| 5 | Other runtimes: desktop (native), web (WebLLM, WebGPU), iOS; each as its own spike with an exit criterion. | Each platform either works behind the same interface or is dropped with a reason. | The web build still compiles everywhere | stage 4 |
+| 6 | Voice for the five diplomacy occasions: cache, filter, fallback, languages. | Lines in a persona, no leaks, fallback proven by tests. | `DealPolicy` decisions | stage 3 |
+
+**Approval gate.** Nothing is built before an explicit "Go". Not approved yet. (Owner's statements so far: local, another
+opponent not necessarily stronger, model as a later download: decisions D-01 to D-03.)
+
+**Slicing into pull requests** (each small, behaviour-preserving for everything else, behind a build flag until stage 3):
+
+1. Prompt builder, parser, dial mapper and their tests (S).
+2. Strategist, fallback ladder, seat marker, fake runtime, scripted strategist (M).
+3. HTTP runtime and the developer switch; tape writer and tape player tool; first measuring run and its report in `analysis/` (M).
+4. Model manifest, store and downloader with tests (M).
+5. Model page, setup row, chip, plan detail, save extension (M).
+6. Android runtime spike and report (L).
+7. Voice (M); other platforms (L each).
+
+Feature flags and compatibility: a compile-time flag (`LLM_OPPONENT`, proposal) hides every entry point until stage 3 is accepted; with the
+flag off nothing in the app changes.
+
+Rollback: remove the setup row and the model page; saves keep working because the game save never knew about the feature; seats
+with a marker play as the Adaptive AI; the downloaded file is deleted from the model page or by clearing app data.
+
+## 17. Test and validation plan
+
+- **Unit tests:** the prompt builder (deterministic, fog-safe: a state with hidden enemy buildings produces a prompt without
+  them; sanitised names); the parser (garbage, text around the JSON, missing keys, wrong types, values out of range, unknown
+  style); the mapper (clamping, change limit, commitment rule); the strategist's cadence and ladder with a fake runtime and a
+  fake clock (late answer, no answer, three failures, recovery, two seats, load with a pending request); the seat marker's save
+  and load; the downloader (resume with Range, hash mismatch, disk full, cancel, Wi-Fi policy) against a local test server; the
+  model page and setup row (widget tests, phone and desktop sizes, as the other HUD tests).
+- **Determinism and replay checks:** `determinism_check` and the existing suites unchanged and green; the tape player run twice
+  with the same tape gives the same games; a recording of a game with an LLM seat replays without the model.
+- **Balance and AI tournaments** (protocol of `docs/ai/measuring.md`: fog on, paired games, mirrored seats, 500 rounds to screen
+  and 1000 to confirm, stop early at |effect| > 2.5 standard errors): compare (a) Adaptive AI, (b) Hard with neutral dials, (c)
+  a scripted strategist, (d) the real model as a tape, in the same positions against Medium and against each other. Report wins,
+  cities held, players knocked out, and the **diversity** of the dials over a game (are they all the same?). Small numbers of
+  games are expected for (d): a model run costs time, which is why tapes exist.
+- **Device tests (stage 4):** decision latency p50 and p95, valid-answer rate, memory, battery drain over 30 minutes of play,
+  thermal behaviour, installer growth per architecture, frame rate of the map with the runtime loaded (the map performance work
+  is the reference).
+- **UI checks:** screenshots of the model page, the setup row (installed and not), the chip, the plan detail, on desktop and
+  phone, through the existing screenshot test pattern.
+- **Acceptance criteria** (how we know the concept works in play; strength is not one of them, D-02):
+  1. No turn is ever delayed by the model; no stall in 200-round desktop games and 100-round phone games.
+  2. At least 90 % of answers are valid with constrained decoding, at least 70 % without (proposal).
+  3. Decision latency p95 within N-02 on the reference devices.
+  4. The dials change over a game (not constant) and the seat plays recognisably different from the Adaptive AI in the paired
+     games (a measurable difference in at least two of: cities, army, wars, pacts).
+  5. The seat is not a collapse: in 40 paired games against Medium it wins some games and holds cities at a level between the
+     weakest style and Hard (proposal).
+  6. Download, resume, verify, delete and "model missing at load" behave as in 6.4 and 6.6.
+  7. Installer growth at most 15 MB per architecture; the app without the flag is byte-identical in behaviour.
+
+## 18. Review log
+
+| Date | Reviewer | Scope | Finding | Resolution |
+|---|---|---|---|---|
+| 2026-12-25 | Author | Facts in 2.1 against the code | Read, not run; the items listed as not verified need device and network access the authoring environment lacks. | Marked in 2.1 and in 6.3; to be checked in stage 1. |
+
+## 19. History
+
+| Date | Change |
+|---|---|
+| 2026-12-25 | Document created as a draft after the owner's request (local model, another opponent not necessarily stronger, model as an optional download). Decisions D-01 to D-03 are the owner's; D-04 to D-17 are proposals. |
+
+## 20. References
+
+- Code (checked 2026-12-25): `packages/game_core/lib/src/agents/player_agent.dart`, `agents/turn_orchestrator.dart`,
+  `agents/neural/neural_agent.dart`, `agents/neural/observation.dart`, `agents/neural/hard_weights.dart`,
+  `agents/rule_based/strategy_knobs.dart`, `agents/rule_based/doctrine.dart`, `agents/rule_based/diplomacy_texts.dart`,
+  `agents/rule_based/ai_difficulty.dart`, `commands/game_recorder.dart`, `models/game/game_setup.dart`,
+  `models/game/game_state.dart` (`aiLevels`), `services/game/turn_service.dart`, `services/services.dart`;
+  `flutter_app/lib/screens/start/rival_sheet.dart`, `ui3d/hud/diplomacy_forecast.dart`, `services/storage/save_store_open_io.dart`,
+  `hook/build.dart`, `pubspec.yaml`; `.github/workflows/` (Pages, Android, iOS).
+- Related docs: `docs/ai/README.md`, `docs/ai/levels-and-styles.md`, `docs/ai/measuring.md`, `docs/ai_levels.md`,
+  [`../multiplayer/ConceptMultiplayer.md`](../multiplayer/ConceptMultiplayer.md).
+- External (not opened from the authoring environment; verify in stage 1): llama.cpp (`github.com/ggml-org/llama.cpp`), WebLLM
+  (`github.com/mlc-ai/web-llm`), Ollama (`github.com/ollama/ollama`), the model cards of Qwen2.5, SmolLM2, Llama 3.2 and Gemma 3
+  with their licences, Google AI Edge LLM Inference, Apple Foundation Models, Android AICore.
+
+## 21. Appendix
+
+### A. Example prompt (proposal)
+
+System (fixed, about 450 tokens):
+
+```
+You are "Mind", the strategist of one computer player in a turn-based strategy game. You do not move units. Every few rounds you
+choose a style and at most four adjustments; the game's rule AI carries them out.
+Styles: balanced, rusher (hits the nearest rival early, few cities, no pacts), turtle (towers, walls, pacts), boomer (many cities
+first), skyAndSea (ships and aircraft), raider (raids the weakest rival).
+Dials, each from -1 to 1 in steps of 0.5: aggression, caution, expansion, armySize, martialResearch, navalAirResearch, ranged,
+siege, air, sea, pacts, alliances, targetWeak, eagerness. 0 means "as usual".
+Answer with one JSON object and nothing else: {"style":..., "tweaks":{...}, "why":"<=140 chars", "say":"<=120 chars, optional"}
+```
+
+State (about 400 tokens):
+
+```
+Round 47. Fog of war: you only know what you have seen.
+You: 6 cities, 41 fighters (about 1.2 times the average rival), 9 workers. Wood 320, stone 210, iron 95, food 410 (+12 per round).
+Research: era II, 18 of 60 technologies. Phase: gather. Threat: low.
+Wars: none. Pacts: Rival 3. Alliances: none. Known traitors: none.
+Nearest rival: Rival 1, peace, 5 cities (1 more than you), about as strong as you, distance 18.
+Weakest rival: Rival 3, pact, 3 cities (3 fewer), about 0.4 times your strength, distance 31.
+Strongest rival: Rival 1.
+Your current style: balanced (since round 38). Last tweaks: none.
+```
+
+### B. Answer schema (proposal)
+
+```json
+{
+  "type": "object",
+  "required": ["style"],
+  "properties": {
+    "style": {"enum": ["balanced", "rusher", "turtle", "boomer", "skyAndSea", "raider"]},
+    "tweaks": {
+      "type": "object",
+      "maxProperties": 4,
+      "propertyNames": {"enum": ["aggression", "caution", "expansion", "armySize", "martialResearch", "navalAirResearch",
+                                  "ranged", "siege", "air", "sea", "pacts", "alliances", "targetWeak", "eagerness"]},
+      "additionalProperties": {"enum": [-1, -0.5, 0, 0.5, 1]}
+    },
+    "why": {"type": "string", "maxLength": 140},
+    "say": {"type": "string", "maxLength": 120}
+  },
+  "additionalProperties": false
+}
+```
+
+### C. Size and time sums (proposal, to be replaced by measurements)
+
+| Item | Estimate |
+|---|---|
+| 1.5 B model at 4 bits | 1.5e9 x 0.5 byte = about 0.75 GB of weights plus the embedding and file overhead: about 1.0 GB file |
+| Memory while loaded | file size plus the context cache (about 100 to 200 MB for 2k tokens) plus the runtime: about 1.3 to 2 times the file size |
+| One decision | prefill 400 new tokens (the system prompt cached) at a few hundred tokens per second: a few seconds; decode 80 to 160 tokens at some tens of tokens per second: 3 to 15 seconds; total about 10 to 30 seconds on a mid-range phone |
+| Load per game | one read of the file into memory: seconds to tens of seconds; hence the idle unload is 2 minutes, not 0 |
+| Decisions per 100-round game | 33 per seat |
+
+### D. Download flow
+
+1. Player taps Download; the page shows size, free space and the connection type; on mobile data it asks.
+2. `GET` with `Range: bytes=<n>-` into `<name>.gguf.part` in the app support folder; the SHA-256 state is kept so that a resume
+   does not rehash from zero (or the file is hashed once at the end if the resume cannot keep the state).
+3. At the end: compare with the manifest hash; on a match rename to `<name>.gguf` and write the registry; on a mismatch delete
+   the file and show the error.
+4. Delete removes the file and the registry entry; clearing the app data does the same.
+
+### E. Wireframes (text mockups)
+
+```
+More > AI models
++--------------------------------------------------+
+| Mind (LLM, experimental)                         |
+| A small language model picks the style of a      |
+| rival. Runs on this device. Nothing is sent.     |
+|                                                  |
+| Model: Qwen2.5 1.5B (Apache-2.0)                 |
+| Status: not installed       Size: 1.0 GB         |
+| Free space: 18 GB                                |
+| [ Download ]   [x] Wi-Fi only   [ ] Think only   |
+|                                 on my turn       |
++--------------------------------------------------+
+
+New game > Rival 2 > Difficulty
+ ( ) Hard
+ ( ) Adaptive AI
+ (o) Mind (LLM, experimental)   style chosen by the model
+ ( ) Very hard                   [Get the model first (1.0 GB)] when not installed
+
+Foreign card:  Rival 2   [AI: Mind (LLM)]   Pact   ...
+```
+
+### F. Conversation timeline (what was discussed, in order)
+
+| Date | What |
+|---|---|
+| 2026-12-22 | The owner asked whether a simple local LLM could be offered as another AI opponent. Answer: yes, as a hybrid (the model picks the strategy dials, the rule AI executes), because the code already has that seam. |
+| 2026-12-23 | The owner asked whether it makes sense next to the trained neural network. Answer: not as a stronger option; as a clearly labelled extra opponent, and best measured with the existing tools. |
+| 2026-12-25 | The owner asked for a deeper concept document, said it need not be better, only another opponent, and that the model must be an optional download after installation so that the app does not grow by 1.5 GB. This document was written. |
