@@ -8,6 +8,7 @@ import '../rules/research_rules.dart';
 import '../rules/rule_helpers.dart';
 import '../rules/territory.dart';
 import '../rules/territory_expulsion.dart';
+import '../rules/territory_source.dart';
 import 'agent_session.dart';
 
 /// A computer player's upgrades of one step of its turn, carried out with **one**
@@ -52,6 +53,19 @@ class UpgradeBatch {
     return at < 0 ? null : buildings[at];
   }
 
+  /// [b] as the upgrades so far left it (itself unless one of them waits).
+  Building current(Building b) => _waiting[b.id] ?? b;
+
+  /// Whether a waiting upgrade claims more land than the building it replaces: then the borders, and perhaps units,
+  /// move with the list.
+  bool _claims = false;
+
+  /// [commit] when the borders may change with it. The others can wait: nothing but the levels, the health and the
+  /// stores differs until then, and a turn's steps ask [current] for those.
+  void settleBorders() {
+    if (_claims) commit();
+  }
+
   /// [AgentSession.upgrade]; true when accepted.
   bool upgrade(String id) {
     // A second upgrade of a building that waits: what may be bought is asked about the building in the list.
@@ -71,7 +85,9 @@ class UpgradeBatch {
     if (!resources.hasEnoughMultiple(cost)) return false;
     _start ??= state;
     _order.add((id, GameRng.idCalls));
-    _waiting[id] = current.upgrade();
+    final next = current.upgrade();
+    _claims = _claims || TerritorySource.claimOf(next) != TerritorySource.claimOf(current);
+    _waiting[id] = next;
     s.real = state.updatePlayerResources(me, resources.subtractMultiple(cost));
     return true;
   }
@@ -94,6 +110,7 @@ class UpgradeBatch {
     final next = state.copyWith(buildings: out);
     final order = List.of(_order);
     _start = null;
+    _claims = false;
     _waiting.clear();
     _order.clear();
     // Sources only grow by upgrades: when nobody stands on land closed to them
