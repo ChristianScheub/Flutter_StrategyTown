@@ -35,7 +35,8 @@ docs/concept/
 | [Europe scenarios: start borders (handover note)](europe_borders/ConceptEuropeBorders.md) | Draft (quick and dirty) | 2026-12-20 | 2026-12-20 | Not planned |
 | [Online multiplayer](multiplayer/ConceptMultiplayer.md) | Draft | 2026-12-20 | 2026-12-20 | Not planned yet (no Go) |
 | [Arsenal and research extension](arsenal/ConceptArsenal.md): counter units, stealth, cyber warfare, the complete Digital Age (era VI), AGI and the research victory, a historic unit ladder for the scenarios | Accepted | 2026-12-20 | 2026-12-21 | Pre-approved by the owner on 2026-12-20/21 for autonomous implementation, stages 0 to 16 (section 16) |
-| [Campaign mode](campaign/ConceptCampaign.md): 20 missions in two chapters, objectives on top of the scenario engine | Accepted | 2026-12-23 | 2026-12-24 | Approved, not built yet |
+| [Campaign mode](campaign/ConceptCampaign.md): 20 missions in two chapters, objectives on top of the scenario engine | Accepted | 2026-12-23 | 2026-12-24 | Approved; its Caesar chapter is superseded by the campaign of lives |
+| [Campaign of lives](campaign_lives/ConceptCampaignLives.md): ten chapters, each a commander's life with a great battle in three acts; orders for computer sides | Accepted | 2026-12-25 | 2026-12-25 | Go given 2026-12-25, building |
 | [Capital rule: losing the capital](capital/ConceptCapital.md) | Implemented | 2026-12-24 | 2026-12-24 | Built 2026-12-24 (computer-game figures in section 21.3) |
 | [Map editor](map_editor/ConceptMapEditor.md): draw or shape your own map and play a free game on it; three screen flows to choose from | Accepted | 2026-12-24 | 2026-12-24 | Go given 2026-12-24 (flow 2), not built yet |
 | [Local LLM opponent](llm_opponent/ConceptLlmOpponent.md): a small on-device language model as another kind of opponent, set up as an optional model download | Draft | 2026-12-25 | 2026-12-25 | Not planned (no Go yet) |
