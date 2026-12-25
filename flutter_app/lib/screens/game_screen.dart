@@ -418,7 +418,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ref.watch(landNamesProvider),
       ref.watch(mapStyleProvider),
       _mapRevision,
-      GameHud3D.mapInsetsFor(context),
+      GameHud3D.mapInsetsFor(context, gameState),
     );
     final madeFor = (gameState.turn, view);
     final held = _heldMap;
@@ -475,7 +475,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         },
         concealed: {for (final u in map.units) if (u.spec.stealth != null && !StealthRules.isExposed(gameState, u)) u.id},
         passengers: {for (final list in gameState.cargo.values) ...list},
-        controlsInsets: GameHud3D.mapInsetsFor(context),
+        controlsInsets: GameHud3D.mapInsetsFor(context, gameState),
         showPosition: false,
         factions: ref.read(factionViewProvider),
         onFallback: (reason) {
