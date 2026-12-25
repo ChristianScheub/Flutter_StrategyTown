@@ -22,13 +22,17 @@ class GameOptionsPanel extends StatelessWidget {
       required this.onChanged,
       this.hidden = const {},
       this.fixed = const {},
-      this.noun = 'rival'});
+      this.noun = 'rival',
+      this.maxCityGap});
 
   final GameSetup setup;
   final ValueChanged<GameSetup> onChanged;
   final Set<SetupOption> hidden;
   final Set<SetupOption> fixed;
   final String noun;
+
+  /// The widest city spacing offered (null: all of them): on a drawn map, what its start places allow.
+  final int? maxCityGap;
 
   bool _shows(SetupOption o) => !hidden.contains(o);
   ValueChanged<T>? _guard<T>(SetupOption o, ValueChanged<T> change) => fixed.contains(o) ? null : change;
@@ -43,7 +47,7 @@ class GameOptionsPanel extends StatelessWidget {
         OptionLabel(context.t('gameOptions:citySpacing')),
         OptionSeg<CitySpacing>(
           keyPrefix: 'spacing',
-          values: CitySpacing.values,
+          values: [for (final c in CitySpacing.values) if (maxCityGap == null || c.gap <= maxCityGap!) c],
           id: (c) => c.label,
           label: (c) => c.nameIn(context),
           value: setup.citySpacing,

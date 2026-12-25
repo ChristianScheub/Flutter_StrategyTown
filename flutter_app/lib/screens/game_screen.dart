@@ -668,7 +668,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         cancellable: cancellable);
     if (choice == null || !mounted) return;
     final setup = choice.setup;
-    ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('editor:notStarted'))));
+      // Without a game there is nothing to go back to: ask again.
+      if (!cancellable) return _newGame(cancellable: false);
+      return;
+    }
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
     _gameMapController.setZoom?.call(1.0); // the close view, as a game opened from the start screen has it

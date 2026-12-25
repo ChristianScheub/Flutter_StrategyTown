@@ -1,0 +1,147 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
+
+import '../../l10n/app_texts.dart';
+import '../../services/map_library.dart';
+import '../../ui3d/hud/hud_style.dart';
+import 'editor_widgets.dart';
+import 'map_draft.dart';
+import 'map_paint.dart';
+
+/// Step 2: where the players start, and how many there are. "Use map" keeps the map and pops true; Back keeps the draft.
+class StartsScreen extends StatefulWidget {
+  const StartsScreen({super.key, required this.draft});
+
+  final MapDraft draft;
+
+  @override
+  State<StartsScreen> createState() => _StartsScreenState();
+}
+
+class _StartsScreenState extends State<StartsScreen> {
+  MapDraft get _draft => widget.draft;
+  bool _saving = false;
+
+  Future<void> _use() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final written = await MapLibrary.save(_draft.map, key: _draft.key, recipe: _draft.recipe);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    final problem = written.problem;
+    if (problem != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(storeProblemText(context, problem))));
+      return;
+    }
+    _draft.markSaved(written.key!);
+    Navigator.pop(context, true);
+  }
+
+  /// A map that came without a recipe has no step before this one: leaving it asks first.
+  Future<void> _back() async {
+    if (_draft.recipe == null &&
+        _draft.unsaved &&
+        !await confirm(context,
+            title: context.t('editor:discardTitle'), text: context.t('editor:discardText'), doIt: context.t('editor:discard'), safe: context.t('editor:keepEditing'))) {
+      return;
+    }
+    if (mounted) Navigator.pop(context, false);
+  }
+
+  /// Why one of the two buttons for the number of places is off.
+  String? _limit(BuildContext context) {
+    final count = _draft.map.starts.length;
+    if (count >= DrawnMap.maxStarts) return context.t('editor:mostPlaces', args: {'count': DrawnMap.maxStarts});
+    if (!_draft.canAddPlace) {
+      final size = _draft.recipe?.size;
+      return context.t(size != null && size < 96 ? 'editor:largerMap' : 'editor:noFreePlace');
+    }
+    if (!_draft.canRemovePlace) return context.t('editor:fewestPlaces', args: {'count': 2});
+    return null;
+  }
+
+  Widget _issue(BuildContext context, MapIssue issue) {
+    final bad = issue.kind.blocking;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: InkWell(
+        key: ValueKey('issue-${issue.kind.name}-${issue.start}'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: issue.start == null ? null : () => _draft.select(issue.start),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: editorTouch),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(border: Border.all(color: bad ? HudStyle.bad : HudStyle.gold, width: bad ? 2 : 1), borderRadius: BorderRadius.circular(8)),
+          child: Row(children: [
+            Icon(bad ? Icons.cancel : Icons.warning_amber, color: bad ? HudStyle.bad : HudStyle.gold),
+            const SizedBox(width: 8),
+            Expanded(child: Text(issueText(context, issue))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _count(Key key, IconData icon, String label, VoidCallback? onTap) => IconButton.outlined(
+      key: key, tooltip: label, style: IconButton.styleFrom(minimumSize: const Size.square(editorTouch)), onPressed: onTap, icon: Icon(icon));
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _back();
+        },
+        child: ListenableBuilder(
+          listenable: _draft,
+          builder: (context, _) {
+            final selected = _draft.selected;
+            final limit = _limit(context);
+            final count = _draft.map.starts.length;
+            return EditorLayout(
+              header: EditorHeader(
+                title: context.t('editor:startsTitle'),
+                subtitle: _draft.recipe == null ? _draft.map.name : context.t('editor:step', args: {'number': 2}),
+                onBack: _back,
+                actions: [
+                  IconButton(
+                      key: const ValueKey('undo'),
+                      tooltip: context.t('editor:undo'),
+                      style: IconButton.styleFrom(minimumSize: const Size.square(editorTouch)),
+                      onPressed: _draft.canUndo ? _draft.undo : null,
+                      icon: const Icon(Icons.undo)),
+                ],
+              ),
+              picture: Padding(
+                padding: const EdgeInsets.all(8),
+                child: MapPicture(_draft.map,
+                    selected: selected, bad: {for (final i in _draft.issues) if (i.kind.blocking && i.start != null) i.start!}, onTile: _draft.tap),
+              ),
+              controls: [
+                for (final issue in _draft.issues) _issue(context, issue),
+                Text(selected == null ? context.t('editor:tapStart') : context.t('editor:startSelected', args: {'n': selected + 1}),
+                    style: const TextStyle(fontSize: 14)),
+                const SizedBox(height: 4),
+                Row(children: [
+                  Expanded(child: Text(context.t('editor:startPlaces'))),
+                  _count(const ValueKey('fewer-places'), Icons.remove, context.t('editor:fewer'), _draft.canRemovePlace ? _draft.removePlace : null),
+                  SizedBox(width: 36, child: Text('$count', key: const ValueKey('place-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
+                  _count(const ValueKey('more-places'), Icons.add, context.t('editor:more'), _draft.canAddPlace ? _draft.addPlace : null),
+                ]),
+                if (limit != null)
+                  Padding(padding: const EdgeInsets.only(top: 4), child: Text(limit, key: const ValueKey('place-limit'), style: const TextStyle(fontSize: 13, color: HudStyle.muted))),
+              ],
+              buttons: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('use-map'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),
+                  onPressed: _draft.playable && !_saving ? _use : null,
+                  child: Text(context.t('editor:useMap'), textAlign: TextAlign.center),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+}
