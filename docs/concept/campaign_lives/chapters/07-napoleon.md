@@ -135,15 +135,15 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Forty centuries look down on you. The Mamluk horse is magnificent. Form squares and let them break.
-- DE: Vierzig Jahrhunderte blicken auf euch herab. Die Mamlukenreiter sind prächtig. Bildet Karrees und lasst sie daran zerschellen.
+- EN: "Forty centuries look down on you." The Mamluk horse is magnificent. Form squares and let them break against them.
+- DE: „Vierzig Jahrhunderte blicken auf euch herab.“ Die Mamlukenreiter sind prächtig. Bilde Karrees und lass sie daran zerschellen.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
 | charges | Break all three Mamluk charges | Zerschlage alle drei Mamlukenangriffe |
-| camp | Catch the Mamluk camp before it reaches the Nile | Stoppe das Mamlukenlager vor dem Nil |
+| camp | Catch the Mamluk baggage train before the Nile | Fang den Mamlukentross vor dem Nil ab |
 
 **Defeat:** The camp reaches the Nile, or fewer than 12 units of yours are left. Also lost when round 35 ends without a win.
 
@@ -171,7 +171,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Lose at most 17 units | Verliere höchstens 17 Einheiten |
 | Win by round 32 | Siege bis Runde 32 |
 
-**Hint**: EN: Stay in the squares; a unit alone is lost. / DE: Bleibt in den Karrees; wer allein steht, ist verloren.
+**Hint**: EN: Stay in the square; a unit alone is lost. / DE: Bleib im Karree; wer allein steht, ist verloren.
 
 **New building blocks:** none (`Lasting`)
 
@@ -181,8 +181,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The battle is going badly and Desaix is far. Give ground slowly. When his drums are heard, turn.
-- DE: Die Schlacht läuft schlecht, und Desaix ist weit. Weich langsam zurück. Wenn seine Trommeln zu hören sind, wende.
+- EN: The battle is going badly and Desaix is far. Give ground slowly. When his drums are heard, attack.
+- DE: Die Schlacht läuft schlecht, und Desaix ist weit. Weich langsam zurück. Wenn seine Trommeln zu hören sind, greif an.
 
 **Goals** (stage by stage)
 
@@ -225,8 +225,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Let them think your right wing is weak. When the Russians and Austrians come down the Pratzen heights, take the heights behind them.
-- DE: Lass sie glauben, dein rechter Flügel sei schwach. Wenn Russen und Österreicher von der Pratzenhöhe herabsteigen, nimm die Höhe hinter ihnen.
+- EN: Give up the heights and let them think your right wing is weak. When they come down, take the heights behind them.
+- DE: Räume die Höhe und lass sie deinen rechten Flügel für schwach halten. Kommen sie herab, nimm die Höhe hinter ihnen.
 
 **Goals** (stage by stage)
 
@@ -319,8 +319,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The road to Moscow. The Emperor will not go round their redoubts. Take the small ones, then the Great Redoubt.
-- DE: Die Straße nach Moskau. Der Kaiser will ihre Schanzen nicht umgehen. Nimm die kleinen Schanzen, dann die Große Schanze.
+- EN: The road to Moscow. You will not go round their redoubts. Take the small ones, then the Great Redoubt.
+- DE: Die Straße nach Moskau. Du willst ihre Schanzen nicht umgehen. Nimm die kleinen Schanzen, dann die Große Schanze.
 
 **Goals** (stage by stage)
 
@@ -461,16 +461,16 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: You gave up the throne and came back from Elba. History lost this battle, and so will you: save yourself and your army. Wellington waits on the ridge, the Prussians are coming.
-- DE: Du hast abgedankt und bist von Elba zurückgekehrt. Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Wellington wartet auf dem Höhenzug, und die Preußen kommen.
+- EN: This battle was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.
+- DE: Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
 | farms | Act 1: Put 8 units around Hougoumont | Akt 1: Stelle 8 Einheiten um Hougoumont |
-| centre | Act 2: Take La Haye Sainte, clear Plancenoit's houses | Akt 2: Nimm La Haye Sainte, säubere Plancenoit |
-| home | Act 3: Emperor and 16 units to the inn | Akt 3: Kaiser und 16 Einheiten zum Gasthof |
+| centre | Act 2: Take La Haye Sainte, clear Plancenoit | Akt 2: Nimm La Haye Sainte, räum Plancenoit frei |
+| home | Act 3: Get the Emperor and 16 units to the inn | Akt 3: Bring den Kaiser und 16 Einheiten zum Gasthof |
 
 **Defeat:** Your commander falls, Plancenoit is lost before the Guard has attacked, or fewer than 17 units of yours are left (the Emperor included). Also lost when round 50 ends without a win.
 
@@ -498,7 +498,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Still have 26 units when you win | Habe beim Sieg noch 26 Einheiten |
+| Still have 26 units at the end | Habe am Ende noch 26 Einheiten |
 | Keep Plancenoit until the Emperor is out | Halte Plancenoit, bis der Kaiser in Sicherheit ist |
 
 **Hint**: EN: Leave a rearguard at Plancenoit; the rest goes for the road. / DE: Lass eine Nachhut in Plancenoit; der Rest zieht zur Straße.
