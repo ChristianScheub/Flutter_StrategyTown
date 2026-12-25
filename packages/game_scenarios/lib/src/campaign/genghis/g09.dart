@@ -56,7 +56,7 @@ final genghisSamarkand = mission(
     ],
     defeat: const [commanderLost],
     roundLimit: 70,
-    stars: const [Goal('knights', LostAtMost(0, units: {UnitType.knight})), Goal('fast', ByRound(40))],
+    stars: const [Goal('engines', LostAtMost(1, units: {UnitType.catapult})), Goal('fast', ByRound(50))],
     locks: antiquity,
     hints: const [Hint('elephants', InStage('sally'))],
   ),

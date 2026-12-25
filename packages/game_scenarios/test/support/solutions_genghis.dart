@@ -174,3 +174,5 @@ void indusBoldPolicy(Bot bot) {
   }
   skirmish(bot);
 }
+
+/// Other ways of playing, for bonus stars the plain way does not earn.

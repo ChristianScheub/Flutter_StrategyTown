@@ -52,7 +52,7 @@ final genghisXia = mission(
     ],
     defeat: const [Not(HeldPlace(6, 10))],
     roundLimit: 60,
-    stars: const [Goal('fast', ByRound(30)), Goal('engines', LostAtMost(0, units: {UnitType.catapult}))],
+    stars: const [Goal('fast', ByRound(30)), Goal('engines', LostAtMost(2, units: {UnitType.catapult}))],
     locks: antiquity,
     hints: const [Hint('walls', Not(Fired('breach')))],
   ),
