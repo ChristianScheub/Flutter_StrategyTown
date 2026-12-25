@@ -333,7 +333,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** Your eight grenadiers are the Guard, the only soldier troops in the army: send them for the last redoubt or save them.
 
-**Mid-battle turn:** When the small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed. A redoubt you leave empty is retaken by fresh Russian infantry (Spawn).
+**Mid-battle turn:** When the small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed.
 
 **Countdown:** The horsemen reach your camp three rounds after they appear.
 
@@ -345,7 +345,6 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Russian redoubts (24) | guard: hold | 18 musketeers, 6 cannons |
 | Russian reserve (24) | guard: one group `Assault` when a redoubt has fallen | 16 musketeers, 8 dragoons |
 | Platov and Uvarov (18) | guard: Spawn on the flank when the small redoubts have fallen, `Advance(your camp)` | 12 riders, 6 dragoons |
-| Fresh infantry (8) | guard: Spawn into a small redoubt that has been taken and left empty (one-time trigger), `Hold` | 8 musketeers |
 
 **Round limit:** 55 · **Food:** 8800
 
@@ -474,13 +473,13 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Your commander falls, Plancenoit is lost before the Guard has attacked, or fewer than 17 units of yours are left (the Emperor included). Also lost when round 50 ends without a win.
 
-**Twist and decision:** In act 3 the Imperial Guard storms the ridge and is thrown back by script, as it was. Send a rider to Grouchy at the mill (a building) at the right edge of the field and the second Prussian wave comes smaller. It buys time, nothing more.
+**Twist and decision:** In act 3 the Imperial Guard storms the ridge and is thrown back by script, as it was.
 
 **Mid-battle turn:** Three turns: the Prussians appear in your flank; the Guard is thrown back; and then your line breaks, part of the army flees and the allies pour through the hole. The Old Guard forms squares on the road and covers the Emperor.
 
 **Countdown:** The second Prussian wave arrives at round 20; the Guard goes up when Plancenoit is cleared.
 
-**Map:** A shallow valley between two ridges; Hougoumont and La Haye Sainte as walled farms; Plancenoit behind your right; an inn (a building) at the rear marks the way to France; a mill at the right edge; the Prussians come from beyond it.
+**Map:** A shallow valley between two ridges; Hougoumont and La Haye Sainte as walled farms; Plancenoit behind your right; an inn (a building) at the rear marks the way to France; the Prussians come from beyond it.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -490,7 +489,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Ally: Old Guard (4) | guard: `Hold` on the road; not part of the `Rout` | 4 musketeers |
 | Wellington's line (40) | guard: hold the ridge; `Assault` in stage 3 | 28 musketeers, 6 dragoons, 6 cannons |
 | Hougoumont (10) | guard: hold the farm | 10 musketeers |
-| Prussians (32) | assault: Spawn in two waves at rounds 14 and 20 (the second smaller if the rider reached the mill), then `Advance(Plancenoit)` | 22 musketeers, 6 dragoons, 4 cannons |
+| Prussians (32) | assault: Spawn in two waves at rounds 14 and 20, then `Advance(Plancenoit)` | 22 musketeers, 6 dragoons, 4 cannons |
 
 **Round limit:** 50 · **Food:** 9600 · **Start:** Plancenoit is your city with barracks, library and farms
 
@@ -510,7 +509,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
 | 1 Attack | Left at Hougoumont, guns in front, centre, reserve towards Plancenoit. The farm need not fall. | Wellington `Hold`s behind the ridge. | The centre corps waits. | Where the guns stand. |
-| 2 Battle | Take La Haye Sainte; throw the Prussians out of the houses before Plancenoit with the reserve. | Prussians march on Plancenoit in two waves. | The centre corps (under Ney) storms La Haye Sainte. | Send the rider to Grouchy or keep every sword. |
+| 2 Battle | Take La Haye Sainte; throw the Prussians out of the houses before Plancenoit with the reserve. | Prussians march on Plancenoit in two waves. | The centre corps (under Ney) storms La Haye Sainte. | Keep every sword. |
 | 3 Rescue | The Guard is thrown back (script); cover the road, bring the Emperor out. | Wellington and the Prussians `Assault`. | Your centre breaks and flees (`Rout`). | Who stays behind so the others get out. |
 
 The success message is "Army saved" / "Armee gerettet", never a victory at Waterloo. Epilogue: abdication, Saint Helena, the dead.
@@ -525,7 +524,7 @@ The success message is "Army saved" / "Armee gerettet", never a victory at Water
 | 4 | lost battle turned | 27 + 13 allied | 57 | fall back to bring help, then counter | hard |
 | 5 | trap: lure the enemy off the heights | 37 + 16 allied | 66 | strategic bait; the chapter's summit | hard |
 | 6 | beat a split army one half at a time | 43 | 69 | interior lines | medium |
-| 7 | frontal assault on redoubts | 45 | 74 | attrition: what a victory costs | hard |
+| 7 | frontal assault on redoubts | 45 | 66 | attrition: what a victory costs | hard |
 | 8 | escort across a river under attack | 31 | 51 | protect the carts with a shrinking army | hard |
 | 9 | holding battle against the allied armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
 | 10 | great battle in three acts: attack, then get out | 51 + 24 allied | 82 | everything; knowing when it is lost | very hard |
