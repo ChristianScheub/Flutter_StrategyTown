@@ -1,0 +1,49 @@
+import 'package:game_core/game_core.dart';
+
+import '../caesar/life_kit.dart';
+import '../mission_kit.dart';
+import '../sketch.dart';
+
+/// The Granicus, 334 BC: cross at the fords, beat the Persian horse, take the camp.
+final alexanderGranicus = mission(
+  id: 'alexander_02',
+  title: 'The Granicus',
+  rows: (Sketch(34, 22)
+        ..water(14, 1, 15, 4)
+        ..water(14, 7, 15, 9)
+        ..water(14, 12, 15, 14)
+        ..water(14, 17, 15, 20)
+        ..mountain(22, 1, 23, 5)
+        ..mountain(22, 16, 23, 20))
+      .rows,
+  sides: [
+    player([
+      library(2, 10),
+      unit(UnitType.commander, 8, 11), ...block(UnitType.pikeman, 11, 5, 10), ...block(UnitType.rider, 10, 7, 8),
+      ...block(UnitType.archer, 9, 9, 4),
+    ], techs: macedonTechs, stock: stock(wood: 200, stone: 100, iron: 100, food: 3800)),
+    scripted('persians', 'Persian satraps', SeatRole.guard, [
+      ...block(UnitType.rider, 18, 4, 7, tag: 'horse'), ...block(UnitType.rider, 18, 12, 7, tag: 'horse'),
+      ...block(UnitType.archer, 19, 8, 6, tag: 'horse'),
+      ...block(UnitType.mercenary, 28, 6, 5, tag: 'camp'), ...block(UnitType.mercenary, 28, 12, 5, tag: 'camp'),
+      fortress(30, 11),
+    ]),
+  ],
+  wars: warWith(['persians']),
+  objectives: Objectives(
+    stages: const [
+      Stage('cross', [Goal('cross', Units(min: 8, area: Area(16, 1, 32, 20)))]),
+      Stage('horse', [Goal('horse', GroupBroken({'horse'}, fewerThan: 5))]),
+      Stage('camp', [Goal('camp', Not(HeldPlace(30, 11, side: 'persians')))]),
+    ],
+    triggers: const [Trigger('across', Units(area: Area(16, 1, 32, 20)), [])],
+    orders: const [
+      Order('persians', Assault(), groups: {'horse'}, when: Fired('across')),
+    ],
+    defeat: const [commanderLost, Not(Units(min: 8))],
+    roundLimit: 60,
+    stars: const [Goal('riders', LostAtMost(4, units: {UnitType.rider})), Goal('fast', ByRound(25))],
+    locks: antiquity,
+    hints: const [Hint('ford', InStage('cross'))],
+  ),
+);

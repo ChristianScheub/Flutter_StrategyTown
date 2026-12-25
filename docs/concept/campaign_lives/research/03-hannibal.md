@@ -1,9 +1,9 @@
 # Research: Hannibal (chapter 3)
 
-**How far to trust this.** No web page could be opened: `en.wikipedia.org` and `www.livius.org` did not resolve from the
-research environment. Everything linked below was seen only as **search summaries**, not read in full; Polybius and Livy
-were not read directly. Points marked *(unchecked)* come from background knowledge. Check quotations and chapter numbers
-against a translation before they reach player text.
+**How far to trust this.** First written while Wikipedia and Livius were blocked, from search summaries. In December 2026
+the links marked ✓ were checked against the page text (searched for the points here, not read from end to end); the
+others are still **search summaries** only. Polybius and Livy were not read directly. Points marked *(unchecked)* come
+from background knowledge. Check quotations and chapter numbers against a translation before they reach player text.
 
 ## 1. Narrative arc and tone
 
@@ -29,32 +29,38 @@ against a translation before they reach player text.
 
 ## 3. Secured facts
 
-- **Oath:** at about nine, at an altar in **Carthage**, before sailing to Iberia (237 BC): never to be a friend of Rome.
+- **Oath:** at about nine, before sailing to Iberia (237 BC): never to be a friend of Rome (Polybius, as told by
+  [Wikipedia](https://en.wikipedia.org/wiki/Hannibal) ✓, which also has a tradition placing it in Spain). That the altar stood in **Carthage** rests
+  on the Polybius page as a search summary.
   [Polybius III](https://www.uvm.edu/~bsaylor/classics/polybius3.html),
   [World History](https://www.worldhistory.org/hannibal/)
 - **Saguntum 219:** about eight months; Hannibal wounded by a javelin; Rome's ally, and the cause of war.
-  [Wikipedia](https://en.wikipedia.org/wiki/Siege_of_Saguntum)
+  [Wikipedia](https://en.wikipedia.org/wiki/Siege_of_Saguntum) ✓
 - **Rhone 218:** Hanno crossed upstream and signalled with smoke; the Volcae were taken in the back; elephants went over
   on large rafts.
-  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Rhone_Crossing),
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Rhone_Crossing) ✓,
   [History Skills](https://www.historyskills.com/classroom/ancient-history/hannibal-rhone-river-elephants/)
 - **Alps 218:** ambushes by Allobroges; very heavy losses of men and animals; 37 elephants set out, most seem to have
-  reached Italy, and after the Trebia winter few or one were left.
+  reached Italy, about 30 fought at the Trebia, and after that winter few or one
+  were left. [Trebia](https://en.wikipedia.org/wiki/Battle_of_the_Trebia) ✓, [War elephants](https://en.wikipedia.org/wiki/War_elephants) ✓,
   [Polybius and Livy side by side](https://www.johndclare.net/AncientHistory/Hannibal_Sources3.html),
   [PNAS](https://www.pnas.org/doi/10.1073/pnas.2612764123)
-- **Ticinus 218:** cavalry fight; the consul Scipio badly wounded and withdrew.
-  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Ticinus)
+- **Ticinus 218:** cavalry fight; the consul Scipio badly wounded, saved by his son, and withdrew over a pontoon
+  **bridge** that was then broken up.
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Ticinus) ✓
 - **Trebia 218:** Sempronius drawn across the icy river; Mago's men hidden in a watercourse struck the rear.
-  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_the_Trebia),
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_the_Trebia) ✓,
   [UNRV](https://www.unrv.com/articles/the-battle-of-the-trebia.php)
 - **Trasimene 217:** ambush from the hills **in morning mist**; Flaminius killed; about 6,000 broke out and surrendered
-  next day. [Polybius](https://johndclare.net/AncientHistory/Hannibal_Sources4.html),
+  next day. [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Lake_Trasimene) ✓,
+  [Polybius](https://johndclare.net/AncientHistory/Hannibal_Sources4.html),
   [World History](https://www.worldhistory.org/image/166/the-battle-of-lake-trasimene)
 - **Ager Falernus 217:** some 2,000 oxen with torches at night drew off the guard; the army slipped out.
-  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Ager_Falernus),
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Ager_Falernus) ✓,
   [Appian](https://www.livius.org/sources/content/appian/appian-war-against-hannibal/appian-war-against-hannibal-3/)
 - **Cannae 216:** Gauls and Spaniards bulged forward and gave way; Africans with Roman arms closed from the sides; the
   heavy horse beat the Roman horse, rode round to the other wing and then took the rear.
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Cannae) ✓,
   [Polybius (excerpt)](https://facultystaff.richmond.edu/~wstevens/romanhistory/history222texts/polybiuscannae.pdf)
 - **After:** Zama 202 (fourteen years later); exile from about 195; poison in Bithynia, about 183.
   [Chronology](https://dcc.dickinson.edu/node/240),
@@ -67,7 +73,7 @@ against a translation before they reach player text.
 - Roman dead at Cannae: about 70,000 (Polybius) or about 50,000 (Livy).
 - Maharbal's sentence: Livy has it, Polybius does not; who led the Numidians differs too.
   [Wikiquote](https://en.wikiquote.org/wiki/Maharbal)
-- Who saved Scipio at the Ticinus (his son, or a slave).
+- Who saved Scipio at the Ticinus (his son; another version a slave, not checked).
 - Whether Hannibal wanted war when he attacked Saguntum.
 
 ## 5. How games tell it
