@@ -64,6 +64,10 @@ final somme = mission(
         ]),
       ]),
     ],
+    triggers: [
+      // While the army pushes east, a German column strikes at the start line from the north.
+      Trigger('raid', const RoundReached(24), [Spawn('second', wave(UnitType.dragoon, 1, 1, 6, wide: 4), tag: 'raid')]),
+    ],
     orders: const [Order('british', Hold(_village))],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
