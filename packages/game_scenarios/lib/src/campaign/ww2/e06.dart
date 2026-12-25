@@ -29,7 +29,9 @@ final salerno = mission(
     scripted('italians', 'Italian hill guard', SeatRole.guard, [
       house(19, 13), ...block(UnitType.soldierTroop, 17, 12, 8, wide: 2), ...block(UnitType.machineGunTeam, 17, 17, 2, wide: 2),
     ], ww2Techs, enemyFood),
-    scripted('panzer', 'Panzer corps', SeatRole.assault, const [], ww2Techs, enemyFood),
+    scripted('panzer', 'Panzer corps', SeatRole.assault, [
+      ...block(UnitType.motorizedInfantry, 34, 4, 19, wide: 2, tag: 'thrust1'), ...block(UnitType.tank, 37, 4, 13, wide: 2, tag: 'thrust1'),
+    ], ww2Techs, enemyFood),
   ],
   wars: const [War([you, 'italians']), War([you, 'panzer'])],
   objectives: Objectives(
@@ -38,20 +40,20 @@ final salerno = mission(
       Stage('second', [Goal('second', GroupBeaten('thrust2'))]),
     ],
     triggers: [
-      Trigger('thrust1', const RoundReached(4), [
-        Spawn('panzer', [...wave(UnitType.motorizedInfantry, 34, 4, 19, wide: 2), ...wave(UnitType.tank, 37, 4, 13, wide: 2)], tag: 'thrust1'),
-      ]),
+      const Trigger('thrust1', RoundReached(4), []),
       const Trigger('armistice', RoundReached(8), [ChangeSide('italians')]),
-      Trigger('thrust2', const RoundReached(14), [
+      Trigger('thrust2', const RoundReached(12), [
         Spawn('panzer', [
-          ...wave(UnitType.motorizedInfantry, 34, 20, 19, wide: 2), ...wave(UnitType.tank, 37, 20, 13, wide: 2),
-          ...wave(UnitType.howitzer, 40, 22, 3, wide: 1),
+          ...wave(UnitType.motorizedInfantry, 41, 17, 17, wide: 2), ...wave(UnitType.tank, 34, 25, 11, wide: 7),
+          ...wave(UnitType.howitzer, 42, 14, 3, wide: 1),
         ], tag: 'thrust2'),
-      ]),
-      Trigger('secondWave', const RoundReached(24), [
-        Spawn('you', [...wave(UnitType.motorizedInfantry, 7, 3, 13, wide: 4), ...wave(UnitType.tank, 7, 24, 6, wide: 4)], tag: 'wave'),
-      ]),
+      ], warning: 2),
+      // The second wave lands at both ends of the beach.
+      Trigger('secondWave', const RoundReached(22), [
+        Spawn('you', [...wave(UnitType.motorizedInfantry, 6, 1, 13, wide: 13), ...wave(UnitType.tank, 6, 26, 6, wide: 6)], tag: 'wave'),
+      ], warning: 2),
     ],
+    orders: const [Order('panzer', Hold(Area(34, 4, 38, 13)), groups: {'thrust1'}, when: Not(Fired('thrust1')))],
     defeat: const [Not(HeldPlace(7, 14)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [Goal('fast', ByRound(46)), Goal('army', LostAtMost(32, units: [UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.antiTankGun]))],

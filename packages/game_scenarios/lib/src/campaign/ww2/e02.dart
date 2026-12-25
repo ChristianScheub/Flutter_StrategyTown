@@ -47,7 +47,7 @@ final raceForTunis = mission(
       Stage('rear', const [Goal('rear', GroupBeaten('drop'))], triggers: [
         Trigger('drop', const InStage('rear'), [
           Spawn('paras', wave(UnitType.paratrooper, 16, 2, 4, wide: 4), tag: 'drop'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     triggers: const [

@@ -33,7 +33,10 @@ final tunisPocket = mission(
       for (final y in const [5, 10, 16, 21]) Piece.unit(UnitType.machineGunTeam, 28, y),
       Piece.unit(UnitType.antiTankGun, 26, 9), Piece.unit(UnitType.antiTankGun, 26, 17),
     ], ww2Techs, enemyFood),
-    scripted('reserve', 'Tunis reserve', SeatRole.assault, [house(33, 13)], ww2Techs, enemyFood),
+    scripted('reserve', 'Tunis reserve', SeatRole.assault, [
+      house(33, 13),
+      ...block(UnitType.motorizedInfantry, 33, 2, 16, wide: 2, tag: 'reserve'), ...block(UnitType.tank, 33, 19, 5, wide: 2, tag: 'reserve'),
+    ], ww2Techs, enemyFood),
     scripted('ships', 'Evacuation ships', SeatRole.guard, const [], ww2Techs, enemyFood),
   ],
   wars: warWith(['hill', 'reserve', 'ships']),
@@ -43,12 +46,19 @@ final tunisPocket = mission(
       const Stage('sea', [Goal('sea', GroupBeaten('fleet'))]),
     ],
     triggers: [
-      Trigger('breakout', AnyOf([for (final (x, y) in _hills) Not(HeldPlace(x, y, side: 'hill'))]), [
-        Spawn('reserve', [...wave(UnitType.motorizedInfantry, 33, 2, 16, wide: 2), ...wave(UnitType.tank, 33, 20, 5, wide: 2)], tag: 'reserve'),
-        Spawn('ships', [...wave(UnitType.warship, 37, 3, 4, wide: 3), ...wave(UnitType.submarine, 37, 20, 3, wide: 2)], tag: 'fleet'),
-      ]),
+      // The first fort to fall sends the reserve forward and calls the ships.
+      Trigger('breakout', AnyOf([for (final (x, y) in _hills) Not(HeldPlace(x, y, side: 'hill'))]), const []),
+      const Trigger('evacuation', Fired('breakout'), [
+        Spawn('ships', [
+          (UnitType.warship, 45, 3), (UnitType.warship, 45, 4), (UnitType.warship, 45, 5), (UnitType.warship, 45, 6),
+          (UnitType.submarine, 45, 20), (UnitType.submarine, 45, 21), (UnitType.submarine, 45, 22),
+        ], tag: 'fleet'),
+      ], warning: 2),
     ],
-    orders: const [Order('ships', Flee(Area(36, 1, 38, 24)))],
+    orders: const [
+      Order('reserve', Hold(Area(33, 1, 34, 21)), when: Not(Fired('breakout'))),
+      Order('ships', Flee(Area(36, 1, 38, 24))),
+    ],
     defeat: const [
       Not(Units(min: 14)),
       Not(Units(types: {UnitType.commander})),

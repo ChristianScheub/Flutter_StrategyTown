@@ -43,10 +43,10 @@ final torch = mission(
         const Trigger('darlan', InStage('road'), [ChangeSide('vichy')]),
         Trigger('relief', const InStage('road'), [
           Spawn('axis', [
-            ...wave(UnitType.motorizedInfantry, 33, 6, 12, wide: 2), ...wave(UnitType.tank, 36, 8, 3, wide: 1),
-            ...wave(UnitType.antiTankGun, 36, 14, 1),
+            ...wave(UnitType.motorizedInfantry, 37, 9, 12, wide: 2), ...wave(UnitType.tank, 38, 15, 3, wide: 1),
+            ...wave(UnitType.antiTankGun, 38, 8, 1),
           ], tag: 'relief'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     defeat: const [Not(Units(min: 10)), Not(Units(types: {UnitType.commander}))],
