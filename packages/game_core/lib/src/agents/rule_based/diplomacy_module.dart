@@ -1091,9 +1091,8 @@ class DiplomacyModule {
   String? _planTargetCache;
   bool _planTargetKnown = false;
 
-  /// Rounds the war target of [_planTarget] is kept, and between two looks for a way out of a dead end (a right of
-  /// passage or a peace for a shut-in army); 'lightRhythm'.
-  static const warPlanRounds = 4;
+  /// Rounds between two looks for a way out of a dead end (a right of passage or a peace for a shut-in army);
+  /// 'lightRhythm'.
   static const freeArmyRounds = 4;
 
   bool get _light => AiExperiment.lightRhythm(me, fog: s.state.fogOfWar);
@@ -1122,11 +1121,8 @@ class DiplomacyModule {
     // The pass also writes into the memory the country's own plan reads (the
     // threat level, the reaction times, the phase, the campaign, the strengths
     // seen), so in the rounds it is left out that plan goes without it.
-    // With 'lightRhythm' in every [warPlanRounds]th round only.
-    final every = _light ? warPlanRounds : 2;
-    final keep = turn % every != 0 && !AiExperiment.eachRound.contains(me) && AiExperiment.on('keepWarPlan');
-    final since = turn - (mem.warPlanTurn ?? turn - every);
-    if (keep && since > 0 && since < every) return _planTargetCache = mem.warPlanTarget;
+    final keep = turn.isOdd && !AiExperiment.eachRound.contains(me) && AiExperiment.on('keepWarPlan');
+    if (keep && mem.warPlanTurn == turn - 1) return _planTargetCache = mem.warPlanTarget;
     final plan = AiPlan.decide(AiView(s.state, me, planning: true), mem, profile);
     _planTargetCache = plan.phase == AiPhase.attack ? plan.targetOwner : null;
     mem.warPlanTurn = turn;

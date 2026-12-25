@@ -427,9 +427,8 @@ class AiExperiment {
   /// in one game. Empty in play.
   static final Set<String> eachRound = {};
 
-  /// Whether [player] works out what changes slowly only every few rounds ('lightRhythm'): the war target of its
-  /// diplomacy, the way out for a shut-in army and the wall to break. Not under fog of war: there
-  /// the computer played worse with it (45 wins against 58 in 64 games).
+  /// Whether [player] works out what changes slowly only every few rounds ('lightRhythm'): the way out for a shut-in
+  /// army and the wall to break. Not under fog of war, where it was not measured on its own.
   static bool lightRhythm(String player, {required bool fog}) =>
       !fog && onFor('lightRhythm', player);
 
