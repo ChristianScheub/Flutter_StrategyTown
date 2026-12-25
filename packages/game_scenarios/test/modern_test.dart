@@ -1,12 +1,15 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
-import 'package:test/test.dart';
+import 'package:test/test.dart' hide group;
 
+import 'support/blunt.dart';
 import 'support/bot.dart';
 import 'support/solutions_modern.dart';
+import 'support/solutions_ww1.dart';
+import 'support/solutions_ww2.dart';
 
-/// Chapter 10 is built but not in the campaign's list yet: its missions are registered here and proven the same way as
-/// the others, by a test player that wins each one and by waiting, which wins none.
+/// Chapter 10, proven the same way as the others: a test player wins each mission with all stars, waiting wins none.
+/// Its missions are registered here, so the file also runs while the chapter is not in the campaign's list.
 void main() {
   setUpAll(() {
     Campaign.install();
@@ -49,4 +52,111 @@ void main() {
       expect(verdict?.won ?? false, isFalse);
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
+
+  Scenario named(String id) => modernMissions.firstWhere((m) => m.id == id);
+
+  bool goalHolds(Bot bot, String id) {
+    final scenario = bot.state.scenario!;
+    final goals = [for (final s in ObjectiveLibrary.of(scenario.id).stages) ...s.goals];
+    return goals.firstWhere((g) => g.id == id).when.holds(ObjectiveView(bot.state, scenario.objectives!, bot.state.turn));
+  }
+
+  /// Puts [units] on the tiles [places], one on each, and lets the rules look at the state again.
+  void put(Bot bot, List<Unit> units, List<Position> places) {
+    final to = {for (final (i, u) in units.indexed) u.id: places[i]};
+    bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) to[u.id] == null ? u : u.copyWith(position: to[u.id]!)]);
+  }
+
+  test('varga_10 is not won by a player without a plan', () {
+    expect(Bot.of(named('varga_10')).play(headlong, rounds: 95)?.won ?? false, isFalse);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  // The wave a goal names comes to fight: a player who stops when it appears is hurt by it, and is not given the win.
+  for (final (id, tag) in const [('varga_01', 'raid'), ('varga_04', 'drones'), ('varga_05', 'column')]) {
+    test('$id: the announced wave attacks, and only beating it wins', () {
+      final bot = Bot.of(named(id));
+      final smart = modernSolutions[id]!();
+      int losses() => (bot.state.scenario!.objectives!.lost[bot.me] ?? const {}).values.fold(0, (a, b) => a + b);
+      int? before;
+      bot.play((b) {
+        if (group(b, tag).isEmpty && before == null) {
+          smart(b);
+        } else {
+          before ??= losses();
+        }
+      }, rounds: 45);
+      expect(before, isNotNull);
+      expect(bot.verdict?.won ?? false, isFalse);
+      expect(losses(), greaterThan(before!));
+    });
+  }
+
+  test('varga_05: without a drone left another fighter may look at the town', () {
+    final bot = Bot.of(named('varga_05'));
+    final eyes = group(bot, 'eyes').toSet();
+    final helicopter = bot.mine(UnitType.attackHelicopter).first;
+    put(bot, [helicopter], [at(16, 9)]);
+    expect(goalHolds(bot, 'check'), isFalse, reason: 'a drone is left to do it');
+    bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) if (!eyes.contains(u.id)) u]);
+    expect(goalHolds(bot, 'check'), isTrue);
+  });
+
+  test('varga_10: whoever stands on a free tile around the house of the port has reached it', () {
+    final start = Bot.of(named('varga_10'));
+    final house = ObjectiveLibrary.of('varga_10').battle!.places['port']!.single;
+    expect(start.state.getBuildingAt(house), isNotNull);
+    final around = [
+      for (var y = house.y - 1; y <= house.y + 1; y++)
+        for (var x = house.x - 1; x <= house.x + 1; x++)
+          if (at(x, y) != house && start.state.map.getTile(at(x, y)).isWalkable && start.state.getBuildingAt(at(x, y)) == null) at(x, y),
+    ];
+    expect(around, hasLength(8));
+    for (final type in [UnitType.marines, UnitType.mainBattleTank]) {
+      for (var i = 0; i < around.length; i++) {
+        final bot = Bot.of(named('varga_10'));
+        bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) if (!group(bot, 'rockets').contains(u.id)) u]);
+        expect(goalHolds(bot, 'port'), isFalse);
+        put(bot, bot.mine(type).take(3).toList(), [for (var k = 0; k < 3; k++) around[(i + k) % around.length]]);
+        expect(goalHolds(bot, 'port'), isTrue, reason: '${type.name} from ${around[i]}');
+      }
+    }
+  });
+
+  // The way past the siege army: the launchers from the air off the carrier, three marines along row 17 to the port.
+  test('varga_10 is not won by slipping past the siege army', () {
+    final bot = Bot.of(named('varga_10'));
+    final smart = modernSolutions['varga_10']!();
+    late List<String> walkers;
+    var reached = false, untouched = true;
+    bot.play((b) {
+      if (stageOf(b) != 'port') {
+        smart(b);
+        walkers = [for (final u in b.mine(UnitType.marines).take(3)) u.id];
+        return;
+      }
+      b.march(b.mine(UnitType.carrier).single.id, at(26, 3));
+      final rockets = [for (final id in group(b, 'rockets')) b.unit(id)!.position];
+      for (final u in b.mine().where((u) => u.type == UnitType.stealthFighter || u.type == UnitType.stealthBomber)) {
+        if (rockets.isEmpty) break;
+        b.march(u.id, rockets.first);
+        for (var shot = 0; shot < 4; shot++) {
+          if (!group(b, 'rockets').any((id) => b.run(Attack(b.me, u.id, b.unit(id)!.position)))) break;
+        }
+        b.march(u.id, at(26, 3));
+      }
+      ferry(b, walkers, load: 8, land: 28);
+      for (final (i, id) in walkers.indexed) {
+        final u = b.unit(id);
+        if (u == null || u.position.x < 28) continue;
+        b.march(id, u.position.x < 30 && u.position.y != 17 ? at(29, 17) : at(33 + i, 16));
+      }
+      if (goalHolds(b, 'port') && !b.state.scenario!.objectives!.fired.contains('break')) {
+        reached = true;
+        if (group(b, 'ring').length < 24) untouched = false;
+      }
+    }, rounds: 95);
+    expect(reached, isTrue, reason: 'the marines reach the port and the launchers are gone');
+    expect(untouched, isTrue);
+    expect(bot.verdict?.won ?? false, isFalse);
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }

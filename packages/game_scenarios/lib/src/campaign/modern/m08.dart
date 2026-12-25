@@ -6,7 +6,10 @@ import '../ww1/kit.dart';
 import 'kit.dart';
 
 const _compound = (28, 11);
-const _landing = Area(1, 8, 6, 15);
+
+/// The player's coast, the whole western edge.
+const _landing = Area(1, 1, 6, 22);
+
 const _cells = [(27, 10), (27, 11), (27, 12), (26, 11)];
 
 /// 8. Ninety minutes: raid the compound behind the air defences, free the aid workers and bring them to the coast

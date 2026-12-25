@@ -44,13 +44,16 @@ final wrongStrike = mission(
   wars: const [War([you, 'launchers']), War([you, 'screen']), War([you, 'flank'])],
   objectives: Objectives(
     stages: [
-      const Stage('check', [Goal('check', GroupIn({'eyes'}, _town))]),
-      // The flank column has to be there before the strike counts, however early the launchers were hit.
-      const Stage('real', [Goal('real', GroupBeaten('launchers')), Goal('flank', Fired('flank'))]),
+      // With every drone shot down, any other fighter may go and look: the mission never gets stuck.
+      const Stage('check', [
+        Goal('check', AnyOf([GroupIn({'eyes'}, _town), AllOf([Not(GroupLeft({'eyes'})), Units(area: _town)])])),
+      ]),
+      // The flank column has to be beaten too, however early the launchers were hit.
+      const Stage('real', [Goal('real', GroupBeaten('launchers')), Goal('flank', GroupBeaten('column'))]),
     ],
     triggers: [
       Trigger('flank', const InStage('real'), [
-        Spawn('flank', [...wave(UnitType.motorizedInfantry, 34, 6, 5, wide: 1), ...wave(UnitType.mainBattleTank, 34, 14, 1, wide: 1)], tag: 'column'),
+        Spawn('flank', [...wave(UnitType.motorizedInfantry, 33, 6, 10, wide: 2), ...wave(UnitType.mainBattleTank, 34, 12, 3, wide: 1)], tag: 'column'),
       ], warning: 2),
     ],
     defeat: const [

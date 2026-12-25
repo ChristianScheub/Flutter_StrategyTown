@@ -35,7 +35,7 @@ final depths = mission(
   objectives: Objectives(
     stages: const [
       Stage('hunt', [Goal('hunt', AllOf([RoundReached(8), GroupBeaten('pack')]))]),
-      Stage('missile', [Goal('missile', GroupBeaten('boomer')), Goal('drones', Fired('surface'))]),
+      Stage('missile', [Goal('missile', GroupBeaten('boomer')), Goal('drones', GroupBeaten('drones'))]),
     ],
     triggers: [
       Trigger('second', const RoundReached(6), [

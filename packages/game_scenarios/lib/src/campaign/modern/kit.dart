@@ -15,5 +15,11 @@ final modernTechs = {
 /// `Locks(techs: {'nuclear_weapons', 'intercontinental_missiles', 'submarine_launched_missiles'})`.
 const Locks modernLocks = Locks();
 
+/// Every unit type that fights on land.
+final Set<UnitType> landFighters = {
+  for (final t in UnitType.values)
+    if (UnitSpecs.of(t).domain == UnitDomain.land && UnitSpecs.of(t).role != CombatRole.none || t == UnitType.commander) t,
+};
+
 /// An airfield with a long reach, for drones and stealth aircraft.
 Piece airbase(int x, int y) => Piece.building(BuildingType.airfield, x, y, level: 6);

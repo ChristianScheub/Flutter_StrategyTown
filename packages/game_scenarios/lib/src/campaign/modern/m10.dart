@@ -5,13 +5,14 @@ import '../sketch.dart';
 import '../ww1/kit.dart';
 import 'kit.dart';
 
-/// Where the fishing boats with the townspeople are safe, the tiles beside the port, and the army that breaks.
+/// Where the fishing boats with the townspeople are safe, the port with the tiles around it, and the army that breaks.
 const _safe = Area(8, 1, 14, 6);
-const _beside = Area(33, 9, 36, 16);
+const _port = (38, 12);
+const _beside = Area(33, 9, 39, 16);
 const _fleesBelow = 14;
 
-/// 10. Port Ambry: blind the radar, hold the fleet while the townspeople leave, then land, stop the rocket launchers
-/// and reach the port.
+/// 10. Port Ambry: blind the radar, hold the fleet while the townspeople leave, then land, stop the rocket launchers,
+/// reach the port and put the siege army to flight.
 final portAmbry = mission(
   id: 'varga_10',
   title: 'Port Ambry',
@@ -48,6 +49,7 @@ final portAmbry = mission(
       for (var i = 0; i < 8; i++) Piece.unit(UnitType.fishingBoat, 26 + i % 2, 15 + i ~/ 2, tag: 'people'),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 30000)),
     scripted('ambry', 'Coast Defence', SeatRole.guard, [
+      house(_port.$1, _port.$2),
       ...block(UnitType.motorizedInfantry, 39, 9, 12, wide: 3), ...block(UnitType.samLauncher, 41, 14, 3, wide: 1),
     ], modernTechs, enemyFood),
     scripted('radar', 'Radar stations', SeatRole.guard, [
@@ -86,8 +88,10 @@ final portAmbry = mission(
           Spawn('navy', [...wave(UnitType.seaDrone, 14, 1, 6, wide: 6)], tag: 'swarm'),
         ], warning: 2),
       ]),
-      const Stage('port', [
-        Goal('port', AllOf([GroupBeaten('rockets'), Units(types: {UnitType.marines, UnitType.mainBattleTank, UnitType.commander}, area: _beside, min: 3)])),
+      Stage('port', [
+        Goal('port', AllOf([const GroupBeaten('rockets'), Units(types: landFighters, area: _beside, min: 3)])),
+        // Nobody reaches the port past the siege army: it has to be fought until it flees.
+        const Goal('siege', Fired('break')),
       ]),
     ],
     triggers: const [
@@ -125,7 +129,7 @@ final portAmbry = mission(
       places: {
         'blind': const [Position(x: 20, y: 5), Position(x: 20, y: 13), Position(x: 20, y: 22)],
         'corridor': const [Position(x: 11, y: 3)],
-        'port': const [Position(x: 38, y: 12)],
+        'port': [Position(x: _port.$1, y: _port.$2)],
       },
     ),
   ),

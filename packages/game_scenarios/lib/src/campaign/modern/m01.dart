@@ -37,8 +37,8 @@ final nightRaid = mission(
   objectives: Objectives(
     stages: [
       const Stage('boats', [Goal('boats', AllOf([RoundReached(4), GroupBeaten('boats')]))]),
-      // The raiding party has to be ashore before the night counts as over, however early the submarine went down.
-      const Stage('sub', [Goal('sub', GroupBeaten('sub')), Goal('raid', Fired('raid'))], triggers: [
+      // The raiding party has to be beaten too, however early the submarine went down.
+      const Stage('sub', [Goal('sub', GroupBeaten('sub')), Goal('raid', GroupBeaten('raid'))], triggers: [
         Trigger('surface', InStage('sub'), []),
       ]),
     ],

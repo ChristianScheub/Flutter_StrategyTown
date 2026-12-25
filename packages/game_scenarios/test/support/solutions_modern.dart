@@ -64,13 +64,14 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
           }
           return;
         }
-        final enemies = [for (final id in group(bot, 'launchers')) bot.unit(id)!.position];
-        final column = foes(bot, {'flank'}).where((p) => p.x <= 18).toList();
-        sortie(bot, column.isNotEmpty ? column : enemies, at(6, 12));
-        for (final id in group(bot, 'eyes')) {
-          if (enemies.isNotEmpty) bot.march(id, enemies.first);
-        }
-        hunt(bot, ground(bot), column.isNotEmpty ? column : [...enemies, ...foes(bot, {'screen'})]);
+        final launchers = [for (final id in group(bot, 'launchers')) bot.unit(id)!.position];
+        final column = foes(bot, {'flank'});
+        final near = column.where((p) => p.x <= 14).toList();
+        // The aircraft take the launchers one after the other, and the column once it comes close.
+        sortie(bot, near.isNotEmpty ? near : (launchers.isNotEmpty ? launchers : column), at(6, 12));
+        // The troops wait together by the airfield, and march only when the column is beaten.
+        final done = bot.state.scenario!.objectives!.fired.contains('flank') && column.isEmpty;
+        hunt(bot, ground(bot), near.isNotEmpty ? near : (done ? launchers : [at(7, 11)]));
       },
   'varga_06': () => (bot) {
         final stage = stageOf(bot);

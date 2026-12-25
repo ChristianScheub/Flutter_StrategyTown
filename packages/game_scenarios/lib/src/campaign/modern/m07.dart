@@ -5,8 +5,8 @@ import '../sketch.dart';
 import '../ww1/kit.dart';
 import 'kit.dart';
 
-/// Where the supply ships are through the strait.
-const _through = Area(31, 7, 34, 16);
+/// Where the supply ships are through the strait: its far end, from shore to shore.
+const _through = Area(31, 4, 34, 19);
 
 /// 7. The strait: take out the batteries from the air, and bring the supply ships through while a second fleet comes
 /// out against them.

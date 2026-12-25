@@ -7491,11 +7491,11 @@
       },
       "varga_01": {
         "title": "Night Raid",
-        "brief": "Admiral Korr, who rules the sea, sends drone boats out of the dark at your outpost. Hold them off with your destroyers, hunt the submarine that follows, and keep the radar standing.",
+        "brief": "Admiral Korr, who rules the sea, sends drone boats out of the dark at your outpost. Hold them off with your destroyers, hunt the submarine that follows, and keep the radar standing. Watch your back: a raiding party may land.",
         "goal": {
           "boats": "Destroy the drone boats",
           "sub": "Sink the submarine",
-          "raid": "Hold out until the raid arrives",
+          "raid": "Beat the raiding party",
           "marines": "Lose at most 2 marines",
           "fast": "Win by round 24"
         },
@@ -7547,7 +7547,7 @@
         "goal": {
           "hunt": "Destroy the submarine pack",
           "missile": "Sink the missile submarine",
-          "drones": "Hold out until the drone boats arrive",
+          "drones": "Destroy the drone boats",
           "supply": "All 4 supply ships survive",
           "escorts": "Lose at most 5 escorts"
         },
@@ -7565,7 +7565,7 @@
         "goal": {
           "check": "Reach the market town with a drone",
           "real": "Strike called off: destroy the 4 real launchers",
-          "flank": "Hold out until the flank column arrives",
+          "flank": "Beat the flank column",
           "bombers": "Lose at most 2 bombers",
           "fast": "Win by round 28"
         },
@@ -7654,6 +7654,7 @@
           "blind": "Destroy the 3 radar stations",
           "corridor": "Sink the fleet, bring 6 boats to safety",
           "port": "Destroy the launchers; bring 3 units to the allies",
+          "siege": "Put the siege army to flight",
           "people": "Keep all 8 boats of townspeople",
           "spare": "Let the retreating column go"
         },
@@ -15633,11 +15634,11 @@
       },
       "varga_01": {
         "title": "Nächtlicher Überfall",
-        "brief": "Admiral Korr, der die See beherrscht, schickt Drohnenboote auf deinen Vorposten. Halte sie mit den Zerstörern auf, jage das U-Boot, das folgt, und halte das Radar.",
+        "brief": "Admiral Korr, der die See beherrscht, schickt Drohnenboote auf deinen Vorposten. Halte sie mit den Zerstörern auf, jage das U-Boot, das folgt, und halte das Radar. Achte auf deinen Rücken: Ein Überfalltrupp kann landen.",
         "goal": {
           "boats": "Vernichte die Drohnenboote",
           "sub": "Versenke das U-Boot",
-          "raid": "Halte durch, bis der Überfall da ist",
+          "raid": "Schlage den Überfalltrupp",
           "marines": "Verliere höchstens 2 Marineinfanteristen",
           "fast": "Siege bis Runde 24"
         },
@@ -15689,7 +15690,7 @@
         "goal": {
           "hunt": "Vernichte das U-Boot-Rudel",
           "missile": "Versenke das Raketen-U-Boot",
-          "drones": "Halte durch, bis die Drohnenboote da sind",
+          "drones": "Vernichte die Drohnenboote",
           "supply": "Alle 4 Versorgungsschiffe überleben",
           "escorts": "Verliere höchstens 5 Geleitschiffe"
         },
@@ -15707,7 +15708,7 @@
         "goal": {
           "check": "Erreiche den Marktflecken mit einer Drohne",
           "real": "Abgebrochen: Zerstöre die 4 echten Werfer",
-          "flank": "Halte durch, bis die Flankenkolonne da ist",
+          "flank": "Schlage die Flankenkolonne",
           "bombers": "Verliere höchstens 2 Bomber",
           "fast": "Siege bis Runde 28"
         },
@@ -15796,6 +15797,7 @@
           "blind": "Zerstöre die 3 Radarstationen",
           "corridor": "Versenke die Flotte, rette 6 Boote",
           "port": "Zerstöre die Werfer; 3 Einheiten zu den Verbündeten",
+          "siege": "Schlage das Belagerungsheer in die Flucht",
           "people": "Behalte alle 8 Boote mit Einwohnern",
           "spare": "Lass die abziehende Kolonne ziehen"
         },
