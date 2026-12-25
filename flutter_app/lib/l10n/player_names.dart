@@ -11,8 +11,8 @@ String playerNameIn(GameState state, String id, {String? orElse}) {
   final player = state.playerManager.getPlayer(id);
   if (player == null) return orElse ?? id;
   final name = player.name;
-  if (name == 'Player') return tr('playerName:player', fallback: name);
-  if (name == 'You') return tr('playerName:you', fallback: name);
+  if (name == PlayerNames.player) return tr('playerName:player', fallback: name);
+  if (name == PlayerNames.you) return tr('playerName:you', fallback: name);
   final scenario = state.scenario;
   final side = scenario?.factionOf[id];
   if (side != null) return tr('faction:${scenario!.id}.$side', fallback: name);
