@@ -25,7 +25,7 @@ sources say Alexander did.
 | Gaugamela 331 BC: chariots, a gap in the Persian line, charge against Darius | great numbers, a gap opens on a set round |
 | Persian Gates 330 BC: pass defended, turned by a mountain path | a second, hidden path |
 | Jaxartes 329 BC: Scythians beaten with artillery covering the river crossing | catapults on the bank |
-| Sogdian Rock 327 BC: climbers took the heights | a narrow hidden way up |
+| Spitamenes 329-328 BC: he was never caught; his own allies killed him | catching him is a game device (mission 8) |
 | Hydaspes 326 BC: crossing upstream at night in a storm while Craterus held the camp, Porus's elephants, 85 to 200 by different sources | two-bank battle, 14 elephants |
 | The army refused to go beyond the Hyphasis | epilogue |
 
@@ -208,7 +208,7 @@ See section 5.
 - **Limit**: 90. **Food**: 12000. **Stars**: see Texts.
 - **Briefing** en: "The king waits on the other bank with elephants, and your horses will not stand against them. Cross upriver where he does not expect you, let your camp make a lot of noise, and beat him until he yields." / de: „Der König wartet am anderen Ufer mit Elefanten, und deine Pferde halten ihnen nicht stand. Setz flussaufwärts über, wo er dich nicht erwartet, lass dein Lager viel Lärm machen und schlag ihn, bis er sich ergibt.“
 - **Hint** en: "Archers weaken elephants. Pikes are the wall they run into." / de: „Bogenschützen schwächen Elefanten. Piken sind die Wand, in die sie laufen.“
-- **Texts**: Ziele de: (1) „Geh an der oberen Furt flussaufwärts hinüber“ (2) „Brich die Elefanten“ (3) „Schlag Poros, bis er sich ergibt“. Sterne de: „Verliere höchstens 5 Reiter“; „Siege bis Runde 40“.
+- **Texts**: Ziele de: (1) „Geh an der oberen Furt flussaufwärts hinüber“ (2) „Brich die Elefanten“ (3) „Schlag Poros, bis er sich ergibt“. Sterne en: "Lose at most 5 riders"; "Win by round 40". Sterne de: „Verliere höchstens 5 Reiter“; „Siege bis Runde 40“.
 
 ## 5. The great battles in three acts
 
