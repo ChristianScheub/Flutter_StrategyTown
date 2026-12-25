@@ -290,6 +290,23 @@ void main() {
     expect(GameEndData.of(game([city])).epilogue, isNull);
   });
 
+  testWidgets('winning the last mission of Caesar shows his closing words', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final munda = Campaign.chapters.firstWhere((c) => c.id == 'caesar').missions.last;
+    expect(munda.id, 'caesar_10');
+    final start = ScenarioStart.build(munda.resolve(const GameSetup()), worldSeed: 1).state;
+    final progress = start.scenario!.objectives!.copyWith(verdict: const Verdict(won: true, round: 20, stars: 2));
+    final data = GameEndData.of(start.copyWith(scenario: start.scenario!.withObjectives(progress)));
+    expect(data.epilogue, startsWith('Rome is his'));
+    await tester.pumpWidget(MaterialApp(
+        home: GameEndScreen(data: data, instant: true, onFlight: (_) {}, onPrimary: (_) {}, onStats: (_) {}, onMenu: (_) {})));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(minutes: 2));
+    expect(find.byKey(const ValueKey('gameEndEpilogue')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a game that ends now is not saved by itself: leaving it asks first', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
