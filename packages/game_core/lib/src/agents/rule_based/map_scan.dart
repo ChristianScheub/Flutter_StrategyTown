@@ -163,8 +163,9 @@ class MapScan {
   /// lake), it falls back to the reachable tile closest to the target.
   /// Returns null if the unit cannot get any closer.
   Position? stepToward(Unit unit, Position target, {int reserve = 0, bool covert = false}) {
+    // Half a point is enough to walk on (onto own land).
+    if (unit.moveHalves <= 2 * reserve) return null;
     final budget = unit.actionsLeft - reserve;
-    if (budget <= 0) return null;
     final route = PathFinder.path(state, unit, target, covert: covert);
     if (route != null) {
       if (route.isEmpty) return null;

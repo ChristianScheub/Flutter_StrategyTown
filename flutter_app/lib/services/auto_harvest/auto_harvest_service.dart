@@ -427,9 +427,8 @@ class AutoHarvestService {
       final stride = state == null || viewer == null
           ? 1
           : MovementRules.observedStride(state, viewer, e, visibleRivals: visible);
-      final reach = e.maxActions * stride * (state == null ? 1 : MarchService.landFactor(state, e)) + range;
-      final d = e.position.manhattanDistance(p);
-      if (d <= dangerRadius || d <= reach) return true;
+      if (e.position.manhattanDistance(p) <= dangerRadius) return true;
+      if (MarchService.canCover(state, e, p, tiles: e.maxActions * stride, range: range)) return true;
     }
     return false;
   }

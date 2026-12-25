@@ -82,7 +82,10 @@ class _Route {
   final List<Position>? tiles;
   final int turn;
   final bool covert;
-  const _Route(this.goal, this.tiles, this.turn, this.covert);
+
+  /// Whose land was whose when it was worked out.
+  final Territory land;
+  const _Route(this.goal, this.tiles, this.turn, this.covert, this.land);
 }
 
 /// What the game knows about a trip before it starts.
@@ -180,10 +183,30 @@ class AutoTravelService {
     return building == null || building.ownerID == unit.ownerID;
   }
 
+  /// The way [unit] takes to [goal]: the one that costs the least movement (own land counts half), see [PathFinder.cheapPath]. It never
+  /// leaves the way of the fewest tiles to go through the reach of a visible enemy or through land the player does not see now.
+  /// The drawn line, the turns told and the walk itself all take this one.
+  static List<Position>? routeFor(GameState state, Unit unit, Position goal, {int maxNodes = routeNodes, bool? covert}) {
+    Vision? vision;
+    List<Unit>? enemies;
+    bool avoid(Position p) {
+      final seen = state.fogOfWar ? (vision ??= Vision.of(state, unit.ownerID)) : null;
+      if (seen != null && !seen.sees(p)) return true;
+      final near = enemies ??= [
+        for (final e in AutoHarvestService.enemiesOf(state, unit.ownerID))
+          if (!state.fogOfWar || (vision ??= Vision.of(state, unit.ownerID)).sees(e.position)) e,
+      ];
+      return near.isNotEmpty && AutoHarvestService.inEnemyReach(p, near, state: state, viewer: unit.ownerID);
+    }
+
+    return PathFinder.cheapPath(state, unit, goal,
+        maxNodes: maxNodes, covert: covert ?? MovementRules.continuesCovertly(state, unit), avoid: avoid);
+  }
+
   /// How long the trip of [unit] to [destination] takes, by the route the
   /// path finder finds now.
   static TravelEstimate estimate(GameState state, Unit unit, Position destination) {
-    final route = PathFinder.path(state, unit, destination, maxNodes: routeNodes, covert: MovementRules.continuesCovertly(state, unit));
+    final route = routeFor(state, unit, destination);
     if (route == null) return const TravelEstimate(null, null);
     return estimateFor(unit, route.length, stride: MovementRules.strideOf(state, unit), costs: stepCosts(state, unit, route));
   }
@@ -243,11 +266,17 @@ class AutoTravelService {
         if (state.turn - known.turn < retryTurns) return null;
       } else {
         final at = tiles.indexOf(unit.position);
-        if (at >= 0) return tiles.sublist(at + 1);
+        // Worked out again when something got in the way, or when the land changed hands since (the cheapest way may be another one).
+        if (at >= 0 &&
+            identical(known.land, Territory.of(state)) &&
+            PathFinder.isOpen(state, unit, tiles.sublist(at + 1), covert: covert)) {
+          return tiles.sublist(at + 1);
+        }
       }
     }
-    final route = PathFinder.path(state, unit, goal, maxNodes: routeNodes, covert: covert);
-    routes?._byUnit[unit.id] = _Route(goal, route == null ? null : [unit.position, ...route], state.turn, covert);
+    final route = routeFor(state, unit, goal, covert: covert);
+    routes?._byUnit[unit.id] =
+        _Route(goal, route == null ? null : [unit.position, ...route], state.turn, covert, Territory.of(state));
     return route;
   }
 
@@ -287,7 +316,14 @@ class AutoTravelService {
     if (unit.isCombatUnit) {
       // A fighter is not walked into a fight: with an enemy in reach the
       // player decides.
-      if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= (MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit)) * MarchService.landFactor(state, e) + (unit.combatCapability?.attackRange ?? 1))) {
+      // Either it stands in the unit's own reach, or the enemy could strike it next turn.
+      final own = MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit);
+      final range = unit.combatCapability?.attackRange ?? 1;
+      final visible = enemies.isEmpty ? const <String>{} : EraRules.visibleRivals(state, playerId);
+      if (enemies.any((e) =>
+          MarchService.canCover(state, e, unit.position, tiles: own, range: range) ||
+          MarchService.canHit(e, unit.position,
+              stride: MovementRules.observedStride(state, playerId, e, visibleRivals: visible), state: state))) {
         notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsInReach', args: {'name': name})));
         return UnitPlan(steps, notices, const {}, state);
       }
@@ -302,14 +338,14 @@ class AutoTravelService {
     final danger = unit.isCombatUnit || enemies.isEmpty
         ? null
         : (Position p) => p != goal && AutoHarvestService.inEnemyReach(p, enemies, state: state, viewer: playerId);
-    // Far away: head for a waypoint on the long route (the AI's own step
-    // logic finds its way there; a far goal is beyond its search).
+    // Along the route that is drawn; without one (or far away with none found) as the AI walks its own units.
+    final ahead = _ahead(state, unit, goal, routes);
     final local = waypointFor(state, unit, goal, routes) ?? goal;
     final covert = MovementRules.continuesCovertly(state, unit);
-    final step = MapScan(state, danger: danger).stepToward(unit, local, covert: covert);
+    final step = stepAlong(MapScan(state, danger: danger), unit, local, ahead, covert: covert);
     if ((step == null || step == unit.position) &&
         danger != null &&
-        MapScan(state).stepToward(unit, local, covert: covert) != null) {
+        stepAlong(MapScan(state), unit, local, ahead, covert: covert) != null) {
       notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsOnWay', args: {'name': name})));
       return UnitPlan(steps, notices, const {}, state);
     }
@@ -328,6 +364,22 @@ class AutoTravelService {
       return _arrive(r.state, playerId, moved, order, steps, notices);
     }
     return UnitPlan(steps, notices, const {}, r.state);
+  }
+
+  /// The tile to stop on this turn: as far along [route] as the movement left goes (and as [scan] finds it safe); without a route,
+  /// towards [target] as the AI goes.
+  static Position? stepAlong(MapScan scan, Unit unit, Position target, List<Position>? route, {bool covert = false}) {
+    if (route == null || route.isEmpty) return scan.stepToward(unit, target, covert: covert);
+    final end = MovementRules.legEnd(scan.state, unit, route);
+    final danger = scan.danger;
+    if (end == null || danger == null) return end;
+    Position? safe;
+    for (final p in route) {
+      if (danger(p)) break;
+      safe = p;
+      if (p == end) break;
+    }
+    return safe;
   }
 
   /// The enemy [unit] waits for instead of walking on by [order]: the one

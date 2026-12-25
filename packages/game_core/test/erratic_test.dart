@@ -47,7 +47,9 @@ void main() {
       expect(turtle, isNot(rusher), reason: 'different doctrines must play differently');
       // It walls itself in: a ring around the city hall (12 tiles) is a big part of that (the income of the flatter economy curve is a little lower at round 120).
       expect(count(turtle, 'wall'), greaterThanOrEqualTo(6), reason: 'the turtle builds walls');
-      expect(count(rusher, 'wall'), 0, reason: 'the rusher builds none');
+      // The other players of the game may wall themselves in; only the rusher's own walls count.
+      final rusherWalls = (jsonDecode(rusher)['buildings'] as List).where((b) => b['type'] == 'wall' && b['ownerID'] == 'ai_player_2');
+      expect(rusherWalls, isEmpty, reason: 'the rusher builds none');
       expect(count(turtle, 'defensiveTower'), greaterThanOrEqualTo(1));
     }, timeout: const Timeout(Duration(minutes: 4)));
 
