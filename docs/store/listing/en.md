@@ -73,7 +73,7 @@ Found cities, research through six eras and hold your own against up to eight co
 
 ### Keywords (100 bytes, no spaces after commas)
 ```text apple.keywords
-turn based,empire,civilization,tactics,build,conquest,history,medieval,war,offline,settle,4x
+turn based,empire,strategy,tactics,build,conquest,history,medieval,war,offline,settle,4x
 ```
 
 ### Description (4000)
