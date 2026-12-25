@@ -2087,7 +2087,78 @@
         "group": "Middle Ages"
       }
     },
+    "playerName": {
+      "player": "Player",
+      "you": "You"
+    },
     "faction": {
+      "foundations_03": {
+        "raiders": "Raiders"
+      },
+      "foundations_04": {
+        "camps": "Outlaws"
+      },
+      "foundations_05": {
+        "raiders": "Raiders"
+      },
+      "foundations_06": {
+        "robbers": "Robbers"
+      },
+      "foundations_07": {
+        "millers": "The Millers",
+        "traders": "The Traders",
+        "wolves": "The Wolves"
+      },
+      "foundations_08": {
+        "islanders": "Islanders"
+      },
+      "foundations_09": {
+        "raiders": "Raiders"
+      },
+      "foundations_10": {
+        "varn": "House Varn"
+      },
+      "caesar_11": {
+        "helvetii": "Helvetii",
+        "blockade": "Helvetian blockade"
+      },
+      "caesar_12": {
+        "camp": "Camp of the Suebi",
+        "suebi": "Suebi"
+      },
+      "caesar_13": {
+        "nervii": "Nervii"
+      },
+      "caesar_14": {
+        "inlets": "Veneti in the inlets",
+        "raiders": "Veneti raiders"
+      },
+      "caesar_15": {
+        "germans": "German watch posts",
+        "warband": "German war band"
+      },
+      "caesar_16": {
+        "coast": "Britons of the coast",
+        "hills": "Britons of the hills",
+        "raiders": "British boats"
+      },
+      "caesar_17": {
+        "cicero": "Cicero",
+        "eburones": "Eburones"
+      },
+      "caesar_18": {
+        "town": "Avaricum",
+        "sally": "Sally from the town"
+      },
+      "caesar_19": {
+        "heights": "Arverni on the heights",
+        "aedui": "Aedui"
+      },
+      "caesar_20": {
+        "alesia": "Vercingetorix",
+        "sortie": "Sally from Alesia",
+        "relief": "The relief army"
+      },
       "europe_2020": {
         "ALB": "Albania",
         "AUT": "Austria",
@@ -8604,7 +8675,78 @@
         "group": "Mittelalter"
       }
     },
+    "playerName": {
+      "player": "Spieler",
+      "you": "Spieler"
+    },
     "faction": {
+      "foundations_03": {
+        "raiders": "Räuber"
+      },
+      "foundations_04": {
+        "camps": "Gesetzlose"
+      },
+      "foundations_05": {
+        "raiders": "Räuber"
+      },
+      "foundations_06": {
+        "robbers": "Wegelagerer"
+      },
+      "foundations_07": {
+        "millers": "Die Müller",
+        "traders": "Die Händler",
+        "wolves": "Die Wölfe"
+      },
+      "foundations_08": {
+        "islanders": "Inselvolk"
+      },
+      "foundations_09": {
+        "raiders": "Räuber"
+      },
+      "foundations_10": {
+        "varn": "Haus Varn"
+      },
+      "caesar_11": {
+        "helvetii": "Helvetier",
+        "blockade": "Helvetier-Sperre"
+      },
+      "caesar_12": {
+        "camp": "Suebenlager",
+        "suebi": "Sueben"
+      },
+      "caesar_13": {
+        "nervii": "Nervier"
+      },
+      "caesar_14": {
+        "inlets": "Veneter in den Buchten",
+        "raiders": "Veneter-Plünderer"
+      },
+      "caesar_15": {
+        "germans": "Germanische Posten",
+        "warband": "Germanischer Kriegstrupp"
+      },
+      "caesar_16": {
+        "coast": "Briten der Küste",
+        "hills": "Briten der Hügel",
+        "raiders": "Britische Boote"
+      },
+      "caesar_17": {
+        "cicero": "Cicero",
+        "eburones": "Eburonen"
+      },
+      "caesar_18": {
+        "town": "Avaricum",
+        "sally": "Ausfall aus der Stadt"
+      },
+      "caesar_19": {
+        "heights": "Arverner auf den Höhen",
+        "aedui": "Häduer"
+      },
+      "caesar_20": {
+        "alesia": "Vercingetorix",
+        "sortie": "Ausfall aus Alesia",
+        "relief": "Entsatzheer"
+      },
       "europe_2020": {
         "ALB": "Albanien",
         "AUT": "Österreich",
@@ -12398,14 +12540,14 @@
         "title": "Drei Nachbarn",
         "brief": "Drei Banner, eines davon deins. Erst reden.",
         "goal": {
-          "ally": "Verbünde dich mit „The Millers“ oder „The Traders“",
-          "wolves": "Lebe in Frieden mit „The Wolves“",
+          "ally": "Schließe ein Bündnis mit den Müllern oder den Händlern",
+          "wolves": "Lebe in Frieden mit den Wölfen",
           "time": "Halte das bis Runde 8",
           "soon": "Ein Bündnis bis Runde 20",
           "peaceful": "Erkläre nie den Krieg"
         },
         "hint": {
-          "talk": "Öffne die Diplomatie: Biete „The Millers“ oder „The Traders“ ein Bündnis an und „The Wolves“ Frieden, und sieh dir ihre Angebote an. Ein Angebot wartet eine Runde."
+          "talk": "Öffne die Diplomatie: Biete den Müllern oder den Händlern ein Bündnis an und den Wölfen Frieden, und sieh dir ihre Angebote an. Ein Angebot wartet eine Runde."
         }
       },
       "foundations_08": {

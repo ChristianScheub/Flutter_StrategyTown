@@ -8,6 +8,7 @@ import '../utils/amounts.dart';
 import '../l10n/app_texts.dart';
 import '../l10n/engine_texts.dart';
 import '../l10n/engine_labels.dart';
+import '../l10n/player_names.dart';
 
 class ActionPanel extends StatelessWidget {
   final GameState gameState;
@@ -705,7 +706,7 @@ class ActionPanel extends StatelessWidget {
     final enemyUnit = _getEnemyUnitAt(position);
     if (enemyUnit != null) {
       // Show enemy unit details along with owner information
-      final owner = gameState.playerManager.getPlayer(enemyUnit.ownerID)?.name ?? context.t('unifiedActionPanel:unknownOwner');
+      final owner = playerNameIn(gameState, enemyUnit.ownerID, orElse: context.t('unifiedActionPanel:unknownOwner'));
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

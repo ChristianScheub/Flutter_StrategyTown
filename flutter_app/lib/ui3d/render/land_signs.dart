@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 
 import 'territory_view.dart';
+import '../../l10n/player_names.dart';
 
 /// The name sign of one piece of land (design A): whose land it is and what the diplomacy says about it towards the player.
 final class LandSign {
@@ -49,7 +50,7 @@ abstract final class LandSigns {
         LandSign(
           at: p.at,
           owner: p.owner,
-          name: state.playerManager.getPlayer(p.owner)?.name ?? p.owner,
+          name: playerNameIn(state, p.owner),
           status: p.owner == me ? null : DiplomacyRules.statusOf(state, me, p.owner),
           open: p.owner == me || !TerritoryRules.isClosed(state, me, p.owner),
           passage: p.owner != me && state.diplomacy.hasPassage(me, p.owner, state.turn),
