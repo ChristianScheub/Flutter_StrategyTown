@@ -12,7 +12,7 @@ const _fort = (20, 12);
 final torch = mission(
   id: 'ike_01',
   title: 'Torch',
-  rows: (Sketch(40, 24)
+  rows: (Sketch(36, 24)
         ..water(7, 1, 10, 22)
         ..mountain(26, 1, 27, 8)
         ..mountain(26, 16, 27, 22))
@@ -23,7 +23,7 @@ final torch = mission(
       unit(UnitType.commander, 3, 12, 'army'),
       ...army(UnitType.marines, 5, 6, 16, wide: 2),
       ...army(UnitType.lightTank, 6, 15, 4, wide: 1),
-      for (final y in const [7, 9, 11]) Piece.unit(UnitType.scoutBoat, 7, y, tag: 'boat'),
+      for (final y in const [6, 7, 9, 11, 15]) Piece.unit(UnitType.scoutBoat, 7, y, tag: 'boat'),
       for (final y in const [13, 16]) Piece.unit(UnitType.cruiser, 7, y, tag: 'boat'),
       for (final y in const [5, 12, 18]) Piece.unit(UnitType.warship, 9, y),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
@@ -43,8 +43,8 @@ final torch = mission(
         const Trigger('darlan', InStage('road'), [ChangeSide('vichy')]),
         Trigger('relief', const InStage('road'), [
           Spawn('axis', [
-            ...wave(UnitType.motorizedInfantry, 37, 9, 12, wide: 2), ...wave(UnitType.tank, 38, 15, 3, wide: 1),
-            ...wave(UnitType.antiTankGun, 38, 8, 1),
+            ...wave(UnitType.motorizedInfantry, 33, 9, 12, wide: 2), ...wave(UnitType.tank, 32, 10, 3, wide: 1),
+            ...wave(UnitType.antiTankGun, 32, 9, 1),
           ], tag: 'relief'),
         ], warning: 2),
       ]),

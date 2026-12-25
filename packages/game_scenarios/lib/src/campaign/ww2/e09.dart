@@ -10,6 +10,9 @@ const _towers = [(19, 9), (19, 15)];
 /// Beside the two towers.
 const _atTowers = Area(18, 9, 20, 15);
 
+/// So many of the troops from the sea must reach the towers.
+const _enough = 4;
+
 /// A tower of the pair stands nowhere any more: neither theirs nor yours.
 Condition _wrecked((int, int) at) =>
     AllOf([for (final side in const [null, 'division', 'panzer', 'sea']) Not(HeldPlace(at.$1, at.$2, side: side))]);
@@ -38,10 +41,12 @@ final nightDrop = mission(
       // Strong towers: a few bombs do not fell them.
       for (final (x, y) in _towers) Piece.building(BuildingType.defensiveTower, x, y, level: 4),
       ...block(UnitType.soldierTroop, 22, 7, 4, wide: 1), ...block(UnitType.soldierTroop, 22, 14, 4, wide: 1),
-      Piece.unit(UnitType.machineGunTeam, 20, 7), Piece.unit(UnitType.machineGunTeam, 20, 17),
+      ...block(UnitType.soldierTroop, 25, 6, 3, wide: 1), ...block(UnitType.soldierTroop, 25, 16, 3, wide: 1),
+      for (final (x, y) in const [(20, 7), (20, 17), (24, 9), (24, 15)]) Piece.unit(UnitType.machineGunTeam, x, y),
+      for (final y in const [8, 10, 14, 16]) Piece.unit(UnitType.antiTankGun, 26, y),
     ], ww2Techs, enemyFood),
     scripted('panzer', 'Panzer reserve', SeatRole.assault, [
-      ...block(UnitType.tank, 33, 6, 2, wide: 1, tag: 'reserve'), ...block(UnitType.motorizedInfantry, 34, 6, 3, wide: 1, tag: 'reserve'),
+      ...block(UnitType.motorizedInfantry, 28, 8, 8, wide: 1, tag: 'reserve'), ...block(UnitType.tank, 34, 8, 8, wide: 1, tag: 'reserve'),
     ], ww2Techs, enemyFood),
   ],
   wars: const [War([you, 'division']), War([you, 'panzer']), War(['sea', 'panzer']), War(['sea', 'division'])],
@@ -50,29 +55,32 @@ final nightDrop = mission(
     stages: [
       Stage('take', [Goal('take', AllOf([for (final (x, y) in _towers) HeldPlace(x, y)]))]),
       Stage('relief', [
-        Goal('relief', AllOf([const GroupIn({'sea'}, _atTowers, min: 2), for (final (x, y) in _towers) HeldPlace(x, y)])),
+        Goal('relief', AllOf([const GroupIn({'sea'}, _atTowers, min: _enough), for (final (x, y) in _towers) HeldPlace(x, y)])),
       ], triggers: [
         const Trigger('panzer', InStage('relief'), []),
       ]),
     ],
     triggers: const [
-      // The troops from the sea need some rounds after the towers are taken: until then the paratroopers hold them alone.
-      Trigger('sea', InStage('relief'), [
+      // The troops from the sea need some rounds after the towers are taken: until then the paratroopers hold them alone
+      // against the tanks, which are there first.
+      Trigger('sea', AllOf([InStage('relief'), StageAge(2)]), [
         Spawn('sea', [
           (UnitType.motorizedInfantry, 15, 1), (UnitType.motorizedInfantry, 16, 1), (UnitType.motorizedInfantry, 17, 1),
-          (UnitType.motorizedInfantry, 18, 1), (UnitType.motorizedInfantry, 15, 22), (UnitType.motorizedInfantry, 16, 22),
+          (UnitType.motorizedInfantry, 18, 1), (UnitType.motorizedInfantry, 15, 2), (UnitType.motorizedInfantry, 16, 2),
+          (UnitType.motorizedInfantry, 15, 22), (UnitType.motorizedInfantry, 16, 22), (UnitType.motorizedInfantry, 15, 21),
+          (UnitType.motorizedInfantry, 16, 21),
           (UnitType.tank, 19, 1), (UnitType.tank, 20, 1), (UnitType.tank, 17, 22), (UnitType.tank, 18, 22),
         ], tag: 'sea'),
       ], warning: 2),
     ],
     orders: const [
-      Order('panzer', Hold(Area(33, 6, 34, 8)), when: Not(Fired('panzer'))),
+      Order('panzer', Hold(Area(28, 8, 34, 15)), when: Not(Fired('panzer'))),
       Order('sea', Advance(_atTowers)),
     ],
     defeat: [
       const Not(Units(types: {UnitType.paratrooper}, min: 6)),
       AnyOf([_wrecked(_towers[0]), _wrecked(_towers[1])]),
-      const AllOf([Fired('sea'), Not(GroupLeft({'sea'}, min: 2))]),
+      const AllOf([Fired('sea'), Not(GroupLeft({'sea'}, min: _enough))]),
     ],
     roundLimit: 50,
     stars: const [Goal('paras', LostAtMost(7, units: [UnitType.paratrooper])), Goal('fast', ByRound(26))],

@@ -28,11 +28,12 @@ final decision = mission(
       Piece.unit(UnitType.scoutBoat, 8, 9, tag: 'fleet'), Piece.unit(UnitType.scoutBoat, 8, 15, tag: 'fleet'),
       Piece.unit(UnitType.fighter, 6, 5), Piece.unit(UnitType.fighter, 6, 4), Piece.unit(UnitType.fighter, 5, 5), Piece.unit(UnitType.fighter, 7, 5),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
-    scripted('boats', 'Channel boats', SeatRole.assault, [...block(UnitType.submarine, 12, 2, 4, tag: 'subs')], ww2Techs, enemyFood),
+    scripted('boats', 'Channel boats', SeatRole.assault, [...block(UnitType.submarine, 12, 2, 6, tag: 'subs')], ww2Techs, enemyFood),
     scripted('battery', 'Coast battery', SeatRole.guard, [
       fortress(_coastGun.$1, _coastGun.$2),
       for (final y in const [8, 10, 14, 16]) Piece.unit(UnitType.howitzer, 36, y, tag: 'guns'),
-      for (final y in const [9, 15]) Piece.unit(UnitType.machineGunTeam, 35, y, tag: 'guns'),
+      for (final y in const [7, 9, 15, 17]) Piece.unit(UnitType.machineGunTeam, 35, y, tag: 'guns'),
+      for (final y in const [11, 13]) Piece.unit(UnitType.mobileFlak, 36, y, tag: 'guns'),
     ], ww2Techs, enemyFood),
   ],
   wars: warWith(['boats', 'battery']),
@@ -50,13 +51,13 @@ final decision = mission(
       const Trigger('early', AllOf([InStage('lane'), Not(RoundReached(12))]), []),
       const Trigger('late', AllOf([InStage('lane'), RoundReached(12), Not(Fired('early'))]), []),
       Trigger('earlyBoats', const Fired('early'), [
-        Spawn('boats', wave(UnitType.warship, 30, 0, 4), tag: 'wave1'),
+        Spawn('boats', [...wave(UnitType.warship, 18, 1, 4), ...wave(UnitType.warship, 26, 1, 4)], tag: 'wave1'),
       ], warning: 2),
       Trigger('lateBoats', const Fired('late'), [
-        const Spawn('you', [(UnitType.galleon, 10, 0), (UnitType.galleon, 10, 23)], tag: 'fleet'),
+        const Spawn('you', [(UnitType.galleon, 10, 1), (UnitType.galleon, 10, 22)], tag: 'fleet'),
         // Bombers are no ships: they do not count for the fleet.
-        const Spawn('you', [(UnitType.bomber, 0, 4), (UnitType.bomber, 0, 5), (UnitType.bomber, 0, 6)], tag: 'wing'),
-        Spawn('boats', wave(UnitType.warship, 27, 0, 6, wide: 6), tag: 'wave1'),
+        const Spawn('you', [(UnitType.bomber, 1, 4), (UnitType.bomber, 1, 5), (UnitType.bomber, 1, 6)], tag: 'wing'),
+        Spawn('boats', [...wave(UnitType.warship, 18, 1, 4), ...wave(UnitType.warship, 26, 1, 4), ...wave(UnitType.warship, 22, 22, 4)], tag: 'wave1'),
       ], warning: 2),
     ],
     orders: const [Order('boats', Hold(Area(12, 2, 15, 2)), groups: {'subs'}, when: Not(AnyOf([Fired('early'), Fired('late')])))],

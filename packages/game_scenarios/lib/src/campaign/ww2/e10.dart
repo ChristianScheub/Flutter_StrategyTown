@@ -10,8 +10,8 @@ const _bunkers = [(14, 4), (14, 7), (14, 14), (14, 17), (14, 24), (14, 27)];
 const _port = (26, 4);
 const _gap = Area(37, 20, 40, 26);
 
-/// The British and Canadians: shown from the first round where they land.
-final _british = [...wave(UnitType.motorizedInfantry, 12, 20, 14, wide: 2), ...wave(UnitType.tank, 12, 28, 6, wide: 2)];
+/// The strip of beach where the British and Canadians stand from the first round.
+const _thirdBeach = Area(12, 19, 13, 30);
 
 /// The army that breaks: fewer of the hedgerow army and the armoured reserve than this and they flee.
 const _fleesBelow = 12;
@@ -43,7 +43,12 @@ final normandy = mission(
       for (final y in const [3, 8, 13, 18]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
       for (final y in const [23, 28]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
     ], techs: ww2Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
-    scripted('british', 'British and Canadians', SeatRole.assault, const [], ww2Techs, enemyFood),
+    scripted('british', 'British and Canadians', SeatRole.assault, [
+      // None of them stands beside a bunker: they wait for the order to advance.
+      ...block(UnitType.motorizedInfantry, 12, 19, 8, wide: 2),
+      for (final (x, y) in const [(12, 23), (12, 24), (12, 25), (13, 25), (12, 26), (13, 26)]) Piece.unit(UnitType.motorizedInfantry, x, y),
+      Piece.unit(UnitType.tank, 12, 27), Piece.unit(UnitType.tank, 12, 28), ...block(UnitType.tank, 12, 29, 4, wide: 2),
+    ], ww2Techs, enemyFood),
     scripted('french', 'French armour', SeatRole.guard, const [], ww2Techs, enemyFood),
     scripted('polish', 'Polish armour', SeatRole.guard, const [], ww2Techs, enemyFood),
     scripted('beach', 'Coast defence', SeatRole.guard, [
@@ -75,9 +80,7 @@ final normandy = mission(
   alliances: const [Alliance([you, 'british']), Alliance([you, 'french']), Alliance([you, 'polish'])],
   objectives: Objectives(
     stages: [
-      Stage('beaches', [Goal('beaches', AllOf([for (final (x, y) in _bunkers) Not(HeldPlace(x, y, side: 'beach'))]))], triggers: [
-        Trigger('british', const RoundReached(3), [Spawn('british', _british, tag: 'british')]),
-      ]),
+      Stage('beaches', [Goal('beaches', AllOf([for (final (x, y) in _bunkers) Not(HeldPlace(x, y, side: 'beach'))]))]),
       Stage('port', [Goal('port', Not(HeldPlace(_port.$1, _port.$2, side: 'seventh')))], triggers: [
         const Trigger('reserve', InStage('port'), []),
       ]),
@@ -95,6 +98,7 @@ final normandy = mission(
       Trigger('break', AnyOf([GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow), AllOf([InStage('pocket'), GroupBeaten('general')])]), [Rout({'hedge', 'armour', 'general'})]),
     ],
     orders: const [
+      Order('british', Hold(_thirdBeach), when: Not(RoundReached(3))),
       Order('british', Advance(Area(24, 20, 30, 26))),
       Order('seventh', Hold(Area(30, 10, 33, 29)), groups: {'armour'}, when: Not(Fired('reserve'))),
       Order('seventh', Assault(), groups: {'armour'}),
@@ -108,7 +112,6 @@ final normandy = mission(
       Goal('columns', GroupBroken({'columns'}, fewerThan: 5)),
       Goal('fast', ByRound(60)),
     ],
-    waiting: [for (final (type, x, y) in _british) Waiting('british', type, x, y)],
     locks: ww2Locks,
     hints: const [Hint('ships', InStage('beaches'))],
     battle: Battle(

@@ -32,15 +32,14 @@ final airWar = mission(
     scripted('coast', 'Coast fighters', SeatRole.guard, [
       for (final (x, y) in _fields) ...[
         Piece.building(BuildingType.airfield, x, y),
-        Piece.unit(UnitType.fighter, x, y - 1), Piece.unit(UnitType.fighter, x, y + 1),
-        Piece.unit(UnitType.mobileFlak, x + 1, y),
-        ...block(UnitType.antiTankGun, x + 2, y < 12 ? y - 1 : y + 1, 4, wide: 2),
-        ...block(UnitType.mobileFlak, x + 4, y < 12 ? y - 1 : y + 1, 2, wide: 1),
+        ...block(UnitType.fighter, x, y - 1, 1), ...block(UnitType.fighter, x, y + 1, 1),
+        ...block(UnitType.fighter, x + 1, y < 12 ? y - 1 : y + 1, 2, wide: 2),
+        ...block(UnitType.mobileFlak, x + 1, y, 1), ...block(UnitType.mobileFlak, x + 4, y < 12 ? y - 1 : y, 2, wide: 1),
       ],
     ], ww2Techs, enemyFood),
     scripted('battery', 'Coastal battery', SeatRole.guard, [
-      for (final y in const [11, 13]) Piece.unit(UnitType.howitzer, 17, y, tag: 'battery'),
-      Piece.unit(UnitType.howitzer, 17, 12, tag: 'battery'), Piece.unit(UnitType.machineGunTeam, 15, 12),
+      ...block(UnitType.howitzer, 17, 11, 4, wide: 2, tag: 'battery'),
+      for (final (x, y) in const [(15, 12), (16, 12), (19, 11), (19, 12)]) Piece.unit(UnitType.machineGunTeam, x, y),
     ], ww2Techs, enemyFood),
     scripted('boats', 'Fast boats', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
@@ -52,7 +51,11 @@ final airWar = mission(
     ],
     triggers: [
       Trigger('raid', AnyOf([for (final (x, y) in _fields) Not(HeldPlace(x, y, side: 'coast'))]), [
-        Spawn('boats', wave(UnitType.warship, 10, 0, 4), tag: 'raid'),
+        // From both ends of the strait, a turn's sail and more from the harbour.
+        Spawn('boats', [
+          ...wave(UnitType.warship, 10, 1, 4), ...wave(UnitType.submarine, 11, 2, 2),
+          ...wave(UnitType.warship, 10, 22, 4), ...wave(UnitType.submarine, 11, 21, 2),
+        ], tag: 'raid'),
       ], warning: 2),
     ],
     orders: const [Order('boats', Advance(Area(10, 14, 11, 18)))],

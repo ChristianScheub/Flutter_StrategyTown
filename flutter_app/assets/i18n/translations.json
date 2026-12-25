@@ -7256,7 +7256,7 @@
       },
       "ike_01": {
         "title": "Torch",
-        "brief": "Your first battle. Land at Algiers, held by the army of Vichy France. Vichy's Admiral Darlan may deal with you, and many will condemn it.",
+        "brief": "Your first battle. Land at Algiers, held by the army of Vichy France. Vichy's Admiral Darlan may deal with you, and many will condemn it. A relief column will follow.",
         "goal": {
           "harbour": "Take the fort",
           "road": "Destroy the relief column",
@@ -7290,7 +7290,7 @@
       },
       "ike_03": {
         "title": "Kasserine",
-        "brief": "Rommel is through the pass and your green troops are falling back. Fall back to the ridge and hold it; when the British reinforcements arrive, strike back.",
+        "brief": "Rommel is through the pass and your green troops are falling back. Pull back to the ridge and hold it; when the British reinforcements arrive, strike back.",
         "goal": {
           "back": "Bring 14 units back to the ridge",
           "turn": "Destroy 8 of his tanks",
@@ -7386,7 +7386,7 @@
           "fast": "Win by round 24"
         },
         "hint": {
-          "tower": "Early: fewer ships, but submarines close. From round 12: more ships, and reinforcements for you."
+          "tower": "Send your commander to the tower. Before round 12: fewer ships, submarines close. Later: more ships and help for you."
         },
         "lose": {
           "1": "Fewer than 5 ships are left",
@@ -7395,7 +7395,7 @@
       },
       "ike_09": {
         "title": "The Night Before",
-        "brief": "In case it fails he has written: \"the blame is mine alone\". Drop behind the coast, take both towers so the men on the beaches get inland, and hold them.",
+        "brief": "In case it fails you have written: \"If any blame or fault attaches to the attempt it is mine alone.\" Drop behind the coast, take both towers so the men on the beaches get inland, and hold them.",
         "goal": {
           "take": "Take the two towers beside the crossing",
           "relief": "Keep both towers until your troops reach them",
@@ -15161,7 +15161,7 @@
       },
       "ike_01": {
         "title": "Torch",
-        "brief": "Deine erste Schlacht. Lande bei Algier, das die Armee Vichy-Frankreichs hält. Vichys Admiral Darlan wird vielleicht mit dir verhandeln, und viele werden es verurteilen.",
+        "brief": "Deine erste Schlacht. Lande bei Algier, das die Armee Vichy-Frankreichs hält. Vichys Admiral Darlan wird vielleicht mit dir verhandeln, und viele werden es verurteilen. Eine Entsatzkolonne wird folgen.",
         "goal": {
           "harbour": "Nimm das Fort ein",
           "road": "Zerschlage die Entsatzkolonne",
@@ -15291,7 +15291,7 @@
           "fast": "Siege bis Runde 24"
         },
         "hint": {
-          "tower": "Früh: weniger Schiffe, aber U-Boote nah. Ab Runde 12: mehr Schiffe, und du bekommst Verstärkung."
+          "tower": "Schick den Feldherrn zum Turm. Vor Runde 12: weniger Schiffe, U-Boote nah. Später: mehr Schiffe, Verstärkung für dich."
         },
         "lose": {
           "1": "Weniger als 5 Schiffe übrig sind",
@@ -15300,7 +15300,7 @@
       },
       "ike_09": {
         "title": "Die Nacht davor",
-        "brief": "Für den Fall des Scheiterns schrieb er: „die Schuld liegt allein bei mir“. Spring hinter die Küste, nimm beide Türme, damit die Männer von den Stränden wegkommen, und halte sie.",
+        "brief": "Für den Fall des Scheiterns hast du geschrieben: „Trifft jemanden Schuld oder Tadel, dann allein mich.“ Spring hinter die Küste, nimm beide Türme, damit die Männer von den Stränden wegkommen, und halte sie.",
         "goal": {
           "take": "Nimm die beiden Türme an der Furt ein",
           "relief": "Halte beide Türme, bis deine Truppen dort sind",
