@@ -439,22 +439,23 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Jalal al-Din has beaten one of your generals. Now the river is behind him. Break his army.
-- DE: Dschalal ad-Din hat einen deiner Feldherren geschlagen. Jetzt hat er den Fluss im Rücken. Zerschlage sein Heer.
+- EN: Jalal al-Din has beaten one of your generals. Now the river is behind him. Break his army. If your commander falls, it is over.
+- DE: Dschalal ad-Din hat einen deiner Feldherren geschlagen. Jetzt hat er den Fluss im Rücken. Zerschlage sein Heer. Fällt dein Feldherr, ist es vorbei.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| lineup | Act 1: 6 units each at the tree and the ruin | Akt 1: Je 6 Einheiten an Baum und Ruine |
-| centre | Act 2: Break the charge of their centre | Akt 2: Zerschlage den Sturm ihrer Mitte |
-| decide | Act 3: Come over the mountain path and break his army | Akt 3: Komm über den Bergpfad und zerschlage sein Heer |
+| tree | Put 6 units at the lone tree | Stelle 6 Einheiten an den einzelnen Baum |
+| rocks | Put 6 units at the rocks | Stelle 6 Einheiten an die Felsen |
+| charge | Break the charge of their centre | Brich den Sturm ihrer Mitte |
+| break | Break Jalal al-Din's army | Zerschlage das Heer Dschalal ad-Dins |
 
 **Defeat:** Your commander falls, or fewer than 15 units of yours are left. Also lost when round 80 ends without a win.
 
 **Twist and decision:** The path over the mountain is this finale's own idea: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
 
-**Mid-battle turn:** After their charge breaks, Jalal al-Din throws his guard at your camp city while the path detachment is still under way.
+**Mid-battle turn:** When their charge breaks, riders of the Khwarazm fall on your camp while the detachment is still on the mountain.
 
 **Map:** The river along the whole right edge, a mountain ridge on the upper side with one winding path through it to the river bank behind the enemy; a lone tree and a ruin mark your two ends; your camp city on the left.
 
@@ -473,10 +474,10 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Bring 6 units to the river bank behind their line | Bring 6 Einheiten ans Flussufer hinter ihrer Linie |
+| Get 6 units to the river bank behind them | Bring 6 Einheiten ans Ufer hinter ihnen |
 | Keep at least 35 units | Behalte mindestens 35 Einheiten |
 
-**Hint**: EN: Draw their charge onto your archers, then send riders over the mountain path. / DE: Lock ihren Sturm in deine Schützen, dann schick Reiter über den Bergpfad.
+**Hint**: EN: Let their charge run into your archers. The mountain path leads to the river. / DE: Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss.
 
 **New building blocks:** army break (`Rout`), conditional `Hold`, `Advance`, `Protect`
 
