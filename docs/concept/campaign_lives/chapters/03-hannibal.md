@@ -37,11 +37,11 @@ Corrections from the history review, built in the missions:
 | Documented | In the game |
 |---|---|
 | Ticinus: Scipio crossed by a pontoon bridge that was broken behind him | a ford stands for the bridge; the consul gets away over it once his riders are gone |
-| Ticinus: Scipio was wounded and saved by his son | told in the mission's text |
+| Ticinus: Scipio was wounded and saved by his son | not told |
 | Cannae: the centre gave way slowly | a line of stones marks how far it may give way; practised at the Ticinus (first goal: draw their riders back to the line) |
 | Cannae: the ring closed at the right moment | a hint appears once the legions have pushed deep |
 | Cannae: Gauls and Spaniards paid for the victory in the centre | a line in the mission's text |
-| Maharbal's saying is only in Livy | quoted as Livy tells it |
+| Maharbal's saying is only in Livy | not quoted |
 
 ## 3. Card and epilogue
 

@@ -15,7 +15,7 @@ import 'support/bot.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_hannibal.dart';
 
-/// Hannibal's life before it takes its place in the campaign list.
+/// Hannibal's life: every mission is won by a test player, and its bonus stars are earned.
 final missions = [
   hannibalOath, hannibalSaguntum, hannibalGaul, hannibalRhone, hannibalAlps, hannibalTicinus, hannibalTrebia, hannibalTrasimene,
   hannibalOxen, hannibalCannae,

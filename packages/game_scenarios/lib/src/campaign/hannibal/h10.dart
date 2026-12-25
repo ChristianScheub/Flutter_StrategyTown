@@ -70,7 +70,7 @@ final hannibalCannae = mission(
     triggers: const [
       Trigger('advance', AnyOf([RoundReached(4), Units(area: Area(21, 5, 30, 21), min: 8)]), []),
       // The legions have pushed deep enough: now the ring can be closed.
-      Trigger('deep', GroupIn({_legions}, Area(1, 1, 20, 25), min: 6), []),
+      Trigger('deep', GroupIn({_legions}, Area(1, 1, 15, 25), min: 6), []),
       Trigger('break', AnyOf([GroupBeaten(_consul), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _consul, _bodyguard}),
       ]),

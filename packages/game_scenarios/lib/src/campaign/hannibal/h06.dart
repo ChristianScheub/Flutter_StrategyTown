@@ -54,6 +54,6 @@ final hannibalTicinus = mission(
     roundLimit: 40,
     stars: const [Goal('riders', LostAtMost(3, units: {UnitType.rider})), Goal('fast', ByRound(20))],
     locks: antiquity,
-    hints: const [Hint('side', InStage('horse'))],
+    hints: const [Hint('side', Not(InStage('ford')))],
   ),
 );
