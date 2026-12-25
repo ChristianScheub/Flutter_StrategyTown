@@ -6108,7 +6108,7 @@
         },
         "act": {
           "horse": "The wing is held. Now stop Pompey's riders.",
-          "camp": "His riders are beaten. Take Pompey's camp."
+          "camp": "The way to his camp is open. Take it."
         },
         "lose": {
           "1": "Your commander falls",
@@ -12853,7 +12853,7 @@
         },
         "act": {
           "horse": "Der Flügel steht. Jetzt halte die Reiter des Pompeius auf.",
-          "camp": "Seine Reiter sind geschlagen. Nimm das Lager des Pompeius."
+          "camp": "Der Weg zu seinem Lager ist frei. Nimm es."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
