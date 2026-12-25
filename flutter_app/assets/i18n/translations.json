@@ -1,5 +1,8 @@
 {
   "en": {
+    "allies": {
+      "marked": "{{name}} · Ally"
+    },
     "rally": {
       "title": "Rally point",
       "short": "Rally",
@@ -6840,6 +6843,8 @@
       "genghis_01": {
         "title": "The Stolen Bride",
         "brief": "The Merkits have taken Börte. Toghrul lends you riders. Break their camp and bring her home. Börte's cart must not be destroyed.",
+        "when": "About 1180 · Mongolian steppe",
+        "story": "You are Temüjin, later Genghis Khan. Your father's death left your family poor. After your wedding the Merkits, a steppe people, raided you and carried off your wife Börte, it is said because your father once stole your mother from them. Toghrul was your father's ally.",
         "goal": {
           "camp": "Destroy the Merkit camp",
           "cart": "Bring Börte's cart back to your tents",
@@ -6852,9 +6857,7 @@
         "lose": {
           "1": "Börte's cart is destroyed",
           "2": "No fighter of yours is left"
-        },
-        "when": "About 1180 · Mongolian steppe",
-        "story": "You are Temüjin, later Genghis Khan. Your father's death left your family poor. After your wedding the Merkits, a steppe people, raided you and carried off your wife Börte, it is said because your father once stole your mother from them. Toghrul was your father's ally."
+        }
       },
       "genghis_02": {
         "title": "Thirteen Camps",
@@ -6929,6 +6932,8 @@
       "genghis_06": {
         "title": "Walls of Xia",
         "brief": "Arrows do not open gates. You have two catapults; guard them, build more if you need them, and take the fortress that guards the road to Xia.",
+        "when": "1209 · Western Xia",
+        "story": "In 1206 a great assembly of the steppe peoples proclaimed you Genghis Khan. Now you look beyond the grassland. Western Xia, the kingdom of the Tangut people and a neighbour of the Jin, has felt your raids since 1205. Your riders know little of walls.",
         "goal": {
           "fort": "Take the Xia fortress",
           "fast": "Win by round 35",
@@ -6939,9 +6944,7 @@
         },
         "lose": {
           "1": "Your camp city is lost"
-        },
-        "when": "1209 · Western Xia",
-        "story": "In 1206 a great assembly of the steppe peoples proclaimed you Genghis Khan. Now you look beyond the grassland. Western Xia, the kingdom of the Tangut people and a neighbour of the Jin, has felt your raids since 1205. Your riders know little of walls."
+        }
       },
       "genghis_07": {
         "title": "Badger Pass",
@@ -7494,12 +7497,12 @@
       "elizabeth": "Elizabeth I",
       "napoleon": "Napoleon",
       "otto": "Otto the Great"
-    },
-    "allies": {
-      "marked": "{{name}} · Ally"
     }
   },
   "de": {
+    "allies": {
+      "marked": "{{name}} · Verbündet"
+    },
     "rally": {
       "title": "Sammelpunkt",
       "short": "Sammeln",
@@ -14340,6 +14343,8 @@
       "genghis_01": {
         "title": "Die geraubte Braut",
         "brief": "Die Merkiten haben Börte verschleppt. Toghrul leiht dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.",
+        "when": "Um 1180 · Mongolische Steppe",
+        "story": "Du bist Temüjin, später Dschingis Khan. Nach deines Vaters Tod verarmte die Familie. Nach deiner Hochzeit raubten die Merkiten, ein Steppenvolk, deine Frau Börte, es heißt, weil dein Vater ihnen einst deine Mutter raubte. Toghrul war der Verbündete deines Vaters.",
         "goal": {
           "camp": "Zerstöre das Lager der Merkiten",
           "cart": "Bring Börtes Wagen zurück zu deinen Zelten",
@@ -14352,9 +14357,7 @@
         "lose": {
           "1": "Börtes Wagen wird zerstört",
           "2": "Kein Kämpfer mehr übrig ist"
-        },
-        "when": "Um 1180 · Mongolische Steppe",
-        "story": "Du bist Temüjin, später Dschingis Khan. Nach deines Vaters Tod verarmte die Familie. Nach deiner Hochzeit raubten die Merkiten, ein Steppenvolk, deine Frau Börte, es heißt, weil dein Vater ihnen einst deine Mutter raubte. Toghrul war der Verbündete deines Vaters."
+        }
       },
       "genghis_02": {
         "title": "Dreizehn Lager",
@@ -14429,6 +14432,8 @@
       "genghis_06": {
         "title": "Die Mauern der Xia",
         "brief": "Pfeile öffnen keine Tore. Du hast zwei Katapulte; schütze sie, baue mehr, wenn nötig, und nimm die Festung, die die Straße nach Xia bewacht.",
+        "when": "1209 · Westliches Xia",
+        "story": "1206 hat dich eine große Versammlung der Steppenvölker zum Dschingis Khan ausgerufen. Nun blickst du über das Grasland hinaus. Das Westliche Xia, Reich der Tanguten und Nachbar der Jin, spürt seit 1205 deine Raubzüge. Deine Reiter wissen wenig von Mauern.",
         "goal": {
           "fort": "Nimm die Festung der Xia ein",
           "fast": "Siege bis Runde 35",
@@ -14439,9 +14444,7 @@
         },
         "lose": {
           "1": "Deine Lagerstadt fällt"
-        },
-        "when": "1209 · Westliches Xia",
-        "story": "1206 hat dich eine große Versammlung der Steppenvölker zum Dschingis Khan ausgerufen. Nun blickst du über das Grasland hinaus. Das Westliche Xia, Reich der Tanguten und Nachbar der Jin, spürt seit 1205 deine Raubzüge. Deine Reiter wissen wenig von Mauern."
+        }
       },
       "genghis_07": {
         "title": "Der Dachspass",
@@ -14890,9 +14893,6 @@
       "elizabeth": "Elisabeth I.",
       "napoleon": "Napoleon",
       "otto": "Otto der Große"
-    },
-    "allies": {
-      "marked": "{{name}} · Verbündet"
     }
   }
 }
