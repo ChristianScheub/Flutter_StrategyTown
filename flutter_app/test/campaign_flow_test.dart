@@ -69,7 +69,7 @@ void main() {
     expect(find.text('1 of 2'), findsOneWidget);
     expect(find.byKey(const ValueKey('list-foundations')), findsNothing);
     expect(find.text('All chapters'), findsOneWidget);
-    expect(find.text('2 · Caesar in Gaul'), findsOneWidget);
+    expect(find.text('2 · Caesar'), findsOneWidget);
     expect(find.textContaining('Open', findRichText: true), findsWidgets);
     expect(find.text('Last played'), findsNothing);
     // At least 24 of the neighbours show.
@@ -292,7 +292,18 @@ void main() {
   });
 
   test('the map of a mission under fog of war shows nothing of the enemy', () {
-    final fogged = missionMapPlaces(Campaign.byId('caesar_12')!);
+    // The great battle of the chapter, as if it lay under fog.
+    final m = Campaign.byId('caesar_05')!;
+    final s = m.start as PlacedStart;
+    final fogged = missionMapPlaces(Scenario(
+      id: m.id,
+      title: m.title,
+      group: m.group,
+      objectives: m.objectives,
+      wars: m.wars,
+      alliances: m.alliances,
+      start: PlacedStart(mapId: s.mapId, rows: s.rows, sides: s.sides, ruins: s.ruins, fogOfWar: true),
+    ));
     expect(fogged, isNotEmpty);
     expect(fogged.where((p) => p.side == MapSide.enemy), isEmpty);
     expect(missionMapPlaces(Campaign.byId('caesar_05')!).map((p) => p.side).toSet(), MapSide.values.toSet());

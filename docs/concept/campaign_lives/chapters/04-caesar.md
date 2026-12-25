@@ -14,7 +14,7 @@ Tone: told from his side and not glorifying. Briefings are short, in the second 
 The epilogue says what the victories cost.
 
 The thread inside the chapter: **Pompey**, first mentioned in mission 2 as the other great man in Rome, named as the
-rival in 6, beaten in 7, and his sons are the enemy of 10. In Gaul (2 to 5) the face of the enemy is Vercingetorix
+rival in 6, beaten in 7, and his son Gnaeus is the enemy of 10. In Gaul (2 to 5) the face of the enemy is Vercingetorix
 (rumoured in 3, faced in 4 and 5).
 
 ## 2. History and simplifications
@@ -26,10 +26,10 @@ rival in 6, beaten in 7, and his sons are the enemy of 10. In Gaul (2 to 5) the 
 | 55 and 54 BC: two crossings to Britain, storm and spring tide after the landing | one landing; the storm is told in the briefing of the mission |
 | 52 BC Gergovia: a repulse; the Aedui wavered | the Aedui change sides on a set round |
 | 52 BC Alesia: siege with an inner and outer line, relief army | walls stand ready; the player closes two gaps |
-| 49 BC: Rubicon, towns of Italy open their gates, Corfinium surrenders, Caesar reaches Brundisium but Pompey still gets away | empty towns are taken by walking in |
+| 49 BC: Rubicon, towns of Italy open their gates, Corfinium is surrounded and gives up after about a week without a storm, Caesar reaches Brundisium but Pompey still gets away | empty towns are taken by walking in; Corfinium is attacked until its garrison gives up |
 | 48 BC Pharsalus: Caesar outnumbered; six cohorts of legionaries with the pilum, held back, stop Pompey's cavalry | eight legionaries behind the right wing; no spearmen, Romans had none there |
 | 48 to 47 BC Alexandria: besieged in the palace quarter, fight for the Pharos, relief by Mithridates of Pergamum, ended by a battle on the Nile | one city, one island, one relief column; the Nile battle is left out |
-| 46 BC Thapsus: Caesar besieges the town and Scipio comes to relieve it; Juba's elephants | 8 elephants; the player holds the siege lines |
+| 46 BC Thapsus: Caesar besieges the town and Scipio comes to relieve it; Juba's elephants; Juba had joined Scipio weeks before | 8 elephants; the player holds the siege lines; Juba's arrival in round 14 is a game device |
 | 45 BC Munda: uphill against Gnaeus Pompeius and Labienus; Bogud's Moorish cavalry raids the camp and the line breaks | the "hill" is a plateau with a narrow way up |
 
 Numbers are game-sized: one unit stands for several hundred men. Legions are `legionary`, auxiliaries `soldierTroop`.
@@ -116,7 +116,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
   soldier troops, 3 archers; chariots 6 riders (from round 8); fort 6 soldier troops, 2 archers (23).
 - **Tech**: Roman plus `sawmilling`, `seafaring`, `siege_engineering`. **Limit**: 70. **Food**: town with 3 farms.
 - **Stars**: see Texts.
-- **Briefing** en: "Nobody in Rome believes the island is real. Land on the flat beach and hold it. The sea here is not like ours: watch your ships. Keep your town safe." / de: „Niemand in Rom glaubt an die Insel. Lande am flachen Strand und halte ihn. Das Meer hier ist nicht wie unseres: Gib auf deine Schiffe acht. Halte deine Stadt sicher.“
+- **Briefing** en: "Some in Rome say the island does not exist. Land on the flat beach and hold it. The sea here is not like ours: watch your ships. Keep your town safe." / de: „Manche in Rom sagen, die Insel gebe es nicht. Lande am flachen Strand und halte ihn. Das Meer hier ist nicht wie unseres: Gib auf deine Schiffe acht. Halte deine Stadt sicher.“
 - **Hint** en: "Keep a guard by the ships." / de: „Lass eine Wache bei den Schiffen.“
 - **New blocks**: "hold for N rounds" exists (`Lasting`).
 - **Texts**: Ziele de: (1) „Lande mindestens 6 Kämpfer“ (2) „Halte den Strand 6 Runden“ (3) „Nimm die Hügelfestung der Briten“. Sterne en: "Lose no galley"; "Win by round 30". Sterne de: „Verliere keine Galeere“; „Siege bis Runde 30“.
@@ -210,10 +210,10 @@ outnumbered; the answer is the hidden line.
 
 ### 4.9 Thapsus (46 BC)
 
-- **Station**: the last army of the Senate, with elephants.
+- **Station**: a great army of the Senate in Africa, with elephants.
 - **Goal**: (1) "Beat the elephants" (2) "Take Scipio's camp".
 - **Defeat**: one of your two forts is lost, your commander falls, or fewer than 10 fighters are left; the round limit passes.
-- **Twist and decision**: if Scipio's camp is not yours by round 14, King Juba's riders join him. Storm early, or wait and
+- **Twist and decision**: if Scipio's camp is not yours by round 20, King Juba's riders join him. Storm early, or wait and
   meet more.
 - **Map**: the town of Thapsus on a spit between a salt lake and the sea, your two forts across the strips of land that lead
   to it, Scipio's camp outside them.
@@ -221,10 +221,10 @@ outnumbered; the answer is the hidden line.
   elephants; late 10 riders.
 - **Tech**: Roman plus `composite_bows`. **Limit**: 60. **Food**: 5600 (no city).
 - **Stars**: see Texts.
-- **Briefing** en: "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 14, or King Juba joins him. Archers first." / de: „Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 14, sonst stößt König Juba zu ihm. Erst die Bogenschützen.“
+- **Briefing** en: "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 20, or King Juba joins him. Archers first." / de: „Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 20, sonst stößt König Juba zu ihm. Erst die Bogenschützen.“
 - **Hint** en: "Archers thin out elephants; do not go at them one by one." / de: „Bogenschützen dünnen Elefanten aus. Schick die Legionäre nicht einzeln gegen sie.“
 - **New blocks**: none beyond reinforcement on a condition (`Trigger` + `Spawn`).
-- **Texts**: Ziele de: (1) „Schlage die Elefanten“ (2) „Nimm Scipios Lager“. Sterne en: "Lose at most 4 legionaries"; "Win before round 14, when Juba comes". Sterne de: „Verliere höchstens 4 Legionäre“; „Siege vor Runde 14, bevor Juba kommt“.
+- **Texts**: Ziele de: (1) „Schlage die Elefanten“ (2) „Nimm Scipios Lager“. Sterne en: "Lose at most 4 legionaries"; "Win before round 20, when Juba comes". Sterne de: „Verliere höchstens 4 Legionäre“; „Siege vor Runde 20, bevor Juba kommt“.
 
 ### 4.10 Munda (45 BC): the last battle
 
@@ -240,7 +240,7 @@ See section 5.
   legionaries, 16 soldier troops, 8 archers, 6 riders (90).
 - **Tech**: Roman plus `ironworking`, `drill`. **Limit**: 90. **Food**: 14500 (start stock; the camp town adds farms).
 - **Stars**: see Texts.
-- **Briefing** en: "Cross the stream and climb to their line. Pompey's sons hold the heights, and Labienus, once your best man, is with them. Here you fight for your life." / de: „Überquere den Bach und steig zu ihrer Linie. Die Söhne des Pompeius halten die Höhe, und Labienus, einst dein bester Mann, ist bei ihnen. Hier kämpfst du um dein Leben.“
+- **Briefing** en: "Cross the stream and climb to their line. Gnaeus, son of Pompey, holds the heights, and Labienus, once your best man, is with him. Here you fight for your life." / de: „Überquere den Bach und steig zu ihrer Linie. Gnaeus, Sohn des Pompeius, hält die Höhe, und Labienus, einst dein bester Mann, ist bei ihm. Hier kämpfst du um dein Leben.“
 - **Hint** en: "Hold your line until Bogud attacks the camp; then push." / de: „Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor.“
 - **New blocks**: all finale blocks (section orders, army break, decision).
 - **Texts**: Ziele de: (1) „Überquere den Bach“ (2) „Brich die Linie auf der Höhe“ (3) „Nimm das Lager der Pompejaner“. Sterne en: "Lose at most 8 legionaries"; "Win by round 40". Sterne de: „Verliere höchstens 8 Legionäre“; „Siege bis Runde 40“.
@@ -304,3 +304,27 @@ and barriers), enemy landings are spawns on the coast, enemy ships only guard or
   [Battle of Munda](https://en.wikipedia.org/wiki/Battle_of_Munda). Numbers differ between sources; the game uses none of
   them literally. Checked only through search summaries: exact figures and Bogud's role are to be confirmed by the history
   review.
+
+## 10. As built: what differs from the design above
+
+Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`). The numbers in
+`packages/game_scenarios/lib/src/campaign/caesar/c*.dart` count.
+
+| Mission | Difference |
+|---|---|
+| 1 | pirates on the island: 4 soldier troops and 1 archer (not 6 and 2) |
+| 2 | the Helvetii stand and march by order from round 3; their column counts as broken below 6 |
+| 3 | beach guards 4 soldier troops and 2 archers; the whole gap counts as landed |
+| 6 | Corfinium's garrison gives up below 5 men |
+| 7 | Pompey's riders storm from round 5; the army breaks below 30 of Pompey's foot and horse |
+| 8 | waves in rounds 5, 12 and 19, relief in round 24; the palace must still hold in round 26 |
+| 9 | Juba comes in round 20 if the camp still stands; the elephants storm from round 3 |
+| 10 | you 42 legionaries, the Pompeians 48; Bogud comes in round 10 and stays at the rear; the line breaks below 52 |
+
+## 11. Simplifications named after the history review
+
+- Alesia: the town is "taken" (Vercingetorix surrendered), one relief general instead of several, Commius is left out.
+- Corfinium surrendered after about a week of siege, without a storm; in the game its garrison gives up when beaten.
+- Thapsus: Juba was with Scipio weeks before the battle; soldiers who surrendered were massacred. Neither is shown.
+- The cost is not shown in play: the Helvetii who were sent home, the people of Alesia caught between the lines. It
+  belongs in the chapter's epilogue, which the game does not show yet.
