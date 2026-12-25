@@ -20,8 +20,8 @@
 - **A player across water is nearly safe among several players.** 4 player ring map with one island: the island loses 0.4 to
   1.1 cities a game, the mainland players 7 to 10. The hunt over water only runs while no rival at war can be reached by land,
   and war targets are picked by reach and distance.
-- **With fog a rival across the sea is found very late** (first seen around round 218, median of 40 `overseas_sim` games at
-  Hard), so scouting over water looks like the bottleneck for an island player in fog games.
+- **With fog a rival across the sea** is now first seen around round 124 (Hard, median of 40 `overseas_sim` games, was
+  216). Among several players the hunt still only goes over water while no rival at war can be reached by land.
 
 ## Ideas not tried
 

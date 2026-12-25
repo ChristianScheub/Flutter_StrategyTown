@@ -85,8 +85,9 @@ class HuntModule {
   static const int searchAfter = 30;
 
   /// With fog of war: the round from which the search over the water starts
-  /// even if no rival city was ever known.
-  static const int searchFrom = 120;
+  /// even if no rival city was ever known ([searchFromAlone] without
+  /// 'seaScout', which walks and sails to look at the same time).
+  static const int searchFrom = 60, searchFromAlone = 120;
 
   /// Boats wait this long at the port for a full load (half a load sails
   /// then; three times as long, whatever is aboard).
@@ -158,12 +159,26 @@ class HuntModule {
     } else if (cities.isEmpty &&
         state.fogOfWar &&
         _unfound(state, others) &&
-        ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter * mem.knobs.seaPace) || state.turn >= searchFrom * mem.knobs.seaPace)) {
+        ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter * mem.knobs.seaPace) ||
+            state.turn >= (AiExperiment.onFor('seaScout', me) ? searchFrom : searchFromAlone) * mem.knobs.seaPace)) {
       // Somebody (at war or not) of whom no city is known: look for them,
       // a game is only won with everybody found.
-      goal = _searchGoal(v);
-      // Land within sight from my shore is looked at by a walker.
-      if (goal != null && _peek(v, goal)) return;
+      if (AiExperiment.onFor('seaScout', me)) {
+        // Land within sight from my shore is looked at by a walker, land
+        // beyond from a boat, both at once: the walker crosses the whole
+        // continent from one place to the next, and while the boat waited
+        // for the last of them, a rival on an island was found very late.
+        final near = _searchGoal(v, walk: true);
+        if (near != null && !_peek(v, near) && !_bridge(v, near)) {
+          mem.huntLooked.add(near);
+          mem.huntPeek = null;
+        }
+        goal = _searchGoal(v, walk: false);
+      } else {
+        goal = _searchGoal(v);
+        // Land within sight from my shore is looked at by a walker.
+        if (goal != null && _peek(v, goal)) return;
+      }
       // Over narrow water a bridge leads there (and later the army).
       if (goal != null && _bridge(v, goal)) return;
     }
@@ -369,21 +384,26 @@ class HuntModule {
 
   /// With fog of war and no rival city known: the nearest land that cannot be
   /// walked to and has not been looked at yet (sampled every few tiles
-  /// within reach of home), or null.
-  Position? _searchGoal(AiView v) {
+  /// within reach of home), or null. With [walk] only land that is (true) or
+  /// is not (false) in sight from my own shore.
+  Position? _searchGoal(AiView v, {bool? walk}) {
     final state = s.state;
     final home = v.myCities.first.position;
     // What my units see now counts as looked at.
     final eyes = [
       for (final u in v.myUnits) u.position,
     ];
-    final kept = mem.huntSearch;
+    final kept = walk == true ? mem.huntPeek : mem.huntSearch;
     if (kept != null && !_lookedAt(kept, eyes)) return kept;
     if (kept != null) mem.huntLooked.add(kept);
     // Nothing left to look at: asked again only now and then (land can be
     // changed by the events, and my land grows).
-    if (kept == null && state.turn - mem.huntSearchTurn < _refresh) return null;
-    mem.huntSearchTurn = state.turn;
+    if (kept == null && state.turn - (walk == true ? mem.huntPeekTurn : mem.huntSearchTurn) < _refresh) return null;
+    if (walk == true) {
+      mem.huntPeekTurn = state.turn;
+    } else {
+      mem.huntSearchTurn = state.turn;
+    }
     final land = mem.huntLand;
     final map = state.map;
     // The players start on a circle round the middle of the map (as every
@@ -413,16 +433,38 @@ class HuntModule {
     }
     candidates.sortSame((a, b) => a.$1.compareTo(b.$1));
     // Land with room for a realm before small pockets (a few are measured).
-    Position? best;
-    for (final (_, p) in candidates.take(_sized)) {
+    Position? best, any;
+    var sized = 0;
+    for (final (_, p) in candidates) {
+      if (walk != null && (_shoreSpot(p) != null) != walk) continue;
+      any ??= p;
       if (_room(p, land) >= roomy) {
         best = p;
         break;
       }
+      if (++sized >= _sized) break;
     }
-    best ??= candidates.firstOrNull?.$2;
-    mem.huntSearch = best;
+    best ??= any;
+    if (walk == true) {
+      mem.huntPeek = best;
+    } else {
+      mem.huntSearch = best;
+    }
     return best;
+  }
+
+  /// The tile of my land nearest [goal] from which it is in sight, or null.
+  Position? _shoreSpot(Position goal) {
+    final land = mem.huntLand;
+    for (var r = 0; r <= _lookReach; r++) {
+      for (var dx = -r; dx <= r; dx++) {
+        for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
+          final x = goal.x + dx, y = goal.y + dy;
+          if (land.contains(_key(x, y)) && s.state.map.isWalkableAt(x, y)) return Position(x: x, y: y);
+        }
+      }
+    }
+    return null;
   }
 
   /// How much a tile off the circle of the starts counts against a sample,
@@ -468,19 +510,7 @@ class HuntModule {
   /// [goal] when that lies within sight of it: true while it walks there.
   bool _peek(AiView v, Position goal) {
     final land = mem.huntLand;
-    Position? spot;
-    search:
-    for (var r = 0; r <= _lookReach; r++) {
-      for (var dx = -r; dx <= r; dx++) {
-        for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
-          final x = goal.x + dx, y = goal.y + dy;
-          if (land.contains(_key(x, y)) && s.state.map.isWalkableAt(x, y)) {
-            spot = Position(x: x, y: y);
-            break search;
-          }
-        }
-      }
-    }
+    final spot = _shoreSpot(goal);
     if (spot == null) return false;
     var walker = mem.huntWalker == null ? null : UnitPlaces.find(s.state.units, mem.huntWalker!);
     if (walker == null || walker.ownerID != me) {
@@ -496,7 +526,7 @@ class HuntModule {
             u,
       ]..sortSame((a, b) => a.maxActions != b.maxActions
           ? b.maxActions.compareTo(a.maxActions)
-          : a.position.manhattanDistance(spot!).compareTo(b.position.manhattanDistance(spot)));
+          : a.position.manhattanDistance(spot).compareTo(b.position.manhattanDistance(spot)));
       walker = free.firstOrNull;
       mem.huntWalker = walker?.id;
     }
