@@ -59,6 +59,8 @@ flutter:
     - assets/i18n/translations.json
     # The licences of the fonts the app brings (copied from the Flutter SDK), for the licence page.
     - assets/licences/
+    # The figure on each campaign chapter card (rendered by tool/portraits).
+    - assets/chapters/
     - assets/models/manifest.json
     # The map files (terrain and region layers) of the scenarios; written by packages/game_world/tool/pack_maps.dart.
     - assets/maps/
