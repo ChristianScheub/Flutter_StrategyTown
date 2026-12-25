@@ -178,7 +178,9 @@ void main() {
         final foot = cam.screenOf(const Offset(20, 20), 0, at: cam.center)!;
         cam.center = cam.movedBy(cam.center, foot, Offset(0, sheet + 40 - foot.dy));
         target = const Position(x: 21, y: 20);
+        // (also while the map still glides after a swipe)
         final before = cam.center;
+        cam.fling(const Offset(0.001, 0));
         reveal.attackChanged();
         await settle(tester);
         if (size.height >= 560) {

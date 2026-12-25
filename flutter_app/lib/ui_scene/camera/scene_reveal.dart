@@ -58,6 +58,7 @@ class SceneReveal {
 
   /// The card of an attack opened, or looks at another target: unit and target are to come out from under it.
   void attackChanged() {
+    camera.stopGlide();
     _movedSinceAttack = false;
     queue.ask();
   }
@@ -142,7 +143,7 @@ class SceneReveal {
     if (_movedSinceAttack || !camera.hasView || camera.viewSize.height < 560) return;
     final covered = input().covered?.value ?? const <Rect>[];
     var centre = camera.destination;
-    // Twice at most: a figure looks a little larger or smaller from where it moves to.
+    // A few times at most: a figure looks a little larger or smaller from where it moves to.
     for (var pass = 0; pass < 3; pass++) {
       final points = <Offset>[];
       Offset? from;
