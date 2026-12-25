@@ -554,3 +554,8 @@ unit changes.
   Build settings stay as they are (the owner wants the game itself faster). In work: harvesting only while it matters
   against the buildings' income (about 9 % of late rounds, being checked for strength), garbage and repeated walks,
   diplomacy with identical results (about 1 %).
+- **02:45** Merged since the last entry: PR 744 (diplomacy and planning about 9 % cheaper with identical decisions,
+  under 2 % of a late round). Held back: PR 743 (harvest only while it matters; review found that surplus workers also
+  stopped building, rich players ended with far fewer mines; being fixed and measured again). In work: garbage and
+  repeated walks, smooth scrolling and zooming late in a game, the wait after "End turn", computer players searching
+  across water under fog.
