@@ -451,9 +451,10 @@ Low), load times, the frame-time limit of the automatic step down on real hardwa
 
 The map renders at the idle rate while something in it moves by itself, else at the static rate (297). Water, mills, boats and
 aircraft counted as moving anywhere within the loaded radius (about 40 tiles, about 12 are visible), and the water mesh also lies
-flat and hidden under low land (down to 0.25 above the water; meadows are about 0.2 above), so nearly every view counted as moving.
+flat and hidden under low land (down to 0.25 above the water; low meadows and shores are often lower than that), so views with
+no water to be seen counted as moving too.
 They now count only when the camera sees them (`camera/view_volume.dart`, a test in 3D, so height is covered), and water only where
-it can be seen (`WaterChunkJob.waterCells`). Gliding units and tile marks count as before; fast rounds keep the idle rate.
+it can be seen (`WaterChunkJob.waterCells`). Gliding units and tile marks count as before; fast rounds keep their rate as before.
 
 **Numbers.** Headless Chromium with SwiftShader (no graphics card), release web build, 1280 x 800, `?fps=1&pixelratio=0.2` (so that
 the software renderer does not saturate the thread at every frame), a young game of seed 7 (one city, settler, farmer), two runs
@@ -470,7 +471,7 @@ wait for the software renderer.
 Medium was saturated before (it did not reach its 10 frames), so on a real device the step there is from 10 to 3 renders a second.
 The pictures before and after are the same (mean difference 0.01-0.22 of 255, the higher values with waves or pulsing marks).
 
-**Not measured:** any real device (load, battery, warmth, how waves and sails look at the edge of the screen). Views near a coast
+**Not measured:** level High, and any real device (load, battery, warmth, how waves and sails look at the edge of the screen). Views near a coast
 may keep the idle rate with no water on screen (cells of 4 x 4 tiles plus a margin), so the gain is mostly inland. States with water
 on screen or a unit chosen gain nothing: they render because something visible moves.
 
@@ -519,7 +520,7 @@ port kept serving the new build. Unit tests and review passed a first version th
 | 331 | **The 32 shared normal maps of 512 px are 256 px** (`tools/models/shrink_textures.py ... textures/normal_*.glb --max 256`; the 13 of 256 px are unchanged; the colour maps stay at 512) | M1, round 81: graphics memory after a garbage collection 600 -> 568 MB (-32 MB: 55 instead of 87 textures of 512 px with mips), embedded bytes of the normal maps 6.1 -> 2.3 MB. Pictures at the default zoom, 3 and 5 notches in: mean difference 0.27-0.33 of 255, 0.06-0.09 % of the pixels clearly different (two runs of one build: 0.00-0.02); side by side at the closest zoom nothing can be told apart. The start timeline does not change |
 | 339 | **Plants of far chunks throw their shadow with a third, lighter model level** (`<name>_far2.glb`, 200-300 triangles, `lod=2` in the generator; the far model still draws them; `?fx=nofar2` gives the old behaviour) | The shadow tiles are drawn again while the camera moves (71 % of the frames of a travel; the engine keeps them only while the view stays inside the slack of the tile): per frame of a travel 3.05 -> 2.54 million triangles in the shadow pass (-17 %), a tile refresh 4.4 -> 3.5 on average and at most 13.1 -> 7.9. Frame times in motion: pan 23.8/24.6/22.9 against 24.2/21.6/23.2 fps, zoom 28.5/27.5/18 against 21/27/27, travel 17.7/19/15 against 17.1/13/16.9 (three runs each, the machine was busy: the gain is within the noise, the triangles are not). Pictures: default zoom 0.03 of 255 (0.02 % of the pixels clearly different), 3 notches out 0.21, 6 notches out 1.48 (0.14 %, speckle in the forests, side by side the same). At rest nothing changes (the tiles are kept): 600 MB, same frame time, same main-thread load |
 | 347 | **A timer asks for the frames while the frame rate is limited** (`SceneView` in `onDemand` mode, one `requestFrame` per period; the clock and the step of a frame come from the wall clock) | The engine's own limit (`maxFrameRate`) can only put its ticker to sleep when the display delivers frames less than 25 ms apart; with a loaded graphics card (rAF at 30 Hz) it never sleeps. The scene did render only 10 times a second, but Flutter drew and composed the canvas at every display frame (29 a second, 18 of them without a render). Now exactly 10 frames a second at rest (trace: 120 animation frames in 12 s against 349), graphics process busy 99 -> 80 %, GPU tasks 1459 -> 1319 ms, main thread 32 -> 29 %; the picture is the same (0.07 of 255, two runs of the new build 0.01). **The main thread and the CPU do not fall by much, because the cost of the idle map is the 10 renders a second (about 27 ms of main thread each), not the frames in between.** Lowering the rest rate or making a render cheaper is what would change it. |
-| 726 | **Only what is on the screen keeps the idle rate**: water, mills, boats and aircraft off screen (and water mesh hidden under land) no longer count as moving (see the section above) | Still view without water on screen: 6 -> 2 renders a second on Low, 10 -> 3 on High and Medium; software GL, main thread 93 -> 35 % (Low). Pictures the same |
+| 726 | **Only what is on the screen keeps the idle rate**: water, mills, boats and aircraft off screen (and water mesh hidden under land) no longer count as moving (see the section above) | Still view without water on screen: the limit goes from 6 to 2 renders a second on Low and from 10 to 3 on High and Medium. Software GL: Low 5.9 -> 2 (main thread 93 -> 35 %), Medium about 4.3 -> 3 (saturated before), High not measured. Pictures the same |
 
 ## Rejected or not needed
 
