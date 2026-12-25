@@ -28,6 +28,7 @@ void main() {
       late SceneReveal reveal;
       String? selected;
       var woken = 0;
+      Position? target;
 
       List<Rect> blocked() => [Rect.fromLTRB(0, 0, size.width, top), ...covered.value];
 
@@ -43,12 +44,14 @@ void main() {
               onBuildingTap: (_) {}),
           covered: covered,
           holdView: hold,
+          focusTarget: target,
           blocked: BlockedAreas()..measure = blocked);
 
       setUp(() {
         covered.value = [Rect.fromLTRB(8, sheet, size.width - 8, size.height)];
         hold.value = false;
         selected = null;
+        target = null;
         woken = 0;
         cam = SceneMapCamera(start: at)
           ..setView(size, EdgeInsets.zero)
@@ -124,7 +127,7 @@ void main() {
         await settle(tester);
         expectFree();
 
-        // Panned away: a changed panel does not bring it back; choosing a tile holds the view anyway.
+        // Panned away: a changed panel does not bring it back.
         cam.center = const Offset(2, 2);
         covered.value = [Rect.fromLTRB(8, sheet - 10, size.width - 8, size.height)];
         reveal.coveredChanged();
@@ -153,6 +156,67 @@ void main() {
         final end = steps.lastIndexWhere((s) => s > 0);
         expect(steps.sublist(2, end - 2).every((s) => s > 0.01), isTrue, reason: '$steps');
         expectFree();
+        reveal.dispose();
+      });
+
+      testWidgets('a jump right after a swipe is not lost, "next unit" neither', (tester) async {
+        final controller = GameMapController();
+        CameraHandover(controller, cam, reveal: reveal);
+        selected = 'f';
+        for (final jump in [controller.show!, controller.reveal!]) {
+          cam.center = const Offset(2, 2);
+          cam.fling(const Offset(900, 0));
+          jump(at);
+          await settle(tester);
+          expectFree();
+        }
+        reveal.dispose();
+      });
+
+      testWidgets('the card of an attack: unit and target come out from under it, upright', (tester) async {
+        selected = 'f';
+        final foot = cam.screenOf(const Offset(20, 20), 0, at: cam.center)!;
+        cam.center = cam.movedBy(cam.center, foot, Offset(0, sheet + 40 - foot.dy));
+        target = const Position(x: 21, y: 20);
+        final before = cam.center;
+        reveal.attackChanged();
+        await settle(tester);
+        if (size.height >= 560) {
+          void clear() {
+            for (final p in const [Offset(20, 20), Offset(21, 20)]) {
+              // (with its ring below the tile's middle, and the gap the classic map keeps)
+              expect(cam.screenOf(p, 0, at: cam.center)!.dy + 22, lessThanOrEqualTo(sheet - 20));
+            }
+          }
+
+          clear();
+          // Moved by the player: a card that changes its size does not take the view back; another target does.
+          final foot = cam.screenOf(const Offset(20, 20), 0, at: cam.center)!;
+          cam.center = cam.movedBy(cam.center, foot, Offset(0, sheet + 40 - foot.dy));
+          final panned = cam.center;
+          reveal.playerMoved();
+          reveal.coveredChanged();
+          await settle(tester);
+          expect(cam.center, panned);
+          target = const Position(x: 20, y: 21);
+          reveal.attackChanged();
+          await settle(tester);
+          expect(cam.center, isNot(panned));
+        } else {
+          expect(cam.center, before, reason: 'held sideways the card stands beside the unit');
+        }
+        reveal.dispose();
+      });
+
+      testWidgets('while a tile is chosen a changed panel moves nothing', (tester) async {
+        selected = 'f';
+        final foot = cam.screenOf(const Offset(20, 20), 0, at: cam.center)!;
+        cam.center = cam.movedBy(cam.center, foot, Offset(0, sheet + 40 - foot.dy));
+        final before = cam.center;
+        hold.value = true;
+        reveal.coveredChanged();
+        await settle(tester);
+        expect(cam.center, before);
         reveal.dispose();
       });
 

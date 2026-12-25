@@ -46,8 +46,8 @@ class CameraHandover {
     controller.zoomBy = _zoomBy;
     controller.closeOverlay = null;
     controller.jumpToPosition = _jump;
-    controller.show = reveal?.queue.show ?? _jump;
-    controller.reveal = reveal?.queue.reveal;
+    controller.show = reveal?.show ?? _jump;
+    controller.reveal = reveal?.reveal;
     controller.setZoom = _zoom;
     // This map has no place for a tile on the screen to tell (the classic map's closure must not outlive it).
     controller.screenOf = null;
@@ -63,6 +63,7 @@ class CameraHandover {
   void _onJump(Position p) {
     // (the same place as a jump that waits for its panels: that one flies there)
     if (reveal?.queue.waitsFor(p) ?? false) return;
+    reveal?.sentAway();
     if (_age.elapsed < settle) {
       camera.jumpTo(p);
     } else {
@@ -72,6 +73,7 @@ class CameraHandover {
 
   /// Zooms and goes to [p] so that it stands [lift] pixels above the middle; without a [duration] at once.
   void _onView(Position p, {required double zoom, double lift = 0, Duration? duration}) {
+    reveal?.sentAway();
     camera.setControllerZoom(zoom);
     camera.stopMotion();
     final from = camera.center;

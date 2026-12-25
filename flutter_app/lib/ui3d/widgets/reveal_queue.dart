@@ -34,6 +34,7 @@ class RevealQueue {
 
   /// A panel changed its size (or another reason to look again).
   void ask() {
+    if (_disposed) return;
     _timer?.cancel();
     _timer = Timer(delay, _fire);
   }
@@ -91,5 +92,10 @@ class RevealQueue {
     _run(asked);
   }
 
-  void dispose() => _timer?.cancel();
+  bool _disposed = false;
+
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+  }
 }

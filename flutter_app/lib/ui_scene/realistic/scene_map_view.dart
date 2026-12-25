@@ -95,7 +95,8 @@ class _SceneMapViewState extends State<SceneMapView> {
     });
     final controller = widget.input.map.controller;
     // A map that takes over the view of another one (the style was switched) stays where the player looked.
-    final takesOver = controller?.leftView != null;
+    // (on a change of the quality level the new map is built while the old one still holds the controller)
+    final takesOver = controller?.leftView != null || controller?.jumpToPosition != null;
     if (controller != null) _handover = CameraHandover(controller, _camera, onMove: _moved, reveal: _reveal);
     // What is selected already (the settler of a new game, chosen before this map was built) is brought into view; on a
     // switch of the style only out from under the panels, not from where the player has taken the view.
@@ -191,7 +192,12 @@ class _SceneMapViewState extends State<SceneMapView> {
       widget.input.covered?.addListener(_reveal.coveredChanged);
     }
     final was = old.input.map.cameraPosition, now = widget.input.map.cameraPosition;
-    if (was != now && !_reveal.queue.waitsFor(now)) _camera.flyTo(now);
+    if (was != now && !_reveal.queue.waitsFor(now)) {
+      _reveal.sentAway();
+      _camera.flyTo(now);
+    }
+    // The card of an attack opens or looks at another target: unit and target come out from under it.
+    if (widget.input.focusTarget != null && widget.input.focusTarget != old.input.focusTarget) _reveal.attackChanged();
     final before = old.input.map, after = widget.input.map;
     if ((after.selectedUnitId != null && after.selectedUnitId != before.selectedUnitId) ||
         (after.selectedBuildingId != null && after.selectedBuildingId != before.selectedBuildingId)) {
@@ -383,7 +389,8 @@ class _SceneMapViewState extends State<SceneMapView> {
     // A frame that took long (the graphics card was waited for) delays the input that came in meanwhile: a movement that was
     // going on is not over just because the clock moved on.
     if (steady && dt > MotionScale.stallSeconds) _motionScale.stalled(_now, dt);
-    _camera.tick(dt);
+    // A flight goes on in small steps also after a long frame (a map at rest draws few), or the view would jump.
+    _camera.tick(_camera.moving ? math.min(dt, 0.05) : dt);
     _look.updateFocus(_scene, (_camera.eye - _camera.lookAt).length);
     if (!_attached) return;
     final frame = SceneFrame(

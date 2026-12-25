@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:game_core/game_core.dart';
 
 import '../../ui3d/widgets/free_view.dart';
+import '../../ui3d/widgets/game_map_3d.dart' show GameMap3DState;
 import '../../ui3d/widgets/reveal_queue.dart';
 import '../map_render_input.dart';
 import '../models/objects_layer.dart' show ObjectsLayer;
@@ -39,6 +40,31 @@ class SceneReveal {
   /// A flight the map began by itself is under way: a touch stops it and does nothing else.
   bool get autoFlying => _autoFlight && camera.moving;
 
+  /// A jump of the engine to [p]: what moves the view now ends, or the jump would be lost in a glide.
+  void show(Position p) {
+    camera.stopMotion();
+    queue.show(p);
+  }
+
+  /// "Next unit" and the like.
+  void reveal(Position p) {
+    camera.stopGlide();
+    queue.reveal(p);
+  }
+
+  /// The player has moved the view since the card of an attack opened or changed its target: a card that changes its
+  /// size does not move it back.
+  bool _movedSinceAttack = false;
+
+  /// The card of an attack opened, or looks at another target: unit and target are to come out from under it.
+  void attackChanged() {
+    _movedSinceAttack = false;
+    queue.ask();
+  }
+
+  /// The view was sent somewhere by the screen: no longer a move of the map's own.
+  void sentAway() => _autoFlight = false;
+
   /// The unit or building selected is another one than before.
   void selectionChanged() {
     camera.stopGlide();
@@ -48,13 +74,14 @@ class SceneReveal {
   /// A panel changed its size.
   void coveredChanged() {
     final i = input();
-    if (i.focusTarget != null || (i.holdView?.value ?? false)) return;
+    if (i.holdView?.value ?? false) return;
     if (i.map.selectedUnitId != null || i.map.selectedBuildingId != null) queue.ask();
   }
 
   /// The player moves the view.
   void playerMoved() {
     _autoFlight = false;
+    _movedSinceAttack = true;
     queue.playerMoved();
   }
 
@@ -64,10 +91,13 @@ class SceneReveal {
     final (:jump, :focus, :newSelection) = ask;
     final i = input();
     if (gesturing || camera.gliding) return;
-    // (the card of an attack shows unit and target by itself)
-    if (jump == null && i.focusTarget != null) return;
     final map = i.map;
     final unit = map.units.where((u) => u.id == map.selectedUnitId).firstOrNull;
+    final target = i.focusTarget;
+    if (jump == null && target != null) {
+      if (unit != null) _clearAttack(unit.position, target);
+      return;
+    }
     final city =
         map.buildings.where((b) => b.id == map.selectedBuildingId && b.type == BuildingType.cityCenter).firstOrNull;
     final at = jump ?? focus ?? unit?.position ?? city?.position;
@@ -102,6 +132,38 @@ class SceneReveal {
       if (move == Offset.zero) break;
       centre = camera.movedBy(centre, stands, move, ground);
       stands = camera.screenOf(tile, ground, at: centre);
+    }
+    _go(centre);
+  }
+
+  /// The card of an attack covers part of the map: unit and target (each with ring and badge) come out from under it,
+  /// by the rule of the classic map (held sideways the card stands beside the unit).
+  void _clearAttack(Position unit, Position target) {
+    if (_movedSinceAttack || !camera.hasView || camera.viewSize.height < 560) return;
+    final covered = input().covered?.value ?? const <Rect>[];
+    var centre = camera.destination;
+    // Twice at most: a figure looks a little larger or smaller from where it moves to.
+    for (var pass = 0; pass < 3; pass++) {
+      final points = <Offset>[];
+      Offset? from;
+      var ground = 0.0;
+      for (final p in [unit, target]) {
+        final tile = Offset(p.x.toDouble(), p.y.toDouble());
+        final height = camera.heightAt?.call(tile.dx, tile.dy) ?? 0;
+        final stands = camera.screenOf(tile, height, at: centre);
+        if (stands == null) return;
+        if (from == null) {
+          // (what the player has moved off the screen stays there)
+          if (!(Offset.zero & camera.viewSize).contains(stands)) return;
+          from = stands;
+          ground = height;
+        }
+        final figure = _figure(tile, height, centre, stands, city: false);
+        points.addAll([figure.topLeft, figure.topRight, figure.bottomLeft, figure.bottomRight]);
+      }
+      final shift = GameMap3DState.keepClearShift(points, covered, from!, camera.viewSize);
+      if (shift.distance < 1) break;
+      centre = camera.movedBy(centre, from, -shift, ground);
     }
     _go(centre);
   }
