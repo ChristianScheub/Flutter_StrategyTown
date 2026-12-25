@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Prague, 1757: over the drained ponds against the wing, then against the army behind it.
 final frederickPrague = mission(
+  age: 3,
   id: 'frederick_06',
   title: 'Prague',
   rows: (Sketch(36, 26)
@@ -63,7 +64,7 @@ final frederickPrague = mission(
     roundLimit: 50,
     stars: const [
       Goal('schwerin', Units(types: {UnitType.commander}, side: 'schwerin')),
-      Goal('few', LostAtMost(10, units: {UnitType.musketeer, UnitType.dragoon, UnitType.cannon})),
+      Goal('few', LostAtMost(12, units: {UnitType.musketeer, UnitType.dragoon, UnitType.cannon})),
     ],
     locks: powderAge,
     hints: const [Hint('ponds', InStage('wing'))],

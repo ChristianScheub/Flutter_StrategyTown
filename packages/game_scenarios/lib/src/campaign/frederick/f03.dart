@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Hohenfriedberg, 1745: beat the Saxons before the Austrians are ready.
 final frederickHohenfriedberg = mission(
+  age: 3,
   id: 'frederick_03',
   title: 'To Hohenfriedberg',
   rows: (Sketch(32, 24)

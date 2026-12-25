@@ -6,6 +6,7 @@ import 'prussian_kit.dart';
 
 /// Lobositz, 1756: stop the relief before it reaches the Saxon camp, and throw the sortie back.
 final frederickLobositz = mission(
+  age: 3,
   id: 'frederick_05',
   title: 'Lobositz',
   rows: (Sketch(38, 22)

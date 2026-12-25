@@ -17,6 +17,7 @@ const _nippern = Position(x: 36, y: 5), _leuthen = Position(x: 36, y: 17), _sags
 
 /// 10. Leuthen, 1757: show the army at one end of their line, march it behind the hills to the other.
 final frederickLeuthen = mission(
+  age: 3,
   id: 'frederick_10',
   title: 'Leuthen',
   rows: (Sketch(46, 34)
