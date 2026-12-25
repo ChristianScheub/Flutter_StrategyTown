@@ -6480,7 +6480,7 @@
         "title": "Thapsus",
         "brief": "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 20, or King Juba joins him. Archers first.",
         "when": "April 46 BC · North Africa",
-        "story": "Pompey is dead, but his side fights on. His friends have gathered in the Roman province of Africa, around today's Tunisia, under Metellus Scipio, and King Juba of Numidia holds with them. You crossed in winter with part of your army and now besiege the port of Thapsus.",
+        "story": "Pompey is dead, but his side fights on. His friends have gathered in the Roman province of Africa, around today's Tunisia, under Metellus Scipio, and King Juba of Numidia holds with them. You crossed in winter with part of your army to take the port of Thapsus.",
         "goal": {
           "elephants": "Beat the elephants",
           "camp": "Take Scipio's camp",
@@ -6601,7 +6601,7 @@
         "title": "The Persian Gates",
         "brief": "The gate to Persepolis will cost you many men if you knock. A shepherd knows a path around it. Find it, strike from both sides and take the city.",
         "when": "Winter 330 BC · Persis",
-        "story": "Darius has fled once more, and the great city of Babylon opened its gates to you. Now you march on Persepolis, splendid seat of the Persian kings. The way climbs through mountains in the depth of winter, and Ariobarzanes, governor of the land, has shut the pass.",
+        "story": "Darius has fled once more, and the great city of Babylon opened its gates to you. Now you march on Persepolis, splendid seat of the Persian kings. The way climbs through mountains, and Ariobarzanes, governor of the land, has shut the pass.",
         "goal": {
           "path": "Get round behind the gate",
           "gate": "Take the gate tower",
@@ -6642,7 +6642,7 @@
         "title": "The Jaxartes",
         "brief": "They jeer from the other bank that you dare not cross. Bring your catapults to the river, answer them, then beat their riders when they turn back. Lose your catapults on the way and it is over.",
         "when": "329 BC · River Jaxartes",
-        "story": "Darius is dead, murdered by his own men. Their leader Bessus has since been handed over to you. By this river you want to found a city, but behind you the land has risen. Across the water, Scythians, horsemen of the steppe, have gathered.",
+        "story": "Darius is dead, murdered by his own men. Their leader Bessus has since been handed over to you. By this river you want to found a city. Across the water, Scythians, horsemen of the steppe, have gathered.",
         "goal": {
           "guns": "Bring 3 catapults to the river bank",
           "bank": "Drive the riders from the other bank",
@@ -6683,7 +6683,7 @@
         "title": "The Hill Forts",
         "brief": "Beyond these hills lies the river, and beyond it a king who will not bow. Take the two forts and reach the camp. Keep your carts alive.",
         "when": "327 BC · The road to India",
-        "story": "After two hard years Sogdiana is subdued, and you have married Roxane, daughter of a noble there. Now you lead the army over the Hindu Kush, a mighty mountain range, towards India, which Greeks know mostly from tales. Not every people on the way has bowed.",
+        "story": "After two hard years Sogdiana is subdued, and you have married Roxane, daughter of a noble there. You have led the army over the Hindu Kush, a mighty mountain range, and now march on India, which Greeks know mostly from tales. Not every people on the way has bowed.",
         "goal": {
           "forts": "Take the two hill forts",
           "camp": "Reach the camp on the Hydaspes",
@@ -6703,7 +6703,7 @@
         "title": "The Hydaspes",
         "brief": "The king waits across the river with elephants, and your horses will not stand against them; even Bucephalus shies. Cross at the upper ford and beat him until he yields.",
         "when": "May 326 BC · River Hydaspes",
-        "story": "Taxiles, a prince by the Indus, a great river of India, received you as a friend. His neighbour King Porus did not. Told to pay homage, he replied, it is said, that he would meet you at his border, in arms. Now the river runs high.",
+        "story": "Taxiles, a prince by the Indus, a great river of India, received you as a friend. His neighbour King Porus did not. Told to pay homage, he replied, it is said, that he would meet you at his border, in arms.",
         "goal": {
           "cross": "Cross at the upper ford",
           "elephants": "Break the elephants",
@@ -6770,7 +6770,7 @@
         "title": "The White Cliffs",
         "brief": "Some in Rome say the island does not exist. Storm and tide keep most of your riders away. Land on the flat beach, hold it and keep your town safe.",
         "when": "55 BC · The English Channel",
-        "story": "Three years of war have brought you to the sea at the far end of Gaul. Beyond it lies Britain, an island Romans hardly know. You say its people have helped your enemies. Some of their tribes have heard of your plans and sent envoys, and summer is nearly over.",
+        "story": "Three years of war have brought you to the sea at the far end of Gaul. Beyond it lies Britain, an island Romans hardly know. You say its people have helped your enemies. Summer is nearly over.",
         "goal": {
           "land": "Land at least 6 fighters",
           "hold": "Hold the beach for 6 rounds",
@@ -6791,7 +6791,7 @@
         "title": "Alesia",
         "brief": "Vercingetorix is inside, and all Gaul is coming to free him. Close the ring, then look outward. If your ring town falls, it is over.",
         "when": "Late summer 52 BC · Alesia",
-        "story": "At Gergovia you had to turn back, and then even the Aedui, long Rome's friends, joined the rising. Vercingetorix grew bold and attacked your army on the march. His riders were beaten, and he has withdrawn with his men to Alesia, a town on a height.",
+        "story": "At Gergovia you had to turn back, and then even the Aedui, long Rome's friends, joined the rising. Vercingetorix grew bold and attacked your army on the march. His riders were beaten, and he has withdrawn with his men to the town of Alesia.",
         "goal": {
           "ring": "Close the inner ring",
           "relief": "Beat the relief army",
@@ -6877,7 +6877,7 @@
         "title": "The Tatar Reckoning",
         "brief": "The Tatars poisoned your father. Beat their army before anyone touches the tents. It is said that after the victory Temüjin wanted the captives killed.",
         "when": "1202 · Eastern steppe",
-        "story": "Your defeat by Jamukha is long past, and you have grown strong again. In 1196 you and Toghrul already struck the Tatars, a mighty people, on behalf of the Jin, who rule northern China. The old hatred between your family and theirs remains. Now you move against them.",
+        "story": "Your flight from Jamukha is long past, and you have grown strong again. In 1196 you and Toghrul already struck the Tatars, a mighty people, on behalf of the Jin, who rule northern China. The old hatred between your family and theirs remains. Now you move against them.",
         "goal": {
           "army": "Beat the Tatar army",
           "tents": "Take the Tatar camp",
@@ -6895,7 +6895,7 @@
         "title": "The Khan's Tent",
         "brief": "Toghrul, your old protector, wants you dead. Tonight he feasts. Break his camp before the whole valley wakes.",
         "when": "1203 · Land of the Kereit",
-        "story": "You proposed that your son marry a daughter of Toghrul. It is said his son Senggum saw a grab for power in it and turned him against you. Toghrul tried to lure you into a trap. You were warned but badly beaten, and fled with few loyal followers. Since then you have gathered men.",
+        "story": "You proposed that your son marry a daughter of Toghrul. It is said Toghrul's son Senggum saw a grab for power in it and turned him against you. Toghrul tried to lure you into a trap. You were warned but badly beaten, and fled with few followers. Since then you have gathered men.",
         "goal": {
           "guard": "Break Toghrul's camp and his guard",
           "fast": "Win by round 20",
@@ -13891,7 +13891,7 @@
         "title": "Gergovia",
         "brief": "Das Vorwerk auf den Höhen muss fallen, dann geht es wieder hinab in deine Stadt. Am kurzen Weg stehen die Haeduer. Noch sind sie Freunde. Vercingetorix wartet auf den Höhen. Zurückzugehen ist keine Schande.",
         "when": "52 v. Chr. · Zentralgallien",
-        "story": "Gallien hat sich gegen dich erhoben. Vercingetorix, ein junger Adliger aus dem Volk der Arverner, führt viele Stämme und lässt Vorräte verbrennen, um dich auszuhungern. Du hast die Stadt Avaricum erobert, doch der Krieg geht weiter. Nun stehst du vor Gergovia, seiner Hauptstadt.",
+        "story": "Gallien hat sich gegen dich erhoben. Vercingetorix, ein Adliger aus dem Volk der Arverner, führt viele Stämme und lässt Vorräte verbrennen, um dich auszuhungern. Du hast Avaricum erobert, doch der Krieg geht weiter. Nun stehst du vor Gergovia, der Hauptstadt seines Volkes.",
         "goal": {
           "take": "Erobere das Vorwerk",
           "home": "Bring alle hinunter, mindestens 6 Kämpfer",
@@ -13974,7 +13974,7 @@
         "title": "Thapsus",
         "brief": "Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 20, sonst stößt König Juba zu ihm. Erst die Bogenschützen.",
         "when": "April 46 v. Chr. · Nordafrika",
-        "story": "Pompeius ist tot, doch seine Partei kämpft weiter. Seine Freunde sammeln sich unter Metellus Scipio in Roms Provinz Africa, etwa dem heutigen Tunesien. König Juba von Numidien hält zu ihnen. Du kamst im Winter mit einem Teil des Heeres und belagerst den Hafen Thapsus.",
+        "story": "Pompeius ist tot, doch seine Partei kämpft weiter. Seine Freunde sammeln sich unter Metellus Scipio in Roms Provinz Africa, etwa dem heutigen Tunesien. König Juba von Numidien hält zu ihnen. Du kamst im Winter mit einem Teil des Heeres, um den Hafen Thapsus zu nehmen.",
         "goal": {
           "elephants": "Schlage die Elefanten",
           "camp": "Nimm Scipios Lager",
@@ -13994,7 +13994,7 @@
         "title": "Munda",
         "brief": "Überquere den Bach und steig zu ihrer Linie. Gnaeus, Sohn des Pompeius, hält die Höhe, und Labienus, einst dein bester Mann, ist bei ihm. Hier kämpfst du um dein Leben.",
         "when": "17. März 45 v. Chr. · Hispanien",
-        "story": "In Rom hast du schon deine Triumphe gefeiert, große Siegeszüge. Doch die Söhne des Pompeius stellten in Hispanien, dem heutigen Spanien, ein neues Heer auf, und viele Städte liefen über. Du eiltest im Winter hin. Bei Munda steht ihr Heer nun bereit.",
+        "story": "In Rom hast du schon deine Triumphe gefeiert, große Siegesparaden. Doch die Söhne des Pompeius stellten in Hispanien, dem heutigen Spanien, ein neues Heer auf, und viele Städte liefen über. Du eiltest im Winter hin. Bei Munda steht ihr Heer nun bereit.",
         "goal": {
           "stream": "Überquere den Bach",
           "line": "Brich die Linie auf der Höhe",
@@ -14095,7 +14095,7 @@
         "title": "Das Persische Tor",
         "brief": "Das Tor nach Persepolis kostet dich viele Männer, wenn du anklopfst. Ein Hirte kennt einen Pfad darum herum. Finde ihn, greif von zwei Seiten an und nimm die Stadt.",
         "when": "Winter 330 v. Chr. · Persis",
-        "story": "Darius ist wieder geflohen, und die große Stadt Babylon hat dir die Tore geöffnet. Nun ziehst du nach Persepolis, zum prächtigen Sitz der persischen Könige. Der Weg führt mitten im Winter durchs Gebirge, und Ariobarzanes, der Statthalter des Landes, hat den Pass gesperrt.",
+        "story": "Darius ist wieder geflohen, und die große Stadt Babylon hat dir die Tore geöffnet. Nun ziehst du nach Persepolis, zum prächtigen Sitz der persischen Könige. Der Weg führt durchs Gebirge, und Ariobarzanes, der Statthalter des Landes, hat den Pass gesperrt.",
         "goal": {
           "path": "Komm hinter das Tor",
           "gate": "Nimm den Torturm",
@@ -14136,7 +14136,7 @@
         "title": "Der Jaxartes",
         "brief": "Vom anderen Ufer spotten sie, du würdest dich nicht hinübertrauen. Bring deine Katapulte ans Ufer, antworte ihnen und schlag ihre Reiter, wenn sie umkehren. Verlierst du unterwegs deine Katapulte, ist alles aus.",
         "when": "329 v. Chr. · Am Jaxartes",
-        "story": "Darius ist tot, ermordet von seinen eigenen Leuten. Ihr Anführer Bessos ist dir inzwischen ausgeliefert worden. An diesem Fluss willst du eine Stadt gründen, doch hinter dir erhebt sich das Land. Drüben sammeln sich Skythen, ein Reitervolk der Steppe.",
+        "story": "Darius ist tot, ermordet von seinen eigenen Leuten. Ihr Anführer Bessos ist dir inzwischen ausgeliefert worden. An diesem Fluss willst du eine Stadt gründen. Drüben sammeln sich Skythen, ein Reitervolk der Steppe.",
         "goal": {
           "guns": "Bring 3 Katapulte ans Flussufer",
           "bank": "Vertreibe die Reiter vom anderen Ufer",
@@ -14177,7 +14177,7 @@
         "title": "Die Bergfesten",
         "brief": "Hinter diesen Hügeln liegt der Fluss und dahinter ein König, der sich nicht beugt. Nimm die zwei Festungen und erreiche das Lager. Schütze die Karren.",
         "when": "327 v. Chr. · Der Weg nach Indien",
-        "story": "Nach zwei harten Jahren ist Sogdien unterworfen, und du hast Roxane geheiratet, die Tochter eines Fürsten der Gegend. Nun führst du das Heer über den Hindukusch, ein mächtiges Gebirge, nach Indien, das Griechen meist nur aus Erzählungen kennen. Nicht jedes Volk dort beugt sich.",
+        "story": "Nach zwei harten Jahren ist Sogdien unterworfen, und du hast Roxane geheiratet, eine Fürstentochter von dort. Du hast das Heer über den Hindukusch, ein hohes Gebirge, geführt und ziehst nach Indien, das Griechen meist nur aus Erzählungen kennen. Nicht jedes Volk dort beugt sich.",
         "goal": {
           "forts": "Nimm die zwei Bergfestungen",
           "camp": "Erreiche das Lager am Hydaspes",
@@ -14197,7 +14197,7 @@
         "title": "Der Hydaspes",
         "brief": "Jenseits des Flusses wartet der König mit Elefanten. Deine Pferde halten ihnen nicht stand, selbst Bukephalos scheut. Geh an der oberen Furt hinüber und schlag ihn, bis er sich ergibt.",
         "when": "Mai 326 v. Chr. · Am Hydaspes",
-        "story": "Taxiles, ein Fürst am Indus, einem Strom Indiens, empfing dich als Freund. Sein Nachbar, König Poros, nicht. Zur Huldigung aufgefordert, soll er geantwortet haben, er erwarte dich an seiner Grenze, in Waffen. Nun führt der Fluss Hochwasser.",
+        "story": "Taxiles, ein Fürst am Indus, einem Strom Indiens, empfing dich als Freund. Sein Nachbar, König Poros, nicht. Zur Huldigung aufgefordert, soll er geantwortet haben, er erwarte dich an seiner Grenze, in Waffen.",
         "goal": {
           "cross": "Geh an der oberen Furt hinüber",
           "elephants": "Brich die Elefanten",
@@ -14264,7 +14264,7 @@
         "title": "Die weißen Klippen",
         "brief": "Manche in Rom sagen, die Insel gebe es nicht. Sturm und Flut halten die meisten deiner Reiter fern. Lande am flachen Strand, halte ihn und schütze deine Stadt.",
         "when": "55 v. Chr. · Am Ärmelkanal",
-        "story": "Drei Jahre Krieg haben dich an das Meer am Rand Galliens geführt. Drüben liegt Britannien, eine Insel, die Römer kaum kennen. Du sagst, ihre Bewohner hätten deinen Feinden geholfen. Einige Stämme haben von deinem Plan gehört und Gesandte geschickt. Der Sommer ist fast vorbei.",
+        "story": "Drei Jahre Krieg haben dich an das Meer am Rand Galliens geführt. Drüben liegt Britannien, eine Insel, die Römer kaum kennen. Du sagst, ihre Bewohner hätten deinen Feinden geholfen. Der Sommer ist fast vorbei.",
         "goal": {
           "land": "Lande mindestens 6 Kämpfer",
           "hold": "Halte den Strand 6 Runden",
@@ -14285,7 +14285,7 @@
         "title": "Alesia",
         "brief": "Vercingetorix sitzt drinnen, und ganz Gallien kommt, um ihn zu befreien. Schließ den Ring, dann schau nach außen. Fällt deine Stadt im Ring, ist alles verloren.",
         "when": "Spätsommer 52 v. Chr. · Alesia",
-        "story": "Bei Gergovia musstest du umkehren, dann fielen sogar die Haeduer ab, lange Roms Freunde. Vercingetorix wurde kühn und griff dein Heer auf dem Marsch an. Seine Reiter wurden geschlagen, und er zog sich nach Alesia zurück, einer Stadt auf einer Höhe.",
+        "story": "Bei Gergovia musstest du umkehren, dann fielen sogar die Haeduer ab, lange Roms Freunde. Vercingetorix wurde kühn und griff dein Heer auf dem Marsch an. Seine Reiter wurden geschlagen, und er zog sich in die Stadt Alesia zurück.",
         "goal": {
           "ring": "Schließ den inneren Ring",
           "relief": "Schlage das Entsatzheer",
@@ -14371,7 +14371,7 @@
         "title": "Abrechnung: Tataren",
         "brief": "Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Es heißt, er wollte nach dem Sieg die Gefangenen töten lassen.",
         "when": "1202 · Östliche Steppe",
-        "story": "Deine Niederlage gegen Jamukha liegt lange zurück, du bist wieder stark. 1196 hast du mit Toghrul schon die Tataren, ein mächtiges Volk, im Auftrag der Jin geschlagen, die Nordchina beherrschen. Der alte Hass zwischen deiner Familie und ihnen blieb. Nun ziehst du gegen sie.",
+        "story": "Deine Flucht vor Jamukha liegt lange zurück, du bist wieder stark. 1196 hast du mit Toghrul schon die Tataren, ein mächtiges Volk, im Auftrag der Jin geschlagen, die Nordchina beherrschen. Der alte Hass zwischen deiner Familie und ihnen blieb. Nun ziehst du gegen sie.",
         "goal": {
           "army": "Besiege das Heer der Tataren",
           "tents": "Nimm das Lager der Tataren ein",
@@ -14441,7 +14441,7 @@
         "title": "Der Dachspass",
         "brief": "Das Heer des Goldenen Kaisers füllt den Pass. Es ist lang und dünn. Durchbrich die Mitte und hol dir den Feldherrn.",
         "when": "1211 · Yehuling",
-        "story": "Westliches Xia hat sich unterworfen. Die Jin, die „goldene“ Dynastie Nordchinas, forderten Tribut von der Steppe und ließen einst einen Mongolenkhan töten. Als ein neuer Kaiser deine Unterwerfung verlangte, hast du ihn verspottet. Nun bist du in sein Reich eingefallen.",
+        "story": "Das Westliche Xia hat sich unterworfen. Die Jin, die „goldene“ Dynastie Nordchinas, forderten Tribut von der Steppe und ließen einst einen Mongolenkhan töten. Als ein neuer Kaiser deine Unterwerfung verlangte, hast du ihn verspottet. Nun bist du in sein Reich eingefallen.",
         "goal": {
           "general": "Schlage den Jin-Feldherrn oder sein halbes Heer",
           "fast": "Siege bis Runde 20",
