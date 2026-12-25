@@ -24,7 +24,7 @@ GameState alesiaRelief(GameState s) =>
 GameState alesiaFled(GameState s, {bool general = true}) {
   final p = s.scenario!.objectives!;
   final relief = s.scenario!.factionOf.entries.firstWhere((e) => e.value == 'relief').key;
-  final army = {for (final g in ['relief.front', 'relief.upper', 'relief.lower', 'relief.general']) ...?p.tags[g]};
+  final army = {for (final g in ['relief.front', 'relief.upper', 'relief.lower', 'relief.guard', 'relief.general']) ...?p.tags[g]};
   return _with(
       s.copyWith(units: [for (final u in s.units) if (!army.contains(u.id)) u]),
       p.copyWith(stage: 'town', since: s.turn, fired: {'alarm', 'break'}, lost: {
@@ -39,11 +39,11 @@ void play(ProviderContainer container, GameState next) {
 }
 
 /// Saves [s] as the newest save of a mission the campaign no longer has (the old Alesia); returns its key.
-Future<String> saveOfARemovedMission(GameState s) async {
+Future<String> saveOfARemovedMission(GameState s, {String name = 'Quick Save'}) async {
   // What a game screen of an earlier test asked to have saved with a game reads its container, which is gone.
   AutoHarvestSave.areaToSave.clear();
   SaveGameService.exploredToSave = null;
-  if (!await SaveGameService.saveGame(s, name: 'Quick Save')) throw StateError('not saved');
+  if (!await SaveGameService.saveGame(s, name: name)) throw StateError('not saved');
   final key = (await SaveGameService.getSaveList()).last['key'] as String;
   final store = await SaveStore.instance();
   final json = jsonDecode(SaveCodec.unpack((await store.read(key))!)) as Map<String, dynamic>;

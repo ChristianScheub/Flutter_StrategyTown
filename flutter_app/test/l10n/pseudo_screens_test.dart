@@ -72,12 +72,12 @@ const _sizes = {'portrait': Size(390, 844), 'landscape': Size(844, 390)};
 const _recipe = MapRecipe(shape: MapShape.island, seed: 7);
 final _ownMap = SavedMap(key: 'map.1', map: MapShapes.generate(_recipe, name: '1'), recipe: _recipe, changed: DateTime(2026));
 
-Widget _actPanel() => Scaffold(
+Widget _actPanel({int? turn}) => Scaffold(
     body: Align(
         alignment: Alignment.topLeft,
         child: Padding(
             padding: const EdgeInsets.only(left: 60, top: 60),
-            child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 200), child: MissionPanel(state: alesiaStart())))));
+            child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 200), child: MissionPanel(state: alesiaStart().copyWith(turn: turn))))));
 
 /// Screens that fill the window.
 final _pages = <String, Widget Function()>{
@@ -102,6 +102,8 @@ final _pages = <String, Widget Function()>{
   // The act panel by itself, in a quarter of the height as on the map (the HUD around it is the one of 'game').
   'great battle': () => _actPanel(),
   'great battle with its goals': () => _actPanel(),
+  'great battle near its round limit': () => _actPanel(turn: 88),
+  'great battle near its round limit with its goals': () => _actPanel(turn: 88),
   'mastery': () => const Scaffold(body: MasteryPanel()),
 };
 

@@ -10,16 +10,30 @@ const _food = 99999;
 
 /// The relief army by section, and everything that leaves with it when it breaks.
 const _front = 'relief.front', _upper = 'relief.upper', _lower = 'relief.lower', _general = 'relief.general';
-const _sections = {_front, _upper, _lower};
 
-/// The army breaks below this many of its sections' fighters.
-const _fleesBelow = 22;
+/// The men who stay round the general, wherever he goes; they are counted with the sections.
+const _guard = 'relief.guard';
+const _sections = {_front, _upper, _lower, _guard};
+
+/// What Vercingetorix leads out of the town once the relief is gone: himself, foot and horse.
+final _lastSally = <(UnitType, int, int)>[
+  (UnitType.commander, 34, 14),
+  for (final y in const [10, 11, 12, 17, 18]) ...[(UnitType.soldierTroop, 33, y), (UnitType.soldierTroop, 34, y)],
+  (UnitType.rider, 35, 12), (UnitType.rider, 35, 16),
+];
+
+/// Walls the player may lose for the bonus star.
+const _wallsForStar = 5;
+
+/// The army breaks below this many of the 62 fighters of its sections: half of them.
+const _fleesBelow = 31;
 
 /// 5. Alesia, 52 BC: close the inner ring round the town, beat the army that comes to free it, then take the town.
 ///
 /// The player stands between two rings: the inner one (walls with two gaps) closes the height of Alesia, the outer one
 /// (walls and mountains) keeps the relief army out. The relief waits outside until the alarm, then storms section by
-/// section; the town sallies into the back.
+/// section; the town sallies into the back. When the relief has fled, Vercingetorix throws everything he has at the
+/// ring town, and the German riders follow into his back.
 final alesia = mission(
   id: 'caesar_05',
   title: 'Alesia',
@@ -85,7 +99,9 @@ final alesia = mission(
     ], const {}, _food),
     scripted('relief', 'The relief army', SeatRole.guard, [
       unit(UnitType.commander, 1, 14, _general),
-      for (var y = 10; y <= 19; y++) ...[troop(5, y, _front), troop(6, y, _front)],
+      for (var y = 12; y <= 18; y++) ...[troop(5, y, _front), troop(6, y, _front)],
+      // His guard: foot round him.
+      for (final (x, y) in const [(1, 12), (2, 12), (2, 13), (2, 14), (2, 15), (2, 16)]) troop(x, y, _guard),
       for (final y in const [11, 13, 16, 18]) bowman(4, y, _front),
       unit(UnitType.ram, 7, 12, _front), unit(UnitType.ram, 7, 17, _front),
       for (var x = 8; x <= 12; x++) ...[troop(x, 2, _upper), troop(x, 3, _upper)],
@@ -106,25 +122,32 @@ final alesia = mission(
       const Stage('relief', [Goal('relief', Fired('break'))]),
       const Stage('town', [Goal('take', Not(HeldPlace(36, 14, side: 'alesia')))]),
     ],
-    triggers: const [
+    triggers: [
       // The army breaks: its general is beaten, or half of its fighters are gone.
-      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
+      const Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _general}),
       ]),
       // The relief does not wait for ever: the ring closed, or round 10.
-      Trigger('alarm', AnyOf([Not(InStage('ring')), RoundReached(10)]), []),
-      Trigger('wings', AnyOf([AllOf([InStage('relief'), StageAge(1)]), RoundReached(14)]), []),
-      Trigger('sally', AnyOf([AllOf([InStage('relief'), StageAge(1)]), RoundReached(16)]), []),
+      const Trigger('alarm', AnyOf([Not(InStage('ring')), RoundReached(10)]), []),
+      const Trigger('wings', AnyOf([AllOf([InStage('relief'), StageAge(1)]), RoundReached(14)]), []),
+      const Trigger('sally', AnyOf([AllOf([InStage('relief'), StageAge(1)]), RoundReached(16)]), []),
+      // The decision: with the relief gone the town stakes everything on one last sally.
+      Trigger('lastSally', const InStage('town'), [Spawn('alesia', _lastSally, tag: 'last')]),
     ],
     orders: const [
+      // The general follows his front at a distance; his guard stays with him.
+      Order('relief', Protect(_general), groups: {_guard}),
+      Order('relief', Advance(Area(5, 13, 6, 15)), groups: {_general}, when: Fired('alarm')),
       Order('relief', Assault(), groups: {_front}, when: Fired('alarm')),
       Order('relief', Assault(), groups: {_upper, _lower}, when: Fired('wings')),
       Order('alesia', Assault(), groups: {'sally'}, when: Fired('sally')),
+      Order('alesia', Assault(), when: Fired('lastSally')),
+      Order('germans', Assault(), when: Fired('lastSally')),
       Order('germans', Advance(Area(12, 2, 16, 4)), when: Fired('alarm')),
     ],
     defeat: const [Not(HeldPlace(20, 15)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 90,
-    stars: const [Goal('walls', LostAtMost(0, buildings: {BuildingType.wall})), Goal('fast', ByRound(40))],
+    stars: const [Goal('walls', LostAtMost(_wallsForStar, buildings: {BuildingType.wall})), Goal('fast', ByRound(40))],
     locks: antiquity,
     hints: const [Hint('relief', Not(InStage('town')))],
     battle: Battle(

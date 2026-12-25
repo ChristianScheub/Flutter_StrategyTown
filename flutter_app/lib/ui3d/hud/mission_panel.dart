@@ -7,6 +7,12 @@ import 'act_panel.dart';
 import 'hud_style.dart';
 import 'scroll_hint.dart';
 
+/// Told up the tree when the goals are opened or closed: the HUD gives the open ones more room.
+class GoalsOpened extends Notification {
+  final bool open;
+  const GoalsOpened(this.open);
+}
+
 /// The goals of the mission on the map: what is to do now, the two bonus goals, the round limit and one hint. It
 /// folds into a single button; on a small screen it starts folded. A great battle has its [ActPanel] instead. The
 /// HUD says how high it may be; what does not fit scrolls.
@@ -40,7 +46,10 @@ class _MissionPanelState extends State<MissionPanel> {
           key: const ValueKey('mission-goals-open'),
           tooltip: HudStyle.hoverTip(context, context.t('campaign:goals')),
           icon: const Icon(Icons.flag_outlined, color: HudStyle.gold),
-          onPressed: () => setState(() => _open = true),
+          onPressed: () {
+            setState(() => _open = true);
+            const GoalsOpened(true).dispatch(context);
+          },
         ),
       );
     }
@@ -72,16 +81,23 @@ class _MissionPanelState extends State<MissionPanel> {
       padding: const EdgeInsets.fromLTRB(12, 6, 6, 10),
       decoration: HudStyle.box(),
       child: ScrollHint(
+          strip: true,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
               child: Text(context.t('campaign:$id.title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: ActPanel.titleScaler(context),
                   style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w600, fontSize: 14))),
           IconButton(
             key: const ValueKey('mission-goals-close'),
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.expand_less, size: 18, color: HudStyle.muted),
-            onPressed: () => setState(() => _open = false),
+            onPressed: () {
+              setState(() => _open = false);
+              const GoalsOpened(false).dispatch(context);
+            },
           ),
         ]),
         for (final g in stage.goals) goal(g, bonus: false),

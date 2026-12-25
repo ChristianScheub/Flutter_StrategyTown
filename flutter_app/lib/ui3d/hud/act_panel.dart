@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import 'battle_view.dart';
 import 'hud_style.dart';
+import 'mission_panel.dart';
 import 'scroll_hint.dart';
 
 /// The goals panel of a great battle. Closed: one line with the act, the goal that is open and the enemy's strength.
@@ -20,6 +21,19 @@ class ActPanel extends StatefulWidget {
 
   /// The smallest height of a line one taps.
   static const double row = 48;
+
+  /// So many playable rounds, this one included, and the panel warns of the round limit.
+  static const int warnFrom = 5;
+
+  /// The playable rounds left when it is time to warn (1: this is the last one), else null.
+  static int? roundsLeft(GameState state, int? limit) {
+    if (limit == null) return null;
+    final left = limit - state.turn + 1;
+    return left >= 1 && left <= warnFrom ? left : null;
+  }
+
+  /// The title of a panel keeps to one line, however large the text.
+  static TextScaler titleScaler(BuildContext context) => MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
   @override
   State<ActPanel> createState() => _ActPanelState();
@@ -56,15 +70,20 @@ class _ActPanelState extends State<ActPanel> {
     final enemy = battle.state.fogOfWar
         ? null
         : context.t('campaign:enemyShort', args: {'left': battle.left, 'total': battle.total});
+    final left = roundsLeft(battle);
     return Container(
       decoration: HudStyle.box(),
       child: InkWell(
         key: const ValueKey('mission-goals-open'),
         borderRadius: BorderRadius.circular(HudStyle.radius),
-        onTap: () => setState(() => _open = true),
+        onTap: () {
+          setState(() => _open = true);
+          const GoalsOpened(true).dispatch(context);
+        },
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: ActPanel.row),
           child: ScrollHint(
+            strip: true,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: ActPanel.row - 16),
@@ -72,6 +91,15 @@ class _ActPanelState extends State<ActPanel> {
                 // One line where there is room; with large text it goes on below rather than losing its end.
                 Text.rich(
                   TextSpan(children: [
+                    // The warning comes first, so that it is in view however the line wraps.
+                    if (left != null) ...[
+                      const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(Icons.hourglass_bottom, size: 16, color: HudStyle.bad)),
+                      TextSpan(
+                          text: ' ${context.t('campaign:roundsLeft', count: left)} · ',
+                          style: const TextStyle(color: HudStyle.bad, fontWeight: FontWeight.w700)),
+                    ],
                     TextSpan(
                         text: context.t('campaign:actShort', args: {'number': battle.act}),
                         style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
@@ -89,6 +117,8 @@ class _ActPanelState extends State<ActPanel> {
     );
   }
 
+  int? roundsLeft(BattleView battle) => ActPanel.roundsLeft(battle.state, battle.mission.roundLimit);
+
   Widget _panel(BuildContext context, BattleView battle) {
     final state = battle.state;
     final view = ObjectiveView(state, battle.progress, state.turn);
@@ -103,7 +133,10 @@ class _ActPanelState extends State<ActPanel> {
         InkWell(
           key: const ValueKey('mission-goals-close'),
           borderRadius: BorderRadius.circular(HudStyle.radius),
-          onTap: () => setState(() => _open = false),
+          onTap: () {
+            setState(() => _open = false);
+            const GoalsOpened(false).dispatch(context);
+          },
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: ActPanel.row),
             child: Padding(
@@ -113,6 +146,9 @@ class _ActPanelState extends State<ActPanel> {
                     child: Text(
                         context.t('campaign:actTitle',
                             args: {'number': battle.act, 'name': context.t('campaign:act.${battle.actName}')}),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textScaler: ActPanel.titleScaler(context),
                         style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700, fontSize: 14))),
                 Icon(Icons.expand_less, size: 20, color: HudStyle.muted, semanticLabel: context.t('campaign:hideGoals')),
               ]),
@@ -121,8 +157,17 @@ class _ActPanelState extends State<ActPanel> {
         ),
         Flexible(
           child: ScrollHint(
+            strip: true,
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (roundsLeft(battle) case final left?)
+                Row(key: const ValueKey('roundsLeft'), children: [
+                  const Icon(Icons.hourglass_bottom, size: 16, color: HudStyle.bad),
+                  const SizedBox(width: 6),
+                  Expanded(
+                      child: Text(context.t('campaign:roundsLeft', count: left),
+                          style: const TextStyle(color: HudStyle.bad, fontWeight: FontWeight.w700, fontSize: 13))),
+                ]),
               for (final g in battle.stage.goals) _goal(context, battle, g, g.when.holds(view)),
               if (!state.fogOfWar)
                 Padding(

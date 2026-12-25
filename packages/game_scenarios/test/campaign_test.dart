@@ -141,6 +141,78 @@ void main() {
       expect(fallen * 4, greaterThanOrEqualTo(start));
     });
 
+    // The general has a guard and stays behind his army: he is not to be had before the battle.
+    for (final closing in [true, false]) {
+      test('keeps its general from riders sent at him from round 1, the ring ${closing ? 'closed' : 'left open'}', () {
+        final bot = Bot('caesar_05');
+        if (closing) bot.state = closed();
+        bot.play((b) {
+          final progress = b.state.scenario!.objectives!;
+          final general = b.state.units.where((u) => progress.tags['relief.general']!.contains(u.id)).firstOrNull;
+          if (general == null) return;
+          b.strike();
+          for (final rider in b.mine(UnitType.rider)) {
+            b.march(rider.id, rider.position.x > 7 ? at(7, 9) : general.position);
+          }
+          b.strike();
+          // Broken at the earliest once the relief has come on: the outer wall has been hit.
+          if (b.state.scenario!.objectives!.fired.contains('break')) {
+            expect(b.state.buildings.whereType<Wall>().where((w) => w.position.x == 10 && w.currentHealth == w.maxHealth).length,
+                lessThan(18));
+          }
+        }, rounds: 12);
+        expect(bot.state.scenario!.objectives!.fired, isNot(contains('break')));
+      });
+    }
+
+    test('flees once half of its fighters are gone', () {
+      final state = startOf(Campaign.byId('caesar_05')!);
+      final battle = Campaign.byId('caesar_05')!.objectives!.battle!;
+      final tags = state.scenario!.objectives!.tags;
+      expect([for (final g in battle.army) ...tags[g]!].length, battle.fleesBelow * 2);
+    });
+
+    test('is won with all three stars by the bold test player', () {
+      final verdict = Bot('caesar_05').play(alesiaBoldPolicy, rounds: 90);
+      expect((verdict?.won, verdict?.stars), (true, 3));
+    });
+
+    test('ends with a last sally of Vercingetorix, the German riders in his back', () {
+      final bot = Bot('caesar_05');
+      final germans = <String>{
+        for (final u in bot.state.units)
+          if (sideOf(bot.state, u.ownerID) == 'germans') u.id,
+      };
+      var out = false, rode = false;
+      final verdict = bot.play((b) {
+        final progress = b.state.scenario!.objectives!;
+        if (progress.fired.contains('lastSally')) {
+          out = true;
+          rode = rode || b.state.units.any((u) => germans.contains(u.id) && u.position.x >= 28);
+        }
+        alesiaPolicy(b);
+      }, rounds: 90);
+      expect(verdict?.won, isTrue);
+      expect(out, isTrue);
+      expect(rode, isTrue);
+    });
+
+    // In the last act too a careless player loses.
+    for (final (what, policy) in <(String, void Function(Bot))>[
+      ('waiting and shooting', (bot) => bot.strike()),
+      ('marching away to the west', (bot) => go(bot, at(4, 14), _soldiers(bot))),
+    ]) {
+      test('is lost in the last act by $what', () {
+        final bot = Bot('caesar_05');
+        final verdict = bot.play((b) {
+          if (b.state.scenario!.objectives!.stage != 'town') return alesiaPolicy(b);
+          policy(b);
+        }, rounds: 90);
+        expect(bot.state.scenario!.objectives!.fired, contains('lastSally'));
+        expect(verdict?.won, isFalse);
+      });
+    }
+
     test('lets nobody out of the town once the inner ring is closed', () {
       var state = closed();
       final sally = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 33, y: 14),

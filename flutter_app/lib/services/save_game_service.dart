@@ -296,18 +296,19 @@ class SaveGameService {
     for (final old in autos.take(autos.length > keep ? autos.length - keep : 0)) {
       final key = old['key'] as String;
       // A save that can no longer be loaded is not thrown away behind the player's back.
-      if (await _isRemovedWorld(key)) continue;
+      if (await _isNoLongerLoadable(key)) continue;
       await deleteSave(key);
     }
   }
 
-  /// Whether the save [saveKey] is one of the removed "Classic" world. A save that cannot be read says no.
-  static Future<bool> _isRemovedWorld(String saveKey) async {
+  /// Whether the save [saveKey] is of something the game no longer has: the "Classic" world or a rebuilt mission. A
+  /// save that cannot be read says no.
+  static Future<bool> _isNoLongerLoadable(String saveKey) async {
     try {
       final stored = await (await SaveStore.instance()).read(saveKey);
       if (stored == null) return false;
       final json = jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
-      return TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
+      return _isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
     } catch (_) {
       return false;
     }

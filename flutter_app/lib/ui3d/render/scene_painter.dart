@@ -440,6 +440,7 @@ class ScenePainter extends CustomPainter {
       // The counts above everything, so no model covers them.
       _troopBadges(canvas, badges, buildingBadges);
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
+      if (overlay.events case final marks?) _battleMarks(canvas, marks);
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
       if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
@@ -1531,6 +1532,36 @@ class ScenePainter extends CustomPainter {
 
   /// What lies behind the words of a sign: see-through, so that the map shows.
   static const Color signBack = Color(0x8C101722);
+
+  /// A great battle: a gold ring round the place a tapped goal points at, and a ring and a crown for the enemy general.
+  void _battleMarks(Canvas canvas, EventMarks marks) {
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
+    for (final (p, width) in [(marks.general, 2.2), (marks.spot, 4.5)]) {
+      if (p == null || !_shows(p.x, p.y)) continue;
+      final ring = _outline(p, inset: -0.04);
+      canvas.drawPath(ring, line..color = const Color(0xB3000000)..strokeWidth = width + 3);
+      canvas.drawPath(ring, line..color = Ui3dTheme.selection..strokeWidth = width);
+    }
+    final at = marks.general;
+    if (at == null || !_shows(at.x, at.y)) return;
+    // The badge keeps its size on the screen, as the name signs do.
+    final inv = signScale(camera.zoom) / camera.zoom;
+    final ground = IsoProjection.toBase(at.x + 0.5, at.y + 0.5, field.standHeight(at.x, at.y));
+    canvas.save();
+    // Beside his head: within what the map brings into view for a tile.
+    canvas.translate(ground.dx + 20 * inv, ground.dy - 34 * inv);
+    canvas.scale(inv);
+    canvas.drawCircle(Offset.zero, 11, Paint()..color = const Color(0xF2131A24));
+    canvas.drawCircle(Offset.zero, 11, line..color = Ui3dTheme.selection..strokeWidth = 2);
+    final crown = Path()
+      ..addPolygon(const [
+        Offset(-7, 4), Offset(-8, -4), Offset(-3, 0), Offset(0, -6), Offset(3, 0), Offset(8, -4), Offset(7, 4), //
+      ], true);
+    canvas.drawPath(crown, Paint()..color = Ui3dTheme.selection);
+    canvas.restore();
+  }
 
   /// The size of the signs: as ever close up, down to three quarters far out, so that they do not cover the land they name.
   static double signScale(double zoom) => (zoom / 0.06).clamp(0.75, 1.0);

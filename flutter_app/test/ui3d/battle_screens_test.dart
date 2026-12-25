@@ -6,11 +6,16 @@ import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
+import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart';
+import 'package:flutter_city_frontend/services/autopilot/mode_provider.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_city_frontend/ui3d/hud/act_panel.dart';
+import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
+import 'package:flutter_city_frontend/ui3d/render/event_marks.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/mission_panel.dart';
 import 'package:flutter_city_frontend/ui3d/hud/save_load_3d.dart';
@@ -80,6 +85,10 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   }
 
+  /// The title of the act screen, on one line or (without room) two.
+  String actTitle(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const ValueKey('actTitle'))).data!.replaceAll('\n', ' · ');
+
   String line(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('act-line'))).textSpan!.toPlainText();
 
   group('act panel', () {
@@ -114,9 +123,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Act 1: Deploy'), findsOneWidget);
       expect(find.text('Enemy army: 62 of 62 units'), findsOneWidget);
-      expect(find.text('The enemy flees below 22 units or if its general falls'), findsOneWidget);
+      expect(find.text('The enemy flees below 31 units or if its general falls'), findsOneWidget);
       expect(find.text('Round 1 of 90'), findsOneWidget);
-      expect(find.text('Lose no wall'), findsOneWidget);
+      expect(find.text('Lose at most 5 walls'), findsOneWidget);
       expect(find.bySemanticsLabel('Close the inner ring, not done. Show on the map'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('act-goal-ring')));
       await tester.tap(find.byKey(const ValueKey('act-goal-ring')));
@@ -140,7 +149,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('The enemy flees if its general falls'), findsOneWidget);
       expect(find.textContaining('Enemy army'), findsNothing);
-      expect(find.textContaining('22'), findsNothing);
+      expect(find.textContaining('31'), findsNothing);
     });
   });
 
@@ -154,7 +163,7 @@ void main() {
       expect(find.byKey(const ValueKey('actStamp')), findsNothing, reason: 'not in the middle of the enemy turn');
       play(container, alesiaRelief(start).copyWith(turn: start.turn + 1));
       await settle(tester);
-      expect(find.text('Act 2 · Battle'), findsOneWidget);
+      expect(actTitle(tester), 'Act 2 · Battle');
       expect(find.text('The ring is closed. The relief army attacks.'), findsOneWidget);
       expect(find.text('New goal: Beat the relief army'), findsOneWidget);
       await tester.pump(const Duration(minutes: 1));
@@ -181,6 +190,138 @@ void main() {
     });
   });
 
+  group('what a great battle tells waits for its moment', () {
+    Finder stamp() => find.byKey(const ValueKey('actStamp'));
+
+    testWidgets('after a move of the player until the map has shown it', (tester) async {
+      final container = await open(tester);
+      play(container, alesiaRelief(container.read(gameStateProvider)));
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(stamp(), findsNothing);
+      await settle(tester);
+      expect(stamp(), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('in one act screen: a later act takes the place of the one not yet closed', (tester) async {
+      final container = await open(tester);
+      final start = container.read(gameStateProvider);
+      play(container, alesiaRelief(start).copyWith(turn: start.turn + 1));
+      await settle(tester);
+      play(container, alesiaFled(alesiaRelief(start)).copyWith(turn: start.turn + 2));
+      await settle(tester);
+      expect(stamp(), findsOneWidget);
+      expect(actTitle(tester), 'Act 3 · Decision');
+      expect(find.text('The relief army is beaten. Vercingetorix makes a last sally.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('actContinue')));
+      await settle(tester);
+      expect(stamp(), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('act 1 to act 3 at once, with the flight of a break in act 1', (tester) async {
+      final container = await open(tester);
+      final start = container.read(gameStateProvider);
+      play(container, alesiaFled(start, general: true).copyWith(turn: start.turn + 1));
+      await settle(tester);
+      expect(actTitle(tester), 'Act 3 · Decision');
+      await tester.tap(find.byKey(const ValueKey('actContinue')));
+      await settle(tester);
+      expect(find.text('The enemy general has fallen. The rest flees.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fleeClose')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('fleeMessage')), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('not at all once the game is over, and an open act screen goes', (tester) async {
+      final container = await open(tester);
+      final start = container.read(gameStateProvider);
+      play(container, alesiaRelief(start).copyWith(turn: start.turn + 1));
+      await settle(tester);
+      expect(stamp(), findsOneWidget);
+      final next = alesiaFled(alesiaRelief(start)).copyWith(turn: start.turn + 2);
+      final lost = next.scenario!.objectives!.copyWith(verdict: const Verdict(won: false, round: 3));
+      play(container, next.copyWith(scenario: next.scenario!.withObjectives(lost)));
+      await settle(tester);
+      expect(stamp(), findsNothing);
+      expect(find.byKey(const ValueKey('fleeMessage')), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('while rounds run on their own, until they stop', (tester) async {
+      final container = await open(tester);
+      final runner = container.read(modeRunnerProvider);
+      final start = container.read(gameStateProvider);
+      runner.setSettings(runner.settings().withMode(ControlMode.full));
+      runner.skipLeft = 3;
+      // (the same round: a new one would have the computer play it here and end it)
+      play(container, alesiaFled(start));
+      await settle(tester);
+      expect(stamp(), findsNothing);
+      expect(find.byKey(const ValueKey('fleeMessage')), findsNothing);
+      runner.stopAfterRound();
+      await settle(tester);
+      expect(actTitle(tester), 'Act 3 · Decision');
+      expect(find.byKey(const ValueKey('fleeMessage')), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('never for an earlier act that is loaded', (tester) async {
+      final container = await open(tester, state: alesiaFled(alesiaRelief(alesiaStart())));
+      final relief = alesiaRelief(alesiaStart());
+      container.read(gameStateProvider.notifier).loadGameState(relief);
+      await settle(tester);
+      play(container, relief.copyWith(turn: relief.turn + 1));
+      await settle(tester);
+      expect(stamp(), findsNothing);
+      await close(tester);
+    });
+  });
+
+  group('the map of a great battle', () {
+    EventMarks? marks(WidgetTester tester) => tester.widget<GameMap3D>(find.byType(GameMap3D)).eventMarks;
+
+    testWidgets('marks the enemy general, and for a moment the place of a tapped goal', (tester) async {
+      await open(tester);
+      expect(marks(tester)!.general, const Position(x: 1, y: 14));
+      await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('act-goal-ring')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(marks(tester)!.spot, const Position(x: 29, y: 11));
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+      expect(marks(tester)!.spot, isNull);
+      await close(tester);
+    });
+  });
+
+  group('the warning of the round limit', () {
+    testWidgets('from five rounds before it, down to the last round, never zero', (tester) async {
+      final start = alesiaStart();
+      for (final (turn, text) in [
+        (85, null),
+        (86, '5 rounds left'),
+        (89, '2 rounds left'),
+        (90, '1 round left'),
+        (91, null),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await alone(tester, start.copyWith(turn: turn));
+        if (text == null) {
+          expect(find.byIcon(Icons.hourglass_bottom), findsNothing, reason: '$turn');
+          continue;
+        }
+        expect(line(tester), contains(text), reason: '$turn');
+        expect(line(tester).indexOf(text), lessThan(line(tester).indexOf('Act 1')));
+        await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
+        await tester.pumpAndSettle();
+        expect(find.descendant(of: find.byKey(const ValueKey('roundsLeft')), matching: find.text(text)), findsOneWidget);
+      }
+    });
+  });
+
   group('the flight of the enemy army', () {
     for (final (general, cause) in [
       (true, 'The enemy general has fallen. The rest flees.'),
@@ -197,7 +338,7 @@ void main() {
           await settle(tester);
           play(container, alesiaFled(start, general: general));
           await settle(tester);
-          expect(find.text('Act 3 · Decision'), findsOneWidget);
+          expect(actTitle(tester), 'Act 3 · Decision');
           await tester.tap(find.byKey(const ValueKey('actContinue')));
           await settle(tester);
           expect(find.text('The enemy army flees!'), findsOneWidget);
@@ -244,6 +385,28 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('is said by the quick load of a running game too', (tester) async {
+      await open(tester);
+      await tester.runAsync(() => saveOfARemovedMission(alesiaStart()));
+      tester.widget<GameHud3D>(find.byType(GameHud3D)).moreMenu!.onAction('load_autosave');
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(find.byKey(const ValueKey('removedMission')), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('keeps such an autosave when the old ones are cleared away', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final state = alesiaStart();
+      final old = (await tester.runAsync(() => saveOfARemovedMission(state, name: SaveGameService.autoSaveName)))!;
+      for (var i = 0; i < SaveGameService.autoSavesKept + 1; i++) {
+        expect(await tester.runAsync(() => SaveGameService.autoSave(state)), isTrue);
+      }
+      expect([for (final s in (await tester.runAsync(SaveGameService.getSaveList))!) s['key']], contains(old));
+    });
+
     testWidgets('leads there from the load window of a running game, which is saved first', (tester) async {
       final container = await open(tester);
       await tester.runAsync(() => saveOfARemovedMission(alesiaStart()));
@@ -263,6 +426,12 @@ void main() {
       await wait();
       expect(find.byType(CampaignScreen), findsOneWidget);
       expect(container.read(gameStateProvider).scenario!.id, 'caesar_05');
+      // A mission chosen there takes the place of the running game.
+      await tester.tap(find.byKey(const ValueKey('mission-foundations_01')));
+      await wait();
+      await tester.tap(find.byKey(const ValueKey('mission-start')));
+      await wait();
+      expect(container.read(gameStateProvider).scenario!.id, 'foundations_01');
       await close(tester);
     });
   });

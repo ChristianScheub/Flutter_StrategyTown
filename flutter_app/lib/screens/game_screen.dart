@@ -279,11 +279,20 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final Map<String, int> _eraKnown = {};
   EraMoment? _eraMoment;
 
-  /// A great battle: the act the player has been shown, the one still to be shown, and the flight of the enemy army
-  /// (waiting for the player's turn, then on the screen; true: its general fell). A loaded game is no news.
+  /// A great battle: the act the player has been shown, the one the open act screen shows, and the flight of the
+  /// enemy army (waiting for the player, then on the screen; true: its general fell). A loaded game is no news.
   int? _actSeen;
-  BattleView? _actDue;
+  final ValueNotifier<BattleView?> _actView = ValueNotifier(null);
+  Route<void>? _actRoute;
+  Timer? _actTimer;
   bool? _fledDue, _fled;
+
+  /// The place a tapped goal of a great battle points at, marked on the map for a moment.
+  Position? _spot;
+  Timer? _spotTimer;
+
+  /// How long the map's animations of a move of the player take at most (see [SceneMotion]).
+  static const Duration _ownMoveShown = Duration(milliseconds: 1100);
 
   /// The target the fight verdict is about (the map rings it).
   Position? _focusTarget;
@@ -632,8 +641,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _onNewGame(GameState game) {
     _actSeen = BattleView.of(game)?.act;
-    _actDue = null;
-    _fledDue = _fled = null;
+    _dropBattleNews();
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
     _autoSaver.reset();
@@ -699,6 +707,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   @override
   void dispose() {
     _verdictAt.dispose();
+    _actTimer?.cancel();
+    _spotTimer?.cancel();
+    _actView.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
     _heldTimer?.cancel();
@@ -1042,38 +1053,96 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     });
   }
 
-  /// A great battle moves on: a new act is shown full screen, a broken army as a message on the map, both when the
-  /// player is to move (after the enemy's turn, not in the middle of it). Shown only; nothing is changed.
+  /// A great battle moves on: a new act is shown full screen, a broken army as a message on the map. Both wait until
+  /// the player is to move (after the enemy's turn, not in the middle of it), after a move of their own until the map
+  /// has shown it, and until rounds that run on their own stop. Shown only; nothing is changed.
   void _trackBattle(GameState? previous, GameState next) {
     final battle = BattleView.of(next);
     if (battle == null) {
-      _actSeen = _actDue = null;
-      _fledDue = _fled = null;
+      _actSeen = null;
+      _dropBattleNews();
       return;
     }
     final before = previous?.scenario?.id == battle.id ? BattleView.of(previous) : null;
     _actSeen ??= before?.act ?? battle.act;
+    if (battle.progress.verdict != null) {
+      // The end of the game says it all.
+      _actSeen = battle.act;
+      _dropBattleNews();
+      return;
+    }
     if (before != null && !before.broken && battle.broken) _fledDue = battle.generalFell;
-    if (next.currentPlayerId != battle.progress.side || battle.progress.verdict != null) return;
-    if (_fledDue != null) {
-      final fled = _fledDue;
+    if (_fledDue == null && battle.act <= _actSeen!) return;
+    final side = battle.progress.side;
+    final ownMove = previous != null && previous.currentPlayerId == side && next.currentPlayerId == side && previous.turn == next.turn;
+    _actTimer?.cancel();
+    if (ownMove) {
+      _actTimer = Timer(_ownMoveShown, _showBattleNews);
+    } else {
+      _actTimer = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showBattleNews());
+    }
+  }
+
+  /// Shows what waits of a great battle, if this is the moment: the flight of the army and the latest act (one act
+  /// screen only, a later act takes its place).
+  void _showBattleNews() {
+    if (!mounted || (_actTimer?.isActive ?? false)) return;
+    final battle = BattleView.of(ref.read(gameStateProvider));
+    if (battle == null || battle.progress.verdict != null || battle.state.currentPlayerId != battle.progress.side) return;
+    if (ref.read(modeRunnerProvider).running) return;
+    if (_fledDue case final fled?) {
       _fledDue = null;
       setState(() => _fled = fled);
     }
-    if (battle.act <= _actSeen!) return;
+    if (battle.act <= (_actSeen ?? battle.act)) return;
     _actSeen = battle.act;
-    _actDue = battle;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final due = _actDue;
-      _actDue = null;
-      if (!mounted || due == null) return;
-      showGeneralDialog<void>(
-        context: _dialogContext,
-        barrierColor: Colors.transparent,
-        transitionDuration: const Duration(milliseconds: 150),
-        pageBuilder: (dialogContext, _, _) => ActStamp(battle: due, onDone: () => Navigator.of(dialogContext).maybePop()),
-      );
+    _actView.value = battle;
+    if (_actRoute != null) return;
+    final route = RawDialogRoute<void>(
+      barrierDismissible: false,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (dialogContext, _, _) => ValueListenableBuilder<BattleView?>(
+        valueListenable: _actView,
+        builder: (context, view, _) =>
+            view == null ? const SizedBox() : ActStamp(battle: view, onDone: () => Navigator.of(dialogContext).maybePop()),
+      ),
+    );
+    _actRoute = route;
+    Navigator.of(_dialogContext, rootNavigator: true).push(route).whenComplete(() {
+      if (identical(_actRoute, route)) _actRoute = null;
     });
+  }
+
+  /// Forgets what waits and takes down what is shown (another game, the end of this one).
+  void _dropBattleNews() {
+    _actTimer?.cancel();
+    _actTimer = null;
+    _fledDue = _fled = null;
+    _spotTimer?.cancel();
+    _spot = null;
+    final route = _actRoute;
+    _actRoute = null;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+  }
+
+  /// A goal of a great battle was tapped: the map goes there and marks the place for a moment.
+  void _showGoal(Position p) {
+    (_gameMapController.show ?? _gameMapController.jumpToPosition)?.call(p);
+    _spotTimer?.cancel();
+    setState(() => _spot = p);
+    _spotTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) setState(() => _spot = null);
+    });
+  }
+
+  /// Where the enemy general of a great battle stands, as far as the player knows.
+  Position? _generalAt(GameState state) {
+    final battle = BattleView.of(state);
+    final ids = battle?.progress.tags[battle.battle.general];
+    if (ids == null) return null;
+    return _known(state).units.where((u) => ids.contains(u.id)).firstOrNull?.position;
   }
 
   /// How many entries the round report of this round has (null: no report).
@@ -1517,8 +1586,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onStats: _showEmpire,
             // A mission shows its goals there; other games the countdowns of captured capitals.
             missionPanel: Campaign.byId(gameState.scenario?.id ?? '') != null
-                ? MissionPanel(
-                    state: gameState, onLookAt: (p) => (_gameMapController.show ?? _gameMapController.jumpToPosition)?.call(p))
+                ? MissionPanel(state: gameState, onLookAt: _showGoal)
                 : gameState.isCurrentPlayerHuman && CapitalPanel.claimsOf(gameState, gameState.currentPlayerId).isNotEmpty
                     ? CapitalPanel(
                         state: gameState,
@@ -1998,7 +2066,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
       exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
       settlerSites: _settlerSites(gameState),
-      eventMarks: EventMarks.of(gameState, gameState.currentPlayerId),
+      eventMarks: EventMarks.withBattle(EventMarks.of(gameState, gameState.currentPlayerId),
+          general: _generalAt(gameState), spot: _spot),
       territoryOn: ref.watch(territoryLayerProvider),
       onTerritory: () => ref.read(territoryLayerProvider.notifier).update((on) => !on),
       onOverview: _openWorldMap,
@@ -2883,6 +2952,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The computer player's digest of a round, and the hand-back of the full mode.
     ref.listen(modeRunnerProvider, (prev, next) {
       if (!mounted) return;
+      // What a great battle held back while rounds ran on their own.
+      if (!next.running) WidgetsBinding.instance.addPostFrameCallback((_) => _showBattleNews());
       // (the notifier is the same object before and after: remember what was shown)
       if (next.pending != null && !identical(next.pending, _shownDigest)) {
         _shownDigest = next.pending;

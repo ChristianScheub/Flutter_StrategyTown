@@ -6158,7 +6158,7 @@
           "ring": "Close the inner ring",
           "relief": "Beat the relief army",
           "take": "Take Alesia",
-          "walls": "Lose no wall",
+          "walls": "Lose at most 5 walls",
           "fast": "Win by round 40"
         },
         "hint": {
@@ -6166,7 +6166,7 @@
         },
         "act": {
           "relief": "The ring is closed. The relief army attacks.",
-          "town": "The relief army is beaten. Alesia stands alone."
+          "town": "The relief army is beaten. Vercingetorix makes a last sally."
         }
       },
       "act": {
@@ -6190,7 +6190,9 @@
       "goalDone": "{{goal}}, done. Show on the map",
       "goalOpen": "{{goal}}, not done. Show on the map",
       "hideGoals": "Hide goals",
-      "backToList": "Back to the list"
+      "backToList": "Back to the list",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left"
     },
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
@@ -12797,7 +12799,7 @@
           "ring": "Schließ den inneren Ring",
           "relief": "Schlage das Entsatzheer",
           "take": "Nimm Alesia",
-          "walls": "Verliere keine Mauer",
+          "walls": "Verliere höchstens 5 Mauern",
           "fast": "Siege bis Runde 40"
         },
         "hint": {
@@ -12805,7 +12807,7 @@
         },
         "act": {
           "relief": "Der Ring ist geschlossen. Das Entsatzheer greift an.",
-          "town": "Das Entsatzheer ist geschlagen. Alesia steht allein."
+          "town": "Das Entsatzheer ist geschlagen. Vercingetorix wagt einen letzten Ausfall."
         }
       },
       "act": {
@@ -12829,7 +12831,9 @@
       "goalDone": "{{goal}}, erfüllt. Auf der Karte zeigen",
       "goalOpen": "{{goal}}, offen. Auf der Karte zeigen",
       "hideGoals": "Ziele ausblenden",
-      "backToList": "Zurück zur Liste"
+      "backToList": "Zurück zur Liste",
+      "roundsLeft": "Noch {{count}} Runde",
+      "roundsLeft_plural": "Noch {{count}} Runden"
     },
     "eraView": {
       "catchUpSeen": "gesehen: −{{percent}} %",

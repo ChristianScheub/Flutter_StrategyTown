@@ -15,6 +15,7 @@ import 'capital_panel.dart';
 import 'combat_verdict.dart';
 import 'era_chip.dart';
 import 'hud_style.dart';
+import 'mission_panel.dart';
 import 'selection_bar.dart';
 import 'hud_nav.dart';
 import 'income_view.dart';
@@ -1038,15 +1039,22 @@ class _GameHud3DState extends State<GameHud3D> {
 
   // Mission ------------------------------------------------------------------
 
-  /// Less height than this (at text scale 1) is of no use to the goals of a mission.
-  static const double _goalsLeast = 72;
+  /// The goals of the mission are open (see [GoalsOpened]).
+  bool _goalsOpen = false;
 
   /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
-  /// move in with it where a notch is. The height of the goals is bounded (a quarter of the screen held upright, not
+  /// move in with it where a notch is. In a low window the open goals stand beside the mini map, where there is room.
+  /// The height of the goals is bounded (a quarter of the screen held upright, not
   /// quite half held sideways) and ends above the bar; the countdown of captured capitals is left alone.
   Widget? _missionGoals(BuildContext context, {required bool compact, required bool rail, required double drop}) {
     if (widget.missionPanel == null) return null;
-    final panel = _over('mission', widget.missionPanel!);
+    final panel = NotificationListener<GoalsOpened>(
+      onNotification: (n) {
+        setState(() => _goalsOpen = n.open);
+        return true;
+      },
+      child: _over('mission', widget.missionPanel!),
+    );
     final size = MediaQuery.sizeOf(context);
     final safe = MediaQuery.paddingOf(context);
     final scenario = _state.scenario;
@@ -1055,10 +1063,8 @@ class _GameHud3DState extends State<GameHud3D> {
     final sideways = size.width > size.height;
     final bar = rail ? 0.0 : HudBar.height;
     final under = drop + safe.top + (compact ? 146 : 190);
-    // In a low window the goals stand beside the mini map, not under it, where there is no room below it: always the
-    // act panel, the other goals only where not even a few lines would fit above the bar.
-    final beside =
-        mission && sideways && size.height < 560 && (battle || size.height - under - bar - safe.bottom - 8 < MediaQuery.textScalerOf(context).scale(_goalsLeast));
+    // Below the mini map there is no room in a low window: the act panel and open goals stand beside it.
+    final beside = mission && sideways && size.height < 560 && (battle || _goalsOpen);
     const key = ValueKey('missionSpot');
     final top = beside ? drop + safe.top + 64 : under;
     final left = (rail ? HudBar.railWidth : 0.0) + safe.left + (beside ? (size.width < 600 ? 134.0 : 200.0) : 60);
