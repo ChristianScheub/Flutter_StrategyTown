@@ -119,6 +119,19 @@ void main() {
       expect(executeCommand(s, Disembark('player', soldier.id, pos(3, 2))).ok, isFalse);
     });
 
+    test('of the boats on a tile the first in the list with room is stepped on', () {
+      final soldier = unit(UnitType.soldierTroop, 0, 0);
+      final warship = unit(UnitType.warship, 1, 0); // no room at all
+      final foreign = unit(UnitType.scoutBoat, 1, 0, 'ai_player_1');
+      final first = unit(UnitType.scoutBoat, 1, 0);
+      final second = unit(UnitType.scoutBoat, 1, 0);
+      final s = coast(units: [second, soldier, warship, foreign, first]);
+      expect(MovementRules.boardableBoat(s, soldier, pos(1, 0))?.id, second.id);
+      final other = coast(units: [warship, foreign, soldier, first, second]);
+      expect(MovementRules.boardableBoat(other, soldier, pos(1, 0))?.id, first.id);
+      expect(MovementRules.boardableBoat(other, soldier, pos(0, 1)), isNull);
+    });
+
     test('a passenger steps off onto land beside the boat', () {
       final soldier = unit(UnitType.soldierTroop, 0, 0);
       final boat = unit(UnitType.scoutBoat, 1, 0);
