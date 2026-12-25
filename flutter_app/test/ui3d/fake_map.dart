@@ -37,6 +37,7 @@ class TestUnit extends Unit {
     super.type = UnitType.settler,
     super.maxActions = 2,
     super.actionsLeft = 2,
+    super.halfPoint,
     this.hp,
   });
 
@@ -51,6 +52,7 @@ class TestUnit extends Unit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     CombatCapability? combatCapability,
     HarvestingCapability? harvestingCapability,
@@ -65,6 +67,7 @@ class TestUnit extends Unit {
         ownerID: ownerID ?? this.ownerID,
         type: type,
         actionsLeft: actionsLeft ?? this.actionsLeft,
+        halfPoint: halfPoint ?? this.halfPoint,
         hp: hp,
       );
 }

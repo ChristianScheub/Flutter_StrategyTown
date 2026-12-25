@@ -196,7 +196,7 @@ class MilitaryModule {
           for (final id in ids)
             if (byId[id] case final u?
                 when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
-                    u.type != UnitType.commander && u.position.manhattanDistance(home) <= 2 * MovementRules.reachBudget(s.state, u))
+                    u.type != UnitType.commander && u.position.manhattanDistance(home) <= 2 * MovementRules.maxReach(s.state, u))
               u,
         ]..sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
         Unit? onWay;
@@ -204,8 +204,9 @@ class MilitaryModule {
         for (final u in candidates) {
           final path = PathFinder.path(s.state, u, home);
           if (path == null || path.isEmpty) continue;
-          if (path.length > MovementRules.reachBudget(s.state, u)) {
-            if (onWay == null && path.length <= 2 * MovementRules.reachBudget(s.state, u)) {
+          if (!MovementRules.fitsNow(s.state, u, path)) {
+            // There next turn: the way costs no more than two turns' worth.
+            if (onWay == null && MovementRules.routeCost(s.state, u, path) <= 2 * MovementRules.maxReach(s.state, u)) {
               onWay = u;
               onWayPath = path;
             }
@@ -260,13 +261,13 @@ class MilitaryModule {
         for (final id in ids)
           if (byId[id] case final u?
               when u.isCombatUnit && u.canAct && !u.isNaval && !u.isAir && !u.isSiege &&
-                  u.type != UnitType.commander && u.position.manhattanDistance(home) <= MovementRules.reachBudget(s.state, u))
+                  u.type != UnitType.commander && u.position.manhattanDistance(home) <= MovementRules.maxReach(s.state, u))
             u,
       ]..sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
       for (final u in candidates) {
         if (have >= towerGarrison) break;
         final path = PathFinder.path(s.state, u, home);
-        if (path == null || path.isEmpty || path.length > MovementRules.reachBudget(s.state, u)) continue;
+        if (path == null || path.isEmpty || !MovementRules.fitsNow(s.state, u, path)) continue;
         if (s.move(u.id, home)) {
           have++;
           ids.remove(u.id);
@@ -841,7 +842,7 @@ class MilitaryModule {
     Position? best;
     var bestD = 1 << 30;
     reach.forEach((p, cost) {
-      if (cost == 0 || v.inTowerRange(p)) return;
+      if (p == unit.position || v.inTowerRange(p)) return;
       final d = p.manhattanDistance(unit.position);
       if (d < bestD) {
         bestD = d;
@@ -1356,7 +1357,7 @@ class MilitaryModule {
     Position? best;
     var bestD = here;
     PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, cost) {
-      if (cost == 0) return;
+      if (p == unit.position) return;
       final d = field[AiPlan.tileKey(p)];
       if (d != null && d < bestD) {
         bestD = d;

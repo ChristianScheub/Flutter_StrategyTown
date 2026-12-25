@@ -26,17 +26,15 @@ class CameraService extends BaseGameService {
     updateState(state.copyWith(cameraPosition: newPosition));
   }
 
-  Position? getFirstCityPosition() {
-    final cityCenters = state.buildings.where(
-      (building) => building.type == BuildingType.cityCenter
-    ).toList();
-    
-    if (cityCenters.isNotEmpty) {
-      return cityCenters.first.position;
+  /// The current player's first city (at a shared screen: of the player to move).
+  Building? _firstOwnCity() {
+    for (final b in state.buildings) {
+      if (b.type == BuildingType.cityCenter && b.ownerID == state.currentPlayerId) return b;
     }
-    
     return null;
   }
+
+  Position? getFirstCityPosition() => _firstOwnCity()?.position;
 
   Position? getFirstSettlerPosition() {
     // Get current player's settlers
@@ -52,19 +50,11 @@ class CameraService extends BaseGameService {
   }
 
   void jumpToFirstCity() {
-    final firstCityPosition = getFirstCityPosition();
-    if (firstCityPosition == null) return;
-    
-    moveCamera(firstCityPosition);
-    
-    final cityCenters = state.buildings.where(
-      (building) => building.type == BuildingType.cityCenter
-    ).toList();
-    
-    if (cityCenters.isNotEmpty) {
-      _selectBuilding(cityCenters.first.id);
-      _jumpCameraToPosition(firstCityPosition);
-    }
+    final city = _firstOwnCity();
+    if (city == null) return;
+    moveCamera(city.position);
+    _selectBuilding(city.id);
+    _jumpCameraToPosition(city.position);
   }
 
   void jumpToFirstSettler() {

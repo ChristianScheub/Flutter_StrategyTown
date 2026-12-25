@@ -237,7 +237,7 @@ class TerrainEvents {
     if (home == null) return FloodPlan.none;
     final dams = damsOf(state);
     final cities = [for (final b in state.buildings) if (b is CityCenter) b.position];
-    final k = '${state.map.seed}|$player|$round|${home.position.x},${home.position.y}|'
+    final k = '${state.map.seed}|${state.map.mapId}|$player|$round|${home.position.x},${home.position.y}|'
         '${[for (final d in dams) '${d.x},${d.y}'].join(';')}|'
         '${[for (final c in cities) '${c.x},${c.y}'].join(';')}|${state.events.terrain.length}';
     final known = _plans[k];

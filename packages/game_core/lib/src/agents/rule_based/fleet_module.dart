@@ -224,7 +224,7 @@ class FleetModule {
     Position? best;
     var bestD = 1 << 30;
     reach.forEach((p, cost) {
-      if (cost == 0 || !_isFish(s.state.map.getTile(p))) return;
+      if (p == boat.position || !_isFish(s.state.map.getTile(p))) return;
       final d = cost;
       if (d < bestD) {
         bestD = d;
@@ -257,7 +257,7 @@ class FleetModule {
     var closestD = boat.position.manhattanDistance(far);
     reach.forEach((p, cost) {
       final d = p.manhattanDistance(far!);
-      if (cost > 0 && d < closestD) {
+      if (p != boat.position && d < closestD) {
         closestD = d;
         closest = p;
       }
