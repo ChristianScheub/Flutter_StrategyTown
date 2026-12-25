@@ -8,6 +8,7 @@ import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
+import '../../l10n/player_names.dart';
 
 /// The ways to win a game that is not a mission.
 enum VictoryPath { conquest, alliance, research }
@@ -51,7 +52,7 @@ class _VictoryViewState extends State<VictoryView> {
   String get _me => _state.currentPlayerId;
 
   String _name(String id) {
-    final name = _state.playerManager.getPlayer(id)?.name ?? id;
+    final name = playerNameIn(_state, id);
     return id == _me ? context.t('stats:you', args: {'name': name}) : name;
   }
 

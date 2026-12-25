@@ -180,6 +180,27 @@ void main() {
     });
   });
 
+  group('the remembered buildings', () {
+    test('stay in the order of their ids as the memory changes', () {
+      final all = [for (var i = 0; i < 12; i++) Building.create(BuildingType.farm, pos(100 + i, 0), ownerID: 'ai')]
+        ..sort((a, b) => a.id.compareTo(b.id));
+      var state = world();
+      // Some come first, others between them later, some go, then all.
+      for (final held in [
+        [5, 2, 9],
+        [2, 9, 11, 0, 7],
+        [7, 11],
+        <int>[],
+        [for (var i = 11; i >= 0; i--) i],
+      ]) {
+        state = state.copyWith(fogMemory: {
+          'me': FogMemory({for (final i in held) all[i].id: RememberedBuilding(all[i], 1)}),
+        });
+        expect([for (final r in Perception.remembered(state, 'me')) r.building.id], [for (final i in [...held]..sort()) all[i].id]);
+      }
+    });
+  });
+
   group('games with fog of war', () {
     test('computer players play, explore and replay exactly with fog of war', () {
       // Every step of the computer players' knowledge is compared with working it out anew.

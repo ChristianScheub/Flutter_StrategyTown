@@ -158,7 +158,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const _Crest(), about]),
               ),
             const SizedBox(height: 10),
-            // The name keeps its two lines: it gets smaller where they are too wide (a narrow column, large text).
+            // The name stays one word on one line: it gets smaller where it is too wide (a narrow column, large text).
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,

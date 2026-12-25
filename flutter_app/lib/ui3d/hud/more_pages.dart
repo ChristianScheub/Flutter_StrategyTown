@@ -14,8 +14,9 @@ import '../../services/settings_service.dart';
 import '../../utils/amounts.dart';
 import 'difficulty_3d.dart';
 import 'hud_style.dart';
+import '../../l10n/player_names.dart';
 
-String _nameOf(GameState state, String playerId) => state.playerManager.getPlayer(playerId)?.name ?? playerId;
+String _nameOf(GameState state, String playerId) => playerNameIn(state, playerId);
 
 void _tell(BuildContext context, String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -35,7 +36,7 @@ class DifficultyPage extends ConsumerWidget {
       current: controller.aiDifficulty,
       opponents: [
         for (final p in state.playerManager.allPlayers)
-          if (p.isAI && !state.isEliminated(p.id)) (id: p.id, name: p.name, level: controller.aiDifficultyOf(p.id)),
+          if (p.isAI && !state.isEliminated(p.id)) (id: p.id, name: playerNameIn(state, p.id), level: controller.aiDifficultyOf(p.id)),
       ],
       onPick: (level) {
         controller.setAiDifficulty(level.name);
@@ -45,7 +46,7 @@ class DifficultyPage extends ConsumerWidget {
       },
       onPickOne: (playerId, level) {
         if (controller.setAiDifficultyFor(playerId, level.name)) {
-          _tell(context, '${state.playerManager.getPlayer(playerId)?.name}: ${level.nameIn(context)}');
+          _tell(context, '${playerNameIn(state, playerId)}: ${level.nameIn(context)}');
         }
       },
     );

@@ -13,6 +13,7 @@ import 'hud_style.dart';
 import 'stealth_lines.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/player_names.dart';
 
 /// A text of this card. With a [context] it is shown in the language of the app; without one (the static
 /// helpers the tests call) it is the English of the file.
@@ -247,7 +248,7 @@ class ForeignCard3D extends StatelessWidget {
 
   Widget _owner(BuildContext context, String id, {required bool close}) {
     final color = colorOf(state, id);
-    final name = state.playerManager.getPlayer(id)?.name ?? id;
+    final name = playerNameIn(state, id);
     final (rel, relColor, relIcon, relTip) = relation(state, id, context: context);
     final ai = aiLevelOf?.call(id);
     Widget chip(String text, Color c, {Key? key, String? tip, IconData? icon}) {

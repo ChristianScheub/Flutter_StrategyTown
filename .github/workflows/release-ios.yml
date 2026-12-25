@@ -14,14 +14,14 @@ name: iOS IPA
 #                                   (openssl base64 -in cert.p12 | tr -d '\n')
 # IOS_CERTIFICATE_PASSWORD        — password of the .p12
 # IOS_PROVISIONING_PROFILE_BASE64 — provisioning profile (.mobileprovision), base64
-# IOS_PROVISIONING_PROFILE_NAME   — the profile's name (e.g. "StrategyTown AppStore")
+# IOS_PROVISIONING_PROFILE_NAME   — the profile's name (e.g. "Rivalburg AppStore")
 # APPLE_TEAM_ID                   — 10-character Apple Developer team ID
 # ASC_API_KEY_BASE64              — App Store Connect API key (.p8), base64 (TestFlight)
 # ASC_API_KEY_ID                  — its key ID
 # ASC_API_ISSUER_ID               — its issuer ID
 # Optional repository variable IOS_EXPORT_METHOD: app-store-connect (default),
 # ad-hoc, release-testing, enterprise or debugging.
-# Bundle identifier: de.scheub.strategytown
+# Bundle identifier: de.scheub.rivalburg
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
@@ -46,7 +46,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  BUNDLE_ID: de.scheub.strategytown
+  BUNDLE_ID: de.scheub.rivalburg
 
 jobs:
   ipa:

@@ -38,7 +38,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Sim City',
+      title: 'Rivalburg',
       localizationsDelegates: AppTexts.delegates,
       supportedLocales: AppTexts.locales,
       theme: AppTheme.lightTheme,

@@ -15,6 +15,7 @@ import '../render/world_picture.dart';
 import 'hud_style.dart';
 import 'faction_view.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// A city on the world overview.
 class OverviewCity {
@@ -106,7 +107,7 @@ class WorldOverviewData {
   static WorldOverviewData of(GameState real, GameState known, ExploredArea explored, {FactionView? factions}) {
     final me = real.currentPlayerId;
     final names = CityArea.of(real);
-    String ownerName(String id) => real.playerManager.getPlayer(id)?.name ?? id;
+    String ownerName(String id) => playerNameIn(real, id);
     final mine = <OverviewCity>[];
     final rivals = <OverviewCity>[];
     for (final b in known.buildings) {

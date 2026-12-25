@@ -8,6 +8,7 @@ import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// What the screens say about buildings that fall by damage (towers,
 /// fortresses, flak towers and city centres, see docs/tower-breach.md and
@@ -73,7 +74,7 @@ abstract final class BuildingFall {
           ? tr('buildingFallText:theirCapital', args: {'rounds': CapitalRules.claimRounds})
           : null;
     }
-    final loser = state.playerManager.getPlayer(claim.loser)?.name ?? claim.loser;
+    final loser = playerNameIn(state, claim.loser);
     if (claim.loser == taker) return tr('buildingFallText:capitalBack');
     if (state.diplomacy.status(claim.loser, taker) == DiplomaticStatus.alliance) return tr('buildingFallText:capitalReturns', args: {'loser': loser});
     final rounds = max(claim.lastRound - state.turn, CapitalRules.holdRounds);
