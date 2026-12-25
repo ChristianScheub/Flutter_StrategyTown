@@ -161,7 +161,7 @@ void main() {
         ScenarioStart.build(Campaign.byId('foundations_07')!.resolve(const GameSetup()), worldSeed: 1).state;
     await open(tester, neighbours);
     expect(find.text('AGAINST YOU'), findsNothing);
-    final alesia = ScenarioStart.build(Campaign.byId('caesar_20')!.resolve(const GameSetup()), worldSeed: 1).state;
+    final alesia = ScenarioStart.build(Campaign.byId('caesar_05')!.resolve(const GameSetup()), worldSeed: 1).state;
     final enemies = [
       for (final id in alesia.activePlayerIds)
         if (DiplomacyRules.atWar(alesia, alesia.currentPlayerId, id)) id,

@@ -15,6 +15,7 @@ import 'capital_panel.dart';
 import 'combat_verdict.dart';
 import 'era_chip.dart';
 import 'hud_style.dart';
+import 'mission_panel.dart';
 import 'selection_bar.dart';
 import 'hud_nav.dart';
 import 'income_view.dart';
@@ -145,6 +146,9 @@ class GameHud3D extends StatefulWidget {
   /// The goals of a campaign mission (null: no mission).
   final Widget? missionPanel;
 
+  /// A message over the map that stays until it is tapped (the enemy army flees).
+  final Widget? notice;
+
   /// Shows what the selected unit could attack, above the actions (off while
   /// a troop is selected: its panel says what the whole troop would do).
   final bool showCombatOdds;
@@ -222,6 +226,7 @@ class GameHud3D extends StatefulWidget {
     this.onDiplomacy,
     this.onStats,
     this.missionPanel,
+    this.notice,
     this.calm = false,
     this.bare = false,
     this.autoplay,
@@ -350,7 +355,7 @@ class _GameHud3DState extends State<GameHud3D> {
 
   /// What else stands on the map, for [GameHud3D.blocked].
   final _overKeys = {
-    for (final name in ['top', 'tools', 'race', 'mission', 'report', 'banner', 'autoplay', 'era', 'coach'])
+    for (final name in ['top', 'tools', 'race', 'mission', 'report', 'banner', 'autoplay', 'era', 'coach', 'notice'])
       name: GlobalKey(debugLabel: name),
   };
 
@@ -756,6 +761,15 @@ class _GameHud3DState extends State<GameHud3D> {
                 right: 8,
                 child: Center(child: _over('era', widget.eraBanner!)),
               ),
+            // Between the top bar and the bar at the bottom; only the message itself takes the tap.
+            if (widget.notice != null)
+              Positioned(
+                top: 64 + drop + MediaQuery.paddingOf(context).top,
+                bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
+                left: 8 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left,
+                right: 8 + MediaQuery.paddingOf(context).right,
+                child: Center(child: _over('notice', widget.notice!)),
+              ),
             if (widget.coach != null)
               Positioned(
                 // Under the banner of the moment, when there is one.
@@ -800,19 +814,6 @@ class _GameHud3DState extends State<GameHud3D> {
         ),),
       ),
     ));
-  }
-
-  /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
-  /// move in with it where a notch is.
-  Widget? _missionGoals(BuildContext context, {required bool compact, required bool rail, required double drop}) {
-    final panel = widget.missionPanel;
-    if (panel == null) return null;
-    final safe = MediaQuery.paddingOf(context);
-    return Positioned(
-        key: const ValueKey('missionSpot'),
-        top: drop + safe.top + (compact ? 146 : 190),
-        left: 60 + (rail ? HudBar.railWidth : 0) + safe.left,
-        child: _over('mission', panel));
   }
 
   // Top bar ------------------------------------------------------------------
@@ -1033,6 +1034,53 @@ class _GameHud3DState extends State<GameHud3D> {
               HudDoor.more,
               () => MoreWindow.show(context, data: widget.moreMenu!, onEras: () => setState(() => _compareOpen = true)),
               active),
+    );
+  }
+
+  // Mission ------------------------------------------------------------------
+
+  /// The goals of the mission are open (see [GoalsOpened]).
+  bool _goalsOpen = false;
+
+  /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
+  /// move in with it where a notch is. In a low window the open goals stand beside the mini map, where there is room.
+  /// The height of the goals is bounded (a quarter of the screen held upright, not
+  /// quite half held sideways) and ends above the bar; the countdown of captured capitals is left alone.
+  Widget? _missionGoals(BuildContext context, {required bool compact, required bool rail, required double drop}) {
+    if (widget.missionPanel == null) return null;
+    final panel = NotificationListener<GoalsOpened>(
+      onNotification: (n) {
+        setState(() => _goalsOpen = n.open);
+        return true;
+      },
+      child: _over('mission', widget.missionPanel!),
+    );
+    final size = MediaQuery.sizeOf(context);
+    final safe = MediaQuery.paddingOf(context);
+    final scenario = _state.scenario;
+    final mission = scenario?.objectives != null;
+    final battle = mission && ObjectiveLibrary.of(scenario!.id).battle != null;
+    final sideways = size.width > size.height;
+    final bar = rail ? 0.0 : HudBar.height;
+    final under = drop + safe.top + (compact ? 146 : 190);
+    // Below the mini map there is no room in a low window: the act panel and open goals stand beside it.
+    final beside = mission && sideways && size.height < 560 && (battle || _goalsOpen);
+    const key = ValueKey('missionSpot');
+    final top = beside ? drop + safe.top + 64 : under;
+    final left = (rail ? HudBar.railWidth : 0.0) + safe.left + (beside ? (size.width < 600 ? 134.0 : 200.0) : 60);
+    if (!mission) return Positioned(key: key, top: top, left: left, child: panel);
+    final room = size.height - top - bar - safe.bottom - 8;
+    return Positioned(
+      key: key,
+      top: top,
+      left: left,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: math.max(0.0, math.min(beside ? 290.0 : 420.0, size.width - left - safe.right - 8)),
+          maxHeight: math.max(48.0, math.min(size.height * (sideways ? 0.45 : 0.25), room)),
+        ),
+        child: panel,
+      ),
     );
   }
 
