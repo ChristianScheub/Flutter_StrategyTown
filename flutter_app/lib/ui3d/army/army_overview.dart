@@ -1,3 +1,4 @@
+import '../../services/auto_harvest/auto_travel_service.dart';
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
@@ -244,7 +245,7 @@ class ArmyOverview {
     final upgradeable = <Unit>[];
     var garrisonNew = 0, garrisonShips = 0;
     final hitCache = <Position, bool>{};
-    bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p));
+    bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p, stride: MarchService.landFactor(state, e)));
 
     for (final u in own) {
       final order = orders[u.id];
@@ -375,7 +376,7 @@ class ArmyOverview {
       if (own.any((u) => u.position == c.position && u.isCombatUnit)) continue;
       Unit? threat;
       for (final e in enemies) {
-        if (!e.canCapture || !MarchService.canHit(e, c.position)) continue;
+        if (!e.canCapture || !MarchService.canHit(e, c.position, stride: MarchService.landFactor(state, e))) continue;
         if (threat == null || e.position.manhattanDistance(c.position) < threat.position.manhattanDistance(c.position)) {
           threat = e;
         }
@@ -394,7 +395,12 @@ class ArmyOverview {
       final route = guard == null ? null : PathFinder.path(state, guard, c.position, maxNodes: 3000);
       final rounds = guard == null || route == null
           ? null
-          : ((route.length - MovementRules.reachBudget(state, guard)) / MovementRules.fullReach(state, guard)).ceil().clamp(0, route.length);
+          // The turns after this one.
+          : (AutoTravelService.estimateFor(guard, route.length,
+                          stride: MovementRules.strideOf(state, guard), costs: AutoTravelService.stepCosts(state, guard, route))
+                      .turns! -
+                  (guard.canAct ? 1 : 0))
+              .clamp(0, route.length);
       out.add(ArmyNeed(
         ArmyNeedKind.cityEmpty,
         tr('armyOverview:cityEmpty', count: d, args: {'city': area.nameOf(c.id), 'threat': threat.type.nameIn(null)}),
@@ -419,7 +425,7 @@ class ArmyOverview {
       final tiles = {for (final u in c) u.position};
       final stacks = {
         for (final e in enemies)
-          if (tiles.any((p) => MarchService.canHit(e, p))) e.position,
+          if (tiles.any((p) => MarchService.canHit(e, p, stride: MarchService.landFactor(state, e)))) e.position,
       };
       final (focus, type) = _focus(c);
       var mine = 0.0, theirs = 0.0;

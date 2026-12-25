@@ -56,7 +56,8 @@ void main() {
       });
       final tiles = WallPlanner.classify(s, me, [const Position(x: 4, y: 5)]);
       final step = WallPlanner.planTurn(s, me, WallPlanner.planOf(a.id, tiles)).commands.single as MoveUnit;
-      expect(step.target, Position(x: 1 + stride, y: 5));
+      // The city's land starts beside the architect and goes twice as far.
+      expect(step.target, Position(x: stride == 1 ? 3 : 4, y: 5));
     });
   }
 
@@ -149,15 +150,16 @@ void main() {
         final turn = WallPlanner.planTurn(s, me, plan);
         s = play(s, turn.commands);
         rounds++;
-        expect(turn.builtNow, lessThanOrEqualTo(1), reason: 'two actions: one step and one wall');
+        expect(turn.builtNow, lessThanOrEqualTo(2), reason: 'two actions: one a wall, a step over own land takes half');
         if (turn.finished) break;
         plan = turn.plan!;
         expect(rounds, lessThan(20));
         s = nextTurn(s);
       }
       // Crossing a left-out corner takes a whole round of walking.
-      expect(rounds, inInclusiveRange(12, 15));
-      expect(WallPlanner.roundsFor(a.position, WallPlanner.ring(city, 2, startNear: a.position)),
+      expect(rounds, inInclusiveRange(10, 15));
+      expect(WallPlanner.roundsFor(a.position, WallPlanner.ring(city, 2, startNear: a.position),
+              own: (p) => Territory.of(s).ownerAt(p) == me),
           inInclusiveRange(rounds - 1, rounds + 1));
       for (final p in WallPlanner.ring(city, 2)) {
         expect(s.getBuildingAt(p)?.type, BuildingType.wall, reason: '$p');

@@ -235,7 +235,7 @@ class CombatSystem {
     } else {
       final spent = GameState.placesOf(state.units, spentId);
       for (final i in spent) {
-        units[i] = units[i].copyWith(actionsLeft: 0);
+        units[i] = units[i].spent();
       }
       ListChanges.replaced(units, state.units, ({...replaced, ...spent}.toList()..sort()));
     }
@@ -245,7 +245,7 @@ class CombatSystem {
   /// The units of [id] in [units] (a new list) without actions left.
   static void _spend(List<Unit> units, String id) {
     for (final i in GameState.placesOf(units, id)) {
-      units[i] = units[i].copyWith(actionsLeft: 0);
+      units[i] = units[i].spent();
     }
   }
 
