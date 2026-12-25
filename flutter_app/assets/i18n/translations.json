@@ -7166,8 +7166,9 @@
           "flank": "Take their airfield",
           "cut": "Stand at the crossing with 6 units",
           "trapped": "Destroy the trapped spearhead",
+          "relief": "Beat the relief force",
           "tanks": "Lose no more than 2 tanks",
-          "fast": "Win by round 34"
+          "fast": "Win by round 44"
         },
         "hint": {
           "tanks": "Tanks first, infantry close behind them."
@@ -14828,7 +14829,7 @@
           "gas": "Halte Abstand: Gas trifft auch die Nachbarn. Deine Geschütze reichen weiter."
         },
         "lose": {
-          "1": "Vor dem Fluss unter 14 Einheiten sind",
+          "1": "Vor dem Übergang weniger als 14 Einheiten übrig sind",
           "2": "Dein Feldherr fällt"
         }
       },
@@ -14839,8 +14840,9 @@
           "flank": "Nimm ihren Flugplatz ein",
           "cut": "Steh mit 6 Einheiten an der Furt",
           "trapped": "Vernichte den eingeschlossenen Stoßkeil",
+          "relief": "Schlage den Entsatz",
           "tanks": "Verliere höchstens 2 Panzer",
-          "fast": "Siege bis Runde 34"
+          "fast": "Siege bis Runde 44"
         },
         "hint": {
           "tanks": "Die Panzer voran, die Infanterie dicht dahinter."
