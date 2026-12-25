@@ -94,7 +94,15 @@ class _SceneMapViewState extends State<SceneMapView> {
       if (_frameCap != null) _viewController.requestFrame(settleFrames: 1);
     });
     final controller = widget.input.map.controller;
+    // A map that takes over the view of another one (the style was switched) stays where the player looked.
+    final takesOver = controller?.leftView != null;
     if (controller != null) _handover = CameraHandover(controller, _camera, onMove: _moved, reveal: _reveal);
+    // What is selected already (the settler of a new game, chosen before this map was built) is brought into view; on a
+    // switch of the style only out from under the panels, not from where the player has taken the view.
+    final map = widget.input.map;
+    if (map.selectedUnitId != null || map.selectedBuildingId != null) {
+      takesOver ? _reveal.queue.ask() : _reveal.selectionChanged();
+    }
     widget.input.covered?.addListener(_reveal.coveredChanged);
     // A big plane far below the terrain: what shows at the edge of the world.
     _scene.add(Node(

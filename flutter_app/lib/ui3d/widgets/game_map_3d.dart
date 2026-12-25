@@ -824,7 +824,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     // After a failure there is no view to hand over.
     if (c == null || _failure != null) return;
     final ownJump = flyTo; // tear-offs of the same method compare equal
-    final (x, y) = _camera.centerTile;
+    // Where the view was going counts, not where it happens to be: the jump that still waits for its panels, or the end
+    // of the flight under way (at a game's start this map only stands in while the other one loads).
+    final waiting = _queue.waitingJump;
+    final (x, y) = waiting != null
+        ? (waiting.x, waiting.y)
+        : _flight.isActive
+            ? (_flightTo.$1.floor(), _flightTo.$2.floor())
+            : _camera.centerTile;
     final zoom = _camera.zoom / IsoCamera.fromControllerZoomFactor;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (c.jumpToPosition == null || c.jumpToPosition == ownJump) {

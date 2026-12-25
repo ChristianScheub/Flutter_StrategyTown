@@ -115,7 +115,8 @@ class SceneReveal {
     final wide = side == null ? 24.0 : (side.dx - stands.dx).abs();
     // (the badge is drawn above the unit's head)
     final top = (head?.dy ?? stands.dy - 40) - (city ? 0 : 22);
-    return Rect.fromLTRB(stands.dx - wide, top, stands.dx + wide, stands.dy + 8);
+    // (below the tile's middle: the ring under the figure, which reaches toward the viewer)
+    return Rect.fromLTRB(stands.dx - wide, top, stands.dx + wide, stands.dy + 22);
   }
 
   void _go(Offset centre) {

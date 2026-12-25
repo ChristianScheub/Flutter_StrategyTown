@@ -73,8 +73,10 @@ void main() {
         final ground = cam.heightAt?.call(at.x.toDouble(), at.y.toDouble()) ?? 0;
         final foot = cam.screenOf(const Offset(20, 20), ground, at: cam.center)!;
         final head = cam.screenOf(const Offset(20, 20), ground + 0.62, at: cam.center)!;
+        // (held sideways there may be no room for a unit high up with its badge: then its tile)
+        final room = sheet - top > 140 || ground == 0;
         for (final r in blocked()) {
-          expect(Rect.fromLTRB(foot.dx - 10, head.dy - 18, foot.dx + 10, foot.dy).overlaps(r), isFalse,
+          expect(Rect.fromLTRB(foot.dx - 10, room ? head.dy - 18 : foot.dy - 10, foot.dx + 10, foot.dy).overlaps(r), isFalse,
               reason: 'figure from ${head.dy} to ${foot.dy} under $r');
         }
         expect((Offset.zero & size).contains(foot), isTrue);
