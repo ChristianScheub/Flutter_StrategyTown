@@ -29,7 +29,7 @@ final caesarAlexandria = mission(
       tower(22, 4), ...block(UnitType.soldierTroop, 23, 5, 2, width: 2),
     ]),
     scripted('ptolemy', 'Army of Ptolemy', SeatRole.assault),
-    scripted('mithridates', 'Mithridates of Pergamum', SeatRole.assault),
+    scripted('mithridates', 'Mithridates', SeatRole.assault),
   ],
   wars: const [War([you, 'fleet']), War([you, 'ptolemy']), War(['mithridates', 'ptolemy'])],
   alliances: const [Alliance(['fleet', 'ptolemy']), Alliance([you, 'mithridates'])],
