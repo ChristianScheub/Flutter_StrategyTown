@@ -199,9 +199,9 @@ Sizes are fighting units (allies counted on their side).
 | Stage | English | German |
 |---|---|---|
 | hunt | Destroy the submarine pack | Vernichte das U-Boot-Rudel |
-| missile | Sink the missile submarine before round 40 | Versenke das Raketen-U-Boot vor Runde 40 |
+| missile | Sink the missile submarine | Versenke das Raketen-U-Boot |
 
-**Defeat:** Fewer than 2 supply ships are left, or round 40 ends.
+**Defeat:** Fewer than 2 supply ships are left, or round 50 ends.
 
 **The turn:** In round 18 a missile submarine surfaces near the port (`Spawn`) while drone boats rush your ships.
 
@@ -216,7 +216,7 @@ Sizes are fighting units (allies counted on their side).
 
 Civilians: 4 fishing boats (supply ships).
 
-**Round limit:** 40 · **Food:** 2210 · **Fog of war:** on
+**Round limit:** 50 · **Food:** 2760 · **Fog of war:** on
 
 **Bonus stars**
 
@@ -243,7 +243,7 @@ Civilians: 4 fishing boats (supply ships).
 | Stage | English | German |
 |---|---|---|
 | check | Reach the market town with a drone | Erreiche den Marktflecken mit einer Drohne |
-| real | Destroy the 4 real launchers before round 40 | Zerstöre die 4 echten Werfer vor Runde 40 |
+| real | Strike called off: destroy the 4 real launchers before round 40 | Angriff abgebrochen: Zerstöre die 4 echten Werfer vor Runde 40 |
 
 **Defeat:** You declare war on the town, or round 40 ends.
 
@@ -279,8 +279,8 @@ Civilians: 4 farmers in the market town (a side at peace for good).
 
 **Briefing**
 
-- EN: The links are jammed and your drones are grounded. Take the relay tower to get your eyes back, and be ready: they will come when you have them.
-- DE: Die Funkstrecken sind gestört, deine Drohnen bleiben am Boden. Nimm den Sendemast, um deine Augen zurückzubekommen, und sei bereit: Dann kommen sie.
+- EN: The links are jammed and your drones are grounded. Take the relay tower to get your eyes back, and be ready: as soon as you can see again, they attack.
+- DE: Die Funkstrecken sind gestört, deine Drohnen bleiben am Boden. Nimm den Sendemast, um deine Augen zurückzubekommen, und sei bereit: Sobald du wieder siehst, greifen sie an.
 
 **Goals** (stage by stage)
 
@@ -311,7 +311,7 @@ Civilians: 4 farmers in the market town (a side at peace for good).
 | Lose at most 8 units | Verliere höchstens 8 Einheiten |
 | Win by round 36 | Siege bis Runde 36 |
 
-**Hint**: EN: Move in groups; keep the tanks together. / DE: Zieht in Gruppen; die Panzer bleiben zusammen.
+**Hint**: EN: Move in groups; keep the tanks together. / DE: Rücke in Gruppen vor; halte die Panzer zusammen.
 
 **New building blocks:** conditional `Assault`, `Spawn`
 
@@ -321,8 +321,8 @@ Civilians: 4 farmers in the market town (a side at peace for good).
 
 **Briefing**
 
-- EN: Korr has closed the strait with batteries and drone boats. Strike the batteries from the air and get the supply ships through.
-- DE: Korr hat die Meerenge mit Batterien und Drohnenbooten gesperrt. Schlag die Batterien aus der Luft aus und bring die Versorgungsschiffe hindurch.
+- EN: Korr has closed the strait with batteries and drone boats. Take out the batteries from the air and get the supply ships through.
+- DE: Korr hat die Meerenge mit Batterien und Drohnenbooten gesperrt. Schalte die Batterien aus der Luft aus und bring die Versorgungsschiffe hindurch.
 
 **Goals** (stage by stage)
 
@@ -365,8 +365,8 @@ Civilians: 4 fishing boats (supply ships).
 
 **Briefing**
 
-- EN: Korr holds four aid workers in a compound behind his air defences. Your special forces go in on foot and the marines storm the tower. Free them and get back to the coast. You have thirty rounds before his reserve seals the valley.
-- DE: Korr hält vier Helfer in einem Lager hinter seiner Luftabwehr fest. Deine Spezialkräfte gehen zu Fuß hinein, die Marineinfanterie stürmt den Turm. Befreie sie und komm zurück zur Küste. Du hast dreißig Runden, bevor seine Reserve das Tal abriegelt.
+- EN: Korr holds four aid workers in a compound behind his air defences. Your special forces go in on foot and the marines storm the tower. Free them and get back to the coast. In round 30 his reserve reaches the valley.
+- DE: Korr hält vier Helfer in einem Lager hinter seiner Luftabwehr fest. Deine Spezialkräfte gehen zu Fuß hinein, die Marineinfanterie stürmt den Turm. Befreie sie und komm zurück zur Küste. In Runde 30 erreicht seine Reserve das Tal.
 
 **Goals** (stage by stage)
 
@@ -375,21 +375,22 @@ Civilians: 4 fishing boats (supply ships).
 | compound | Take the compound tower | Nimm den Turm des Lagers ein |
 | out | Bring 3 freed aid workers to the landing place | Bring 3 befreite Helfer zum Landeplatz |
 
-**Defeat:** Fewer than 3 aid workers are left, or round 30 ends.
+**Defeat:** Once the workers are freed: fewer than 3 of them are left. At any time: your commander falls, or round 50 ends.
 
-**The turn:** Taking the compound frees the workers (`Spawn`) and sets off the alarm: armour from two sides makes for the valley (`Spawn`).
+**The turn:** Taking the compound frees the workers (`Spawn`) and sets off the alarm: armour from two sides makes for the valley (`Spawn`). In round 30 his reserve arrives as well (`Spawn`).
 
-**Map:** Special forces cannot board or take buildings: they walk in, marines capture (a test player must show 30 rounds suffice); the workers and marines can be flown out. A wooded coast with valleys, the compound (a tower in walls) on a hill, flak along the valley, a landing place at the shore.
+**Map:** Special forces cannot board or take buildings: they walk in, marines capture (a test player must show the way there and back); the workers and marines can be flown out. A wooded coast with valleys, the compound (a tower in walls) on a hill, flak along the valley, a landing place at the shore.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (28) | — | 1 commander, 8 special forces, 10 marines, 3 stealth fighters, 3 stealth bombers, 3 transport helicopters; library, airfield |
 | Screen (22) | guard: hold | 6 SAM launchers, 6 mobile flak, 10 motorised infantry |
 | Pursuit (22) | assault: `Spawn` when the compound falls | 8 main battle tanks, 14 motorised infantry |
+| Reserve (16) | assault: `Spawn` in round 30 | 6 main battle tanks, 10 motorised infantry |
 
 Civilians: 4 farmers (the aid workers), who appear when the compound is taken.
 
-**Round limit:** 30 · **Food:** 5120 · **Fog of war:** on
+**Round limit:** 50 · **Food:** 8520 · **Fog of war:** on
 
 **Bonus stars**
 
@@ -408,8 +409,8 @@ Civilians: 4 farmers (the aid workers), who appear when the compound is taken.
 
 **Briefing**
 
-- EN: The commodore is gone and the force is yours. They are attacking while you count what you have. Hold the city, rebuild the air wing and strike their base.
-- DE: Der Kommodore ist gefallen, der Verband gehört jetzt dir. Sie greifen an, während du zählst, was dir bleibt. Halte die Stadt, bau das Bordgeschwader neu auf und schlag ihren Stützpunkt.
+- EN: The commodore is gone and the force is yours. They are attacking while you count what you have. The unpaid harbour militia grumbles. Hold the city, rebuild the air wing and strike their base.
+- DE: Der Kommodore ist gefallen, der Verband gehört jetzt dir. Sie greifen an, während du zählst, was dir bleibt. Die unbezahlte Hafenmiliz murrt. Halte die Stadt, bau das Bordgeschwader neu auf und schlag ihren Stützpunkt.
 
 **Goals** (stage by stage)
 
@@ -420,17 +421,17 @@ Civilians: 4 farmers (the aid workers), who appear when the compound is taken.
 
 **Defeat:** Your city or carrier is lost, or your commander falls.
 
-**The turn:** When your carrier leaves the harbour the harbour militia changes sides (`ChangeSide`) and a landing force comes for your city (`Spawn` on your shore).
+**The turn:** When your carrier leaves the harbour, or in round 10, the harbour militia changes sides (`ChangeSide`) and a landing force comes for your city (`Spawn` on your shore).
 
 **Map:** Your bay with city, harbour and airfield, a reef with two passages, their base with towers on a far coast.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (26) | — | 1 commander, 1 carrier, 3 destroyers, 3 stealth fighters, 10 marines, 4 SAM launchers, 4 main battle tanks; city, barracks, library, airfield, harbour, 4 farms; stock 1500 iron |
-| Ally: harbour militia (10) | guard: `Hold` the quay; `ChangeSide(militia, to: league)` when the carrier leaves the bay | 10 motorised infantry |
+| Ally: harbour militia (10) | guard: `Hold` the quay; `ChangeSide(militia, to: league)` when the carrier leaves the bay or in round 10 | 10 motorised infantry |
 | League base (30) | guard: hold | 6 warships, 6 SAM launchers, 4 mobile flak, 14 motorised infantry |
 | League fleet (32) | assault: `Spawn` in rounds 6 and 16 | 8 warships, 4 submarines, 20 sea drones |
-| Landing force (20) | assault: `Spawn` on your shore when the carrier leaves the bay | 14 motorised infantry, 6 main battle tanks |
+| Landing force (20) | assault: `Spawn` on your shore together with the militia | 14 motorised infantry, 6 main battle tanks |
 
 **Round limit:** 60 · **Food:** 11090 (the army over the limit, plus the cost of building up the air wing)
 
@@ -451,18 +452,18 @@ Civilians: 4 farmers (the aid workers), who appear when the compound is taken.
 
 **Briefing**
 
-- EN: Port Ambry is starving behind Korr's lines. Blind his radar, hold your fleet against the drone boat swarm while the townspeople leave, then land. The goal is a port that is open, not a fleet that is sunk.
-- DE: Hafen Ambry verhungert hinter Korrs Linien. Blende sein Radar, halte deine Flotte gegen den Schwarm der Drohnenboote, während die Einwohner gehen, und lande dann. Ziel ist ein offener Hafen, keine versenkte Flotte.
+- EN: Port Ambry is starving behind Korr's lines. Blind his radar, hold your fleet against the drone boat swarm while the townspeople leave, then land. Their rocket launchers are getting ready to fire: destroy them in time. The goal is a port that is open, not a fleet that is sunk.
+- DE: Hafen Ambry verhungert hinter Korrs Linien. Blende sein Radar, halte deine Flotte gegen den Schwarm der Drohnenboote, während die Einwohner gehen, und lande dann. Ihre Raketenwerfer machen sich feuerbereit: Zerstöre sie rechtzeitig. Ziel ist ein offener Hafen, keine versenkte Flotte.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
 | blind | Act 1: Destroy the 3 radar stations | Akt 1: Zerstöre die 3 Radarstationen |
-| corridor | Act 2: Bring 6 townspeople out while the fleet holds | Akt 2: Bring 6 Einwohner hinaus, während die Flotte standhält |
-| port | Act 3: Destroy the 3 rocket launchers before round 68, then stand beside Port Ambry | Akt 3: Zerstöre die 3 Raketenwerfer vor Runde 68 und steh dann neben Hafen Ambry |
+| corridor | Act 2: Bring 6 boats of townspeople out while the fleet holds | Akt 2: Bring 6 Boote mit Einwohnern hinaus, während die Flotte standhält |
+| port | Act 3: Destroy the 3 rocket launchers, then advance to Port Ambry | Akt 3: Zerstöre die 3 Raketenwerfer und rücke dann bis Hafen Ambry vor |
 
-**Defeat:** Fewer than 6 townspeople are left, your carrier is lost, or a rocket launcher still stands when round 68 ends (it fires on the city).
+**Defeat:** Fewer than 6 townspeople are left, your carrier is lost, or a rocket launcher still stands 15 rounds after act 3 began (`StageAge`): the corridor closes.
 
 **The turn:** Act 1: stealth strike. Act 2: Korr's fleet and drone boats attack in waves (`Spawn`). Act 3: the siege army counter-attacks, a countdown runs on the launchers, and a convoy leaves, to be spared or destroyed.
 
@@ -488,9 +489,9 @@ Civilians: 8 fishing boats (townspeople leaving by sea).
 | English | German |
 |---|---|
 | Keep all 8 townspeople alive | Alle 8 Einwohner überleben |
-| Let the leaving convoy go | Lass den abziehenden Zug ziehen |
+| Let the retreating column go | Lass die abziehende Kolonne ziehen |
 
-**Hint**: EN: Stealth goes first; the carrier stays behind the destroyers. / DE: Die Tarnkappen zuerst; der Träger bleibt hinter den Zerstörern.
+**Hint**: EN: Stealth goes first; the carrier stays behind the destroyers. / DE: Die Tarnkappenflugzeuge zuerst; der Träger bleibt hinter den Zerstörern.
 
 **New building blocks:** army break, `Flee`, conditional `Assault`, `GroupIn`, `GroupLeft`
 
@@ -521,7 +522,7 @@ was protected, with a choice to spare.
 | 5 | call off a strike, find the real launchers under fire | 28 | 41 | market town, hills, air defence |
 | 6 | fight without drones, retake the relay, then counter | 31 | 58 | forest, gully, armoured counterattack |
 | 7 | force the strait against batteries and two fleets | 17 | 51 | air strike, convoy, two fleets |
-| 8 | hostage rescue against a countdown | 28 | 44 | coast, air defence, pursuit |
+| 8 | hostage rescue against a countdown | 28 | 60 | coast, air defence, pursuit |
 | 9 | hold, rebuild, then strike back (city) | 26 + 10 allied + trained | 82 | home defence, fleet strike, landing |
 | 10 | great battle in three acts (city) | 57 + 22 allied | 120 | air, sea, land, civilians |
 
