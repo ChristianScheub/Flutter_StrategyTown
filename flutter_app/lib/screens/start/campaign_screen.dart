@@ -32,6 +32,9 @@ class _CampaignScreenState extends State<CampaignScreen> {
   /// 0 is the list, then the chapters in order.
   int _page = 1;
 
+  /// The page the pager last came to rest on.
+  int _settled = 1;
+
   /// Whether the card shown was reached from the list: then Back returns to it.
   bool _cameFromList = false;
   PageController? _controller;
@@ -50,7 +53,7 @@ class _CampaignScreenState extends State<CampaignScreen> {
     setState(() {
       _stars = stars;
       _last = i < 0 ? null : last;
-      _page = i < 0 ? 1 : i + 1;
+      _page = _settled = i < 0 ? 1 : i + 1;
     });
   }
 
@@ -77,14 +80,24 @@ class _CampaignScreenState extends State<CampaignScreen> {
     }
   }
 
-  void _shown(int page) => setState(() {
+  void _shown(int page) => setState(() => _page = page);
+
+  /// Where the pages came to rest (a swipe taken back half way has not been anywhere).
+  bool _rested(ScrollEndNotification n) {
+    final at = _controller!.page!;
+    final page = at.round();
+    if (n.depth == 0 && (at - page).abs() < .01 && page != _settled) {
+      setState(() {
         if (page == 0) {
           _cameFromList = false;
-        } else if (_page == 0) {
+        } else if (_settled == 0) {
           _cameFromList = true;
         }
-        _page = page;
+        _settled = page;
       });
+    }
+    return false;
+  }
 
   Future<void> _openChapter(Chapter chapter) async {
     await SettingsService.saveCampaignChapter(chapter.id);
@@ -157,30 +170,33 @@ class _CampaignScreenState extends State<CampaignScreen> {
                 return _pager(
                   context,
                   controller,
-                  PageView.builder(
-                    key: ValueKey(controller.viewportFraction),
-                    controller: controller,
-                    physics: MediaQuery.disableAnimationsOf(context) ? const NeverScrollableScrollPhysics() : null,
-                    onPageChanged: _shown,
-                    itemCount: Campaign.chapters.length + 1,
-                    itemBuilder: (context, i) {
-                      final Widget child;
-                      if (i != _page) {
-                        child = _Peek(
-                          text: i == 0
-                              ? context.t('campaignScreens:allChapters')
-                              : '$i · ${context.t('campaign:chapters.${Campaign.chapters[i - 1].id}.title')}',
-                          icon: i == 0 ? Icons.list : null,
-                          left: i < _page,
-                        );
-                      } else if (i == 0) {
-                        child = _ChapterList(stars: stars, last: _last, onTap: (n) => _goTo(n));
-                      } else {
-                        final chapter = Campaign.chapters[i - 1];
-                        child = _ChapterCard(chapter: chapter, stars: stars, last: chapter.id == _last, onOpen: () => _openChapter(chapter));
-                      }
-                      return Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: child);
-                    },
+                  NotificationListener<ScrollEndNotification>(
+                    onNotification: _rested,
+                    child: PageView.builder(
+                      key: ValueKey(controller.viewportFraction),
+                      controller: controller,
+                      physics: MediaQuery.disableAnimationsOf(context) ? const NeverScrollableScrollPhysics() : null,
+                      onPageChanged: _shown,
+                      itemCount: Campaign.chapters.length + 1,
+                      itemBuilder: (context, i) {
+                        final Widget child;
+                        if (i != _page) {
+                          child = _Peek(
+                            text: i == 0
+                                ? context.t('campaignScreens:allChapters')
+                                : '$i · ${context.t('campaign:chapters.${Campaign.chapters[i - 1].id}.title')}',
+                            icon: i == 0 ? Icons.list : null,
+                            left: i < _page,
+                          );
+                        } else if (i == 0) {
+                          child = _ChapterList(stars: stars, last: _last, onTap: (n) => _goTo(n));
+                        } else {
+                          final chapter = Campaign.chapters[i - 1];
+                          child = _ChapterCard(chapter: chapter, stars: stars, last: chapter.id == _last, onOpen: () => _openChapter(chapter));
+                        }
+                        return Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: child);
+                      },
+                    ),
                   ),
                 );
               }),

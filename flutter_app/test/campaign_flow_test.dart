@@ -6,7 +6,9 @@ import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
 import 'package:flutter_city_frontend/screens/start/mission_map.dart';
 import 'package:flutter_city_frontend/screens/start/mission_road_screen.dart';
+import 'package:flutter_city_frontend/screens/start/removed_mission_dialog.dart';
 import 'package:flutter_city_frontend/services/settings_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
@@ -126,6 +128,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(chapter('caesar'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a swipe towards the list that is taken back does not count as coming from it', (tester) async {
+    await open(tester);
+    final swipe = await tester.startGesture(tester.getCenter(chapter('foundations')));
+    for (var i = 0; i < 12; i++) {
+      await swipe.moveBy(const Offset(25, 0));
+      await tester.pump();
+    }
+    expect(find.text('All chapters'), findsWidgets);
+    for (var i = 0; i < 12; i++) {
+      await swipe.moveBy(const Offset(-25, 0));
+      await tester.pump();
+    }
+    await swipe.up();
+    await tester.pumpAndSettle();
+    expect(chapter('foundations'), findsOneWidget);
+    await back(tester);
+    expect(find.text('menu'), findsOneWidget);
+  });
+
+  testWidgets('choosing a mission does not build its row anew', (tester) async {
+    await open(tester);
+    await tap(tester, 'open-foundations');
+    final row = find.byKey(const ValueKey('mission-foundations_03'));
+    final before = tester.element(row);
+    await tap(tester, 'mission-foundations_03');
+    expect(tester.element(row), same(before));
+  });
+
+  testWidgets('with reduced motion the list opened from a running game appears at once', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            localizationsDelegates: AppTexts.delegates,
+            supportedLocales: AppTexts.locales,
+            builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
+            home: Consumer(
+                builder: (context, ref, _) =>
+                    TextButton(onPressed: () => RemovedMissionDialog.showInGame(context, ref), child: const Text('load'))))));
+    await tester.tap(find.text('load'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'removedMissionBack');
+    expect(ModalRoute.of(tester.element(find.byType(CampaignScreen)))!.transitionDuration, Duration.zero);
   });
 
   testWidgets('with reduced motion a swipe and an arrow turn the page at once', (tester) async {

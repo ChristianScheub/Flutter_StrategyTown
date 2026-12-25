@@ -33,7 +33,8 @@ class _MissionRoadScreenState extends State<MissionRoadScreen> {
     return i < 0 ? null : i;
   }();
   late int _chosen = _next ?? widget.chapter.missions.length - 1;
-  final _at = GlobalKey();
+  /// One for each row: a row keeps its own, so that choosing it does not build it anew (focus, semantics).
+  late final _rows = [for (final _ in widget.chapter.missions) GlobalKey()];
 
   @override
   void initState() {
@@ -52,7 +53,7 @@ class _MissionRoadScreenState extends State<MissionRoadScreen> {
   }
 
   void _showChosen() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        final row = _at.currentContext;
+        final row = _rows[_chosen].currentContext;
         if (row != null) {
           Scrollable.of(row).position.ensureVisible(row.findRenderObject()!, alignment: _next == null ? 1 : 0.35);
         }
@@ -148,7 +149,7 @@ class _MissionRoadScreenState extends State<MissionRoadScreen> {
         ),
       ),
     );
-    return chosen ? KeyedSubtree(key: _at, child: row) : row;
+    return KeyedSubtree(key: _rows[i], child: row);
   }
 
   Widget _road(BuildContext context) {

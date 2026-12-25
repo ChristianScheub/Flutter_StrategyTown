@@ -6402,8 +6402,8 @@
       "tools": "Tools",
       "startShort": "Start",
       "steps": "Steps",
-      "gap": "{{count}} gap",
-      "gap_plural": "{{count}} gaps"
+      "gap": "{{count}}\u00a0gap",
+      "gap_plural": "{{count}}\u00a0gaps"
     },
     "giveUp": {
       "title": "Give up this game?",
