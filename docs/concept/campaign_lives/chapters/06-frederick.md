@@ -123,7 +123,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Lose at most 3 musketeers | Verliere höchstens 3 Musketiere |
 | Win by round 20 | Siege bis Runde 20 |
 
-**Hint**: EN: Hide behind the houses until the main army is here. / DE: Bleib bei den Häusern, bis das Hauptheer da ist.
+**Hint**: EN: Hide behind the houses until the vanguard is here. / DE: Bleib bei den Häusern, bis die Vorhut da ist.
 
 **New building blocks:** `Advance`
 
@@ -444,7 +444,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | feint | Act 1: Show 6 units before the village of Nippern | Akt 1: Zeig 6 Einheiten vor dem Dorf Nippern |
-| march | Act 2: Bring 20 units behind the hills to Sagschütz | Führ 20 Einheiten hinter den Hügeln nach Sagschütz |
+| march | Act 2: Bring 20 units behind the hills to Sagschütz | Akt 2: Führ 20 Einheiten hinter den Hügeln nach Sagschütz |
 | village | Act 3: Take Leuthen and break their army | Akt 3: Nimm Leuthen ein und zerschlage ihr Heer |
 
 **Defeat:** Your commander falls, or fewer than 14 units of yours are left. Also lost when round 60 ends without a win.
