@@ -48,7 +48,7 @@ final Map<String, Policy Function()> genghisSolutions = {
   'genghis_06': () => (bot) {
         final home = at(6, 10);
         final all = [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u.id];
-        for (final type in [UnitType.catapult, UnitType.knight, UnitType.knight, UnitType.archer]) {
+        for (final type in [UnitType.knight, UnitType.knight, UnitType.archer]) {
           if (all.length < 28) bot.train(type);
         }
         // Six knights and archers stay at home; the rest goes to the walls.
@@ -70,6 +70,8 @@ final Map<String, Policy Function()> genghisSolutions = {
             bot.march(id, foe);
             continue;
           }
+          // The engines come forward only for the last wall and the keep, once the relief is beaten.
+          if (u.type == UnitType.catapult && (relief.isNotEmpty || bot.state.turn < 14)) continue;
           final walls = [
             for (final b in bot.state.buildings)
               if (b.ownerID != bot.me && b.position.y >= 9 && b.position.y <= 11 && (b.position.x == 27 || b.position.x == 30 || b.position.x == 33))
