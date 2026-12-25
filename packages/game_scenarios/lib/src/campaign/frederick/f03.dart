@@ -39,7 +39,7 @@ final frederickHohenfriedberg = mission(
       Stage('austrians', [Goal('austrians', GroupBroken({'austrians'}, fewerThan: 5))]),
     ],
     triggers: const [
-      Trigger('dawn', AllOf([GroupBroken({'saxons'}, fewerThan: 3), ByRound(11)]), []),
+      Trigger('dawn', AllOf([GroupBroken({'saxons'}, fewerThan: 3), ByRound(13)]), []),
       Trigger('awake', AnyOf([InStage('austrians'), RoundReached(16)]), []),
     ],
     orders: const [
@@ -47,7 +47,7 @@ final frederickHohenfriedberg = mission(
     ],
     defeat: const [AllOf([RoundReached(16), InStage('saxons')]), Not(Units(min: 8))],
     roundLimit: 40,
-    stars: const [Goal('dawn', Fired('dawn')), Goal('few', LostAtMost(6, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon}))],
+    stars: const [Goal('dawn', Fired('dawn')), Goal('few', LostAtMost(8, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon}))],
     locks: powderAge,
     hints: const [Hint('saxons', InStage('saxons'))],
   ),

@@ -12,6 +12,7 @@ import 'package:game_scenarios/src/campaign/frederick/f10.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'support/star_proof.dart';
 import 'support/solutions_frederick.dart';
 
 /// Frederick's life before it takes its place in the campaign list.
@@ -87,9 +88,27 @@ void main() {
     expect(tags[o.battle!.general], hasLength(1));
   });
 
-  test('Leuthen can be won with all three stars', () {
-    final bot = Bot.of(frederickLeuthen);
-    final verdict = bot.play(frederickSolutions['frederick_10']!(), rounds: frederickLeuthen.objectives!.roundLimit! + 2);
-    expect(verdict?.stars, 3);
-  }, timeout: const Timeout(Duration(minutes: 10)));
+  // The ways a test player earns each bonus star: (rounds it waits, how near the foe must be, the dice).
+  const ways = <String, List<Way>>{
+    'frederick_01': [(wait: 0, radius: 7, seed: 5)],
+    'frederick_02': [(wait: 11, radius: 7, seed: 5), (wait: 4, radius: 11, seed: 1)],
+    'frederick_03': [(wait: 0, radius: 11, seed: 5), (wait: 0, radius: 7, seed: 5)],
+    'frederick_04': [(wait: 0, radius: 7, seed: 5), (wait: 4, radius: 11, seed: 5)],
+    'frederick_05': [(wait: 0, radius: 7, seed: 5), (wait: 2, radius: 7, seed: 5)],
+    'frederick_06': [(wait: 0, radius: 7, seed: 5)],
+    'frederick_07': [(wait: 0, radius: 7, seed: 5)],
+    'frederick_08': [(wait: 4, radius: 4, seed: 5), (wait: 0, radius: 7, seed: 5)],
+    'frederick_09': [(wait: 0, radius: 7, seed: 5), (wait: 2, radius: 11, seed: 5)],
+    'frederick_10': [(wait: 0, radius: 7, seed: 5)],
+  };
+
+  for (final m in missions) {
+    test('${m.id}: every bonus star can be earned', () {
+      final earned = <String>{};
+      for (final way in ways[m.id]!) {
+        earned.addAll(starsOf(m, frederickSolutions[m.id]!(), way) ?? const {});
+      }
+      expect(earned, {for (final s in m.objectives!.stars) s.id});
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
 }

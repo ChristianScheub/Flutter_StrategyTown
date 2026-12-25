@@ -40,7 +40,7 @@ final frederickMollwitz = mission(
     roundLimit: 35,
     stars: const [
       Goal('king', Units(types: {UnitType.commander}, area: Area(8, 4, 14, 13))),
-      Goal('few', LostAtMost(3, units: {UnitType.musketeer, UnitType.rider, UnitType.cannon})),
+      Goal('few', LostAtMost(6, units: {UnitType.musketeer, UnitType.rider, UnitType.cannon})),
     ],
     locks: powderAge,
     hints: const [Hint('stand', InStage('charge'))],

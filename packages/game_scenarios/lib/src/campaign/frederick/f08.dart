@@ -41,8 +41,8 @@ final frederickRossbach = mission(
     defeat: const [GroupIn({'column'}, Area(46, 12, 52, 20), min: 14), Not(Units(types: {UnitType.commander}))],
     roundLimit: 35,
     stars: const [
-      Goal('few', LostAtMost(3, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon})),
-      Goal('fast', ByRound(14)),
+      Goal('few', LostAtMost(7, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon})),
+      Goal('fast', ByRound(19)),
     ],
     locks: powderAge,
     hints: const [Hint('head', RoundReached(1))],

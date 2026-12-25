@@ -18,9 +18,9 @@ final frederickPrague = mission(
     player([
       library(3, 12), house(3, 14),
       unit(UnitType.commander, 7, 12),
-      ...block(UnitType.musketeer, 10, 5, 16, width: 2), ...block(UnitType.dragoon, 8, 15, 8, width: 2),
-      ...block(UnitType.cannon, 13, 10, 3),
-    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 5200)),
+      ...block(UnitType.musketeer, 10, 5, 20, width: 2), ...block(UnitType.dragoon, 8, 15, 8, width: 2),
+      ...block(UnitType.cannon, 13, 10, 5),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 7000)),
     scripted('schwerin', 'Schwerin', SeatRole.guard, [
       unit(UnitType.commander, 10, 20, 'schwerin'), ...block(UnitType.musketeer, 11, 18, 5, width: 1, tag: 'column'),
     ], const {}, hostFood),
@@ -53,6 +53,8 @@ final frederickPrague = mission(
       ]),
     ],
     orders: const [
+      // The old marshal stays behind his column.
+      Order('schwerin', Advance(Area(14, 19, 16, 20)), groups: {'schwerin'}),
       Order('schwerin', Protect('schwerin'), groups: {'column'}, when: InStage('army')),
       Order('schwerin', Advance(Area(20, 19, 23, 20))),
       Order('army', Assault(), when: AllOf([InStage('army'), RoundReached(6)])),

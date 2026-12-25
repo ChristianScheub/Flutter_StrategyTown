@@ -40,7 +40,7 @@ final frederickChotusitz = mission(
     ],
     defeat: const [Not(HeldPlace(8, 9)), Not(Units(min: 6))],
     roundLimit: 35,
-    stars: const [Goal('foot', LostAtMost(3, units: {UnitType.musketeer})), Goal('fast', ByRound(20))],
+    stars: const [Goal('foot', LostAtMost(4, units: {UnitType.musketeer})), Goal('fast', ByRound(20))],
     locks: powderAge,
     hints: const [Hint('hold', InStage('village'))],
   ),
