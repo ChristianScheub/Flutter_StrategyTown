@@ -1,0 +1,68 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import 'kit.dart';
+
+/// The pillboxes on the ridge.
+const _pillboxes = [(29, 6), (29, 12), (29, 18)];
+
+/// 5. Vimy Ridge, May 1915: silence the battery behind the ridge, take the pillboxes, and beat the reserves that
+/// come in by rail.
+final vimy = mission(
+  id: 'foch_05',
+  title: 'Vimy Ridge',
+  fogOfWar: true,
+  rows: (Sketch(44, 28)
+        ..mountain(27, 1, 27, 26)
+        ..grass(27, 7, 27, 9)
+        ..grass(27, 14, 27, 16)
+        ..grass(27, 21, 27, 23)
+        ..forest(20, 22, 26, 26)
+        ..forest(28, 23, 34, 26))
+      .rows,
+  sides: [
+    player([
+      library(3, 14), Piece.building(BuildingType.airfield, 5, 14),
+      unit(UnitType.commander, 8, 14, 'army'),
+      Piece.unit(UnitType.airship, 5, 14, tag: 'airship'),
+      ...army(UnitType.soldierTroop, 14, 7, 20, wide: 2),
+      ...army(UnitType.cannon, 12, 9, 6, wide: 1),
+      ...army(UnitType.howitzer, 10, 11, 3, wide: 1),
+      ...army(UnitType.dragoon, 12, 20, 2, wide: 2),
+    ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 7000)),
+    scripted('line', 'Line', SeatRole.guard, [
+      for (final (x, y) in _pillboxes) tower(x, y),
+      ...wallLine(25, 6, 18, gaps: {8, 12, 15}),
+      for (final y in const [7, 8, 11, 14, 15, 17]) Piece.unit(UnitType.machineGunTeam, 28, y),
+      ...block(UnitType.soldierTroop, 30, 7, 6, wide: 1), ...block(UnitType.soldierTroop, 31, 14, 6, wide: 1),
+    ], const {}, enemyFood),
+    scripted('battery', 'Battery', SeatRole.guard, [
+      for (final y in const [8, 14, 19]) Piece.unit(UnitType.howitzer, 34, y, tag: 'battery'),
+      ...block(UnitType.soldierTroop, 33, 12, 2, wide: 1),
+    ], const {}, enemyFood),
+    scripted('reserve', 'Reserve', SeatRole.assault, [house(41, 3)], const {}, enemyFood),
+  ],
+  wars: warWith(['line', 'battery', 'reserve']),
+  objectives: Objectives(
+    stages: [
+      const Stage('guns', [Goal('guns', GroupBeaten('battery'))]),
+      Stage('line', [Goal('line', AllOf([for (final (x, y) in _pillboxes) Not(HeldPlace(x, y, side: 'line'))]))]),
+      const Stage('rail', [Goal('rail', GroupBeaten('rail'))]),
+    ],
+    triggers: [
+      // The second pillbox brings the reserves in by rail.
+      Trigger('train', const AllOf([Not(Buildings(BuildingType.defensiveTower, min: 2, side: 'line'))]), [
+        Spawn('reserve', [...wave(UnitType.soldierTroop, 37, 3, 10, wide: 4), ...wave(UnitType.dragoon, 37, 6, 3, wide: 3)], tag: 'rail'),
+      ]),
+    ],
+    defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
+    roundLimit: 65,
+    stars: const [
+      Goal('army', LostAtMost(10, units: [UnitType.soldierTroop, UnitType.cannon, UnitType.howitzer, UnitType.dragoon])),
+      Goal('fast', ByRound(34)),
+    ],
+    locks: ww1Locks,
+    hints: const [Hint('airship', InStage('guns'))],
+  ),
+);

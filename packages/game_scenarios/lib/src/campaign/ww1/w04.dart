@@ -1,0 +1,73 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import 'kit.dart';
+
+/// The tiles round the sluice house, where the lock keepers have to get.
+const _sluice = Area(9, 2, 12, 5);
+
+/// 4. The Yser, October 1914: bring the lock keepers to the sluice house, then deal with the howitzers the flood
+/// leaves stranded on the dike.
+final yser = mission(
+  id: 'foch_04',
+  title: 'The Yser',
+  rows: (Sketch(42, 24)
+        ..water(1, 1, 6, 22)
+        ..water(14, 6, 14, 17)
+        ..water(22, 20, 40, 21)
+        ..grass(28, 20, 29, 21))
+      .rows,
+  sides: [
+    player([
+      library(9, 21),
+      unit(UnitType.commander, 10, 19, 'army'),
+      Piece.unit(UnitType.farmer, 9, 19, tag: 'keepers'), Piece.unit(UnitType.farmer, 9, 20, tag: 'keepers'),
+      ...army(UnitType.soldierTroop, 11, 18, 14, wide: 7),
+      ...army(UnitType.cannon, 11, 21, 3, wide: 3),
+      ...army(UnitType.dragoon, 15, 21, 3, wide: 3),
+      Piece.unit(UnitType.warship, 4, 6), Piece.unit(UnitType.warship, 4, 11), Piece.unit(UnitType.warship, 4, 16),
+      house(10, 3),
+    ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
+    scripted('belgians', 'Belgian army', SeatRole.guard, [
+      ...block(UnitType.soldierTroop, 16, 8, 9, wide: 1), ...block(UnitType.machineGunTeam, 17, 9, 3, wide: 1),
+    ], const {}, enemyFood),
+    scripted('british', 'British corps', SeatRole.guard, [
+      ...block(UnitType.soldierTroop, 16, 3, 10, wide: 5), Piece.unit(UnitType.cannon, 18, 6), Piece.unit(UnitType.cannon, 20, 6),
+    ], const {}, enemyFood),
+    scripted('fourth', 'Fourth Army', SeatRole.assault, [
+      ...block(UnitType.soldierTroop, 32, 3, 30, wide: 3, tag: 'fourth'),
+      ...block(UnitType.machineGunTeam, 36, 6, 4, wide: 1, tag: 'fourth'),
+      ...block(UnitType.cannon, 36, 12, 3, wide: 1, tag: 'fourth'),
+    ], const {}, enemyFood),
+    scripted('dike', 'Dike battery', SeatRole.guard, [
+      for (final x in const [31, 33, 35, 37]) Piece.unit(UnitType.howitzer, x, 18, tag: 'dike'),
+      ...block(UnitType.soldierTroop, 32, 16, 4),
+    ], const {}, enemyFood),
+  ],
+  wars: const [
+    War([you, 'fourth']), War([you, 'dike']), War(['belgians', 'fourth']), War(['belgians', 'dike']),
+    War(['british', 'fourth']), War(['british', 'dike']),
+  ],
+  alliances: const [Alliance([you, 'belgians']), Alliance([you, 'british']), Alliance(['belgians', 'british']), Alliance(['fourth', 'dike'])],
+  objectives: Objectives(
+    stages: [
+      const Stage('water', [Goal('water', GroupIn({'keepers'}, _sluice, min: 2))], triggers: [
+        Trigger('flood', GroupIn({'keepers'}, _sluice, min: 2), [Rout({'fourth'})]),
+      ]),
+      const Stage('out', [Goal('out', GroupBeaten('dike'))]),
+    ],
+    orders: const [
+      Order('belgians', Hold(Area(15, 7, 19, 15))),
+      Order('british', Hold(Area(15, 2, 22, 7))),
+    ],
+    defeat: const [Not(GroupLeft({'keepers'}, min: 2)), Not(Units(types: {UnitType.commander}))],
+    roundLimit: 50,
+    stars: const [
+      Goal('allies', AllOf([Units(side: 'belgians'), Units(side: 'british')])),
+      Goal('fleet', LostAtMost(0, units: [UnitType.warship])),
+    ],
+    locks: ww1Locks,
+    hints: const [Hint('fleet', InStage('water'))],
+  ),
+);

@@ -1,0 +1,187 @@
+import 'package:game_core/game_core.dart';
+
+import 'bot.dart';
+
+Position at(int x, int y) => Position(x: x, y: y);
+
+/// The living units of the player that fight, the commander apart.
+List<String> fighters(Bot bot) => [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u.id];
+
+/// Every unit of [ids] goes for the nearest of [places] and strikes on the way.
+void hunt(Bot bot, Iterable<String> ids, Iterable<Position> places) {
+  bot.strike();
+  for (final id in ids) {
+    final u = bot.unit(id);
+    if (u == null) continue;
+    Position? best;
+    for (final p in places) {
+      if (best == null || Bot.distance(p, u.position) < Bot.distance(best, u.position)) best = p;
+    }
+    if (best != null) bot.march(id, best);
+  }
+  bot.strike();
+}
+
+/// The places of the units of the sides [sides] (their faction ids).
+List<Position> foes(Bot bot, Set<String> sides) => [
+      for (final u in bot.state.units)
+        if (sides.contains(bot.state.scenario!.factionOf[u.ownerID])) u.position,
+    ];
+
+/// The units of the group [tag].
+List<String> group(Bot bot, String tag) =>
+    [for (final id in bot.state.scenario!.objectives!.tags[tag] ?? const <String>[]) if (bot.unit(id) != null) id];
+
+String stageOf(Bot bot) => bot.state.scenario!.objectives!.stage;
+
+/// The test players of chapter 8.
+final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
+  'foch_01': () => (bot) {
+        final stage = bot.state.scenario!.objectives!.stage;
+        bot.strike();
+        if (stage == 'guns') {
+          final foes = [for (final u in bot.state.units) if (u.ownerID != bot.me && u.type == UnitType.machineGunTeam) u.position];
+          for (final id in fighters(bot)) {
+            final u = bot.unit(id);
+            if (u == null || foes.isEmpty) continue;
+            foes.sort((a, b) => Bot.distance(a, u.position).compareTo(Bot.distance(b, u.position)));
+            bot.march(id, foes.first);
+          }
+        } else {
+          for (final u in [...bot.mine()]) {
+            bot.march(u.id, at(3 + (u.position.y % 3), 8 + u.position.y % 8));
+          }
+        }
+        bot.strike();
+      },
+
+  'foch_02': () => (bot) {
+        final army = fighters(bot);
+        if (stageOf(bot) == 'guns') {
+          hunt(bot, army, [for (final id in group(bot, 'guns')) bot.unit(id)!.position]);
+        } else {
+          bot.train(UnitType.soldierTroop);
+          final near = foes(bot, {'sixth'}).where((p) => p.x <= 24).toList();
+          hunt(bot, army, near.isEmpty ? [at(14, 7), at(14, 18)] : near);
+        }
+      },
+  'foch_03': () => (bot) {
+        final army = fighters(bot);
+        if (stageOf(bot) == 'guard') {
+          final near = foes(bot, {'second', 'guard'}).where((p) => p.x <= 19).toList();
+          hunt(bot, army, near.isEmpty ? [at(16, 5), at(16, 12), at(16, 19)] : near);
+        } else {
+          hunt(bot, army, [at(33, 12), ...foes(bot, {'village'})]);
+          for (final id in army) {
+            bot.march(id, at(33, 12));
+          }
+        }
+      },
+  'foch_04': () => (bot) {
+        final keepers = group(bot, 'keepers');
+        for (final ship in bot.mine(UnitType.warship)) {
+          bot.strike([ship.id]);
+        }
+        if (stageOf(bot) == 'water') {
+          hunt(bot, fighters(bot).where((id) => !bot.unit(id)!.isNaval), [...foes(bot, {'fourth'}).where((p) => p.x <= 16), at(11, 7)]);
+          for (final id in keepers) {
+            bot.march(id, at(10, 4));
+          }
+        } else {
+          hunt(bot, fighters(bot).where((id) => !bot.unit(id)!.isNaval), foes(bot, {'dike'}));
+        }
+      },
+  'foch_05': () => (bot) {
+        final army = fighters(bot).where((id) => !bot.unit(id)!.isAir).toList();
+        final stage = stageOf(bot);
+        final targets = stage == 'guns'
+            ? [for (final id in group(bot, 'battery')) bot.unit(id)!.position]
+            : stage == 'line'
+                ? [at(29, 6), at(29, 12), at(29, 18)].where((p) => bot.state.buildings.any((b) => b.position == p && b.ownerID != bot.me)).toList()
+                : foes(bot, {'reserve'});
+        hunt(bot, army, targets);
+      },
+  'foch_06': () => (bot) {
+        final army = fighters(bot);
+        if (stageOf(bot) == 'reach') {
+          hunt(bot, army, foes(bot, {'first'}).where((p) => p.x <= 19));
+          var post = 0;
+          for (final id in army) {
+            final u = bot.unit(id);
+            if (u != null && !(u.position.x >= 21 && u.position.x <= 27 && u.position.y >= 10 && u.position.y <= 16)) {
+              bot.march(id, at(21 + post % 2, const [10, 14, 15, 16][post++ % 4]));
+            }
+          }
+          bot.strike();
+        } else {
+          hunt(bot, army, foes(bot, {'second'}).where((p) => bot.state.turn > 0));
+        }
+      },
+  'foch_07': () => (bot) {
+        final army = fighters(bot);
+        bot.train(UnitType.soldierTroop);
+        if (stageOf(bot) == 'villages') {
+          final target = bot.state.buildings.any((b) => b.position == at(22, 7) && b.ownerID == bot.me) ? at(22, 19) : at(22, 7);
+          final near = foes(bot, {'eighteenth'}).where((p) => p.x <= 20).toList();
+          hunt(bot, army, near.isNotEmpty ? near : [target]);
+          for (final id in army) {
+            if (near.isEmpty) bot.march(id, target);
+          }
+        } else {
+          hunt(bot, army, foes(bot, {'eighteenth'}));
+        }
+      },
+  'foch_08': () => (bot) {
+        final army = fighters(bot);
+        if (stageOf(bot) == 'back') {
+          bot.strike();
+          for (final u in [...bot.mine()]) {
+            bot.march(u.id, at(8 + u.position.y % 4, u.position.y < 13 ? 8 : 18));
+          }
+          bot.strike();
+        } else {
+          final near = foes(bot, {'seventh'}).where((p) => p.x <= 24).toList();
+          hunt(bot, army, near.isNotEmpty ? near : [for (final id in group(bot, 'gas')) bot.unit(id)!.position]);
+        }
+      },
+  'foch_09': () => (bot) {
+        final army = fighters(bot);
+        final stage = stageOf(bot);
+        if (stage == 'flank') {
+          final near = foes(bot, {'spear'}).where((p) => p.x <= 24).toList();
+          hunt(bot, army, near.isNotEmpty ? near : [at(36, 7), ...foes(bot, {'field'})]);
+          for (final id in army) {
+            final u = bot.unit(id);
+            if (near.isEmpty && u != null && foes(bot, {'field'}).isEmpty) bot.march(id, at(36, 7));
+          }
+        } else if (stage == 'cut') {
+          hunt(bot, army, [at(29, 14)]);
+          for (final id in army) {
+            bot.march(id, at(29, 14));
+          }
+        } else {
+          hunt(bot, army, [for (final id in group(bot, 'spear')) bot.unit(id)!.position]);
+        }
+      },
+  'foch_10': () => (bot) {
+        final army = fighters(bot).where((id) => !bot.unit(id)!.isAir).toList();
+        final stage = stageOf(bot);
+        bot.train(UnitType.soldierTroop);
+        final commander = bot.mine(UnitType.commander).firstOrNull;
+        final fired = bot.state.scenario!.objectives!.fired;
+        if (commander != null) {
+          bot.march(commander.id, !fired.contains('haig') ? at(8, 3) : !fired.contains('pershing') ? at(8, 27) : at(9, 15));
+        }
+        final near = foes(bot, {'army'}).where((p) => p.x <= 10).toList();
+        if (stage == 'deploy') {
+          for (final id in group(bot, 'tanks')) {
+            bot.march(id, at(13, 15));
+          }
+        } else if (stage == 'battle') {
+          final argonne = [for (final id in group(bot, 'argonne')) bot.unit(id)!.position];
+          hunt(bot, army, argonne.isNotEmpty ? [...argonne, ...foes(bot, {'army'}).where((p) => p.x <= 26)] : [for (final (x, y) in [(21, 7), (21, 12), (21, 18), (21, 23)]) if (bot.state.buildings.any((b) => b.position == at(x, y) && b.ownerID != bot.me)) at(x, y)]);
+        } else {
+          hunt(bot, army, near.isNotEmpty ? near : [at(41, 15), ...foes(bot, {'army'})]);
+        }
+      },
+};
