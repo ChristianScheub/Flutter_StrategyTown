@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 
 import 'bot.dart';
 import 'solutions_alexander.dart';
+import 'solutions_hannibal.dart';
 import 'solutions_caesar.dart';
 
 typedef Policy = void Function(Bot bot);
@@ -174,6 +175,7 @@ final Map<String, Policy Function()> solutions = {
 
   ...caesarSolutions,
   ...alexanderSolutions,
+  ...hannibalSolutions,
 };
 
 /// Every fighter goes for the nearest foe.

@@ -35,7 +35,10 @@ void main() {
           for (final s in o.stages) for (final g in s.goals) (t['goal'] as Map)[g.id] as String,
           ...((t['lose'] as Map?)?.values.cast<String>() ?? const <String>[]),
           if (o.battle != null) ...[
-            texts['fleeRuleFog'] as String,
+            if (o.battle!.generalFrom case final from?)
+              (texts['fleeRuleFogLater'] as String).replaceAll('{{act}}', '${o.stages.indexWhere((s) => s.id == from) + 1}')
+            else
+              texts['fleeRuleFog'] as String,
             (sections['campaignScreens']['fleeFew'] as String).replaceAll('{{count}}', '${o.battle!.fleesBelow}'),
           ],
           if (o.roundLimit != null) (sections['campaignScreens']['roundEnds'] as String).replaceAll('{{round}}', '${o.roundLimit}'),

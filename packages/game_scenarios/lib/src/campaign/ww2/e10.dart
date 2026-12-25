@@ -116,6 +116,7 @@ final normandy = mission(
       general: 'general',
       fleesBelow: _fleesBelow,
       breaks: 'break',
+      generalFrom: 'pocket',
       places: {
         'beaches': [for (final (x, y) in _bunkers) Position(x: x, y: y)],
         'port': const [Position(x: 26, y: 4)],

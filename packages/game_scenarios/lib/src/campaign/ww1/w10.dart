@@ -117,6 +117,7 @@ final lastOffensive = mission(
       general: 'general',
       fleesBelow: _fleesBelow,
       breaks: 'break',
+      generalFrom: 'decision',
       places: {
         'deploy': const [Position(x: 13, y: 15)],
         'pillboxes': [for (final (x, y) in _pillboxes) Position(x: x, y: y)],
