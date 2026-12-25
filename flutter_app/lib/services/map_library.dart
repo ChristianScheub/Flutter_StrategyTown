@@ -138,8 +138,10 @@ class MapLibrary {
       final store = await SaveStore.instance();
       var at = key;
       final before = at == null ? null : await _text(store, at);
+      // Whether there is an entry is asked apart from reading it: one that cannot be read is still not to be removed.
+      final existed = at != null && (await store.keys()).contains(at);
       // Only a map that is new counts against the limit, and only maps the list shows.
-      if (before == null && (await list()).length >= maxMaps) return const MapWrite.refused(MapStoreProblem.tooMany);
+      if (!existed && (await list()).length >= maxMaps) return const MapWrite.refused(MapStoreProblem.tooMany);
       if (at == null) {
         final taken = {for (final k in await store.keys()) if (k.startsWith(keyPrefix)) k};
         var stamp = now.microsecondsSinceEpoch;
@@ -156,7 +158,11 @@ class MapLibrary {
       } catch (_) {
         // The failure of the write is what is told, not that of putting the old map back.
         try {
-          before == null ? await store.remove(at) : await store.write(at, before);
+          if (before != null) {
+            await store.write(at, before);
+          } else if (!existed) {
+            await store.remove(at);
+          }
         } catch (e) {
           debugPrint('The old map could not be put back: $e');
         }
