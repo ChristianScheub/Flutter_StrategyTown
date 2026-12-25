@@ -107,6 +107,7 @@ final napoleonAusterlitz = mission(
       side: 'allies',
       army: _sections,
       general: _general,
+      generalFrom: 'army',
       fleesBelow: _fleesBelow,
       breaks: 'break',
       places: {

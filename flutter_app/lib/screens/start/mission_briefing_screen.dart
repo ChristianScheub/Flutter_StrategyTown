@@ -70,7 +70,10 @@ List<({String text, bool heading})> howToWin(BuildContext context, Scenario miss
     ],
     // A battle whose army does not break has no flee rule to tell.
     if (battle?.fleesBelow case final fleesBelow?) ...[
-      line(context.t('campaign:fleeRuleFog')),
+      if (battle!.generalFrom case final from?)
+        line(context.t('campaign:fleeRuleFogLater', args: {'act': o.stages.indexWhere((s) => s.id == from) + 1}))
+      else
+        line(context.t('campaign:fleeRuleFog')),
       // Under fog of war the strength of the enemy is not told.
       if (!(mission.start as PlacedStart).fogOfWar) line(context.t('campaignScreens:fleeFew', args: {'count': fleesBelow})),
     ],

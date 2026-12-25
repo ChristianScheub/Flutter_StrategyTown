@@ -66,7 +66,7 @@ void main() {
   testWidgets('it opens on the first chapter, with the list peeking and no card of the list', (tester) async {
     await open(tester);
     expect(chapter('foundations'), findsOneWidget);
-    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('1 of 5'), findsOneWidget);
     expect(find.byKey(const ValueKey('list-foundations')), findsNothing);
     expect(find.text('All chapters'), findsOneWidget);
     expect(find.text('2 · Alexander'), findsOneWidget);
@@ -123,7 +123,7 @@ void main() {
     await tester.dragFrom(card, const Offset(0, -60));
     await tester.pumpAndSettle();
     expect(chapter('foundations'), findsOneWidget);
-    expect(find.text('All chapters · 1 of 3'), findsOneWidget);
+    expect(find.text('All chapters · 1 of 5'), findsOneWidget);
     await tester.flingFrom(card, const Offset(-400, 0), 1500);
     await tester.pumpAndSettle();
     expect(chapter('alexander'), findsOneWidget);

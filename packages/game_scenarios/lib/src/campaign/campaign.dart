@@ -30,6 +30,26 @@ import 'foundations/m07.dart';
 import 'foundations/m08.dart';
 import 'foundations/m09.dart';
 import 'foundations/m10.dart';
+import 'genghis/g01.dart';
+import 'genghis/g02.dart';
+import 'genghis/g03.dart';
+import 'genghis/g04.dart';
+import 'genghis/g05.dart';
+import 'genghis/g06.dart';
+import 'genghis/g07.dart';
+import 'genghis/g08.dart';
+import 'genghis/g09.dart';
+import 'genghis/g10.dart';
+import 'hannibal/h01.dart';
+import 'hannibal/h02.dart';
+import 'hannibal/h03.dart';
+import 'hannibal/h04.dart';
+import 'hannibal/h05.dart';
+import 'hannibal/h06.dart';
+import 'hannibal/h07.dart';
+import 'hannibal/h08.dart';
+import 'hannibal/h09.dart';
+import 'hannibal/h10.dart';
 
 /// Missions that are played one after the other.
 final class Chapter {
@@ -49,9 +69,17 @@ abstract final class Campaign {
       alexanderChaeronea, alexanderGranicus, alexanderIssus, alexanderTyre, alexanderGaugamela, alexanderGates,
       alexanderJaxartes, alexanderSpitamenes, alexanderForts, alexanderHydaspes,
     ]),
+    Chapter('hannibal', [
+      hannibalOath, hannibalSaguntum, hannibalGaul, hannibalRhone, hannibalAlps, hannibalTicinus, hannibalTrebia,
+      hannibalTrasimene, hannibalOxen, hannibalCannae,
+    ]),
     Chapter('caesar', [
       caesarPirates, caesarBibracte, caesarCliffs, gergovia, alesia,
       caesarRubicon, caesarPharsalus, caesarAlexandria, caesarThapsus, caesarMunda,
+    ]),
+    Chapter('genghis', [
+      genghisBride, genghisGorge, genghisTatars, genghisNight, genghisFires, genghisXia, genghisPass, genghisGrain,
+      genghisSamarkand, genghisIndus,
     ]),
   ];
 

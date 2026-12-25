@@ -179,14 +179,10 @@ class _ActPanelState extends State<ActPanel> {
                       style: const TextStyle(color: HudStyle.text, fontSize: 12)),
                 ),
               if (battle.battle.fleesBelow != null && !battle.broken)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                    state.fogOfWar
-                        ? context.t('campaign:fleeRuleFog')
-                        : context.t('campaign:fleeRule', args: {'count': battle.battle.fleesBelow!}),
-                    style: small),
-              ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(_fleeRule(context, battle), style: small),
+                ),
               if (objectives.roundLimit != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -238,6 +234,15 @@ class _ActPanelState extends State<ActPanel> {
         ),
       ),
     );
+  }
+
+  /// When the army flees. While the general's fall does not count yet, it says from which act on it does.
+  String _fleeRule(BuildContext context, BattleView battle) {
+    final fog = battle.state.fogOfWar;
+    final from = battle.mission.stages.indexWhere((s) => s.id == battle.battle.generalFrom) + 1;
+    final args = {'count': battle.battle.fleesBelow!, 'act': from};
+    if (battle.act < from) return context.t(fog ? 'campaign:fleeRuleFogLater' : 'campaign:fleeRuleLater', args: args);
+    return context.t(fog ? 'campaign:fleeRuleFog' : 'campaign:fleeRule', args: args);
   }
 
   Widget _goal(BuildContext context, BattleView battle, Goal g, bool done) {

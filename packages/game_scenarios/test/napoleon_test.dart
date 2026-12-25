@@ -11,6 +11,7 @@ import 'package:game_scenarios/src/campaign/napoleon/n09.dart';
 import 'package:game_scenarios/src/campaign/napoleon/n10.dart';
 import 'package:test/test.dart';
 
+import 'support/blunt.dart';
 import 'support/bot.dart';
 import 'support/ride_past.dart';
 import 'support/star_proof.dart';
@@ -198,4 +199,20 @@ void main() {
     'above': [Position(x: 24, y: 3), Position(x: 40, y: 3)],
     'below': [Position(x: 17, y: 24), Position(x: 40, y: 23)],
   });
+
+  test('Austerlitz is lost by marching the whole army at the nearest enemy', () {
+    for (final seed in const [1, 5, 9]) {
+      GameRng.seed(seed);
+      final bot = Bot.of(napoleonAusterlitz);
+      expect(bot.play(blunt, rounds: 90)?.won, isFalse, reason: 'seed $seed');
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('Waterloo is not saved by marching the whole army at the nearest enemy', () {
+    for (final seed in const [1, 5, 9]) {
+      GameRng.seed(seed);
+      final bot = Bot.of(napoleonWaterloo);
+      expect(bot.play(blunt, rounds: 90)?.won, isFalse, reason: 'seed $seed');
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

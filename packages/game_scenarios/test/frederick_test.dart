@@ -11,6 +11,7 @@ import 'package:game_scenarios/src/campaign/frederick/f09.dart';
 import 'package:game_scenarios/src/campaign/frederick/f10.dart';
 import 'package:test/test.dart';
 
+import 'support/blunt.dart';
 import 'support/bot.dart';
 import 'support/ride_past.dart';
 import 'support/star_proof.dart';
@@ -135,4 +136,12 @@ void main() {
     'above': [Position(x: 26, y: 2), Position(x: 40, y: 4)],
     'below': [Position(x: 26, y: 31), Position(x: 40, y: 29)],
   });
+
+  test('Leuthen is lost by marching the whole army at the nearest enemy', () {
+    for (final seed in const [1, 5, 9]) {
+      GameRng.seed(seed);
+      final bot = Bot.of(frederickLeuthen);
+      expect(bot.play(blunt, rounds: 90)?.won, isFalse, reason: 'seed $seed');
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }
