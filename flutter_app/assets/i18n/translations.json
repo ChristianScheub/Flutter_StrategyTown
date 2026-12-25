@@ -6827,7 +6827,7 @@
       },
       "varga_03": {
         "title": "Eyes and Swarms",
-        "brief": "Two armoured columns are coming down the valleys toward your city. Find them with your drones and strike with swarms, but beware of their air defences.",
+        "brief": "Two armoured columns are coming down the valleys toward your city. Find them with your drones and strike with swarms, but beware of their air defences. Guard your commander against raiders.",
         "goal": {
           "columns": "Destroy the two armoured columns",
           "breakout": "Destroy the third column",
@@ -6844,7 +6844,7 @@
       },
       "varga_04": {
         "title": "Silent Depths",
-        "brief": "Korr's submarines hunt your supply ships. Find them with your sonar and sink them, and be quick when a missile boat surfaces.",
+        "brief": "Korr's submarines hunt your supply ships. Find them with your sonar and sink them, and be quick when a missile submarine surfaces.",
         "goal": {
           "hunt": "Destroy the submarine pack",
           "missile": "Sink the missile submarine",
@@ -14265,7 +14265,7 @@
       },
       "varga_03": {
         "title": "Augen und Schwärme",
-        "brief": "Zwei Panzerkolonnen kommen durch die Täler auf deine Stadt zu. Finde sie mit den Drohnen und triff sie mit Schwärmen, aber hüte dich vor ihrer Flak.",
+        "brief": "Zwei Panzerkolonnen kommen durch die Täler auf deine Stadt zu. Finde sie mit den Drohnen und triff sie mit Schwärmen, aber hüte dich vor ihrer Flak. Schütze deinen Feldherrn vor Stoßtrupps.",
         "goal": {
           "columns": "Vernichte die beiden Panzerkolonnen",
           "breakout": "Vernichte die dritte Kolonne",
