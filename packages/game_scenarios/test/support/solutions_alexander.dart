@@ -92,4 +92,21 @@ final Map<String, Policy Function()> alexanderSolutions = {
           army(bot, at(36, 10));
         }
       },
+  'alexander_10': () => (bot) {
+        final stage = _stage(bot);
+        if (stage == 'cross') {
+          bot.strike();
+          for (final id in fighters(bot)) {
+            bot.march(id, at(24, 5));
+          }
+          bot.strike();
+          return;
+        }
+        final foe = nearestFoe(bot, at(24, 5));
+        if (stage == 'elephants' && foe != null && Bot.distance(foe, at(24, 5)) > 7) {
+          stand(bot, at(24, 5));
+        } else {
+          army(bot, foe ?? at(37, 14));
+        }
+      },
 };
