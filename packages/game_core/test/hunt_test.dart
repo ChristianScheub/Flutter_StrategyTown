@@ -166,14 +166,14 @@ void main() {
     expect(fromShore(mem.huntPeek!), isTrue, reason: 'the walker takes what it can see from the shore');
     expect(fromShore(mem.huntSearch!), isFalse, reason: 'the boat takes what lies beyond');
     expect(mem.huntGoal, mem.huntSearch);
-    AiMemory easy() {
+    AiMemory medium() {
       final mem = AiMemory();
       final session = AgentSession(s, me);
-      HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.easy.profile), mem).run();
+      HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.medium.profile), mem).run();
       return mem;
     }
 
-    expect(easy().huntPeek, isNull, reason: 'Easy looks at one place at a time, as before');
+    expect(medium().huntPeek, isNull, reason: 'Medium looks at one place at a time, as before');
     final before = after(together: false);
     expect(before.huntPeek, isNull, reason: 'without seaScout there is only one place to look at a time');
   });

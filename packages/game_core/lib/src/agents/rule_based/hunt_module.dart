@@ -94,8 +94,8 @@ class HuntModule {
   static const int searchPatience = 120;
 
   /// Whether a walker and a boat look at the same time ('seaScout'): from
-  /// Medium on; Easy did worse in games of four with it.
-  bool get scouts => plan.strategicArmy && AiExperiment.onFor('seaScout', me);
+  /// Hard on; in games of four Easy and Medium did worse with it.
+  bool get scouts => plan.playsToWin && AiExperiment.onFor('seaScout', me);
 
   /// Boats wait this long at the port for a full load (half a load sails
   /// then; three times as long, whatever is aboard).
