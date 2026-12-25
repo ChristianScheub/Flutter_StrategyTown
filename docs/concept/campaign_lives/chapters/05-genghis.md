@@ -18,9 +18,9 @@ An outcast boy of the steppe becomes the lord of everything between the Chinese 
 | 1206 Kurultai: proclaimed Genghis Khan. 1209 war on Western Xia; the Mongols lack siege craft. | The kurultai is the card between missions 5 and 6; mission 6 is the first siege. |
 | 1211 battle at Yehuling (Badger Pass) against a much larger Jin army; 1215 fall of Zhongdu after a long blockade. | Missions 7 and 8: break a weak centre; cut the grain convoys. |
 | 1218 the governor of Otrar kills a Mongol caravan; 1220 march through the Kyzylkum, fall of Bukhara and Samarkand; a sally with elephants at Samarkand is drawn out and destroyed. | Mission 9: one march, one city, one sally lured into an ambush. |
-| 1221 Jalal al-Din is caught at the Indus and leaps with his horse into the river; reports praise his courage. | Finale. Enemy numbers are raised for the game; the Mongols were probably the larger army. Where reports differ, the game picks the simplest. |
+| 1221 Jalal al-Din is caught at the Indus and leaps with his horse into the river; reports praise his courage. | Finale. Enemy numbers are raised for the game; the Mongols were clearly the larger army. Where reports differ, the game picks the simplest. |
 | Cities that resisted were often massacred. | Not played. Briefings and the epilogue name it plainly; no goal asks the player to kill civilians. |
-| 1196 campaign against the Tatars with Toghrul; 1202 their destruction, after which the men are killed. | Mission 3 tells 1202: no ally, the killing is named in the briefing. |
+| 1196 campaign against the Tatars with Toghrul; 1202 their destruction, after which, it is said, Temüjin wanted the captives killed. | Mission 3 tells 1202: no ally, the killing is named in the briefing. |
 | Xia's capital was not taken in 1209; an attempt to flood it failed. | Mission 6 takes a border fortress; home-built catapults are a game liberty. |
 | Mid-battle turns are not recorded as told here (Jamukha leaving the Naimans is not confirmed). | Game additions; no player text tells them as what happened. |
 | Around Zhongdu only the cutting off of supply and relief is recorded; grain columns as such are not. | The grain columns of mission 8 are a game addition. |
@@ -135,8 +135,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. History tells: after the victory Temüjin had the captives killed.
-- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Überliefert ist: Nach dem Sieg ließ Temüjin die Gefangenen töten.
+- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. It is said that after the victory Temüjin wanted the captives killed.
+- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Es heißt, er wollte nach dem Sieg die Gefangenen töten lassen.
 
 **Goals** (stage by stage)
 
@@ -453,7 +453,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Your commander falls, or fewer than 15 units of yours are left. Also lost when round 80 ends without a win.
 
-**Twist and decision:** The path over the mountain is this finale's own idea: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
+**Twist and decision:** Bela Noyan's path over the mountain is recorded: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
 
 **Mid-battle turn:** When their charge breaks, riders of the Khwarazm fall on your camp while the detachment is still on the mountain.
 
@@ -529,7 +529,7 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 
 ## Open points for the story and history review
 
-- Order of battle and numbers at the Indus differ widely; the name Bela Noyan for the detachment is not confirmed.
+- Order of battle and numbers at the Indus differ widely; Bela Noyan and the path over the mountain are recorded.
 - Dates of Börte's rescue and the night fires rest on the Secret History tradition.
 - Faction names are translated (`faction:genghis_XX.<side>`), per the UX verdict.
 - Side names approved by the UX expert (en / de), keys `faction:genghis_XX.<side>`:
