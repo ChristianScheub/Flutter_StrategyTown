@@ -10,6 +10,7 @@ import 'hud_nav.dart';
 import 'hud_style.dart';
 import 'era_chip.dart' show EraBadge;
 import 'mastery_panel.dart';
+import 'research_tree_model.dart';
 import 'research_phone.dart';
 import 'round_report.dart' show nearestCityName;
 import 'model_icon.dart' show ResourceIcon;
@@ -279,7 +280,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                           if (mastery) ...[
                             _masteryHeader(state, me, mode),
                             const Divider(height: 1, color: HudStyle.rim),
-                            if (!ResearchRules.hasLibrary(state, me)) _noLibrary(),
+                            if (!ResearchRules.hasLibrary(state, me)) _noLibrary(state, me),
                             const Expanded(child: MasteryPanel()),
                           ] else ...[
                             _header(state, me, research, era),
@@ -287,7 +288,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
                             const Divider(height: 1, color: HudStyle.rim),
                             _gate(state, me, era),
                             if (CyberView.slowedLine(state, me, context: context) case final slowed?) _hackBanner(slowed),
-                            if (!ResearchRules.hasLibrary(state, me)) _noLibrary(),
+                            if (!ResearchRules.hasLibrary(state, me)) _noLibrary(state, me),
                             const Divider(height: 1, color: HudStyle.rim),
                             Expanded(
                               child: Row(
@@ -331,7 +332,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
         ]),
       );
 
-  Widget _noLibrary() => Container(
+  Widget _noLibrary(GameState state, String me) => Container(
         key: const ValueKey('noLibraryBanner'),
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -342,7 +343,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           Flexible(
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: context.t('techTree:noLibraryBold'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: context.t(ResearchTree.lacksBoth(state, me) ? 'techTree:noLibraryUniversityBold' : 'techTree:noLibraryBold'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 TextSpan(text: context.t('techTree:noLibraryRest')),
               ]),
               style: TextStyle(color: Color(0xFFF2D9A8), fontSize: 12.5),
@@ -825,7 +826,13 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       TechStatus.available => time.shortened
           ? context.t('techTree:nodeShortened', args: {'base': time.base, 'now': time.now})
           : context.t('techTree:nodeRounds', args: {'now': time.now}),
-      TechStatus.locked => waits ? context.t('techTree:nodeNeedsLibrary') : _needs(context, t, research, eraClosed: eraClosed),
+      TechStatus.locked => waits
+          ? context.t(!ResearchTree.lacksBoth(state, me)
+              ? 'techTree:nodeNeedsLibrary'
+              // The star takes room from the line: the short form, so that nothing is cut.
+              : star || _nextId == t.id
+                  ? 'techTree:nodeNeedsLibraryUniversityShort'
+                  : 'techTree:nodeNeedsLibraryUniversity') : _needs(context, t, research, eraClosed: eraClosed),
       TechStatus.soon => context.t('techTree:nodeNotBuilt'),
     };
     final progress = active == null || time.base <= 0 ? null : (1 - active.turnsLeft / time.base).clamp(0.0, 1.0);
@@ -1043,7 +1050,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
               'key': tree.byId(TechTree.eraKeys[t.era - 1] ?? '')?.nameIn(context) ?? '-',
             });
     } else if (!hasLibrary) {
-      blocker = context.t('techTree:blockerLibrary');
+      blocker = context.t(ResearchTree.lacksBoth(state, me) ? 'techTree:blockerLibraryUniversity' : 'techTree:blockerLibrary');
     } else if (idle.isEmpty) {
       blocker = state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.university)
           ? context.t('techTree:blockerUniversitiesBusy')

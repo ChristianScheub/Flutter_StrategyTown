@@ -809,7 +809,7 @@ const List<EuropeNation> europeNations = [
     sites: [
       EuropeSite('Riga', 37, -47),
       EuropeSite('Daugavpils', 59, -36),
-      EuropeSite('Liepaga', 16, -38),
+      EuropeSite('Liepāja', 16, -38),
       EuropeSite('Ventspils', 19, -51),
       EuropeSite('Rēzekne', 63, -44),
       EuropeSite('Vecpiebalga', 50, -51),
@@ -829,7 +829,7 @@ const List<EuropeNation> europeNations = [
       EuropeSite('Kaunas', 40, -19),
       EuropeSite('Klaipėda', 17, -28),
       EuropeSite('Šiauliai', 34, -32),
-      EuropeSite('Panevežys', 42, -30),
+      EuropeSite('Panevėžys', 42, -30),
       EuropeSite('Tauragė', 27, -19),
       EuropeSite('Adutiškis', 61, -25),
       EuropeSite('Kalvarija', 34, -10),
