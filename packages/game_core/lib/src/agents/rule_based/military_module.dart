@@ -133,7 +133,7 @@ class MilitaryModule {
       if (unit == null || !unit.canAct) continue;
       if (unit.position.manhattanDistance(home) > 1) {
         // Walk back; onto the library tile if free (a unit on it blocks a capture).
-        final occupied = s.state.units.any((u) => u.position == home);
+        final occupied = CombatRules.unitPlacesAt(s.state.units, home.x, home.y)?.isNotEmpty ?? false;
         final path = occupied ? null : PathFinder.path(s.state, unit, home);
         var moved = false;
         if (path != null && path.isNotEmpty && unit.actionsLeft > 0) {
