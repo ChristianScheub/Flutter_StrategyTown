@@ -6730,7 +6730,7 @@
         },
         "lose": {
           "1": "Your commander falls",
-          "2": "Plancenoit falls before the Guard goes",
+          "2": "Plancenoit falls before the Guard attacks",
           "3": "Fewer than 17 units are left"
         }
       },
@@ -7343,7 +7343,7 @@
           "2": "Your commander falls"
         },
         "act": {
-          "heights": "They are coming down. Take the heights.",
+          "heights": "The trap is set. Let them come down, then take the heights.",
           "army": "The heights are yours. Break their army."
         }
       },
@@ -7410,7 +7410,7 @@
           "gates": "Hold the gates; send the reserve to the bridge in time."
         },
         "lose": {
-          "1": "Leipzig falls before the storms end",
+          "1": "Leipzig falls before the assaults end",
           "2": "Fewer than 10 units are left"
         }
       }
@@ -10301,7 +10301,7 @@
         "austrians": "Österreicher",
         "prussians": "Preußen",
         "russians": "Russen",
-        "raiders": "Streifschar am Fluss"
+        "raiders": "Reiter an der Brücke"
       },
       "napoleon_10": {
         "ney": "Korps der Mitte",
@@ -14613,7 +14613,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Plancenoit vor dem Gang der Garde fällt",
+          "2": "Plancenoit vor dem Angriff der Garde fällt",
           "3": "Weniger als 17 Einheiten übrig sind"
         }
       },
@@ -15153,7 +15153,7 @@
           "fort": "Geschütze brechen Mauern; nur deine Grenadiere nehmen das Fort ein."
         },
         "lose": {
-          "1": "Weniger als 2 Geschütze übrig sind"
+          "1": "Weniger als 2 Kanonen übrig sind"
         }
       },
       "napoleon_02": {
@@ -15226,7 +15226,7 @@
           "2": "Dein Feldherr fällt"
         },
         "act": {
-          "heights": "Sie kommen herab. Nimm die Höhe.",
+          "heights": "Die Falle ist gestellt. Lass sie herabkommen, dann nimm die Höhe.",
           "army": "Die Höhe ist dein. Zerschlage ihr Heer."
         }
       },
@@ -15243,7 +15243,7 @@
           "first": "Schnelle Truppen blockieren, langsame schlagen zu."
         },
         "lose": {
-          "1": "Die Korps sich an der Straße vereinen",
+          "1": "Die Korps sich an der markierten Straße vereinen",
           "2": "Dein Feldherr fällt"
         }
       },
@@ -15276,7 +15276,7 @@
           "clear": "Räum erst das andere Ufer, dann die Wagen."
         },
         "lose": {
-          "1": "Weniger als 5 Wagen übrig sind",
+          "1": "Weniger als 5 Karren übrig sind",
           "2": "Dein Feldherr fällt"
         }
       },
@@ -15293,7 +15293,7 @@
           "gates": "Halte die Tore; schick die Reserve rechtzeitig zur Brücke."
         },
         "lose": {
-          "1": "Leipzig vor Ende der Stürme fällt",
+          "1": "Leipzig vor Ende der Angriffe fällt",
           "2": "Weniger als 10 Einheiten übrig sind"
         }
       }
