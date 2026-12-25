@@ -5931,7 +5931,8 @@
         },
         "alexander": {
           "title": "Alexander",
-          "card": "A king of twenty, a horse nobody else could ride, and a map that stops too early."
+          "card": "A king of twenty, a horse nobody else could ride, and a map that stops too early.",
+          "epilogue": "His army would go no farther. Cities burned, people were sold, friends died by his order. Three years on he died in Babylon."
         },
         "caesar": {
           "title": "Caesar",
@@ -12846,7 +12847,8 @@
         },
         "alexander": {
           "title": "Alexander",
-          "card": "Ein König mit zwanzig Jahren, ein Pferd, das sonst keiner reiten konnte, und eine Karte, die zu früh aufhört."
+          "card": "Ein König mit zwanzig Jahren, ein Pferd, das sonst keiner reiten konnte, und eine Karte, die zu früh aufhört.",
+          "epilogue": "Sein Heer wollte nicht weiter. Städte brannten, Menschen wurden verkauft, er ließ Freunde töten. 3 Jahre später starb er in Babylon."
         },
         "caesar": {
           "title": "Caesar",
