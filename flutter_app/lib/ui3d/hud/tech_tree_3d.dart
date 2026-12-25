@@ -829,8 +829,8 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       TechStatus.locked => waits
           ? context.t(!ResearchTree.lacksBoth(state, me)
               ? 'techTree:nodeNeedsLibrary'
-              // The star takes room from the line: the short form, so that nothing is cut.
-              : star || _nextId == t.id
+              // A node has a fixed width: the short form where the star or large text takes the room.
+              : star || MediaQuery.textScalerOf(context).scale(10) > 10.5
                   ? 'techTree:nodeNeedsLibraryUniversityShort'
                   : 'techTree:nodeNeedsLibraryUniversity') : _needs(context, t, research, eraClosed: eraClosed),
       TechStatus.soon => context.t('techTree:nodeNotBuilt'),

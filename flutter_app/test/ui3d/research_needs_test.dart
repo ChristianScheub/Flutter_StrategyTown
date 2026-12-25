@@ -21,7 +21,7 @@ void main() {
     ]);
   }
 
-  Future<void> open(WidgetTester tester, GameState state, Size size, {TechTreeTab tab = TechTreeTab.research}) async {
+  Future<void> open(WidgetTester tester, GameState state, Size size, {TechTreeTab tab = TechTreeTab.research, double scale = 1}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -29,7 +29,12 @@ void main() {
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state);
     await tester.pumpWidget(UncontrolledProviderScope(
-        container: c, child: MaterialApp(theme: HudStyle.theme(ThemeData()), home: TechTree3D(tab: tab))));
+        container: c,
+        child: MaterialApp(
+            theme: HudStyle.theme(ThemeData()),
+            builder: (context, child) =>
+                MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+            home: TechTree3D(tab: tab))));
     await tester.pumpAndSettle();
   }
 
@@ -41,6 +46,18 @@ void main() {
     expect(find.textContaining('Build a Library and a University', findRichText: true), findsOneWidget);
     expect(find.text('Needs library + university'), findsWidgets);
     expect(find.text('Needs a library'), findsNothing);
+  });
+
+  testWidgets('neither building, large text: the narrow nodes use the short form', (tester) async {
+    await open(tester, without(both), desktop, scale: 1.3);
+    expect(find.text('Needs library & uni'), findsWidgets);
+    expect(find.text('Needs library + university'), findsNothing);
+  });
+
+  testWidgets('only the university is missing: the universities are asked for, not the library', (tester) async {
+    await open(tester, without({BuildingType.university}), portrait);
+    expect(find.text('build a university first'), findsWidgets);
+    expect(find.textContaining('library and a university'), findsNothing);
   });
 
   testWidgets('only the library is missing: the texts name only it', (tester) async {
