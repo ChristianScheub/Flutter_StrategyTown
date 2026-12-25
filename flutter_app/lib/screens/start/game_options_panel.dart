@@ -58,6 +58,9 @@ class GameOptionsPanel extends StatelessWidget {
                 ? context.t('gameOptions:citySpacingClose')
                 : context.t('gameOptions:citySpacingGap', context: noun, args: {'gap': setup.citySpacing.gap, 'rival': rival}),
             key: const ValueKey('spacing-help')),
+        // On the player's map: say why the wider ones are not there.
+        if (maxCityGap != null && CitySpacing.values.any((c) => c.gap > maxCityGap!))
+          optionHelp(context.t('editor:spacingHidden'), key: const ValueKey('spacing-hidden')),
       ],
       if (_shows(SetupOption.researchVictory)) ...[
         OptionLabel(context.t('gameOptions:researchVictory')),

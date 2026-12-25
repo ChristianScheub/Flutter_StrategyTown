@@ -6386,6 +6386,7 @@
       "summaryEndless": "endless world",
       "notStarted": "The game could not be started on this map.",
       "mapGone": "That map is not there any more.",
+      "spacingHidden": "Your map's start places are too close for wider spacing.",
       "onMap": "Map: {{name}}",
       "myMaps": "My maps",
       "newMap": "New map",

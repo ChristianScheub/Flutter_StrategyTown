@@ -128,7 +128,7 @@ class EditorChoice<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
 
   @override
-  Widget build(BuildContext context) => Wrap(spacing: 6, runSpacing: 6, children: [
+  Widget build(BuildContext context) => Wrap(spacing: 4, runSpacing: 6, children: [
         for (final v in values)
           Semantics(
             selected: v == value,
@@ -139,7 +139,7 @@ class EditorChoice<T> extends StatelessWidget {
               onTap: () => onChanged(v),
               child: Container(
                 constraints: const BoxConstraints(minHeight: editorTouch, minWidth: editorTouch),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: v == value ? const Color(0x55E3C27E) : const Color(0xFF1D2736),
                   border: Border.all(color: v == value ? HudStyle.gold : HudStyle.rim, width: v == value ? 2 : 1),

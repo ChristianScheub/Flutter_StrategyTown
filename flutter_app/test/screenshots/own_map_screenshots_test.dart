@@ -89,6 +89,15 @@ void main() {
         await settle(tester, frames: 4, realMs: 10);
       });
     }
+    // Two places 10 apart: the wider city spacings are not offered.
+    final close = SavedMap(
+        key: 'map.close',
+        map: DrawnMap(name: 'Close', rows: [for (var y = 0; y < 48; y++) '.' * 48], starts: const [(-5, 0), (5, 0)]),
+        changed: DateTime(2026));
+    await show(tester, GameSetupScreen(initial: const GameSetup(), initialMine: const GameSetup(), initialMap: close), _portrait, 'spacing-p', before: () async {
+      await Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('spacing-hidden'))), alignment: .7);
+      await settle(tester, frames: 4, realMs: 10);
+    });
     for (final (size, o, scale) in [(_portrait, 'p', 1.0), (_landscape, 'l', 1.0), (_low, 's', 1.0), (_small, 't', 1.3)]) {
       await show(tester, ShapeScreen(draft: MapDraft.shaped(_recipe, name: 'My map')), size, 'shape-$o', textScale: scale);
       await show(tester, StartsScreen(draft: MapDraft.shaped(_recipe, name: 'My map')), size, 'starts-$o', textScale: scale);
