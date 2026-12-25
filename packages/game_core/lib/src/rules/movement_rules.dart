@@ -293,15 +293,20 @@ class MovementRules {
     // A stealth unit is no passenger (6.2.2 rule 12).
     if (unit.isNaval || unit.isAir || unit.spec.stealth != null || state.isEmbarked(unit.id) || !unit.canAct) return null;
     if (unit.position.manhattanDistance(target) != 1) return null;
-    for (final boat in state.units) {
-      if (boat.ownerID == unit.ownerID &&
-          boat.position == target &&
-          NavalRules.capacity(boat.type) > (state.cargo[boat.id]?.length ?? 0) &&
-          (state.cargo[boat.id]?.length ?? 0) < NavalRules.capacity(boat.type)) {
-        return boat;
+    // Only the units on the tile are looked at (a tile's places come in no order: the first boat in the list counts).
+    final units = state.units;
+    final here = CombatRules.unitPlacesAt(units, target.x, target.y);
+    if (here == null) return null;
+    var first = units.length;
+    for (final i in here) {
+      final boat = units[i];
+      if (i < first &&
+          boat.ownerID == unit.ownerID &&
+          NavalRules.capacity(boat.type) > (state.cargo[boat.id]?.length ?? 0)) {
+        first = i;
       }
     }
-    return null;
+    return first < units.length ? units[first] : null;
   }
 
   /// All tiles [unit] can reach with its remaining action points: by walking
