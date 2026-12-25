@@ -12,6 +12,7 @@ import 'package:game_scenarios/src/campaign/frederick/f10.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'support/ride_past.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_frederick.dart';
 
@@ -128,4 +129,10 @@ void main() {
       expect(earned, {for (final s in m.objectives!.stars) s.id});
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
+
+  noRidePast(frederickLeuthen, 'austria.general', const {
+    'straight ahead': [],
+    'above': [Position(x: 26, y: 2), Position(x: 40, y: 4)],
+    'below': [Position(x: 26, y: 31), Position(x: 40, y: 29)],
+  });
 }

@@ -34,7 +34,6 @@ class BuildingsSection extends CodexSection {
             subtitle: c.strings.buildingText(type),
             unlocked: unlocked,
             needs: unlocked == false && tech != null ? c.strings.techName(tech) : null,
-            closed: unlocked == false && tech != null && ResearchRules.closedByMission(c.state!, c.state!.currentPlayerId, tech),
             text: c.strings.buildingText(type),
             art: (size) => CodexArt.building(type, size: size),
           );

@@ -29,6 +29,8 @@ Set<String> knowledgeOf(int age, Set<String> own, {TechTree tree = TechTree.stan
       learn(t.id);
     }
   }
+  // Nothing is known without what it builds on.
+  own.forEach(learn);
   return known;
 }
 
@@ -38,7 +40,6 @@ Locks ageLocks(int age, Set<String> own, {TechTree tree = TechTree.standard}) {
   final added = knowledgeOf(age, own).difference(own);
   final opened = {for (final id in own) ...tree.byId(id)!.unlocksUnits};
   return Locks(
-    era: age,
     techs: {for (final t in tree.technologies) if (t.era > age) t.id},
     units: {for (final id in added) ...tree.byId(id)!.unlocksUnits}.difference(opened),
   );

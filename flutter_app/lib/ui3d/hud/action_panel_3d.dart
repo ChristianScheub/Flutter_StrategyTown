@@ -697,11 +697,8 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   }
 
   /// "Needs Mercenaries": the technology that unlocks [type].
-  static String _needsTechFor(GameState state, UnitType type, [BuildContext? context]) {
+  static String _needsTechFor(UnitType type, [BuildContext? context]) {
     final tech = TechTree.standard.technologies.where((t) => t.unlocksUnits.contains(type)).firstOrNull;
-    if (tech != null && ResearchRules.closedByMission(state, state.currentPlayerId, tech)) {
-      return _why(ActionError.missionLocked, context)!;
-    }
     return tech == null
         ? _why(ActionError.notResearched, context)!
         : _tr(context, 'actionCards:needsTech', args: {'tech': tech.nameIn(context)});
@@ -724,7 +721,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
           label: type.nameIn(context),
           cost: ResearchRules.trainingCost(state, me, trainer, type),
           paid: true,
-          blocked: r.error == ActionError.notResearched ? _needsTechFor(state, type, context) : _why(r.error, context),
+          blocked: r.error == ActionError.notResearched ? _needsTechFor(type, context) : _why(r.error, context),
           blockedShort:
               r.error == ActionError.notResearched ? _tr(context, 'tileReason:needsTech') : _short(r.error, context),
           onPressed: () => cb.onTrain(type),

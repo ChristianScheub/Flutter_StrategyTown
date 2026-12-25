@@ -90,10 +90,7 @@ final class Battle {
 
 /// What the mission side may not build, train or research.
 final class Locks {
-  const Locks({this.buildings = const {}, this.units = const {}, this.techs = const {}, this.era});
-
-  /// No side of the mission goes beyond this era, whatever it has researched; null: no cap.
-  final int? era;
+  const Locks({this.buildings = const {}, this.units = const {}, this.techs = const {}});
   final Set<BuildingType> buildings;
   final Set<UnitType> units;
   final Set<String> techs;

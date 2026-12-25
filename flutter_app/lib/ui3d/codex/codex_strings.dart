@@ -23,7 +23,6 @@ class CodexStrings {
   String get nothingFound => context.t('encyclopedia:nothingFound');
   String get available => context.t('encyclopedia:available');
   String get locked => context.t('encyclopedia:locked');
-  String get closedInMission => context.t('engineActionError:missionLocked');
   String needsResearch(String tech) => context.t('encyclopedia:needsResearch', args: {'tech': tech});
   String roleWithRange(String role, int tiles) =>
       context.t('encyclopedia:roleWithRange', args: {'role': role, 'range': tiles});
