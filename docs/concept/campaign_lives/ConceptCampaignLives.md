@@ -125,7 +125,7 @@ The owner gave the go for design and construction (2026-12-25).
 | 9 | The Second World War (Eisenhower) | Normandy | V |
 | 10 | Modern (an invented commander) | the decisive battle | VI |
 
-The eras are the plan; each chapter file fixes its own. The missions, story and numbers of each chapter are in
+The eras are the plan; each chapter file fixes its own. The antiquity chapters use technologies up to era II (6.3). The missions, story and numbers of each chapter are in
 `chapters/NN-name.md`.
 
 ### 6.2 Rules
@@ -171,7 +171,7 @@ reinforcements), then the army breaks.
 
 ### 6.3 Numbers and tuning values
 
-Locks: only technologies of eras after the chapter's era; training and building stay open. Food of a scripted side:
+Locks: only technologies of eras after the chapter's era; training and building stay open. The antiquity chapters (1 to 4) lock what is after era II, as the campaign does today: pikemen, elephants, catapults and rams are researched in era II. Food of a scripted side:
 99999 (proposal), so it never starves. Elephants are `warElephant`. Each finale's defeat conditions, goals and two
 bonus stars are in its chapter file. Waiting wins nothing: the existing test plays every mission to its round limit plus
 five rounds without a command of the player and asserts that it is not won.
