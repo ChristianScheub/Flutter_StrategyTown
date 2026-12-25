@@ -47,6 +47,9 @@ Common: Antiquity; locks as today's `antiquity` (eras after the second are close
 `war_elephants`, `drill`, `tools`, `writing`, `mathematics`. Enemy Rome uses legionaries. Missions without a city carry
 food up to the limit.
 
+Orders have no memory: a one-time signal ("once your men stand on the bank or the road") is a trigger plus `Fired(id)`,
+otherwise the enemy goes back as soon as the player leaves the area.
+
 All timed movements (from round N, only in act 3, arrivals) are orders with `when` or a `Spawn`: a side's role never
 starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
 fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.
@@ -88,7 +91,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 ### 4.3 Through Gaul (218 BC)
 
 - **Goal**: (1) "Win the passage" (beat the hostile tribe) (2) "Reach the Rhone with 10 fighters".
-- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
+- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist and decision**: the first tribe is at war and guards its valley. The second is at peace and stays in its village: when
   your commander stands before its chief's house, it becomes your ally.
 - **Map**: forested hills, two valleys, a village in each.
@@ -112,7 +115,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 ### 4.5 The Alps (218 BC)
 
 - **Goal**: (1) "Reach the pass" (2) "Get down into Italy with 10 fighters" (area: a town below, visible).
-- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
+- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist**: three ambushes (spawn on arrival); snow is told in the briefing, not as a game event.
 - **Map**: a long winding path between mountains, two forks (short and dangerous, long and safe), a village at the pass,
   the plain below.
@@ -160,7 +163,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 ### 4.9 Fabius and the Oxen (217 BC)
 
 - **Goal**: (1) "Break out of the Falernian valley": 16 fighters reach the village beyond the pass.
-- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
+- **Defeat**: your commander falls, or fewer than 16 fighters are left; the round limit passes.
 - **Twist and decision**: send the decoy herd (farmers) up the other ridge at night: the guards on the pass leave their post
   to follow. Or storm the pass and pay for it.
 - **Map**: a fertile plain closed by mountains with two passes, the Romans hold the near one.

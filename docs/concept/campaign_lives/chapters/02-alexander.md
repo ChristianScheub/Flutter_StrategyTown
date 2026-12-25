@@ -47,6 +47,9 @@ Common: era Antiquity; locks as today's `antiquity` (eras after the second are c
 `archery`, `drill`, `pike_formations`, `tools`, `writing`, `mathematics`. Riders are the Companions. Missions without a city
 carry food for the whole army up to the limit.
 
+Orders have no memory: a one-time signal ("once your men stand on the bank or the road") is a trigger plus `Fired(id)`,
+otherwise the enemy goes back as soon as the player leaves the area.
+
 All timed movements (from round N, only in act 3, arrivals) are orders with `when` or a `Spawn`: a side's role never
 starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
 fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.

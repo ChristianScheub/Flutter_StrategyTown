@@ -61,6 +61,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The guards fight only near the camp; when it falls, a Merkit war band comes after the cart from the flank. Decide: leave a rearguard at the ford or run with everything.
 
+**Mid-battle turn:** When the camp falls the Merkit war band comes back from the hunt, on the other side of the ford.
+
 **Map:** Your tents bottom left, a river with two fords across the middle, the camp in a forest clearing top right; a second, longer way round the forest.
 
 | Side | Order in the script | Troops |
@@ -98,9 +100,11 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | retreat | Get 8 of your units through the gorge | Bring 8 deiner Einheiten durch die Schlucht |
 
-**Defeat:** Fewer than 6 units of yours are left.
+**Defeat:** Fewer than 8 units of yours are left.
 
 **Twist and decision:** The gorge is one tile wide. Who holds it lets the rest pass but may not come out.
+
+**Mid-battle turn:** When your first riders are in the gorge, a band of Jamukha's men closes its far end: break out forwards while holding the back.
 
 **Map:** A broad plain on the left, a mountain chain with one gorge and one long mountain path, safe ground beyond on the right.
 
@@ -108,6 +112,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (14) | — | 1 commander, 6 riders, 5 archers, 2 soldier troops |
 | Jamukha (25) | assault: chase the nearest of your units | 14 riders, 8 archers, 3 knights |
+| Jamukha's ambush (10) | guard: Spawn at the far end when a unit of yours is in the gorge, then `Hold` | 6 riders, 4 soldier troops |
 
 **Round limit:** 30 · **Food:** 1300
 
@@ -128,8 +133,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. Afterwards their men will be killed; that belongs to this victory.
-- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Danach werden ihre Männer getötet; auch das gehört zu diesem Sieg.
+- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. Afterwards their men will be killed. That, too, is part of this story.
+- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Danach werden ihre Männer getötet. Auch das gehört zu dieser Geschichte.
 
 **Goals** (stage by stage)
 
@@ -142,6 +147,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The camp's herds give food when a unit reaches them (Give). Taking them early is tempting and costs the second star.
 
+**Mid-battle turn:** When the army breaks, the tents do not surrender: the men of the camp and a returning band take up arms from two sides.
+
 **Map:** Open steppe with two low ridges; the camp at the far right behind a stream; herds (wheat tiles) off to the lower side.
 
 | Side | Order in the script | Troops |
@@ -149,6 +156,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (20) | — | 1 commander, 11 riders, 6 archers, 2 knights |
 | Tatar army (18) | assault: attack | 9 riders, 6 archers, 3 soldier troops |
 | Tatar camp (4) | guard: hold the camp | 4 soldier troops |
+| Returning band (8) | guard: Spawn behind you when the Tatar army is beaten, then `Assault` | 8 riders |
 
 **Round limit:** 45 · **Food:** 2900 · **Start:** a camp city of level 1 behind you, with barracks, library and farms
 
@@ -181,6 +189,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 **Defeat:** Round 20 ends and his guard still stands, or your commander falls.
 
 **Twist and decision:** Each camp on the valley floor wakes when your units come near it (a condition on its order); the longer forest path passes none. Toghrul himself escapes, as he did.
+
+**Mid-battle turn:** The first fire in a camp wakes the next one; Toghrul's guard rides out to meet you instead of waiting once you are halfway.
 
 **Map:** A long valley with three camps along the floor; Toghrul's tent at the end; a forest path along the upper edge, longer, that keeps clear of the camps.
 
@@ -221,6 +231,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 **Defeat:** Your commander falls, or fewer than 8 units of yours are left.
 
 **Twist and decision:** Jamukha's riders stand with the Naimans and leave when they see the first Naiman wing broken. Subutai's and Jebe's detachments are allied and take a flank each.
+
+**Mid-battle turn:** Jamukha rides away in the middle of the battle and the Naiman right is suddenly open: the khan's guard comes down to close it.
 
 **Map:** A grass hill ringed by mountains on one side, open towards you, with the khan's tent (a building) on it; a forest on the left flank, a river on the right; your army in the plain.
 
@@ -265,13 +277,15 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** A relief army arrives in round 20. Storm early with what you have, or wait and fight it in the open first.
 
+**Mid-battle turn:** When the first wall falls, the relief army appears behind your camp city, not in front of the fortress.
+
 **Map:** Your camp town with forest and iron on the left; the fortress with two walls on a neck of land between a river and mountains on the right.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (16) | — | 1 commander, 5 riders, 6 archers, 2 knights, 2 catapults |
 | Xia garrison (11) | guard: hold the fortress | 6 soldier troops, 5 archers |
-| Xia relief (16) | assault: Spawn at round 20 | 4 knights, 8 soldier troops, 4 archers |
+| Xia relief (16) | guard: Spawn behind your camp when the first wall is down (`Not(HeldPlace)` of the wall), then `Assault` | 4 knights, 8 soldier troops, 4 archers |
 
 **Round limit:** 60 · **Food:** 3000 · **Start:** one city of level 3 with barracks, library and farms, stock for about ten more units
 
@@ -304,6 +318,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 **Defeat:** Your commander falls, or fewer than 10 units of yours are left.
 
 **Twist and decision:** The Jin wings need rounds to turn inward (conditional `Hold`). Who breaks the centre fast fights one third of the army.
+
+**Mid-battle turn:** Breaking the centre makes both Jin wings close like doors behind you; the path detachment must hold them while you go for the general.
 
 **Map:** A wide pass between two mountain walls, the Jin line across it in three blocks, a narrow goat path over one mountain to the general.
 
@@ -347,6 +363,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** Three convoys on three roads, announced one after the other; the garrison makes a sally when the second appears.
 
+**Mid-battle turn:** When the second column burns, the garrison sallies and a Jin army appears on the far road: blockade and battle at once.
+
 **Map:** The walled city in the middle with its gate marked by two towers, three roads to it past a burnt village, a mill and a ford; wide fields between them so that riders can switch.
 
 | Side | Order in the script | Troops |
@@ -354,6 +372,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (23) | — | 1 commander, 10 riders, 8 archers, 4 knights |
 | Grain convoys, three groups of 3 carts, 2 soldier troops, 1 archer (9) | guard: convoy 1 placed, convoys 2 and 3 Spawn at rounds 8 and 16; each with `Advance(gate)`; escorts `Protect(carts)` | 9 carts, 6 soldier troops, 3 archers |
 | Zhongdu garrison (16) | guard: hold the walls; one group `Assault` when `RoundReached(12)` | 8 soldier troops, 8 archers |
+| Jin relief (14) | guard: Spawn when the second column is destroyed, then `Assault` | 6 knights, 8 soldier troops |
 
 **Round limit:** 50 · **Food:** 3600
 
@@ -388,6 +407,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The elephants leave the gate when your units come near it. The reed beds (forest) are narrow ways where few of them can reach you at once.
 
+**Mid-battle turn:** Once the elephants are out, the city guard shuts the gate behind them and horsemen ride out of a second gate into your ambush from behind.
+
 **Map:** Desert edge on the left with one oasis, forest strips on both sides of the road, the walled city on the right.
 
 | Side | Order in the script | Troops |
@@ -395,6 +416,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (29) | — | 1 commander, 8 riders, 10 archers, 8 knights, 2 catapults |
 | Sally force (17) | guard: `Assault` when your units stand near the gate (`Units` in an area) | 5 war elephants, 8 soldier troops, 4 knights |
 | City guard (16) | guard: hold the walls | 8 soldier troops, 8 archers |
+| Second gate (8) | guard: Spawn when the elephants are beaten, then `Assault` | 8 riders |
 
 **Round limit:** 50 · **Food:** 4600
 
@@ -423,12 +445,14 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | lineup | Act 1: Put 6 units each at the lone tree and at the old ruin | Akt 1: Stelle je 6 Einheiten an den einzelnen Baum und an die alte Ruine |
-| centre | Act 2: Hold your camp's front 5 rounds in a row | Akt 2: Halte die Front vor deinem Lager 5 Runden in Folge |
+| centre | Act 2: Break the charge of their centre | Akt 2: Zerschlage den Sturm ihrer Mitte |
 | decide | Act 3: Come over the mountain path and break his army | Akt 3: Komm über den Bergpfad und zerschlage sein Heer |
 
 **Defeat:** Your commander falls, or fewer than 15 units of yours are left.
 
 **Twist and decision:** The path over the mountain is this finale's own idea: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
+
+**Mid-battle turn:** After their charge breaks, Jalal al-Din throws his guard at your camp city while the path detachment is still under way.
 
 **Map:** The river along the whole right edge, a mountain ridge on the upper side with one winding path through it to the river bank behind the enemy; a lone tree and a ruin mark your two ends; your camp city on the left.
 
@@ -459,7 +483,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
 | 1 Deploy | Two ends (lone tree, ruin), a front before the camp, a reserve. | `Hold`, shoots what comes into reach. | Waits behind the mountain. | How many riders stay in reserve. |
-| 2 Battle | Hold the front 5 rounds; pin their archers; plug gaps. | The centre `Advance`s on your camp; late riders are spawned. | Starts over the path when your rider stands at its foot. | Send the detachment now or later. |
+| 2 Battle | Break their charge in front of your camp; pin their archers; plug gaps. | The centre `Advance`s on your camp; late riders are spawned. | Starts over the path when your rider stands at its foot. | Send the detachment now or later. |
 | 3 Decision | Come over the path and drive them against the river. | The guard `Assault`s. | Falls on the Khwarazm flank from the river bank. | Army break: their general beaten or half gone. |
 
 ## Variety and difficulty curve
@@ -467,17 +491,19 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | # | Kind of task | Your army | Enemy | New for the player | Difficulty |
 |---|---|---|---|---|---|
 | 1 | raid and escort | 9 + 3 allied | 10 | moving as a stack, attacking a camp | easy |
-| 2 | fighting retreat | 14 | 25 | knowing when not to fight | easy to medium |
-| 3 | battle, then plunder | 20 | 22 | discipline: army first, loot later | medium |
+| 2 | fighting retreat | 14 | 35 | knowing when not to fight | easy to medium |
+| 3 | battle, then plunder | 20 | 30 | discipline: army first, loot later | medium |
 | 4 | surprise strike against the clock | 17 | 23 | round pressure, one high-value target | medium |
 | 5 | battle against a commander | 19 + 12 allied | 34 | army break: the commander is the key | medium to hard |
 | 6 | first siege | 16 | 27 | catapults, training on the spot | medium |
 | 7 | breakthrough against superior numbers | 27 + 7 allied | 42 | concentrate on one point | hard |
-| 8 | blockade | 23 | 25 | stop columns, do not storm | medium |
-| 9 | feigned retreat and ambush | 29 | 33 | lure the enemy out | hard |
+| 8 | blockade | 23 | 39 | stop columns, do not storm | medium |
+| 9 | feigned retreat and ambush | 29 | 41 | lure the enemy out | hard |
 | 10 | great battle in three acts | 52 + 12 allied | 80 | everything | very hard |
 
 ## Building blocks this chapter needs
+
+No routine missions: each turns in the middle of the fight (a trigger with `Spawn`, `ChangeSide`, `Rout` or an order held by `Fired`), no goal is only "wait until round N", and the great battles fight on more than one front with mixed arms.
 
 Names and behaviour follow `../building_blocks.md`. There today and used as is: stages, triggers (`Spawn`, `SetRelation`, `Give`), `Lasting`, `HeldPlace`, `Units` in an area, `GroupBeaten`, `LostAtMost`, `ByRound`, seat roles guard and assault, an allied computer side (an alliance plus a war entry; not yet covered by a test, so this chapter's tests cover it).
 
@@ -494,7 +520,7 @@ Names and behaviour follow `../building_blocks.md`. There today and used as is: 
 
 The finale is played without fog of war, so the act panel can show the enemy's strength. The epilogue appears only after mission 10.
 
-No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, and nothing is hidden from computer sides: woods, reeds and hills only shape the ways, and what an enemy does is decided by where your units stand (conditions on orders). Mountains cannot be entered: a height to stand on is a grass field ringed by mountains. There are no bridge tiles: a bridge is a strip of land in the water, named as a crossing. A goal to take a place is met when the enemy holds it no longer (`Not(HeldPlace(side: enemy))`), so wrecking it counts too; cannons, catapults, musketeers and archers wreck but never capture. Enemy city centres, towers and fortresses cannot be entered, so goal areas lie around them, not on them. Every hold goal has a duration or a round, so none is met at the start. Where a goal asks to bring units home, the defeat threshold lies below the goal. Maps stay within about 48 x 32 tiles.
+No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, and nothing is hidden from computer sides: woods, reeds and hills only shape the ways, and what an enemy does is decided by where your units stand (conditions on orders). Mountains cannot be entered: a height to stand on is a grass field ringed by mountains. There are no bridge tiles: a bridge is a strip of land in the water, named as a crossing. A goal to take a place is met when the enemy holds it no longer (`Not(HeldPlace(side: enemy))`), so wrecking it counts too; cannons, catapults, musketeers and archers wreck but never capture. Enemy city centres, towers and fortresses cannot be entered, so goal areas lie around them, not on them. Every hold goal has a duration or a round, so none is met at the start. Orders have no memory, so whatever starts when your units come near (camps waking, a sally, the elephants leaving the gate, a flank path, a column turning to fight, a wing following the feint or turning back) is a one-time trigger, and the order holds `when: Fired(id)`; it does not reverse when you pull back. This applies to Genghis 4, 9 and 10, Frederick 8 and 10 and Napoleon 5. Where a goal asks to bring units home and the player cannot train (no city), the mission is lost with fewer units than the goal asks for, so there is no dead end. There are no road tiles: the end of a road is a building the player sees. Maps stay within about 48 x 32 tiles.
 
 ## Open points for the story and history review
 

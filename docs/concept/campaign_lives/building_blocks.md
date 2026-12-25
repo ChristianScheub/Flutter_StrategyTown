@@ -68,6 +68,10 @@ Names may still change a little; the behaviour will not.
 A role never starts a move later: timing is an order with `when` (or a `Spawn`). Unarmed units (carts) move only by an
 order. Write `ChangeSide(side, to: enemy)` for a betrayal; without `to` it joins the player.
 
+`when` has no memory: an order with `Units(area:)` stops as soon as the unit leaves the area. A signal that counts once
+is a trigger (an empty list of effects is allowed) plus `Fired(id)`. A side that changes sides keeps its role and its
+orders: a `guard` that should attack needs an order.
+
 Orders are memoryless and follow from the game state, so saving and loading changes nothing. An order works on a tagged
 group (one tag per unit, on pieces and in `Spawn`) or on a whole side.
 

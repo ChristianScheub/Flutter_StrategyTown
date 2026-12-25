@@ -180,8 +180,9 @@ reinforcements), then the army breaks.
 ### 6.3 Numbers and tuning values
 
 Locks: only technologies of eras after the chapter's era; training and building stay open. The antiquity chapters (1 to 4) lock what is after era II, as the campaign does today: pikemen, elephants, catapults and rams are researched in era II. Food of a scripted side:
-99999 (proposal), so it never starves. Elephants are `warElephant`. Every mission's chapter file states its defeat conditions (the round limit is one), goals and two bonus stars. A defeat
-by losses leaves a margin below a goal that asks to bring units home. Waiting wins nothing: the existing test plays every mission to its round limit plus
+99999 (proposal), so it never starves. Elephants are `warElephant`. Every mission's chapter file states its defeat conditions (the round limit is one), goals and two bonus stars. Where the
+player cannot train, a defeat by losses strikes as soon as fewer units are left than a goal asks to bring home (else the
+mission is a dead end); the margin is in the starting strength above that number. Waiting wins nothing: the existing test plays every mission to its round limit plus
 five rounds without a command of the player and asserts that it is not won.
 
 Armies (proposal): 10 to 20 a side at the start of a chapter, 60 against 80 or more in finales. Army breaks at half of the
@@ -208,13 +209,15 @@ flow B, the rest as recommended, with the coordinator's changes. The UX expert a
   with a sword and "Great battle". Portrait: "Briefing" fixed at the bottom. Landscape: the road on the left, the chosen
   mission with "Briefing" on the right. From font scale 1.35 the zigzag may become a straight line. With reduced motion
   nothing glides. Back goes one level up.
-- **Briefing:** full screen; "How to win" (with the rule of fleeing, for all acts) above the story, the map right below it
+- **Briefing:** full screen; "How to win" (with the rule of fleeing and the defeat conditions, for all acts) above the story, the map right below it
   (a still picture from the mission data, no enemies under fog); it scrolls, "Start mission" stays.
 - **Battle:** an act panel, open at most 25 % of the height in portrait and 45 % in landscape, scrolling; closed it
   still shows one line with the open goal ("Act 2 · Hold the ring · Enemy 41/58", "Feind 41/58"); a goal tap moves the
   camera so that neither the goal nor the general is under the panel; a tap on a goal moves the camera there and the goal is marked on the map; the round limit only in
   the open panel (with a warning shortly before it); the fleeing rule in words and the general marked on the map. The
   enemy strength is shown only in missions without fog (finales have none).
+- **Act panel over the map:** in landscape it ends above the bottom bar and scrolls (the same must hold for today's
+  mission panel, which the bar covers at 844x390).
 - **A new act:** once as a full screen (built from the era stamp) that names what changed and the new goal, after the
   enemy's turn, never in the middle of it.
 - **The army flees:** a message that blocks nothing, naming its cause (general fallen, or too few left).
@@ -228,6 +231,10 @@ Before the merge of screens: real screenshots at 390x844, 844x390, 800x330 and 3
 
 A mission with an army that breaks or with acts is added to `campaign.dart` only when the message the player sees for it
 (agreed with the UX expert) is in the same pull request.
+
+**Late chapters (D-15).** Triggers (`Spawn`, `SetRelation`, `ChangeSide`, `Rout`, `StartEvent`) and conditional orders
+give arrivals, betrayals, ambushes, flights and events in the middle of a fight. Changing the map (a bridge blown, a
+building placed or removed by a trigger) is not there; a chapter that needs it asks for that effect.
 
 ### 6.5 Computer players and AI behaviour
 
@@ -307,6 +314,7 @@ The UX verdict and the decisions are in 6.4.
 | D-12 | 2026-12-25 | The list of all chapters is the first page left of the chapter cards; the screen opens on the last card | the owner; replaces the separate overview of the UX conditions | Decided (owner) |
 | D-13 | 2026-12-25 | Waterloo stays a historical defeat with a goal that can be won (the army saved), said in the briefing before the start | coordinator: history is not rewritten, the player still has something to win | Decided |
 | D-14 | 2026-12-25 | Second World War: the enemy is named by formations ("Panzerarmee Afrika", "Heeresgruppe B"), never "the Germans" or "Nazis" as a target; Vichy French and Italians where history has them; briefing and epilogue name Nazi Germany, its war and its crimes plainly, no crime is a game mechanic; no swastikas, SS runes, salutes, slogans or similar signs and no picture of Hitler (store pictures too); neutral colours and markers; no depiction of violence; the store text notes the historical setting | coordinator | Decided |
+| D-15 | 2026-12-25 | From chapter 7 on, and most of all in chapter 10, there is no tutorial or routine mission: each has a turn in the fight | owner: "no lame stuff" at the end | Decided (owner) |
 | D-10 | 2026-12-25 | Field missions need no city; three missions per chapter, the finale among them, have one | the owner asked for cities; a battle far from home has none | Decided |
 | D-08 | 2026-12-25 | Broken armies leave the map at once; how it is shown is a screen question for the UX expert | simplest rule the player can read | Decided |
 
@@ -542,6 +550,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Chapters 2 to 7 refreshed after the reviews; defeat rule of 6.3 corrected; D-15; act panel above the bottom bar. |
 | 2026-12-25 | Reviewed chapters 2 to 7 and research added; Waterloo and Second World War decisions (D-13, D-14); UX conditions of the list. Chapters 8 to 10 follow in a second pull request before they are built. |
 | 2026-12-25 | List as first page (D-12); concept PR waits for the review of all chapters and the history facts. |
 | 2026-12-25 | Screen flow of the owner (D-11) and new drawings. |
