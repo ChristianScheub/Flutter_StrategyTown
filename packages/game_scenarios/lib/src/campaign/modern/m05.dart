@@ -1,0 +1,63 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import '../ww1/kit.dart';
+import 'kit.dart';
+
+const _town = Area(14, 9, 18, 13);
+
+/// 5. The wrong strike: the launchers are not in the market town. Look, call it off, and find the real ones before the
+/// time is up. Striking the town means declaring war on civilians and loses the mission.
+final wrongStrike = mission(
+  id: 'varga_05',
+  title: 'The Wrong Strike',
+  fogOfWar: true,
+  rows: (Sketch(36, 24)
+        ..mountain(22, 1, 23, 8)
+        ..mountain(22, 15, 23, 22))
+      .rows,
+  sides: [
+    player([
+      library(2, 12), airbase(6, 12),
+      unit(UnitType.commander, 3, 12, 'commander'),
+      ...block(UnitType.reconDrone, 6, 8, 4, wide: 4, tag: 'eyes'),
+      ...block(UnitType.combatDrone, 6, 15, 6, wide: 3),
+      Piece.unit(UnitType.stealthBomber, 6, 10), Piece.unit(UnitType.stealthBomber, 7, 10), Piece.unit(UnitType.stealthBomber, 5, 10),
+      ...army(UnitType.specialForces, 8, 12, 4, wide: 2),
+      for (final x in const [4, 5, 6, 7]) Piece.unit(UnitType.attackHelicopter, x, 17),
+      ...army(UnitType.motorizedInfantry, 8, 5, 6, wide: 2),
+    ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 7000)),
+    scripted('town', 'Market town', SeatRole.guard, [
+      house(16, 11), Piece.unit(UnitType.farmer, 15, 10), Piece.unit(UnitType.farmer, 17, 12),
+    ], const {}, enemyFood),
+    scripted('launchers', 'Launcher group', SeatRole.guard, const [], const {}, enemyFood),
+    scripted('screen', 'Screen', SeatRole.guard, [
+      ...block(UnitType.mainBattleTank, 25, 9, 3, wide: 1), ...block(UnitType.motorizedInfantry, 26, 9, 3, wide: 1),
+    ], const {}, enemyFood),
+    scripted('flank', 'Flank column', SeatRole.assault, const [], const {}, enemyFood),
+  ],
+  wars: const [War([you, 'launchers']), War([you, 'screen']), War([you, 'flank'])],
+  objectives: Objectives(
+    stages: [
+      const Stage('check', [Goal('check', GroupIn({'eyes'}, _town))]),
+      Stage('real', const [Goal('real', GroupBeaten('launchers'))], triggers: [
+        Trigger('found', const InStage('real'), [
+          const Spawn('launchers', [
+            (UnitType.rocketLauncher, 18, 3), (UnitType.rocketLauncher, 18, 20), (UnitType.rocketLauncher, 20, 6), (UnitType.rocketLauncher, 20, 17),
+          ], tag: 'launchers'),
+          const Spawn('launchers', [(UnitType.samLauncher, 19, 4), (UnitType.samLauncher, 19, 19), (UnitType.mobileFlak, 20, 11)], tag: 'airdefence'),
+          Spawn('flank', [...wave(UnitType.motorizedInfantry, 30, 9, 8, wide: 2), ...wave(UnitType.mainBattleTank, 32, 14, 2, wide: 2)], tag: 'column'),
+        ]),
+      ]),
+    ],
+    defeat: const [
+      RelationIs('town', DiplomaticStatus.war),
+      Not(Units(types: {UnitType.commander})),
+    ],
+    roundLimit: 45,
+    stars: const [Goal('bombers', LostAtMost(1, units: [UnitType.stealthBomber])), Goal('fast', ByRound(28))],
+    locks: modernLocks,
+    hints: const [Hint('town', InStage('check'))],
+  ),
+);

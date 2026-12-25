@@ -53,7 +53,8 @@ void ferry(Bot bot, List<String> passengers, {required int load, required int la
     final goHome = full == 0 && waiting.isNotEmpty;
     final onward = full > 0 && (full >= UnitSpecs.of(boat.type).capacity || waiting.isEmpty || boat.position.x > load);
     for (var dy = 0; dy < 8 && (goHome || onward); dy++) {
-      final y = boat.position.y + (dy.isEven ? dy ~/ 2 : -(dy ~/ 2 + 1));
+      final y = (boat.position.y + (dy.isEven ? dy ~/ 2 : -(dy ~/ 2 + 1)));
+      if (y < 1 || y > 26) continue;
       final to = Position(x: goHome ? load : land, y: y);
       final before = bot.unit(boatId)!.position;
       bot.march(boatId, to);

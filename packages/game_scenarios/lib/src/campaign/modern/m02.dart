@@ -1,0 +1,57 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import '../ww1/kit.dart';
+import 'kit.dart';
+
+const _station = (28, 11);
+
+/// 2. The radar island: land by boat, take the station, then sink the fleet that turns for the island.
+final radarIsland = mission(
+  id: 'varga_02',
+  title: 'The Radar Island',
+  rows: (Sketch(40, 24)
+        ..water(8, 1, 38, 22)
+        ..grass(13, 6, 32, 17))
+      .rows,
+  sides: [
+    player([
+      library(2, 12), airbase(4, 12),
+      unit(UnitType.commander, 3, 12, 'commander'),
+      ...army(UnitType.marines, 5, 4, 14, wide: 2),
+      ...army(UnitType.mainBattleTank, 5, 14, 3, wide: 1),
+      for (final y in const [6, 9, 12]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
+      for (final y in const [15, 17]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
+      Piece.unit(UnitType.carrier, 9, 3), Piece.unit(UnitType.destroyer, 10, 4), Piece.unit(UnitType.destroyer, 10, 20),
+      Piece.unit(UnitType.attackHelicopter, 4, 12), Piece.unit(UnitType.attackHelicopter, 4, 13),
+      Piece.unit(UnitType.stealthFighter, 4, 11), Piece.unit(UnitType.stealthFighter, 4, 10),
+    ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
+    scripted('garrison', 'Island garrison', SeatRole.guard, [
+      house(_station.$1, _station.$2),
+      ...block(UnitType.motorizedInfantry, 25, 8, 9, wide: 3), ...block(UnitType.motorizedInfantry, 25, 14, 3, wide: 3),
+      for (final y in const [10, 12]) Piece.unit(UnitType.samLauncher, 29, y),
+      Piece.unit(UnitType.mobileFlak, 27, 11), Piece.unit(UnitType.mobileFlak, 29, 9),
+    ], const {}, enemyFood),
+    scripted('korr', "Korr's fleet", SeatRole.assault, const [], const {}, enemyFood),
+  ],
+  wars: warWith(['garrison', 'korr']),
+  objectives: Objectives(
+    stages: [
+      Stage('radar', [Goal('radar', Not(HeldPlace(_station.$1, _station.$2, side: 'garrison')))]),
+      Stage('fleet', const [Goal('fleet', GroupBeaten('fleet'))], triggers: [
+        Trigger('turn', const InStage('fleet'), [
+          Spawn('korr', [
+            ...wave(UnitType.warship, 18, 2, 2, wide: 2), ...wave(UnitType.submarine, 18, 20, 1),
+            ...wave(UnitType.seaDrone, 22, 20, 6, wide: 3),
+          ], tag: 'fleet'),
+        ]),
+      ]),
+    ],
+    defeat: const [Not(Units(min: 8)), Not(Units(types: {UnitType.commander}))],
+    roundLimit: 60,
+    stars: const [Goal('army', LostAtMost(8, units: [UnitType.marines, UnitType.mainBattleTank, UnitType.destroyer])), Goal('fast', ByRound(36))],
+    locks: modernLocks,
+    hints: const [Hint('flak', InStage('radar'))],
+  ),
+);

@@ -1,0 +1,117 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import '../ww1/kit.dart';
+import 'kit.dart';
+
+/// Where the fishing boats with the townspeople are safe, the tiles beside the port, and the army that breaks.
+const _safe = Area(8, 1, 14, 6);
+const _beside = Area(33, 9, 36, 16);
+const _fleesBelow = 14;
+
+/// 10. Port Ambry: blind the radar, hold the fleet while the townspeople leave, then land, stop the rocket launchers
+/// and reach the port.
+final portAmbry = mission(
+  id: 'varga_10',
+  title: 'Port Ambry',
+  rows: (Sketch(44, 28)
+        ..water(8, 1, 27, 26)
+        ..grass(19, 4, 21, 6)
+        ..grass(19, 12, 21, 14)
+        ..grass(19, 21, 21, 23)
+        ..water(36, 18, 42, 26))
+      .rows,
+  sides: [
+    player([
+      city(4, 14, level: 4), library(3, 14), barracks(4, 12), airbase(6, 16), Piece.building(BuildingType.harbour, 7, 10),
+      farm(2, 11), farm(2, 13), farm(2, 15), farm(2, 17),
+      unit(UnitType.commander, 5, 14, 'commander'),
+      Piece.unit(UnitType.carrier, 8, 6),
+      for (final y in const [7, 11, 17, 21]) Piece.unit(UnitType.destroyer, 11, y),
+      for (final y in const [9, 13, 19]) Piece.unit(UnitType.warship, 12, y),
+      Piece.unit(UnitType.unmannedSubmarine, 13, 8), Piece.unit(UnitType.unmannedSubmarine, 13, 20),
+      Piece.unit(UnitType.stealthFighter, 6, 16), Piece.unit(UnitType.stealthFighter, 6, 15), Piece.unit(UnitType.stealthFighter, 6, 17), Piece.unit(UnitType.stealthFighter, 5, 16),
+      Piece.unit(UnitType.stealthBomber, 6, 18), Piece.unit(UnitType.stealthBomber, 5, 18), Piece.unit(UnitType.stealthBomber, 5, 17),
+      Piece.unit(UnitType.awacs, 6, 19), Piece.unit(UnitType.awacs, 5, 19),
+      ...block(UnitType.combatDrone, 3, 3, 6, wide: 3), ...block(UnitType.reconDrone, 3, 6, 3, wide: 3),
+      ...army(UnitType.marines, 4, 21, 14, wide: 3),
+      ...army(UnitType.mainBattleTank, 3, 20, 8, wide: 2),
+      for (var i = 0; i < 4; i++) Piece.unit(UnitType.attackHelicopter, 3 + i, 9),
+      for (final y in const [21, 23, 25]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
+      for (final y in const [22, 24]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
+      for (var i = 0; i < 8; i++) Piece.unit(UnitType.fishingBoat, 24 + i % 2, 15 + i ~/ 2, tag: 'people'),
+    ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 30000)),
+    scripted('ambry', 'Ambry Coast Defence', SeatRole.guard, [
+      ...block(UnitType.motorizedInfantry, 39, 9, 12, wide: 3), ...block(UnitType.samLauncher, 41, 14, 3, wide: 1),
+    ], const {}, enemyFood),
+    scripted('radar', 'Radar stations', SeatRole.guard, [
+      for (final y in const [5, 13, 22]) Piece.unit(UnitType.mobileRadar, 19, y, tag: 'radar'),
+      for (final y in const [4, 12, 21]) Piece.unit(UnitType.samLauncher, 21, y),
+      for (final y in const [6, 14, 23]) Piece.unit(UnitType.mobileFlak, 21, y),
+    ], const {}, enemyFood),
+    scripted('navy', "Korr's fleet", SeatRole.assault, const [], const {}, enemyFood),
+    scripted('siege', 'Siege army', SeatRole.guard, [
+      unit(UnitType.commander, 34, 3, 'general'),
+      ...block(UnitType.motorizedInfantry, 30, 7, 16, wide: 2, tag: 'ring'),
+      ...block(UnitType.mainBattleTank, 33, 5, 6, wide: 2, tag: 'ring'),
+      ...block(UnitType.howitzer, 34, 20, 2, wide: 2, tag: 'ring'),
+    ], const {}, enemyFood),
+    scripted('battery', 'Rocket battery', SeatRole.guard, [
+      for (final y in const [3, 4, 5]) Piece.unit(UnitType.rocketLauncher, 38, y, tag: 'rockets'),
+      ...block(UnitType.motorizedInfantry, 37, 2, 3, wide: 1),
+    ], const {}, enemyFood),
+    scripted('convoy', 'Convoy leaving', SeatRole.guard, [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], const {}, enemyFood),
+  ],
+  wars: const [
+    War([you, 'radar']), War([you, 'navy']), War([you, 'siege']), War([you, 'battery']), War([you, 'convoy']),
+    War(['ambry', 'siege']), War(['ambry', 'battery']), War(['ambry', 'radar']), War(['ambry', 'navy']),
+  ],
+  alliances: const [Alliance([you, 'ambry'])],
+  objectives: Objectives(
+    stages: [
+      const Stage('blind', [Goal('blind', GroupBeaten('radar'))]),
+      Stage('corridor', const [Goal('corridor', GroupIn({'people'}, _safe, min: 6))], triggers: [
+        Trigger('waves', const InStage('corridor'), [
+          Spawn('navy', [...wave(UnitType.warship, 14, 24, 2, wide: 2), ...wave(UnitType.submarine, 16, 24, 2, wide: 2)], tag: 'armada'),
+          Spawn('navy', [...wave(UnitType.seaDrone, 14, 2, 6, wide: 3)], tag: 'swarm'),
+        ]),
+      ]),
+      const Stage('port', [
+        Goal('port', AllOf([GroupBeaten('rockets'), Units(types: {UnitType.marines, UnitType.mainBattleTank, UnitType.commander}, area: _beside, min: 3)])),
+      ]),
+    ],
+    triggers: const [
+      Trigger('break', AllOf([InStage('port'), AnyOf([GroupBeaten('general'), GroupBroken({'ring'}, fewerThan: _fleesBelow)])]), [
+        Rout({'ring', 'general'}),
+      ]),
+    ],
+    orders: const [
+      Order('ambry', Hold(Area(37, 8, 42, 16))),
+      Order('convoy', Flee(Area(28, 25, 34, 26)), when: InStage('port')),
+    ],
+    defeat: const [
+      Not(GroupLeft({'people'}, min: 6)),
+      Not(Units(types: {UnitType.carrier})),
+      Not(Units(types: {UnitType.commander})),
+      // The corridor closes: the launchers must be gone thirty rounds after the landing begins.
+      AllOf([InStage('port'), StageAge(30), Not(GroupBeaten('rockets'))]),
+    ],
+    roundLimit: 90,
+    stars: const [Goal('people', GroupLeft({'people'}, min: 8)), Goal('spare', GroupLeft({'convoy'}, min: 4))],
+    locks: modernLocks,
+    hints: const [Hint('stealth', InStage('blind'))],
+    battle: Battle(
+      side: 'siege',
+      army: {'ring'},
+      general: 'general',
+      fleesBelow: _fleesBelow,
+      breaks: 'break',
+      places: {
+        'blind': const [Position(x: 20, y: 5), Position(x: 20, y: 13), Position(x: 20, y: 22)],
+        'corridor': const [Position(x: 11, y: 3)],
+        'port': const [Position(x: 38, y: 12)],
+      },
+    ),
+  ),
+);

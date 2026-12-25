@@ -1,0 +1,61 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import '../ww1/kit.dart';
+import 'kit.dart';
+
+/// 3. Eyes and swarms: two armoured columns come down the valleys, and a third one breaks out while the drones are
+/// far away.
+final swarms = mission(
+  id: 'varga_03',
+  title: 'Eyes and Swarms',
+  fogOfWar: true,
+  rows: (Sketch(36, 24)
+        ..mountain(14, 7, 30, 8)
+        ..mountain(14, 15, 30, 16)
+        ..food(2, 9, 3, 14))
+      .rows,
+  sides: [
+    player([
+      city(5, 12, level: 4), library(4, 12), barracks(5, 10), airbase(7, 14), farm(2, 10), farm(2, 12), farm(2, 13),
+      unit(UnitType.commander, 8, 12, 'commander'),
+      ...block(UnitType.reconDrone, 7, 3, 4, wide: 4),
+      ...block(UnitType.combatDrone, 7, 17, 8, wide: 4),
+      ...block(UnitType.droneSwarm, 7, 19, 8, wide: 4),
+      ...army(UnitType.motorizedInfantry, 10, 8, 10, wide: 2),
+      ...army(UnitType.mainBattleTank, 9, 12, 4, wide: 1),
+      ...army(UnitType.antiTankGun, 12, 10, 4, wide: 1),
+    ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 6000)),
+    scripted('ridge', 'Column Ridge', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('ford', 'Column Ford', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('third', 'Third column', SeatRole.assault, const [], const {}, enemyFood),
+  ],
+  wars: warWith(['ridge', 'ford', 'third']),
+  objectives: Objectives(
+    stages: [
+      const Stage('columns', [Goal('columns', AllOf([GroupBeaten('ridgeColumn'), GroupBeaten('fordColumn')]))]),
+      Stage('breakout', const [Goal('breakout', GroupBeaten('breakout'))], triggers: [
+        Trigger('out', const InStage('breakout'), [
+          Spawn('third', [
+            ...wave(UnitType.mainBattleTank, 32, 9, 3, wide: 1), ...wave(UnitType.motorizedInfantry, 33, 9, 4, wide: 1),
+            ...wave(UnitType.howitzer, 34, 11, 2, wide: 1),
+          ], tag: 'breakout'),
+        ]),
+      ]),
+    ],
+    triggers: [
+      Trigger('ridge', const RoundReached(1), [
+        Spawn('ridge', [...wave(UnitType.mainBattleTank, 30, 3, 2, wide: 2), ...wave(UnitType.motorizedInfantry, 30, 5, 4, wide: 2)], tag: 'ridgeColumn'),
+      ]),
+      Trigger('ford', const RoundReached(6), [
+        Spawn('ford', [...wave(UnitType.mainBattleTank, 30, 18, 2, wide: 2), ...wave(UnitType.motorizedInfantry, 30, 20, 4, wide: 2)], tag: 'fordColumn'),
+      ]),
+    ],
+    defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
+    roundLimit: 55,
+    stars: const [Goal('drones', LostAtMost(8, units: [UnitType.reconDrone, UnitType.combatDrone, UnitType.droneSwarm])), Goal('fast', ByRound(36))],
+    locks: modernLocks,
+    hints: const [Hint('flak', InStage('columns'))],
+  ),
+);
