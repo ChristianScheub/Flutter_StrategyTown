@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
 import 'combat_3d.dart';
+import 'capital_panel.dart';
 import 'combat_verdict.dart';
 import 'era_chip.dart';
 import 'hud_style.dart';
@@ -569,6 +570,9 @@ class _GameHud3DState extends State<GameHud3D> {
     widget.blocked?.measure = _blockedRects;
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < _compactWidth;
+    // On a phone held sideways the mission goals lie over the panel of the selection; elsewhere, and the capital's
+    // countdown everywhere, under it.
+    final goalsOnTop = !compact && size.height < 560 && widget.missionPanel is! CapitalPanel;
     final rail = HudBar.useRail(context);
     final drop = GameHud3D.topDrop(context, _state);
     HudBar.topDrop = drop;
@@ -655,8 +659,8 @@ class _GameHud3DState extends State<GameHud3D> {
                 ],
               ),
             ),
-            // (held upright, under the panel of the selection; see below)
-            if (compact) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
+            // (under the panel of the selection; on a phone held sideways see below)
+            if (!goalsOnTop) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
             if (widget.report != null)
               compact
                   ? Positioned(
@@ -737,8 +741,8 @@ class _GameHud3DState extends State<GameHud3D> {
                     alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
               ),
             ),
-            // Sideways the opened goals lie over the panel of the selection, so that they can be read and closed.
-            if (!compact) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
+            // Over the panel of the selection, so that the opened goals can be read and closed.
+            if (goalsOnTop) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
             if (rail)
               Positioned(left: 0, top: HudBar.railTop(context), bottom: 0, child: _bar())
             else

@@ -70,4 +70,37 @@ void main() {
     // The panel of the selection does not lie over the goals.
     expect(sheetIn, greaterThanOrEqualTo(sheet + 47));
   });
+
+  testWidgets('only on a phone held sideways do the mission goals lie over the panel of the selection', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (size, onTop) in [(const Size(844, 390), true), (const Size(1024, 600), false), (const Size(390, 844), false)]) {
+      tester.view.physicalSize = size;
+      final unit = UnitFactory.createUnit(UnitType.settler, const Position(x: 1, y: 1), ownerID: 'player');
+      final state = GameState.empty().copyWith(units: [unit], playerManager: PlayerManager.withDefaultPlayersAndAI(), currentPlayerId: 'player');
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: GameHud3D(
+              gameState: state,
+              selection: ResolvedSelection(Selection(unitId: unit.id), state),
+              map: const SizedBox(),
+              actions: const SizedBox(width: double.infinity, height: 40),
+              missionPanel: const SizedBox(key: ValueKey('goals'), width: 48, height: 48),
+              onEndTurn: () {},
+              onJumpToFirstCity: () {},
+              onJumpToSettler: () {},
+              onResearch: () {},
+              onSwitchPlayer: () {},
+              onClearSelection: () {},
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      // What is painted later lies on top.
+      final order = tester.allElements.map((e) => e.widget.key).toList();
+      expect(order.indexOf(const ValueKey('goals')) > order.indexOf(const ValueKey('actions')), onTop, reason: '$size');
+    }
+  });
 }
