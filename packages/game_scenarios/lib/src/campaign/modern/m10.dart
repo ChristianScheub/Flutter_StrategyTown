@@ -52,7 +52,6 @@ final portAmbry = mission(
     ], const {}, enemyFood),
     scripted('navy', "Korr's fleet", SeatRole.assault, const [], const {}, enemyFood),
     scripted('siege', 'Siege army', SeatRole.guard, [
-      unit(UnitType.commander, 34, 3, 'general'),
       ...block(UnitType.motorizedInfantry, 30, 7, 16, wide: 2, tag: 'ring'),
       ...block(UnitType.mainBattleTank, 33, 5, 6, wide: 2, tag: 'ring'),
       ...block(UnitType.howitzer, 34, 20, 2, wide: 2, tag: 'ring'),
@@ -82,11 +81,12 @@ final portAmbry = mission(
       ]),
     ],
     triggers: const [
-      Trigger('break', AllOf([InStage('port'), AnyOf([
-        // Without their general they break sooner, but not without a fight.
-        AllOf([GroupBeaten('general'), GroupBroken({'ring'}, fewerThan: 20)]),
-        GroupBroken({'ring'}, fewerThan: _fleesBelow),
-      ])]), [
+      // Their general reaches the field with the landing, so nobody can take him off it before.
+      Trigger('general', InStage('port'), [
+        Spawn('siege', [(UnitType.commander, 34, 3)], tag: 'general'),
+        Spawn('siege', [(UnitType.samLauncher, 34, 4), (UnitType.samLauncher, 35, 3), (UnitType.mobileRadar, 35, 4)], tag: 'staff'),
+      ]),
+      Trigger('break', AllOf([InStage('port'), AnyOf([GroupBeaten('general'), GroupBroken({'ring'}, fewerThan: _fleesBelow)])]), [
         Rout({'ring', 'general'}),
       ]),
     ],
