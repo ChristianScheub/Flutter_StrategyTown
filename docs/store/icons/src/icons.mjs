@@ -85,7 +85,7 @@ for (const i of icons) {
   await shot(img(layer(i, 'fg'), 1024), 1024, 1024, `${i.id}-android-foreground.png`, true);
   await shot(sheet(col(img(svg(i), 420), '1024, full square') + col(img(svg(i), 240, 'border-radius:22.4%'), 'iOS rounded') +
     col(launcher(i, 240, '50%'), 'Android circle') + col(launcher(i, 240, '30%'), 'Android squircle')) +
-    `<div style="width:1220px">${sizes(i)}</div>`, 1220, 680, `${i.id}-preview.png`);
+    `<div style="width:1330px">${sizes(i)}</div>`, 1330, 784, `${i.id}-preview.png`);
 }
 const names = ['A1', 'A2', 'B'];
 const row = (size, f) => icons.map((i, n) => col(f(i, size), names[n])).join('');
