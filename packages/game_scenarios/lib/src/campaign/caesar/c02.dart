@@ -39,13 +39,16 @@ final caesarBibracte = mission(
   objectives: Objectives(
     stages: const [
       Stage('hold', [Goal('column', GroupBroken({'column'}, fewerThan: 6))]),
-      Stage('flank', [Goal('flank', GroupBroken({'flank'}, fewerThan: 3))]),
+      // (a game saved before the flank stood in the wood from the start has none: it passes)
+      Stage('flank', [Goal('flank', AnyOf([GroupBroken({'flank'}, fewerThan: 3), Not(GroupBroken({'flank'}, fewerThan: 99))]))]),
       Stage('camp', [Goal('camp', Not(HeldPlace(36, 9, side: 'helvetii')))]),
     ],
     orders: const [
       Order('helvetii', Advance(Area(15, 9, 19, 12)), groups: {'column'}, when: RoundReached(3)),
       Order('helvetii', Advance(Area(15, 9, 19, 12)),
-          groups: {'flank'}, when: AllOf([RoundReached(3), AnyOf([InStage('flank'), InStage('camp')])])),
+          groups: {'flank'},
+          // It comes down when its turn has come, or as soon as it is struck.
+          when: AnyOf([AllOf([RoundReached(3), AnyOf([InStage('flank'), InStage('camp')])]), GroupBroken({'flank'}, fewerThan: 13)])),
     ],
     defeat: const [Not(HeldPlace(16, 10)), commanderLost, Not(Units(min: 8))],
     roundLimit: 60,
