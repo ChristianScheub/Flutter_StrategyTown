@@ -11,6 +11,7 @@ final hannibalTicinus = mission(
   rows: (Sketch(36, 20)
         ..water(24, 1, 26, 18)
         ..grass(24, 9, 26, 10)
+        ..stone(14, 6, 14, 13) // the line to fall back behind
         ..forest(12, 2, 15, 3)
         ..forest(10, 16, 14, 17))
       .rows,
@@ -22,6 +23,7 @@ final hannibalTicinus = mission(
     ], techs: punicTechs, stock: stock(food: 2400)),
     scripted('rome', 'Riders of Scipio', SeatRole.guard, [
       library(33, 4), tower(28, 8),
+      unit(UnitType.commander, 22, 12, 'consul'),
       ...block(UnitType.rider, 17, 6, 8, width: 2, tag: 'horse'), ...block(UnitType.archer, 19, 8, 4, width: 2, tag: 'foot'),
       ...block(UnitType.legionary, 22, 8, 3, tag: 'foot'),
     ], romanTechs),
@@ -29,6 +31,8 @@ final hannibalTicinus = mission(
   wars: warWith(['rome']),
   objectives: Objectives(
     stages: const [
+      // The yielding line, before it counts at Cannae: let their riders come on.
+      Stage('draw', [Goal('draw', AnyOf([GroupIn({'horse'}, Area(1, 1, 15, 18), min: 3), GroupBroken({'horse'}, fewerThan: 4)]))]),
       Stage('horse', [Goal('horse', GroupBeaten('horse'))]),
       Stage('ford', [Goal('ford', Units(min: 4, area: Area(24, 8, 28, 11)))]),
     ],
@@ -41,6 +45,9 @@ final hannibalTicinus = mission(
     ],
     orders: const [
       Order('rome', Assault(), groups: {'horse'}),
+      // Scipio gets away over the river once his horse is gone.
+      Order('rome', Flee(Area(30, 8, 34, 11)), groups: {'consul'}, when: GroupBeaten('horse')),
+      Order('rome', Hold(Area(20, 7, 24, 12)), groups: {'consul'}),
       Order('rome', Hold(Area(20, 7, 24, 12)), groups: {'foot'}),
     ],
     defeat: const [commanderLost, Not(Units(min: 6))],

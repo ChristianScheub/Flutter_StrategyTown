@@ -22,6 +22,7 @@ final hannibalCannae = mission(
         ..water(1, 26, 44, 28)
         ..mountain(1, 1, 44, 2)
         ..stone(_tower.x, _tower.y)
+        ..stone(12, 9, 12, 18) // the line the centre may give way to
         ..food(3, 20, 8, 23))
       .rows,
   sides: [
@@ -63,6 +64,8 @@ final hannibalCannae = mission(
     ],
     triggers: const [
       Trigger('advance', AnyOf([RoundReached(4), Units(area: Area(21, 5, 30, 21), min: 8)]), []),
+      // The legions have pushed deep enough: now the ring can be closed.
+      Trigger('deep', GroupIn({_legions}, Area(1, 1, 20, 25), min: 6), []),
       Trigger('break', AnyOf([GroupBeaten(_consul), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _consul}),
       ]),
@@ -79,7 +82,10 @@ final hannibalCannae = mission(
       Goal('centre', Units(types: {UnitType.soldierTroop}, min: 10)),
     ],
     locks: antiquity,
-    hints: const [Hint('wings', InStage('ring'), at: _tower)],
+    hints: const [
+      Hint('close', AllOf([InStage('ring'), Fired('deep')]), at: _tower),
+      Hint('wings', InStage('ring'), at: _tower),
+    ],
     battle: Battle(
       side: 'rome',
       army: _sections,

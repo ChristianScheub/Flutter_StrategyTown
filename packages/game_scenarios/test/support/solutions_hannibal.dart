@@ -95,7 +95,7 @@ final Map<String, Policy Function()> hannibalSolutions = {
         skirmish(bot);
       },
   'hannibal_06': () => (bot) {
-        if (stageOf(bot) == 'horse') {
+        if (stageOf(bot) != 'ford') {
           // Let them come to the riders' line.
           final horse = group(bot, 'horse');
           if (horse.any((p) => p.x <= 14)) {
