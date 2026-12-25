@@ -338,8 +338,3 @@ still be taken. Whoever rushes at their line early is attacked by all of it (at 
 won, at Munda before Bogud's riders are due). Pompey's foot also attacks once his riders are beaten, and at Munda the
 line rises against anyone inside its camp. Pompey's side is trained like Romans, Gnaeus's also drilled and armed with
 iron. Plain attacking loses, and no ride round wins with the army as good as untouched (`caesar_battles_test.dart`).
-
-### The era stays
-
-Every mission of Alexander and Caesar is capped at era I (`Locks.era`): research never opens the Middle Ages, and the
-screens promise no next era. `campaign_test.dart` holds every mission to the era of its chapter.

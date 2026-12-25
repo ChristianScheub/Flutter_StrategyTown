@@ -1,4 +1,3 @@
-import 'dart:math';
 import '../models/game/deal.dart';
 import '../models/game/game_state.dart';
 import '../models/research/technology.dart';
@@ -157,18 +156,17 @@ class EraRules {
     // Worked out once per set of completed technologies (a state's sets are
     // never changed), as the unlocking itself is.
     final done = state.researchOf(playerId).completed;
-    final cap = ResearchRules.eraCap(state, tree: tree);
-    if (!identical(tree, TechTree.standard)) return min(cap, _eraOf(state, playerId, tree));
+    if (!identical(tree, TechTree.standard)) return _eraOf(state, playerId, tree);
     // The last few sets asked for (a fight asks for both sides' eras, again and
     // again) are found by a look through four places, before the weak table.
     for (var i = 0; i < 4; i++) {
-      if (identical(_recentDone[i], done)) return min(cap, _recentEra[i]);
+      if (identical(_recentDone[i], done)) return _recentEra[i];
     }
     final era = _eraKept[done] ??= _eraOf(state, playerId, tree);
     _recentDone[_recentNext] = done;
     _recentEra[_recentNext] = era;
     _recentNext = (_recentNext + 1) & 3;
-    return min(cap, era);
+    return era;
   }
 
   static final Expando<int> _eraKept = Expando();
@@ -179,8 +177,7 @@ class EraRules {
   static int _eraOf(GameState state, String playerId, TechTree tree) {
     final top = tree.maxEra;
     var era = 1;
-    // (kept by the set of completed technologies: without the cap of the game)
-    while (era < top && ResearchRules.eraResearched(state, playerId, era + 1, tree: tree)) {
+    while (era < top && ResearchRules.eraUnlocked(state, playerId, era + 1, tree: tree)) {
       era++;
     }
     return era;

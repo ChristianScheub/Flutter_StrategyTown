@@ -88,7 +88,7 @@ final alesia = mission(
       unit(UnitType.rider, 14, 13), unit(UnitType.rider, 14, 14), unit(UnitType.rider, 14, 15), unit(UnitType.rider, 14, 16),
       unit(UnitType.architect, 22, 12), unit(UnitType.architect, 22, 17),
       unit(UnitType.commander, 22, 15),
-    ], techs: {...romanTechs, 'quarrying', 'masonry'}, stock: stock(wood: 900, stone: 900, iron: 500, food: 8000)),
+    ], techs: {...romanTechs, 'quarrying', 'masonry'}.difference({'mathematics'}), stock: stock(wood: 900, stone: 900, iron: 500, food: 8000)),
     scripted('germans', 'German riders', SeatRole.guard, [
       for (final x in const [24, 25, 26]) ...[unit(UnitType.rider, x, 2), unit(UnitType.rider, x, 3)],
     ], const {}, _food),
