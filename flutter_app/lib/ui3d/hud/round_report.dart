@@ -109,7 +109,9 @@ class RoundReport {
     }
 
     // My units: lost, or hurt on balance (grouped by tile and kind).
-    final nowById = {for (final u in after.units) u.id: u};
+    // Only my own are looked up: a late game has many thousand units and buildings of others.
+    final mine = {for (final u in before.units) if (u.ownerID == me) u.id};
+    final nowById = {for (final u in after.units) if (mine.contains(u.id)) u.id: u};
     final hurt = <(Position, UnitType), (int, int)>{};
     final gone = <(Position, UnitType), int>{};
     for (final u in before.units) {
@@ -150,7 +152,8 @@ class RoundReport {
     }
 
     // My buildings: taken, destroyed or damaged on balance.
-    final bNow = {for (final b in after.buildings) b.id: b};
+    final myBuildings = {for (final b in before.buildings) if (b.ownerID == me) b.id};
+    final bNow = {for (final b in after.buildings) if (myBuildings.contains(b.id)) b.id: b};
     for (final b in before.buildings) {
       if (b.ownerID != me) continue;
       if (fallenIds.contains(b.id)) continue;
@@ -207,16 +210,16 @@ class RoundReport {
   static List<ReportEntry> landNews(GameState before, GameState after, String me) {
     final was = Territory.of(before), now = Territory.of(after);
     if (identical(was, now)) return const [];
-    Set<int> tilesOf(Territory t) {
-      final out = <int>{};
+    // My tiles of one territory that are not mine in the other.
+    int only(Territory t, Territory other) {
+      var n = 0;
       t.forEachClaimed((x, y, owner) {
-        if (owner == me) out.add(Position.hashKey(x, y));
+        if (owner == me && other.ownerIdAt(x, y) != me) n++;
       });
-      return out;
+      return n;
     }
 
-    final before0 = tilesOf(was), after0 = tilesOf(now);
-    final gained = after0.difference(before0).length, lost = before0.difference(after0).length;
+    final gained = only(now, was), lost = only(was, now);
     // Neutral words: the states are what the player knows, so a rival's land that is discovered can take tiles that were thought free.
     return [
       if (gained > 0)

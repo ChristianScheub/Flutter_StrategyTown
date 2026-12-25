@@ -81,6 +81,7 @@ class _LoadGameScreenState extends State<LoadGameScreen> {
       if (s['players'] != null) context.t('common:players', count: s['players'] as int),
       if ((s['level'] as String?)?.isNotEmpty ?? false) _level(context, s['level'] as String),
       if (s['fog'] == true) context.t('common:fogOfWar'),
+      if (s['map'] case final String map) context.t('editor:onMap', args: {'name': map}),
     ];
     return parts.isEmpty ? context.t('load:savedGame') : parts.join(' · ');
   }
