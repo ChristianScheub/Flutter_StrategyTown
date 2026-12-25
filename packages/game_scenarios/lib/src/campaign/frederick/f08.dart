@@ -20,11 +20,11 @@ final frederickRossbach = mission(
       ...block(UnitType.musketeer, 14, 5, 8, width: 4), ...block(UnitType.dragoon, 18, 3, 12, width: 6),
       ...block(UnitType.rider, 26, 4, 6, width: 3), ...block(UnitType.cannon, 16, 7, 3, width: 3),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3400)),
-    scripted('column', 'French and Imperial army', SeatRole.guard, [
+    scripted('column', 'French and Imperials', SeatRole.guard, [
       ...block(UnitType.musketeer, 3, 14, 26, width: 13, tag: 'column'), ...block(UnitType.dragoon, 9, 16, 8, width: 8, tag: 'column'),
       ...block(UnitType.cannon, 5, 17, 4, width: 4, tag: 'column'),
     ], const {}, hostFood),
-    scripted('farm', 'Far farm', SeatRole.guard, [house(51, 15)], const {}, hostFood),
+    scripted('farm', 'Farm guard', SeatRole.guard, [house(51, 15)], const {}, hostFood),
   ],
   wars: warWith(['column']),
   objectives: Objectives(

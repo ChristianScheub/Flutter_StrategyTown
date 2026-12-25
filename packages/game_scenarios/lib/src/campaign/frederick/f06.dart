@@ -32,7 +32,7 @@ final frederickPrague = mission(
       house(33, 12),
       ...block(UnitType.musketeer, 28, 6, 14, width: 2, tag: 'army'), ...block(UnitType.dragoon, 30, 14, 8, width: 2, tag: 'army'),
     ], const {}, hostFood),
-    scripted('reserve', 'Reserve of Charles', SeatRole.assault, const [], const {}, hostFood),
+    scripted('reserve', "Charles's reserve", SeatRole.assault, const [], const {}, hostFood),
   ],
   wars: const [
     War([you, 'wing']), War([you, 'army']), War([you, 'reserve']),

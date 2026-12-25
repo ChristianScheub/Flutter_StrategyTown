@@ -33,7 +33,7 @@ final genghisSamarkand = mission(
       ...block(UnitType.soldierTroop, 34, 7, 4, width: 2, tag: 'city'), ...block(UnitType.soldierTroop, 34, 15, 4, width: 2, tag: 'city'),
       ...block(UnitType.archer, 33, 9, 4, tag: 'city'), ...block(UnitType.archer, 33, 13, 4, tag: 'city'),
     ]),
-    scripted('gate', 'Riders of the second gate', SeatRole.assault),
+    scripted('gate', 'Gate riders', SeatRole.assault),
   ],
   wars: warWith(['samarkand', 'gate']),
   alliances: const [Alliance(['samarkand', 'gate'])],

@@ -30,6 +30,16 @@ import 'foundations/m07.dart';
 import 'foundations/m08.dart';
 import 'foundations/m09.dart';
 import 'foundations/m10.dart';
+import 'frederick/f01.dart';
+import 'frederick/f02.dart';
+import 'frederick/f03.dart';
+import 'frederick/f04.dart';
+import 'frederick/f05.dart';
+import 'frederick/f06.dart';
+import 'frederick/f07.dart';
+import 'frederick/f08.dart';
+import 'frederick/f09.dart';
+import 'frederick/f10.dart';
 import 'genghis/g01.dart';
 import 'genghis/g02.dart';
 import 'genghis/g03.dart';
@@ -80,6 +90,10 @@ abstract final class Campaign {
     Chapter('genghis', [
       genghisBride, genghisGorge, genghisTatars, genghisNight, genghisFires, genghisXia, genghisPass, genghisGrain,
       genghisSamarkand, genghisIndus,
+    ]),
+    Chapter('frederick', [
+      frederickMollwitz, frederickChotusitz, frederickHohenfriedberg, frederickSoor, frederickLobositz, frederickPrague,
+      frederickKolin, frederickRossbach, frederickNeumarkt, frederickLeuthen,
     ]),
   ];
 
