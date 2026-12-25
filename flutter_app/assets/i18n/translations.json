@@ -14265,7 +14265,7 @@
       },
       "varga_03": {
         "title": "Augen und Schwärme",
-        "brief": "Zwei Panzerkolonnen kommen durch die Täler auf deine Stadt zu. Finde sie mit den Drohnen und triff sie mit Schwärmen, aber hüte dich vor ihrer Flak. Schütze deinen Feldherrn vor Stoßtrupps.",
+        "brief": "Zwei Panzerkolonnen kommen durch die Täler auf deine Stadt zu. Finde sie mit den Drohnen und triff sie mit Schwärmen, aber hüte dich vor ihrer Flak. Schütze deinen Feldherrn vor Überfällen.",
         "goal": {
           "columns": "Vernichte die beiden Panzerkolonnen",
           "breakout": "Vernichte die dritte Kolonne",
