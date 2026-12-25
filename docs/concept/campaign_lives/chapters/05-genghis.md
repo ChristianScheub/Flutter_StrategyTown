@@ -536,6 +536,7 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 - 04 camps Kereit camps / Lager der Kereit · kereit Toghrul's guard / Toghruls Wache · 05 jebe Jebe · subutai Subutai · naimans Naimans / Naimanen · tayang Tayang Khan · jamukha Jamukha
 - 06 xia Western Xia / Westliches Xia · relief Relief army / Entsatzheer · 07 jebe Jebe · jincentre Jin centre / Zentrum der Jin · jinwings Jin wings / Flügel der Jin · general Jin general / Feldherr der Jin
 - 08 zhongdu Zhongdu · grain Grain columns / Getreidekolonnen · jin Jin relief / Entsatz der Jin · 09 samarkand Samarkand · gate Gate riders / Torreiter
+- "You lose if:" lines are approved: one line per condition, at most 55 characters; the round limit always "Round N ends without a win" / "Runde N endet ohne Sieg" (shared text).
 
 ## Sources
 

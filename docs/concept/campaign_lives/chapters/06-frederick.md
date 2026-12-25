@@ -21,6 +21,7 @@ A young king who would rather play the flute inherits the best drilled army of E
 | Schwerin was killed at Prague. | His survival is only a bonus star; the star text says what really happened. |
 | Rossbach was a collapse of the allied army. | The column's turn on your guns is a game addition, and no text presents it as history. |
 | Other mid-battle turns are mostly invented (the cavalry fleeing at Mollwitz, the Austrians in Chotusitz and the plundered camp at Soor are recorded). | Game additions; no player text tells them as what happened. |
+| Schwerin led his column himself and fell. | In the game he stays behind his column, so that he can be kept alive (a simplification for the star). |
 
 ## Chapter card, epilogue and names
 
@@ -126,7 +127,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **New building blocks:** `Advance`
 
-### 3. To Hohenfriedberg / Marsch im Dunkeln
+### 3. To Hohenfriedberg / Nach Hohenfriedberg
 
 **Station:** June 1745.
 
@@ -142,7 +143,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | saxons | Beat the Saxons before round 16 | Schlage die Sachsen vor Runde 16 |
 | austrians | Beat the Austrians | Schlage die Österreicher |
 
-**Defeat:** Round 9 ends with the Saxons still standing, or fewer than 8 units of yours are left.
+**Defeat:** Round 15 ends with the Saxons still standing, or fewer than 8 units of yours are left.
 
 **Twist and decision:** The Austrians stand still until the Saxons are broken. Every unit saved in the first fight counts in the second.
 
@@ -162,8 +163,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Beat the Saxons by round 11 | Schlage die Sachsen bis Runde 11 |
-| Lose at most 6 units | Verliere höchstens 6 Einheiten |
+| Beat the Saxons by round 13 | Schlage die Sachsen bis Runde 13 |
+| Lose at most 8 units | Verliere höchstens 8 Einheiten |
 
 **Hint**: EN: Dragoons ride round the camp; musketeers hold the front. / DE: Dragoner reiten ums Lager; die Musketiere halten die Front.
 
@@ -350,8 +351,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: They march past you in a long column, sure of themselves. Seydlitz waits behind the hill. Break them before they reach the far farm. They must not reach the farm.
-- DE: Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel. Zerschlage sie, bevor sie den Gutshof drüben erreichen. Sie dürfen den Gutshof nicht erreichen.
+- EN: They march past you in a long column, sure of themselves. Seydlitz waits behind the hill. Break them before they reach the far farm.
+- DE: Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel. Zerschlage sie, bevor sie den Gutshof drüben erreichen.
 
 **Goals** (stage by stage)
 
@@ -443,7 +444,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | feint | Act 1: Show 6 units before the village of Nippern | Akt 1: Zeig 6 Einheiten vor dem Dorf Nippern |
-| march | Act 2: Bring 20 units behind the hills to Sagschütz | Akt 2: 20 Einheiten hinter Hügeln nach Sagschütz |
+| march | Act 2: Bring 20 units behind the hills to Sagschütz | Führ 20 Einheiten hinter den Hügeln nach Sagschütz |
 | village | Act 3: Take Leuthen and break their army | Akt 3: Nimm Leuthen ein und zerschlage ihr Heer |
 
 **Defeat:** Your commander falls, or fewer than 14 units of yours are left. Also lost when round 60 ends without a win.
@@ -527,6 +528,7 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 - The relief and the Saxon camp lay far apart in 1756; the game joins them on one map.
 - Missions 7 and 9 ask to bring home fewer units than the army has, on purpose: a rearguard may stay.
 - As built (PR 778): army sizes, positions, round limits and some thresholds differ; Leuthen's Austrians are 66 plus the general and break at 33.
+- Act message M10: "Die Finte wirkt. Jetzt marschiere hinter den Hügeln." Side names 07 Height guard / Höhenbesatzung, 08 Farm guard / Gutshofwache, 09 Tower guard / Turmwache.
 
 ## Sources
 
