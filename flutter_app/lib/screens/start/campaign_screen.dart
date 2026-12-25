@@ -210,7 +210,8 @@ class _CampaignScreenState extends State<CampaignScreen> {
   Widget build(BuildContext context) {
     final stars = _stars;
     return PopScope(
-      canPop: !(_cameFromList && _page > 0),
+      // While the glide from the list to a card still runs, the pager rests on the list: Back returns there.
+      canPop: !(_page > 0 && (_cameFromList || _settled == 0)),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _goTo(0);
       },

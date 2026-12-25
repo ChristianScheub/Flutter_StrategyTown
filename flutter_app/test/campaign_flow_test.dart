@@ -149,6 +149,18 @@ void main() {
     expect(find.text('menu'), findsOneWidget);
   });
 
+  testWidgets('Back during the glide from the list to a card goes back to the list', (tester) async {
+    await open(tester);
+    await tap(tester, 'chapter-counter');
+    await tester.tap(find.byKey(const ValueKey('list-caesar')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('menu'), findsNothing);
+    expect(find.byKey(const ValueKey('list-caesar')), findsOneWidget);
+  });
+
   testWidgets('choosing a mission does not build its row anew', (tester) async {
     await open(tester);
     await tap(tester, 'open-foundations');
