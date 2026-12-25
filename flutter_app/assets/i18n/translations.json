@@ -6082,7 +6082,7 @@
           "road": "Close the road behind them",
           "column": "Destroy the column",
           "fast": "Win by round 25",
-          "none": "Let no Roman escape to the east"
+          "none": "Let no Roman escape at the end of the road"
         },
         "hint": {
           "wait": "Stay on the hills until the towers are yours."
@@ -6101,7 +6101,7 @@
           "fast": "Win by round 25"
         },
         "hint": {
-          "oxen": "Send your farmers with the oxen up the southern ridge."
+          "oxen": "Send your farmers with the oxen up the ridge away from the pass."
         },
         "lose": {
           "1": "Your commander falls",
@@ -6142,7 +6142,7 @@
       "chapters": {
         "hannibal": {
           "title": "Hannibal",
-          "card": "A nine-year-old swears an oath against Rome. Twenty years later he stands before the Alps with elephants.",
+          "card": "At nine he swears an oath against Rome. Nearly twenty years later he stands before the Alps with elephants.",
           "epilogue": "Rome did not give up. Fourteen years later, at Zama, Hannibal lost. He died in exile, Rome's enemy to the end."
         },
         "foundations": {
@@ -13205,7 +13205,7 @@
       },
       "hannibal_05": {
         "title": "Die Alpen",
-        "brief": "In dieser Jahreszeit zieht kein Heer hinüber, sagen die Führer. Du brauchst nicht das ganze Heer, nur den Teil, der ankommt. Über den Pass nach Italien.",
+        "brief": "In dieser Jahreszeit zieht kein Heer hinüber, sagen die Bergführer. Du brauchst nicht das ganze Heer, nur den Teil, der ankommt. Über den Pass nach Italien.",
         "goal": {
           "pass": "Erreiche den Pass",
           "italy": "Bring 10 Kämpfer hinab nach Italien",
@@ -13264,7 +13264,7 @@
           "road": "Sperr die Straße hinter ihnen",
           "column": "Vernichte die Kolonne",
           "fast": "Siege bis Runde 25",
-          "none": "Kein Römer entkommt nach Osten"
+          "none": "Kein Römer entkommt am Ende der Straße"
         },
         "hint": {
           "wait": "Bleib auf den Hügeln, bis die Türme dein sind."
@@ -13283,7 +13283,7 @@
           "fast": "Siege bis Runde 25"
         },
         "hint": {
-          "oxen": "Schick die Bauern mit den Ochsen auf den südlichen Kamm."
+          "oxen": "Schick die Bauern mit den Ochsen auf den Kamm abseits des Passes."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
@@ -13324,7 +13324,7 @@
       "chapters": {
         "hannibal": {
           "title": "Hannibal",
-          "card": "Ein Neunjähriger schwört Rom Feindschaft. Zwanzig Jahre später steht er mit Elefanten vor den Alpen.",
+          "card": "Ein Neunjähriger schwört Rom Feindschaft. Fast zwanzig Jahre später steht er mit Elefanten vor den Alpen.",
           "epilogue": "Rom gab nicht auf. Vierzehn Jahre später verlor Hannibal bei Zama. Er starb im Exil, bis zuletzt Roms Feind."
         },
         "foundations": {
