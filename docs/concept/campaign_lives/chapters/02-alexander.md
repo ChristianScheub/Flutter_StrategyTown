@@ -182,7 +182,7 @@ See the three acts in section 5.
 - **Defeat**: both carts are lost, or fewer than 8 fighters are left; the round limit passes.
 - **Town**: your camp town at the start of the road.
 - **Twist**: a second fort's garrison sallies against your baggage.
-- **Map**: two valleys with a fort each, a long mountain spur between them, a ford at the end.
+- **Map**: two valleys with a fort each, a long mountain spur between them, a ford at the end. The camp on the Hydaspes, where mission 9 ends, is marked by four houses of yours.
 - **Troops**: you 10 pikemen, 6 soldier troops, 4 riders, 4 archers, 1 ram, 1 commander, 2 farmers (26 fighters).
   Hill people 2 forts with 8 soldier troops and 4 archers each, sally 6.
 - **Limit**: 70. **Food**: 4800. **Stars**: see Texts.
