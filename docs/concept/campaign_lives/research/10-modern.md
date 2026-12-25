@@ -84,6 +84,7 @@ civilians safe, with an optional chance to spare a retreating force.
 - No real current conflicts, countries, alliances, parties or leaders, and no thinly disguised stand-ins (map shape,
   flag colours, names, emblems, famous incidents).
 - No grainy gun-camera kill footage, no score for kills, no strikes on civilians or hospitals as an option that pays.
-- No red cross emblem; no autonomous "kill everything" button; no chemical, biological or nuclear weapons for the player.
+- No red cross emblem; no autonomous "kill everything" button; no chemical or biological weapons for the player. Nuclear weapons are not locked (decision of the owner): no mission asks for them.
+  Check the store age ratings with this in mind.
 - No glorifying terrorism or extremist groups; no ethnic or religious coding of the enemy.
 - No sexualised depiction or gender stereotypes of the commander.

@@ -62,8 +62,8 @@ Invented states and seas, modern tools, high stakes:
 - **Finale in three acts:** break the air defences, survive the strike on the fleet, then land and stop a missile
   launcher before its countdown ends.
 
-Kept from the earlier research: no real states or current conflicts, no civilians as targets, no chemical, biological or
-nuclear weapons for the player.
+Kept from the earlier research: no real states or current conflicts, no civilians as targets, no chemical or biological
+weapons for the player. Nuclear weapons are not locked (decision of the owner).
 
 Before using a moment, check that the engine has the means: the game already has drones, stealth aircraft, submarines,
 carriers, special forces, spies and a hack command.
