@@ -447,6 +447,9 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
 
   /// The ship or transport plane the units board there (null: an ordinary move).
   final Unit? carrier;
+
+  /// The rounds the way to a ship farther off takes (null: they board at once).
+  final int? rounds;
   final VoidCallback onMove;
   final VoidCallback? onSelectThere;
   final VoidCallback onCancel;
@@ -461,6 +464,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
     this.exposed = false,
     this.displaced = const [],
     this.carrier,
+    this.rounds,
     required this.onMove,
     required this.onSelectThere,
     required this.onCancel,
@@ -521,6 +525,8 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
                     context.t(plane ? 'troopPanel:staysBehind' : 'troopPanel:staysAshore', count: stay),
                   ].join(' '),
             style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+      if (rounds != null)
+        Text(context.t('troopPanel:wayShip', count: rounds), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
       if (there.isNotEmpty)
         Text(context.t('troopPanel:alreadyThere', args: {'names': names}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
       if (building != null)

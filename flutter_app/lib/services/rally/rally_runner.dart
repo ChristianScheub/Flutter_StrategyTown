@@ -151,6 +151,7 @@ class RallyRunner extends ChangeNotifier {
         return RallyRefusal.noWay;
       case TravelRefusal.alreadyThere:
       case TravelRefusal.shipFull:
+      case TravelRefusal.shipOutOfReach:
       case null:
         break;
     }

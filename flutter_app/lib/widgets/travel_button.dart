@@ -171,6 +171,7 @@ class TravelButton extends ConsumerWidget {
         TravelRefusal.tooFar => tr('travelOrders:refusalTooFar', args: {'max': AutoTravelService.maxDistance}),
         TravelRefusal.alreadyThere => tr('travelOrders:refusalAlreadyThere', args: {'name': name}),
         TravelRefusal.shipFull => tr('travelOrders:refusalShipFull'),
+        TravelRefusal.shipOutOfReach => tr('autoTravel:shipOutOfReach', args: {'name': name}),
       };
 
   /// A tap on the map at [position] while "Send to…" waits ([pick] holds the
@@ -198,7 +199,10 @@ class TravelButton extends ConsumerWidget {
     final what = build == null ? null : SendBuild.nameOf(build);
     final now = runner.read();
     if (!runner.hasOrder(unitId)) {
-      if (boarding && now.isEmbarked(unitId)) return tr('travelOrders:aboard', args: {'name': name});
+      // (an order to board that ended without the unit on board: never "arrived")
+      if (boarding) {
+        return tr(now.isEmbarked(unitId) ? 'travelOrders:aboard' : 'autoTravel:shipOutOfReach', args: {'name': name});
+      }
       if (what == null) return tr('travelOrders:arrived', args: {'name': name, 'at': at});
       final built = now.getBuildingAt(position);
       return built != null && built.type == build && built.ownerID == unit.ownerID

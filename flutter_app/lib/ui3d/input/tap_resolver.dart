@@ -83,6 +83,9 @@ class TapResolver {
   /// A destination is being picked ("Send to…"): every tap means its tile, and nothing asks which thing there is meant.
   final bool picksTile;
 
+  /// Tiles of own ships the selected troop can be sent to board (farther than it moves): a tap there is meant for the troop.
+  final Set<Position> boardTiles;
+
   const TapResolver({
     required this.units,
     required this.buildings,
@@ -91,6 +94,7 @@ class TapResolver {
     this.selectedUnitId,
     this.validMoves = const [],
     this.picksTile = false,
+    this.boardTiles = const {},
   });
 
   /// My buildings and units on [p] (what the choice dialog lists).
@@ -139,7 +143,7 @@ class TapResolver {
         return TapTile(p);
       case PickedKind.ownUnit:
         // A selected land unit next to my boat boards it.
-        if (selectedUnitId != null && selectedUnitId != object.id && validMoves.contains(p)) {
+        if (selectedUnitId != null && selectedUnitId != object.id && (validMoves.contains(p) || boardTiles.contains(p))) {
           return TapTile(p);
         }
         return ownObjectsAt(p) > 1 ? ChooseAt(p) : TapUnit(object.id);

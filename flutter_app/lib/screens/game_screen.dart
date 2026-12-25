@@ -2083,6 +2083,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ],
       selectedUnitId: selection.selectedUnitId,
       picksTile: ref.watch(travelPickProvider) != null || ref.watch(sendBuildDraftProvider) != null,
+      boardTiles: _boardTiles(gameState),
+      onTapAt: _noteBlockedShip,
       selectedBuildingId: selection.selectedBuildingId,
       // A selected troop's tile is outlined: the whole troop, not one figure.
       selectedTilePosition: _troop?.at ?? selection.selectedTilePosition,
@@ -2353,16 +2355,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     var movers = TroopMove.movers(state, chosen, position);
     final carrier = TroopMove.carrierAt(state, chosen, position);
-    var boardLater = false;
-    if (carrier != null && movers.isEmpty) {
-      if (TroopMove.room(state, carrier) <= 0) {
-        _troopNotice(context.t('gameScreen:shipFull'));
-        return true;
-      }
-      // A ship farther off: they walk there and board (those there is room for).
-      if (carrier.isNaval && focus.at.manhattanDistance(position) > 1) {
-        movers = chosen.take(TroopMove.room(state, carrier)).toList();
-        boardLater = true;
+    // A ship farther off: they walk there and board (those there is room for), and the card says how long that takes.
+    int? rounds;
+    if (carrier != null && carrier.isNaval && movers.isEmpty && focus.at.manhattanDistance(position) > 1 && _boardTiles(state).contains(position)) {
+      movers = chosen.take(TroopMove.room(state, carrier)).toList();
+      final known = _known(state);
+      rounds = 1;
+      for (final unit in movers) {
+        final n = AutoTravelService.boardingTurns(known, unit, carrier) ?? 1;
+        if (n > rounds!) rounds = n;
       }
     }
     // Beyond this turn's reach: a march there.
@@ -2378,12 +2379,45 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         _troopAttack = null;
         _troopMove = _PendingMove(position, movers.length, chosen.length, others,
             building: building?.type.nameIn(context), exposed: exposed, displaced: displaced,
-            carrier: carrier, later: boardLater);
+            carrier: carrier, rounds: rounds);
       });
       return true;
     }
     _moveTroop(position);
     return true;
+  }
+
+  /// The own ships the selected troop can be sent to board: with a free place, and land beside them it has a way to.
+  Set<Position> _boardTiles(GameState state) {
+    final focus = _troop;
+    final lead = focus == null ? null : GameState.unitById(state.units, focus.leadId);
+    if (focus == null || lead == null || lead.isNaval || lead.isAir || lead.spec.stealth != null) return const {};
+    final cached = _boardable;
+    if (cached != null && identical(cached.$1, state) && cached.$2 == focus.leadId) return cached.$3;
+    final out = {
+      for (final u in state.units)
+        if (u.ownerID == lead.ownerID &&
+            u.isNaval &&
+            TroopMove.room(state, u) > 0 &&
+            AutoTravelService.boardingTile(_known(state), lead, u) != null)
+          u.position,
+    };
+    _boardable = (state, focus.leadId, out);
+    return out;
+  }
+
+  (GameState, String, Set<Position>)? _boardable;
+
+  /// A tap, with a troop selected, on an own ship it cannot be sent to: the tap selects as always, and the player hears why
+  /// nobody boards.
+  void _noteBlockedShip(Position at) {
+    final state = ref.read(gameStateProvider);
+    final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
+    final lead = troop?.lead;
+    if (lead == null || _boardTiles(state).contains(at)) return;
+    final ship = AutoTravelService.shipAt(state, lead, at);
+    if (ship == null) return;
+    _troopNotice(context.t(TroopMove.room(state, ship) <= 0 ? 'gameScreen:shipFull' : 'gameScreen:shipOutOfReach'));
   }
 
   /// Whether an opponent at war with me stands on a tile next to [p].
@@ -2437,23 +2471,33 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Sends as many of [chosen] to [ship] as it has places, to board it when they get there.
   int _sendTroopAboard(GameState state, _TroopFocus focus, List<Unit> chosen, Unit ship) {
     final runner = ref.read(autoHarvestProvider);
-    var sent = 0;
-    int? turns;
+    var boarded = 0, heading = 0;
+    var turns = 0;
     for (final unit in chosen.take(TroopMove.room(state, ship))) {
       if (runner.setTravel(unit.id, ship.position) != null) continue;
-      sent++;
       final now = ref.read(gameStateProvider);
       final there = GameState.unitById(now.units, unit.id);
-      final left = there == null ? null : runner.travelTurns(now, there);
-      if (left != null && left > (turns ?? 0)) turns = left;
+      if (there == null) continue;
+      if (now.isEmbarked(unit.id)) {
+        boarded++;
+      } else if (runner.hasOrder(unit.id)) {
+        heading++;
+        final left = runner.travelTurns(now, there) ?? 0;
+        if (left > turns) turns = left;
+      }
     }
     _refocusTroop(focus.at, focus.type, null);
+    final sent = boarded + heading;
     final stay = chosen.length - sent;
+    // One notice for the stack, over those of the single units.
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     _troopNotice([
-      if (sent > 0 && turns != null)
-        context.t('gameScreen:headingAboard', count: sent, args: {
-          'troops': focus.type.nameIn(context, count: sent),
-          'turns': context.t('gameScreen:turns', count: turns),
+      if (boarded > 0)
+        context.t('gameScreen:boarded', count: boarded, args: {'troops': focus.type.nameIn(context, count: boarded)}),
+      if (heading > 0)
+        context.t('gameScreen:headingAboard', count: heading, args: {
+          'troops': focus.type.nameIn(context, count: heading),
+          'turns': context.t('gameScreen:turns', count: turns < 1 ? 1 : turns),
         }),
       if (sent == 0) context.t('gameScreen:shipOutOfReach'),
       if (sent > 0 && stay > 0)
@@ -2602,6 +2646,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         exposed: move.exposed,
         displaced: move.displaced,
         carrier: move.carrier,
+        rounds: move.rounds,
         onMove: () => _moveTroop(move.to),
         onSelectThere: move.there.isEmpty ? null : () => _selectTroop(move.to, move.there.first.type),
         onCancel: () => setState(() => _troopMove = null),
@@ -2846,7 +2891,21 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     // (onto an own ship a builder boards too: there is nothing to build there)
     final boarding = unit != null && !AutoTravelService.canStandOn(state, unit, position) && AutoTravelService.shipAt(state, unit, position) != null;
-    if (unit != null && !boarding && (draft != null || SendBuild.isBuilder(state, unit))) {
+    if (unit != null && boarding) {
+      final refused = AutoTravelService.check(state, unit, position);
+      if (refused != null) {
+        // The destination is still waited for (and an open "what to build" sheet stays).
+        _say(TravelButton.refusalText(unit.type.nameIn(context), refused));
+        return true;
+      }
+      ref.read(buildSitePickProvider.notifier).state = null;
+      draftCtl.state = null;
+      pickCtl.state = null;
+      final text = TravelButton.sendTo(ref.read(autoHarvestProvider), state, unit.id, position);
+      if (text != null) _say(text);
+      return true;
+    }
+    if (unit != null && (draft != null || SendBuild.isBuilder(state, unit))) {
       final refused = AutoTravelService.check(state, unit, position);
       if (refused != null) {
         if (draft != null && position == draft.destination) return true;
@@ -3173,10 +3232,10 @@ class _PendingMove {
 
   final List<Unit> displaced;
 
-  /// The ship or transport the units board there (null: an ordinary move), and whether they first have to walk there.
+  /// The ship or transport the units board there (null: an ordinary move), and the rounds the way to a ship farther off takes.
   final Unit? carrier;
-  final bool later;
+  final int? rounds;
 
   const _PendingMove(this.to, this.movers, this.chosen, this.there,
-      {this.building, this.exposed = false, required this.displaced, this.carrier, this.later = false});
+      {this.building, this.exposed = false, required this.displaced, this.carrier, this.rounds});
 }

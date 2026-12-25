@@ -83,6 +83,8 @@ class GameMap3D extends StatefulWidget {
 
   /// "Send to…" waits for its destination (see [TapResolver.picksTile]).
   final bool picksTile;
+  final Set<Position> boardTiles;
+  final void Function(Position at)? onTapAt;
 
   /// My and others' units on board a ship: the ship stands for them on the
   /// map, and they are no troop (each is chosen on its own to go ashore).
@@ -207,6 +209,8 @@ class GameMap3D extends StatefulWidget {
     required this.onBuildingTap,
     this.onTroopTap,
     this.picksTile = false,
+    this.boardTiles = const {},
+    this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
     this.enemyUnits,
@@ -285,6 +289,8 @@ class GameMap3D extends StatefulWidget {
         cameraPosition: map.cameraPosition,
         selectedUnitId: map.selectedUnitId,
         picksTile: map.picksTile,
+        boardTiles: map.boardTiles,
+        onTapAt: map.onTapAt,
         selectedBuildingId: map.selectedBuildingId,
         selectedTilePosition: map.selectedTilePosition,
         validMovePositions: map.validMovePositions,
@@ -1253,6 +1259,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         selectedUnitId: widget.selectedUnitId,
         validMoves: widget.validMovePositions,
         picksTile: widget.picksTile,
+        boardTiles: widget.boardTiles,
       );
 
   /// What a tap at [screen] (local pixels) asks for.
@@ -1468,6 +1475,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _motion.tap(position, _now);
       _syncMotion(TickerMode.valuesOf(context).enabled);
     }
+    final at = switch (tap) {
+      TapTile(:final position) || ChooseAt(:final position) => position,
+      TapUnit(:final id) => widget.units.where((u) => u.id == id).firstOrNull?.position,
+      TapBuilding() => null,
+    };
+    if (at != null) widget.onTapAt?.call(at);
     switch (tap) {
       case TapTile(:final position):
         _foundingNoteFor(position);

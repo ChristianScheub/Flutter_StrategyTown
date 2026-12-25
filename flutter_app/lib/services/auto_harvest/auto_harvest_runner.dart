@@ -479,7 +479,8 @@ class AutoHarvestRunner extends ChangeNotifier {
     final members = <String>[];
     TravelRefusal? refused;
     for (final u in units) {
-      final why = AutoTravelService.check(state, u, goal);
+      // A march is no boarding order: who cannot stand on the goal stays out, a ship there or not.
+      final why = AutoTravelService.canStandOn(state, u, goal) ? AutoTravelService.check(state, u, goal) : TravelRefusal.cannotEnter;
       if (why == null) {
         members.add(u.id);
       } else {
@@ -595,8 +596,6 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (_orders.length != before) notifyListeners();
   }
 
-  /// Gives [unitId] the order [order]; a march the unit leaves behind empty
-  /// is forgotten.
   /// The destination of a boarding order is where the ship lies now: it follows the ship.
   void _followShips(GameState state) {
     for (final e in _orders.entries.toList()) {
@@ -609,6 +608,8 @@ class AutoHarvestRunner extends ChangeNotifier {
     }
   }
 
+  /// Gives [unitId] the order [order]; a march the unit leaves behind empty
+  /// is forgotten.
   void _replace(String unitId, AutoOrder order) {
     final old = _orders[unitId]?.group;
     _orders[unitId] = order;
@@ -669,7 +670,13 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// Turns until a travelling unit arrives, as the chip, the message and the
   /// numbered stops on the map give them: from its planned route ([travelRoute]).
   /// Null: no travel order or no route found.
-  int? travelTurns(GameState state, Unit unit) => travelRoute(state, unit)?.turns;
+  int? travelTurns(GameState state, Unit unit) {
+    final boat = _orders[unit.id]?.boat;
+    if (boat == null) return travelRoute(state, unit)?.turns;
+    final known = asKnown(state);
+    final ship = GameState.unitById(known.units, boat);
+    return ship == null ? null : AutoTravelService.boardingTurns(known, unit, ship);
+  }
 
   /// The way a travelling unit is expected to walk from where it stands to
   /// its destination (null: no travel order, or no route found). Uses the

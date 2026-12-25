@@ -34,6 +34,7 @@ VideoScene _scene(int soldiers, {UnitType carrier = UnitType.galley, Position at
 
 void main() {
   setUpAll(loadFonts);
+  farShip();
   for (final (name, size, scale) in const [
     ('portrait-13', Size(390, 844), 1.3),
     ('portrait-20', Size(390, 844), 2.0),
@@ -76,4 +77,30 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(c.read(gameStateProvider).cargo['boat'], contains('s0'));
   }, skip: !_enabled);
+}
+
+/// The card for a ship farther off (it says how long the way takes).
+void farShip() {
+  for (final (name, size, scale) in const [
+    ('portrait-13', Size(390, 844), 1.3),
+    ('portrait-20', Size(390, 844), 2.0),
+    ('landscape-13', Size(844, 390), 1.3),
+    ('landscape-20', Size(844, 390), 2.0),
+  ]) {
+    testWidgets('boarding a ship farther off $name', (tester) async {
+      tester.platformDispatcher.localesTestValue = [const Locale('de')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final scene = _scene(2);
+      const from = Position(x: 9, y: 12);
+      final state = scene.state.copyWith(
+          units: [for (final u in scene.state.units) u.id.startsWith('s') && u.position == _shore ? u.copyWith(position: from) : u]);
+      await openGame(tester, VideoScene(state, from, scene.enemy, scene.goal), size: size, scale: scale, select: false, zoom: 0.7);
+      GameMap3D map() => tester.widget<GameMap3D>(find.byType(GameMap3D));
+      map().onTroopTap!(from, UnitType.soldierTroop);
+      await settle(tester, frames: 4);
+      map().onTileTap(_sea);
+      await settle(tester, frames: 8);
+      await shoot(tester, 'boarding/far-$name-card');
+    }, skip: !_enabled);
+  }
 }

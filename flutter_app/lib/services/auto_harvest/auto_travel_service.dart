@@ -36,6 +36,9 @@ enum TravelRefusal {
 
   /// The own ship there has no free place.
   shipFull,
+
+  /// The own ship there has no land next to it that the unit has a way to.
+  shipOutOfReach,
 }
 
 /// The long routes of travelling units, kept between turns (in memory only:
@@ -156,7 +159,8 @@ class AutoTravelService {
     if (!canStandOn(state, unit, destination)) {
       final ship = shipAt(state, unit, destination);
       if (ship == null) return TravelRefusal.cannotEnter;
-      return hasRoom(state, ship) ? null : TravelRefusal.shipFull;
+      if (!hasRoom(state, ship)) return TravelRefusal.shipFull;
+      return boardingTile(state, unit, ship) == null ? TravelRefusal.shipOutOfReach : null;
     }
     if (!MovementRules.continuesCovertly(state, unit) && TerritoryRules.isClosedAt(state, unit.ownerID, destination)) return TravelRefusal.closedLand;
     return null;
@@ -188,6 +192,31 @@ class AutoTravelService {
       if (routeFor(state, unit, p) != null) return p;
     }
     return null;
+  }
+
+  /// The turns, after what the unit can still do now, until [unit] is on board [ship]: the walk to the tile next to it, and one more
+  /// turn when no action is left there to step on with. Null: no way there.
+  static int? boardingTurns(GameState state, Unit unit, Unit ship) {
+    final beside = boardingTile(state, unit, ship);
+    if (beside == null) return null;
+    if (beside == unit.position) return unit.canAct ? 0 : 1;
+    final route = routeFor(state, unit, beside);
+    if (route == null) return null;
+    final stride = MovementRules.strideOf(state, unit);
+    final costs = stepCosts(state, unit, route);
+    final per = (unit.maxActions < 1 ? 1 : unit.maxActions) * 2 * stride;
+    var left = unit.canMove ? unit.moveHalves * stride : per;
+    // A turn that begins with the walk is one still to come when nothing is left now.
+    var turns = unit.canMove ? 0 : 1;
+    for (final cost in costs) {
+      if (cost > left) {
+        turns++;
+        left = per;
+      }
+      left -= cost;
+    }
+    // Stepping on board takes a whole point.
+    return left < 2 * stride ? turns + 1 : turns;
   }
 
   /// Where the way of [unit] to [goal] ends on land: [goal] itself, or the tile next to the own ship lying there.

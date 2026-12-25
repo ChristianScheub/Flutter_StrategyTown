@@ -355,7 +355,8 @@ abstract final class TroopMove {
     for (final i in CombatRules.unitPlacesAt(state.units, to.x, to.y) ?? const <int>[]) {
       final u = state.units[i];
       if (u.ownerID != unit.ownerID || NavalRules.capacity(u.type) == 0) continue;
-      if (!u.isNaval && (room(state, u) <= 0 || unit.position.manhattanDistance(to) != 1)) continue;
+      // (without its runway nobody boards a plane: the units just walk there)
+      if (!u.isNaval && (room(state, u) <= 0 || unit.position.manhattanDistance(to) != 1 || NavalRules.runwayMissing(state, u))) continue;
       if (room(state, u) > 0) return u;
       full = u;
     }
