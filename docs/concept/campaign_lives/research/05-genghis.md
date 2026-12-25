@@ -1,12 +1,16 @@
 # Research: Genghis Khan
 
-For `chapters/05-genghis.md`. Checked in December 2026. Direct page fetches of en.wikipedia.org and historyofwar.org were blocked, so **every linked source was seen only as a search summary**. Points marked (unchecked) rest on background knowledge and need a library check.
+For `chapters/05-genghis.md`. First written while Wikipedia was blocked, from search summaries. In December 2026 the links
+marked ✓ were checked against the article text (searched for the points here, not read from end to end); the others are
+still **search summaries** only. Points marked (unchecked) rest on background knowledge and need a library check. The
+Secret History itself was not read.
 
 ## Narrative arc and tone
 
 - Arc: outcast, hostage to loyalties, master of the steppe, conqueror. The turn after mission 5 ("loyalty is won" to "war on cities") is where the reader should start to feel uneasy.
 - Tone: plain, concrete, close to the man. No "greatness" vocabulary. Each conquest card names a cost.
-- The strongest recurring thread is Jamukha, who drops out after mission 5. Give him an end (handed over and executed about 1205 to 1206, unchecked).
+- The strongest recurring thread is Jamukha, who drops out after mission 5. Give him an end (betrayed by his own men and executed, about 1205 to 1206;
+[article](https://en.wikipedia.org/wiki/Jamukha) ✓).
 
 ## Characters
 
@@ -14,24 +18,30 @@ Börte; Toghrul (ally, then enemy); Jamukha (sworn brother, *anda*, then rival);
 
 ## Secured facts
 
-- Born about 1162; rose to 1206 ([timeline](https://en.wikipedia.org/wiki/Rise_of_Genghis_Khan)). The date of Börte's rescue varies widely.
-- Dalan Balzhut about 1187: Jamukha is reported to have boiled captives afterwards ([article](https://en.wikipedia.org/wiki/Battle_of_Dalan_Baljut)).
+- Born about 1162; rose to 1206 ([timeline](https://en.wikipedia.org/wiki/Rise_of_Genghis_Khan) ✓). The date of Börte's rescue varies widely.
+- Dalan Balzhut about 1187: Jamukha is reported to have boiled captives afterwards ([article](https://en.wikipedia.org/wiki/Battle_of_Dalan_Baljut) ✓).
 - A joint campaign with Toghrul against the Tatars was in 1196; 1202 is the destruction of the Tatars by Temüjin (same timeline).
-- 1202: plunder forbidden until victory; afterwards the Tatar men were killed (Secret History §153–154, unchecked).
-- 1203: the night surprise on Toghrul's camp; Toghrul escapes and is killed later in flight (Secret History §185–188, unchecked).
-- 1211 Yehuling: Jin army much larger, commander Wanyan Chengyu ([article](https://en.wikipedia.org/wiki/Battle_of_Yehuling)).
-- 1215 Zhongdu: relief and grain columns intercepted, city plundered, thousands killed, fires ([article](https://en.wikipedia.org/wiki/Siege_of_Zhongdu)).
-- 1220: the Kyzylkum march leads to Bukhara, Samarkand falls after it ([Bukhara](https://wikipedia.com/wiki/Siege_of_Bukhara)). At Samarkand a sally with about 20 elephants was ambushed; the Shah was not in the city ([article](https://en.wikipedia.org/wiki/Siege_of_Samarkand_(1220))).
-- 1221 Parwan: Jalal al-Din beats Shigi Qutuqu, then loses many Afghan troops in a quarrel over spoils ([article](https://en.wikipedia.org/wiki/Battle_of_Parwan)).
-- 24 November 1221, Indus: Genghis commands in person; Jalal al-Din escapes across the river ([article](https://en.wikipedia.org/wiki/Battle_of_the_Indus)).
+- 1202: new rules for sharing plunder ([article](https://en.wikipedia.org/wiki/Rise_of_Genghis_Khan) ✓); the ban before victory and Secret History
+  §153–154 are unchecked. **The fate of the Tatars differs between accounts:** he meant to have the captives killed and
+  some were hidden (same article); another says he executed the clan leaders and took the other warriors into his
+  service ([article](https://en.wikipedia.org/wiki/Genghis_Khan) ✓).
+- 1203: the night surprise on Toghrul's camp; Toghrul escapes and is killed later in flight (Secret History §185–188; the night, the feast and the flight
+  unchecked).
+- 1211 Yehuling: Jin army much larger, commander Wanyan Chengyu ([article](https://en.wikipedia.org/wiki/Battle_of_Yehuling) ✓).
+- 1215 Zhongdu: supply lines cut and relief prevented (attacks on grain columns not confirmed), city plundered, thousands killed, fires ([article](https://en.wikipedia.org/wiki/Siege_of_Zhongdu) ✓).
+- 1220: the Kyzylkum march leads to Bukhara, Samarkand falls after it ([Bukhara](https://en.wikipedia.org/wiki/Siege_of_Bukhara) ✓). At Samarkand a sally with about 20 elephants was ambushed; the Shah was not in the city (20 elephants in the garrison) ([article](https://en.wikipedia.org/wiki/Siege_of_Samarkand_(1220)) ✓).
+- 1221 Parwan: Jalal al-Din beats Shigi Qutuqu, then loses many Afghan troops in a quarrel over spoils ([article](https://en.wikipedia.org/wiki/Battle_of_Parwan) ✓).
+- 24 November 1221, Indus: Genghis commands in person; Jalal al-Din escapes across the river ([article](https://en.wikipedia.org/wiki/Battle_of_the_Indus) ✓).
 - Mass killing is central, not incidental: Merv, Nishapur, Urgench in the same year as the finale ([overview](https://en.wikipedia.org/wiki/Destruction_under_the_Mongol_Empire)).
 
 ## Disputed
 
 - Death tolls: chroniclers give over a million per city; modern historians call this exaggerated, yet the losses were very large ([Merv](https://en.wikipedia.org/wiki/Siege_of_Merv_(1221))).
-- Numbers at the Indus. The Mongols were probably the larger side.
-- "Do not shoot the swimmer": found only in a popular account ([Simple Wikipedia](https://simple.wikipedia.org/wiki/Battle_of_the_Indus)). Present it as "it is told".
-- Flank march over the mountain: an outflanking elite force is reported; the name Bela Noyan was **not** confirmed by anything seen.
+- Numbers at the Indus. The Mongols were the larger side, by a large margin according to the article.
+- "Do not shoot the swimmer": also in the [main article](https://en.wikipedia.org/wiki/Battle_of_the_Indus) ✓, as a mark of respect; it comes from a
+  chronicle tradition. "It is told" is still the right tone.
+- Flank march over the mountain: a general Bela Noyan took an elite force over the ridge and struck the Shah's left
+  ([article](https://en.wikipedia.org/wiki/Battle_of_the_Indus) ✓).
 - The Secret History is near-contemporary but written for the ruling family.
 
 ## How games portray him
@@ -62,8 +72,8 @@ Börte; Toghrul (ally, then enemy); Jamukha (sworn brother, *anda*, then rival);
 | # | Finding | Suggested change |
 |---|---|---|
 | 1 | Coalition rescue of Börte; date uncertain. | Keep; say "about". |
-| 2 | "Twice your riders" is not supported; accounts give both sides thirteen camps. | "with more riders". |
-| 3 | Toghrul's joint Tatar campaign was 1196; the killing after 1202 is missing. | Drop the ally or move the date; add one sentence. |
+| 2 | "Twice your riders" is not supported; Jamukha is given 30,000, Temüjin's number as unknown. | "with more riders". |
+| 3 | Toghrul's joint Tatar campaign was 1196; accounts differ on who was killed after 1202. | Drop the ally; say what was done without "all". |
 | 4 | Toghrul escaped. | Goal: break the camp and guard. |
 | 5 | Night fires and Jamukha leaving follow the Secret History (unchecked). | Keep, "it is told". |
 | 6 | Xia's capital was never taken in 1209; a flooding attempt failed. Home-built catapults are a game liberty. | Note both in the history table. |

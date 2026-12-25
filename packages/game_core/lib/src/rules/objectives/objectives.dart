@@ -112,7 +112,8 @@ final class Objectives {
 
   final List<Stage> stages;
 
-  /// Any of these ends the mission as lost.
+  /// Any of these ends the mission as lost. The app's briefing names them by position (`campaign:<mission>.lose.1`,
+  /// `lose.2` ... in its translations): a change of the order or number changes those texts too.
   final List<Condition> defeat;
 
   /// The end of this round without a win is a defeat.

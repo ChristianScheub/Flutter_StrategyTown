@@ -75,7 +75,7 @@ Gründe Städte, forsche durch sechs Zeitalter und behaupte dich gegen bis zu ac
 
 ### Keywords (100 Byte, ohne Leerzeichen nach dem Komma)
 ```text apple.keywords
-rundenbasiert,aufbau,reich,zivilisation,imperium,taktik,mittelalter,antike,offline,siedeln,krieg
+rundenbasiert,aufbau,reich,strategie,imperium,taktik,mittelalter,antike,offline,siedeln,krieg
 ```
 
 ### Beschreibung (4000)

@@ -46,6 +46,13 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  // The screens of the campaign take the first and the last mission of a chapter.
+  test('no chapter is empty', () {
+    for (final c in Campaign.chapters) {
+      expect(c.missions, isNotEmpty, reason: c.id);
+    }
+  });
+
   test('every farm a mission starts with stands on farmland', () {
     for (final m in Campaign.missions) {
       final state = startOf(m);
