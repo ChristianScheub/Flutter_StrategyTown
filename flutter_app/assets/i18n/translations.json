@@ -7198,7 +7198,7 @@
         },
         "act": {
           "corridor": "The radar is dark. Korr's fleet comes for the townspeople.",
-          "port": "They are out. Now the siege: the rocket launchers are getting ready."
+          "port": "They are out. Now the siege: the rocket launchers are getting ready. Korr's general joins once the fighting starts."
         }
       }
     },
@@ -14868,7 +14868,7 @@
         },
         "act": {
           "corridor": "Das Radar ist dunkel. Korrs Flotte hält auf die Einwohner zu.",
-          "port": "Sie sind raus. Jetzt die Belagerung: Die Werfer machen sich feuerbereit."
+          "port": "Sie sind raus. Jetzt die Belagerung: Die Werfer machen sich feuerbereit. Korrs Feldherr kommt, sobald gekämpft wird."
         }
       }
     },
