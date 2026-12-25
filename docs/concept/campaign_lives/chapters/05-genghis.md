@@ -128,8 +128,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. Afterwards their men will be killed; that belongs to this victory.
-- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Danach werden ihre Männer getötet; auch das gehört zu diesem Sieg.
+- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. Afterwards their men will be killed. That, too, is part of this story.
+- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Danach werden ihre Männer getötet. Auch das gehört zu dieser Geschichte.
 
 **Goals** (stage by stage)
 

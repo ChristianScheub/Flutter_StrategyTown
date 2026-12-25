@@ -247,7 +247,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Schwerin leads the attack over the drained ponds below Prague. Break the Austrian wing and keep the old marshal alive.
+- EN: Schwerin leads the attack over the drained ponds before Prague. Break the Austrian wing and keep the old marshal alive.
 - DE: Schwerin führt den Angriff über die abgelassenen Teiche vor Prag. Zerschlage den Flügel und bring den alten Marschall lebend durch.
 
 **Goals** (stage by stage)
@@ -369,8 +369,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The army marches from Parchwitz to Leuthen, short of bread. The Austrians bake at Neumarkt. Take their ovens, then march on.
-- DE: Das Heer zieht von Parchwitz nach Leuthen und hat wenig Brot. Die Österreicher backen in Neumarkt. Nimm ihre Öfen, dann weiter.
+- EN: The army marches from Parchwitz to Leuthen, short of bread. The Austrians bake at Neumarkt. Take their ovens and march on to Leuthen.
+- DE: Das Heer zieht von Parchwitz nach Leuthen und hat wenig Brot. Die Österreicher backen in Neumarkt. Nimm ihre Öfen und marschiere weiter nach Leuthen.
 
 **Goals** (stage by stage)
 
@@ -410,8 +410,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Their line runs for miles. Show them your army on one side, then take it behind the hills and strike the other.
-- DE: Ihre Linie ist meilenlang. Zeig ihnen dein Heer auf der einen Seite, dann führ es hinter den Hügeln weg und schlag auf die andere.
+- EN: Their line runs for miles. Show them your army at Nippern, then march behind the hills and strike at Sagschütz.
+- DE: Ihre Linie ist meilenlang. Zeig ihnen dein Heer bei Nippern, dann führ es hinter den Hügeln nach Sagschütz und schlag dort zu.
 
 **Goals** (stage by stage)
 

@@ -415,8 +415,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Waterloo was lost. Save the Emperor and the army. You gave up the throne and came back from Elba; now Wellington waits on the ridge, and the Prussians are coming.
-- DE: Waterloo war verloren. Rette den Kaiser und die Armee. Du hast abgedankt und bist von Elba zurückgekehrt; jetzt wartet Wellington auf dem Höhenzug, und die Preußen kommen.
+- EN: Waterloo was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.
+- DE: Waterloo war verloren, und du wirst es nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.
 
 **Goals** (stage by stage)
 
