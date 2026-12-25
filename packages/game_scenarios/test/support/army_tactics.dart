@@ -43,7 +43,7 @@ void army(Bot bot, Position place) {
 }
 
 /// The army hunts the nearest of [places] to its centre.
-void hunt(Bot bot, List<Position> places, Position otherwise) {
+void huntArmy(Bot bot, List<Position> places, Position otherwise) {
   final men = [for (final id in fighters(bot)) bot.unit(id)!.position];
   final centre = men.isEmpty ? otherwise : at(men.map((p) => p.x).reduce((a, b) => a + b) ~/ men.length, men.map((p) => p.y).reduce((a, b) => a + b) ~/ men.length);
   army(bot, nearest(places, centre) ?? otherwise);

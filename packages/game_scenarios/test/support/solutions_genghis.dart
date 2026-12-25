@@ -8,7 +8,7 @@ import 'solutions_caesar.dart';
 final Map<String, Policy Function()> genghisSolutions = {
   'genghis_01': () => (bot) {
         if (bot.state.scenario!.objectives!.stage == 'camp') {
-          hunt(bot, group(bot, 'camp'), at(24, 4));
+          huntArmy(bot, group(bot, 'camp'), at(24, 4));
           return;
         }
         bot.strike();
@@ -16,7 +16,7 @@ final Map<String, Policy Function()> genghisSolutions = {
           bot.march(cart.id, at(5, 15));
         }
         final cart = bot.mine(UnitType.farmer).firstOrNull?.position ?? at(5, 15);
-        hunt(bot, group(bot, 'hunt').where((p) => Bot.distance(p, cart) < 8).toList(), cart);
+        huntArmy(bot, group(bot, 'hunt').where((p) => Bot.distance(p, cart) < 8).toList(), cart);
       },
   'genghis_02': () => (bot) {
         bot.strike();
@@ -31,18 +31,18 @@ final Map<String, Policy Function()> genghisSolutions = {
   'genghis_03': () => (bot) {
         final stage = bot.state.scenario!.objectives!.stage;
         if (stage == 'army') {
-          hunt(bot, group(bot, 'army'), at(26, 10));
+          huntArmy(bot, group(bot, 'army'), at(26, 10));
         } else {
-          hunt(bot, [...group(bot, 'band'), ...group(bot, 'tents')], at(36, 10));
+          huntArmy(bot, [...group(bot, 'band'), ...group(bot, 'tents')], at(36, 10));
         }
       },
-  'genghis_04': () => (bot) => hunt(bot, group(bot, 'guard'), at(35, 8)),
+  'genghis_04': () => (bot) => huntArmy(bot, group(bot, 'guard'), at(35, 8)),
   'genghis_05': () => (bot) {
         // Wait in the plain and let the Naimans walk into the arrows; then close in.
         if (bot.state.turn < 8) {
           army(bot, at(14, 12));
         } else {
-          hunt(bot, [...group(bot, 'naiman'), ...group(bot, 'guard'), ...group(bot, 'tayang')], at(24, 11));
+          huntArmy(bot, [...group(bot, 'naiman'), ...group(bot, 'guard'), ...group(bot, 'tayang')], at(24, 11));
         }
       },
   'genghis_06': () => (bot) {
@@ -80,7 +80,7 @@ final Map<String, Policy Function()> genghisSolutions = {
           if (!bot.run(Attack(bot.me, id, goal))) bot.strike([id]);
         }
       },
-  'genghis_07': () => (bot) => hunt(bot, [...group(bot, 'centre'), ...group(bot, 'general'), ...group(bot, 'guard')], at(24, 12)),
+  'genghis_07': () => (bot) => huntArmy(bot, [...group(bot, 'centre'), ...group(bot, 'general'), ...group(bot, 'guard')], at(24, 12)),
   'genghis_08': () => (bot) {
         // Riders and knights chase the carts and leave the walls alone.
         skirmish(bot);
@@ -100,13 +100,13 @@ final Map<String, Policy Function()> genghisSolutions = {
           if (!fired.contains('lure')) {
             army(bot, at(23, 11));
           } else {
-            hunt(bot, group(bot, 'elephants'), at(20, 11));
+            huntArmy(bot, group(bot, 'elephants'), at(20, 11));
           }
           return;
         }
         final enemies = [...group(bot, 'gate'), ...group(bot, 'sally'), ...group(bot, 'city')];
         final near = enemies.where((p) => p.x < 30).toList();
-        hunt(bot, near.isNotEmpty ? near : [at(34, 11)], at(34, 11));
+        huntArmy(bot, near.isNotEmpty ? near : [at(34, 11)], at(34, 11));
       },
   'genghis_10': () => indusPolicy,
 };
