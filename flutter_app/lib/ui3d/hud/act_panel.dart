@@ -170,6 +170,8 @@ class _ActPanelState extends State<ActPanel> {
                           style: const TextStyle(color: HudStyle.bad, fontWeight: FontWeight.w700, fontSize: 13))),
                 ]),
               for (final g in battle.stage.goals) _goal(context, battle, g, g.when.holds(view)),
+              // What is asked for right now stands with the goals: it counts only for a while.
+              for (final h in holding.where((h) => h.done != null)) _task(context, battle, h, h.done!.holds(view)),
               if (!state.fogOfWar)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -200,7 +202,6 @@ class _ActPanelState extends State<ActPanel> {
                     Expanded(child: Text(context.t('campaign:${battle.id}.goal.${g.id}'), style: small)),
                   ]),
                 ),
-              for (final h in holding.where((h) => h.done != null)) _task(context, battle, h, h.done!.holds(view)),
               if (hint != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),

@@ -111,10 +111,6 @@ void main() {
           if (state != 'closed') {
             await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
             await settle(tester, frames: 14);
-            // (on a small screen the hint is further down in the panel)
-            final row = find.byKey(const ValueKey('act-hint-grouchy'));
-            await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
-            await settle(tester, frames: 8);
           }
           await shoot(tester, name);
           await tester.pumpWidget(const SizedBox());
