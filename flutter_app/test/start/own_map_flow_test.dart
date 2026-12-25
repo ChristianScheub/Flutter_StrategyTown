@@ -187,6 +187,26 @@ void main() {
     expect(tester.getBottomLeft(find.byKey(const ValueKey('more-places'))).dy, lessThan(640));
   });
 
+  testWidgets('very large text leaves the buttons in view and something to scroll between them', (tester) async {
+    for (final scale in [1.6, 2.0]) {
+      for (final size in const [Size(390, 844), Size(844, 390), Size(800, 330)]) {
+        for (final shape in [true, false]) {
+          final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.lakes, seed: 4), name: 'Big text');
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await _screen(tester, shape ? ShapeScreen(key: UniqueKey(), draft: draft) : StartsScreen(key: UniqueKey(), draft: draft), size: size);
+          final why = '${shape ? 'shape' : 'starts'} at $scale on $size';
+          for (final key in ['back', if (shape) 'shuffle', if (shape) 'next-starts' else 'use-map']) {
+            final box = tester.getRect(find.byKey(ValueKey(key)));
+            expect(box.top >= 0 && box.bottom <= size.height, isTrue, reason: '$key, $why: $box');
+          }
+          expect(tester.getSize(find.byType(Scrollable).first).height, greaterThanOrEqualTo(48), reason: why);
+          expect(tester.takeException(), isNull, reason: why);
+        }
+      }
+    }
+  });
+
   test('tapping what is chosen already keeps the moved starts and adds no step to undo', () {
     final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.island, seed: 5), name: 'Same');
     draft.addPlace();

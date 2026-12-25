@@ -71,6 +71,8 @@ class _ShapeScreenState extends State<ShapeScreen> {
 
   String _amount(int value) => context.t(value < 34 ? 'editor:amountLittle' : (value < 67 ? 'editor:amountSome' : 'editor:amountMuch'));
 
+  static bool _stacked(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.4 && MediaQuery.sizeOf(context).width < 600;
+
   @override
   Widget build(BuildContext context) => PopScope(
         canPop: false,
@@ -118,13 +120,13 @@ class _ShapeScreenState extends State<ShapeScreen> {
                 _slider('forest', context.t('editor:forest'), recipe.forest, (v) => recipe.copyWith(forest: v)),
                 _slider('mountains', context.t('editor:mountains'), recipe.mountains, (v) => recipe.copyWith(mountains: v)),
               ],
-              // Side by side; one under the other with very large text.
+              // Side by side; one under the other with very large text on a narrow screen.
               buttons: Flex(
-                direction: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? Axis.vertical : Axis.horizontal,
+                direction: _stacked(context) ? Axis.vertical : Axis.horizontal,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                 Flexible(
-                  fit: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? FlexFit.loose : FlexFit.tight,
+                  fit: _stacked(context) ? FlexFit.loose : FlexFit.tight,
                   child: OutlinedButton.icon(
                     key: const ValueKey('shuffle'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, editorTouch)),
@@ -135,7 +137,7 @@ class _ShapeScreenState extends State<ShapeScreen> {
                 ),
                 const SizedBox(width: 8, height: 8),
                 Flexible(
-                  fit: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? FlexFit.loose : FlexFit.tight,
+                  fit: _stacked(context) ? FlexFit.loose : FlexFit.tight,
                   child: FilledButton(
                     key: const ValueKey('next-starts'),
                     style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),
