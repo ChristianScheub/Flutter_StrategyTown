@@ -29,8 +29,9 @@ void main() {
     tester.view.physicalSize = const Size(844, 390);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    Future<(double, double)> left(double notch) async {
-      final state = GameState.empty();
+    Future<(double, double, double)> left(double notch) async {
+      final unit = UnitFactory.createUnit(UnitType.settler, const Position(x: 1, y: 1), ownerID: 'player');
+      final state = GameState.empty().copyWith(units: [unit], playerManager: PlayerManager.withDefaultPlayersAndAI(), currentPlayerId: 'player');
       await tester.pumpWidget(ProviderScope(
         child: MaterialApp(
           home: MediaQuery(
@@ -38,9 +39,9 @@ void main() {
             child: Scaffold(
               body: GameHud3D(
                 gameState: state,
-                selection: ResolvedSelection(Selection.none, state),
+                selection: ResolvedSelection(Selection(unitId: unit.id), state),
                 map: const SizedBox(),
-                actions: const SizedBox(),
+                actions: const SizedBox(width: double.infinity, height: 40),
                 missionPanel: const SizedBox(key: ValueKey('goals'), width: 48, height: 48),
                 report: const SizedBox(key: ValueKey('report'), width: 100, height: 48),
                 onEndTurn: () {},
@@ -58,12 +59,15 @@ void main() {
       return (
         tester.getTopLeft(find.byKey(const ValueKey('goals'))).dx,
         tester.getTopRight(find.byKey(const ValueKey('report'))).dx,
+        tester.getTopLeft(find.byKey(const ValueKey('actions'))).dx,
       );
     }
 
-    final (goals, report) = await left(0);
-    final (goalsIn, reportIn) = await left(47);
+    final (goals, report, sheet) = await left(0);
+    final (goalsIn, reportIn, sheetIn) = await left(47);
     expect(goalsIn, goals + 47);
     expect(reportIn, report - 47);
+    // The panel of the selection does not lie over the goals.
+    expect(sheetIn, greaterThanOrEqualTo(sheet + 47));
   });
 }

@@ -655,13 +655,8 @@ class _GameHud3DState extends State<GameHud3D> {
                 ],
               ),
             ),
-            // The mission goals stand beside the world-map button on the left (under the minimap).
-            if (widget.missionPanel != null)
-              Positioned(
-                  top: drop + MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
-                  // (moves in with the world-map button beside it: the notch of a phone held sideways)
-                  left: 60 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left,
-                  child: _over('mission', widget.missionPanel!)),
+            // (held upright, under the panel of the selection; see below)
+            if (compact) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
             if (widget.report != null)
               compact
                   ? Positioned(
@@ -726,7 +721,8 @@ class _GameHud3DState extends State<GameHud3D> {
               // (the bar of a tile choice takes the whole width, so that it stays one low row)
               left: widget.picking
                   ? 8 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left
-                  : (compact ? 8 : 120),
+                  // (beside the mission goals, which stand clear of the notch of a phone held sideways)
+                  : (compact ? 8 : 120 + (widget.missionPanel != null ? MediaQuery.paddingOf(context).left : 0)),
               right: widget.picking ? 8 + MediaQuery.paddingOf(context).right : (compact ? 8 : 120),
               bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
               // Never taller than the room between the top bar and the bar (a phone held sideways).
@@ -741,6 +737,8 @@ class _GameHud3DState extends State<GameHud3D> {
                     alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
               ),
             ),
+            // Sideways the opened goals lie over the panel of the selection, so that they can be read and closed.
+            if (!compact) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
             if (rail)
               Positioned(left: 0, top: HudBar.railTop(context), bottom: 0, child: _bar())
             else
@@ -798,6 +796,19 @@ class _GameHud3DState extends State<GameHud3D> {
         ),),
       ),
     ));
+  }
+
+  /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
+  /// move in with it where a notch is.
+  Widget? _missionGoals(BuildContext context, {required bool compact, required bool rail, required double drop}) {
+    final panel = widget.missionPanel;
+    if (panel == null) return null;
+    final safe = MediaQuery.paddingOf(context);
+    return Positioned(
+        key: const ValueKey('missionSpot'),
+        top: drop + safe.top + (compact ? 146 : 190),
+        left: 60 + (rail ? HudBar.railWidth : 0) + safe.left,
+        child: _over('mission', panel));
   }
 
   // Top bar ------------------------------------------------------------------
