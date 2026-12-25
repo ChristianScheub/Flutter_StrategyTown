@@ -122,12 +122,12 @@ final Map<String, Policy Function()> lifeSolutions = {
         bot.strike();
         for (final id in fighters(bot)) {
           final unit = bot.unit(id)!;
-          var goal = at(12, 20);
+          var goal = at(16, 20);
           if (stage == 'camp') {
             goal = at(35, 12);
           } else if (stage == 'wing' && unit.type == UnitType.legionary) {
             goal = at(10, 20);
-          } else if (stage != 'wing' && bot.state.turn > 8) {
+          } else if (stage != 'wing' && bot.state.turn > 14) {
             goal = nearestFoe(bot, unit.position) ?? at(35, 12);
           }
           bot.march(id, goal);

@@ -44,7 +44,7 @@ final caesarPharsalus = mission(
       ...block(UnitType.soldierTroop, 40, 11, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 41, 11, 3, tag: 'guard'),
       fortress(35, 12), wall(33, 10), wall(33, 11), wall(33, 13), wall(33, 14),
       library(38, 21),
-    ], {...romanTechs, 'ironworking', 'drill'}),
+    ], {...romanTechs}),
   ],
   wars: const [War([you, 'pompey']), War(['allies', 'pompey'])],
   alliances: const [Alliance([you, 'allies'])],
@@ -56,18 +56,13 @@ final caesarPharsalus = mission(
     ],
     triggers: const [
       Trigger('rush', AllOf([AnyOf([InStage('wing'), InStage('horse')]), Units(min: 8, area: Area(20, 4, 32, 22))]), []),
-      // Whoever slips round to the camp while the legionaries stay behind is met by all of Pompey's foot.
-      Trigger('camp', AllOf([
-        Units(min: 4, area: Area(24, 4, 44, 22)),
-        Not(Units(min: 16, types: {UnitType.legionary}, area: Area(20, 4, 44, 22))),
-      ]), []),
       // The army breaks: its general is beaten, or half of its fighters are gone.
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_army, fewerThan: _fleesBelow)]), [
         Rout({..._army, _general}),
       ]),
     ],
     orders: const [
-      Order('pompey', Assault(), groups: {'foot'}, when: AnyOf([Fired('rush'), Fired('camp')])),
+      Order('pompey', Assault(), groups: {'foot'}, when: AnyOf([Fired('rush'), InStage('camp')])),
       Order('pompey', Assault(), groups: {'horse'}, when: RoundReached(5)),
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],

@@ -335,6 +335,6 @@ Both are built like Alesia: three acts, an act panel, the enemy general with a c
 falls or fewer than half are left (40 of 80 at Pharsalus, 39 of 78 at Munda). Pompey and Gnaeus stand behind their camp
 in a corner walled by mountains, the way in next to the camp and held by six men. Flight is not the win: the camp must
 still be taken. Whoever rushes at their line early is attacked by all of it (at Pharsalus while the flank is not yet
-won, at Munda before Bogud's riders are due). A party that slips round to the camp
-while the legions stay behind is met by the enemy foot. Both enemy armies are trained and armed like Roman veterans. Plain
-attacking loses, and no ride round the army reaches a general (`caesar_battles_test.dart`).
+won, at Munda before Bogud's riders are due). Pompey's foot also attacks once his riders are beaten, and at Munda the
+line rises against anyone inside its camp. Pompey's side is trained like Romans, Gnaeus's also drilled and armed with
+iron. Plain attacking loses, and no ride round wins with the army as good as untouched (`caesar_battles_test.dart`).

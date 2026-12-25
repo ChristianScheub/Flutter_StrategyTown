@@ -34,6 +34,12 @@ void main() {
     },
   };
 
+  /// Won with the army as good as untouched.
+  bool cheapWin(Bot bot) {
+    final lost = bot.state.scenario!.objectives!.lost[bot.me] ?? const <String, int>{};
+    return (bot.state.scenario!.objectives!.verdict?.won ?? false) && lost.values.fold(0, (a, b) => a + b) <= 8;
+  }
+
   List<Unit> men(Bot bot) => [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u];
 
   void marchAll(Bot bot, Position Function(Unit) to) {
@@ -77,7 +83,7 @@ void main() {
         });
       }
 
-      // No way round the army to its general or to a win: above, below, behind the camp, at once or later.
+      // No cheap way round the army: above, below, behind the camp, at once or later.
       for (final MapEntry(key: way, value: points) in ways[id]!.entries) {
         for (final start in const [1, 8, 12, 18, 24]) {
           for (final everybody in const [false, true]) {
@@ -98,19 +104,18 @@ void main() {
                 }
                 b.strike();
               }, rounds: 100);
-              // A part of the army never reaches him; the whole army may, but that way does not win.
-              if (!everybody) expect(bot.unit(general), isNotNull);
-              expect(bot.state.scenario!.objectives!.verdict?.won ?? false, isFalse);
+              expect(cheapWin(bot), isFalse);
             });
           }
         }
       }
 
-      // Sit out the first fight, have the archers pick off a few men, then slip round with riders and archers only.
+      // Sit out the first fight, perhaps walk the legionaries part of the way, have the archers pick off a few men, then
+      // slip round with riders and archers only.
       if (id == 'caesar_07') {
-        for (final shot in const [0, 1, 2, 3]) {
+        for (final (shot, wait) in const [(0, 10), (1, 10), (2, 10), (3, 10), (0, 20), (1, 22), (0, 24)]) {
           for (final MapEntry(key: way, value: points) in ways[id]!.entries) {
-            test('is not won by waiting, shooting $shot of the foot and going $way without the legionaries', () {
+            test('is not won cheaply by waiting at x $wait, shooting $shot of the foot and going $way', () {
               final bot = Bot(id);
               final tags = bot.state.scenario!.objectives!.tags;
               final general = tags['general']!.single;
@@ -123,6 +128,10 @@ void main() {
                 if (b.state.scenario!.objectives!.stage != 'camp') {
                   for (final u in men(b)) {
                     b.march(u.id, u.type == UnitType.legionary ? const Position(x: 10, y: 20) : const Position(x: 12, y: 20));
+                  }
+                } else if (wait > 10 && men(b).any((u) => u.type == UnitType.legionary && u.position.x < wait - 2)) {
+                  for (final u in men(b)) {
+                    if (u.type == UnitType.legionary) b.march(u.id, Position(x: wait, y: 20));
                   }
                 } else if (foot.length - b.state.units.where((u) => foot.contains(u.id)).length < shot) {
                   for (final u in party.where((u) => u.type == UnitType.archer)) {
@@ -139,7 +148,7 @@ void main() {
                 }
                 b.strike();
               }, rounds: 100);
-              expect(bot.state.scenario!.objectives!.verdict?.won ?? false, isFalse);
+              expect(cheapWin(bot), isFalse);
             });
           }
         }
