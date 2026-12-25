@@ -38,11 +38,19 @@ class FoundingGoButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Sideways on a phone the button shares its line with the tiles: the short name, at a very large text size only
+    // the icon. A screen reader says the whole name either way.
+    final size = MediaQuery.sizeOf(context);
+    final sideways = size.height < 560 && size.width >= 600;
+    final full = context.t('foundingGoButton:label');
+    final iconOnly = sideways && MediaQuery.textScalerOf(context).scale(12) > 12 * 1.3 + 0.01;
     return ActionChip(
       key: const ValueKey('founding-go'),
-      avatar: const Icon(Icons.near_me_rounded, size: 18),
-      label: Text(context.t('foundingGoButton:label')),
-      tooltip: HudStyle.hoverTip(context, context.t('foundingGoButton:tip')),
+      avatar: iconOnly ? null : const Icon(Icons.near_me_rounded, size: 18),
+      label: iconOnly
+          ? Icon(Icons.near_me_rounded, size: 24, semanticLabel: full)
+          : Text(sideways ? context.t('foundingGoButton:short') : full, semanticsLabel: full),
+      tooltip: iconOnly ? full : HudStyle.hoverTip(context, context.t('foundingGoButton:tip')),
       onPressed: () {
         final site = nearestSite(gameState, known, unit);
         final messenger = ScaffoldMessenger.maybeOf(context)?..hideCurrentSnackBar();
