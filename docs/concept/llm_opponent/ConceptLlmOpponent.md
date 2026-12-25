@@ -158,6 +158,7 @@ model can produce useful dials at all (section 17 says how to find out).
 | C-10 | The model download is verified against a SHA-256 pinned in the app before it is used. | K-04, K-13 |
 | C-11 | The Android release build has no `INTERNET` permission today and the planned Play Store answers depend on it. Adding the download needs a conscious change: manifest, privacy text (web page and in the app), the store's data-safety form, and a decision (Q-15). | `docs/store/play-store.md` |
 | C-12 | The feature is offered only where the built-in network exists (`hardIsTrained`, true today), because an LLM seat is an Adaptive AI seat (D-10). | `AiDifficulty.available`, `AiSeat` |
+| C-13 | No screen is changed before the UX expert session ("UX-Experte für StrategyTown (Handy-Spiele)", guide "StrategyTown UX-Leitfaden") has agreed to what was described to it, in portrait and landscape and with the new texts; no answer is not agreement; the owner has the last word (`CLAUDE.md`). The wireframes in appendix E are proposals to put to it, not agreed designs. | `CLAUDE.md` |
 
 **Guiding principles**
 
@@ -649,37 +650,98 @@ New code under `flutter_app/lib/services/llm/` (names are proposals):
 
 ## 12. UML and other diagrams
 
+All diagrams are Mermaid code (rendered by GitHub) and were parsed with the Mermaid parser while this concept was written. They show the
+design of sections 6 and 11; where a diagram and the text differ, the text and the decisions (section 9) rule and the diagram is a
+bug. Names are those of section 11.1.
+
+| # | Kind | Shows |
+|---|---|---|
+| 12.1 | Block diagram | The system: what is new, what is unchanged, what is downloaded |
+| 12.2 | Class diagram | The classes of the new service layer and the existing types it touches |
+| 12.3 | Sequence diagram | One decision, from the start of a round to the AI turn |
+| 12.4 | State diagram | The model file |
+| 12.5 | Flowchart | Who plays the seat this turn (fallback ladder) |
+| 12.6 | Entity diagram | The data the app keeps |
+| 12.7 | Sequence diagram | Download and install of the model |
+| 12.8 | Sequence diagram | Setup, start, save and load of an LLM seat |
+| 12.9 | State diagram | One LLM seat |
+| 12.10 | Flowchart | From the model's answer to the dials the agent plays |
+| 12.11 | Block diagram | Deployment: where each part runs on each platform |
+| 12.12 | Flowchart | Stages, gates and dependencies |
+| 12.13 | Sequence diagram | A voice line (stage 6) |
+
 ### 12.1 Overview (block diagram)
+
+The new code is in the app. The game, the agents and the saves are not touched. The model file and its host are the only things that
+are not part of the installer.
 
 ```mermaid
 flowchart TB
-    subgraph App["flutter_app"]
-        UI["Screens: model page, rival sheet, chip"]
-        MM["Model manager: manifest, downloader, store"]
-        ST["LlmStrategist: prompt, parse, map, ladder"]
-        RT["LlmRuntime adapters"]
-        SV["LlmSeats save extension"]
+    P(["Player"])
+    subgraph DEV["The player's device"]
+        subgraph APP["flutter_app: new code in services/llm and screens"]
+            UI["Screens: model page, rival sheet row, chip, plan detail"]
+            ST["LlmStrategist: prompt, parse, map, fallback ladder"]
+            MM["Model manager: manifest, downloader, store"]
+            RT["LlmRuntime adapters"]
+            SV["Seat marker: save extension"]
+        end
+        subgraph CORE["packages/game_core: unchanged"]
+            PE["Perception: the AI's known game"]
+            TO["TurnOrchestrator"]
+            NA["NeuralAgent"]
+            EK[("externalKnobs")]
+            RA["Rule AI: Hard logic"]
+        end
+        MF[("Model file: separate download")]
     end
-    subgraph Core["packages/game_core (unchanged)"]
-        TO["TurnOrchestrator"]
-        NA["NeuralAgent"]
-        EK[("externalKnobs")]
-        RA["Rule AI (Hard logic)"]
-    end
+    HOST[["Model host: release asset, CDN or Hugging Face"]]
+    P --> UI
     UI --> MM
     UI --> SV
-    MM --> RT
-    ST --> RT
-    ST --> EK
+    MM -->|"download, only after a tap"| HOST
+    MM -->|"writes and verifies"| MF
+    RT -->|"reads"| MF
+    ST -->|"asks"| RT
+    ST -->|"reads known game"| PE
+    ST -->|"writes dials"| EK
     TO --> NA
-    EK --> NA
+    EK -->|"read every AI turn"| NA
     NA --> RA
 ```
 
 ### 12.2 Structure (class diagram)
 
+New classes are those of `flutter_app/lib/services/llm/` (section 11.1). `StrategyKnobs`, `Doctrine`, `externalKnobs` and `Perception`
+exist today and are not changed. `ScriptedRuntime` and `FakeRuntime` are runtimes that answer from rules, from a tape or from a test.
+
 ```mermaid
 classDiagram
+    class LlmModelSpec {
+        <<data>>
+        +String id
+        +String name
+        +String licence
+        +List~ModelArtefact~ artefacts
+    }
+    class ModelArtefact {
+        <<data>>
+        +String runtime
+        +int bytes
+        +List~String~ addresses
+        +String sha256
+    }
+    class ModelStore {
+        +installed() ModelHandle
+        +freeSpace() int
+        +delete()
+    }
+    class ModelDownloader {
+        +start(spec)
+        +pause()
+        +resume()
+        +progress Stream
+    }
     class LlmRuntime {
         <<interface>>
         +load(model)
@@ -690,45 +752,106 @@ classDiagram
     class OpenAiCompatibleRuntime
     class LlamaCppRuntime
     class WebLlmRuntime
+    class ScriptedRuntime
+    class FakeRuntime
+    class StrategistPrompt {
+        +system() String
+        +state(knownGame) String
+    }
+    class PlanParser {
+        +parse(text) Plan
+    }
+    class Plan {
+        <<data>>
+        +String style
+        +Map tweaks
+        +String why
+        +String say
+    }
+    class DialMapper {
+        +target(plan, lastTarget) StrategyKnobs
+        +offset(target, ownDoctrine) StrategyKnobs
+    }
+    class LlmStrategist {
+        +onRoundStart(game)
+        +decisionLog(seat) List~LlmDecision~
+    }
+    class LlmDecision {
+        <<data>>
+        +int round
+        +String seat
+        +String style
+        +int latencyMs
+        +String source
+    }
+    class LlmSeats {
+        +isLlm(seat) bool
+        +save()
+        +load()
+    }
+    class StrategyKnobs {
+        <<existing>>
+    }
+    class Doctrine {
+        <<existing>>
+        +StrategyKnobs knobs
+    }
+    class externalKnobs {
+        <<existing, global map>>
+    }
     LlmRuntime <|.. OpenAiCompatibleRuntime
     LlmRuntime <|.. LlamaCppRuntime
     LlmRuntime <|.. WebLlmRuntime
-    class LlmStrategist {
-        +onRoundStart(state)
-        +decisionLog(seat)
-    }
-    class StrategistPrompt
-    class PlanParser
-    class DialMapper
-    class ModelStore
-    class ModelDownloader
-    LlmStrategist --> LlmRuntime
-    LlmStrategist --> StrategistPrompt
-    LlmStrategist --> PlanParser
-    LlmStrategist --> DialMapper
-    ModelDownloader --> ModelStore
-    LlmRuntime --> ModelStore
+    LlmRuntime <|.. ScriptedRuntime
+    LlmRuntime <|.. FakeRuntime
+    LlmModelSpec "1" *-- "1..*" ModelArtefact
+    ModelDownloader --> ModelStore : writes
+    ModelDownloader --> LlmModelSpec : reads
+    LlmRuntime ..> ModelStore : loads from
+    LlmStrategist --> LlmRuntime : asks
+    LlmStrategist --> StrategistPrompt : builds prompt
+    LlmStrategist --> PlanParser : parses answer
+    LlmStrategist --> DialMapper : maps to dials
+    LlmStrategist --> LlmSeats : which seats
+    LlmStrategist "1" o-- "0..*" LlmDecision : logs
+    PlanParser ..> Plan : makes
+    DialMapper ..> Plan : reads
+    DialMapper ..> StrategyKnobs : makes
+    DialMapper ..> Doctrine : reads own doctrine
+    LlmStrategist ..> externalKnobs : writes offset
 ```
 
 ### 12.3 Behaviour (sequence diagram): one decision
 
+The human's turn is the time the model has. The offset is recomputed at the start of every round from the agent's own doctrine
+(D-18), also in rounds in which no new answer has come.
+
 ```mermaid
 sequenceDiagram
-    participant H as Human turn starts
+    participant G as Game screen
     participant S as LlmStrategist
-    participant P as Prompt and parser
+    participant P as Prompt, parser, mapper
     participant R as LlmRuntime
     participant K as externalKnobs
     participant A as NeuralAgent and rule AI
-    H->>S: round start, seat is due
-    S->>P: build summary from the known state
-    S->>R: generate(prompt, schema)
+    G->>S: round starts, human to move
+    S->>S: seat due, no request running
+    S->>P: build prompt from the known game
+    S->>R: generate(prompt, schema, timeout)
     Note over S,R: the human plays meanwhile
-    R-->>S: JSON text
-    S->>P: parse, validate, map to dials
-    S->>K: set dials for the seat
-    H->>A: human ends the turn
-    A->>K: read dials, play the AI turn
+    alt valid answer in time
+        R-->>S: JSON text
+        S->>P: parse, check, map to target dials
+        P-->>S: target dials, limited and committed
+    else timeout, error or invalid
+        R-->>S: nothing usable
+        S->>S: count a failure, keep the last target
+    end
+    S->>A: read the agent's own doctrine
+    S->>K: write offset = target minus own doctrine dials
+    G->>A: human ends the turn
+    A->>K: read dials for the seat
+    A->>A: plays with clamp(own doctrine + offset)
 ```
 
 ### 12.4 Life cycle (state diagram): the model file
@@ -737,7 +860,7 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> NotInstalled
     NotInstalled --> Downloading: player taps Download
-    Downloading --> Paused: pause or no Wi-Fi
+    Downloading --> Paused: pause, or no Wi-Fi
     Paused --> Downloading: resume
     Downloading --> Verifying: all bytes received
     Verifying --> Installed: hash matches
@@ -753,10 +876,243 @@ stateDiagram-v2
 ```mermaid
 flowchart TD
     Start["AI turn of an LLM seat"] --> Q1{"Valid answer, at most 6 rounds old?"}
-    Q1 -->|yes| D1["Play with the model's dials"]
+    Q1 -->|yes| D1["Play with the model's dials as a fresh offset"]
     Q1 -->|no| Q2{"Built-in network available?"}
     Q2 -->|yes| D2["Remove external dials: Adaptive AI plays"]
     Q2 -->|no| D3["Write neutral dials explicitly: Hard logic plays"]
+```
+
+### 12.6 Data (entity diagram)
+
+What the app keeps. Nothing is added to `GameState` or to the game save (section 11.2).
+
+```mermaid
+erDiagram
+    SAVE ||--o| LLM_SEATS : "has marker set"
+    LLM_SEATS ||--o{ SEAT : "lists"
+    SEAT ||--o{ DECISION : "logs last 50"
+    MODEL_REGISTRY ||--o| INSTALLED_MODEL : "records"
+    SETTINGS ||--|| MODEL_PREFERENCES : "holds"
+    SAVE {
+        string id
+    }
+    SEAT {
+        string playerId
+        string style
+        int lastAppliedRound
+    }
+    DECISION {
+        int round
+        string style
+        string tweaks
+        string why
+        int latencyMs
+        string source
+    }
+    INSTALLED_MODEL {
+        string modelId
+        string fileName
+        int bytes
+        string sha256
+        string installedAt
+    }
+    MODEL_PREFERENCES {
+        bool wifiOnly
+        bool thinkOnlyOnMyTurn
+        string quality
+    }
+```
+
+### 12.7 Behaviour (sequence diagram): download and install
+
+```mermaid
+sequenceDiagram
+    actor U as Player
+    participant PG as Model page
+    participant D as ModelDownloader
+    participant H as Model host
+    participant ST as ModelStore
+    U->>PG: opens AI models
+    PG->>U: size, free space, connection type, licence
+    U->>PG: taps Download
+    PG->>D: start(spec)
+    D->>ST: free space enough?
+    alt not enough space
+        ST-->>D: no
+        D-->>PG: error with the needed space
+    else enough
+        loop until all bytes are there
+            D->>H: GET with Range and If-Range
+            alt 206 partial content
+                H-->>D: next bytes
+                D->>ST: append to the part file
+            else 200 whole file
+                H-->>D: file from the start
+                D->>ST: start the part file again
+            end
+        end
+        D->>ST: hash the part file
+        alt hash matches
+            ST->>ST: move into place, write registry
+            ST-->>PG: installed
+        else hash differs
+            ST->>ST: delete the file
+            ST-->>PG: error, nothing kept
+        end
+    end
+```
+
+### 12.8 Behaviour (sequence diagram): setup, start, save and load of an LLM seat
+
+The game only ever sees `hard` (D-10). The marker is the app's own. A load without the model, or without the marker, plays the
+Adaptive AI.
+
+```mermaid
+sequenceDiagram
+    actor U as Player
+    participant RS as Rival sheet
+    participant SC as SetupChoice
+    participant GS as Game start
+    participant LS as LlmSeats
+    participant ST as LlmStrategist
+    participant K as externalKnobs
+    U->>RS: picks Mind (LLM) for rival 2
+    RS->>SC: level hard, marker on
+    U->>GS: starts the game
+    GS->>GS: levels list says hard for the seat
+    GS->>LS: marker for player id ai_player_2
+    GS->>K: clear all entries, new game generation
+    LS->>ST: attach seat, if the model is installed
+    Note over ST: first request in round 1
+    U->>GS: saves the game
+    GS->>LS: save marker next to the game save
+    U->>GS: loads the game later
+    GS->>K: clear all entries, new game generation
+    GS->>LS: load marker
+    alt model installed
+        LS->>ST: attach seat
+    else model missing
+        LS-->>U: one notice, seat plays as Adaptive AI
+    end
+```
+
+### 12.9 Life cycle (state diagram): one LLM seat
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Asked: seat due, request sent
+    Asked --> Applied: valid answer in time
+    Asked --> Failed: timeout, error or invalid answer
+    Applied --> Idle: dials written, next round
+    Failed --> Idle: failures below three, old target kept
+    Failed --> NotAnswering: third failure in a row
+    NotAnswering --> Asked: retry every three rounds
+    Idle --> Detached: game left, model deleted or app in background
+    NotAnswering --> Detached: game left
+    Detached --> Idle: game opens again and the model is there
+    Detached --> [*]: seat eliminated or game over
+```
+
+### 12.10 Logic (flowchart): from the answer to the dials
+
+```mermaid
+flowchart TD
+    A["Plan: style, tweaks"] --> B["target = clamp of style dials plus tweaks"]
+    B --> C{"Style differs from the current style?"}
+    C -->|"yes, current style at least 9 rounds old"| D["Take the new style"]
+    C -->|"yes, current style younger"| E["Keep the current style, apply tweaks only"]
+    C -->|no| F["Same style, apply tweaks"]
+    D --> G["Limit: no dial moves more than 0.6 from the last target"]
+    E --> G
+    F --> G
+    G --> H["Every round: read the agent's own doctrine"]
+    H --> I["offset = target minus own doctrine dials, no clamping"]
+    I --> J["Write offset into externalKnobs"]
+    J --> K["Agent plays clamp of own doctrine plus offset, which equals the target"]
+```
+
+### 12.11 Deployment (block diagram): where each part runs
+
+The runtime differs by platform; the strategist, the prompt and the model manager do not. There is no desktop target (section 2.1);
+a PC only serves a model to a Dart tool, to the web build or to a phone on the same network.
+
+```mermaid
+flowchart LR
+    subgraph AND["Android phone"]
+        A1["App: strategist, model manager"]
+        A2["LlamaCppRuntime in its own isolate"]
+        A3[("GGUF file in the app support folder")]
+        A1 --> A2 --> A3
+    end
+    subgraph IOS["iPhone"]
+        I1["App: strategist, model manager"]
+        I2["LlamaCppRuntime in its own isolate"]
+        I3[("GGUF file in the app support folder")]
+        I1 --> I2 --> I3
+    end
+    subgraph WEB["Browser with WebGPU"]
+        W1["Web build: strategist, model manager"]
+        W2["WebLlmRuntime in a web worker"]
+        W3[("Model shards in the browser cache")]
+        W1 --> W2 --> W3
+    end
+    subgraph PC["PC on the same network or the same machine"]
+        P1["Ollama, LM Studio or llama.cpp server"]
+        P2[("Model of the server")]
+        P1 --> P2
+    end
+    TOOL["Dart tool: tape writer"]
+    A1 -.->|"developer switch"| P1
+    W1 -.->|"developer switch, CORS on"| P1
+    TOOL -->|"HTTP"| P1
+```
+
+### 12.12 Plan (flowchart): stages, gates and dependencies
+
+Gates are written in the diamond shapes. Every screen change needs the agreement of the UX expert first (C-13).
+
+```mermaid
+flowchart LR
+    GO{"Go from the owner"} --> S1["Stage 1: core, tapes, HTTP runtime"]
+    S1 --> S2["Stage 2: model manager"]
+    Q3{"Q-03 hosting, Q-15 permission"} --> S2
+    S2 --> UX{"UX expert agrees"}
+    UX --> S3["Stage 3: screens, seat marker"]
+    S3 --> S4["Stage 4: Android runtime"]
+    MAP{"Map performance work settled"} --> S4
+    S4 --> S5["Stage 5: web, iOS"]
+    S3 --> S6["Stage 6: voice"]
+    S4 --> FLAG{"Build flag lifted"}
+```
+
+### 12.13 Behaviour (sequence diagram): a voice line (stage 6)
+
+```mermaid
+sequenceDiagram
+    participant UI as Diplomacy window
+    participant V as LlmVoice
+    participant C as Cache
+    participant S as LlmStrategist
+    participant R as LlmRuntime
+    participant T as DiplomacyTexts
+    UI->>V: line for seat, occasion
+    V->>C: cached for seat, occasion, 10-round block?
+    alt cached
+        C-->>V: line
+        V-->>UI: line
+    else not cached
+        V-->>UI: canned line from DiplomacyTexts now
+        V->>S: persona = style the seat last chose
+        V->>R: generate(persona, occasion, language)
+        alt answer passes length, character and deny-list filter
+            R-->>V: sentence
+            V->>C: store
+        else slow, failed or filtered
+            V->>T: keep the canned line
+        end
+    end
+    Note over UI,V: the decision of the AI is never taken from the line
 ```
 
 ## 13. Impact analysis
@@ -825,7 +1181,7 @@ flowchart TD
 |---|---|---|---|---|
 | 1 | Core in `flutter_app/lib/services/llm/` (the pure parts without Flutter imports, so that a Dart tool can use them): prompt builder, parser, dial mapper (with the offset of D-18), strategist with the fallback ladder and the `externalKnobs` lifecycle, seat marker, a fake runtime, the HTTP runtime (developer switch), the scripted strategist, the tape format and a tape player tool; first measurements with a model on a PC (Ollama or LM Studio, CORS enabled for the browser, or a LAN address for a phone). | Unit tests green (including the effective dials of the agent and "new game after an LLM game"); a game with an LLM seat plays 200 rounds without a stall; valid-answer rate and latency measured; paired games against the Adaptive AI, Hard and a scripted strategist written down. | `agents/**`, `game_core`, saves, checksums, existing tests | none |
 | 2 | Model manager: manifest asset, store, downloader (resume with `If-Range`, Wi-Fi policy, hash, backup exclusion), delete; the Android `INTERNET` permission with the privacy text and the store data-safety answers (D-19). | Download, resume, mismatch, no-space and delete work in tests; a real file downloads on an Android phone and in a browser; the privacy text and the store form are updated. | Everything in stage 1 | stage 1; Q-03; Q-15 |
-| 3 | Screens: model page, setup row (the marker travels in `RivalChoice` and `SetupChoice` and becomes the seat marker at the start), chip and every other level label, plan detail, save and load of the seat marker (removed with its save, as the auto-harvest orders are), game-over log; feature behind a build flag until stage 4. | Screenshots reviewed; save and load keep the seat; a missing model degrades as in 6.6. | Setup flow for other levels, `GameSetup` | stages 1 and 2 |
+| 3 | Screens: model page, setup row (the marker travels in `RivalChoice` and `SetupChoice` and becomes the seat marker at the start), chip and every other level label, plan detail, save and load of the seat marker (removed with its save, as the auto-harvest orders are), game-over log; feature behind a build flag until stage 4. | The UX expert has agreed to every screen first (C-13); screenshots reviewed in portrait and landscape; save and load keep the seat; a missing model degrades as in 6.6. | Setup flow for other levels, `GameSetup` | stages 1 and 2; UX agreement |
 | 4 | On-device runtime for Android (llama.cpp through FFI or native assets), device measurements, thermal and memory guards. | A real game on two phones; latency, memory, battery and installer growth measured against N-02 to N-05; decision in the history whether to continue. | The rest of the app's performance (measured before and after) | stage 3; the map performance work settled |
 | 5 | Other runtimes: web (WebLLM, WebGPU), iOS; each as its own spike with an exit criterion (a desktop target would be new work and is not planned). | Each platform either works behind the same interface or is dropped with a reason. | The web build still compiles everywhere | stage 4 |
 | 6 | Voice for the five diplomacy occasions: cache, filter, fallback, languages. | Lines in a persona, no leaks, fallback proven by tests. | `DealPolicy` decisions | stage 3 |
