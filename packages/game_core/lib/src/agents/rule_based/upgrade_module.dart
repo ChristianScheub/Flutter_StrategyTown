@@ -54,7 +54,7 @@ class UpgradeModule {
     return sum;
   }
 
-  /// The upgrades of the step at hand (one copy of the building list for all of them).
+  /// The upgrades of the turn (one copy of the building list for all of them, unless the borders move in between).
   late final UpgradeBatch _batch = UpgradeBatch(s);
 
   void run() {
@@ -63,6 +63,7 @@ class UpgradeModule {
     if (plan.playsToWin && AiExperiment.on('richTowers')) _richTowers();
     _defence();
     _repairWalls();
+    _batch.commit();
   }
 
   // ---- economy -------------------------------------------------------------------
@@ -105,7 +106,7 @@ class UpgradeModule {
       if (payback > 6 && !plan.canSpend(fresh, cost)) continue;
       if (_batch.upgrade(current.id)) done++;
     }
-    _batch.commit();
+    _batch.settleBorders();
   }
 
   // ---- defence ---------------------------------------------------------------------------
@@ -115,6 +116,7 @@ class UpgradeModule {
     final wary = plan.posture != Posture.calm || v.visibleEnemyUnits.any((u) => u.isCombatUnit);
     if (!wary) return;
     final candidates = v.myBuildings
+        .map(_batch.current)
         .where((b) =>
             (b.type == BuildingType.defensiveTower ||
                 b.type == BuildingType.fortress ||
@@ -131,7 +133,7 @@ class UpgradeModule {
       final leaves = cost.entries.every((e) => fresh.amount(e.key) - 2 * e.value >= (_keep[e.key] ?? 0));
       if (leaves && plan.canSpend(fresh, cost) && _batch.upgrade(b.id)) done++;
     }
-    _batch.commit();
+    _batch.settleBorders();
   }
 
   /// Improved logic: a tower gains about 30% damage per level (and a second
@@ -150,6 +152,7 @@ class UpgradeModule {
             b.type == BuildingType.defensiveTower ||
             b.type == BuildingType.fortress ||
             (walls && b.type == BuildingType.wall))
+        .map(_batch.current)
         .toList();
     if (towers.isEmpty) return;
     // Each tower's rank once, not at every comparison of the sort.
@@ -174,7 +177,7 @@ class UpgradeModule {
         v = AiView(s.state, s.playerId);
       }
     }
-    _batch.commit();
+    _batch.settleBorders();
   }
 
   /// Improved logic: a new tower (one in a captured city, or just built) is raised
@@ -183,7 +186,8 @@ class UpgradeModule {
   /// [catchUpShare] of the stores.
   void _catchUp() {
     var v = AiView(s.state, s.playerId);
-    final towers = v.myBuildings.where((b) => b.type == BuildingType.defensiveTower).toList();
+    final towers =
+        v.myBuildings.where((b) => b.type == BuildingType.defensiveTower).map(_batch.current).toList();
     if (towers.length < 3) return;
     final levels = towers.map((t) => t.level).toList()..sort();
     final wanted = levels[levels.length ~/ 2] - catchUpGap;
@@ -201,7 +205,7 @@ class UpgradeModule {
         v = AiView(s.state, s.playerId);
       }
     }
-    _batch.commit();
+    _batch.settleBorders();
   }
 
   static const int catchUpGap = 3;
@@ -218,9 +222,11 @@ class UpgradeModule {
   void _repairWalls() {
     var repaired = 0;
     final damaged = [
-      for (final b in AiView(s.state, s.playerId).myBuildings)
+      for (final b in AiView(s.state, s.playerId).myBuildings.map(_batch.current))
         if (_repaired.contains(b.type) && b.currentHealth < b.maxHealth * 0.9) b,
     ]..sortSame((a, b) => (a.currentHealth / a.maxHealth).compareTo(b.currentHealth / b.maxHealth));
+    // A repair is a command of the rules: the list must be up to date for it.
+    if (damaged.isNotEmpty) _batch.commit();
     for (final b in damaged) {
       if (repaired >= 12) break;
       final cost = BuildRules.repairStep(b).$2;

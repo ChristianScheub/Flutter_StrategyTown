@@ -1169,7 +1169,8 @@ class _Context {
       var lastKey = -1;
       for (var i = 0; i < units.length; i++) {
         final u = units[i];
-        if (u.spec.expendable || !atWar(u.ownerID) || u.isAir != air) continue;
+        // Whose it is first: most players are at peace, and that answer is kept.
+        if (!atWar(u.ownerID) || u.spec.expendable || u.isAir != air) continue;
         if (hides && concealed.contains(u.id)) continue;
         if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
         final p = u.position;
