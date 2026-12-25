@@ -157,15 +157,28 @@ final Map<String, Policy Function()> hannibalSolutions = {
   'hannibal_10': () => (bot) {
         final riders = [for (final u in bot.mine(UnitType.rider)) u.id];
         final others = [for (final id in fighters(bot)) if (!riders.contains(id)) id];
-        final horse = group(bot, 'rome.horse');
-        bot.strike();
-        // The foot gives way a step at a time, and hits what comes into reach.
+        final horse = group(bot, 'rome.horse'), legions = group(bot, 'rome.legions');
+        final stage = stageOf(bot);
+        for (final c in bot.mine(UnitType.commander)) {
+          bot.march(c.id, at(2, 13));
+        }
+        bot.strike(others);
+        // The foot gives way a step at a time; once the legions are deep in the crescent everybody closes on them.
         for (final id in others) {
           final u = bot.unit(id);
           if (u == null) continue;
           final foe = nearestFoe(bot, u.position);
-          if (foe != null && Bot.distance(foe, u.position) <= 2) bot.march(id, at((u.position.x - 2).clamp(2, 44), u.position.y));
+          if (foe == null) continue;
+          if (stage == 'hold' || (u.type == UnitType.soldierTroop && stage == 'ring' && bot.mine(UnitType.soldierTroop).length <= 10)) {
+            // The centre is what must not be lost: it keeps giving way.
+            if (Bot.distance(foe, u.position) <= 3) bot.march(id, at((u.position.x - 2).clamp(2, 44), u.position.y));
+          } else if (Bot.distance(foe, u.position) <= 8) {
+            bot.march(id, foe);
+          }
         }
+        bot.strike(others);
+        // The riders only shoot at the horse, and at the consul: every other fight costs them.
+        if (horse.isNotEmpty || stage == 'destroy') bot.strike(riders);
         for (final id in riders) {
           final u = bot.unit(id);
           if (u == null) continue;
@@ -173,13 +186,13 @@ final Map<String, Policy Function()> hannibalSolutions = {
           final foe = nearest(horse.where((p) => (p.y < 14) == north), u.position);
           if (foe != null) {
             if (Bot.distance(foe, u.position) <= 9) bot.march(id, foe);
-          } else if (u.position.x < 36) {
-            bot.march(id, at(38, north ? 3 : 24));
+          } else if (stage == 'destroy') {
+            bot.march(id, group(bot, 'rome.consul').firstOrNull ?? nearestFoe(bot, u.position) ?? at(36, 13));
           } else {
-            final consul = group(bot, 'rome.consul').firstOrNull;
-            bot.march(id, consul ?? nearestFoe(bot, u.position) ?? at(38, 13));
+            // Round the flank; in behind them once the legions are worn down.
+            bot.march(id, u.position.x < 34 || legions.length >= 40 ? at(38, north ? 3 : 24) : at(38, north ? 9 : 17));
           }
         }
-        bot.strike();
+        if (horse.isNotEmpty || stage == 'destroy') bot.strike(riders);
       },
 };
