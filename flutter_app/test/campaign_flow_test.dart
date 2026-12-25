@@ -66,10 +66,10 @@ void main() {
   testWidgets('it opens on the first chapter, with the list peeking and no card of the list', (tester) async {
     await open(tester);
     expect(chapter('foundations'), findsOneWidget);
-    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.text('1 of 3'), findsOneWidget);
     expect(find.byKey(const ValueKey('list-foundations')), findsNothing);
     expect(find.text('All chapters'), findsOneWidget);
-    expect(find.text('2 · Caesar'), findsOneWidget);
+    expect(find.text('2 · Alexander'), findsOneWidget);
     expect(find.textContaining('Open', findRichText: true), findsWidgets);
     expect(find.text('Last played'), findsNothing);
     // At least 24 of the neighbours show.
@@ -123,10 +123,10 @@ void main() {
     await tester.dragFrom(card, const Offset(0, -60));
     await tester.pumpAndSettle();
     expect(chapter('foundations'), findsOneWidget);
-    expect(find.text('All chapters · 1 of 2'), findsOneWidget);
+    expect(find.text('All chapters · 1 of 3'), findsOneWidget);
     await tester.flingFrom(card, const Offset(-400, 0), 1500);
     await tester.pumpAndSettle();
-    expect(chapter('caesar'), findsOneWidget);
+    expect(chapter('alexander'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -192,8 +192,8 @@ void main() {
     await open(tester, still: true);
     await tester.tap(find.byKey(const ValueKey('next')));
     await tester.pump();
-    expect(chapter('caesar'), findsOneWidget);
-    await tester.fling(chapter('caesar'), const Offset(300, 0), 1500);
+    expect(chapter('alexander'), findsOneWidget);
+    await tester.fling(chapter('alexander'), const Offset(300, 0), 1500);
     await tester.pump();
     expect(chapter('foundations'), findsOneWidget);
   });

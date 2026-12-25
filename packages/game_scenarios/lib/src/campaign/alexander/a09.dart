@@ -1,0 +1,48 @@
+import 'package:game_core/game_core.dart';
+
+import '../caesar/life_kit.dart';
+import '../mission_kit.dart';
+import '../sketch.dart';
+
+/// The Hill Forts, 327 BC: the road into India, two forts and the baggage.
+final alexanderForts = mission(
+  id: 'alexander_09',
+  title: 'The Hill Forts',
+  rows: (Sketch(40, 22)
+        ..mountain(12, 9, 28, 12)
+        ..mountain(1, 1, 38, 1)
+        ..water(32, 2, 33, 8)
+        ..water(32, 13, 33, 20)
+        ..food(2, 9, 3, 12))
+      .rows,
+  sides: [
+    player([
+      city(5, 10, level: 3), library(4, 10), farm(2, 9), farm(2, 10), farm(2, 11),
+      unit(UnitType.commander, 6, 8), ...block(UnitType.pikeman, 9, 4, 10), ...block(UnitType.soldierTroop, 8, 6, 6),
+      ...block(UnitType.rider, 7, 6, 4), ...block(UnitType.archer, 6, 12, 4), unit(UnitType.ram, 8, 13),
+      unit(UnitType.farmer, 4, 14), unit(UnitType.farmer, 4, 15),
+    ], techs: {...macedonTechs, 'siege_engineering'}, stock: stock(wood: 500, stone: 200, iron: 200, food: 4800)),
+    scripted('hills', 'Hill peoples', SeatRole.guard, [
+      fortress(20, 5), ...block(UnitType.soldierTroop, 19, 3, 4, width: 1), ...block(UnitType.soldierTroop, 21, 3, 4), ...block(UnitType.archer, 22, 4, 4),
+      fortress(20, 16), ...block(UnitType.soldierTroop, 19, 15, 4), ...block(UnitType.soldierTroop, 21, 15, 4), ...block(UnitType.archer, 22, 16, 4),
+    ]),
+    scripted('sally', 'Hill warriors', SeatRole.assault),
+  ],
+  wars: warWith(['hills', 'sally']),
+  alliances: const [Alliance(['hills', 'sally'])],
+  objectives: Objectives(
+    stages: const [
+      Stage('forts', [Goal('forts', AllOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]))], triggers: [
+        Trigger('sally', AnyOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]), [
+          Spawn('sally', [(UnitType.soldierTroop, 14, 3), (UnitType.soldierTroop, 14, 4), (UnitType.soldierTroop, 14, 5), (UnitType.soldierTroop, 15, 3), (UnitType.soldierTroop, 15, 4), (UnitType.soldierTroop, 15, 5)], tag: 'sally'),
+        ]),
+      ]),
+      Stage('camp', [Goal('camp', Units(min: 8, area: Area(34, 7, 38, 14)))]),
+    ],
+    defeat: const [commanderLost, Not(Units(types: {UnitType.farmer})), Not(Units(min: 8))],
+    roundLimit: 70,
+    stars: const [Goal('carts', LostAtMost(0, units: {UnitType.farmer})), Goal('fast', ByRound(40))],
+    locks: antiquity,
+    hints: const [Hint('carts', InStage('forts'))],
+  ),
+);
