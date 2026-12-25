@@ -2408,9 +2408,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   /// What the chosen units of the troop can attack now, the nearest first.
-  List<Position> _troopTargets(GameState state, Troop troop, _TroopFocus focus) => {
-        for (final u in troop.chosen(focus.count)) ...CombatPreview.targets(state, u),
-      }.toList()
+  List<Position> _troopTargets(GameState state, Troop troop, _TroopFocus focus) =>
+      CombatPreview.targetsOfAll(state, troop.chosen(focus.count)).toList()
         ..sort((a, b) => a.manhattanDistance(focus.at).compareTo(b.manhattanDistance(focus.at)));
 
   /// The mastery of the line [type] belongs to (null: no line, or not a 3D game).
