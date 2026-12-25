@@ -29,6 +29,12 @@ void main() {
     return (bot.verdict?.won ?? false) && lost.values.fold(0, (a, b) => a + b) <= 8;
   }
 
+  int romansLost(Bot bot) {
+    final tags = bot.state.scenario!.objectives!.tags;
+    final army = {for (final g in const ['rome.legions', 'rome.horse', 'rome.bows']) ...tags[g]!};
+    return army.length - bot.state.units.where((u) => army.contains(u.id)).length;
+  }
+
   Position nearest(Bot bot, Unit from) {
     final foes = [
       for (final u in bot.state.units) if (u.ownerID != bot.me && DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position,
@@ -78,10 +84,27 @@ void main() {
             b.strike();
           }, rounds: 100);
           expect(cheapWin(bot), isFalse);
+          // Nor with their army as good as untouched.
+          if (bot.verdict?.won ?? false) expect(romansLost(bot), greaterThanOrEqualTo(16));
         });
       }
     }
   }
+
+  test('can still be won when the consul has fallen before the last act', () {
+    final bot = Bot(id);
+    final consul = bot.state.scenario!.objectives!.tags['rome.consul']!.single;
+    bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) if (u.id != consul) u]);
+    final policy = solutions[id]!();
+    var early = false;
+    final verdict = bot.play((b) {
+      // His fall alone decides nothing before the ring is closed.
+      if (b.state.scenario!.objectives!.stage != 'destroy') early |= b.state.scenario!.objectives!.fired.contains('break');
+      policy(b);
+    }, rounds: 100);
+    expect(early, isFalse);
+    expect(verdict?.won, isTrue);
+  });
 
   test('is won through all three acts with all three stars', () {
     final bot = Bot(id);
