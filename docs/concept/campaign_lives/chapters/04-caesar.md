@@ -320,3 +320,11 @@ Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`
 | 8 | waves in rounds 5, 12 and 19, relief in round 24; the palace must still hold in round 26 |
 | 9 | Juba comes in round 20 if the camp still stands; the elephants storm from round 3 |
 | 10 | you 42 legionaries, the Pompeians 48; Bogud comes in round 10 and stays at the rear; the line breaks below 52 |
+
+## 11. Simplifications named after the history review
+
+- Alesia: the town is "taken" (Vercingetorix surrendered), one relief general instead of several, Commius is left out.
+- Corfinium surrendered after about a week of siege, without a storm; in the game its garrison gives up when beaten.
+- Thapsus: Juba was with Scipio weeks before the battle; soldiers who surrendered were massacred. Neither is shown.
+- The cost is not shown in play: the Helvetii who were sent home, the people of Alesia caught between the lines. It
+  belongs in the chapter's epilogue, which the game does not show yet.
