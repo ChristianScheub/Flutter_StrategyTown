@@ -187,11 +187,12 @@ See section 5.
 | 9 | break out | valley | 29 : 20 | medium |
 | 10 | greatest battle | field | 59 + 8 : 88 | hardest |
 
-## 7. New building blocks
+## 7. Building blocks used
 
-Section attack orders and army break (S4). The centre goal needs "at least N units of a group are left" (a new condition `GroupLeft(tag, min)` beside `GroupBeaten`); "guards leave their post" is a
-trigger that changes their seat behaviour or moves them (needs an order change effect, to be agreed with S4). The oxen
-trick uses existing triggers and farmers as decoys.
+Names as in `../building_blocks.md`: conditional orders (7, 8, and the guards who leave their post in 9), `GroupLeft` for
+the centre at Cannae, `GroupIn` for arrivals, orders by section and army break (10). The oxen are farmers as decoys and
+existing triggers; the snow in mission 5 is the existing plague event (`StartEvent`). No new block is asked for. No goal
+relies on a terrain bonus; enemy sides never carry troops by ship.
 
 ## 8. Sources
 

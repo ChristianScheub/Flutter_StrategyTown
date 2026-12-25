@@ -197,10 +197,12 @@ See section 5.
 | 9 | two forts | hills | 26 : 30 | medium-hard |
 | 10 | greatest battle | river and plain | 41 + 22 : 86 | hardest |
 
-## 7. New building blocks
+## 7. Building blocks used
 
-Section attack orders, army break, allied army on a plan (S4). Elephants and pikemen exist. A ford-crossing "unseen" goal is
-an area goal plus a trigger on a set round; no new block.
+Names as in `../building_blocks.md`: orders `Hold` and `Advance` with conditions (6, 10), allied army with its own order
+(1, 6, 10), army break (6, 10), `GroupIn` for area goals. No new block is asked for. No goal relies on a terrain bonus;
+enemy sides never carry troops by ship (the Tyrian sally comes over the causeway). Hints that speak of high ground mean
+the way, not a combat bonus.
 
 ## 8. Sources
 

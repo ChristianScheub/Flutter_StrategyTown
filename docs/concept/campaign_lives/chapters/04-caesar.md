@@ -266,12 +266,13 @@ Mission ids and old saves belong to the architecture (engine session); this is a
 - The other seven missions get new ids that were never used before (for example `caesar_101` onwards), so nobody gets stars
   he did not earn.
 
-## 8. New building blocks needed (for the engine session)
+## 8. Building blocks used
 
-1. Attack order for a named section at a set round or condition (finales, 2, 8).
-2. Army breaks: general lost or half the troops gone, the rest flees (finales).
-3. Protect the general (defeat) is already `LostAtMost`/`Units` of `commander`.
-4. Everything else exists: `Spawn`, `Lasting`, `HeldPlace`, `ByRound`, `GroupBeaten`, `SetRelation`.
+Names as in `../building_blocks.md`. Planned there: orders `Hold` and `Advance` with conditions (attack by section: 2, 7,
+8, 10), army break with `Rout` (5, 7, 10), `SideRelation` (4, the Aedui). Today's blocks cover the rest (`Spawn`,
+`Lasting`, `HeldPlace`, `ByRound`, `GroupBeaten`). The general's defeat is `LostAtMost` or `Units` of `commander`.
+No new block is asked for. Checked against section 1 of the list: no goal relies on a terrain bonus (hills are only ways
+and barriers), enemy landings are spawns on the coast, enemy ships only guard or sail, never carry troops.
 
 ## 9. Sources
 
