@@ -26,7 +26,7 @@ final salerno = mission(
       Piece.unit(UnitType.bomber, 10, 17), Piece.unit(UnitType.bomber, 9, 18),
       Piece.unit(UnitType.warship, 4, 8), Piece.unit(UnitType.warship, 4, 14), Piece.unit(UnitType.warship, 4, 20),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 15000)),
-    scripted('italians', 'Italian hill garrison', SeatRole.guard, [
+    scripted('italians', 'Italian hill guard', SeatRole.guard, [
       house(19, 13), ...block(UnitType.soldierTroop, 17, 12, 8, wide: 2), ...block(UnitType.machineGunTeam, 17, 17, 2, wide: 2),
     ], ww2Techs, enemyFood),
     scripted('panzer', 'Panzer corps', SeatRole.assault, const [], ww2Techs, enemyFood),

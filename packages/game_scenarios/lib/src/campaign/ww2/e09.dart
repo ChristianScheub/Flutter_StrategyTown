@@ -29,7 +29,7 @@ final nightDrop = mission(
     player([
       library(2, 12), Piece.building(BuildingType.airfield, 7, 12, level: 4),
       for (final y in const [11, 12, 13, 14]) Piece.unit(UnitType.transportPlane, 7, y, tag: 'planes'),
-      ...army(UnitType.paratrooper, 6, 4, 16, wide: 2),
+      ...army(UnitType.paratrooper, 6, 3, 16, wide: 2),
       Piece.unit(UnitType.bomber, 6, 14), Piece.unit(UnitType.bomber, 6, 15), Piece.unit(UnitType.bomber, 6, 16),
       Piece.unit(UnitType.fighter, 6, 17), Piece.unit(UnitType.fighter, 6, 18),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6000)),

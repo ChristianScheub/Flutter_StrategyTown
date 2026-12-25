@@ -11,5 +11,5 @@ import 'e08.dart';
 import 'e09.dart';
 import 'e10.dart';
 
-/// Chapter 9, the Second World War (Dwight D. Eisenhower). Built before its turn: it is not in the campaign's list yet.
+/// Chapter 9, the Second World War (Dwight D. Eisenhower).
 final List<Scenario> ww2Missions = [torch, raceForTunis, kasserine, tunisPocket, sicily, salerno, airWar, decision, nightDrop, normandy];

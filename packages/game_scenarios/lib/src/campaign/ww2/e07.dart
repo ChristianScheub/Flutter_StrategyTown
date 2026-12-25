@@ -34,8 +34,8 @@ final airWar = mission(
         Piece.building(BuildingType.airfield, x, y),
         Piece.unit(UnitType.fighter, x, y - 1), Piece.unit(UnitType.fighter, x, y + 1),
         Piece.unit(UnitType.mobileFlak, x + 1, y),
-        ...block(UnitType.antiTankGun, x + 2, y - 1, 4, wide: 2),
-        ...block(UnitType.mobileFlak, x + 4, y - 1, 2, wide: 1),
+        ...block(UnitType.antiTankGun, x + 2, y < 12 ? y - 1 : y + 1, 4, wide: 2),
+        ...block(UnitType.mobileFlak, x + 4, y < 12 ? y - 1 : y + 1, 2, wide: 1),
       ],
     ], ww2Techs, enemyFood),
     scripted('battery', 'Coastal battery', SeatRole.guard, [

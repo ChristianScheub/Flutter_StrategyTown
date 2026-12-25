@@ -41,6 +41,7 @@ import 'hannibal/h08.dart';
 import 'hannibal/h09.dart';
 import 'hannibal/h10.dart';
 import 'ww1/ww1.dart';
+import 'ww2/ww2.dart';
 
 /// Missions that are played one after the other.
 final class Chapter {
@@ -69,6 +70,7 @@ abstract final class Campaign {
       caesarRubicon, caesarPharsalus, caesarAlexandria, caesarThapsus, caesarMunda,
     ]),
     Chapter('ww1', ww1Missions),
+    Chapter('ww2', ww2Missions),
   ];
 
   /// A rebuilt mission takes over the stars of the one it replaces (new id to old id); the app shows the better of
