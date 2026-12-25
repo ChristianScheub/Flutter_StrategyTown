@@ -91,11 +91,30 @@ abstract final class ObjectiveRules {
     while (true) {
       final index = mission.stages.indexWhere((s) => s.id == progress().stage);
       final stage = mission.stages[index];
-      for (final trigger in [...stage.triggers, ...mission.triggers]) {
-        if (progress().fired.contains(trigger.id) || !trigger.when.holds(view())) continue;
+      void fire(Trigger trigger) {
         put(progress().copyWith(fired: {...progress().fired, trigger.id}));
         for (final effect in trigger.then) {
           next = effect.apply(view());
+        }
+      }
+
+      // Those whose notice has run out act first, whatever stage they are of.
+      if (progress().due.isNotEmpty) {
+        for (final trigger in mission.allTriggers) {
+          final round = progress().due[trigger.id];
+          if (round == null || next.turn < round) continue;
+          put(progress().copyWith(due: {...progress().due}..remove(trigger.id)));
+          fire(trigger);
+        }
+      }
+      for (final trigger in [...stage.triggers, ...mission.triggers]) {
+        if (progress().fired.contains(trigger.id) || progress().due.containsKey(trigger.id) || !trigger.when.holds(view())) {
+          continue;
+        }
+        if (trigger.warning > 0) {
+          put(progress().copyWith(due: {...progress().due, trigger.id: next.turn + trigger.warning}));
+        } else {
+          fire(trigger);
         }
       }
       // Defeat before victory; losing the player is always a defeat.
