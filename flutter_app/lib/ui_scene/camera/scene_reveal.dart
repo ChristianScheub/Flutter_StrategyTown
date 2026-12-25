@@ -106,12 +106,13 @@ class SceneReveal {
     final at = jump ?? focus ?? unit?.position ?? city?.position;
     if (at == null) return;
     // (a selected city is revealed around its tile, also with units on it)
-    final tile = jump == null && focus == null && unit == null ? Offset(at.x.toDouble(), at.y.toDouble()) : _drawnAt(map, at);
+    final ofUnit = jump != null || focus != null || unit != null;
+    final tile = ofUnit ? _drawnAt(map, at) : Offset(at.x.toDouble(), at.y.toDouble());
     if (!camera.hasView) {
       if (jump != null) _go(tile);
       return;
     }
-    final ground = (camera.heightAt?.call(tile.dx, tile.dy) ?? 0) + _raisedAt(map, at);
+    final ground = (camera.heightAt?.call(tile.dx, tile.dy) ?? 0) + (ofUnit ? _raisedAt(map, at) : 0);
     final view = Offset.zero & camera.viewSize;
     var centre = jump != null ? tile : camera.destination;
     var stands = camera.screenOf(tile, ground, at: centre);

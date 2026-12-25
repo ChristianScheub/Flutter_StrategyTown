@@ -145,6 +145,8 @@ void main() {
       expect(lowering.scaleOf('w', 0.42) * 0.42, closeTo(parapetHeight, 1e-9));
       expect(lowering.scaleOf('w', 0.7) * 0.7, closeTo(parapetHeight, 1e-9));
       expect(lowering.scaleOf('v', 0.42), 1);
+      expect(lowering.atRest('w', lowered: true), isTrue);
+      expect(lowering.atRest('w', lowered: false), isFalse);
       expect(lowering.advance({'w'}, ['w'], 0.1), isEmpty);
       lowering.advance(const {}, ['w'], WallLowering.seconds / 2);
       expect(lowering.scaleOf('w', 0.42), inExclusiveRange(parapetHeight / 0.42, 1));

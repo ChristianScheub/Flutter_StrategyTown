@@ -22,7 +22,10 @@ class WallLowering {
     return changed;
   }
 
-  /// The factor on the height of the models of [id], which stand [top] high.
+  /// Whether [id] has arrived: down if it is to be [lowered], else up.
+  bool atRest(String id, {required bool lowered}) => (_down[id] ?? 0) == (lowered ? 1 : 0);
+
+  /// The factor on the height of a model of [id] that stands [top] high.
   double scaleOf(String id, double top) {
     final down = _down[id];
     if (down == null || top <= parapetHeight) return 1;

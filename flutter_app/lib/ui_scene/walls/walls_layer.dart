@@ -122,20 +122,19 @@ class WallsLayer implements SceneLayer, AnimatedLayer {
     _animating = moved.isNotEmpty;
   }
 
-  /// Draws the wall of [id] as high as [_lowering] has it: at full height in the shared meshes, else as its own nodes.
+  /// Draws the wall of [id] as high as [_lowering] has it: at rest in the shared meshes, on its way as its own nodes.
   void _draw(Scene scene, String id) {
     final built = _models[id], node = _nodes[id];
     if (built == null || node == null) return;
-    final height = _lowering.scaleOf(id, built.top);
-    for (final (piece, shape, rise, lift) in built.pieces) {
-      piece.localTransform = pieceTransform(shape, rise: rise, lift: lift, height: height);
+    for (final (piece, shape, rise, lift, top) in built.pieces) {
+      piece.localTransform = pieceTransform(shape, rise: rise, lift: lift, height: _lowering.scaleOf(id, top));
     }
     final parts = _batched.remove(id);
     if (parts != null) {
       _batches.remove(scene, parts);
       node.add(built.root);
     }
-    if (height == 1) {
+    if (_lowering.atRest(id, lowered: _manned.contains(id))) {
       node.remove(built.root);
       _batched[id] = _batches.add(scene, id, built.root, node.position);
     }
@@ -186,8 +185,7 @@ class WallsLayer implements SceneLayer, AnimatedLayer {
     _pending.add(id);
     final root = Node();
     final color = _colors[id]!;
-    final pieces = <(Node, WallPiece, double, double)>[];
-    var top = 0.0;
+    final pieces = <(Node, WallPiece, double, double, double)>[];
     double ground(num x, num z) => TerrainHeight.at(tiles, x.toDouble(), z.toDouble());
     final here = ground(tile.x, tile.y);
     for (final (piece, rise, lift) in _fit(tile, ground, here)) {
@@ -195,10 +193,10 @@ class WallsLayer implements SceneLayer, AnimatedLayer {
       if (model == null) continue;
       _ownerTint.apply(model, used?.ownerMaterial, color);
       final bounds = model.combinedLocalBounds;
-      if (bounds != null) top = math.max(top, (vm.Aabb3.copy(bounds)..transform(model.localTransform)).max.y);
+      final top = bounds == null ? 0.0 : (vm.Aabb3.copy(bounds)..transform(model.localTransform)).max.y;
       final placed = Node(localTransform: pieceTransform(piece, rise: rise, lift: lift))..add(model);
       root.add(placed);
-      pieces.add((placed, piece, rise, lift));
+      pieces.add((placed, piece, rise, lift, top));
     }
     _pending.remove(id);
     // Gone, changed or disposed while it loaded: drop the result; the next
@@ -211,7 +209,7 @@ class WallsLayer implements SceneLayer, AnimatedLayer {
       // The pieces (with their turns) join the shared instanced meshes; the node
       // that stays only marks the place.
       _batched[id] = _batches.add(scene, id, root, position);
-      _models[id] = _Built(root, pieces, top);
+      _models[id] = _Built(root, pieces);
       shown = Node();
     } else {
       shown = root..add(_blockNode(color));
@@ -307,10 +305,9 @@ class WallsLayer implements SceneLayer, AnimatedLayer {
   }
 }
 
-/// The pieces of one wall tile: the node that holds them, each with its shape and slope, and how high the models stand.
+/// The pieces of one wall tile: the node that holds them and each with its shape, slope and the height of its model.
 class _Built {
   final Node root;
-  final List<(Node, WallPiece, double, double)> pieces;
-  final double top;
-  const _Built(this.root, this.pieces, this.top);
+  final List<(Node, WallPiece, double, double, double)> pieces;
+  const _Built(this.root, this.pieces);
 }
