@@ -22,7 +22,7 @@ final caesarPharsalus = mission(
       ...block(UnitType.soldierTroop, 12, 7, 6), ...block(UnitType.archer, 7, 8, 8),
       ...block(UnitType.rider, 9, 19, 4),
     ], techs: {...romanTechs, 'drill'}, stock: stock(wood: 300, stone: 100, iron: 200, food: 11000)),
-    scripted('allies', 'Gallic and German riders', SeatRole.assault, [...block(UnitType.rider, 7, 20, 3), ...block(UnitType.rider, 6, 20, 3)]),
+    scripted('allies', 'Allied riders', SeatRole.assault, [...block(UnitType.rider, 7, 20, 3), ...block(UnitType.rider, 6, 20, 3)]),
     scripted('pompey', 'Pompey', SeatRole.guard, [
       ...block(UnitType.legionary, 24, 6, 13, tag: 'foot'), ...block(UnitType.legionary, 25, 6, 13, tag: 'foot'),
       ...block(UnitType.legionary, 26, 6, 14, tag: 'foot'), ...block(UnitType.soldierTroop, 27, 7, 12, tag: 'foot'),

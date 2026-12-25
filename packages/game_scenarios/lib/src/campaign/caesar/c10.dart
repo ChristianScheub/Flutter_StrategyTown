@@ -25,7 +25,7 @@ final caesarMunda = mission(
       ...block(UnitType.legionary, 10, 6, 14), ...block(UnitType.legionary, 11, 6, 14), ...block(UnitType.legionary, 12, 6, 14),
       ...block(UnitType.archer, 9, 7, 8), ...block(UnitType.rider, 8, 18, 4, width: 2), ...block(UnitType.rider, 8, 20, 4, width: 2),
     ], techs: {...romanTechs, 'ironworking', 'drill'}, stock: stock(wood: 700, stone: 400, iron: 400, food: 14500)),
-    scripted('pompeians', 'Sons of Pompey', SeatRole.guard, [
+    scripted('pompeians', 'Gnaeus Pompey', SeatRole.guard, [
       ...block(UnitType.legionary, 27, 7, 16, width: 1, tag: 'line'), ...block(UnitType.legionary, 28, 7, 16, width: 1, tag: 'line'),
       ...block(UnitType.legionary, 29, 7, 16, width: 1, tag: 'line'), ...block(UnitType.soldierTroop, 30, 7, 16, tag: 'line'),
       ...block(UnitType.archer, 31, 10, 8, tag: 'line'), ...block(UnitType.rider, 32, 12, 6, tag: 'line'),
