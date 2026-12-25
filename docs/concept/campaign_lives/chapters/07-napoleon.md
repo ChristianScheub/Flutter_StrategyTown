@@ -76,7 +76,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Keep all 3 cannons | Behalte alle 3 Geschütze |
-| Win by round 14 | Siege bis Runde 14 |
+| Win by round 25 | Siege bis Runde 25 |
 
 **Hint**: EN: Cannons break walls; only your grenadiers can take the fort. / DE: Geschütze brechen Mauern; nur deine Grenadiere nehmen das Fort ein.
 
@@ -122,7 +122,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose at most 4 units | Verliere höchstens 4 Einheiten |
+| Lose at most 9 units | Verliere höchstens 9 Einheiten |
 | Win by round 16 | Siege bis Runde 16 |
 
 **Hint**: EN: Guns first, then the bridge. / DE: Erst die Geschütze, dann die Brücke.
@@ -168,8 +168,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose at most 3 units | Verliere höchstens 3 Einheiten |
-| Win by round 18 | Siege bis Runde 18 |
+| Lose at most 17 units | Verliere höchstens 17 Einheiten |
+| Win by round 32 | Siege bis Runde 32 |
 
 **Hint**: EN: Stay in the squares; a unit alone is lost. / DE: Bleibt in den Karrees; wer allein steht, ist verloren.
 
@@ -212,7 +212,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Keep 12 units alive until Desaix arrives | Halte 12 Einheiten am Leben, bis Desaix da ist |
+| Still have 7 units when you win | Habe beim Sieg noch 7 Einheiten |
 | Win by round 22 | Siege bis Runde 22 |
 
 **Hint**: EN: Fall back from village to village. / DE: Zieh dich von Dorf zu Dorf zurück.
@@ -260,8 +260,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Win by round 24 | Siege bis Runde 24 |
-| Keep at least 25 units | Behalte mindestens 25 Einheiten |
+| Win by round 33 | Siege bis Runde 33 |
+| Keep at least 9 units | Behalte mindestens 9 Einheiten |
 
 **Hint**: EN: Give ground on the right, then strike the middle. / DE: Weich rechts zurück, dann schlag in der Mitte zu.
 
@@ -306,8 +306,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Beat the first corps by round 10 | Schlage das erste Korps bis Runde 10 |
-| Lose at most 8 units | Verliere höchstens 8 Einheiten |
+| Win by round 30 | Siege bis Runde 30 |
+| Lose at most 24 units | Verliere höchstens 24 Einheiten |
 
 **Hint**: EN: Fast troops to block, slow ones to kill. / DE: Schnelle Truppen blockieren, langsame schlagen zu.
 
@@ -354,7 +354,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Keep all your grenadiers (the Guard) | Behalte alle Grenadiere (die Garde) |
-| Keep at least 20 units | Behalte mindestens 20 Einheiten |
+| Keep at least 18 units | Behalte mindestens 18 Einheiten |
 
 **Hint**: EN: Cannons on the redoubts, then the columns. / DE: Geschütze auf die Schanzen, dann die Kolonnen.
 
@@ -449,7 +449,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Still have 20 units when you win | Habe beim Sieg noch 20 Einheiten |
-| Win by round 22 | Siege bis Runde 22 |
+| Win by round 29 | Siege bis Runde 29 |
 
 **Hint**: EN: Hold the gates; send the reserve to the bridge in time. / DE: Halte die Tore; schick die Reserve rechtzeitig zur Brücke.
 
@@ -555,6 +555,7 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 
 - Waterloo stays a defeat; the winnable goal is the rescue (coordinator's decision, the owner may change it).
 - Strengths at Waterloo: about 72,000 French, 68,000 under Wellington, up to 50,000 Prussians; game numbers are scaled.
+- As built (PR 779): army sizes, positions, round limits and star thresholds differ.
 
 ## Sources
 
