@@ -58,7 +58,7 @@ abstract final class Leaders {
     Leader('jason', 'Jason', Doctrine.skyAndSea, LeaderTier.mild), // the voyage of the Argo
     Leader('leif', 'Leif Erikson', Doctrine.skyAndSea, LeaderTier.middle), // sailed to America
     Leader('wilhelm', 'Kaiser Wilhelm II', Doctrine.skyAndSea, LeaderTier.middle), // built a battle fleet
-    Leader('richthofen', 'Richthofen', Doctrine.skyAndSea, LeaderTier.strong), // the Red Baron, the flying ace
+    Leader('redBaron', 'Red Baron', Doctrine.skyAndSea, LeaderTier.strong), // Manfred von Richthofen, the flying ace of 1914-18
     Leader('nelson', 'Lord Nelson', Doctrine.skyAndSea, LeaderTier.strong), // won at Trafalgar
     // Raider: quick strikes.
     Leader('robinHood', 'Robin Hood', Doctrine.raider, LeaderTier.mild), // strikes from the forest
