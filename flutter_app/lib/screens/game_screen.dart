@@ -19,6 +19,7 @@ import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
 import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui3d/codex/codex_window.dart';
 import '../ui3d/widgets/map_still.dart';
@@ -32,7 +33,7 @@ import '../ui3d/hud/border_prompt.dart';
 import '../services/blueprint/blueprint_runner.dart';
 import '../ui3d/blueprint/blueprint_card.dart';
 import '../ui3d/blueprint/blueprint_ui.dart';
-import '../ui3d/hud/combat_3d.dart' show CombatPreview;
+import '../ui3d/hud/combat_3d.dart' show Clash, CombatPreview;
 import '../ui3d/hud/nuclear_launch_dialog.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/era_gift.dart';
@@ -121,6 +122,7 @@ import '../ui_scene/map_style.dart';
 import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/engine_texts.dart';
 import '../l10n/player_names.dart';
+import '../ui3d/hud/allies.dart';
 
 part 'game_screen_army.dart';
 part 'game_screen_give_up.dart';
@@ -304,12 +306,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The target whose attack card is open (see [GameHud3D.verdictAt]).
   final ValueNotifier<Position?> _verdictAt = ValueNotifier(null);
 
-  /// A short banner for promotions of my units (null: none).
-  String? _promoText;
-  Position? _promoAt;
-
-  /// A short banner for research finished in the round ([_doneText]).
-  String? _doneText;
+  /// A short banner for promotions of the round, and one for research finished in it. Each waits under the player it is
+  /// for, so that nobody else is shown it and what comes while it waits is added to it.
+  final Map<String, ({String text, Position at})> _promos = {};
+  final Map<String, String> _done = {};
 
   /// The hint about ranks (shown with the first promotion, until "Understood").
   bool _rankTip = false;
@@ -644,6 +644,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   void _onNewGame(GameState game) {
+    _promos.clear();
+    _done.clear();
     _actSeen = BattleView.of(game)?.act;
     _dropBattleNews();
     final loadedRecording = RecordingSave.pending;
@@ -1203,8 +1205,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
-          _promoText = text;
-          _promoAt = Position(x: fresh.first.x, y: fresh.first.y);
+          final held = _promos[me]?.text;
+          _promos[me] = (text: held == null ? text : '$held, $text', at: Position(x: fresh.first.x, y: fresh.first.y));
           if (!_rankTipSeen) _rankTip = true;
         });
       }
@@ -1222,46 +1224,55 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final names = [for (final id in done) if (TechTree.standard.byId(id) case final t?) t.nameIn(context)];
     if (names.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _doneText = names.join(', '));
+      if (mounted) setState(() => _done[me] = [?_done[me], names.join(', ')].join(', '));
     });
   }
+
+  /// Whether a notice of promotions or research stands under the top bar.
+  bool _noticeUp(GameState state) =>
+      state.isCurrentPlayerHuman &&
+      !(_reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId))) &&
+      (_promos.containsKey(state.currentPlayerId) || _done.containsKey(state.currentPlayerId));
 
   /// The banner of a new era under the top bar.
   Widget? _eraBanner(GameState state) {
     final moment = _eraMoment;
-    if (moment == null && _promoText != null && state.isCurrentPlayerHuman) {
+    // A notice waits while the round report is open, so it does not lie over it; it comes once the report is closed.
+    if (moment == null && state.isCurrentPlayerHuman && !_noticeUp(state)) return null;
+    final me = state.currentPlayerId;
+    final promo = _promos[me];
+    final done = _done[me];
+    if (moment == null && promo != null && state.isCurrentPlayerHuman) {
       final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
       return NoticeBanner(
         key: ValueKey('promo-${state.turn}'),
         leading: const RankMark(UnitRank.elite, size: 34),
         title: context.t('gameScreen:promotions'),
-        text: _promoText!,
-        onClose: () => setState(() => _promoText = null),
-        onShow: _promoAt == null
-            ? null
-            : () {
-                _gameMapController.jumpToPosition?.call(_promoAt!);
-                setState(() => _promoText = null);
-              },
+        text: promo.text,
+        onClose: () => setState(() => _promos.remove(me)),
+        onShow: () {
+          _gameMapController.jumpToPosition?.call(promo.at);
+          setState(() => _promos.remove(me));
+        },
         onReport: hasReport
             ? () => setState(() {
-                  _promoText = null;
+                  _promos.remove(me);
                   _reportOpen = true;
                 })
             : null,
       );
     }
-    if (moment == null && _doneText != null && state.isCurrentPlayerHuman) {
+    if (moment == null && done != null && state.isCurrentPlayerHuman) {
       final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
       return NoticeBanner(
         key: ValueKey('done-${state.turn}'),
         leading: const Icon(Icons.science, color: HudStyle.gold, size: 32),
         title: context.t('gameScreen:researchCompleteTitle'),
-        text: _doneText!,
-        onClose: () => setState(() => _doneText = null),
+        text: done,
+        onClose: () => setState(() => _done.remove(me)),
         onReport: hasReport
             ? () => setState(() {
-                  _doneText = null;
+                  _done.remove(me);
                   _reportOpen = true;
                 })
             : null,
@@ -1492,7 +1503,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
-            coach: choosing
+            // (a tip would lie over the buttons of a notice: it comes once that is gone)
+            coach: choosing || (_eraMoment == null && _noticeUp(gameState))
                 ? null
                 : _rankTip && gameState.isCurrentPlayerHuman
                 ? CoachCard(
@@ -2553,10 +2565,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       }
       plan = again;
     }
+    final selected = ref.read(resolvedSelectionProvider).selectedUnit?.id;
     final done = plan.execute(ref.read(gameControllerProvider).dispatch);
+    // The combat card is made from the same two states (see GameHud3D).
+    final card = Clash.between(state, ref.read(gameStateProvider), selected);
     _refocusTroop(focus.at, focus.type, focus.count);
     if (done < plan.attackers.length) {
       _troopNotice(context.t('gameScreen:attackStopped', args: {'done': done, 'total': plan.attackers.length}));
+    } else if (card != null && plan.toldBy(card)) {
+      // The card says it all: the note would only cover the top bar. A screen reader still hears it.
+      SemanticsService.sendAnnouncement(View.of(context), plan.summary, Directionality.of(context));
     } else {
       _troopNotice(plan.summary);
     }
@@ -3091,7 +3109,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final selection = ref.watch(resolvedSelectionProvider);
     // The factions of the scenario for the mini map and the overview (read where the map is built; watched here), and their
     // colours for everything that is coloured by its owner.
-    OwnerColors.assigned = ref.watch(factionViewProvider)?.playerColours ?? const {};
+    OwnerColors.assigned =
+        Allies.colours(gameState, endViewer(gameState), ref.watch(factionViewProvider)?.playerColours ?? const {});
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);
