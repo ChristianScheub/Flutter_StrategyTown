@@ -12,13 +12,14 @@
 
 | | Entwurf | Dateien |
 |---|---|---|
-| A | Ein Kartenfeld mit dem Stadtzentrum aus den 3D-Modellen des Spiels | `a-tile-*` |
-| B | Die Karte von oben, das eigene Feld in Gold | `b-map-*` |
-| C | Drei Zeitalter: Haus, Steinturm, Hochhaus | `c-ages-*` |
+| A1 | Ein Kartenfeld mit Turm, zwei Häusern und Wimpel aus dem Modell-Baukasten des Spiels, auf Nachtblau | `a1-night-*` |
+| A2 | dasselbe auf Wasserblau | `a2-water-*` |
+| B | Die Karte von oben (2×2) mit einem großen Haus | `b-map-*` |
 
 Je Entwurf: `-1024` (App Store, ohne Transparenz), `-512` (Google Play), `-android-foreground` und `-background`
-(adaptives Icon), `-preview` (Masken und 48 px). Neu erzeugen: `node docs/store/icons/src/icons.mjs`; für A vorher
-`render_tile.py` (Anleitung im Kopf der Datei).
+(adaptives Icon), `-preview` (Masken, 96 und 48 px, hell und dunkel). Neu erzeugen:
+`node docs/store/icons/src/icons.mjs`; für A vorher `render_tile.py` (Anleitung im Kopf der Datei). Die 3D-Teile und
+Texturen stammen aus den eigenen Skripten in `tools/models/`.
 
 ## Screenshots
 
