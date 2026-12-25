@@ -566,3 +566,9 @@ rank badge after a move; the camera's glide to a selection is drawing of the map
   stopped building, rich players ended with far fewer mines; being fixed and measured again). In work: garbage and
   repeated walks, smooth scrolling and zooming late in a game, the wait after "End turn", computer players searching
   across water under fog.
+- **03:46** Merged since the last entry: PR 746 (late game: selecting a unit 56 -> 40 ms, moving it 75 -> 54 ms,
+  tapping a tile 30 -> 14 ms; VM) and PR 750 (about 10 ms less after "End turn"). Scrolling and zooming: nothing worth a
+  few ms left in the Dart code (medians under 16 ms on the VM; raster needs a real phone). The wait after "End turn" is
+  about 93 % computer turns. In work: less garbage and fewer full walks (PR 755, about 1-3 % of late rounds),
+  harvesting only while it matters (PR 743, fixed after review, being measured), the cost of fog of war, computer
+  players finding rivals across water under fog (PR 753, in review).
