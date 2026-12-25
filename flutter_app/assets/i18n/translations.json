@@ -6474,10 +6474,10 @@
           "line": "Break the line on the heights",
           "camp": "Take the Pompeian camp",
           "legions": "Lose at most 8 legionaries",
-          "patient": "Do not rush their line before round 10"
+          "fast": "Win by round 40"
         },
         "hint": {
-          "bogud": "Hold your line until round 10, then push; Bogud attacks their camp."
+          "bogud": "Hold your line until Bogud attacks the camp; then push."
         },
         "act": {
           "line": "You are across the stream. Their line waits on the heights.",
@@ -13888,10 +13888,10 @@
           "line": "Brich die Linie auf der Höhe",
           "camp": "Nimm das Lager der Pompejaner",
           "legions": "Verliere höchstens 8 Legionäre",
-          "patient": "Stürm ihre Linie nicht vor Runde 10"
+          "fast": "Siege bis Runde 40"
         },
         "hint": {
-          "bogud": "Halte deine Linie bis Runde 10, dann stoß vor; Bogud greift ihr Lager an."
+          "bogud": "Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor."
         },
         "act": {
           "line": "Du bist über den Bach. Ihre Linie wartet auf der Höhe.",

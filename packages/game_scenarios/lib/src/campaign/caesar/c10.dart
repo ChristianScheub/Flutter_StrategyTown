@@ -78,9 +78,9 @@ final caesarMunda = mission(
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],
     roundLimit: 90,
-    stars: const [Goal('legions', LostAtMost(8, units: {UnitType.legionary})), Goal('patient', Not(Fired('rush')))],
+    stars: const [Goal('legions', LostAtMost(8, units: {UnitType.legionary})), Goal('fast', ByRound(40))],
     locks: antiquity,
-    hints: const [Hint('bogud', Not(RoundReached(10)))],
+    hints: const [Hint('bogud', Not(Fired('bogud')))],
     battle: Battle(
       side: 'pompeians',
       army: _army,
