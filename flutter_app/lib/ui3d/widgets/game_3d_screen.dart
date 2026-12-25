@@ -28,6 +28,7 @@ import 'game_map_3d.dart';
 import '../../widgets/demolish_confirm.dart';
 import '../../widgets/ai_level_label.dart';
 import '../../l10n/app_texts.dart';
+import '../../l10n/engine_texts.dart';
 
 /// A lean game screen around the 3D map, started by `main_3d.dart` to try
 /// the map without touching the real game screen. It reads the game through
@@ -107,7 +108,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     final choice = await GameSetupScreen.ask(hud != null && hud.mounted ? hud : context, Scenario.free, cancellable: cancellable);
     if (choice == null || !mounted) return;
     final setup = choice.setup;
-    if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless)) {
+    if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless, leaderName: leaderNameOf)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));
       if (!cancellable) return _newGame(cancellable: false);
       return;

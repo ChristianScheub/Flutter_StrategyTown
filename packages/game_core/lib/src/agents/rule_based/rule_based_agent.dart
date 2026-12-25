@@ -6,6 +6,7 @@ import '../../rules/event_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/buildings/building_abilities.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/rule_helpers.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
@@ -178,11 +179,13 @@ class RuleBasedAgent implements PlayerAgent {
         final me = session.playerId;
         Map<ResourceType, int> cost;
         if (command is TrainUnit) {
-          final b = state.buildings.where((b) => b.id == command.buildingId).firstOrNull;
+          final at = RuleLookup.placeOfBuilding(state.buildings, command.buildingId);
+          final b = at < 0 ? null : state.buildings[at];
           if (b is! UnitTrainer) return true;
           cost = ResearchRules.trainingCost(state, me, b as UnitTrainer, command.unitType);
         } else if (command is UpgradeBuilding) {
-          final b = state.buildings.where((b) => b.id == command.buildingId).firstOrNull;
+          final at = RuleLookup.placeOfBuilding(state.buildings, command.buildingId);
+          final b = at < 0 ? null : state.buildings[at];
           if (b == null) return true;
           cost = ResearchRules.upgradeCost(state, me, b);
         } else if (command is BuildWithUnit) {

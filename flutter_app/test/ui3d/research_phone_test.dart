@@ -58,7 +58,7 @@ void main() {
 
   String textsOf(WidgetTester tester, String key) => tester
       .widgetList<Text>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Text)))
-      .map((t) => t.data ?? '')
+      .map((t) => t.data ?? t.textSpan!.toPlainText())
       .join('|');
 
   // Era III with four of its technologies, everything paid for, two universities.
@@ -309,6 +309,23 @@ void main() {
           }
         }
       }
+    });
+
+    testWidgets('a researched requirement wears a drawn tick, and the line is read as one sentence', (tester) async {
+      // Cavalry tactics needs horseback riding (researched) and gunpowder (open).
+      await open(tester, third(mine: upToEra(2)));
+      final t = tech('cavalry_tactics');
+      if (find.byKey(ValueKey('tech-${t.id}')).evaluate().isEmpty) {
+        await tapKey(tester, 'branchHead-${t.branch.name}');
+      }
+      final card = find.byKey(ValueKey('tech-${t.id}'));
+      final line = find.descendant(of: card, matching: find.byWidgetPredicate((w) => w is Text && w.semanticsLabel != null));
+      final read = tester.widget<Text>(line).semanticsLabel!;
+      final name = tech('horseback_riding').name;
+      expect(read, contains('$name, Researched'));
+      expect(read, isNot(contains('✓')));
+      expect(tester.widget<Text>(line).textSpan!.toPlainText(includeSemanticsLabels: false),
+          contains('$name\u00a0${String.fromCharCode(Icons.check.codePoint)}'));
     });
 
     testWidgets('a locked era says what opens it; the way back says how much is still open', (tester) async {

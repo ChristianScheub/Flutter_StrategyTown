@@ -25,12 +25,13 @@ class InitGameForGuiService {
   /// False when the game could not be started.
   bool initSinglePlayerGame({
     String humanPlayerName = "Player",
-    String aiPlayerName = "Computer",
+    String? aiPlayerName,
+    String Function(Leader)? leaderName,
     GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
     DrawnMap? drawn,
     bool endless = false,
   }) {
-    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, defaultProfile: _notifier.aiProfile, drawn: drawn, endless: endless));
+    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, leaderName: leaderName, defaultProfile: _notifier.aiProfile, drawn: drawn, endless: endless));
   }
 
   /// Starts a game of computer players only (the trainer, the tools, the tests).

@@ -476,7 +476,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
                           TextSpan(
                             children: [
                               TextSpan(
-                                text: context.t('techTree:noLibraryBold'),
+                                text: context.t(ResearchTree.lacksBoth(_state, _me) ? 'techTree:noLibraryUniversityBold' : 'techTree:noLibraryBold'),
                                 style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
                               TextSpan(text: context.t('techTree:noLibraryRest')),
@@ -1009,7 +1009,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
   String _blockText(ResearchBlock block, Technology t) => switch (block) {
     ResearchBlock.none => '',
     ResearchBlock.mission => context.t('researchPhone:notInMission'),
-    ResearchBlock.noLibrary => context.t('researchPhone:needLibrary'),
+    ResearchBlock.noLibrary => context.t(ResearchTree.lacksBoth(_state, _me) ? 'researchPhone:needLibraryUniversity' : 'researchPhone:needLibrary'),
     ResearchBlock.noUniversity => context.t('researchPhone:needUniversity'),
     ResearchBlock.busy => context.t('researchPhone:freeIn', args: {'count': ResearchTree.nextFreeIn(_state, _me) ?? 1}),
     ResearchBlock.resources => _shortText(t),
@@ -1083,7 +1083,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
       default:
         border = _line;
         icon = const Icon(Icons.lock_outline, size: 18, color: HudStyle.muted);
-        lines.add(Text(_lockedText(n), style: _sub(HudStyle.muted)));
+        lines.add(_lockedLine(_lockedText(n), _sub(HudStyle.muted)));
     }
 
     return _cardFrame(
@@ -1115,6 +1115,30 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     );
   }
 
+  /// Stands in [_lockedText] behind a name that is researched: drawn as a tick, read out as the word.
+  static const String _tick = '\u00a0\uE000';
+
+  Widget _lockedLine(String text, TextStyle style) {
+    if (!text.contains(_tick)) return Text(text, style: style);
+    final parts = text.split('\uE000');
+    return Text.rich(
+      TextSpan(children: [
+        for (final (i, part) in parts.indexed) ...[
+          // As a letter of the icon font, not a widget: a line never breaks between it and its name, and it grows with
+          // the text.
+          if (i > 0)
+            TextSpan(
+                text: String.fromCharCode(Icons.check.codePoint),
+                style: TextStyle(fontFamily: Icons.check.fontFamily)),
+          TextSpan(text: part),
+        ],
+      ]),
+      style: style,
+      // One sentence for the screen reader, the tick has no stop of its own.
+      semanticsLabel: text.replaceAll(_tick, ', ${context.t('techTree:nodeResearched')}'),
+    );
+  }
+
   String _lockedText(ResearchNode n) {
     final t = n.tech;
     if (!t.implemented) return context.t('techTree:nodeNotBuilt');
@@ -1130,7 +1154,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     String named(String id) {
       final r = TechTree.standard.byId(id);
       if (r == null) return id;
-      if (_research.completed.contains(id)) return '${r.nameIn(context)} ✓';
+      if (_research.completed.contains(id)) return '${r.nameIn(context)}$_tick';
       return r.era == t.era ? r.nameIn(context) : '${r.nameIn(context)} (${EraRules.romanOf(r.era)})';
     }
 
@@ -1781,7 +1805,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
       why = switch (block) {
         ResearchBlock.none => null,
         ResearchBlock.mission => context.t('researchPhone:notInMission'),
-        ResearchBlock.noLibrary => context.t('techTree:blockerLibrary'),
+        ResearchBlock.noLibrary => context.t(ResearchTree.lacksBoth(_state, _me) ? 'techTree:blockerLibraryUniversity' : 'techTree:blockerLibrary'),
         ResearchBlock.noUniversity => context.t('techTree:blockerUniversity'),
         ResearchBlock.busy => context.t('techTree:blockerUniversitiesBusy'),
         ResearchBlock.resources => _shortText(t),
@@ -1911,8 +1935,12 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
             leading: const Icon(Icons.school_outlined, color: _blue),
           ),
           const SizedBox(height: 10),
-          if (all.isEmpty) Text(context.t('techTree:blockerUniversity'), style: _sub(HudStyle.muted)),
-          if (!ResearchRules.hasLibrary(_state, _me)) Text(context.t('techTree:blockerLibrary'), style: _sub(_amber)),
+          if (ResearchTree.lacksBoth(_state, _me))
+            Text(context.t('techTree:blockerLibraryUniversity'), style: _sub(_amber))
+          else ...[
+            if (all.isEmpty) Text(context.t('techTree:blockerUniversity'), style: _sub(HudStyle.muted)),
+            if (!ResearchRules.hasLibrary(_state, _me)) Text(context.t('techTree:blockerLibrary'), style: _sub(_amber)),
+          ],
           for (final u in all)
             if (_research.busy(u.id))
               _row(

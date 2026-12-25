@@ -1,5 +1,6 @@
 import 'package:game_world/game_world.dart' show DrawnMap, RegionLayer;
 
+import 'leaders.dart';
 import '../agents/rule_based/ai_difficulty.dart';
 import '../agents/rule_based/ai_profile.dart';
 import '../models/buildings/building.dart';
@@ -207,19 +208,30 @@ final class CirclePlan extends StartPlan {
     this.currentId,
     this.drawn,
     this.endless = false,
+    this.namesLeaders = false,
+    this.leaderName,
   });
 
-  /// A human player ("Player") and the opponents of [setup] (`ai_player_1` ...), the human to play first.
+  /// A human player ("Player") and the opponents of [setup] (`ai_player_1` ...), the human to play first. Without
+  /// [aiName] the opponents are called after leaders of history (see [Leaders]; [leaderName] translates them) once the
+  /// world seed is known; with it they are [aiName], "[aiName] 2" and so on.
   /// With [drawn] the game is played on that map and the seats start on its places, in order (see `MapCheck`); the distance
   /// of the set-up means nothing there.
   factory CirclePlan.free(GameSetup setup,
-          {String humanName = 'Player', String aiName = 'Computer', required AiProfile defaultProfile, DrawnMap? drawn, bool endless = false}) =>
+          {String humanName = 'Player',
+          String? aiName,
+          String Function(Leader)? leaderName,
+          required AiProfile defaultProfile,
+          DrawnMap? drawn,
+          bool endless = false}) =>
       CirclePlan(
+        namesLeaders: aiName == null,
+        leaderName: leaderName,
         defaultProfile: defaultProfile,
         seats: [
           Seat.human(humanName, id: PlayerIds.human),
           for (var i = 1; i <= setup.opponents; i++)
-            Seat.ai(i == 1 ? aiName : '$aiName $i', id: PlayerIds.ai(i), level: setup.levels[i - 1], style: setup.styleOf(i - 1)),
+            Seat.ai(i == 1 ? aiName ?? 'Computer' : '${aiName ?? 'Computer'} $i', id: PlayerIds.ai(i), level: setup.levels[i - 1], style: setup.styleOf(i - 1)),
         ],
         radius: setup.distance.radius,
         options: StartOptions.of(setup),
@@ -259,6 +271,12 @@ final class CirclePlan extends StartPlan {
   }
 
   final List<Seat> seats;
+
+  /// Whether the names of the computer seats give way to leaders of history (see [Leaders]) when the game is built.
+  final bool namesLeaders;
+
+  /// The name shown for a leader (null: the English one).
+  final String Function(Leader)? leaderName;
 
   /// The radius of the circle the start positions lie on (see `StartDistance`).
   final int radius;

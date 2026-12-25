@@ -8,6 +8,7 @@ import '../ui3d/widgets/free_view.dart';
 import '../widgets/map_pick_bar.dart';
 import '../widgets/rally_ui.dart';
 import '../services/settings_service.dart';
+import '../ui3d/hud/research_tree_model.dart';
 import '../ui3d/hud/mission_panel.dart';
 import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
@@ -668,7 +669,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         cancellable: cancellable);
     if (choice == null || !mounted) return;
     final setup = choice.setup;
-    if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless)) {
+    if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless, leaderName: leaderNameOf)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));
       // Without a game there is nothing to go back to: ask again.
       if (!cancellable) return _newGame(cancellable: false);
@@ -2416,6 +2417,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ref.read(gameControllerProvider).clearSelection();
       },
       mastery: _masteryOf(state, troop.type),
+      lacksBoth: ResearchTree.lacksBoth(state, state.currentPlayerId),
       onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
     );
     return chips.isEmpty ? card : PanelWithStrip(strip: TileStrip3D(items: chips), panel: card);

@@ -19,7 +19,18 @@ class UnitPlaces {
   /// The unit with [id] in [units] (ids are unique in a game), or null.
   static Unit? find(List<Unit> units, String id) {
     final n = units.length;
-    var from = _last[id] ?? 0;
+    final noted = _last[id];
+    if (noted == null) {
+      // Not asked before: most often a new unit, at the end. The whole list is looked through from there for the very string
+      // first, as comparing text costs a call per unit passed (thousands before a new one is reached from the front).
+      for (var at = n - 1; at >= 0; at--) {
+        if (identical(units[at].id, id)) {
+          _last[id] = at;
+          return units[at];
+        }
+      }
+    }
+    var from = noted ?? 0;
     if (from >= n) from = n - 1;
     // Nearly always it is where it was, or a little further down (units before
     // it died), and the id asked for is the very string of the unit: look there

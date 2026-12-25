@@ -3,6 +3,7 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui_scene/quality/device_hints.dart';
 import 'package:flutter_city_frontend/ui_scene/quality/map_quality.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
@@ -287,9 +288,18 @@ void main() {
     await openMore(tester);
     await tapKey(tester, 'more-saveload');
     await tapKey(tester, 'more-save');
+    // As on a loaded machine: the game is written with a pause (a timer of the test's clock) between all pieces.
+    final slice = SaveGameService.slice;
+    SaveGameService.slice = Duration.zero;
+    addTearDown(() => SaveGameService.slice = slice);
     await tester.tap(find.byKey(const ValueKey('saveButton')));
-    // Writing the save is real work beside the test's clock.
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    // Writing the save takes turns on the test's clock (those pauses) and in real time (packing it in an isolate):
+    // both go on until the window is closed. (The bound only ends a test whose save never does.)
+    final waited = Stopwatch()..start();
+    while (find.byType(MoreWindow).evaluate().isNotEmpty && waited.elapsed < const Duration(seconds: 30)) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await tester.pumpAndSettle();
     expectAllClosed('saving');
     expect(find.byType(SnackBar), findsWidgets);
