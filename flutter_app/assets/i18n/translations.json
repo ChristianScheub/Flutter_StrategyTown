@@ -7374,6 +7374,8 @@
       },
       "ike_01": {
         "title": "Torch",
+        "when": "November 1942 · North Africa",
+        "story": "You are Dwight D. Eisenhower, an American general. Nazi Germany holds much of Europe, and the USA is at war with it. France, beaten in 1940, is governed from the town of Vichy, and so is French North Africa. American and British forces, the Allies, are under your command.",
         "brief": "Your first battle. Land at Algiers, held by the army of Vichy France. Vichy's Admiral Darlan may deal with you, and many will condemn it. A relief column will follow.",
         "goal": {
           "harbour": "Take the fort",
@@ -7391,6 +7393,8 @@
       },
       "ike_02": {
         "title": "The Race for Tunis",
+        "when": "November 1942 · Tunisia",
+        "story": "The landings succeeded within days. Germany and Italy answered by occupying the rest of France and rushing troops by air and sea to Tunisia, next to French Algeria. Through the port of its capital, Tunis, they can bring in ever more men and weapons.",
         "brief": "Tunis is close. The deal with Darlan saved lives; many condemned it. Take their airfield, and watch your rear. In reality this push failed.",
         "goal": {
           "airfield": "Take their airfield",
@@ -7408,6 +7412,8 @@
       },
       "ike_03": {
         "title": "Kasserine",
+        "when": "February 1943 · Tunisia",
+        "story": "In December your advance was thrown back before Tunis. Meanwhile Field Marshal Erwin Rommel, a famous German commander, has retreated from Egypt across Libya to Tunisia, with the British behind him. Before they arrive, he turns on your untried Americans.",
         "brief": "Rommel is through the pass and your green troops are falling back. Pull back to the ridge and hold it; when the British reinforcements arrive, strike back.",
         "goal": {
           "back": "Bring 14 units back to the ridge",
@@ -7425,6 +7431,8 @@
       },
       "ike_04": {
         "title": "The Tunis Pocket",
+        "when": "April 1943 · Tunisia",
+        "story": "Rommel has left Africa, and General von Arnim now commands the German and Italian army group there. The British Eighth Army, which pursued Rommel from Egypt, has linked up with you. Allied ships and aircraft are choking off the enemy's supplies from Italy.",
         "brief": "The enemy is pushed into the last corner of Africa. Take the two forts that guard Tunis, then sink their ships.",
         "goal": {
           "hills": "Take the two forts",
@@ -7443,6 +7451,8 @@
       },
       "ike_05": {
         "title": "Sicily",
+        "when": "July 1943 · Sicily",
+        "story": "In May the German and Italian troops in Africa surrendered. The Allied leaders had already chosen the next goal: Sicily, the large island off the tip of Italy. Taking it would make the Mediterranean safer for ships and put pressure on Italy. Italian and German troops defend it.",
         "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the town.",
         "goal": {
           "beach": "Destroy the armoured counter-attack",
@@ -7460,6 +7470,8 @@
       },
       "ike_06": {
         "title": "Salerno",
+        "when": "September 1943 · Gulf of Salerno",
+        "story": "Sicily is taken, though many defenders escaped to the Italian mainland. In July Italy's dictator Mussolini was removed from power. Germany will not give up Italy. Its commander in the south, Field Marshal Kesselring, has troops ready for an Allied landing.",
         "brief": "Italy has signed an armistice; the garrison on the hill may join you. The beachhead is thin and their armour comes twice. Break both thrusts.",
         "goal": {
           "first": "Destroy the first armoured thrust",
@@ -7477,6 +7489,8 @@
       },
       "ike_07": {
         "title": "The Air War",
+        "when": "Spring 1944 · England",
+        "story": "You are now Supreme Commander of the Allied forces that are to free western Europe, and you are preparing the great landing in France. Germany has fortified the coast with bunkers and guns. Rommel, your opponent from Africa, has taken charge of strengthening these defences.",
         "brief": "Before the landing the coast must be blind. Destroy their two airfields and the battery, but keep your own base: their fast boats will come for it.",
         "goal": {
           "fields": "Destroy their two airfields",
@@ -7495,6 +7509,8 @@
       },
       "ike_08": {
         "title": "The Decision",
+        "when": "June 1944 · England",
+        "story": "The landing in Normandy, on the coast of France, was set for 5 June. Bad weather forced you to put it off. Men wait aboard ships. Moon and tide suit only a few days. Miss this chance, and the next one is two weeks away.",
         "brief": "The weather office reports rough sea. Give the order at the signal tower now, or wait and face more enemies. Then clear the lane and silence the coast.",
         "goal": {
           "order": "Bring your commander to the signal tower",
@@ -7513,6 +7529,8 @@
       },
       "ike_09": {
         "title": "The Night Before",
+        "when": "5–6 June 1944 · Normandy",
+        "story": "You have given the order, and the fleet is on its way. Airborne troops are to go first, by night. Rommel has had the coast's defences strengthened with concrete and mines, and inland the Germans have flooded low ground that is hard to cross.",
         "brief": "In case it fails you have written: \"If any blame or fault attaches to the attempt it is mine alone.\" Drop behind the coast, take both towers so the men on the beaches get inland, and hold them.",
         "goal": {
           "take": "Take the two towers beside the crossing",
@@ -7531,6 +7549,8 @@
       },
       "ike_10": {
         "title": "Normandy",
+        "when": "6 June 1944 · Normandy",
+        "story": "Day breaks, and a vast landing fleet lies off France. Behind bunkers, mines and obstacles on the beaches the German army waits. The Soviet Union has been fighting Germany for three years at enormous cost. Now the Allies open a front in France.",
         "brief": "Nazi Germany has held much of Europe for four years and murdered millions. Land, take Cherbourg and close the pocket. British, Canadian, French and Polish troops fight beside you.",
         "goal": {
           "beaches": "Take the 6 bunkers on the three beaches",
@@ -15397,6 +15417,8 @@
       },
       "ike_01": {
         "title": "Torch",
+        "when": "November 1942 · Nordafrika",
+        "story": "Du bist Dwight D. Eisenhower, ein US-General. NS-Deutschland beherrscht weite Teile Europas, die USA sind mit ihm im Krieg. Das 1940 besiegte Frankreich wird aus der Stadt Vichy regiert, auch Französisch-Nordafrika. Amerikaner und Briten, die Alliierten, hören auf dein Kommando.",
         "brief": "Deine erste Schlacht. Lande bei Algier, das die Armee Vichy-Frankreichs hält. Vichys Admiral Darlan wird vielleicht mit dir verhandeln, und viele werden es verurteilen. Eine Entsatzkolonne wird folgen.",
         "goal": {
           "harbour": "Nimm das Fort ein",
@@ -15414,6 +15436,8 @@
       },
       "ike_02": {
         "title": "Der Wettlauf nach Tunis",
+        "when": "November 1942 · Tunesien",
+        "story": "Die Landungen gelangen in wenigen Tagen. Deutschland und Italien besetzten daraufhin das übrige Frankreich und schaffen eilig Truppen nach Tunesien, neben dem französischen Algerien. Über den Hafen der Hauptstadt Tunis können sie immer mehr Soldaten und Waffen holen.",
         "brief": "Tunis ist nah. Das Abkommen mit Darlan rettete Leben; viele verurteilten es. Nimm ihren Flugplatz und achte auf deinen Rücken. In Wirklichkeit scheiterte der Vorstoß.",
         "goal": {
           "airfield": "Nimm ihren Flugplatz ein",
@@ -15431,6 +15455,8 @@
       },
       "ike_03": {
         "title": "Kasserine",
+        "when": "Februar 1943 · Tunesien",
+        "story": "Im Dezember wurde dein Vormarsch vor Tunis zurückgeworfen. Der berühmte deutsche Feldmarschall Erwin Rommel hat sich aus Ägypten über Libyen nach Tunesien zurückgezogen, die Briten hinter sich. Ehe sie da sind, wendet er sich gegen deine unerprobten Amerikaner.",
         "brief": "Rommel ist durch den Pass, und deine unerfahrenen Truppen weichen. Geh zum Kamm zurück und halte ihn; wenn die britische Verstärkung eintrifft, schlag zurück.",
         "goal": {
           "back": "Bring 14 Einheiten zum Kamm zurück",
@@ -15448,6 +15474,8 @@
       },
       "ike_04": {
         "title": "Der Kessel von Tunis",
+        "when": "April 1943 · Tunesien",
+        "story": "Rommel hat Afrika verlassen, nun führt General von Arnim die deutsch-italienische Heeresgruppe. Die britische 8. Armee, die Rommel von Ägypten her verfolgte, hat sich mit dir vereinigt. Alliierte Schiffe und Flugzeuge schnüren dem Gegner den Nachschub aus Italien ab.",
         "brief": "Der Gegner ist in die letzte Ecke Afrikas gedrängt. Nimm die beiden Festungen vor Tunis und versenke dann ihre Schiffe.",
         "goal": {
           "hills": "Nimm die beiden Festungen ein",
@@ -15466,6 +15494,8 @@
       },
       "ike_05": {
         "title": "Sizilien",
+        "when": "Juli 1943 · Sizilien",
+        "story": "Im Mai haben die deutschen und italienischen Truppen in Afrika kapituliert. Das nächste Ziel stand schon fest: Sizilien, die große Insel vor Italiens Stiefelspitze. Sie zu nehmen soll das Mittelmeer sicherer machen und Italien bedrängen. Italiener und Deutsche verteidigen sie.",
         "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Stadt.",
         "goal": {
           "beach": "Zerschlage den Panzergegenstoß",
@@ -15483,6 +15513,8 @@
       },
       "ike_06": {
         "title": "Salerno",
+        "when": "September 1943 · Golf von Salerno",
+        "story": "Sizilien ist erobert, doch viele Verteidiger sind aufs italienische Festland entkommen. Im Juli wurde Italiens Diktator Mussolini gestürzt. Deutschland will Italien nicht aufgeben. Sein Befehlshaber im Süden, Feldmarschall Kesselring, hält Truppen für eine Landung bereit.",
         "brief": "Italien hat einen Waffenstillstand unterzeichnet; die Besatzung auf der Höhe schließt sich vielleicht an. Der Brückenkopf ist schmal, ihre Panzer kommen zweimal.",
         "goal": {
           "first": "Zerschlage den ersten Panzerstoß",
@@ -15500,6 +15532,8 @@
       },
       "ike_07": {
         "title": "Der Luftkrieg",
+        "when": "Frühjahr 1944 · England",
+        "story": "Du bist jetzt Oberbefehlshaber der alliierten Streitkräfte, die Westeuropa befreien, und planst die große Landung in Frankreich. Deutschland hat die Küste mit Bunkern und Geschützen befestigt. Rommel, dein Gegner aus Afrika, hat den Auftrag, diese Abwehr zu verstärken.",
         "brief": "Vor der Landung muss die Küste blind sein. Zerstöre ihre beiden Flugplätze und die Batterie, aber halte deinen Stützpunkt: Ihre Schnellboote werden kommen.",
         "goal": {
           "fields": "Zerstöre ihre beiden Flugplätze",
@@ -15518,6 +15552,8 @@
       },
       "ike_08": {
         "title": "Die Entscheidung",
+        "when": "Juni 1944 · England",
+        "story": "Die Landung in der Normandie, an Frankreichs Küste, war für den 5. Juni geplant. Schlechtes Wetter zwang dich zum Aufschub. Soldaten sitzen auf Schiffen und warten. Mond und Gezeiten passen selten. Verstreicht die Chance, kommt die nächste erst in zwei Wochen.",
         "brief": "Der Wetterdienst meldet raue See. Gib den Befehl am Signalturm jetzt, oder warte und steh mehr Feinden gegenüber. Dann räum die Fahrrinne und bring die Küste zum Schweigen.",
         "goal": {
           "order": "Bring deinen Feldherrn zum Signalturm",
@@ -15536,6 +15572,8 @@
       },
       "ike_09": {
         "title": "Die Nacht davor",
+        "when": "5./6. Juni 1944 · Normandie",
+        "story": "Du hast den Befehl gegeben, die Flotte ist unterwegs. Zuerst sollen nachts die Luftlandetruppen kommen. Rommel hat die Küste mit Beton und Minen noch stärker befestigen lassen, und dahinter haben die Deutschen Niederungen geflutet, die schwer zu queren sind.",
         "brief": "Für den Fall des Scheiterns hast du geschrieben: „Trifft jemanden Schuld oder Tadel, dann allein mich.“ Spring hinter die Küste, nimm beide Türme, damit die Männer von den Stränden wegkommen, und halte sie.",
         "goal": {
           "take": "Nimm die beiden Türme an der Furt ein",
@@ -15554,6 +15592,8 @@
       },
       "ike_10": {
         "title": "Normandie",
+        "when": "6. Juni 1944 · Normandie",
+        "story": "Der Tag bricht an, vor Frankreich liegt eine riesige Landungsflotte. Hinter Bunkern, Minen und Strandhindernissen wartet das deutsche Heer. Die Sowjetunion kämpft seit drei Jahren unter ungeheuren Opfern gegen Deutschland. Nun eröffnen die Alliierten in Frankreich eine Front.",
         "brief": "NS-Deutschland hält große Teile Europas seit vier Jahren und hat Millionen ermordet. Lande, nimm Cherbourg und schließe den Kessel. Briten, Kanadier, Franzosen und Polen kämpfen an deiner Seite.",
         "goal": {
           "beaches": "Nimm die 6 Bunker an den drei Stränden ein",
