@@ -572,3 +572,26 @@ rank badge after a move; the camera's glide to a selection is drawing of the map
   about 93 % computer turns. In work: less garbage and fewer full walks (PR 755, about 1-3 % of late rounds),
   harvesting only while it matters (PR 743, fixed after review, being measured), the cost of fog of war, computer
   players finding rivals across water under fog (PR 753, in review).
+
+## End of this round (25 December, about 08:30 UTC)
+
+The owner ended the round: the open items were finished, nothing new was started, the hourly job is off.
+
+Merged since the 03:46 entry:
+
+| PR | What | Measured (VM, not a phone) |
+|---|---|---|
+| 733 | one building-list copy for a computer turn's upgrades | about 0.4 % of a late round |
+| 743 | rich Hard computers no longer walk out to harvest (behaviour change) | about 2 %; not weaker in 40 pairs, 1000 rounds, fog |
+| 755 | less garbage and fewer full walks in late computer turns | 10 % fewer instructions, only 1-3 % real time |
+| 761 | fog of war: cheaper views and building memory, same games | rounds 81-100 with fog 97.5 -> 77.7 s |
+| 764 | ask only about the towers near a unit, same games | -0.6 % instructions |
+| 769 | fog of war, the human's side: the view is followed, not made anew | 5.4 -> 0.15 ms per command while memory is unchanged |
+| 753 | computer players (Hard and up, fog) find rivals across water sooner (behaviour change) | first seen, median round 214 -> 97 (Hard); not weaker; some seeds take a city much later |
+
+**Against the goal.** 20 and 40 rounds from the start were within 7 s and 14 s when last measured (24 December, noon;
+not re-measured since the computer players changed). Late rounds are not: rounds 81-100 take about 45 s against 7 s.
+What is left there is mostly the computers' own turns: many units, copies of the unit list per command and garbage
+collection. No result-identical cut of real size is known.
+
+**Not measured:** phones (times and the map's raster); Very hard on the normal map for PR 753.
