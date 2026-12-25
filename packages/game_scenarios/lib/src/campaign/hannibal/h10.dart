@@ -1,0 +1,92 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import 'hannibal_kit.dart';
+
+/// The sections of the Roman army, and its consul.
+const _legions = 'rome.legions', _horse = 'rome.horse', _bows = 'rome.bows', _consul = 'rome.consul';
+const _sections = {_legions, _horse, _bows};
+
+/// The army breaks below this many of the 64 of its sections: half of them.
+const _fleesBelow = 32;
+
+/// The old watch tower behind the Romans, where the ring closes.
+const _tower = Position(x: 40, y: 13);
+
+/// 10. Cannae, 216 BC: let the centre give way, close the ring with the riders and destroy the army.
+final hannibalCannae = mission(
+  id: 'hannibal_10',
+  title: 'Cannae',
+  rows: (Sketch(46, 30)
+        ..water(1, 26, 44, 28)
+        ..mountain(1, 1, 44, 2)
+        ..stone(_tower.x, _tower.y)
+        ..food(3, 20, 8, 23))
+      .rows,
+  sides: [
+    player([
+      city(5, 13, level: 3), library(4, 13), barracks(5, 11), farm(3, 20), farm(4, 20), farm(5, 20), farm(6, 20), farm(7, 20),
+      unit(UnitType.commander, 9, 13),
+      // The crescent: the middle stands furthest forward.
+      ...block(UnitType.soldierTroop, 16, 9, 4, width: 1), ...block(UnitType.soldierTroop, 17, 11, 8, width: 2),
+      ...block(UnitType.soldierTroop, 16, 15, 4, width: 1),
+      ...block(UnitType.legionary, 15, 5, 7, width: 2), ...block(UnitType.legionary, 15, 19, 7, width: 2),
+      ...block(UnitType.rider, 16, 3, 12, width: 6), ...block(UnitType.rider, 16, 23, 10, width: 5),
+      ...block(UnitType.archer, 13, 10, 6),
+    ], techs: punicTechs, stock: stock(food: 14500)),
+    scripted('numidians', 'Numidians', SeatRole.assault, [
+      ...block(UnitType.rider, 24, 23, 8, width: 4),
+    ], const {}, 99999),
+    scripted('rome', 'Army of Paullus and Varro', SeatRole.guard, [
+      library(43, 4), house(43, 13),
+      ...block(UnitType.legionary, 24, 8, 48, width: 4, tag: _legions),
+      ...block(UnitType.archer, 30, 8, 10, width: 1, tag: _bows),
+      ...block(UnitType.rider, 28, 3, 3, width: 3, tag: _horse), ...block(UnitType.rider, 28, 24, 3, width: 3, tag: _horse),
+      unit(UnitType.commander, 36, 13, _consul),
+    ], romanTechs, 99999),
+  ],
+  wars: const [War([you, 'rome']), War(['numidians', 'rome'])],
+  alliances: const [Alliance([you, 'numidians'])],
+  objectives: Objectives(
+    stages: const [
+      Stage('ring', [
+        Goal('ring', AnyOf([
+          AllOf([
+            Units(types: {UnitType.rider}, min: 6, area: Area(34, 7, 42, 19)),
+            Units(types: {UnitType.soldierTroop}, min: 8),
+          ]),
+          Fired('break'),
+        ])),
+      ]),
+      Stage('destroy', [Goal('break', Fired('break'))]),
+    ],
+    triggers: const [
+      Trigger('advance', AnyOf([RoundReached(4), Units(area: Area(21, 5, 30, 21), min: 8)]), []),
+      Trigger('break', AnyOf([GroupBeaten(_consul), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
+        Rout({..._sections, _consul}),
+      ]),
+    ],
+    orders: const [Order('rome', Assault(), groups: {_legions, _horse}, when: Fired('advance'))],
+    defeat: const [
+      commanderLost,
+      AllOf([InStage('ring'), Not(Units(types: {UnitType.soldierTroop}, min: 8))]),
+      Not(Units(min: 15)),
+    ],
+    roundLimit: 90,
+    stars: const [
+      Goal('riders', LostAtMost(10, units: {UnitType.rider})),
+      Goal('centre', Units(types: {UnitType.soldierTroop}, min: 10)),
+    ],
+    locks: antiquity,
+    hints: const [Hint('wings', InStage('ring'), at: _tower)],
+    battle: Battle(
+      side: 'rome',
+      army: _sections,
+      general: _consul,
+      fleesBelow: _fleesBelow,
+      breaks: 'break',
+      places: {'ring': const [_tower], 'break': const [Position(x: 36, y: 13)]},
+    ),
+  ),
+);

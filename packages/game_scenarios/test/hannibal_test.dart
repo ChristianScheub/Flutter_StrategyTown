@@ -1,0 +1,100 @@
+import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h01.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h02.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h03.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h04.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h05.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h06.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h07.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h08.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h09.dart';
+import 'package:game_scenarios/src/campaign/hannibal/h10.dart';
+import 'package:test/test.dart';
+
+import 'support/bot.dart';
+import 'support/star_proof.dart';
+import 'support/solutions_hannibal.dart';
+
+/// Hannibal's life before it takes its place in the campaign list.
+final missions = [
+  hannibalOath, hannibalSaguntum, hannibalGaul, hannibalRhone, hannibalAlps, hannibalTicinus, hannibalTrebia, hannibalTrasimene,
+  hannibalOxen, hannibalCannae,
+];
+
+void main() {
+  setUpAll(() {
+    for (final m in missions) {
+      ObjectiveLibrary.register(m.id, m.objectives!);
+      final start = m.start as PlacedStart;
+      Maps.register(start.mapId, SketchWorld(start.rows));
+    }
+    TurnOrchestrator.verbose = false;
+  });
+  setUp(() => GameRng.seed(5));
+
+  for (final m in missions) {
+    test('${m.id} stands on its map: farms on wheat, nothing in water or mountain', () {
+      final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
+      for (final b in state.buildings.whereType<Farm>()) {
+        expect(state.map.getTile(b.position).isFarmland, isTrue, reason: 'farm at ${b.position.x},${b.position.y}');
+      }
+      final spots = <String>{};
+      for (final u in state.units) {
+        final tile = state.map.getTile(u.position);
+        expect(u.isNaval ? tile.type == TileType.water : tile.isWalkable, isTrue,
+            reason: '${u.type.name} at ${u.position.x},${u.position.y}');
+        expect(spots.add('${u.position.x},${u.position.y}'), isTrue, reason: 'two units at ${u.position.x},${u.position.y}');
+        expect(state.getBuildingAt(u.position)?.ownerID ?? u.ownerID, u.ownerID, reason: 'on a foreign building');
+      }
+    });
+
+    test('${m.id} is not won by waiting and survives saving', () {
+      var state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
+      final orchestrator = TurnOrchestrator();
+      final errors = TurnOrchestrator.agentErrors;
+      while (!state.isGameOver && state.turn < m.objectives!.roundLimit! + 5) {
+        state = TurnService.finishRound(orchestrator.runAiPlayers(state));
+        if (state.turn == 4) state = GameState.fromJson(state.toJson());
+      }
+      expect(TurnOrchestrator.agentErrors, errors);
+      final verdict = state.scenario!.objectives!.verdict;
+      print('${m.id}: waiting ends ${verdict?.won} in round ${verdict?.round}');
+      expect(verdict?.won, isFalse);
+    });
+
+    test('${m.id}: without a city the start food lasts to the round limit', () {
+      final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
+      final me = ScenarioStart.humanId;
+      if (state.buildings.any((b) => b.ownerID == me && b is CityCenter)) return;
+      final eaten = [for (final u in state.units) if (u.ownerID == me) u.spec.upkeep].fold(0, (a, b) => a + b);
+      expect(state.getPlayerResources(me).getAmount(ResourceType.food), greaterThanOrEqualTo(eaten * m.objectives!.roundLimit!));
+    });
+
+    test('${m.id} can be won', () {
+      final bot = Bot.of(m);
+      final verdict = bot.play(hannibalSolutions[m.id]!(), rounds: m.objectives!.roundLimit! + 2);
+      final o = bot.state.scenario!.objectives!;
+      print('${m.id}: ${verdict == null ? 'open in ${bot.state.turn}' : '${verdict.won ? 'WON' : 'LOST'} round ${verdict.round} stars ${verdict.stars}'} '
+          'stage ${o.stage} units ${bot.mine().length} lost ${o.lost}');
+      expect(verdict?.won, isTrue);
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+
+  test('Cannae names its goals, and the armies of its break', () {
+    final o = hannibalCannae.objectives!;
+    final goals = {for (final stage in o.stages) for (final g in stage.goals) g.id};
+    expect(o.battle!.places.keys.toSet(), goals);
+    final state = ScenarioStart.build(hannibalCannae.resolve(const GameSetup()), worldSeed: 1).state;
+    final tags = state.scenario!.objectives!.tags;
+    final fighters = [for (final g in o.battle!.army) ...tags[g]!];
+    expect(o.battle!.fleesBelow, fighters.length ~/ 2);
+    expect(tags[o.battle!.general], hasLength(1));
+  });
+
+  for (final m in missions) {
+    test('${m.id}: every bonus star can be earned', () {
+      final got = starsOf(m, hannibalSolutions[m.id]!(), (wait: 0, radius: 7, seed: 5));
+      expect(got, {for (final s in m.objectives!.stars) s.id});
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+}

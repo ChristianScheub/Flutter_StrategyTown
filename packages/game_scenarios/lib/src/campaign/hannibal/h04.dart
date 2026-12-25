@@ -1,0 +1,60 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import 'hannibal_kit.dart';
+
+/// 4. The Rhone, 218 BC: Hanno goes round by the upper ford, then the army strikes and the elephants cross.
+final hannibalRhone = mission(
+  id: 'hannibal_04',
+  title: 'The Rhone',
+  rows: (Sketch(36, 24)
+        ..water(16, 1, 19, 22)
+        ..grass(16, 3, 19, 4)
+        ..grass(16, 14, 19, 14)
+        ..forest(10, 1, 13, 2)
+        ..forest(28, 18, 31, 21))
+      .rows,
+  sides: [
+    player([
+      library(3, 12),
+      unit(UnitType.commander, 6, 14),
+      ...block(UnitType.soldierTroop, 11, 11, 8, width: 2), ...block(UnitType.rider, 9, 3, 4, width: 2),
+      ...block(UnitType.archer, 13, 12, 3), ...block(UnitType.warElephant, 7, 16, 4, width: 2),
+    ], techs: punicTechs, stock: stock(food: 4600)),
+    scripted('volcae', 'Volcae', SeatRole.guard, [
+      house(28, 13),
+      ...block(UnitType.soldierTroop, 21, 11, 14, width: 2, tag: 'bank'), ...block(UnitType.archer, 23, 12, 4, tag: 'bank'),
+      ...block(UnitType.soldierTroop, 25, 10, 6, tag: 'rear'),
+    ]),
+  ],
+  wars: warWith(['volcae']),
+  objectives: Objectives(
+    stages: const [
+      Stage('across', [
+        Goal('elephants', AllOf([
+          Units(types: {UnitType.warElephant}, area: Area(20, 1, 34, 22)),
+          Not(Units(types: {UnitType.warElephant}, area: Area(1, 1, 19, 22))),
+        ])),
+        Goal('volcae', AnyOf([GroupBroken({'bank', 'rear'}, fewerThan: 8), Fired('gone')])),
+      ]),
+    ],
+    triggers: const [
+      // Hanno is over: the rear turns on them.
+      Trigger('flank', Units(min: 2, area: Area(20, 1, 34, 8)), []),
+      Trigger('gone', GroupBroken({'bank', 'rear'}, fewerThan: 8), [Rout({'bank', 'rear'})]),
+    ],
+    orders: const [
+      Order('volcae', Assault(), groups: {'rear'}, when: Fired('flank')),
+      Order('volcae', Hold(Area(20, 10, 24, 18)), groups: {'bank'}),
+    ],
+    defeat: const [commanderLost, Not(Units(types: {UnitType.warElephant}))],
+    roundLimit: 60,
+    stars: const [
+      Goal('elephants', LostAtMost(0, units: {UnitType.warElephant})),
+      Goal('fast', ByRound(25)),
+    ],
+    locks: antiquity,
+    hints: const [Hint('ford', Not(Fired('flank')), at: Position(x: 16, y: 3))],
+  ),
+);
