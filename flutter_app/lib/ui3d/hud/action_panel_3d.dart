@@ -1171,13 +1171,15 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   Widget _tiles(List<PanelAction> actions, String? hint, bool big, {bool flat = false, Widget? lead, Widget? trail}) =>
       SizedBox(
         key: const ValueKey('actionTiles'),
+        // (with switches or a button after them in the same line the tiles stay narrow: a long reason is then short)
         // (larger text needs a taller tile: the name takes two lines; on a very flat screen the model gives way)
         height: actions.fold<double>(
             flat
                 ? _ActionTile.flatHeight(context)
                 : (big ? 100 : 94) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
             // Name and reason whole, with the tile's padding and a small model.
-            (height, a) => math.max(height, _TileLayout.of(context, a, big).textHeight + (flat ? 6 + 14 : 13 + 20))),
+            (height, a) => math.max(
+                height, _TileLayout.of(context, a, big, narrow: trail != null).textHeight + (flat ? 6 + 14 : 13 + 20))),
         child: EdgeFadeRow(
           builder: (controller) => ListView.separated(
             controller: controller,
@@ -1191,7 +1193,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               final i = at - (lead == null ? 0 : 1);
               if (hint != null && i == actions.length) return _BuildHint(hint);
               if (i >= actions.length) {
-                return SizedBox(width: 210, child: Center(child: SingleChildScrollView(child: trail)));
+                // As wide as what stands there, so that none of it is pushed out of view by empty room.
+                return ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 210),
+                    child: Align(widthFactor: 1, child: SingleChildScrollView(child: trail)));
               }
               return _ActionTile(
                   key: ValueKey(actions[i].id),
@@ -1199,6 +1204,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   stock: widget.gameState.getPlayerResources(widget.gameState.currentPlayerId),
                   big: big,
                   flat: flat,
+                  narrow: trail != null,
                   ghost: _ghostFor(actions[i]),
                   preview: widget.preview);
             },
@@ -1642,6 +1648,9 @@ class _ActionTile extends StatefulWidget {
   static double flatHeight(BuildContext context) =>
       _flatArt + MediaQuery.textScalerOf(context).scale(12) * 3.5 + 9;
 
+  /// Something stands after the tiles in their line: a reason does not widen the tile.
+  final bool narrow;
+
   /// What the player has: a price is red only in the resources that are short.
   final ResourcesCollection stock;
 
@@ -1650,7 +1659,14 @@ class _ActionTile extends StatefulWidget {
   final ValueNotifier<PlacementGhost?>? preview;
 
   const _ActionTile(
-      {super.key, required this.action, required this.stock, required this.big, this.flat = false, this.ghost, this.preview});
+      {super.key,
+      required this.action,
+      required this.stock,
+      required this.big,
+      this.flat = false,
+      this.narrow = false,
+      this.ghost,
+      this.preview});
 
   @override
   State<_ActionTile> createState() => _ActionTileState();
@@ -1707,7 +1723,7 @@ class _ActionTileState extends State<_ActionTile> {
   Widget build(BuildContext context) {
     final a = widget.action;
     final big = widget.big;
-    final layout = _TileLayout.of(context, a, big);
+    final layout = _TileLayout.of(context, a, big, narrow: widget.narrow);
     final labelStyle = _TileLayout.labelStyle(big);
     final short = layout.reason != null && layout.reason != a.blocked;
     // Large text takes its room from the picture, not from the name or the price.
@@ -1821,7 +1837,7 @@ class _TileLayout {
   /// The padding and the frame left and right of the text.
   static const double _sides = 10;
 
-  static _TileLayout of(BuildContext context, PanelAction a, bool big) {
+  static _TileLayout of(BuildContext context, PanelAction a, bool big, {bool narrow = false}) {
     final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
     // (as the tile draws them: its Material sets the body style)
     final base = Theme.of(context).textTheme.bodyMedium ?? DefaultTextStyle.of(context).style;
@@ -1844,7 +1860,7 @@ class _TileLayout {
     var reason = a.blocked == context.t('actionCards:notEnough') ? null : a.blocked;
     var reasonHeight = 0.0;
     if (reason != null) {
-      final widest = math.max(_widest, width);
+      final widest = narrow && a.blockedShort != null ? width : math.max(_widest, width);
       bool twoLines(String text, double at) {
         if (longestWord(text, reasonStyle) > at - _sides) return false;
         lay(text, reasonStyle, width: at - _sides, maxLines: 2);

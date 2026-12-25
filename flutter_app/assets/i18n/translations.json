@@ -4207,6 +4207,7 @@
       "whenTone": "{{when}} · {{tone}}"
     },
     "foundingGoButton": {
+      "short": "Nearest site",
       "label": "Go to nearest site",
       "tip": "Walks to the nearest free tile where a city may be founded",
       "noSite": "No free site for a city nearby"
@@ -10818,6 +10819,7 @@
       "whenTone": "{{when}} · {{tone}}"
     },
     "foundingGoButton": {
+      "short": "Bauplatz",
       "label": "Zum nächsten Bauplatz",
       "tip": "Geht zum nächsten freien Feld, auf dem eine Stadt gegründet werden darf",
       "noSite": "Kein freier Platz für eine Stadt in der Nähe"
@@ -10863,7 +10865,7 @@
       "noWebgl": "Dieses Gerät kann die 3D-Karte nicht anzeigen."
     },
     "tileReason": {
-      "notOnCityTiles": "Stadtfeld",
+      "notOnCityTiles": "Nicht in Stadt",
       "halfActionLeft": "Halbe Aktion",
       "noActionsLeft": "Keine Aktion",
       "needsOpenWater": "Braucht Wasser",
