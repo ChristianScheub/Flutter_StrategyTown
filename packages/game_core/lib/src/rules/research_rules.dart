@@ -235,6 +235,9 @@ class ResearchRules {
     // Asked in every fight and many AI checks: the technologies are looked up
     // once per set of completed ids (a state's sets are never changed), in
     // the order of the set.
+    // What a scripted side of a mission knows only sets its era and its looks: its strength is written in the mission
+    // itself, in its pieces and their numbers.
+    if (state.scenario?.seats.containsKey(playerId) ?? false) return const [];
     final completed = state.researchOf(playerId).completed;
     final Map<TechTree, List<Technology>> byTree;
     if (identical(completed, _doneSet)) {
@@ -637,7 +640,10 @@ class ResearchRules {
         // Everything researched is forgotten, and what runs is lost; the
         // mastery levels and the free levels not yet chosen stay.
         // A hack stays, with its author (arsenal concept 6.2.5): losing the library does not end it.
+        // In a mission nothing known is forgotten: a raid or a side without a library of its own would drop it into an
+        // older era in the middle of the battle. Only what runs is lost.
         r = PlayerResearch(
+            completed: state.scenario?.objectives == null ? const {} : r.completed,
             mastery: r.mastery, giftEra: r.giftEra, giftsPending: r.giftsPending, hackedUntil: r.hackedUntil, hackedBy: r.hackedBy);
       } else {
         final universities = universitiesOf(playerId);
