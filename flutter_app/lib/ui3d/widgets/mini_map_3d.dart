@@ -12,6 +12,7 @@ import '../../widgets/explored_area.dart' show ExploredArea;
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
 import '../render/world_picture.dart';
+import '../hud/allies.dart';
 
 /// What the main view shows, as the mini map draws it: the tile coordinates
 /// of its middle and of the corners of its outline (empty before it has a size).
@@ -324,7 +325,7 @@ class _MiniMap3DPainter extends CustomPainter {
       // Without fog of war every building of every rival is there (a scenario has thousands): only
       // their cities, small, so that the picture of the land stays.
       if (explored.showAll && b.type != BuildingType.cityCenter) continue;
-      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), const Color(0xFFE5574B));
+      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), Allies.mark(b.ownerID, const Color(0xFFE5574B)));
     }
     for (final b in myBuildings) {
       dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFF5B9BE6));
