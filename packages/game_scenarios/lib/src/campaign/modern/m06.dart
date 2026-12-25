@@ -27,7 +27,7 @@ final blindSky = mission(
       ...army(UnitType.mainBattleTank, 9, 9, 6, wide: 2),
       ...army(UnitType.antiTankGun, 6, 8, 4, wide: 1),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 11000)),
-    scripted('ambush', 'Ambush groups', SeatRole.guard, [
+    scripted('ambush', 'Ambush teams', SeatRole.guard, [
       tower(_relay.$1, _relay.$2),
       ...block(UnitType.motorizedInfantry, 17, 4, 5, wide: 1, tag: 'ambushers'),
       ...block(UnitType.motorizedInfantry, 17, 15, 5, wide: 1, tag: 'ambushers'),

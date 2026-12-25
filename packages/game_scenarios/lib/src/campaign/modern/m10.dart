@@ -20,7 +20,8 @@ final portAmbry = mission(
         ..grass(19, 4, 21, 6)
         ..grass(19, 12, 21, 14)
         ..grass(19, 21, 21, 23)
-        ..water(36, 18, 42, 26))
+        ..water(36, 18, 42, 26)
+        ..food(1, 8, 2, 10))
       .rows,
   sides: [
     player([
@@ -42,7 +43,7 @@ final portAmbry = mission(
       for (final y in const [22, 24]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
       for (var i = 0; i < 8; i++) Piece.unit(UnitType.fishingBoat, 26 + i % 2, 15 + i ~/ 2, tag: 'people'),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 30000)),
-    scripted('ambry', 'Ambry Coast Defence', SeatRole.guard, [
+    scripted('ambry', 'Coast Defence', SeatRole.guard, [
       ...block(UnitType.motorizedInfantry, 39, 9, 12, wide: 3), ...block(UnitType.samLauncher, 41, 14, 3, wide: 1),
     ], modernTechs, enemyFood),
     scripted('radar', 'Radar stations', SeatRole.guard, [
@@ -60,7 +61,7 @@ final portAmbry = mission(
       for (final y in const [3, 4, 5]) Piece.unit(UnitType.rocketLauncher, 38, y, tag: 'rockets'),
       ...block(UnitType.motorizedInfantry, 37, 2, 3, wide: 1),
     ], modernTechs, enemyFood),
-    scripted('convoy', 'Convoy leaving', SeatRole.guard, [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], modernTechs, enemyFood),
+    scripted('convoy', 'Retreating column', SeatRole.guard, [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], modernTechs, enemyFood),
   ],
   wars: const [
     War([you, 'radar']), War([you, 'navy']), War([you, 'siege']), War([you, 'battery']), War([you, 'convoy']),

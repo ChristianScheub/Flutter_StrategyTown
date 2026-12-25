@@ -11,5 +11,5 @@ import 'm08.dart';
 import 'm09.dart';
 import 'm10.dart';
 
-/// Chapter 10, an invented commander of today (Elin Varga). Built before its turn: it is not in the campaign's list yet.
+/// Chapter 10, an invented commander of today (Elin Varga).
 final List<Scenario> modernMissions = [nightRaid, radarIsland, swarms, depths, wrongStrike, blindSky, strait, rescue, taskForce, portAmbry];

@@ -28,7 +28,7 @@ final rescue = mission(
       Piece.unit(UnitType.stealthBomber, 8, 14), Piece.unit(UnitType.stealthBomber, 8, 15), Piece.unit(UnitType.stealthBomber, 7, 14),
       for (final y in const [11, 13, 16]) Piece.unit(UnitType.transportHelicopter, 9, y),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
-    scripted('screen', 'Screen', SeatRole.guard, [
+    scripted('screen', 'Blocking force', SeatRole.guard, [
       tower(_compound.$1, _compound.$2),
       for (final y in const [8, 14]) Piece.unit(UnitType.samLauncher, 27, y),
       for (final y in const [9, 13]) Piece.unit(UnitType.mobileFlak, 26, y),

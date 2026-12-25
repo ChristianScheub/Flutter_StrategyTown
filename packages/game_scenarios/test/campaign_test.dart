@@ -107,7 +107,8 @@ void main() {
           'alexander_06', 'alexander_07', 'hannibal_03', 'hannibal_04', 'hannibal_05',
           'hannibal_06', 'hannibal_08', 'hannibal_09',
           'foch_01', 'foch_03', 'foch_04', 'foch_05', 'foch_06', 'foch_08', 'foch_09',
-          'ike_01', 'ike_03', 'ike_04', 'ike_05', 'ike_06', 'ike_08', 'ike_09'], contains(m.id));
+          'ike_01', 'ike_03', 'ike_04', 'ike_05', 'ike_06', 'ike_08', 'ike_09',
+          'varga_01', 'varga_02', 'varga_04', 'varga_05', 'varga_06', 'varga_07', 'varga_08'], contains(m.id));
         continue;
       }
       final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);

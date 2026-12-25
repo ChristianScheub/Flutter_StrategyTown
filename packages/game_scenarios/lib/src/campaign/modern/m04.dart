@@ -26,7 +26,7 @@ final depths = mission(
       for (final y in const [8, 10, 12, 14]) Piece.unit(UnitType.fishingBoat, 5, y, tag: 'supply'),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
     scripted('pack', 'Submarine pack', SeatRole.assault, const [], modernTechs, enemyFood),
-    scripted('boomer', 'Missile boat', SeatRole.guard, const [], modernTechs, enemyFood),
+    scripted('boomer', 'Missile sub', SeatRole.guard, const [], modernTechs, enemyFood),
     scripted('boats', 'Drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['pack', 'boomer', 'boats']),

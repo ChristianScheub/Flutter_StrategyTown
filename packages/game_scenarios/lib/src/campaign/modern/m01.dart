@@ -25,7 +25,7 @@ final nightRaid = mission(
       ...army(UnitType.marines, 6, 6, 8, wide: 2),
       Piece.unit(UnitType.samLauncher, 8, 9), Piece.building(BuildingType.harbour, 9, 16), Piece.unit(UnitType.samLauncher, 7, 11),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 0, iron: 600, food: 5000)),
-    scripted('league', 'Sovren drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
+    scripted('league', 'Drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['league']),
   objectives: Objectives(

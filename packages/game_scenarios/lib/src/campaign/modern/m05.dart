@@ -32,7 +32,7 @@ final wrongStrike = mission(
       house(16, 11), Piece.unit(UnitType.farmer, 15, 10), Piece.unit(UnitType.farmer, 17, 12),
     ], modernTechs, enemyFood),
     scripted('launchers', 'Launcher group', SeatRole.guard, const [], modernTechs, enemyFood),
-    scripted('screen', 'Screen', SeatRole.guard, [
+    scripted('screen', 'Guard detail', SeatRole.guard, [
       ...block(UnitType.mainBattleTank, 25, 9, 3, wide: 1), ...block(UnitType.motorizedInfantry, 26, 9, 3, wide: 1),
     ], modernTechs, enemyFood),
     scripted('flank', 'Flank column', SeatRole.assault, const [], modernTechs, enemyFood),
