@@ -46,9 +46,15 @@ class _ShapeScreenState extends State<ShapeScreen> {
         MapShape.plains => 'editor:shapePlains',
       });
 
-  Widget _slider(String keyName, String label, int value, MapRecipe Function(int) with_) => Row(children: [
-        SizedBox(width: 96, child: Text(label)),
-        Expanded(
+  /// The name and how much above the slider: a longer language has the whole width.
+  Widget _slider(String keyName, String label, int value, MapRecipe Function(int) with_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SizedBox(height: 4),
+        Row(children: [
+          Expanded(child: Text(label)),
+          Text(_amount(value), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+        ]),
+        SizedBox(
+          height: editorTouch,
           child: Slider(
             key: ValueKey(keyName),
             value: value.toDouble(),
@@ -61,7 +67,6 @@ class _ShapeScreenState extends State<ShapeScreen> {
             },
           ),
         ),
-        SizedBox(width: 56, child: Text(_amount(value), textAlign: TextAlign.right, style: const TextStyle(color: HudStyle.muted, fontSize: 13))),
       ]);
 
   String _amount(int value) => context.t(value < 34 ? 'editor:amountLittle' : (value < 67 ? 'editor:amountSome' : 'editor:amountMuch'));

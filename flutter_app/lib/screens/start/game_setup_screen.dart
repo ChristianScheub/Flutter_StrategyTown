@@ -305,7 +305,10 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
         ]),
         Padding(padding: const EdgeInsets.only(top: 6), child: Text(context.t('editor:placesFromMap'), style: const TextStyle(fontSize: 13, color: HudStyle.muted))),
         const SizedBox(height: 4),
-        SwitchListTile(
+        // The whole row is tapped; its own Material, so that the splash shows on the panel.
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
           key: const ValueKey('endless'),
           contentPadding: EdgeInsets.zero,
           title: Text(context.t('editor:endless'), style: const TextStyle(fontSize: 15)),
@@ -315,6 +318,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
           inactiveThumbColor: const Color(0xFFCBD3E0),
           value: _endless,
           onChanged: (on) => setState(() => _endless = on),
+        ),
         ),
       ],
     ]));
@@ -741,7 +745,10 @@ class _RivalRow extends StatelessWidget {
           decoration: BoxDecoration(color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
             _Dot(index + 1, size: 30),
-            if (!narrow) ...[const SizedBox(width: 10), SizedBox(width: 66, child: Text(context.t('setup:rivalNumber', args: {'number': index + 1}), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)))],
+            if (!narrow) ...[const SizedBox(width: 10), SizedBox(
+                width: 66,
+                // A longer word for "Rival" gets smaller, not cut.
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(context.t('setup:rivalNumber', args: {'number': index + 1}), style: const TextStyle(fontSize: 14))))],
             SizedBox(width: narrow ? 6 : 8),
             Container(
               height: 40,

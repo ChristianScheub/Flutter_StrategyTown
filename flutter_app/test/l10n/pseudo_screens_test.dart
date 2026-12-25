@@ -7,6 +7,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_city_frontend/screens/about/about_window.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
+import 'package:flutter_city_frontend/screens/editor/map_draft.dart';
+import 'package:flutter_city_frontend/screens/editor/my_maps_screen.dart';
+import 'package:flutter_city_frontend/screens/editor/shape_screen.dart';
+import 'package:flutter_city_frontend/screens/editor/starts_screen.dart';
+import 'package:flutter_city_frontend/services/map_library.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
 import 'package:flutter_city_frontend/screens/start/game_options_panel.dart';
@@ -57,12 +62,23 @@ import 'pseudo_language.dart';
 
 const _sizes = {'portrait': Size(390, 844), 'landscape': Size(844, 390)};
 
+/// The map of the player that the screens of the map editor show (its name is a number: a name is not translated).
+const _recipe = MapRecipe(shape: MapShape.island, seed: 7);
+final _ownMap = SavedMap(key: 'map.1', map: MapShapes.generate(_recipe, name: '1'), recipe: _recipe, changed: DateTime(2026));
+
 /// Screens that fill the window.
 final _pages = <String, Widget Function()>{
   'start': () => const StartScreen(),
   'start with a save': () => const StartScreen(),
   'new game': () => const GameSetupScreen(initial: GameSetup()),
   'options of a new game': () => Scaffold(body: SingleChildScrollView(child: GameOptionsPanel(setup: const GameSetup(), onChanged: (_) {}))),
+  'new game on my map': () => GameSetupScreen(initial: const GameSetup(), initialMine: const GameSetup(), initialMap: _ownMap),
+  'my maps': () => const MyMapsScreen(),
+  'my maps with a map': () => const MyMapsScreen(),
+  'map shape': () => ShapeScreen(draft: MapDraft.shaped(_recipe, name: '1')),
+  'map starts': () => StartsScreen(draft: MapDraft.shaped(_recipe, name: '1')),
+  // Starts on top of each other's ground: the list of problems.
+  'map starts with problems': () => StartsScreen(draft: MapDraft(map: DrawnMap(name: '1', rows: _ownMap.map.rows, starts: const [(0, 0), (2, 0)]))),
   'load game': () => const LoadGameScreen(),
   'load game with a save': () => const LoadGameScreen(),
   'campaign': () => const CampaignScreen(),
@@ -145,9 +161,8 @@ const _known = <String, _Found>{
   // What was saved, on the button that continues it.
   'start with a save portrait': _Found(cut: ['«Roounnd 7» · «4 pllayyers» · «saaveed juust noow»']),
   'start with a save landscape': _Found(overflows: 1, cut: ['«Roounnd 7» · «4 pllayyers» · «saaveed juust noow»']),
-  // The name of a scenario and the row of a rival.
+  // The name of a scenario.
   'scenarios portrait': _Found(cut: ['«Sccennarrio Gaame»']),
-  'new game landscape': _Found(cut: ['«Riivaal 1»']),
   // "Research" in the bar and the era next to it; on the bar of a city also the names of units.
   'game portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
   'game with a unit portrait': _Found(cut: ['«Reeseearrch»', '«Guunppowwder Agge»']),
@@ -252,6 +267,9 @@ void main() {
         // What the game screens of earlier tests asked to have saved with a game reads their containers, which are gone.
         AutoHarvestSave.areaToSave.clear();
         SaveGameService.exploredToSave = null;
+        if (name.endsWith('with a map')) {
+          expect((await tester.runAsync(() => MapLibrary.save(_ownMap.map, recipe: _recipe)))!.problem, isNull);
+        }
         if (name.endsWith('with a save')) {
           expect(await tester.runAsync(() => SaveGameService.autoSave(state)), isTrue);
         }
