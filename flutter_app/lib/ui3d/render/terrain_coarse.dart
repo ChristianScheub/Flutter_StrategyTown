@@ -56,6 +56,9 @@ class TerrainCoarse {
   /// Most time spent in one frame on squares that are not there yet.
   static const Duration quickBudget = Duration(milliseconds: 40);
 
+  /// From this many tiles to a cell's side on, a square may wait for a later frame.
+  static const int farCell = 32;
+
   /// Most time spent making squares in full in one frame; the rest follows in the next frames. A square that is not there at all is
   /// made at once in a quick form (one tile a cell, flat) and in full later.
   final Duration buildBudget;
@@ -120,9 +123,9 @@ class TerrainCoarse {
       final key = (s, cx, cy);
       var square = _squares.remove(key);
       if (square == null || square.quick || square.stamp != stamp) {
-        // Far out in a world that is made as it is looked at, even the quick forms take a while: the rest waits for the next
-        // frames, on the calm ground behind the map.
-        if (square == null && made > 0 && watch.elapsed >= quickBudget) {
+        // Very far out in a world that is made as it is looked at, even the quick forms take a while: the rest waits for the
+        // next frames, on the calm ground behind the map.
+        if (square == null && s >= farCell && made > 0 && watch.elapsed >= quickBudget) {
           pending++;
           continue;
         }
