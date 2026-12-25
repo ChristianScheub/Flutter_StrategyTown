@@ -3,7 +3,53 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:flutter_city_frontend/services/known_game.dart';
 
+Position pos(int x, int y) => Position(x: x, y: y);
+
+/// [state] after the unit moved to [to] by the command itself (which notes what it replaced, so the view is followed).
+GameState moved(GameState state, Unit unit, Position to) {
+  final result = executeCommand(state, MoveUnit(unit.ownerID, unit.id, to));
+  expect(result.error, isNull);
+  return result.state;
+}
+
+GameState smallWorld(Unit unit, List<Building> buildings) => GameState.empty()
+    .copyWith(
+      units: [unit],
+      buildings: buildings,
+      fogOfWar: true,
+      currentPlayerId: 'me',
+      playerManager: PlayerManager(players: {
+        for (final id in ['me', 'ai']) id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
+      }),
+    )
+    .withEveryoneAtWar();
+
 void main() {
+  test('a building seen on the way between two looks is remembered in the followed view', () {
+    final rider = UnitFactory.createUnit(UnitType.rider, pos(0, 0), ownerID: 'me');
+    // Out of sight from (0, 0), in sight from (1, 0).
+    final farm = Building.create(BuildingType.farm, pos(13, 0), ownerID: 'ai');
+    var state = smallWorld(rider, [farm]);
+    final known = KnownGame();
+    expect(known.of(state).buildings, isEmpty);
+    state = moved(state, rider, pos(1, 0));
+    state = moved(state, state.units.first, pos(0, 0));
+    expect(Perception.of(state, state.currentPlayerId).buildings, hasLength(1));
+    expect(known.of(state).buildings.map((b) => b.id), [farm.id]);
+  });
+
+  test('a player who gave up between two looks is out in the followed view', () {
+    final rider = UnitFactory.createUnit(UnitType.rider, pos(0, 0), ownerID: 'me');
+    var state = smallWorld(rider, [Building.create(BuildingType.cityCenter, pos(80, 0), ownerID: 'ai')]).copyWith(turn: 3);
+    final known = KnownGame();
+    expect(known.of(state).isEliminated('ai'), isFalse);
+    final players = state.playerManager.players;
+    state = state.copyWith(
+        playerManager: PlayerManager(players: {...players, 'ai': players['ai']!.copyWith(isActive: false)}));
+    expect(known.of(state).isEliminated('ai'), Perception.of(state, state.currentPlayerId).isEliminated('ai'));
+    expect(known.of(state).isEliminated('ai'), isTrue);
+  });
+
   test('the followed view of the player is the one worked out anew, after every command and round', () {
     // Every followed answer is also compared inside game_core.
     PerceptionTracker.check = true;
