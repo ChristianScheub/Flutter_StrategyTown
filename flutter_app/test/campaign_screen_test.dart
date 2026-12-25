@@ -38,13 +38,12 @@ void main() {
     expect(await SettingsService.loadCampaignStars(), {'foundations_01': 3});
   });
 
-  testWidgets('the next mission from the end screen, in another chapter, is the chapter the campaign opens on', (tester) async {
+  testWidgets('the end of a chapter leads to the card of the next one, not straight into a mission', (tester) async {
     SharedPreferences.setMockInitialValues({'setting_campaign_chapter': 'foundations'});
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final last = Campaign.chapters.first.missions.last;
-    final next = Campaign.chapters[1].missions.first;
     final c = ProviderContainer();
     addTearDown(c.dispose);
     final state = ScenarioStart.build(last.resolve(const GameSetup()), worldSeed: 1).state;
@@ -66,9 +65,9 @@ void main() {
     await wait(16);
     await tester.tap(find.byKey(const ValueKey('gameEndPrimary')));
     await wait();
-    await tester.tap(find.byKey(const ValueKey('mission-start')));
-    await wait(12);
-    expect(c.read(gameStateProvider).scenario!.id, next.id);
+    expect(find.byKey(ValueKey('open-${Campaign.chapters[1].id}')), findsOneWidget);
+    expect(find.byKey(const ValueKey('mission-start')), findsNothing);
+    expect(c.read(gameStateProvider).scenario!.id, last.id);
     expect(await SettingsService.loadCampaignChapter(), Campaign.chapters[1].id);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
