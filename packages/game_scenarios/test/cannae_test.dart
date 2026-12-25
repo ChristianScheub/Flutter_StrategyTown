@@ -56,6 +56,17 @@ void main() {
     ('shooting and then marching everybody at the Romans', (bot) => marchAll(bot..strike(), (_) => rome)),
     ('always going for whoever is nearest', (bot) => marchAll(bot, (u) => nearest(bot, u))),
     ('shooting and then going for whoever is nearest', (bot) => marchAll(bot..strike(), (u) => nearest(bot, u))),
+    ('marching the whole army as one at the enemy nearest its middle', (bot) {
+      final army = men(bot);
+      if (army.isEmpty) return;
+      final middle = Position(
+          x: army.map((u) => u.position.x).reduce((a, b) => a + b) ~/ army.length,
+          y: army.map((u) => u.position.y).reduce((a, b) => a + b) ~/ army.length);
+      final foes = [
+        for (final u in bot.state.units) if (u.ownerID != bot.me && DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position,
+      ]..sort((a, b) => Bot.distance(a, middle).compareTo(Bot.distance(b, middle)));
+      marchAll(bot..strike(), (_) => foes.firstOrNull ?? rome);
+    }),
   ]) {
     test('is lost by $what', () {
       expect(Bot(id).play(policy, rounds: 100)?.won, isFalse);

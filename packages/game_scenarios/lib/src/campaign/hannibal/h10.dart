@@ -99,6 +99,7 @@ final hannibalCannae = mission(
       general: _consul,
       fleesBelow: _fleesBelow,
       breaks: 'break',
+      generalFrom: 'destroy',
       places: {'hold': const [Position(x: 12, y: 13)], 'ring': const [_rocks], 'break': const [Position(x: 36, y: 13)]},
     ),
   ),

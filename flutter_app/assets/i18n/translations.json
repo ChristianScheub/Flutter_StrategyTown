@@ -6120,7 +6120,7 @@
         },
         "hint": {
           "wings": "Do not attack early. Your centre yields, your wings wait.",
-          "close": "Now: send your riders to the rocks behind them. Their consul's fall counts only once the ring is closed."
+          "close": "Once their army is down to 48, send your riders to the rocks behind them."
         },
         "lose": {
           "1": "Your commander falls",
@@ -6712,6 +6712,8 @@
       "enemyArmy": "Enemy army: {{left}} of {{total}} units",
       "fleeRule": "The enemy flees below {{count}} units or if its general falls",
       "fleeRuleFog": "The enemy flees if its general falls",
+      "fleeRuleLater": "The enemy flees below {{count}} units. If its general falls, it flees only from act {{act}}.",
+      "fleeRuleFogLater": "If its general falls, the enemy flees only from act {{act}}.",
       "fled": "The enemy army flees!",
       "fledGeneral": "The enemy general has fallen. The rest flees.",
       "fledFew": "Too few are left. The rest flees.",
@@ -13310,7 +13312,7 @@
         },
         "hint": {
           "wings": "Greif nicht zu früh an. Die Mitte weicht, die Flügel warten.",
-          "close": "Jetzt: Schick die Reiter zu den Felsen hinter ihnen. Der Fall ihres Konsuls zählt erst, wenn der Ring zu ist."
+          "close": "Sind nur noch 48 Feinde übrig, schick die Reiter zu den Felsen hinter ihnen."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
@@ -13902,6 +13904,8 @@
       "enemyArmy": "Feindheer: {{left}} von {{total}} Einheiten",
       "fleeRule": "Der Feind flieht unter {{count}} Einheiten oder wenn sein Feldherr fällt",
       "fleeRuleFog": "Der Feind flieht, wenn sein Feldherr fällt",
+      "fleeRuleLater": "Der Feind flieht unter {{count}} Einheiten. Fällt sein Feldherr, flieht er erst ab Akt {{act}}.",
+      "fleeRuleFogLater": "Fällt sein Feldherr, flieht der Feind erst ab Akt {{act}}.",
       "fled": "Das feindliche Heer flieht!",
       "fledGeneral": "Der feindliche Feldherr ist gefallen. Der Rest flieht.",
       "fledFew": "Zu wenige sind übrig. Der Rest flieht.",

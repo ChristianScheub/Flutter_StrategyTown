@@ -32,15 +32,15 @@ void main() {
     await loadFonts();
   });
 
-  for (final state in ['road', 'briefing', 'briefing-end', 'act', 'panel']) {
-    for (final size in const [Size(390, 844), Size(844, 390)]) {
-      final name = '${state}_${size.width.toInt()}x${size.height.toInt()}';
+  for (final state in ['briefing', 'panel']) {
+    for (final (size, scale) in const [(Size(390, 844), 1.3), (Size(844, 390), 1.3), (Size(390, 844), 2.0), (Size(844, 390), 2.0)]) {
+      final name = '${state}_${size.width.toInt()}x${size.height.toInt()}_${(scale * 10).toInt()}';
       testWidgets(name, skip: !enabled, (tester) async {
         SharedPreferences.setMockInitialValues({});
         await SettingsService.saveEraCoachSeen(true);
         await SettingsService.saveCoachSeen('victory');
         useSize(tester, size);
-        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
         tester.platformDispatcher.localesTestValue = [const Locale('de')];
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -82,7 +82,11 @@ void main() {
         }
 
         switch (state) {
-          case 'briefing' || 'briefing-end':
+          case 'briefing':
+            final rule = find.textContaining('flieht der Feind erst');
+            if (rule.evaluate().isNotEmpty) await Scrollable.ensureVisible(tester.element(rule), alignment: 0.5);
+            await settle(tester, frames: 6, realMs: 5);
+          case 'briefing-end':
             if (state == 'briefing-end') {
               await tester.ensureVisible(find.byKey(const ValueKey('mission-map')));
               await tester.drag(find.byKey(const ValueKey('mission-map')), const Offset(0, -2000));
@@ -95,6 +99,10 @@ void main() {
             await settle(tester, frames: 28, realMs: 5);
           case 'panel':
             await tap('mission-goals-open');
+            // The rule when the army flees stands below the goals.
+            final rule = find.textContaining('flieht er erst');
+            if (rule.evaluate().isNotEmpty) await Scrollable.ensureVisible(tester.element(rule), alignment: 0.5);
+            await settle(tester, frames: 6, realMs: 5);
         }
         await shoot(tester, name);
         await tester.pumpWidget(const SizedBox());
