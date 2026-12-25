@@ -56,7 +56,8 @@ class MiniMapView {
     }
 
     return MiniMapView(Offset(camera.centerX, camera.centerY),
-        v.width > 0 ? [corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)] : const []);
+        v.width > 0 ? [corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)] : const [],
+        bounded: true);
   }
 }
 
@@ -174,7 +175,13 @@ class _MiniMap3DState extends State<MiniMap3D> {
     final e = widget.explored;
     final c = widget.view.centre;
     var x0 = c.dx - 12, x1 = c.dx + 12, y0 = c.dy - 12, y1 = c.dy + 12;
-    if (e.count > 0) {
+    // Where the outline is cut to the shown world, the map stays that world wherever the camera looks.
+    if (widget.view.bounded && (e.count > 0 || e.showAll)) {
+      x0 = e.frameMinX.toDouble();
+      y0 = e.frameMinY.toDouble();
+      x1 = e.frameMaxX + 1.0;
+      y1 = e.frameMaxY + 1.0;
+    } else if (e.count > 0) {
       x0 = x0 < e.frameMinX ? x0 : e.frameMinX.toDouble();
       y0 = y0 < e.frameMinY ? y0 : e.frameMinY.toDouble();
       x1 = x1 > e.frameMaxX + 1 ? x1 : e.frameMaxX + 1.0;

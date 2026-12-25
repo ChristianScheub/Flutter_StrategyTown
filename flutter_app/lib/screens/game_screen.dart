@@ -656,6 +656,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
+    _explored.restoreViewed(SaveGameService.pendingViewed);
+    SaveGameService.pendingViewed = null;
     // The blueprints of this game replace the ones before, at once (a loaded game's show before its first change), and
     // what was being drawn for the game before is dropped.
     _blueprint.discard();

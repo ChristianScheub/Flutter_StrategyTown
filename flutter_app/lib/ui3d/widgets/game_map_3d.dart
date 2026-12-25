@@ -988,8 +988,29 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// Zoomed far out the world is on the screen as a whole: a drag or a flight must not lose it.
   void _keepInView() {
-    final r = _frameRect;
+    // Looking around in an endless world ends at its limit: the middle of the screen does not leave it.
+    final limit = widget.explored?.limit;
+    if (limit != null) {
+      _camera.centerX = _camera.centerX.clamp(limit.minX.toDouble(), limit.maxX + 1.0);
+      _camera.centerY = _camera.centerY.clamp(limit.minY.toDouble(), limit.maxY + 1.0);
+    }
+    final r = limit == null ? _frameRect : _limitRect(limit);
     if (r != null && _camera.zoom < IsoCamera.detailStart) _camera.keepWorldInView(r);
+  }
+
+  static Rect _limitRect(({int minX, int minY, int maxX, int maxY}) l) =>
+      Rect.fromLTRB(l.minX.toDouble(), l.minY.toDouble(), l.maxX + 1.0, l.maxY + 1.0);
+
+  /// What is on the screen, once the camera rests, belongs to the shown world (an endless one without fog of war).
+  void _lookAround() {
+    final explored = widget.explored;
+    if (_gesturing || explored?.limit == null) return;
+    final corners = MiniMapView.iso(_camera).corners;
+    if (corners.isEmpty) return;
+    final xs = [for (final c in corners) c.dx], ys = [for (final c in corners) c.dy];
+    if (explored!.lookAt(xs.reduce(math.min).floor(), ys.reduce(math.min).floor(), xs.reduce(math.max).ceil(), ys.reduce(math.max).ceil())) {
+      setState(() {});
+    }
   }
 
 
@@ -1363,7 +1384,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _settleTimer = rested
         ? null
         : Timer(_settle, () {
-            if (mounted && _clock.running) setState(() {});
+            if (!mounted) return;
+            _lookAround();
+            if (_clock.running) setState(() {});
           });
     return rested;
   }
@@ -1680,7 +1703,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       // The map zooms out until the whole shown world is on the screen (and no less far than it
       // always did); where the world is small that is the old limit.
       _frameRect = _worldFrame(explored);
-      _camera.zoomFloor = _frameRect == null ? IsoCamera.minZoom : _camera.fitZoom(_frameRect!);
+      // In an endless world without fog of war it zooms out further, to as far as looking around may take it.
+      final reach = explored?.limit == null ? _frameRect : _limitRect(explored!.limit!);
+      _camera.zoomFloor = reach == null ? IsoCamera.minZoom : _camera.fitZoom(reach);
       if (_camera.zoom < _camera.zoomFloor) {
         _camera.zoom = _camera.zoomFloor;
         _keepInView();
