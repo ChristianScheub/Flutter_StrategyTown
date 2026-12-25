@@ -852,7 +852,7 @@ class _GameHud3DState extends State<GameHud3D> {
           : ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 140),
               child: Text(playerNameIn(_state, me),
-                  overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
             ),
     );
   }
