@@ -1,3 +1,4 @@
+// The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
@@ -6,11 +7,17 @@ import 'package:game_scenarios/game_scenarios.dart';
 import '../../l10n/app_texts.dart';
 import '../../services/settings_service.dart';
 import '../../ui3d/hud/hud_style.dart';
-import '../../ui3d/hud/mission_stars.dart';
-import 'start_backdrop.dart';
+import '../../ui3d/hud/scroll_hint.dart';
+import 'campaign_common.dart';
+import 'mission_road_screen.dart';
 
-/// The campaign: one card per chapter, under it (when opened) its missions with their stars. Pops with the
-/// mission the player chose after its briefing.
+export 'mission_briefing_screen.dart' show showMissionBriefing;
+
+/// How much room is left at each side of a card; the neighbour shows in it.
+const double _side = 40;
+
+/// The chapters of the campaign, as pages to swipe: [list of all chapters] [a card for each chapter]. It opens on the
+/// card of the chapter opened last. Pops with the mission the player started.
 class CampaignScreen extends StatefulWidget {
   const CampaignScreen({super.key});
 
@@ -20,141 +27,346 @@ class CampaignScreen extends StatefulWidget {
 
 class _CampaignScreenState extends State<CampaignScreen> {
   Map<String, int>? _stars;
-  String? _open;
+  String? _last;
+
+  /// 0 is the list, then the chapters in order.
+  int _page = 1;
+
+  /// Whether the card shown was reached from the list: then Back returns to it.
+  bool _cameFromList = false;
+  PageController? _controller;
 
   @override
   void initState() {
     super.initState();
-    SettingsService.loadCampaignStars().then((stars) {
-      if (!mounted) return;
-      setState(() {
-        _stars = stars;
-        // The chapter with the next mission to play is open.
-        _open = Campaign.chapters
-            .firstWhere((c) => c.missions.any((m) => !stars.containsKey(m.id)), orElse: () => Campaign.chapters.first)
-            .id;
-      });
+    _load();
+  }
+
+  Future<void> _load() async {
+    final stars = await SettingsService.loadCampaignStars();
+    final last = await SettingsService.loadCampaignChapter();
+    if (!mounted) return;
+    final i = Campaign.chapters.indexWhere((c) => c.id == last);
+    setState(() {
+      _stars = stars;
+      _last = i < 0 ? null : last;
+      _page = i < 0 ? 1 : i + 1;
     });
   }
 
-  Future<void> _choose(Scenario mission) async {
-    if (await showMissionBriefing(context, mission) && mounted) Navigator.pop(context, mission);
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
   }
 
-  Widget _chapter(BuildContext context, Chapter chapter, Map<String, int> stars) {
-    final open = _open == chapter.id;
-    final sum = chapter.missions.fold(0, (a, m) => a + (stars[m.id] ?? 0));
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        decoration: HudStyle.box(),
-        // Its own surface, so the rows show their ink on the card.
-        child: Material(type: MaterialType.transparency, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          InkWell(
-            key: ValueKey('chapter-${chapter.id}'),
-            borderRadius: BorderRadius.circular(HudStyle.radius),
-            onTap: () => setState(() => _open = open ? null : chapter.id),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(context.t('campaign:chapters.${chapter.id}.title'),
-                    style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Text(context.t('campaign:chapters.${chapter.id}.card'), style: const TextStyle(color: HudStyle.muted, fontSize: 15)),
-                const SizedBox(height: 8),
-                Text(context.t('campaign:starsOf', args: {'won': sum, 'all': chapter.missions.length * 3}),
-                    style: const TextStyle(color: HudStyle.text, fontSize: 13)),
-              ]),
-            ),
-          ),
-          if (open)
-            for (final (i, mission) in chapter.missions.indexed) _mission(context, i + 1, mission, stars[mission.id]),
-        ])),
-      ),
+  PageController _controllerFor(double fraction) {
+    final old = _controller;
+    if (old != null && old.viewportFraction == fraction) return old;
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    return _controller = PageController(initialPage: _page, viewportFraction: fraction);
+  }
+
+  void _goTo(int page) {
+    if (page < 0 || page > Campaign.chapters.length) return;
+    final controller = _controller!;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      controller.jumpToPage(page);
+    } else {
+      controller.animateToPage(page, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+    }
+  }
+
+  void _shown(int page) => setState(() {
+        if (page == 0) {
+          _cameFromList = false;
+        } else if (_page == 0) {
+          _cameFromList = true;
+        }
+        _page = page;
+      });
+
+  Future<void> _openChapter(Chapter chapter) async {
+    await SettingsService.saveCampaignChapter(chapter.id);
+    if (!mounted) return;
+    setState(() => _last = chapter.id);
+    final mission = await Navigator.of(context)
+        .push<Scenario>(campaignRoute(context, (_) => MissionRoadScreen(chapter: chapter, stars: _stars!)));
+    if (mission != null && mounted) Navigator.pop(context, mission);
+  }
+
+  /// With reduced motion a swipe turns the page at once: nothing follows the finger and nothing glides.
+  Widget _pager(BuildContext context, PageController controller, Widget pages) {
+    if (!MediaQuery.disableAnimationsOf(context)) return pages;
+    return GestureDetector(
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v != 0) _goTo(_page + (v < 0 ? 1 : -1));
+      },
+      child: pages,
     );
   }
 
-  Widget _mission(BuildContext context, int number, Scenario mission, int? stars) => ListTile(
-        key: ValueKey('mission-${mission.id}'),
-        leading: Text('$number', style: const TextStyle(color: HudStyle.gold, fontSize: 18)),
-        title: Text(context.t('campaign:${mission.id}.title'), style: const TextStyle(color: HudStyle.text)),
-        trailing: MissionStars(stars ?? 0),
-        onTap: () => _choose(mission),
+  Widget _arrow(String key, IconData icon, String label, VoidCallback? onPressed) => IconButton.outlined(
+        key: ValueKey(key),
+        constraints: const BoxConstraints(minWidth: campaignTarget, minHeight: campaignTarget),
+        onPressed: onPressed,
+        icon: Icon(icon, semanticLabel: label, color: onPressed == null ? HudStyle.muted : HudStyle.gold),
       );
+
+  Widget _bar(BuildContext context) {
+    final count = Campaign.chapters.length;
+    final args = {'number': _page, 'total': count};
+    final forward = _arrow('next', Icons.chevron_right, context.t('campaignScreens:nextChapter'), _page < count ? () => _goTo(_page + 1) : null);
+    final size = MediaQuery.sizeOf(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: Row(children: [
+        if (_page == 0)
+          const Spacer()
+        else ...[
+          _arrow('previous', Icons.chevron_left, context.t('campaignScreens:previousChapter'), () => _goTo(_page - 1)),
+          Expanded(
+            child: Center(
+              child: OutlinedButton.icon(
+                key: const ValueKey('chapter-counter'),
+                style: campaignButton,
+                onPressed: () => _goTo(0),
+                icon: const Icon(Icons.list),
+                label: Text(
+                  context.t(size.width > size.height ? 'campaignScreens:allChaptersCounter' : 'campaignScreens:counter', args: args),
+                  textAlign: TextAlign.center,
+                  semanticsLabel: context.t('campaignScreens:allChaptersCounter', args: args),
+                ),
+              ),
+            ),
+          ),
+        ],
+        forward,
+      ]),
+    );
+  }
+
+  Widget _pages(BuildContext context, Map<String, int> stars) => Column(children: [
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: LayoutBuilder(builder: (context, box) {
+                final controller = _controllerFor((box.maxWidth - 2 * _side) / box.maxWidth);
+                return _pager(
+                  context,
+                  controller,
+                  PageView.builder(
+                    key: ValueKey(controller.viewportFraction),
+                    controller: controller,
+                    physics: MediaQuery.disableAnimationsOf(context) ? const NeverScrollableScrollPhysics() : null,
+                    onPageChanged: _shown,
+                    itemCount: Campaign.chapters.length + 1,
+                    itemBuilder: (context, i) {
+                      final Widget child;
+                      if (i != _page) {
+                        child = _Peek(
+                          text: i == 0
+                              ? context.t('campaignScreens:allChapters')
+                              : '$i · ${context.t('campaign:chapters.${Campaign.chapters[i - 1].id}.title')}',
+                          icon: i == 0 ? Icons.list : null,
+                          left: i < _page,
+                        );
+                      } else if (i == 0) {
+                        child = _ChapterList(stars: stars, last: _last, onTap: (n) => _goTo(n));
+                      } else {
+                        final chapter = Campaign.chapters[i - 1];
+                        child = _ChapterCard(chapter: chapter, stars: stars, last: chapter.id == _last, onOpen: () => _openChapter(chapter));
+                      }
+                      return Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: child);
+                    },
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+        _bar(context),
+      ]);
 
   @override
   Widget build(BuildContext context) {
     final stars = _stars;
-    return Theme(
-      data: HudStyle.theme(Theme.of(context)),
-      child: Scaffold(
-        backgroundColor: const Color(0xFF101826),
-        body: Stack(children: [
-          const Positioned.fill(child: StartBackdrop()),
-          Positioned.fill(child: Container(color: const Color(0x80080C13))),
-          SafeArea(
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Row(children: [
-                  OutlinedButton(key: const ValueKey('back'), onPressed: () => Navigator.pop(context), child: Text(context.t('common:back'))),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(context.t('start:campaign'), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500))),
-                ]),
-              ),
-              Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: stars == null
-                        ? const SizedBox.shrink()
-                        : ListView(padding: const EdgeInsets.all(16), children: [
-                            for (final chapter in Campaign.chapters) _chapter(context, chapter, stars),
-                          ]),
-                  ),
-                ),
-              ),
-            ]),
-          ),
-        ]),
+    return PopScope(
+      canPop: !(_cameFromList && _page > 0),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goTo(0);
+      },
+      child: CampaignScaffold(
+        title: context.t(_page == 0 ? 'campaignScreens:allChapters' : 'start:campaign'),
+        body: stars == null ? const SizedBox.shrink() : _pages(context, stars),
       ),
     );
   }
 }
 
-/// The story and the goals of [mission]; true when the player starts it.
-Future<bool> showMissionBriefing(BuildContext context, Scenario mission) async {
-  final objectives = mission.objectives!;
-  final start = await showDialog<bool>(
-    context: context,
-    builder: (context) => Theme(
-      data: HudStyle.theme(Theme.of(context)),
-      child: AlertDialog(
-        title: Text(context.t('campaign:${mission.id}.title')),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(context.t('campaign:${mission.id}.brief'), style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 16)),
-              const SizedBox(height: 16),
-              Text(context.t('campaign:goals'), style: const TextStyle(color: HudStyle.gold)),
-              for (final goal in objectives.stages.first.goals) Text('• ${context.t('campaign:${mission.id}.goal.${goal.id}')}'),
-              const SizedBox(height: 12),
-              Text(context.t('campaign:bonus'), style: const TextStyle(color: HudStyle.gold)),
-              for (final goal in objectives.stars) Text('★ ${context.t('campaign:${mission.id}.goal.${goal.id}')}'),
-              if (objectives.roundLimit != null) ...[
-                const SizedBox(height: 12),
-                Text(context.t('campaign:withinRounds', args: {'limit': objectives.roundLimit!}), style: const TextStyle(color: HudStyle.muted)),
-              ],
+/// The edge of a neighbouring page: its number and name, read from below.
+class _Peek extends StatelessWidget {
+  final String text;
+  final IconData? icon;
+
+  /// The page lies left of the one shown: its right edge is what peeks in.
+  final bool left;
+
+  const _Peek({required this.text, required this.left, this.icon});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Container(
+          decoration: HudStyle.box(),
+          alignment: left ? Alignment.centerRight : Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: SizedBox(
+            // What shows of the page.
+            width: _side - 6,
+            child: RotatedBox(
+              quarterTurns: 1,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (icon != null) ...[Icon(icon, size: 16, color: HudStyle.gold), const SizedBox(width: 6)],
+                    Text(text,
+                        maxLines: 1,
+                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                        style: const TextStyle(color: HudStyle.gold, fontSize: 14)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Page 1: every chapter in a row of its own.
+class _ChapterList extends StatefulWidget {
+  final Map<String, int> stars;
+  final String? last;
+  final void Function(int page) onTap;
+
+  const _ChapterList({required this.stars, required this.last, required this.onTap});
+
+  @override
+  State<_ChapterList> createState() => _ChapterListState();
+}
+
+class _ChapterListState extends State<_ChapterList> {
+  final _current = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _current.currentContext;
+      // Only the list scrolls, not the pages around it.
+      if (row != null) Scrollable.of(row).position.ensureVisible(row.findRenderObject()!, alignment: 0.5);
+    });
+  }
+
+  Widget _row(BuildContext context, int number, Chapter chapter) {
+    final state = ChapterState.of(chapter, widget.stars);
+    final last = chapter.id == widget.last;
+    final row = Material(
+      key: ValueKey('list-${chapter.id}'),
+      color: HudStyle.panel,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(HudStyle.radius),
+          side: BorderSide(color: last ? HudStyle.gold : HudStyle.rim, width: last ? 2 : 1)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(HudStyle.radius),
+        onTap: () => widget.onTap(number),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: campaignTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('$number. ${context.t('campaign:chapters.${chapter.id}.title')}',
+                  style: const TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+              Text(context.t('campaign:starsOf', args: {'won': starsWon(chapter, widget.stars), 'all': chapter.missions.length * 3}),
+                  style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+              if (last) Text(context.t('campaignScreens:lastPlayed'), style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.t('common:back'))),
-          FilledButton(key: const ValueKey('mission-start'), onPressed: () => Navigator.pop(context, true), child: Text(context.t('campaign:start'))),
-        ],
       ),
-    ),
-  );
-  return start ?? false;
+    );
+    return last ? KeyedSubtree(key: _current, child: row) : row;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final two = box.maxWidth >= 500;
+        final width = two ? (box.maxWidth - 8) / 2 : box.maxWidth;
+        return ScrollHint(
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (i, chapter) in Campaign.chapters.indexed) SizedBox(width: width, child: _row(context, i + 1, chapter)),
+          ]),
+        );
+      });
+}
+
+class _ChapterCard extends StatelessWidget {
+  final Chapter chapter;
+  final Map<String, int> stars;
+  final bool last;
+  final VoidCallback onOpen;
+
+  const _ChapterCard({required this.chapter, required this.stars, required this.last, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ChapterState.of(chapter, stars);
+    final won = starsWon(chapter, stars), all = chapter.missions.length * 3;
+    final content = ScrollHint(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(context.t('campaign:chapters.${chapter.id}.title'),
+            style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 14)),
+        if (last)
+          Text(context.t('campaignScreens:lastPlayed'), style: const TextStyle(color: HudStyle.text, fontSize: 14, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        Text(context.t('campaign:chapters.${chapter.id}.card'), style: const TextStyle(color: HudStyle.muted, fontSize: 15)),
+        const SizedBox(height: 10),
+        Text(context.t('campaign:starsOf', args: {'won': won, 'all': all}), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+        const SizedBox(height: 6),
+        LinearProgressIndicator(value: won / all, minHeight: 6, color: HudStyle.gold, backgroundColor: const Color(0x22FFFFFF)),
+      ]),
+    );
+    final button = FilledButton(
+      key: ValueKey('open-${chapter.id}'),
+      style: campaignButton,
+      onPressed: onOpen,
+      child: Text(context.t('campaignScreens:openChapter'), textAlign: TextAlign.center),
+    );
+    return Container(
+      key: ValueKey('chapter-${chapter.id}'),
+      decoration: HudStyle.box(),
+      child: LayoutBuilder(
+        // A low, wide card (a phone held sideways) has its button beside the text, which keeps the height.
+        builder: (context, box) => box.maxHeight < 300 && box.maxWidth >= 480
+            ? Row(children: [
+                Expanded(child: content),
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * .4), child: button),
+                ),
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: content),
+                Padding(padding: const EdgeInsets.all(8), child: Center(child: button)),
+              ]),
+      ),
+    );
+  }
 }
