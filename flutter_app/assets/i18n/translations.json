@@ -7065,7 +7065,7 @@
       },
       "frederick_05": {
         "title": "Lobositz",
-        "brief": "The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column; the Saxons will yield and be pressed into your army. No Austrians may reach the camp.",
+        "brief": "The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column before 4 of them reach the camp; the Saxons will yield and be pressed into your army.",
         "goal": {
           "relief": "Stop the relief column",
           "camp": "Throw the Saxon sortie back into the camp",
@@ -14679,7 +14679,7 @@
           "saxons": "Dragoner reiten ums Lager; die Musketiere halten die Front."
         },
         "lose": {
-          "1": "Runde 15 endet und die Sachsen stehen",
+          "1": "Die Sachsen nach Runde 15 noch stehen",
           "2": "Weniger als 8 Einheiten übrig sind"
         }
       },
@@ -14701,7 +14701,7 @@
       },
       "frederick_05": {
         "title": "Lobositz",
-        "brief": "Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Halte sie auf; die Sachsen werden aufgeben und in dein Heer gepresst. Kein Österreicher darf das Lager erreichen.",
+        "brief": "Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Stoppe die Kolonne, ehe 4 davon das Lager erreichen; die Sachsen werden aufgeben und in dein Heer gepresst.",
         "goal": {
           "relief": "Halte die Entsatzkolonne auf",
           "camp": "Wirf den sächsischen Ausfall ins Lager zurück",
@@ -14712,7 +14712,7 @@
           "column": "Stell Geschütze auf den Hügel über der Straße."
         },
         "lose": {
-          "1": "4 der Kolonne das Sachsenlager erreichen",
+          "1": "4 aus der Kolonne das Sachsenlager erreichen",
           "2": "Weniger als 6 Einheiten übrig sind"
         }
       },
@@ -14760,7 +14760,7 @@
           "head": "Die Dragoner an die Spitze, die Geschütze auf den Hügel."
         },
         "lose": {
-          "1": "14 der Kolonne den Gutshof erreichen",
+          "1": "14 aus der Kolonne den Gutshof erreichen",
           "2": "Dein Feldherr fällt"
         }
       },

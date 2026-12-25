@@ -31,7 +31,7 @@ void main() {
     await loadFonts();
   });
 
-  for (final state in ['road', 'briefing8', 'briefing8-end', 'briefing', 'panel']) {
+  for (final state in ['road', 'briefing8', 'briefing8-end', 'briefing3-end', 'briefing', 'panel']) {
     for (final (size, scale) in const [(Size(390, 844), 1.3), (Size(844, 390), 1.3), (Size(390, 844), 2.0), (Size(844, 390), 2.0)]) {
       final name = '${state}_${size.width.toInt()}x${size.height.toInt()}_${(scale * 10).toInt()}';
       testWidgets(name, skip: !enabled, (tester) async {
@@ -68,7 +68,7 @@ void main() {
                         ? MissionRoadScreen(
                             chapter: Campaign.chapters.firstWhere((c) => c.id == 'frederick'),
                             stars: {for (var i = 1; i < 10; i++) 'frederick_0$i': 2})
-                        : MissionBriefingScreen(mission: Campaign.byId(state.startsWith('briefing8') ? 'frederick_05' : 'frederick_10')!)))));
+                        : MissionBriefingScreen(mission: Campaign.byId(state.startsWith('briefing8') ? 'frederick_05' : state.startsWith('briefing3') ? 'frederick_03' : 'frederick_10')!)))));
         await settle(tester, frames: 12, realMs: 5);
         Future<void> tap(String key) async {
           final target = find.byKey(ValueKey(key));
@@ -83,7 +83,7 @@ void main() {
             final rule = find.textContaining('flieht der Feind erst');
             if (rule.evaluate().isNotEmpty) await Scrollable.ensureVisible(tester.element(rule), alignment: 0.5);
             await settle(tester, frames: 6, realMs: 5);
-          case 'briefing8-end':
+          case 'briefing8-end' || 'briefing3-end':
             await tester.drag(find.byKey(const ValueKey('mission-map')), const Offset(0, -2000));
             await settle(tester, frames: 8, realMs: 5);
           case 'panel':
