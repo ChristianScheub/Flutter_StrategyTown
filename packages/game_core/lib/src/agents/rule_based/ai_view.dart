@@ -1540,22 +1540,27 @@ class AiView {
   late final List<Building> knownEnemyTowers = _knownEnemyTowers();
 
   List<Building> _knownEnemyTowers() {
-    final cities = _enemyCityList;
     final towers = _enemyTowerList, out = <Building>[];
     for (var i = 0; i < towers.length; i++) {
       final t = towers[i];
-      // Near a city, or in sight (the same as being in [visibleEnemyTowers],
-      // without filtering every enemy building for it).
-      var near = false;
-      for (var j = 0; j < cities.length; j++) {
-        if (cities[j].position.manhattanDistance(t.position) <= 14) {
-          near = true;
-          break;
-        }
-      }
-      if (near || visible(t.position)) out.add(t);
+      if (knowsTower(t)) out.add(t);
     }
     return out;
+  }
+
+  /// The towers of all opponents, seen or not, in the order of the buildings (read only): [knownEnemyTowers] are those
+  /// of them that pass [knowsTower]. A question about the few towers near one unit looks here and asks only about
+  /// those, instead of having the whole list made for one view.
+  List<Building> get enemyTowers => _enemyTowerList;
+
+  /// Whether the tower [t] of an opponent is known: near one of its cities, or in sight (the same as being in
+  /// [visibleEnemyTowers], without filtering every enemy building for it).
+  bool knowsTower(Building t) {
+    final cities = _enemyCityList;
+    for (var j = 0; j < cities.length; j++) {
+      if (cities[j].position.manhattanDistance(t.position) <= 14) return true;
+    }
+    return visible(t.position);
   }
 
   static bool _isTower(Building b) => b.type == BuildingType.defensiveTower;
