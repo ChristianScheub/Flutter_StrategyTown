@@ -36,7 +36,7 @@ void main() {
     TurnOrchestrator.verbose = false;
   });
 
-  test('what a scripted side knows adds nothing to its strength', () {
+  test('what a scripted side without a library knows adds nothing to its strength', () {
     ObjectiveLibrary.register('test.library', _objectives);
     final state = ScenarioStart.build(_scenario.resolve(const GameSetup()), worldSeed: 1).state;
     final foe = state.playerManager.players.keys.firstWhere((p) => p != ScenarioStart.humanId);
