@@ -6300,7 +6300,7 @@
         },
         "lose": {
           "1": "Your commander falls",
-          "2": "Catapults drop below 3 too early",
+          "2": "Under 3 catapults before they reach the bank",
           "3": "Fewer than 8 fighters are left"
         }
       },
@@ -6355,7 +6355,7 @@
         },
         "act": {
           "elephants": "You are across. The king sends his elephants.",
-          "surrender": "The elephants are broken. Porus brings up everything."
+          "surrender": "The elephants are broken. Porus throws in everything."
         },
         "lose": {
           "1": "Your town falls",
@@ -13214,7 +13214,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Zu früh weniger als 3 Katapulte",
+          "2": "Unter 3 Katapulte, bevor sie am Ufer stehen",
           "3": "Weniger als 8 Kämpfer sind übrig"
         }
       },
