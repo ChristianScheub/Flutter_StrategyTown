@@ -4,6 +4,7 @@ import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/map/tile_map.dart';
 import '../../models/resource/resource.dart';
+import '../../models/same_sort.dart';
 
 /// What can be wrong with a drawn map. The app has a sentence for each.
 enum MapIssueKind {
@@ -96,7 +97,7 @@ abstract final class MapCheck {
       }
     }
     if (land.length <= littleLandTiles) issues.add(MapIssue(MapIssueKind.littleLand, at: starts.first));
-    issues.sort((a, b) => a.kind.index != b.kind.index ? a.kind.index - b.kind.index : (a.start ?? -1) - (b.start ?? -1));
+    issues.sortSame((a, b) => a.kind.index != b.kind.index ? a.kind.index - b.kind.index : (a.start ?? -1) - (b.start ?? -1));
     return issues;
   }
 
