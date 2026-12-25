@@ -22,11 +22,11 @@ final frederickKolin = mission(
       ...block(UnitType.musketeer, 12, 6, 18, width: 2, tag: 'army'), ...block(UnitType.dragoon, 10, 7, 6, tag: 'army'),
       ...block(UnitType.rider, 10, 15, 3, tag: 'army'), ...block(UnitType.cannon, 11, 16, 3, tag: 'army'),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 5200)),
-    scripted('heights', 'Austrians on the heights', SeatRole.guard, [
+    scripted('heights', 'Height guard', SeatRole.guard, [
       ...block(UnitType.cannon, 22, 10, 3, tag: 'battery'), ...block(UnitType.musketeer, 21, 9, 6, tag: 'battery'),
       ...block(UnitType.musketeer, 27, 5, 16, width: 2, tag: 'ridge'), ...block(UnitType.cannon, 30, 11, 2, tag: 'ridge'),
     ], const {}, hostFood),
-    scripted('cavalry', 'Austrian cavalry', SeatRole.guard, [
+    scripted('cavalry', 'Austrian horse', SeatRole.guard, [
       ...block(UnitType.dragoon, 30, 17, 5, width: 5, tag: 'horse'), ...block(UnitType.dragoon, 30, 5, 1, tag: 'horse'),
       ...block(UnitType.dragoon, 31, 4, 4, width: 4, tag: 'horse'),
     ], const {}, hostFood),

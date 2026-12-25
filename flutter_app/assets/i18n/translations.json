@@ -2328,6 +2328,52 @@
         "detachment": "Mountain riders",
         "khwarazm": "Jalal al-Din",
         "late": "Khwarazm riders"
+      },
+      "frederick_01": {
+        "horse": "Prussian horse",
+        "cuirassiers": "Austrian horse",
+        "foot": "Austrian foot"
+      },
+      "frederick_02": {
+        "austria": "Austrians"
+      },
+      "frederick_03": {
+        "saxons": "Saxons",
+        "austria": "Austrians"
+      },
+      "frederick_04": {
+        "battery": "Austrian battery",
+        "austria": "Austrians",
+        "hussars": "Hussars"
+      },
+      "frederick_05": {
+        "saxons": "Saxons",
+        "relief": "Relief column"
+      },
+      "frederick_06": {
+        "schwerin": "Schwerin",
+        "wing": "Austrian wing",
+        "army": "Austrian army",
+        "reserve": "Charles's reserve"
+      },
+      "frederick_07": {
+        "heights": "Height guard",
+        "cavalry": "Austrian horse"
+      },
+      "frederick_08": {
+        "column": "French and Imperials",
+        "farm": "Farm guard"
+      },
+      "frederick_09": {
+        "garrison": "Garrison",
+        "croats": "Croats",
+        "corps": "Austrian corps",
+        "tower": "Tower guard"
+      },
+      "frederick_10": {
+        "zieten": "Zieten",
+        "driesen": "Driesen",
+        "austria": "Austrians"
       }
     },
     "actionPanel": {
@@ -6212,6 +6258,11 @@
           "title": "Genghis Khan",
           "card": "A boy with no herd and no clan, only a few horses. In the steppe that is nothing. Or a beginning.",
           "epilogue": "The khan lets Jalal al-Din swim away. Six years later Genghis Khan is dead. Behind his riders lie burnt cities and countless dead."
+        },
+        "frederick": {
+          "title": "Frederick the Great",
+          "card": "Berlin, 1740. The new king loves music. His father left him eighty thousand soldiers.",
+          "epilogue": "Leuthen makes him a legend. Five more years of war follow. Silesia stays his, and the dead are past counting."
         }
       },
       "foundations_01": {
@@ -6943,6 +6994,176 @@
         "act": {
           "charge": "Your line stands. Their centre charges.",
           "decide": "The charge is broken. Go over the mountain, but riders strike at your camp."
+        }
+      },
+      "frederick_01": {
+        "title": "Mollwitz",
+        "brief": "Your cavalry is running and the generals beg you to leave. The infantry stays. Hold the line. Keep at least 4 musketeers.",
+        "goal": {
+          "charge": "Beat off the Austrian horse",
+          "drive": "Drive the Austrians from the field",
+          "king": "Your king stays by the line",
+          "few": "Lose at most 6 units"
+        },
+        "hint": {
+          "stand": "Stand still and let them walk into your fire."
+        },
+        "lose": {
+          "1": "Fewer than 4 musketeers are left"
+        }
+      },
+      "frederick_02": {
+        "title": "Chotusitz",
+        "brief": "You are Prince Leopold with the main army in Chotusitz. The king is ahead with the vanguard. Hold the village until he is back, then strike. If Chotusitz falls, it is lost.",
+        "goal": {
+          "village": "Throw the first assault out of Chotusitz",
+          "flank": "Break the Austrian line",
+          "foot": "Lose at most 4 musketeers",
+          "fast": "Win by round 28"
+        },
+        "hint": {
+          "hold": "Hide behind the houses until the main army is here."
+        },
+        "lose": {
+          "1": "Chotusitz is lost",
+          "2": "Fewer than 6 units are left"
+        }
+      },
+      "frederick_03": {
+        "title": "To Hohenfriedberg",
+        "brief": "The Saxons stand on one wing. Fall on them at first light, before the Austrians are ready.",
+        "goal": {
+          "saxons": "Beat the Saxons before round 16",
+          "austrians": "Beat the Austrians",
+          "dawn": "Beat the Saxons by round 13",
+          "few": "Lose at most 11 units"
+        },
+        "hint": {
+          "saxons": "Dragoons ride round the camp; musketeers hold the front."
+        },
+        "lose": {
+          "1": "Round 15 ends, the Saxons unbeaten",
+          "2": "Fewer than 8 units are left"
+        }
+      },
+      "frederick_04": {
+        "title": "Surprised at Soor",
+        "brief": "The Austrians stand on the height above your camp with all their guns. There is only one answer: up.",
+        "goal": {
+          "guns": "Destroy the battery on the height",
+          "field": "Drive off the rest",
+          "camp": "Keep your camp: no building lost",
+          "few": "Lose at most 6 units"
+        },
+        "hint": {
+          "guns": "Cannons reach four tiles: stay out of it until the dragoons are behind them."
+        },
+        "lose": {
+          "1": "Fewer than 6 units are left"
+        }
+      },
+      "frederick_05": {
+        "title": "Lobositz",
+        "brief": "The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column; the Saxons will yield and be pressed into your army. No Austrians may reach the camp.",
+        "goal": {
+          "relief": "Stop the relief column",
+          "camp": "Throw the Saxon sortie back into the camp",
+          "river": "The column never crosses the river",
+          "few": "Lose at most 6 units"
+        },
+        "hint": {
+          "column": "Put cannons on the hill above the road."
+        },
+        "lose": {
+          "1": "4 of the column reach the Saxon camp",
+          "2": "Fewer than 6 units are left"
+        }
+      },
+      "frederick_06": {
+        "title": "Prague",
+        "brief": "Schwerin leads the attack over the drained ponds before Prague. Break the Austrian wing.",
+        "goal": {
+          "wing": "Break the Austrian right wing",
+          "army": "Break the Austrian army",
+          "schwerin": "Keep Schwerin alive (in truth he fell here)",
+          "few": "Lose at most 12 units"
+        },
+        "hint": {
+          "ponds": "The passages are narrow: break them with cannons first."
+        },
+        "lose": {
+          "1": "Fewer than 10 units are left"
+        }
+      },
+      "frederick_07": {
+        "title": "Kolin",
+        "brief": "The Austrians hold the heights with far more men. Try to take them. When it fails, bring the army home.",
+        "goal": {
+          "try": "Destroy the first battery on the heights",
+          "home": "Get 12 units off the field",
+          "army": "Still have 20 units when you win",
+          "toll": "Destroy 11 enemy units"
+        },
+        "hint": {
+          "home": "Leave a rearguard in the defile."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left"
+        }
+      },
+      "frederick_08": {
+        "title": "Rossbach",
+        "brief": "They march past you in a long column, sure of themselves. Seydlitz waits behind the hill. Break them before they reach the far farm.",
+        "goal": {
+          "column": "Break the column before it turns",
+          "few": "Lose at most 7 units",
+          "fast": "Win by round 26"
+        },
+        "hint": {
+          "head": "Dragoons at the head, cannons from the hill."
+        },
+        "lose": {
+          "1": "14 of the column reach the far farm",
+          "2": "Your commander falls"
+        }
+      },
+      "frederick_09": {
+        "title": "The Bakery of Neumarkt",
+        "brief": "The army marches from Parchwitz to Leuthen, short of bread. The Austrians bake at Neumarkt. Take their ovens and march on to Leuthen.",
+        "goal": {
+          "bakery": "Take the bakery at Neumarkt",
+          "march": "Bring 18 units to the watchtower before Leuthen",
+          "strong": "Still have 24 units when you arrive",
+          "fast": "Arrive by round 36"
+        },
+        "hint": {
+          "bakery": "Draw the outposts away before you go for the town."
+        },
+        "lose": {
+          "1": "Fewer than 18 units are left"
+        }
+      },
+      "frederick_10": {
+        "title": "Leuthen",
+        "brief": "Their line runs for miles. Show them your army at Nippern, then march behind the hills and strike at Sagschütz.",
+        "goal": {
+          "feint": "Show 6 units before the village of Nippern",
+          "march": "Bring 20 units behind the hills to Sagschütz",
+          "village": "Take Leuthen and break their army",
+          "army": "Keep at least 27 units",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "feint": "Head-on, their whole line falls on you. Feint at Nippern first.",
+          "march": "Do not attack their centre. Go round the hills."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Fewer than 14 units are left"
+        },
+        "act": {
+          "march": "The feint works. Now march behind the hills.",
+          "village": "You are on their flank. Take Leuthen."
         }
       }
     },
@@ -9742,6 +9963,52 @@
         "detachment": "Bergreiter",
         "khwarazm": "Dschalal ad-Din",
         "late": "Choresm-Reiter"
+      },
+      "frederick_01": {
+        "horse": "Preußische Reiter",
+        "cuirassiers": "Österreichs Reiter",
+        "foot": "Österreichs Fußvolk"
+      },
+      "frederick_02": {
+        "austria": "Österreicher"
+      },
+      "frederick_03": {
+        "saxons": "Sachsen",
+        "austria": "Österreicher"
+      },
+      "frederick_04": {
+        "battery": "Batterie",
+        "austria": "Österreicher",
+        "hussars": "Husaren"
+      },
+      "frederick_05": {
+        "saxons": "Sachsen",
+        "relief": "Entsatzkolonne"
+      },
+      "frederick_06": {
+        "schwerin": "Schwerin",
+        "wing": "Österreichs Flügel",
+        "army": "Österreichs Heer",
+        "reserve": "Karls Reserve"
+      },
+      "frederick_07": {
+        "heights": "Höhenbesatzung",
+        "cavalry": "Österreichs Reiter"
+      },
+      "frederick_08": {
+        "column": "Franzosen, Reichsheer",
+        "farm": "Gutshofwache"
+      },
+      "frederick_09": {
+        "garrison": "Besatzung",
+        "croats": "Kroaten",
+        "corps": "Österreichs Korps",
+        "tower": "Turmwache"
+      },
+      "frederick_10": {
+        "zieten": "Zieten",
+        "driesen": "Driesen",
+        "austria": "Österreicher"
       }
     },
     "actionPanel": {
@@ -13626,6 +13893,11 @@
           "title": "Dschingis Khan",
           "card": "Ein Junge ohne Herde und ohne Sippe, nur ein paar Pferde. In der Steppe ist das nichts. Oder ein Anfang.",
           "epilogue": "Der Khan lässt Dschalal ziehen. Sechs Jahre später ist Dschingis Khan tot. Hinter den Reitern liegen verbrannte Städte und unzählige Tote."
+        },
+        "frederick": {
+          "title": "Friedrich der Große",
+          "card": "Berlin 1740. Der neue König liebt Musik. Sein Vater hinterließ ihm achtzigtausend Soldaten.",
+          "epilogue": "Leuthen macht ihn zur Legende. Fünf weitere Kriegsjahre folgen. Schlesien bleibt sein, und die Toten sind nicht zu zählen."
         }
       },
       "foundations_01": {
@@ -14357,6 +14629,176 @@
         "act": {
           "charge": "Deine Linie steht. Ihre Mitte stürmt.",
           "decide": "Der Sturm ist gebrochen. Geh über den Berg, doch Reiter fallen in dein Lager ein."
+        }
+      },
+      "frederick_01": {
+        "title": "Mollwitz",
+        "brief": "Deine Reiterei flieht, und die Generäle bitten dich zu gehen. Das Fußvolk bleibt. Halte die Linie. Behalte mindestens 4 Musketiere.",
+        "goal": {
+          "charge": "Schlage die österreichische Reiterei zurück",
+          "drive": "Vertreibe die Österreicher vom Feld",
+          "king": "Dein König bleibt an der Linie",
+          "few": "Verliere höchstens 6 Einheiten"
+        },
+        "hint": {
+          "stand": "Bleib stehen und lass sie in dein Feuer laufen."
+        },
+        "lose": {
+          "1": "Weniger als 4 Musketiere übrig sind"
+        }
+      },
+      "frederick_02": {
+        "title": "Chotusitz",
+        "brief": "Du bist Fürst Leopold mit dem Hauptheer in Chotusitz. Der König ist mit der Vorhut voraus. Halte das Dorf, bis er zurück ist, dann schlag zu. Fällt Chotusitz, ist es verloren.",
+        "goal": {
+          "village": "Wirf den ersten Sturm aus Chotusitz hinaus",
+          "flank": "Zerschlage die österreichische Linie",
+          "foot": "Verliere höchstens 4 Musketiere",
+          "fast": "Siege bis Runde 28"
+        },
+        "hint": {
+          "hold": "Bleib bei den Häusern, bis das Hauptheer da ist."
+        },
+        "lose": {
+          "1": "Chotusitz fällt",
+          "2": "Weniger als 6 Einheiten übrig sind"
+        }
+      },
+      "frederick_03": {
+        "title": "Nach Hohenfriedberg",
+        "brief": "Die Sachsen stehen auf einem Flügel. Fall im Morgengrauen über sie her, bevor die Österreicher bereit sind.",
+        "goal": {
+          "saxons": "Schlage die Sachsen vor Runde 16",
+          "austrians": "Schlage die Österreicher",
+          "dawn": "Schlage die Sachsen bis Runde 13",
+          "few": "Verliere höchstens 11 Einheiten"
+        },
+        "hint": {
+          "saxons": "Dragoner reiten ums Lager; die Musketiere halten die Front."
+        },
+        "lose": {
+          "1": "Runde 15 endet und die Sachsen stehen",
+          "2": "Weniger als 8 Einheiten übrig sind"
+        }
+      },
+      "frederick_04": {
+        "title": "Überrascht bei Soor",
+        "brief": "Die Österreicher stehen mit allen Geschützen auf der Höhe über deinem Lager. Es gibt nur eine Antwort: hinauf.",
+        "goal": {
+          "guns": "Zerstöre die Batterie auf der Höhe",
+          "field": "Vertreibe den Rest",
+          "camp": "Behalte dein Lager: Verliere kein Gebäude",
+          "few": "Verliere höchstens 6 Einheiten"
+        },
+        "hint": {
+          "guns": "Geschütze reichen vier Felder: Bleib außerhalb, bis die Dragoner hinter ihnen sind."
+        },
+        "lose": {
+          "1": "Weniger als 6 Einheiten übrig sind"
+        }
+      },
+      "frederick_05": {
+        "title": "Lobositz",
+        "brief": "Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Halte sie auf; die Sachsen werden aufgeben und in dein Heer gepresst. Kein Österreicher darf das Lager erreichen.",
+        "goal": {
+          "relief": "Halte die Entsatzkolonne auf",
+          "camp": "Wirf den sächsischen Ausfall ins Lager zurück",
+          "river": "Die Kolonne kommt nie über den Fluss",
+          "few": "Verliere höchstens 6 Einheiten"
+        },
+        "hint": {
+          "column": "Stell Geschütze auf den Hügel über der Straße."
+        },
+        "lose": {
+          "1": "4 der Kolonne das Sachsenlager erreichen",
+          "2": "Weniger als 6 Einheiten übrig sind"
+        }
+      },
+      "frederick_06": {
+        "title": "Prag",
+        "brief": "Schwerin führt den Angriff über die abgelassenen Teiche vor Prag. Zerschlage den österreichischen Flügel.",
+        "goal": {
+          "wing": "Zerschlage den rechten Flügel der Österreicher",
+          "army": "Zerschlage das österreichische Heer",
+          "schwerin": "Schwerin überlebt (in Wahrheit fiel er hier)",
+          "few": "Verliere höchstens 12 Einheiten"
+        },
+        "hint": {
+          "ponds": "Die Durchgänge sind eng: Brich sie erst mit Geschützen auf."
+        },
+        "lose": {
+          "1": "Weniger als 10 Einheiten übrig sind"
+        }
+      },
+      "frederick_07": {
+        "title": "Kolin",
+        "brief": "Die Österreicher halten die Höhen mit weit mehr Leuten. Versuch sie zu nehmen. Wenn es scheitert, bring das Heer heim.",
+        "goal": {
+          "try": "Zerstöre die erste Batterie auf der Höhe",
+          "home": "Bring 12 Einheiten vom Feld",
+          "army": "Habe beim Sieg noch 20 Einheiten",
+          "toll": "Vernichte 11 feindliche Einheiten"
+        },
+        "hint": {
+          "home": "Lass eine Nachhut in der Schlucht."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind"
+        }
+      },
+      "frederick_08": {
+        "title": "Roßbach",
+        "brief": "Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel. Zerschlage sie, bevor sie den Gutshof drüben erreichen.",
+        "goal": {
+          "column": "Zerschlage die Kolonne, bevor sie schwenkt",
+          "few": "Verliere höchstens 7 Einheiten",
+          "fast": "Siege bis Runde 26"
+        },
+        "hint": {
+          "head": "Die Dragoner an die Spitze, die Geschütze auf den Hügel."
+        },
+        "lose": {
+          "1": "14 der Kolonne den Gutshof erreichen",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "frederick_09": {
+        "title": "Brot aus Neumarkt",
+        "brief": "Das Heer zieht von Parchwitz nach Leuthen und hat wenig Brot. Die Österreicher backen in Neumarkt. Nimm ihre Öfen und marschiere weiter nach Leuthen.",
+        "goal": {
+          "bakery": "Nimm die Bäckerei in Neumarkt ein",
+          "march": "Bring 18 Einheiten zum Wachturm vor Leuthen",
+          "strong": "Habe bei der Ankunft noch 24 Einheiten",
+          "fast": "Komm bis Runde 36 an"
+        },
+        "hint": {
+          "bakery": "Lock die Vorposten weg, bevor du die Stadt angreifst."
+        },
+        "lose": {
+          "1": "Weniger als 18 Einheiten übrig sind"
+        }
+      },
+      "frederick_10": {
+        "title": "Leuthen",
+        "brief": "Ihre Linie ist meilenlang. Zeig ihnen dein Heer bei Nippern, dann führ es hinter den Hügeln nach Sagschütz und schlag dort zu.",
+        "goal": {
+          "feint": "Zeig 6 Einheiten vor dem Dorf Nippern",
+          "march": "Führ 20 Einheiten hinter den Hügeln nach Sagschütz",
+          "village": "Nimm Leuthen ein und zerschlage ihr Heer",
+          "army": "Behalte mindestens 27 Einheiten",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "feint": "Frontal fällt ihre ganze Linie über dich her. Täusch erst bei Nippern an.",
+          "march": "Greif nicht ihre Mitte an. Geh um die Hügel herum."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Weniger als 14 Einheiten übrig sind"
+        },
+        "act": {
+          "march": "Die Finte wirkt. Jetzt marschiere hinter den Hügeln.",
+          "village": "Du stehst in ihrer Flanke. Nimm Leuthen."
         }
       }
     },

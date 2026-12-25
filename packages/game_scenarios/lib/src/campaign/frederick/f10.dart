@@ -36,7 +36,7 @@ final frederickLeuthen = mission(
       ...block(UnitType.dragoon, 18, 28, 5, width: 5, tag: 'zieten'), ...block(UnitType.rider, 18, 29, 4, width: 4, tag: 'zieten'),
     ], const {}, hostFood),
     scripted('driesen', 'Driesen', SeatRole.guard, [...block(UnitType.dragoon, 18, 3, 5, width: 5, tag: 'driesen')], const {}, hostFood),
-    scripted('austria', 'Austrian army', SeatRole.guard, [
+    scripted('austria', 'Austrians', SeatRole.guard, [
       house(_nippern.x, _nippern.y), house(_leuthen.x, _leuthen.y), house(_sagschuetz.x, _sagschuetz.y),
       ...block(UnitType.musketeer, 33, 25, 12, width: 3, tag: _left), ...block(UnitType.cannon, 34, 31, 3, width: 3, tag: _left),
       ...block(UnitType.musketeer, 33, 13, 14, width: 2, tag: _centre), ...block(UnitType.cannon, 35, 15, 3, tag: _centre),

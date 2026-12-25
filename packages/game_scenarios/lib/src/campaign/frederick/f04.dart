@@ -29,7 +29,7 @@ final frederickSoor = mission(
     scripted('austria', 'Austrians', SeatRole.guard, [
       ...block(UnitType.musketeer, 24, 12, 8, width: 2, tag: 'field'), ...block(UnitType.dragoon, 27, 12, 4, width: 2, tag: 'field'),
     ], const {}, hostFood),
-    scripted('hussars', 'Austrian hussars', SeatRole.assault, const [], const {}, hostFood),
+    scripted('hussars', 'Hussars', SeatRole.assault, const [], const {}, hostFood),
   ],
   wars: warWith(['battery', 'austria', 'hussars']),
   alliances: const [Alliance(['battery', 'austria', 'hussars'])],

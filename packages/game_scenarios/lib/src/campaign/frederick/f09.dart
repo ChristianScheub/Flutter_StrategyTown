@@ -23,15 +23,15 @@ final frederickNeumarkt = mission(
       ...block(UnitType.musketeer, 5, 6, 18, width: 2, tag: 'army'), ...block(UnitType.dragoon, 8, 7, 8, tag: 'army'),
       ...block(UnitType.rider, 8, 15, 4, tag: 'army'), ...block(UnitType.cannon, 3, 6, 3, tag: 'army'),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 5000)),
-    scripted('garrison', 'Garrison of Neumarkt', SeatRole.guard, [
+    scripted('garrison', 'Garrison', SeatRole.guard, [
       house(21, 11), house(21, 9), house(21, 13),
       ...block(UnitType.musketeer, 19, 7, 10, tag: 'garrison'), ...block(UnitType.dragoon, 22, 10, 3, tag: 'garrison'),
     ], const {}, hostFood),
-    scripted('croats', 'Croat outposts', SeatRole.assault, [
+    scripted('croats', 'Croats', SeatRole.assault, [
       ...block(UnitType.rider, 15, 17, 10, width: 5), ...block(UnitType.musketeer, 17, 2, 6, width: 3),
     ], const {}, hostFood),
     scripted('corps', 'Austrian corps', SeatRole.assault, const [], const {}, hostFood),
-    scripted('tower', 'Watchtower', SeatRole.guard, [tower(36, 11)], const {}, hostFood),
+    scripted('tower', 'Tower guard', SeatRole.guard, [tower(36, 11)], const {}, hostFood),
   ],
   wars: warWith(['garrison', 'croats', 'corps']),
   alliances: const [Alliance(['garrison', 'croats', 'corps'])],
