@@ -58,6 +58,7 @@ class TapDispatcher {
       enemyBuildings: m.enemyBuildings,
       selectedUnitId: m.selectedUnitId,
       validMoves: m.validMovePositions,
+      picksTile: m.picksTile,
     ).resolve(object: object, tile: figure?.position ?? tile);
   }
 

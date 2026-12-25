@@ -432,7 +432,8 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (unit == null) return TravelRefusal.notYours;
     final refused = AutoTravelService.check(state, unit, destination);
     if (refused != null) return refused;
-    _replace(unitId, AutoOrder.travel(destination, build: build));
+    final ship = AutoTravelService.canStandOn(state, unit, destination) ? null : AutoTravelService.shipAt(state, unit, destination);
+    _replace(unitId, AutoOrder.travel(destination, build: build, boat: ship?.id));
     _waiting.remove(unitId);
     _stuck.remove(unitId);
     _routes.forget(unitId);
@@ -453,7 +454,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final order = orderOf(unitId);
     final goal = order?.destination;
     if (order == null || goal == null) return;
-    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true, rallyFrom: order.rallyFrom));
+    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true, rallyFrom: order.rallyFrom, boat: order.boat));
     _stuck.remove(unitId);
     notifyListeners();
     _runUnits(read().currentPlayerId, only: unitId);
@@ -596,6 +597,18 @@ class AutoHarvestRunner extends ChangeNotifier {
 
   /// Gives [unitId] the order [order]; a march the unit leaves behind empty
   /// is forgotten.
+  /// The destination of a boarding order is where the ship lies now: it follows the ship.
+  void _followShips(GameState state) {
+    for (final e in _orders.entries.toList()) {
+      final order = e.value;
+      if (order.boat == null) continue;
+      final at = GameState.unitById(state.units, order.boat!)?.position;
+      if (at == null || at == order.destination) continue;
+      _orders[e.key] = AutoOrder.travel(at, boat: order.boat, anyway: order.anyway, auto: order.auto);
+      _routes.forget(e.key);
+    }
+  }
+
   void _replace(String unitId, AutoOrder order) {
     final old = _orders[unitId]?.group;
     _orders[unitId] = order;
@@ -711,7 +724,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       if (order.isExplore) {
         if (!AutoExploreService.modesFor(unit).contains(order.explore) || AutoExploreService.offerFor(unit) == ExploreOffer.no) continue;
       } else if (order.isTravel) {
-        if (unit.isAir || !AutoTravelService.canStandOn(state, unit, order.destination!)) continue;
+        if (unit.isAir || (order.boat == null && !AutoTravelService.canStandOn(state, unit, order.destination!))) continue;
       } else if (!AutoHarvestService.resourcesOf(unit).contains(order.resource)) {
         continue;
       }
@@ -726,6 +739,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// turn of a human player begins.
   void observe(GameState? before, GameState next) {
     if (before == null) return;
+    _followShips(next);
     final own = _running || _own.contains(next);
     if (_posted.isNotEmpty) _releaseChanged(before, next, own: own);
     if (_orders.isNotEmpty) {

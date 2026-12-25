@@ -170,6 +170,7 @@ class TravelButton extends ConsumerWidget {
         TravelRefusal.closedLand => tr('travelOrders:refusalClosedLand'),
         TravelRefusal.tooFar => tr('travelOrders:refusalTooFar', args: {'max': AutoTravelService.maxDistance}),
         TravelRefusal.alreadyThere => tr('travelOrders:refusalAlreadyThere', args: {'name': name}),
+        TravelRefusal.shipFull => tr('travelOrders:refusalShipFull'),
       };
 
   /// A tap on the map at [position] while "Send to…" waits ([pick] holds the
@@ -189,6 +190,7 @@ class TravelButton extends ConsumerWidget {
       {BuildingType? build}) {
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return null;
+    final boarding = !AutoTravelService.canStandOn(state, unit, position) && AutoTravelService.shipAt(state, unit, position) != null;
     final refused = runner.setTravel(unitId, position, build: build);
     final name = unit.type.nameIn(null);
     if (refused != null) return refusalText(name, refused);
@@ -196,6 +198,7 @@ class TravelButton extends ConsumerWidget {
     final what = build == null ? null : SendBuild.nameOf(build);
     final now = runner.read();
     if (!runner.hasOrder(unitId)) {
+      if (boarding && now.isEmbarked(unitId)) return tr('travelOrders:aboard', args: {'name': name});
       if (what == null) return tr('travelOrders:arrived', args: {'name': name, 'at': at});
       final built = now.getBuildingAt(position);
       return built != null && built.type == build && built.ownerID == unit.ownerID
@@ -221,6 +224,7 @@ class TravelButton extends ConsumerWidget {
           ? tr('travelOrders:noRoute', args: {'name': name, 'at': at})
           : tr('travelOrders:noRouteBuild', args: {'name': name, 'at': at, 'building': what});
     }
+    if (boarding) return tr('travelOrders:toShip', count: turns, args: {'name': name});
     return what == null
         ? tr('travelOrders:onTheWayDone', count: turns, args: {'name': name})
         : tr('travelOrders:headingBuild', count: turns, args: {'name': name, 'at': at, 'building': what});

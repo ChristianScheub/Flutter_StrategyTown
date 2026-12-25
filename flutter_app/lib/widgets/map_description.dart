@@ -17,6 +17,9 @@ class MapDescription {
   final List<Building> buildings;
   final Position cameraPosition;
   final String? selectedUnitId;
+
+  /// "Send to…" waits for its destination: every tap means its tile.
+  final bool picksTile;
   final String? selectedBuildingId;
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
@@ -80,6 +83,7 @@ class MapDescription {
     required this.buildings,
     required this.cameraPosition,
     this.selectedUnitId,
+    this.picksTile = false,
     this.selectedBuildingId,
     this.selectedTilePosition,
     this.validMovePositions = const [],

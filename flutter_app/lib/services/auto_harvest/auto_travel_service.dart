@@ -33,6 +33,9 @@ enum TravelRefusal {
 
   /// The unit already stands there.
   alreadyThere,
+
+  /// The own ship there has no free place.
+  shipFull,
 }
 
 /// The long routes of travelling units, kept between turns (in memory only:
@@ -150,9 +153,48 @@ class AutoTravelService {
     if (!supports(state, unit)) return TravelRefusal.notSupported;
     if (unit.position == destination) return TravelRefusal.alreadyThere;
     if (unit.position.manhattanDistance(destination) > maxDistance) return TravelRefusal.tooFar;
-    if (!canStandOn(state, unit, destination)) return TravelRefusal.cannotEnter;
+    if (!canStandOn(state, unit, destination)) {
+      final ship = shipAt(state, unit, destination);
+      if (ship == null) return TravelRefusal.cannotEnter;
+      return hasRoom(state, ship) ? null : TravelRefusal.shipFull;
+    }
     if (!MovementRules.continuesCovertly(state, unit) && TerritoryRules.isClosedAt(state, unit.ownerID, destination)) return TravelRefusal.closedLand;
     return null;
+  }
+
+  /// The ship of the unit's owner on [p] that [unit] could board (one with a free place first), or null.
+  static Unit? shipAt(GameState state, Unit unit, Position p) {
+    if (unit.isNaval || unit.isAir || unit.spec.stealth != null) return null;
+    Unit? full;
+    for (final u in state.units) {
+      if (u.position != p || u.ownerID != unit.ownerID || !u.isNaval || NavalRules.capacity(u.type) == 0) continue;
+      if (hasRoom(state, u)) return u;
+      full = u;
+    }
+    return full;
+  }
+
+  static bool hasRoom(GameState state, Unit ship) => NavalRules.capacity(ship.type) > (state.cargo[ship.id]?.length ?? 0);
+
+  /// The land tile next to [ship] that [unit] walks to for boarding: the nearest one it has a way to. Null: the ship is out of reach.
+  static Position? boardingTile(GameState state, Unit unit, Unit ship) {
+    if (unit.position.manhattanDistance(ship.position) <= 1) return unit.position;
+    final beside = [
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+        Position(x: ship.position.x + d.$1, y: ship.position.y + d.$2),
+    ]..removeWhere((p) => !canStandOn(state, unit, p) || TerritoryRules.isClosedAt(state, unit.ownerID, p));
+    beside.sort((a, b) => unit.position.manhattanDistance(a).compareTo(unit.position.manhattanDistance(b)));
+    for (final p in beside) {
+      if (routeFor(state, unit, p) != null) return p;
+    }
+    return null;
+  }
+
+  /// Where the way of [unit] to [goal] ends on land: [goal] itself, or the tile next to the own ship lying there.
+  static Position landGoal(GameState state, Unit unit, Position goal) {
+    if (canStandOn(state, unit, goal)) return goal;
+    final ship = shipAt(state, unit, goal);
+    return ship == null ? goal : boardingTile(state, unit, ship) ?? goal;
   }
 
   /// The owners at peace whose land the way of [units] to [goal] leads over once war is declared on them: what the war question of a
@@ -234,6 +276,7 @@ class AutoTravelService {
   /// How long the trip of [unit] to [destination] takes, by the route the
   /// path finder finds now.
   static TravelEstimate estimate(GameState state, Unit unit, Position destination) {
+    destination = landGoal(state, unit, destination);
     final route = routeFor(state, unit, destination);
     if (route == null) return const TravelEstimate(null, null);
     return estimateFor(unit, route.length, stride: MovementRules.strideOf(state, unit), costs: stepCosts(state, unit, route));
@@ -276,6 +319,7 @@ class AutoTravelService {
   /// again only when the unit is off it (and, if none was found, every
   /// [retryTurns] turns).
   static TravelRoute? plannedRoute(GameState state, Unit unit, Position goal, TravelRoutes routes) {
+    goal = landGoal(state, unit, goal);
     if (unit.position == goal) return null;
     final ahead = _ahead(state, unit, goal, routes);
     if (ahead == null || ahead.isEmpty) return null;
@@ -325,12 +369,23 @@ class AutoTravelService {
       {TravelRoutes? routes}) {
     final steps = <AutoStep>[];
     final notices = <AutoNotice>[];
-    final goal = order.destination;
+    var goal = order.destination;
     final unit = GameState.unitById(state.units, unitId);
     if (goal == null) return UnitPlan(steps, notices, const {}, state);
     if (unit == null || unit.ownerID != playerId) return UnitPlan(steps, notices, {unitId}, state);
     if (!state.isHumanPlayer(playerId)) return UnitPlan(steps, notices, const {}, state);
     final name = unit.type.nameIn(null);
+    Unit? ship;
+    if (order.boat != null) {
+      if (state.isEmbarked(unitId)) return UnitPlan(steps, notices, {unitId}, state);
+      ship = GameState.unitById(state.units, order.boat!);
+      if (ship == null || ship.ownerID != playerId) return _endBoarding(state, unitId, 'autoTravel:shipGone', name, steps, notices);
+      if (!hasRoom(state, ship)) return _endBoarding(state, unitId, 'autoTravel:shipFull', name, steps, notices);
+      if (unit.position.manhattanDistance(ship.position) <= 1) return _board(state, playerId, unit, ship, steps, notices);
+      final beside = boardingTile(state, unit, ship);
+      if (beside == null) return _endBoarding(state, unitId, 'autoTravel:shipOutOfReach', name, steps, notices);
+      goal = beside;
+    }
     // A changed border can invalidate construction even if passage remains
     // open. Drop the automated trip so its planner can choose another site.
     if (order.auto && order.build != null) {
@@ -396,11 +451,34 @@ class AutoTravelService {
       return UnitPlan(steps, notices, const {}, state);
     }
     steps.add(AutoStep(unitId, MoveUnit(playerId, unitId, step, covert: covert)));
+    if (ship != null) {
+      final moved = GameState.unitById(r.state.units, unitId);
+      if (moved != null && moved.position.manhattanDistance(ship.position) <= 1) {
+        return _board(r.state, playerId, moved, ship, steps, notices);
+      }
+      return UnitPlan(steps, notices, const {}, r.state);
+    }
     if (step == goal) {
       final moved = GameState.unitById(r.state.units, unitId) ?? unit;
       return _arrive(r.state, playerId, moved, order, steps, notices);
     }
     return UnitPlan(steps, notices, const {}, r.state);
+  }
+
+  /// [unit] stands next to [ship]: it boards, or waits for its next turn (no action left, no runway).
+  static UnitPlan _board(
+      GameState state, String playerId, Unit unit, Unit ship, List<AutoStep> steps, List<AutoNotice> notices) {
+    final r = NavalRules.embark(state, playerId, unit.id, ship.id);
+    if (!r.ok) return UnitPlan(steps, notices, const {}, state);
+    steps.add(AutoStep(unit.id, Embark(playerId, unit.id, ship.id)));
+    notices.add(AutoNotice(unit.id, AutoNoticeKind.arrived, tr('autoTravel:aboard', args: {'name': unit.type.nameIn(null)})));
+    return UnitPlan(steps, notices, {unit.id}, r.state);
+  }
+
+  static UnitPlan _endBoarding(
+      GameState state, String unitId, String key, String name, List<AutoStep> steps, List<AutoNotice> notices) {
+    notices.add(AutoNotice(unitId, AutoNoticeKind.removed, tr(key, args: {'name': name})));
+    return UnitPlan(steps, notices, {unitId}, state);
   }
 
   /// The tile to stop on this turn: as far along [route] as the movement left goes (and as [scan] finds it safe); without a route,

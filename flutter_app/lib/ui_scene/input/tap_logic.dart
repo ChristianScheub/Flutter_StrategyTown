@@ -59,6 +59,7 @@ TapResolver resolverFor({
   List<Building>? enemyBuildings,
   String? selectedUnitId,
   List<Position> validMoves = const [],
+  bool picksTile = false,
 }) =>
     TapResolver(
       units: units,
@@ -67,4 +68,5 @@ TapResolver resolverFor({
       enemyBuildings: enemyBuildings ?? const [],
       selectedUnitId: selectedUnitId,
       validMoves: validMoves,
+      picksTile: picksTile,
     );

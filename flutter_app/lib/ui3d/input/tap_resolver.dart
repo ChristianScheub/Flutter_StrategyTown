@@ -80,6 +80,9 @@ class TapResolver {
   final String? selectedUnitId;
   final List<Position> validMoves;
 
+  /// A destination is being picked ("Send to…"): every tap means its tile, and nothing asks which thing there is meant.
+  final bool picksTile;
+
   const TapResolver({
     required this.units,
     required this.buildings,
@@ -87,6 +90,7 @@ class TapResolver {
     this.enemyBuildings = const [],
     this.selectedUnitId,
     this.validMoves = const [],
+    this.picksTile = false,
   });
 
   /// My buildings and units on [p] (what the choice dialog lists).
@@ -95,6 +99,7 @@ class TapResolver {
 
   /// [object] is the model hit (if any), [tile] the tile below the tap.
   MapTap resolve({PickedObject? object, required Position tile}) {
+    if (picksTile) return TapTile(object?.position ?? tile);
     if (object == null) {
       // A unit or building covers its whole tile: a tap anywhere on that
       // tile reaches it.
