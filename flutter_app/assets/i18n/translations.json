@@ -4474,6 +4474,7 @@
       "roleFortress": "Strong defence; trains troops",
       "roleWall": "Blocks the way for enemies",
       "roleLibrary": "Keeps your research. Up to 3: it is lost only when the last one is gone",
+      "roleLibraryMission": "No new research without one. What you know stays.",
       "roleUniversity": "Researches one technology at a time",
       "roleMarket": "Trades one resource for another",
       "roleHarbour": "Builds boats",
@@ -6065,7 +6066,7 @@
           "busy": "Two universities work at the same time"
         },
         "hint": {
-          "library": "Choose what to research with the flask button. Without a library the research is forgotten.",
+          "library": "Choose what to research with the flask button. Without a library there is no new research.",
           "north": "The next raiders are coming over the other pass, not through the valley entrance."
         },
         "lose": {
@@ -11678,6 +11679,7 @@
       "roleFortress": "Starke Verteidigung; bildet Truppen aus",
       "roleWall": "Versperrt Feinden den Weg",
       "roleLibrary": "Bewahrt deine Forschung. Bis zu 3: Sie geht erst verloren, wenn die letzte weg ist",
+      "roleLibraryMission": "Ohne Bibliothek keine neue Forschung. Erforschtes bleibt.",
       "roleUniversity": "Erforscht eine Technologie zur Zeit",
       "roleMarket": "Tauscht einen Rohstoff gegen einen anderen",
       "roleHarbour": "Baut Boote",
@@ -13269,7 +13271,7 @@
           "busy": "Zwei Universitäten arbeiten gleichzeitig"
         },
         "hint": {
-          "library": "Wähle mit dem Kolben-Knopf, was du erforschst. Ohne Bibliothek wird die Forschung vergessen.",
+          "library": "Wähle mit dem Kolben-Knopf, was du erforschst. Ohne Bibliothek gibt es keine neue Forschung.",
           "north": "Die nächsten Plünderer kommen über den anderen Pass, nicht durch den Taleingang."
         },
         "lose": {
