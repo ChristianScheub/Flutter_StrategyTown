@@ -325,6 +325,73 @@ class PathFinder {
 
   static bool _transient = false;
 
+  /// The way for a long trip: [path] takes the fewest tiles, this one the fewest half tiles (own land counts half), so it may go round over
+  /// own land. It leaves the way of [path] only when that is strictly cheaper, and no tile [avoid] names is taken that [path] does not take
+  /// itself. Null where [path] is null; the way of [path] when the search for a cheaper one runs into [maxNodes].
+  static List<Position>? cheapPath(GameState state, Unit unit, Position target,
+      {int maxNodes = 4000, bool covert = false, bool Function(Position)? avoid}) {
+    final plain = path(state, unit, target, maxNodes: maxNodes, covert: covert);
+    if (plain == null || plain.isEmpty) return plain;
+    final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
+    if (ctx._land == null) return plain;
+    var bound = 0;
+    for (final p in plain) {
+      bound += ctx.stepCost(p.x, p.y);
+    }
+    // No way costs less than one half tile a step.
+    final line = unit.position.manhattanDistance(target);
+    if (bound <= line) return plain;
+    final keep = avoid == null ? const <int>{} : {for (final p in plain) _key(p.x, p.y)};
+    // A way is ordered by its cost and then by its tiles (both in one number), so the search is A* with the straight line as the rest.
+    const unitCost = 1 << 14;
+    final startKey = _key(unit.position.x, unit.position.y), targetKey = _key(target.x, target.y);
+    final limit = bound * unitCost;
+    final best = <int, int>{startKey: 0};
+    final from = <int, int>{};
+    final open = _KeyHeap()..add(line * unitCost + line, startKey);
+    var explored = 0;
+    while (open.isNotEmpty && explored < maxNodes) {
+      final key = open.removeFirst();
+      if (key == targetKey) {
+        final route = <Position>[];
+        for (var at = targetKey; at != startKey; at = from[at]!) {
+          route.add(Position(x: (at >> _bits) - _shift, y: (at & _mask) - _shift));
+        }
+        return route.reversed.toList();
+      }
+      explored++;
+      final x = (key >> _bits) - _shift, y = (key & _mask) - _shift;
+      final here = best[key]!;
+      for (final (dx, dy) in _dirs) {
+        final nx = x + dx, ny = y + dy, next = _key(nx, ny);
+        final enter = ctx.enterAt(nx, ny);
+        if (enter == _Enter.no || (enter != _Enter.yes && next != targetKey)) continue;
+        final g = here + ctx.stepCost(nx, ny) * unitCost + 1;
+        final known = best[next];
+        if (known != null && known <= g) continue;
+        final rest = (nx - target.x).abs() + (ny - target.y).abs();
+        final f = g + rest * unitCost + rest;
+        // Only a way that costs less than the plain one is of use.
+        if (f >= limit) continue;
+        if (avoid != null && !keep.contains(next) && avoid(Position(x: nx, y: ny))) continue;
+        best[next] = g;
+        from[next] = key;
+        open.add(f, next);
+      }
+    }
+    return plain;
+  }
+
+  /// Whether every tile of [route] can still be walked by [unit] (a kept route: a unit, a wall or a border may be in the way since).
+  static bool isOpen(GameState state, Unit unit, List<Position> route, {bool covert = false}) {
+    final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
+    for (var i = 0; i < route.length; i++) {
+      final enter = ctx.enterAt(route[i].x, route[i].y);
+      if (enter == _Enter.no || (enter != _Enter.yes && i != route.length - 1)) return false;
+    }
+    return true;
+  }
+
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000, bool covert = false}) {
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return null;

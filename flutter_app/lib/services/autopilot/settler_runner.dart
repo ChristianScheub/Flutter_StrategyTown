@@ -42,7 +42,7 @@ class SettlerRunner extends ChangeNotifier {
 
   /// What the last run did with each settler (for the window).
   final _last = <String, SettlerReport>{};
-  final _routes = TravelRoutes();
+  final _routes = TravelRoutes(plain: true);
 
   SettlerReport? reportOf(String unitId) => _last[unitId];
 

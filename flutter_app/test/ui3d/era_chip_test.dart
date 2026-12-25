@@ -1,5 +1,9 @@
+import 'dart:io';
+
+// The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
@@ -11,6 +15,16 @@ import 'package:game_core/game_core.dart';
 import 'era_world.dart';
 
 void main() {
+  // Real letters: the chip shows only the lines that fit whole, and the test font is about twice as wide.
+  setUpAll(() async {
+    final loader = FontLoader('Roboto');
+    final fonts = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    for (final file in ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf']) {
+      loader.addFont(Future.value(ByteData.sublistView(File('$fonts/$file').readAsBytesSync())));
+    }
+    await loader.load();
+  });
+
   final calls = <String>[];
   setUp(calls.clear);
 

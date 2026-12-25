@@ -34,8 +34,9 @@ class MovementRules {
       _budget(state, unit, reserve) ~/ 2;
 
   /// The most tiles [unit] can still walk: what it would do on own land alone (twice [reachBudget], where its owner holds land).
-  static int maxReach(GameState state, Unit unit) =>
-      Territory.of(state).owners.contains(unit.ownerID) ? _budget(state, unit, 0) : reachBudget(state, unit);
+  static int maxReach(GameState state, Unit unit, {int reserve = 0}) => Territory.of(state).owners.contains(unit.ownerID)
+      ? _budget(state, unit, reserve)
+      : reachBudget(state, unit, reserve: reserve);
 
   /// What [unit] has left to walk with, in half tiles.
   static int _budget(GameState state, Unit unit, int reserve) =>

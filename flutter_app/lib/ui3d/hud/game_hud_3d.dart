@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
 import 'combat_3d.dart';
+import 'capital_panel.dart';
 import 'combat_verdict.dart';
 import 'era_chip.dart';
 import 'hud_style.dart';
@@ -263,9 +264,11 @@ class GameHud3D extends StatefulWidget {
   /// edges so the panels of the HUD do not cover them.
   static EdgeInsets mapInsetsFor(BuildContext context, GameState state) {
     final top = 60 + topDrop(context, state);
+    // (a phone held sideways has its notch at the left or the right edge)
+    final safe = MediaQuery.paddingOf(context);
     return HudBar.useRail(context)
-        ? EdgeInsets.only(left: HudBar.railWidth, top: top, bottom: 12 + MediaQuery.paddingOf(context).bottom)
-        : EdgeInsets.only(top: top, bottom: HudBar.height + 12 + MediaQuery.paddingOf(context).bottom);
+        ? EdgeInsets.only(left: HudBar.railWidth + safe.left, right: safe.right, top: top, bottom: 12 + safe.bottom)
+        : EdgeInsets.only(left: safe.left, right: safe.right, top: top, bottom: HudBar.height + 12 + safe.bottom);
   }
 
   @override
@@ -567,6 +570,9 @@ class _GameHud3DState extends State<GameHud3D> {
     widget.blocked?.measure = _blockedRects;
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < _compactWidth;
+    // On a phone held sideways the mission goals lie over the panel of the selection; elsewhere, and the capital's
+    // countdown everywhere, under it.
+    final goalsOnTop = !compact && size.height < 560 && widget.missionPanel is! CapitalPanel;
     final rail = HudBar.useRail(context);
     final drop = GameHud3D.topDrop(context, _state);
     HudBar.topDrop = drop;
@@ -623,7 +629,7 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
             Positioned(top: 0, left: 0, right: 0, child: _over('top', _topBar(compact))),
             if (_state.researchVictory && _state.research.values.any((r) => r.completed.contains('agi_1')))
-              Positioned(top: 68 + drop + MediaQuery.paddingOf(context).top, left: 10,
+              Positioned(top: 68 + drop + MediaQuery.paddingOf(context).top, left: 10 + MediaQuery.paddingOf(context).left,
                 child: _over('race', ResearchRaceBadge(_state))),
             // Mode chip and the defence tool share one row under the top bar, centred on
             // the same line and flush with the right edge.
@@ -653,24 +659,21 @@ class _GameHud3DState extends State<GameHud3D> {
                 ],
               ),
             ),
-            // The mission goals stand beside the world-map button on the left (under the minimap).
-            if (widget.missionPanel != null)
-              Positioned(
-                  top: drop + MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
-                  left: 60 + (rail ? HudBar.railWidth : 0),
-                  child: _over('mission', widget.missionPanel!)),
+            // (under the panel of the selection; on a phone held sideways see below)
+            if (!goalsOnTop) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
             if (widget.report != null)
               compact
                   ? Positioned(
                       top: 146 + drop + MediaQuery.paddingOf(context).top,
-                      left: 8,
+                      left: 8 + MediaQuery.paddingOf(context).left,
                       child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: size.width - 16, maxHeight: size.height * 0.5),
+                        constraints: BoxConstraints(
+                            maxWidth: size.width - 16 - MediaQuery.paddingOf(context).horizontal, maxHeight: size.height * 0.5),
                         child: _over('report', widget.report!),
                       ))
                   : Positioned(
                       top: 176 + drop + MediaQuery.paddingOf(context).top,
-                      right: 10,
+                      right: 10 + MediaQuery.paddingOf(context).right,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * 0.55 - drop),
                         child: _over('report', widget.report!),
@@ -722,7 +725,8 @@ class _GameHud3DState extends State<GameHud3D> {
               // (the bar of a tile choice takes the whole width, so that it stays one low row)
               left: widget.picking
                   ? 8 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left
-                  : (compact ? 8 : 120),
+                  // (beside the mission goals, which stand clear of the notch of a phone held sideways)
+                  : (compact ? 8 : 120 + (widget.missionPanel != null ? MediaQuery.paddingOf(context).left : 0)),
               right: widget.picking ? 8 + MediaQuery.paddingOf(context).right : (compact ? 8 : 120),
               bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
               // Never taller than the room between the top bar and the bar (a phone held sideways).
@@ -737,6 +741,8 @@ class _GameHud3DState extends State<GameHud3D> {
                     alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
               ),
             ),
+            // Over the panel of the selection, so that the opened goals can be read and closed.
+            if (goalsOnTop) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
             if (rail)
               Positioned(left: 0, top: HudBar.railTop(context), bottom: 0, child: _bar())
             else
@@ -794,6 +800,19 @@ class _GameHud3DState extends State<GameHud3D> {
         ),),
       ),
     ));
+  }
+
+  /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
+  /// move in with it where a notch is.
+  Widget? _missionGoals(BuildContext context, {required bool compact, required bool rail, required double drop}) {
+    final panel = widget.missionPanel;
+    if (panel == null) return null;
+    final safe = MediaQuery.paddingOf(context);
+    return Positioned(
+        key: const ValueKey('missionSpot'),
+        top: drop + safe.top + (compact ? 146 : 190),
+        left: 60 + (rail ? HudBar.railWidth : 0) + safe.left,
+        child: _over('mission', panel));
   }
 
   // Top bar ------------------------------------------------------------------
