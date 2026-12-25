@@ -50,7 +50,7 @@ def chapters(land):
     peek = '<div class="box" style="width:26px;flex:none;opacity:.55"></div>'
     arrow = lambda a: f'<span class="btn" style="flex:none;width:48px;padding:0">{a}</span>'
     row = f'<div style="flex:1;min-height:0;display:flex;gap:6px;align-items:stretch;margin:0 -8px">{peek}{card(land)}{peek}</div>'
-    nav = f'<div class="foot" style="justify-content:space-between">{arrow("‹")}<span class="btn">4 of 10 ▾</span>{arrow("›")}</div>'
+    nav = f'<div class="foot" style="justify-content:space-between">{arrow("‹")}<span class="btn">☰ {"All chapters · " if land else ""}4 of 10</span>{arrow("›")}</div>'
     head = f'<div class="head"><span class="btn">‹ Back</span><span class="lg">Campaign</span></div>'
     return head + f'<div class="body">{row}</div>' + nav
 
@@ -60,8 +60,11 @@ def overview(land):
                     f'<div class="md gold">{n}. {name}</div><div class="sm mut">{won} of {al} ★ · {"✓ Done" if won == al else "▶ In progress" if won else "○ Open"}</div></div>'
                     for n, name, era, won, al in CHAPTERS)
     cols = '1fr 1fr' if land else '1fr'
+    peek = '<div class="box" style="width:26px;flex:none;opacity:.55"></div>'
+    nav = ('<div class="foot" style="justify-content:space-between"><span style="width:48px"></span><span class="btn">☰ List</span>'
+           '<span class="btn" style="flex:none;width:48px;padding:0">›</span></div>')
     return ('<div class="head"><span class="btn">‹ Back</span><span class="lg">All chapters</span></div>'
-            f'<div class="body more"><div style="display:grid;grid-template-columns:{cols};gap:6px">{cells}</div></div>')
+            f'<div style="flex:1;min-height:0;display:flex;gap:6px;margin-right:-8px"><div class="body more" style="flex:1"><div style="display:grid;grid-template-columns:{cols};gap:6px">{cells}</div></div>{peek}</div>' + nav)
 
 
 def stop(n, m, s, i):
@@ -139,9 +142,9 @@ def ending(last, land):
             f'</div><div class="foot" style="position:relative">{buttons}</div>')
 
 
-SCREENS = [('1 Chapters (swipe)', chapters), ('1b "4 of 10" opens all', overview), ('2 Mission road', road), ('3 Briefing', briefing),
-           ('4 Battle: panel closed', panel_closed), ('4b Panel open', panel_open), ('5 New act', act), ('6 Army flees', flees),
-           ('7 End', lambda land: ending(False, land)), ('7b End, mission 10', lambda land: ending(True, land))]
+SCREENS = [('1 Page 1: all chapters (list)', overview), ('2 A chapter card (start page)', chapters), ('3 Mission road', road), ('4 Briefing', briefing),
+           ('5 Battle: panel closed', panel_closed), ('5b Panel open', panel_open), ('6 New act', act), ('7 Army flees', flees),
+           ('8 End', lambda land: ending(False, land)), ('8b End, mission 10', lambda land: ending(True, land))]
 
 
 # Only what really overflows shows the scroll mark.

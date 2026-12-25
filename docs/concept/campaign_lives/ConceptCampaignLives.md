@@ -193,10 +193,15 @@ Three screen flows were drawn (section 7) and judged by the UX expert. The coord
 expert's combination (D-09); then **the owner decided** (D-11): the chapter choice by swiping and the road of missions of
 flow B, the rest as recommended, with the coordinator's changes. The UX expert agrees with conditions.
 
-- **Chapters:** one card at a time, swiped; the neighbour cards peek out at least 24 dp; arrows as buttons of at least
-  48 dp with names for screen readers; below, "4 of 10" as a button that lists all chapters (the dots are not used); it
-  opens at the last played chapter; open, in progress and done are told by a sign and a word; on large text and in
-  landscape the card scrolls and "Open chapter" stays.
+- **Chapters:** pages to swipe, **[list of all chapters] [chapter 1 … 10]** (owner). The screen opens at the last opened
+  chapter card (the first time: chapter 1), never at the list. The list is page 1: rows of at least 48 dp with a sign and
+  a word for open, in progress and done, the current chapter marked and in sight; a tap jumps to that card. The list does
+  not count as a chapter (the counter says 1 to 10, the list has its own list sign). The counter "4 of 10" is a button
+  that goes to the list (in landscape it reads "All chapters · 4 of 10"), so the list is not found by swiping only; on
+  chapter 1 it peeks out on the left and the arrow leads there. Neighbour cards peek out at least 24 dp; arrows are
+  buttons of at least 48 dp with names for screen readers. Back from a card goes to the list only if the player came from
+  it, else to the start menu. On large text and in landscape list and card content scroll, buttons stay; vertical
+  scrolling and horizontal swiping do not disturb each other.
 - **Missions:** a road, vertical in both orientations, scrolling with a mark, at the current mission; the name beside each
   circle (at most two lines), circle and name one target of at least 48 dp; states not by colour alone; the finale marked
   with a sword and "Great battle". Portrait: "Briefing" fixed at the bottom. Landscape: the road on the left, the chosen
@@ -295,6 +300,7 @@ The UX verdict and the decisions are in 6.4.
 | D-07 | 2026-12-25 | Removed missions are deleted; their saves show a clear message | no dead files to maintain | Decided |
 | D-09 | 2026-12-25 | Screens: the combination of 6.4 (chapter list, mission list or two columns, full briefing, act panel, act moment, message, end) | UX verdict; confirmed with the UX expert before it is built | Superseded by D-11 |
 | D-11 | 2026-12-25 | Screens: swipe through the chapters and a road of missions as in flow B, the rest as in 6.4; supersedes D-09 | the owner: "charming" | Decided (owner) |
+| D-12 | 2026-12-25 | The list of all chapters is the first page left of the chapter cards; the screen opens on the last card | the owner; replaces the separate overview of the UX conditions | Decided (owner) |
 | D-10 | 2026-12-25 | Field missions need no city; three missions per chapter, the finale among them, have one | the owner asked for cities; a battle far from home has none | Decided |
 | D-08 | 2026-12-25 | Broken armies leave the map at once; how it is shown is a screen question for the UX expert | simplest rule the player can read | Decided |
 
@@ -473,7 +479,7 @@ session, which passed it on with: merge without waiting for the owner. The owner
 result afterwards. What stays a gate: every screen or text change waits for the UX expert's agreement, and every pull
 request for a review of its head and a green CI.
 
-**Slicing into pull requests:** concept; `claude/enemy-orders`; `claude/alesia-battle`; one per chapter; the screens.
+**Slicing into pull requests:** concept (merged only after the review of chapters 2 to 10 and the history facts are in); `claude/enemy-orders`; `claude/alesia-battle`; one per chapter; the screens.
 
 Feature flags and compatibility: none; a chapter is added to `campaign.dart` when done. Rollback: revert its pull request.
 
@@ -530,6 +536,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | List as first page (D-12); concept PR waits for the review of all chapters and the history facts. |
 | 2026-12-25 | Screen flow of the owner (D-11) and new drawings. |
 | 2026-12-25 | Opus review of the concept incorporated; status Accepted. |
 | 2026-12-25 | Challenge round 3 incorporated. |
