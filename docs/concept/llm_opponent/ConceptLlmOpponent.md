@@ -310,7 +310,7 @@ factory would clamp the difference) and is recomputed at the start of every roun
 **The re-pick turn, stated plainly.** The agent re-picks its doctrine *inside* its turn, after `NeuralAgent` has read the offset.
 An offset computed against the old doctrine would therefore be added to the new one and give an arbitrary mix. The strategist
 knows when this happens (`state.turn - memory.doctrineTurn >= DoctrineChooser.every`, with `doctrineTurn` from the same memory;
-this is also true in the first turn of a game and the first turn after a load) and then writes a **zero offset**
+this is also true in the first turn of a game and the first turn after a load; while `allRuleLogic` has no entry for the seat, because the orchestrator creates the agent in the seat's first turn or a profile change discarded it (`setPlayerProfile`), the turn counts as a re-pick turn too) and then writes a **zero offset**
 (`StrategyKnobs.neutral`): in a re-pick turn the seat plays its newly picked own doctrine unchanged. So the effective dials equal
 the target on every turn except that one turn in ten (the first turn of a game, the first after a load, then every 10 rounds);
 the model's influence is missing in that turn. A test checks both (the effective dials `inner.knobs` after the seat's turn,
