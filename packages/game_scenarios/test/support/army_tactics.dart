@@ -5,6 +5,9 @@ import 'solutions.dart';
 
 /// Ways to play a whole army, shared by the test players of the chapters with great battles.
 
+/// How near the enemy must be to the army's middle before it turns on it. A test player may set it to play bolder or warier.
+int engageRadius = 7;
+
 List<String> fighters(Bot bot) => [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u.id];
 
 /// Where the living units of the group [tag] stand.
@@ -29,7 +32,7 @@ void army(Bot bot, Position place) {
   final men = fighters(bot);
   final centre = centreOf([for (final id in men) bot.unit(id)!.position], place);
   final foe = nearest([for (final u in bot.state.units) if (DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position], centre);
-  final close = foe != null && Bot.distance(foe, centre) <= 7;
+  final close = foe != null && Bot.distance(foe, centre) <= engageRadius;
   for (final id in men) {
     final u = bot.unit(id);
     if (u == null) continue;

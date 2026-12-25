@@ -72,7 +72,7 @@ final genghisGrain = mission(
     defeat: const [GroupIn({'grain1', 'grain2', 'grain3'}, Area(18, 14, 20, 14)), Not(Units())],
     roundLimit: 50,
     stars: const [
-      Goal('few', LostAtMost(4, units: {UnitType.rider, UnitType.archer, UnitType.knight, UnitType.commander})),
+      Goal('few', LostAtMost(9, units: {UnitType.rider, UnitType.archer, UnitType.knight, UnitType.commander})),
       Goal('fast', ByRound(35)),
     ],
     locks: antiquity,

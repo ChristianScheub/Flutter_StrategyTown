@@ -55,7 +55,7 @@ final genghisTatars = mission(
     roundLimit: 45,
     stars: const [
       Goal('discipline', Not(Fired('looted'))),
-      Goal('few', LostAtMost(4, units: {UnitType.rider, UnitType.archer, UnitType.knight, UnitType.commander})),
+      Goal('few', LostAtMost(8, units: {UnitType.rider, UnitType.archer, UnitType.knight, UnitType.commander})),
     ],
     locks: antiquity,
     hints: const [Hint('lure', InStage('army'))],
