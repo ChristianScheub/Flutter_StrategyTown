@@ -14,6 +14,10 @@ const _fleesBelow = 23;
 
 const _heights = Area(20, 8, 27, 18);
 
+/// Where the right wing stands, and from how many units on it no longer looks weak.
+const _rightWing = Area(17, 20, 27, 25);
+const _tooStrong = 16;
+
 /// 5. Austerlitz, 1805: give up the Pratzen heights, let them come down on your right, and take the heights back.
 final napoleonAusterlitz = mission(
   id: 'napoleon_05',
@@ -64,8 +68,12 @@ final napoleonAusterlitz = mission(
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _general, 'russian'}),
       ]),
-      // They come down when your centre has left the heights, and at the latest in round 8.
-      Trigger('down', AnyOf([Not(InStage('leave')), RoundReached(8)]), []),
+      // The bait: they come down once your centre has left the heights and your right wing looks weak. Whoever never
+      // leaves the heights is attacked there.
+      Trigger('down', AnyOf([
+        AllOf([Not(InStage('leave')), Not(GroupIn({'wing', 'centre', 'army'}, _rightWing, min: _tooStrong))]),
+        AllOf([InStage('leave'), RoundReached(8)]),
+      ]), []),
       Trigger('davout', GroupBroken({'wing'}, fewerThan: 6), [
         Spawn('davout', [
           (UnitType.musketeer, 17, 26), (UnitType.musketeer, 18, 26), (UnitType.musketeer, 19, 26), (UnitType.musketeer, 20, 26),

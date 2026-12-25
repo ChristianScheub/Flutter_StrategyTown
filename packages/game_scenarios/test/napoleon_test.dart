@@ -95,4 +95,37 @@ void main() {
       expect(got, {for (final s in m.objectives!.stars) s.id});
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
+
+  group('the bait of Austerlitz', () {
+    GameState after({required int onTheRight}) {
+      var state = ScenarioStart.build(napoleonAusterlitz.resolve(const GameSetup()), worldSeed: 1).state;
+      final tags = state.scenario!.objectives!.tags;
+      // The centre is over the stream, and [onTheRight] units stand on the right wing.
+      final centre = tags['centre']!.toSet();
+      final army = [for (final id in [...tags['wing']!, ...tags['army']!]) id];
+      var back = 0, right = 0;
+      state = state.copyWith(units: [
+        for (final u in state.units)
+          if (centre.contains(u.id))
+            u.copyWith(position: Position(x: 2 + back % 12, y: 2 + back++ ~/ 12))
+          else if (army.contains(u.id))
+            u.copyWith(position: right < onTheRight ? Position(x: 18 + right % 8, y: 21 + right++ ~/ 8) : Position(x: 6 + back % 6, y: 18 + back++ % 6))
+          else
+            u,
+      ]);
+      final orchestrator = TurnOrchestrator();
+      for (var i = 0; i < 2; i++) {
+        state = TurnService.finishRound(orchestrator.runAiPlayers(state));
+      }
+      return state;
+    }
+
+    test('a weak right wing draws them down', () {
+      expect(after(onTheRight: 8).scenario!.objectives!.fired, contains('down'));
+    });
+
+    test('a strong right wing draws nobody', () {
+      expect(after(onTheRight: 16).scenario!.objectives!.fired, isNot(contains('down')));
+    });
+  });
 }
