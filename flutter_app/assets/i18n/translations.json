@@ -6876,7 +6876,7 @@
       "roundsLeft_plural": "{{count}} rounds left",
       "genghis_01": {
         "title": "The Stolen Bride",
-        "brief": "The Merkits have taken Börte. Toghrul and Jamukha lend you riders. Break their camp and bring her home. Börte's cart must not be destroyed.",
+        "brief": "The Merkits have taken Börte. Toghrul lends you riders. Break their camp and bring her home. Börte's cart must not be destroyed.",
         "when": "About 1180 · Mongolian steppe",
         "story": "You are Temüjin, later Genghis Khan. Your father's death left your family poor. After your wedding the Merkits, a steppe people, raided you and carried off your wife Börte, it is said because your father once stole your mother from them. Toghrul was your father's ally.",
         "goal": {
@@ -6974,7 +6974,7 @@
           "engines": "Lose at most 1 catapult"
         },
         "hint": {
-          "walls": "Catapults break walls from three tiles away; guard them."
+          "walls": "Guard your catapults. When a wall falls, an enemy army arrives behind your town."
         },
         "lose": {
           "1": "Your camp city is lost"
@@ -14410,7 +14410,7 @@
       "roundsLeft_plural": "Noch {{count}} Runden",
       "genghis_01": {
         "title": "Die geraubte Braut",
-        "brief": "Die Merkiten haben Börte verschleppt. Toghrul und Jamukha leihen dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.",
+        "brief": "Die Merkiten haben Börte verschleppt. Toghrul leiht dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.",
         "when": "Um 1180 · Mongolische Steppe",
         "story": "Du bist Temüjin, später Dschingis Khan. Nach deines Vaters Tod verarmte die Familie. Nach deiner Hochzeit raubten die Merkiten, ein Steppenvolk, deine Frau Börte, es heißt, weil dein Vater ihnen einst deine Mutter raubte. Toghrul war der Verbündete deines Vaters.",
         "goal": {
@@ -14508,7 +14508,7 @@
           "engines": "Verliere höchstens 1 Katapult"
         },
         "hint": {
-          "walls": "Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie."
+          "walls": "Beschütze die Katapulte. Fällt eine Mauer, kommt ein feindliches Heer hinter deiner Stadt."
         },
         "lose": {
           "1": "Deine Lagerstadt fällt"
