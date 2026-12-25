@@ -194,8 +194,10 @@ class HuntModule {
         // Land within sight from my shore is looked at by a walker.
         if (goal != null && _peek(v, goal) == true) return;
       }
-      // Over narrow water a bridge leads there (and later the army).
-      if (goal != null && _bridge(v, goal)) return;
+      // Over narrow water a bridge leads there (and later the army). With a
+      // boat to look as well, only a bridge near home: on the long walk of an
+      // architect to a far one no harbour was started.
+      if (goal != null && _bridge(v, goal, within: scouts ? _builderReach : null)) return;
     }
     if (goal == null) {
       _stop();
@@ -450,8 +452,13 @@ class HuntModule {
     // Land with room for a realm before small pockets (a few are measured).
     Position? best, any;
     var sized = 0;
-    for (final (_, p) in candidates) {
+    var nearest = 0.0;
+    for (final (score, p) in candidates) {
       if (walk != null && (_shoreSpot(p) != null) != walk) continue;
+      // With the two looking apart, room counts only near the nearest place: else the boat left a small island next
+      // door for wide land far behind it, and founded its port out there.
+      if (walk != null && any != null && score > nearest + roomReach) break;
+      if (any == null) nearest = score;
       any ??= p;
       if (_room(p, land) >= roomy) {
         best = p;
@@ -490,6 +497,9 @@ class HuntModule {
   /// Land of at least this many tiles has room for a realm; of the best
   /// samples this many are measured.
   static const int roomy = 80, _sized = 24;
+
+  /// How much farther than the nearest candidate roomy land may be preferred to it (see [_searchGoal]).
+  static const int roomReach = 24;
 
   /// The land round [p] that is not mine, counted up to [roomy] tiles.
   int _room(Position p, LandSet land) {
@@ -583,8 +593,9 @@ class HuntModule {
 
   /// Builds a line of dams from my land to the land of [goal] where the
   /// water between is narrow: true while there is such a crossing to build
-  /// (then no port is needed).
-  bool _bridge(AiView v, Position goal) {
+  /// (then no port is needed). With [within] only a crossing that starts that
+  /// near a city of mine.
+  bool _bridge(AiView v, Position goal, {int? within}) {
     final state = s.state;
     var crossing = mem.huntBridge;
     if (crossing == null || mem.huntBridgeGoal != goal || state.turn - mem.huntBridgeTurn >= _refresh) {
@@ -594,6 +605,10 @@ class HuntModule {
       mem.huntBridgeTurn = state.turn;
     }
     if (crossing == null || crossing.isEmpty) return false;
+    if (within != null) {
+      final shore = crossing.first.$2;
+      if (v.myCities.every((c) => c.position.manhattanDistance(shore) > within)) return false;
+    }
     if (!state.researchOf(me).completed.contains('hydraulics')) {
       // The dams first: the research side learns them next.
       mem.urgentTechs.addAll(const ['hydraulics', 'masonry', 'mathematics']);

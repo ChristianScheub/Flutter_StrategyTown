@@ -177,4 +177,35 @@ void main() {
     final before = after(together: false);
     expect(before.huntPeek, isNull, reason: 'without seaScout there is only one place to look at a time');
   });
+
+  test('a search builds a bridge only near home, to a far crossing it sails instead', () {
+    // My land and a land beyond a strait three wide in one sea; it reaches too deep to be seen from the shore.
+    var map = TileMap(seed: 1);
+    map = map.withTiles([
+      for (var x = -60; x <= 80; x++)
+        for (var y = -60; y <= 60; y++)
+          Tile(
+              position: pos(x, y),
+              type: y.abs() <= 20 && ((x >= -30 && x <= 0) || (x >= 4 && x <= 40)) ? TileType.grass : TileType.water),
+    ]);
+    final base = world();
+    final known = base.researchOf(me).completed.where((t) => !t.startsWith('agi')).toSet();
+    AiMemory run(int cityX) {
+      final s = base.copyWith(map: map, fogOfWar: true, research: {
+        me: PlayerResearch(completed: known)
+      }, buildings: [
+        Building.create(BuildingType.cityCenter, pos(cityX, 0), ownerID: me),
+        Building.create(BuildingType.cityCenter, pos(40, 0), ownerID: rival),
+      ]);
+      final mem = AiMemory();
+      HuntModule(AgentSession(s, me), planOf(s), mem).run();
+      return mem;
+    }
+
+    final near = run(-5), far = run(-28);
+    expect(near.huntBridge, isNotEmpty);
+    expect(near.huntWater, isNull, reason: 'the bridge is built, no port is looked for');
+    expect(far.huntBridge, isNotEmpty);
+    expect(far.huntWater, isNotNull, reason: 'the far crossing is left: a port is prepared');
+  });
 }
