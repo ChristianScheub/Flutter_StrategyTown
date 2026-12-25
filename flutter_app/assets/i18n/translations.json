@@ -6573,8 +6573,8 @@
         "goal": {
           "first": "Destroy the first armoured thrust",
           "second": "Destroy the second armoured thrust",
-          "fast": "Win by round 42",
-          "army": "Lose at most 28 units"
+          "fast": "Win by round 46",
+          "army": "Lose at most 32 units"
         },
         "hint": {
           "air": "Bombers against the columns before they reach the beach."
@@ -13681,8 +13681,8 @@
         "goal": {
           "first": "Zerschlage den ersten Panzerstoß",
           "second": "Zerschlage den zweiten Panzerstoß",
-          "fast": "Siege bis Runde 42",
-          "army": "Verliere höchstens 28 Einheiten"
+          "fast": "Siege bis Runde 46",
+          "army": "Verliere höchstens 32 Einheiten"
         },
         "hint": {
           "air": "Bomber gegen die Kolonnen, bevor sie den Strand erreichen."
