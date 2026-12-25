@@ -95,7 +95,7 @@ The owner gave the go for design and construction (2026-12-25).
 | R-04 | Each chapter starts in its era with research, cities and army | MUST | owner |
 | R-05 | Finished stars survive the rebuild of Caesar where the mission survives | SHOULD | D-06 |
 | R-06 | A save of a removed mission gives a clear message | MUST | D-07 |
-| N-01 | A round of a finale stays usable on a phone (target: computer turns under 2 s on the CI machine, proposal) | MUST | |
+| N-01 | A round of a finale stays usable on a phone: the computer turns of a finale take under 3 s in the release web build with the CPU slowed 4 times (proposal) | MUST | |
 | N-02 | No new saved fields | SHOULD | D-04 |
 
 ## 5. Glossary
@@ -131,7 +131,10 @@ The eras are the plan; each chapter file fixes its own. The missions, story and 
 
 **Orders.** A mission may list orders for its computer sides. For each unit the first order whose side, group and
 condition match applies; without one the side's role (`guard` or `assault`) applies. A side chooses the orders of its
-units once, at the start of its turn.
+units once, at the start of its turn (a condition that becomes true during the turn counts from the next). An area is a
+rectangle of tiles. An order does not break walls: a unit without a way stays where it is, and a mission that needs a
+wall broken leaves that group to the `assault` role. `Protect` looks for its ward (the first living unit of the group in
+the order of placement) at each unit's move.
 
 | Order | Behaviour |
 |---|---|
@@ -148,6 +151,10 @@ is its wings and general together).
 **Mission-wide triggers.** `Objectives.triggers` are checked in every stage, after the stage's own, so an army can break
 in any act.
 
+**Shipped missions keep their ids.** A save stores the map id and the stage ids. A change to a shipped mission that
+touches its map, stage ids, trigger ids or tags, or adds orders or triggers that act on a running game, needs a new
+mission id.
+
 **Army breaks.** A mission-wide trigger "general beaten or fewer than N left" with the effect `Rout`: the remaining
 units of the groups, and what they carry, leave the map. `Rout` works on computer sides with a role only. It counts as
 beaten for goals, not as a loss for stars.
@@ -161,6 +168,11 @@ reinforcements), then the army breaks.
 
 ### 6.3 Numbers and tuning values
 
+Locks: only technologies of eras after the chapter's era; training and building stay open. Food of a scripted side:
+99999 (proposal), so it never starves. Elephants are `warElephant`. Each finale's defeat conditions, goals and two
+bonus stars are in its chapter file. Waiting wins nothing: the existing test plays every mission to its round limit plus
+five rounds without a command of the player and asserts that it is not won.
+
 Armies (proposal): 10 to 20 a side at the start of a chapter, 60 against 80 or more in finales. Army breaks at half of the
 army or at the general's death (owner). Maps up to about 48 x 32 (proposal). Round limits generous, as today.
 
@@ -169,6 +181,9 @@ army or at the general's death (owner). Maps up to about 48 x 32 (proposal). Rou
 Three screen flows for ten chapters are prepared with the UX expert (section 7); the coordinator picks one. They cover
 the chapter choice, the mission list, the briefing, the great battle (acts and army breaking) and the end. Until then no
 screen changes.
+
+A mission with an army that breaks or with acts is added to `campaign.dart` only when the message the player sees for it
+(agreed with the UX expert) is in the same pull request.
 
 ### 6.5 Computer players and AI behaviour
 
@@ -241,6 +256,19 @@ No flow is chosen yet; the pieces can be mixed.
 | D-06 | 2026-12-25 | Gergovia keeps `caesar_19` (map unchanged, stars and saves stay). The rebuilt Alesia is a new id and takes over the stars of `caesar_20`. All other old Caesar stars are ignored | a new map under an old id would corrupt an old save; `caesar_11` is not Bibracte but the grain road | Proposed |
 | D-07 | 2026-12-25 | Removed missions are deleted; their saves show a clear message | no dead files to maintain | Proposed |
 | D-08 | 2026-12-25 | Broken armies leave the map at once; how it is shown is a screen question for the UX expert | simplest rule the player can read | Proposed |
+
+The Caesar chapter's ids (position in the chapter, new id, what happens to today's mission):
+
+| # | Mission | Id | Today's mission |
+|---|---|---|---|
+| 1 | The Pirates | `caesar_01` | new |
+| 2 | Bibracte | `caesar_02` | new |
+| 3 | The White Cliffs | `caesar_03` | new (parts of `caesar_16`'s map) |
+| 4 | Gergovia | `caesar_19` | kept, map and ids unchanged |
+| 5 | Alesia | `caesar_05` | rebuilt, takes the stars of `caesar_20` |
+| 6 to 10 | The Rubicon, Pharsalus, Alexandria, Thapsus, Munda | `caesar_06` to `caesar_10` | new |
+
+`caesar_04` is not used. `caesar_11` to `caesar_18` and `caesar_20` are removed.
 
 ## 10. Alternatives considered
 
@@ -399,8 +427,10 @@ flowchart TD
 | 4 | Screens for ten chapters | UX agreement, screen tests | | UX |
 | 5 | Chapters 2, 3, 5 to 10, one pull request each | as stage 3 | | 2, 4 |
 
-**Approval gate.** `Go: 2026-12-25, design and construction of all chapters, merged without waiting for the owner`
-(reported to the coordinating session).
+**Approval gate.** `Go: 2026-12-25, design and construction of all chapters`, given by the owner to the coordinating
+session, which passed it on with: merge without waiting for the owner. The owner keeps the last word and plays the
+result afterwards. What stays a gate: every screen or text change waits for the UX expert's agreement, and every pull
+request for a review of its head and a green CI.
 
 **Slicing into pull requests:** concept; `claude/enemy-orders`; `claude/alesia-battle`; one per chapter; the screens.
 
@@ -418,6 +448,14 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
+| 2026-12-25 | Haiku (challenge 1) | concept | approval gate unclear | accepted: section 16 |
+| 2026-12-25 | Haiku (challenge 1) | concept | finales before their messages | accepted: 6.4 |
+| 2026-12-25 | Haiku (challenge 1) | concept | changed missions can break saves | accepted: frozen ids |
+| 2026-12-25 | Haiku (challenge 1) | concept | Caesar ids unclear | accepted: table in 9 |
+| 2026-12-25 | Haiku (challenge 1) | concept | order timing, areas, blocked paths | accepted: 6.2 |
+| 2026-12-25 | Haiku (challenge 1) | concept | finale stars, defeat, wait test | partly: 6.3; stars live in the chapter files |
+| 2026-12-25 | Haiku (challenge 1) | concept | performance measured on the wrong device | accepted: N-01 |
+| 2026-12-25 | Haiku (challenge 1) | concept | German texts, lock rule, numbers | accepted: C-02 stands (en and de), 6.3 |
 | 2026-12-25 | Opus agent | architecture | one tag per unit cannot express sections and army | accepted: sets of groups |
 | 2026-12-25 | Opus agent | architecture | `Not(GroupLeft)` true before a spawn | accepted: `GroupBroken` |
 | 2026-12-25 | Opus agent | architecture | triggers run only in their stage | accepted: mission-wide triggers |
@@ -433,6 +471,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Challenge round 1 incorporated (order timing and areas, frozen ids, Caesar id table, finale messages, performance target). |
 | 2026-12-25 | Architecture review incorporated (sets of groups, `GroupBroken`, mission-wide triggers, `ChangeSide`, rout limits, unknown-mission error, performance). |
 | 2026-12-25 | Document created (architecture and plan; chapters added from the authors' files). |
 
