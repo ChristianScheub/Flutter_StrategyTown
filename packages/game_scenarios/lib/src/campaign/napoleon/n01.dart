@@ -44,7 +44,7 @@ final napoleonToulon = mission(
           (UnitType.musketeer, 16, 15), (UnitType.musketeer, 17, 15), (UnitType.dragoon, 14, 14), (UnitType.dragoon, 14, 15), (UnitType.musketeer, 13, 16), (UnitType.musketeer, 14, 16),
           (UnitType.musketeer, 10, 17), (UnitType.musketeer, 11, 17), (UnitType.musketeer, 12, 17), (UnitType.dragoon, 10, 15), (UnitType.dragoon, 11, 15), (UnitType.dragoon, 12, 15), (UnitType.dragoon, 13, 15),
         ], tag: 'landing'),
-      ]),
+      ], warning: 2),
     ],
     defeat: const [Not(Units(types: {UnitType.cannon}, min: 2))],
     roundLimit: 50,

@@ -49,34 +49,36 @@ final napoleonWaterloo = mission(
     stages: const [
       Stage('farms', [Goal('farms', GroupIn({'army'}, Area(24, 2, 32, 10), min: 8))]),
       Stage('centre', [Goal('centre', AllOf([Not(HeldPlace(33, 17, side: 'wellington')), GroupBroken({'bulow'}, fewerThan: 6)]))], triggers: [
-        Trigger('bulow', AnyOf([StageAge(2), RoundReached(14)]), [
+        Trigger('bulow', AnyOf([StageAge(2), RoundReached(12)]), [
           Spawn('prussians', [
             (UnitType.musketeer, 24, 30), (UnitType.musketeer, 25, 30), (UnitType.musketeer, 26, 30), (UnitType.musketeer, 27, 30),
             (UnitType.musketeer, 28, 30), (UnitType.musketeer, 29, 30), (UnitType.musketeer, 30, 30), (UnitType.musketeer, 31, 30),
             (UnitType.musketeer, 32, 30), (UnitType.musketeer, 33, 30), (UnitType.dragoon, 34, 30), (UnitType.dragoon, 35, 30),
             (UnitType.cannon, 36, 30), (UnitType.cannon, 37, 30),
           ], tag: 'bulow'),
-        ]),
+        ], warning: 2),
       ]),
       Stage('home', [// The road is not home before the second wave is there. Whoever stands at the inn counts, recruits too.
-        Goal('home', AllOf([StageAge(5), GroupIn({'emperor'}, _inn), Units(area: _inn, min: 17)]))], triggers: [
+        Goal('home', AllOf([StageAge(7), GroupIn({'emperor'}, _inn), Units(area: _inn, min: 17)]))], triggers: [
         // The Guard goes up and is thrown back; then the line breaks and part of the army flees.
         Trigger('thrown', StageAge(2), [Rout({'guard'})]),
         Trigger('flees', StageAge(3), [Rout({'ney'})]),
         // With a rider at the mill Grouchy holds back part of them.
+        // Set the moment the whole second wave is called: from then on the ride no longer counts.
+        Trigger('secondCalled', AllOf([StageAge(4), Not(Fired('grouchy'))]), []),
         Trigger('second', AllOf([StageAge(4), Not(Fired('grouchy'))]), [
           Spawn('prussians', [
-            (UnitType.musketeer, 40, 28), (UnitType.musketeer, 41, 28), (UnitType.musketeer, 42, 28), (UnitType.musketeer, 43, 28),
             (UnitType.musketeer, 40, 29), (UnitType.musketeer, 41, 29), (UnitType.musketeer, 42, 29), (UnitType.musketeer, 43, 29),
-            (UnitType.dragoon, 44, 28), (UnitType.dragoon, 44, 29), (UnitType.cannon, 45, 28), (UnitType.cannon, 45, 29),
+            (UnitType.musketeer, 40, 30), (UnitType.musketeer, 41, 30), (UnitType.musketeer, 42, 30), (UnitType.musketeer, 43, 30),
+            (UnitType.dragoon, 44, 29), (UnitType.dragoon, 44, 30), (UnitType.cannon, 45, 29), (UnitType.cannon, 45, 30),
           ], tag: 'blucher'),
-        ]),
-        Trigger('secondSmall', AllOf([StageAge(4), Fired('grouchy'), Not(Fired('second'))]), [
+        ], warning: 2),
+        Trigger('secondSmall', AllOf([StageAge(4), Fired('grouchy'), Not(Fired('secondCalled'))]), [
           Spawn('prussians', [
-            (UnitType.musketeer, 40, 28), (UnitType.musketeer, 41, 28), (UnitType.musketeer, 40, 29), (UnitType.musketeer, 41, 29),
-            (UnitType.dragoon, 44, 28), (UnitType.cannon, 45, 28),
+            (UnitType.musketeer, 40, 29), (UnitType.musketeer, 41, 29), (UnitType.musketeer, 40, 30), (UnitType.musketeer, 41, 30),
+            (UnitType.dragoon, 44, 29), (UnitType.cannon, 45, 29),
           ], tag: 'blucher'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     triggers: const [
@@ -99,7 +101,7 @@ final napoleonWaterloo = mission(
     hints: const [
       Hint('home', InStage('home')),
       // Only while the ride still counts: until the second wave is there.
-      Hint('grouchy', AllOf([AnyOf([InStage('centre'), InStage('home')]), Not(Fired('second')), Not(Fired('secondSmall'))]),
+      Hint('grouchy', AllOf([AnyOf([InStage('centre'), InStage('home')]), Not(Fired('secondCalled')), Not(Fired('secondSmall'))]),
           at: Position(x: 45, y: 17), done: Fired('grouchy')),
     ],
     battle: Battle(

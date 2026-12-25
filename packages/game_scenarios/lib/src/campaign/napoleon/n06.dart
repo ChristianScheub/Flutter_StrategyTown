@@ -39,10 +39,10 @@ final napoleonJena = mission(
       Stage('second', [Goal('second', GroupBroken({'second'}, fewerThan: 7))], triggers: [
         Trigger('ruechel', StageAge(0), [
           Spawn('ruechel', [
-          (UnitType.musketeer, 30, 20), (UnitType.musketeer, 31, 20), (UnitType.musketeer, 32, 20), (UnitType.musketeer, 33, 20), (UnitType.musketeer, 34, 20), (UnitType.musketeer, 35, 20),
-          (UnitType.dragoon, 30, 22), (UnitType.dragoon, 31, 22), (UnitType.dragoon, 32, 22), (UnitType.dragoon, 33, 22),
+          (UnitType.musketeer, 30, 22), (UnitType.musketeer, 31, 22), (UnitType.musketeer, 32, 22), (UnitType.musketeer, 33, 22), (UnitType.musketeer, 34, 22), (UnitType.musketeer, 35, 22),
+          (UnitType.dragoon, 30, 24), (UnitType.dragoon, 31, 24), (UnitType.dragoon, 32, 24), (UnitType.dragoon, 33, 24),
         ], tag: 'ruechel'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     orders: const [

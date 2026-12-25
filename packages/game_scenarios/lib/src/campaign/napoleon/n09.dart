@@ -49,12 +49,12 @@ final napoleonLeipzig = mission(
     ],
     triggers: const [
       Trigger('turn', RoundReached(6), [ChangeSide('saxons', to: 'russians')]),
-      Trigger('bridge', RoundReached(24), [
+      Trigger('bridge', RoundReached(22), [
         Spawn('raiders', [
           (UnitType.rider, 1, 27), (UnitType.rider, 2, 27), (UnitType.rider, 3, 27), (UnitType.rider, 4, 27),
           (UnitType.rider, 1, 28), (UnitType.rider, 2, 28), (UnitType.rider, 3, 28), (UnitType.rider, 4, 28),
         ], tag: 'raiders'),
-      ]),
+      ], warning: 2),
     ],
     defeat: const [AllOf([Not(HeldPlace(19, 13)), InStage('storm')]), Not(Units(min: 10))],
     roundLimit: 50,

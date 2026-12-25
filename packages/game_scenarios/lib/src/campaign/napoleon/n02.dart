@@ -23,6 +23,7 @@ final napoleonLodi = mission(
       ...block(UnitType.dragoon, 10, 14, 3, tag: 'army'), ...block(UnitType.cannon, 12, 7, 3, tag: 'army'),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 2600)),
     scripted('rearguard', 'Austrian rearguard', SeatRole.guard, [
+      unit(UnitType.cannon, 22, 5, 'guns'), unit(UnitType.cannon, 22, 14, 'guns'),
       ...block(UnitType.musketeer, 23, 6, 8, tag: 'rearguard'), ...block(UnitType.cannon, 22, 8, 3, tag: 'guns'),
     ], const {}, hostFood),
     scripted('horse', 'Austrian horse', SeatRole.assault, [...block(UnitType.dragoon, 27, 8, 4)], const {}, hostFood),
@@ -41,10 +42,7 @@ final napoleonLodi = mission(
           (UnitType.dragoon, 1, 1), (UnitType.dragoon, 2, 1), (UnitType.dragoon, 3, 1),
           (UnitType.dragoon, 1, 2), (UnitType.dragoon, 2, 2), (UnitType.dragoon, 3, 2),
         ], tag: 'returning'),
-      ]),
-      Trigger('battery', RoundReached(8), [
-        Spawn('rearguard', [(UnitType.cannon, 22, 5), (UnitType.cannon, 22, 14)], tag: 'guns'),
-      ]),
+      ], warning: 2),
     ],
     defeat: const [Not(Units(min: 6))],
     roundLimit: 40,

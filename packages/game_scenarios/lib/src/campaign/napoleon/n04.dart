@@ -33,20 +33,17 @@ final napoleonMarengo = mission(
   alliances: const [Alliance([you, 'desaix']), Alliance(['austria', 'flank'])],
   objectives: Objectives(
     stages: const [
-      Stage('back', [Goal('back', AnyOf([GroupIn({'army'}, Area(10, 1, 17, 20), min: 10), RoundReached(12)]))]),
+      Stage('back', [Goal('back', AnyOf([GroupIn({'army'}, Area(10, 1, 17, 20), min: 10), RoundReached(10)]))]),
       Stage('turn', [Goal('turn', GroupBroken({'austrians'}, fewerThan: 18))]),
     ],
     triggers: const [
       Trigger('flank', AllOf([InStage('turn'), ByRound(5)]), [
-        Spawn('flank', [(UnitType.musketeer, 31, 18), (UnitType.musketeer, 32, 18), (UnitType.musketeer, 33, 18), (UnitType.musketeer, 34, 18), (UnitType.musketeer, 30, 19), (UnitType.musketeer, 31, 19), (UnitType.musketeer, 32, 19), (UnitType.dragoon, 33, 19), (UnitType.dragoon, 34, 19), (UnitType.dragoon, 35, 19), (UnitType.dragoon, 36, 19)], tag: 'flank'),
-      ]),
+        Spawn('flank', [(UnitType.musketeer, 31, 19), (UnitType.musketeer, 32, 19), (UnitType.musketeer, 33, 19), (UnitType.musketeer, 34, 19), (UnitType.musketeer, 30, 20), (UnitType.musketeer, 31, 20), (UnitType.musketeer, 32, 20), (UnitType.dragoon, 33, 20), (UnitType.dragoon, 34, 20), (UnitType.dragoon, 35, 20), (UnitType.dragoon, 36, 20)], tag: 'flank'),
+      ], warning: 2),
       Trigger('desaix', InStage('turn'), [
-        Spawn('desaix', [(UnitType.musketeer, 8, 7), (UnitType.musketeer, 8, 8), (UnitType.musketeer, 8, 9), (UnitType.musketeer, 8, 11), (UnitType.musketeer, 9, 7), (UnitType.musketeer, 9, 8), (UnitType.musketeer, 9, 9), (UnitType.musketeer, 9, 10), (UnitType.musketeer, 9, 11), (UnitType.musketeer, 9, 12), (UnitType.musketeer, 8, 12)], tag: 'desaix'),
-        Spawn('you', [
-          (UnitType.dragoon, 7, 7), (UnitType.dragoon, 7, 8), (UnitType.dragoon, 7, 9), (UnitType.dragoon, 7, 10),
-          (UnitType.dragoon, 7, 11), (UnitType.dragoon, 7, 12), (UnitType.dragoon, 6, 7), (UnitType.dragoon, 6, 8),
-        ], tag: 'army'),
-      ]),
+        Spawn('desaix', [(UnitType.musketeer, 1, 14), (UnitType.musketeer, 1, 15), (UnitType.musketeer, 1, 16), (UnitType.musketeer, 1, 17), (UnitType.musketeer, 1, 18), (UnitType.musketeer, 1, 19), (UnitType.musketeer, 2, 15), (UnitType.musketeer, 2, 16), (UnitType.musketeer, 2, 17), (UnitType.musketeer, 2, 18), (UnitType.musketeer, 2, 19)], tag: 'desaix'),
+        Spawn('you', [(UnitType.dragoon, 1, 20), (UnitType.dragoon, 2, 20), (UnitType.dragoon, 3, 20), (UnitType.dragoon, 4, 20), (UnitType.dragoon, 5, 20), (UnitType.dragoon, 6, 20), (UnitType.dragoon, 7, 20), (UnitType.dragoon, 8, 20)], tag: 'army'),
+      ], warning: 2),
       // He leads one charge and falls.
       Trigger('falls', AllOf([Fired('desaix'), StageAge(4)]), [Rout({'desaix'})]),
     ],

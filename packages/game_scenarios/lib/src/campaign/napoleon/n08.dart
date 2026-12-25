@@ -46,7 +46,7 @@ final napoleonBerezina = mission(
           (UnitType.rider, 1, 20), (UnitType.rider, 2, 20), (UnitType.rider, 3, 20), (UnitType.rider, 1, 21), (UnitType.rider, 2, 21),
           (UnitType.rider, 3, 21), (UnitType.rider, 1, 22), (UnitType.rider, 2, 22), (UnitType.rider, 3, 22), (UnitType.rider, 4, 22),
         ], tag: 'cossacks'),
-      ]),
+      ], warning: 2),
     ],
     orders: const [
       Order('chichagov', Assault(), groups: {'far'}, when: Fired('wakes')),

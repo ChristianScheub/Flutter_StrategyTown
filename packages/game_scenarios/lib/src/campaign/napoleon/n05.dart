@@ -46,7 +46,10 @@ final napoleonAusterlitz = mission(
       ...block(UnitType.musketeer, 34, 6, 12, width: 2, tag: _centre), ...block(UnitType.cannon, 36, 6, 2, width: 1, tag: _centre),
       unit(UnitType.commander, 42, 10, _general), ...block(UnitType.musketeer, 41, 8, 8, width: 1, tag: _guard),
     ], const {}, hostFood),
-    scripted('russian', 'Russian Guard', SeatRole.assault, const [], const {}, hostFood),
+    // Behind their lines from the start; it marches in the last act.
+    scripted('russian', 'Russian Guard', SeatRole.guard, [
+      ...block(UnitType.dragoon, 18, 1, 8, width: 4, tag: 'russian'), ...block(UnitType.musketeer, 22, 1, 6, width: 3, tag: 'russian'),
+    ], const {}, hostFood),
   ],
   wars: const [War([you, 'allies']), War([you, 'russian']), War(['davout', 'allies']), War(['davout', 'russian'])],
   alliances: const [Alliance([you, 'davout']), Alliance(['allies', 'russian'])],
@@ -54,16 +57,7 @@ final napoleonAusterlitz = mission(
     stages: [
       const Stage('leave', [Goal('leave', AnyOf([AllOf([GroupIn({'centre'}, Area(1, 1, 15, 28), min: 12), Not(Units(area: _heights, min: 4))]), Fired('break')]))]),
       const Stage('heights', [Goal('heights', AnyOf([Units(area: _heights, min: 10), Fired('break')]))]),
-      const Stage('army', [Goal('army', Fired('break'))], triggers: [
-        Trigger('behind', AllOf([StageAge(0), Not(Fired('break'))]), [
-          Spawn('russian', [
-            (UnitType.dragoon, 18, 1), (UnitType.dragoon, 19, 1), (UnitType.dragoon, 20, 1), (UnitType.dragoon, 21, 1),
-            (UnitType.dragoon, 18, 2), (UnitType.dragoon, 19, 2), (UnitType.dragoon, 20, 2), (UnitType.dragoon, 21, 2),
-            (UnitType.musketeer, 22, 1), (UnitType.musketeer, 23, 1), (UnitType.musketeer, 24, 1),
-            (UnitType.musketeer, 22, 2), (UnitType.musketeer, 23, 2), (UnitType.musketeer, 24, 2),
-          ], tag: 'russian'),
-        ]),
-      ]),
+      const Stage('army', [Goal('army', Fired('break'))]),
     ],
     triggers: const [
       // The general's fall counts once the heights are yours again: no ride past the army ends the battle.
@@ -76,14 +70,14 @@ final napoleonAusterlitz = mission(
         AllOf([Not(InStage('leave')), Not(GroupIn({'wing', 'centre', 'army'}, _rightWing, min: _tooStrong))]),
         AllOf([InStage('leave'), RoundReached(8)]),
       ]), []),
-      Trigger('uphill', AllOf([InStage('leave'), RoundReached(8)]), [
+      Trigger('uphill', AllOf([InStage('leave'), RoundReached(6)]), [
         Spawn('russian', [
           (UnitType.dragoon, 8, 1), (UnitType.dragoon, 9, 1), (UnitType.dragoon, 10, 1), (UnitType.dragoon, 11, 1),
           (UnitType.dragoon, 8, 2), (UnitType.dragoon, 9, 2), (UnitType.dragoon, 10, 2), (UnitType.dragoon, 11, 2),
           (UnitType.musketeer, 12, 1), (UnitType.musketeer, 13, 1), (UnitType.musketeer, 14, 1), (UnitType.musketeer, 15, 1),
           (UnitType.musketeer, 12, 2), (UnitType.musketeer, 13, 2), (UnitType.musketeer, 14, 2), (UnitType.musketeer, 15, 2),
         ], tag: 'uphill'),
-      ]),
+      ], warning: 2),
       Trigger('davout', GroupBroken({'wing'}, fewerThan: 6), [
         Spawn('davout', [
           (UnitType.musketeer, 17, 26), (UnitType.musketeer, 18, 26), (UnitType.musketeer, 19, 26), (UnitType.musketeer, 20, 26),
@@ -91,10 +85,12 @@ final napoleonAusterlitz = mission(
           (UnitType.musketeer, 21, 26), (UnitType.musketeer, 21, 27), (UnitType.musketeer, 22, 26), (UnitType.musketeer, 22, 27),
           (UnitType.dragoon, 17, 28), (UnitType.dragoon, 18, 28), (UnitType.dragoon, 19, 28), (UnitType.dragoon, 20, 28),
         ], tag: 'davout'),
-      ]),
+      ], warning: 2),
     ],
     orders: const [
       Order('allies', Protect(_general), groups: {_guard}),
+      Order('russian', Assault(), groups: {'russian'}, when: InStage('army')),
+      Order('russian', Assault(), groups: {'uphill'}),
       Order('allies', Assault(), groups: {_columns}, when: Fired('down')),
       Order('allies', Advance(_heights), groups: {_centre}, when: Fired('down')),
     ],
