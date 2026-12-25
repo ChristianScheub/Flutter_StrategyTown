@@ -1,4 +1,5 @@
 // A notice is kept by the trigger's id, so an id is used once in a mission.
+import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
