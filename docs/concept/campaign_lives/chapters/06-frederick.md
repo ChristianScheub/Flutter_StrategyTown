@@ -126,7 +126,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **New building blocks:** `Advance`
 
-### 3. March to Hohenfriedberg / Marsch im Dunkeln
+### 3. To Hohenfriedberg / Marsch im Dunkeln
 
 **Station:** June 1745.
 
