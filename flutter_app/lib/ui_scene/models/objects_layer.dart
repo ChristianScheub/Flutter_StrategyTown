@@ -82,6 +82,10 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// How far above its ground a unit's badge starts (tiles).
   static const double badgeLift = 0.62;
 
+  /// How far above its ground an aircraft is placed (tiles): its model brings its own height, the block shown until
+  /// it is loaded does not.
+  static double airLift({required bool modelled}) => modelled ? 0.1 : 0.8;
+
   static const _placeholderKey = '#block';
 
   Scene? _scene;
@@ -475,7 +479,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   /// The place of an aircraft drawn at ([x], [z]) over the ground at [y]; it clears the roofs.
   double _airHeight(UnitView v, double x, double z, double y) =>
-      overRoofs(x, z, y + (_uModelled.contains(v.id) ? 0.1 : 0.8), _roofs);
+      overRoofs(x, z, y + airLift(modelled: _uModelled.contains(v.id)), _roofs);
 
   double _stepOf(UnitView u) => u.isAir || u.isNaval ? 0 : _steps[Position(x: u.x, y: u.y)] ?? 0;
 

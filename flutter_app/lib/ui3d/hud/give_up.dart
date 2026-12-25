@@ -7,6 +7,7 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
+import '../../l10n/player_names.dart';
 
 /// The game as it was before the player at the screen gave up, as long as that can still be taken back (the end screen
 /// offers it); null: there is nothing to take back.
@@ -113,7 +114,7 @@ class _Confirm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String nameOf(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    String nameOf(String id) => playerNameIn(state, id);
     final mission = state.scenario?.objectives != null;
     final alone = SurrenderRules.others(state, me).isEmpty;
     final heir = SurrenderRules.heir(state, me);
@@ -155,7 +156,7 @@ class _Options extends StatelessWidget {
   Widget build(BuildContext context) {
     final me = claim.loser;
     final city = CityArea.of(state).nameOf(claim.cityId);
-    final holder = state.playerManager.getPlayer(claim.holder)?.name ?? claim.holder;
+    final holder = playerNameIn(state, claim.holder);
     final price = CapitalRules.moveCost(state, me);
     final stores = state.getPlayerResources(me);
     final prospect = CapitalRules.prospect(state, me, claim);

@@ -52,6 +52,10 @@ extension ScenarioTexts on Scenario {
       context.t('noun:$factionNoun', count: count, fallback: count == 1 ? factionNoun : factionNounPlural);
 }
 
+/// What a computer player of the free game is called, in the language of the app. The name is saved with the game, so
+/// it keeps the language the game was started in.
+String leaderNameOf(Leader leader) => namedText(null, 'leader:${leader.id}', leader.name);
+
 /// The names of units, buildings, resources and technologies: the key is in the spec
 /// (`textKey`), for a resource it is its name, for a technology the id. The test
 /// `test/l10n/game_names_test.dart` fails for one without its entry.

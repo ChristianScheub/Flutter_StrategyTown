@@ -15,6 +15,7 @@ SceneMapCamera _camera() {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized(); // a flight asks whether less motion is wanted
   test('the controller moves and zooms the camera', () async {
     final controller = GameMapController();
     final cam = _camera();

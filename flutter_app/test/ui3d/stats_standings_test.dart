@@ -72,8 +72,11 @@ void main() {
     final s = eraWorld();
     final pact = s.copyWith(diplomacy: s.diplomacy.withRelation('a', 'b', Relation(DiplomaticStatus.pact, since: 3)));
     await open(tester, pact);
-    expect(find.textContaining('pact'), findsWidgets);
-    expect(find.byWidgetPredicate((w) => w is Text && (w.data ?? '').contains('–') && (w.data ?? '').contains('pact')), findsOneWidget);
+    // The list stands under the ranking: further down than the window shows.
+    final line = find.byWidgetPredicate((w) => w is Text && (w.data ?? '').contains('–') && (w.data ?? '').contains('pact'));
+    await tester.scrollUntilVisible(line, 100,
+        scrollable: find.ancestor(of: find.byKey(const ValueKey('standing-h')), matching: find.byType(Scrollable)).first);
+    expect(line, findsOneWidget);
   });
 
   testWidgets('the Eras tab compares the eras of the players, without a box or a close button of its own', (tester) async {

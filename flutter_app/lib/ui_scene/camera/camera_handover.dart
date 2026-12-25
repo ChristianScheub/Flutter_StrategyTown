@@ -79,7 +79,8 @@ class CameraHandover {
     final from = camera.center;
     camera.jumpTo(p);
     camera.panByScreen(Offset(0, -lift));
-    if (duration == null) return;
+    // (with reduced motion it stays where it is set down, exactly: a flight ends on a whole tile)
+    if (duration == null || SceneMapCamera.reducedMotion) return;
     final to = camera.center;
     camera.center = from;
     camera.flyTo(Position(x: to.dx.round(), y: to.dy.round()));

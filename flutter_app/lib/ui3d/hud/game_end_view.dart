@@ -10,6 +10,7 @@ import 'game_over_3d.dart';
 import 'hud_style.dart';
 import 'mission_stars.dart';
 import 'share_chart.dart';
+import '../../l10n/player_names.dart';
 
 /// Whose end it is: a person who won (the one at the screen first), else the player at the screen if a person, else
 /// the first person in the game.
@@ -160,7 +161,7 @@ class GameEndData {
       allies: [
         if (result.victory && winners.length > 1)
           for (final id in winners)
-            if (id != me) state.playerManager.getPlayer(id)?.name ?? id,
+            if (id != me) playerNameIn(state, id),
       ],
       numbers: [
         (tr('gameEnd:rounds'), state.turn),
@@ -171,7 +172,7 @@ class GameEndData {
       history: history,
       ids: ids,
       colors: {for (final id in ids) id: colors.of(id, own: id == me)},
-      names: {for (final id in ids) id: id == me ? tr('gameEnd:you') : state.playerManager.getPlayer(id)?.name ?? id},
+      names: {for (final id in ids) id: id == me ? tr('gameEnd:you') : playerNameIn(state, id)},
       me: me,
     );
   }

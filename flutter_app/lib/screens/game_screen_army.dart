@@ -431,7 +431,7 @@ extension _ArmyCommand on _GameScreenState {
       _say(context.t('gameScreenArmy:situationNothingOffered'));
       return;
     }
-    final name = now.playerManager.getPlayer(owner)?.name ?? owner;
+    final name = playerNameIn(now, owner);
     final result = ref.read(gameControllerProvider).dispatch(Propose(me, owner, ProposalKind.deal, BorderPrompt.passageTerms));
     _say(result.ok
         ? context.t('gameScreenArmy:passageOffered', args: {'name': name, 'rounds': DealRules.passageRounds})
@@ -521,7 +521,7 @@ extension _ArmyCommand on _GameScreenState {
         _say(context.t('gameScreenArmy:situationNothingDeclared'));
         return false;
       }
-      String name(String id) => now.playerManager.getPlayer(id)?.name ?? id;
+      String name(String id) => playerNameIn(now, id);
       final result = BorderPrompt.declare(now, me, owners, ref.read(gameControllerProvider).dispatch);
       final failed = result.failed;
       if (failed == null) return true;
@@ -637,7 +637,7 @@ extension _ArmyCommand on _GameScreenState {
 
   /// The names of [owners], "Rival 1 and Rival 2".
   String _namesOf(GameState state, Set<String> owners) =>
-      ([...owners]..sort()).map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(context.t('gameScreenArmy:and'));
+      ([...owners]..sort()).map((id) => playerNameIn(state, id)).join(context.t('gameScreenArmy:and'));
 
   /// Gives the march: the units start at once with the actions they have. A way over the land of players at peace starts with the war
   /// question (the card stays while it is asked, and when it is answered with no).
