@@ -28,7 +28,7 @@ A lieutenant from Corsica with a talent for artillery rises through the Revoluti
 | chapter card | Toulon, 1793. A thin young gunner looks at the harbour: whoever holds that hill holds the city. | Toulon 1793. Ein junger Artillerist blickt auf den Hafen: Wer den Hügel hat, hat die Stadt. |
 | epilogue | He gives up the throne again and dies in 1821 on Saint Helena. His wars cost countless lives. | Er dankt erneut ab und stirbt 1821 auf St. Helena. Seine Kriege kosteten ungezählte Leben. |
 
-Faction names stay English, as in the existing missions. Mission ids: `napoleon_01` to `napoleon_10`, texts under `campaign:<id>`.
+Faction names are translated under `faction:<mission id>.<side>`. Mission ids: `napoleon_01` to `napoleon_10`, texts under `campaign:<id>`.
 
 ## Era, research and rules for all ten missions
 
@@ -238,7 +238,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Your right wing is wiped out before you have taken the heights back, or your commander falls. Also lost when round 50 ends without a win.
 
-**Twist and decision:** The weak wing is yours to defend: too strong and it draws nobody, too weak and it breaks.
+**Twist and decision:** The weak wing is yours to defend: if it breaks before the heights are yours, the battle is lost.
 
 **Mid-battle turn:** You begin on the Pratzen heights and have to give them up. When the enemy has come down to chase your weak wing, you go back up into their middle, and the Russian Guard strikes you from behind.
 
