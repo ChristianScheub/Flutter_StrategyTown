@@ -40,9 +40,9 @@ final normandy = mission(
       for (final y in const [3, 8, 13, 18]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
       for (final y in const [23, 28]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
     ], techs: ww2Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
-    scripted('british', 'British and Canadian armies', SeatRole.assault, const [], ww2Techs, enemyFood),
-    scripted('french', 'French armoured division', SeatRole.guard, const [], ww2Techs, enemyFood),
-    scripted('polish', 'Polish armoured division', SeatRole.guard, const [], ww2Techs, enemyFood),
+    scripted('british', 'British and Canadians', SeatRole.assault, const [], ww2Techs, enemyFood),
+    scripted('french', 'French armour', SeatRole.guard, const [], ww2Techs, enemyFood),
+    scripted('polish', 'Polish armour', SeatRole.guard, const [], ww2Techs, enemyFood),
     scripted('beach', 'Coast defence', SeatRole.guard, [
       for (final (x, y) in _bunkers) tower(x, y),
       for (final (x, y) in _bunkers) Piece.unit(UnitType.machineGunTeam, x + 1, y),

@@ -29,7 +29,7 @@ final nightDrop = mission(
     player([
       library(2, 12), Piece.building(BuildingType.airfield, 7, 12, level: 4),
       for (final y in const [11, 12, 13, 14]) Piece.unit(UnitType.transportPlane, 7, y, tag: 'planes'),
-      ...army(UnitType.paratrooper, 6, 4, 16, wide: 2),
+      ...army(UnitType.paratrooper, 6, 3, 16, wide: 2),
       Piece.unit(UnitType.bomber, 6, 14), Piece.unit(UnitType.bomber, 6, 15), Piece.unit(UnitType.bomber, 6, 16),
       Piece.unit(UnitType.fighter, 6, 17), Piece.unit(UnitType.fighter, 6, 18),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6000)),
@@ -68,7 +68,7 @@ final nightDrop = mission(
     orders: const [Order('sea', Advance(_atTowers))],
     defeat: [
       const Not(Units(types: {UnitType.paratrooper}, min: 6)),
-      _wrecked(_towers[0]), _wrecked(_towers[1]),
+      AnyOf([_wrecked(_towers[0]), _wrecked(_towers[1])]),
       const AllOf([Fired('sea'), Not(GroupLeft({'sea'}, min: 2))]),
     ],
     roundLimit: 50,
