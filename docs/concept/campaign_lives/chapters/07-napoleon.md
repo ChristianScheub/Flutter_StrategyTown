@@ -384,7 +384,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Fewer than 18 units of yours are left.
 
-**Twist and decision:** The Saxons change sides in round 6 (effect). Stay too long and the bridge is cut (enemy raiders appear at it).
+**Twist and decision:** The Saxons change sides in round 6 (`ChangeSide`). Stay too long and the bridge is cut (enemy raiders appear at it).
 
 **Map:** A town in the middle of a river bend, three enemy approaches, one bridge.
 
@@ -408,7 +408,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Hold the approaches, then fall back together. / DE: Halte die Zugänge, dann zieht gemeinsam zurück.
 
-**New building blocks:** SideRelation, GroupIn
+**New building blocks:** `ChangeSide`, GroupIn
 
 ### 10. Waterloo / Waterloo
 
@@ -486,10 +486,13 @@ Names and behaviour follow `../building_blocks.md`. There today and used as is: 
 | Order `Hold(area)` | camps, redoubts, lines that wait |
 | Order `Advance(area)` | marching columns, carts, flank attacks, allied corps |
 | Order `Protect(group)` | guards around a general |
+| Order `Assault` | a sortie or counter-attack by one group of a guard side |
 | Conditional orders, `Fired`, `InStage` | "hold until round N or the trigger, then assault", cues between the acts |
-| Army break with `Rout(group)` | general beaten or too few left: the rest flees |
+| Army break (`GroupBeaten` or `GroupBroken`, then `Rout`) | general beaten or too few left: the rest flees |
 | `GroupIn`, `GroupLeft` | arrival and escape goals; named groups that must survive |
-| `SideRelation` | only Napoleon, mission 9: the Saxons change sides |
+| `ChangeSide(side, to)` | only Napoleon, mission 9: the Saxons change sides |
+
+The finale is played without fog of war, so the act panel can show the enemy's strength. The epilogue appears only after mission 10.
 
 No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, so hills, woods and rivers only shape the ways. Only units that strike from the next tile (riders, knights, dragoons, soldier troops, commander) take buildings; archers, musketeers, cannons and catapults cannot, though cannons and catapults wreck them. Maps stay within about 48 x 32 tiles.
 
