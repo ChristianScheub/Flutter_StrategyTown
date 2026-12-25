@@ -245,7 +245,7 @@ class ArmyOverview {
     final upgradeable = <Unit>[];
     var garrisonNew = 0, garrisonShips = 0;
     final hitCache = <Position, bool>{};
-    bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p, stride: MarchService.landFactor(state, e)));
+    bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p, state: state));
 
     for (final u in own) {
       final order = orders[u.id];
@@ -376,7 +376,7 @@ class ArmyOverview {
       if (own.any((u) => u.position == c.position && u.isCombatUnit)) continue;
       Unit? threat;
       for (final e in enemies) {
-        if (!e.canCapture || !MarchService.canHit(e, c.position, stride: MarchService.landFactor(state, e))) continue;
+        if (!e.canCapture || !MarchService.canHit(e, c.position, state: state)) continue;
         if (threat == null || e.position.manhattanDistance(c.position) < threat.position.manhattanDistance(c.position)) {
           threat = e;
         }
@@ -392,7 +392,7 @@ class ArmyOverview {
         }
       }
       final d = threat.position.manhattanDistance(c.position);
-      final route = guard == null ? null : PathFinder.path(state, guard, c.position, maxNodes: 3000);
+      final route = guard == null ? null : AutoTravelService.routeFor(state, guard, c.position, maxNodes: 3000);
       final rounds = guard == null || route == null
           ? null
           // The turns after this one.
@@ -425,7 +425,7 @@ class ArmyOverview {
       final tiles = {for (final u in c) u.position};
       final stacks = {
         for (final e in enemies)
-          if (tiles.any((p) => MarchService.canHit(e, p, stride: MarchService.landFactor(state, e)))) e.position,
+          if (tiles.any((p) => MarchService.canHit(e, p, state: state))) e.position,
       };
       final (focus, type) = _focus(c);
       var mine = 0.0, theirs = 0.0;

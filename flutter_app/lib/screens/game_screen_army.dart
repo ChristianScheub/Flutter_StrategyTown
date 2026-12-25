@@ -574,7 +574,7 @@ extension _ArmyCommand on _GameScreenState {
     final plan = _marchPlan(state, draft);
     if (plan == null) return null;
     final (_, lead, goal) = plan;
-    return AutoTravelService.plannedRoute(state, lead, goal, _draftRoutes);
+    return AutoTravelService.plannedRoute(_known(state), lead, goal, _draftRoutes);
   }
 
   /// The card of the march being prepared.
