@@ -38,7 +38,8 @@ final hannibalSaguntum = mission(
   wars: warWith(['saguntum']),
   objectives: Objectives(
     stages: [
-      Stage('gate', [Goal('gate', Not(HeldPlace(_gate.x, _gate.y, side: 'saguntum')))]),
+      // Any breach in the wall is a way in.
+      Stage('gate', [Goal('gate', AnyOf([for (var y = 7; y <= 15; y++) Not(HeldPlace(_gate.x, y, side: 'saguntum'))]))]),
       Stage('citadel', [Goal('citadel', Not(HeldPlace(_citadel.x, _citadel.y, side: 'saguntum')))]),
     ],
     triggers: const [

@@ -6,6 +6,7 @@ import 'hannibal_kit.dart';
 
 /// The sections of the Roman army, and its consul.
 const _legions = 'rome.legions', _horse = 'rome.horse', _bows = 'rome.bows', _consul = 'rome.consul';
+const _bodyguard = 'rome.bodyguard';
 const _sections = {_legions, _horse, _bows};
 
 /// The army breaks below this many of the 64 of its sections: half of them.
@@ -45,6 +46,8 @@ final hannibalCannae = mission(
       ...block(UnitType.archer, 30, 8, 10, width: 1, tag: _bows),
       ...block(UnitType.rider, 28, 3, 3, width: 3, tag: _horse), ...block(UnitType.rider, 28, 24, 3, width: 3, tag: _horse),
       unit(UnitType.commander, 36, 13, _consul),
+      // His own riders stay round him: no lone ride ends the battle.
+      ...block(UnitType.rider, 34, 12, 4, width: 2, tag: _bodyguard), ...block(UnitType.legionary, 37, 12, 4, width: 2, tag: _bodyguard),
     ], romanTechs, 99999),
   ],
   wars: const [War([you, 'rome']), War(['numidians', 'rome'])],
@@ -67,10 +70,11 @@ final hannibalCannae = mission(
       // The legions have pushed deep enough: now the ring can be closed.
       Trigger('deep', GroupIn({_legions}, Area(1, 1, 20, 25), min: 6), []),
       Trigger('break', AnyOf([GroupBeaten(_consul), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
-        Rout({..._sections, _consul}),
+        Rout({..._sections, _consul, _bodyguard}),
       ]),
     ],
-    orders: const [Order('rome', Assault(), groups: {_legions, _horse}, when: Fired('advance'))],
+    orders: const [
+      Order('rome', Protect(_consul), groups: {_bodyguard}),Order('rome', Assault(), groups: {_legions, _horse}, when: Fired('advance'))],
     defeat: const [
       commanderLost,
       AllOf([InStage('ring'), Not(Units(types: {UnitType.soldierTroop}, min: 8))]),

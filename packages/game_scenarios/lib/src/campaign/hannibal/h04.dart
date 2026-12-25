@@ -51,7 +51,7 @@ final hannibalRhone = mission(
     defeat: const [commanderLost, Not(Units(types: {UnitType.warElephant}))],
     roundLimit: 60,
     stars: const [
-      Goal('elephants', LostAtMost(0, units: {UnitType.warElephant})),
+      Goal('keepElephants', LostAtMost(0, units: {UnitType.warElephant})),
       Goal('fast', ByRound(25)),
     ],
     locks: antiquity,

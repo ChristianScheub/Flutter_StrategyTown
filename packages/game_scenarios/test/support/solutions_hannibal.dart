@@ -85,7 +85,10 @@ final Map<String, Policy Function()> hannibalSolutions = {
             if (Bot.distance(u.position, at(way[i].$1, way[i].$2)) < Bot.distance(u.position, at(way[best].$1, way[best].$2))) best = i;
           }
           final next = way[(Bot.distance(u.position, at(way[best].$1, way[best].$2)) <= 4 ? best + 1 : best).clamp(0, way.length - 1)];
-          bot.march(id, at(next.$1, next.$2));
+          // Nobody goes down into the plain before the elephants have caught up.
+          final herd = bot.mine(UnitType.warElephant);
+          final waits = u.type != UnitType.warElephant && next.$1 > 34 && herd.where((e) => e.position.x >= 33).length < 2;
+          bot.march(id, waits ? at(31, 12) : at(next.$1, next.$2));
         }
         // The commander comes up behind the last of them.
         for (final c in bot.mine(UnitType.commander)) {

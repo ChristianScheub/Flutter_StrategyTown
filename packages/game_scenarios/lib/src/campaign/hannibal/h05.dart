@@ -55,7 +55,7 @@ final hannibalAlps = mission(
     ],
     defeat: const [commanderLost, Not(Units(min: 10))],
     roundLimit: 70,
-    stars: const [Goal('elephants', Units(types: {UnitType.warElephant}, min: 2)), Goal('fast', ByRound(40))],
+    stars: const [Goal('elephants', Units(types: {UnitType.warElephant}, min: 2, area: Area(36, 7, 44, 18))), Goal('fast', ByRound(40))],
     locks: antiquity,
     hints: const [Hint('way', InStage('pass'), at: Position(x: 8, y: 8))],
   ),
