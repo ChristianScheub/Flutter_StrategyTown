@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// Western Xia, 1209: the first walls. When one falls, the relief comes, behind your own camp.
 final genghisXia = mission(
+  age: 2,
   id: 'genghis_06',
   title: 'Walls of Xia',
   rows: (Sketch(38, 22)
@@ -52,8 +53,8 @@ final genghisXia = mission(
     ],
     defeat: const [Not(HeldPlace(6, 10))],
     roundLimit: 60,
-    stars: const [Goal('fast', ByRound(30)), Goal('engines', LostAtMost(1, units: {UnitType.catapult}))],
-    locks: antiquity,
+    stars: const [Goal('fast', ByRound(35)), Goal('engines', LostAtMost(1, units: {UnitType.catapult}))],
+    locks: steppeAge,
     hints: const [Hint('walls', Not(Fired('breach')))],
   ),
 );

@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// Dalan Balzhut, about 1187: get the people through the gorge alive.
 final genghisGorge = mission(
+  age: 2,
   id: 'genghis_02',
   title: 'Thirteen Camps',
   rows: (Sketch(48, 20)
@@ -46,7 +47,7 @@ final genghisGorge = mission(
       Goal('eleven', Units(min: 11)),
       Goal('guard', LostAtMost(1, units: {UnitType.soldierTroop})),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [Hint('gorge', Not(RoundReached(4)))],
   ),
 );
