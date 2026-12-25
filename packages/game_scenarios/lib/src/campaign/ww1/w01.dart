@@ -22,7 +22,7 @@ final lorraine = mission(
       .rows,
   sides: [
     player([
-      unit(UnitType.commander, 4, 12, 'army'),
+      unit(UnitType.commander, 15, 12, 'army'),
       library(2, 12),
       ...army(UnitType.soldierTroop, 11, 8, 14),
       ...army(UnitType.cannon, 11, 13, 5, wide: 5),
@@ -48,7 +48,7 @@ final lorraine = mission(
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 45,
-    stars: const [Goal('army', GroupLeft({'army'}, min: 18)), Goal('fast', ByRound(24))],
+    stars: const [Goal('army', GroupLeft({'army'}, min: 18)), Goal('fast', ByRound(36))],
     locks: ww1Locks,
     hints: const [Hint('flank', Not(InStage('out')))],
   ),

@@ -26,6 +26,8 @@ void main() {
       print('${m.id}: ${verdict == null ? 'open in ${bot.state.turn}' : '${verdict.won ? 'WON' : 'LOST'} round ${verdict.round} stars ${verdict.stars}'} '
           'stage ${bot.state.scenario!.objectives!.stage} units ${bot.mine().length}');
       expect(verdict?.won, isTrue);
+      // Every bonus star can be earned: the test player earns them all in one run.
+      expect(verdict?.stars, 1 + m.objectives!.stars.length);
     }, timeout: const Timeout(Duration(minutes: 10)));
 
     test('${m.id} is not won by waiting', () {
@@ -33,5 +35,24 @@ void main() {
       final verdict = bot.play((_) {}, rounds: m.objectives!.roundLimit! + 5);
       expect(verdict?.won ?? false, isFalse);
     }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+
+  // Guns wreck houses and airfields: what is to be taken counts as taken when it is gone.
+  for (final (m, stage, places) in const [
+    ('foch_03', 'village', [(33, 12)]),
+    ('foch_07', 'villages', [(22, 7), (22, 19)]),
+    ('foch_09', 'flank', [(36, 7)]),
+  ]) {
+    test('$m: shooting down what is to be taken fulfils its goal', () {
+      final mission = ww1Missions.firstWhere((x) => x.id == m);
+      final goal = mission.objectives!.stages.firstWhere((x) => x.id == stage).goals.single;
+      final state = Bot.of(mission).state;
+      final gone = state.copyWith(buildings: [
+        for (final b in state.buildings)
+          if (!places.contains((b.position.x, b.position.y))) b,
+      ]);
+      expect(goal.when.holds(ObjectiveView(state, state.scenario!.objectives!, state.turn)), isFalse);
+      expect(goal.when.holds(ObjectiveView(gone, gone.scenario!.objectives!, gone.turn)), isTrue);
+    });
   }
 }

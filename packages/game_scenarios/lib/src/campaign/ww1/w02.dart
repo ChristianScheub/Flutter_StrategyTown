@@ -45,8 +45,8 @@ final nancy = mission(
       Stage('assault', const [Goal('assault', GroupBeaten('assault'))], triggers: [
         Trigger('storm', const InStage('assault'), [
           Spawn('sixth', [
-            ...wave(UnitType.soldierTroop, 36, 3, 8, wide: 2),
-            ...wave(UnitType.soldierTroop, 36, 18, 8, wide: 2),
+            ...wave(UnitType.soldierTroop, 36, 3, 6, wide: 2),
+            ...wave(UnitType.soldierTroop, 36, 18, 6, wide: 2),
             ...wave(UnitType.cannon, 34, 4, 1),
             ...wave(UnitType.cannon, 34, 20, 1),
             ...wave(UnitType.dragoon, 33, 6, 2, wide: 1),
@@ -59,7 +59,7 @@ final nancy = mission(
     roundLimit: 45,
     stars: const [
       Goal('farms', LostAtMost(0, buildings: {BuildingType.farm})),
-      Goal('army', LostAtMost(8, units: [UnitType.soldierTroop, UnitType.machineGunTeam, UnitType.cannon, UnitType.dragoon])),
+      Goal('army', LostAtMost(15, units: [UnitType.soldierTroop, UnitType.machineGunTeam, UnitType.cannon, UnitType.dragoon])),
     ],
     locks: ww1Locks,
     hints: const [Hint('guns', InStage('guns'))],

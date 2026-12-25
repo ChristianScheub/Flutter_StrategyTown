@@ -23,9 +23,9 @@ final vimy = mission(
       .rows,
   sides: [
     player([
-      library(3, 14), Piece.building(BuildingType.airfield, 5, 14),
+      library(3, 14), Piece.building(BuildingType.airfield, 12, 18),
       unit(UnitType.commander, 8, 14, 'army'),
-      Piece.unit(UnitType.airship, 5, 14, tag: 'airship'),
+      Piece.unit(UnitType.airship, 12, 18, tag: 'airship'),
       ...army(UnitType.soldierTroop, 14, 7, 20, wide: 2),
       ...army(UnitType.cannon, 12, 9, 6, wide: 1),
       ...army(UnitType.howitzer, 10, 11, 3, wide: 1),
@@ -53,13 +53,13 @@ final vimy = mission(
     triggers: [
       // The second pillbox brings the reserves in by rail.
       Trigger('train', const AllOf([Not(Buildings(BuildingType.defensiveTower, min: 2, side: 'line'))]), [
-        Spawn('reserve', [...wave(UnitType.soldierTroop, 37, 3, 10, wide: 4), ...wave(UnitType.dragoon, 37, 6, 3, wide: 3)], tag: 'rail'),
+        Spawn('reserve', [...wave(UnitType.soldierTroop, 37, 3, 8, wide: 4), ...wave(UnitType.dragoon, 37, 6, 2, wide: 2)], tag: 'rail'),
       ]),
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [
-      Goal('army', LostAtMost(10, units: [UnitType.soldierTroop, UnitType.cannon, UnitType.howitzer, UnitType.dragoon])),
+      Goal('army', LostAtMost(12, units: [UnitType.soldierTroop, UnitType.cannon, UnitType.howitzer, UnitType.dragoon])),
       Goal('fast', ByRound(34)),
     ],
     locks: ww1Locks,

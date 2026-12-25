@@ -47,7 +47,7 @@ final lastOffensive = mission(
       house(_haig.$1, _haig.$2), ...block(UnitType.soldierTroop, 11, 1, 14, wide: 7), ...block(UnitType.tank, 18, 1, 3), ...block(UnitType.cannon, 11, 3, 2),
     ], const {}, enemyFood),
     scripted('americans', 'American First Army', SeatRole.guard, [
-      house(_pershing.$1, _pershing.$2), ...block(UnitType.soldierTroop, 11, 27, 18, wide: 9), ...block(UnitType.machineGunTeam, 20, 27, 2),
+      house(_pershing.$1, _pershing.$2), ...block(UnitType.soldierTroop, 11, 27, 18, wide: 9), ...block(UnitType.machineGunTeam, 9, 28, 2, wide: 2),
     ], const {}, enemyFood),
     scripted('army', 'Army Group', SeatRole.guard, [
       for (final (x, y) in _pillboxes) tower(x, y),
@@ -81,17 +81,24 @@ final lastOffensive = mission(
       ]),
       const Stage('decision', [Goal('line', AnyOf([Not(HeldPlace(41, 15, side: 'army')), Fired('break')]))]),
     ],
-    triggers: const [
-      Trigger('haig', GroupIn({'commander'}, Area(6, 1, 10, 5)), []),
-      Trigger('pershing', GroupIn({'commander'}, Area(6, 25, 10, 29)), []),
-      Trigger('break', AllOf([InStage('decision'), AnyOf([GroupBeaten('general'), GroupBroken({'garrison'}, fewerThan: _fleesBelow)])]), [
-        Rout({'garrison', 'general'}),
+    triggers: [
+      // The last reserve goes for the city when the line is attacked.
+      Trigger('lastReserve', const InStage('decision'), [
+        Spawn('army', [...wave(UnitType.soldierTroop, 30, 26, 12, wide: 4), ...wave(UnitType.dragoon, 34, 26, 4)], tag: 'last'),
+      ]),
+      Trigger('counter', AllOf([InStage('battle'), AnyOf([for (final (x, y) in _pillboxes) Not(HeldPlace(x, y, side: 'army'))])]), const []),
+      const Trigger('haig', GroupIn({'commander'}, Area(6, 1, 10, 5)), []),
+      const Trigger('pershing', GroupIn({'commander'}, Area(6, 25, 10, 29)), []),
+      const Trigger('break', AllOf([InStage('decision'), AnyOf([GroupBeaten('general'), GroupBroken({'garrison'}, fewerThan: _fleesBelow)])]), [
+        Rout({'garrison', 'general', 'last'}),
       ]),
     ],
     orders: const [
       Order('british', Advance(Area(19, 5, 25, 11)), when: Fired('haig')),
       Order('americans', Advance(Area(19, 19, 25, 25)), when: Fired('pershing')),
-      Order('army', Assault(), groups: {'argonne'}),
+      Order('army', Assault(), groups: {'argonne', 'last'}),
+      // A fallen pillbox brings the army before Amiens forward.
+      Order('army', Assault(), groups: {'amiens'}, when: Fired('counter')),
     ],
     defeat: const [Not(HeldPlace(5, 15)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 90,
@@ -101,7 +108,8 @@ final lastOffensive = mission(
     ],
     locks: ww1Locks,
     hints: const [
-      Hint('headquarters', Not(AllOf([Fired('haig'), Fired('pershing')])), at: Position(x: 8, y: 3)),
+      Hint('headquarters', Not(Fired('haig')), at: Position(x: 8, y: 3)),
+      Hint('pershing', Not(Fired('pershing')), at: Position(x: 8, y: 27)),
     ],
     battle: Battle(
       side: 'army',

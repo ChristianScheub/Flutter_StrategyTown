@@ -44,7 +44,8 @@ final saintGond = mission(
   objectives: Objectives(
     stages: [
       const Stage('guard', [Goal('guard', GroupBeaten('guardDivision'))]),
-      Stage('village', [Goal('village', HeldPlace(_village.$1, _village.$2))]),
+      // Taking it counts, and so does shooting it down.
+      Stage('village', [Goal('village', Not(HeldPlace(_village.$1, _village.$2, side: 'village')))]),
     ],
     triggers: [
       Trigger('first', const RoundReached(1), [
@@ -68,7 +69,7 @@ final saintGond = mission(
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 8)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
-    stars: const [Goal('fast', ByRound(30)), Goal('army', GroupLeft({'army'}, min: 16))],
+    stars: const [Goal('fast', ByRound(32)), Goal('army', GroupLeft({'army'}, min: 16))],
     locks: ww1Locks,
     hints: const [Hint('reserve', InStage('guard'))],
   ),

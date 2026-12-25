@@ -6256,7 +6256,7 @@
           "guns": "Destroy the 4 machine-gun teams on the ridge",
           "out": "Bring 12 units back over the crossing",
           "army": "Keep at least 18 units",
-          "fast": "Win by round 24"
+          "fast": "Win by round 36"
         },
         "hint": {
           "flank": "Keep the guns back and the cavalry ready for the flank."
@@ -6273,7 +6273,7 @@
           "guns": "Destroy the 4 siege howitzers",
           "assault": "Beat the assault on Nancy",
           "farms": "Keep every farm",
-          "army": "Lose at most 8 units"
+          "army": "Lose at most 15 units"
         },
         "hint": {
           "guns": "Send the dragoons at the guns; keep the machine-gun teams at home."
@@ -6289,7 +6289,7 @@
         "goal": {
           "guard": "Destroy their guard division",
           "village": "Take the village behind the marsh",
-          "fast": "Win by round 30",
+          "fast": "Win by round 32",
           "army": "Keep 16 units"
         },
         "hint": {
@@ -6324,7 +6324,7 @@
           "guns": "Destroy the battery behind the ridge",
           "line": "Take the 3 pillboxes",
           "rail": "Beat the reserves at the station",
-          "army": "Lose at most 10 units",
+          "army": "Lose at most 12 units",
           "fast": "Win by round 34"
         },
         "hint": {
@@ -6342,7 +6342,7 @@
           "reach": "Reach the British with 6 units",
           "back": "Destroy the counter-attack",
           "tanks": "Both British tanks survive",
-          "army": "Keep at least 18 units"
+          "army": "Keep at least 16 units"
         },
         "hint": {
           "walls": "Howitzers break the walls; the British cannot hold for ever."
@@ -6416,7 +6416,8 @@
           "fast": "End it by round 55"
         },
         "hint": {
-          "headquarters": "Leave a guard in the city; your commander has two visits to make."
+          "headquarters": "Visit the British headquarters: the house where their tanks wait.",
+          "pershing": "Now the American headquarters: the house among their troops, on your other flank."
         },
         "act": {
           "battle": "The attack begins. The pillboxes before Amiens stand in your way.",
@@ -13131,7 +13132,7 @@
           "guns": "Vernichte die 4 MG-Trupps auf dem Höhenzug",
           "out": "Bring 12 Einheiten über die Furt zurück",
           "army": "Behalte mindestens 18 Einheiten",
-          "fast": "Siege bis Runde 24"
+          "fast": "Siege bis Runde 36"
         },
         "hint": {
           "flank": "Halte die Geschütze hinten und die Reiter für die Flanke bereit."
@@ -13148,7 +13149,7 @@
           "guns": "Zerstöre die 4 Belagerungshaubitzen",
           "assault": "Schlage den Sturm auf Nancy zurück",
           "farms": "Behalte jeden Hof",
-          "army": "Verliere höchstens 8 Einheiten"
+          "army": "Verliere höchstens 15 Einheiten"
         },
         "hint": {
           "guns": "Schick die Dragoner auf die Geschütze; die MG-Trupps bleiben daheim."
@@ -13164,7 +13165,7 @@
         "goal": {
           "guard": "Vernichte ihre Gardedivision",
           "village": "Nimm das Dorf hinter dem Sumpf ein",
-          "fast": "Siege bis Runde 30",
+          "fast": "Siege bis Runde 32",
           "army": "Behalte 16 Einheiten"
         },
         "hint": {
@@ -13199,7 +13200,7 @@
           "guns": "Zerstöre die Batterie hinter dem Höhenzug",
           "line": "Nimm die 3 Bunker ein",
           "rail": "Schlage die Reserven am Bahnhof",
-          "army": "Verliere höchstens 10 Einheiten",
+          "army": "Verliere höchstens 12 Einheiten",
           "fast": "Siege bis Runde 34"
         },
         "hint": {
@@ -13217,7 +13218,7 @@
           "reach": "Erreiche die Briten mit 6 Einheiten",
           "back": "Zerschlage den Gegenangriff",
           "tanks": "Beide britischen Panzer überstehen",
-          "army": "Behalte mindestens 18 Einheiten"
+          "army": "Behalte mindestens 16 Einheiten"
         },
         "hint": {
           "walls": "Haubitzen brechen die Mauern; die Briten halten nicht ewig."
@@ -13291,7 +13292,8 @@
           "fast": "Beende es bis Runde 55"
         },
         "hint": {
-          "headquarters": "Lass eine Wache in der Stadt; dein Feldherr muss zwei Besuche machen."
+          "headquarters": "Besuche das britische Hauptquartier: das Haus, bei dem ihre Panzer warten.",
+          "pershing": "Nun das amerikanische Hauptquartier: das Haus bei ihren Truppen an deiner anderen Flanke."
         },
         "act": {
           "battle": "Der Angriff beginnt. Vor Amiens stehen die Bunker im Weg.",

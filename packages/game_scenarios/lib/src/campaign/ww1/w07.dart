@@ -50,7 +50,10 @@ final amiens = mission(
   ],
   objectives: Objectives(
     stages: [
-      Stage('villages', [Goal('villages', AllOf([for (final (x, y) in _villages) HeldPlace(x, y)]))]),
+      // Taken or shot down: neither the garrisons nor their army holds a village any more.
+      Stage('villages', [
+        Goal('villages', AllOf([for (final (x, y) in _villages) ...[Not(HeldPlace(x, y, side: 'villages')), Not(HeldPlace(x, y, side: 'eighteenth'))]])),
+      ]),
       Stage('wave', const [Goal('wave', GroupBeaten('last'))], triggers: [
         Trigger('last', const InStage('wave'), [
           Spawn('eighteenth', [

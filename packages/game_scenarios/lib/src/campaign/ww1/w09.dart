@@ -54,7 +54,7 @@ final forest = mission(
   alliances: const [Alliance([you, 'corps']), Alliance(['spear', 'field', 'relief'])],
   objectives: Objectives(
     stages: [
-      Stage('flank', [Goal('flank', HeldPlace(_airfield.$1, _airfield.$2))]),
+      Stage('flank', [Goal('flank', Not(HeldPlace(_airfield.$1, _airfield.$2, side: 'field')))]),
       const Stage('cut', [Goal('cut', GroupIn({'army'}, _crossing, min: 6))]),
       Stage('trapped', const [Goal('trapped', GroupBeaten('spear'))], triggers: [
         Trigger('relief', const InStage('trapped'), [
