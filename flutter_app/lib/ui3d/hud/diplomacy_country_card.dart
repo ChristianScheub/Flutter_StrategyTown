@@ -184,6 +184,7 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
                   Row(children: [
                     Flexible(
                       child: Text(name(other),
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
                     ),
