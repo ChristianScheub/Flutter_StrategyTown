@@ -32,7 +32,7 @@ Faction names stay English, as in the existing missions. Mission ids: `napoleon_
 
 ## Era, research and rules for all ten missions
 
-Era III, as Frederick (musketeers, dragoons, cannons). Everything after is closed; training and research stay open. The Imperial Guard is a named group (no new unit); grenadiers are soldier troops, which can take buildings. Missions 1 to 9 are without an own city unless named: food is the clock.
+Era III, as Frederick (musketeers, dragoons, cannons). Everything after is closed; training and research stay open. The Imperial Guard is a named group (no new unit); grenadiers are soldier troops, which can take buildings. Missions 4, 9 and 10 give you a city; the others have none, so the food stock must last.
 
 ## The ten missions
 
@@ -55,7 +55,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | guns | Place 2 cannons on the hill | Stell 2 Geschütze auf den Hügel |
 | landing | Throw the landing back into the sea | Wirf die Gelandeten ins Meer zurück |
 
-**Defeat:** Fewer than 2 cannons of yours are left.
+**Defeat:** Fewer than 2 cannons of yours are left. Also lost when round 30 ends without a win.
 
 **Twist and decision:** The fort's guns shoot back; the infantry goes first or the cannons duel from range.
 
@@ -101,7 +101,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | cross | Bring 6 units across the river | Bring 6 Einheiten über den Fluss |
 | guns | Destroy the Austrian guns | Zerstöre die österreichischen Geschütze |
 
-**Defeat:** Fewer than 6 units of yours are left.
+**Defeat:** Fewer than 6 units of yours are left. Also lost when round 35 ends without a win.
 
 **Twist and decision:** Dragoons can use a ford far away; the infantry crosses the bridge.
 
@@ -113,12 +113,12 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (15) | — | 1 commander, 9 musketeers, 3 dragoons, 2 cannons |
+| You (15) | — | 1 commander, 6 musketeers, 3 soldier troops, 3 dragoons, 2 cannons |
 | Austrian rearguard (11) | guard: hold the far bank | 8 musketeers, 3 cannons |
 | Austrian horse (4) | assault: charge whoever crosses | 4 dragoons |
 | Returning horse (6) | guard: Spawn on your bank when a unit of yours is across, then `Assault` | 6 dragoons |
 
-**Round limit:** 35 · **Food:** 2000
+**Round limit:** 35 · **Food:** 1900
 
 **Bonus stars**
 
@@ -147,7 +147,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | charges | Break all three Mamluk charges | Zerschlage alle drei Mamlukenangriffe |
 | camp | Catch the Mamluk camp before it reaches the Nile | Stoppe das Mamlukenlager vor dem Nil |
 
-**Defeat:** The camp reaches the Nile, or fewer than 12 units of yours are left.
+**Defeat:** The camp reaches the Nile, or fewer than 12 units of yours are left. Also lost when round 35 ends without a win.
 
 **Twist and decision:** The squares (two marked areas) protect each other: one that stands alone is surrounded.
 
@@ -193,7 +193,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | back | Bring your line back to the second village | Führ deine Linie zum zweiten Dorf zurück |
 | turn | Break the Austrian army | Zerschlage das österreichische Heer |
 
-**Defeat:** The city is lost, or your commander falls.
+**Defeat:** The city is lost, or your commander falls. Also lost when round 40 ends without a win.
 
 **Twist and decision:** Desaix arrives at round 10. Sacrificing a rearguard buys time but costs a star.
 
@@ -240,7 +240,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | heights | Take the heights back | Nimm die Höhe zurück |
 | army | Break their army | Zerschlage ihr Heer |
 
-**Defeat:** Your right wing is wiped out while the enemy still holds the heights, or your commander falls.
+**Defeat:** Your right wing is wiped out while the enemy still holds the heights, or your commander falls. Also lost when round 50 ends without a win.
 
 **Twist and decision:** The weak wing is yours to defend: too strong and they do not come, too weak and it breaks.
 
@@ -287,7 +287,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | first | Beat the first Prussian corps | Schlage das erste preußische Korps |
 | second | Beat the second before it joins | Schlage das zweite, bevor es sich vereint |
 
-**Defeat:** Both corps join on the marked road, or your commander falls.
+**Defeat:** Both corps join on the marked road, or your commander falls. Also lost when round 45 ends without a win.
 
 **Twist and decision:** The foggy plateau has one road down; a force blocking it delays the second corps.
 
@@ -310,7 +310,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Keep the two corps apart to the end | Halte die beiden Korps bis zum Ende getrennt |
+| Beat the first corps by round 10 | Schlage das erste Korps bis Runde 10 |
 | Lose at most 8 units | Verliere höchstens 8 Einheiten |
 
 **Hint**: EN: Fast troops to block, slow ones to kill. / DE: Schnelle Truppen blockieren, langsame schlagen zu.
@@ -333,7 +333,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | fleches | Take the two small redoubts | Nimm die beiden kleinen Schanzen |
 | redoubt | Take the Great Redoubt and keep your camp | Nimm die Große Schanze und halte dein Lager |
 
-**Defeat:** Your camp is lost, or fewer than 12 units of yours are left.
+**Defeat:** Your camp is lost, or fewer than 12 units of yours are left. Also lost when round 55 ends without a win.
 
 **Twist and decision:** Your eight grenadiers are the Guard, the only soldier troops in the army: send them for the last redoubt or save them.
 
@@ -378,7 +378,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | carts | Bring 5 carts across the river | Bring 5 Wagen über den Fluss |
 
-**Defeat:** Fewer than 5 carts are left.
+**Defeat:** Fewer than 5 carts are left. Also lost when round 40 ends without a win.
 
 **Twist and decision:** Two crossings: one is closer to the Russians. Splitting the guard or giving up one crossing is the decision.
 
@@ -426,7 +426,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | storm | Throw back the first storm at all three gates | Wirf den ersten Sturm an allen drei Toren zurück |
 | out | Bring 10 units over the bridge | Bring 10 Einheiten über die Brücke |
 
-**Defeat:** Leipzig is lost before all three storms are thrown back, or fewer than 8 units of yours are left.
+**Defeat:** Leipzig is lost before all three storms are thrown back, or fewer than 10 units of yours are left. Also lost when round 45 ends without a win.
 
 **Twist and decision:** The Saxons change sides in round 6 (`ChangeSide`). Raiders appear at the bridge in round 24: keep a force there or fight your way out.
 
@@ -475,7 +475,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | centre | Act 2: Take La Haye Sainte, clear Plancenoit's houses | Akt 2: Nimm La Haye Sainte, säubere Plancenoit |
 | home | Act 3: Emperor and 16 units to the inn | Akt 3: Kaiser und 16 Einheiten zum Gasthof |
 
-**Defeat:** Your commander falls, Plancenoit is lost before the Guard has attacked, or fewer than 14 units of yours are left.
+**Defeat:** Your commander falls, Plancenoit is lost before the Guard has attacked, or fewer than 17 units of yours are left (the Emperor included). Also lost when round 50 ends without a win.
 
 **Twist and decision:** In act 3 the Imperial Guard storms the ridge and is thrown back by script, as it was. Send a rider to Grouchy and his corps keeps some Prussians busy: the second wave comes smaller. It buys time, nothing more. The rider goes to the mill (a building) at the right edge of the field.
 

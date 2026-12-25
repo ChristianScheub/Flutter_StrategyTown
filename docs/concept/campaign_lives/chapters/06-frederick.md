@@ -34,7 +34,7 @@ Faction names stay English, as in the existing missions. Mission ids: `frederick
 
 ## Era, research and rules for all ten missions
 
-Era III. Known at start: the ancient and medieval land technologies, gunpowder, cavalry tactics, artillery (musketeers, dragoons, cannons). Everything after Era III is closed; training and research stay open. Musketeers are the line infantry (range 2), dragoons the heavy cavalry, riders the hussars, cannons break walls and hit from four tiles. No mission has an own city except 5: food is the clock.
+Era III. Known at start: the ancient and medieval land technologies, gunpowder, cavalry tactics, artillery (musketeers, dragoons, cannons). Everything after Era III is closed; training and research stay open. Musketeers are the line infantry (range 2), dragoons the heavy cavalry, riders the hussars, cannons break walls and hit from four tiles. Missions 2, 5 and 10 give you a city; the others have none, so the food stock must last.
 
 ## The ten missions
 
@@ -56,7 +56,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | charge | Beat off the Austrian horse | Schlage die österreichische Reiterei zurück |
 | drive | Drive the Austrians from the field | Vertreibe die Österreicher vom Feld |
 
-**Defeat:** Fewer than 4 musketeers are left.
+**Defeat:** Fewer than 4 musketeers are left. Also lost when round 35 ends without a win.
 
 **Twist and decision:** The king may ride back to the mill behind the line and be safe, as he did; the star asks that he stays by the line, where the Austrian horse can reach him.
 
@@ -100,7 +100,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | village | Throw the first assault out of Chotusitz | Wirf den ersten Sturm aus Chotusitz hinaus |
 | flank | Break the Austrian line | Zerschlage die österreichische Linie |
 
-**Defeat:** Chotusitz is lost, or fewer than 6 units of yours are left.
+**Defeat:** Chotusitz is lost, or fewer than 6 units of yours are left. Also lost when round 35 ends without a win.
 
 **Twist and decision:** The king arrives at round 6 on one of two roads: you pick by where your dragoons wait (trigger).
 
@@ -185,7 +185,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | guns | Destroy the battery on the height | Zerstöre die Batterie auf der Höhe |
 | field | Drive off the rest | Vertreibe den Rest |
 
-**Defeat:** Fewer than 6 units of yours are left.
+**Defeat:** Fewer than 6 units of yours are left. Also lost when round 35 ends without a win.
 
 **Twist and decision:** Uphill on a narrow road under fire, or with the dragoons through the wooded hollow behind the height, out of range but slow.
 
@@ -229,7 +229,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | relief | Stop the relief column | Halte die Entsatzkolonne auf |
 | camp | Throw the Saxon sortie back into the camp | Wirf den sächsischen Ausfall ins Lager zurück |
 
-**Defeat:** A column unit reaches the Saxon camp.
+**Defeat:** A column unit reaches the Saxon camp. Also lost when round 45 ends without a win.
 
 **Twist and decision:** The column marches by the river road or the hill road; your scouts see which one only late. Lobosch hill looks over both.
 
@@ -270,11 +270,11 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | wing | Break the Austrian right wing | Zerschlage den rechten Flügel der Österreicher |
-| army | Beat the army before it reaches the city | Schlage das Heer, bevor es die Stadt erreicht |
+| army | Break the Austrian army | Zerschlage das österreichische Heer |
 
-**Defeat:** Fewer than 10 units of yours are left.
+**Defeat:** Fewer than 10 units of yours are left. Also lost when round 50 ends without a win.
 
-**Twist and decision:** The beaten Austrians flee towards Prague (army break (`Rout`) plus an area they head for); Schwerin's survival is a star.
+**Twist and decision:** Break the wing over the narrow ways first, then the army behind it (it breaks and flees at half strength). Schwerin's survival is a star.
 
 **Mid-battle turn:** Breaking the wing opens a gap, and the Austrian reserve pours into it against your flank. Card after the mission: "In truth Schwerin fell before Prague." / "In Wirklichkeit fiel Schwerin vor Prag."
 
@@ -317,7 +317,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | try | Destroy the first battery on the heights | Zerstöre die erste Batterie auf der Höhe |
 | home | Get 12 units off the field | Bring 12 Einheiten vom Feld |
 
-**Defeat:** Fewer than 12 units of yours are left.
+**Defeat:** Fewer than 12 units of yours are left. Also lost when round 30 ends without a win.
 
 **Twist and decision:** How long you attack is your choice: every destroyed Austrian unit lowers the pursuit (stars), every round costs lives.
 
@@ -359,7 +359,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | column | Break the column before it turns | Zerschlage die Kolonne, bevor sie schwenkt |
 
-**Defeat:** The column reaches the far farm, or your commander falls.
+**Defeat:** The column reaches the far farm, or your commander falls. Also lost when round 30 ends without a win.
 
 **Twist and decision:** The column marches on; it forms up to fight once your units stand close to it. Strike when its head is in the narrow place by the hill.
 
@@ -401,7 +401,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | bakery | Take the bakery at Neumarkt | Nimm die Bäckerei in Neumarkt ein |
 | march | Bring 18 units to the watchtower before Leuthen | Bring 18 Einheiten zum Wachturm vor Leuthen |
 
-**Defeat:** Fewer than 18 units of yours are left.
+**Defeat:** Fewer than 18 units of yours are left. Also lost when round 30 ends without a win.
 
 **Twist and decision:** Storm the town from the road or go round its walls through the woods and take the bakery from behind, where only a few guard it.
 
@@ -446,7 +446,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | march | Act 2: Bring 20 units behind the hills to Sagschütz | Akt 2: 20 Einheiten hinter Hügeln nach Sagschütz |
 | village | Act 3: Take Leuthen and break their army | Akt 3: Nimm Leuthen ein und zerschlage ihr Heer |
 
-**Defeat:** Your commander falls, or fewer than 14 units of yours are left.
+**Defeat:** Your commander falls, or fewer than 14 units of yours are left. Also lost when round 60 ends without a win.
 
 **Twist and decision:** While your units stand before Nippern, the Austrians move towards it (orders with a condition); they turn back when your main force reaches Sagschütz.
 

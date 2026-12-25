@@ -36,7 +36,7 @@ Faction names stay English, as in the existing missions. Mission ids: `genghis_0
 
 ## Era, research and rules for all ten missions
 
-Era II. Known at start: tools, writing, mathematics, bronze weapons, archery, horseback riding, ironworking; from mission 6 also siege engineering and siege crews (catapults). Everything of a later era is closed; training and research stay open. Mongol horse archers are archers (4 actions, range 3), light horse are riders (4 actions, fast and weak), heavy horse are knights. Every mission but 6 and 8 is without an own city, so the food stock is the clock.
+Era II. Known at start: tools, writing, mathematics, bronze weapons, archery, horseback riding, ironworking; from mission 6 also siege engineering and siege crews (catapults). Everything of a later era is closed; training and research stay open. Mongol horse archers are archers (4 actions, range 3), light horse are riders (4 actions, fast and weak), heavy horse are knights. Missions 3, 6 and 10 give you a city; the others have none, so the food stock must last.
 
 ## The ten missions
 
@@ -58,7 +58,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | camp | Destroy the Merkit camp | Zerstöre das Lager der Merkiten |
 | home | Bring Börte's cart back to your tents | Bring Börtes Wagen zurück zu deinen Zelten |
 
-**Defeat:** Börte's cart is destroyed, or no fighter of yours is left.
+**Defeat:** Börte's cart is destroyed, or no fighter of yours is left. Also lost when round 40 ends without a win.
 
 **Twist and decision:** The guards fight only near the camp; when it falls, a Merkit war band comes after the cart from the flank. Decide: leave a rearguard at the ford or run with everything.
 
@@ -101,7 +101,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | retreat | Get 8 of your units through the gorge | Bring 8 deiner Einheiten durch die Schlucht |
 
-**Defeat:** Fewer than 8 units of yours are left.
+**Defeat:** Fewer than 8 units of yours are left. Also lost when round 30 ends without a win.
 
 **Twist and decision:** The gorge is one tile wide. Who holds it lets the rest pass but may not come out.
 
@@ -144,7 +144,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | army | Beat the Tatar army | Besiege das Heer der Tataren |
 | tents | Take the Tatar camp | Nimm das Lager der Tataren ein |
 
-**Defeat:** No fighter of yours is left.
+**Defeat:** No fighter of yours is left. Also lost when round 45 ends without a win.
 
 **Twist and decision:** The camp's herds give food when a unit reaches them (Give). Taking them early is tempting and costs the second star.
 
@@ -199,7 +199,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (17) | — | 1 commander, 6 riders, 6 archers, 4 knights |
 | Kereit guard (11) | guard: ring round the tent | 4 knights, 4 soldier troops, 3 archers |
-| Kereit camps (12) | assault: Spawn in three waves at rounds 6, 9 and 12 | 8 riders, 4 soldier troops |
+| Kereit camps (12) | assault: each camp `Assault`s once your units come near it (a one-time trigger) | 8 riders, 4 soldier troops |
 
 **Round limit:** 20 · **Food:** 1100
 
@@ -229,7 +229,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | tayang | Defeat Tayang Khan or half of his army | Besiege Tayang Khan oder die Hälfte seines Heeres |
 
-**Defeat:** Your commander falls, or fewer than 8 units of yours are left.
+**Defeat:** Your commander falls, or fewer than 8 units of yours are left. Also lost when round 45 ends without a win.
 
 **Twist and decision:** Jamukha's riders stand with the Naimans and leave when they see the first Naiman wing broken. Subutai's and Jebe's detachments are allied and take a flank each.
 
@@ -274,7 +274,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | fort | Take the Xia fortress | Nimm die Festung der Xia ein |
 
-**Defeat:** Your camp city is lost.
+**Defeat:** Your camp city is lost. Also lost when round 60 ends without a win.
 
 **Twist and decision:** A relief army arrives in round 20. Storm early with what you have, or wait and fight it in the open first.
 
@@ -316,7 +316,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | break | Defeat the Jin general or half of his army | Schlage den Jin-Feldherrn oder sein halbes Heer |
 
-**Defeat:** Your commander falls, or fewer than 10 units of yours are left.
+**Defeat:** Your commander falls, or fewer than 10 units of yours are left. Also lost when round 45 ends without a win.
 
 **Twist and decision:** The Jin wings need rounds to turn inward (conditional `Hold`). Who breaks the centre fast fights one third of the army.
 
@@ -360,7 +360,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | convoys | Destroy all three grain columns | Vernichte alle drei Getreidekolonnen |
 
-**Defeat:** A grain cart reaches the city gate.
+**Defeat:** A grain cart reaches the city gate. Also lost when round 50 ends without a win.
 
 **Twist and decision:** Three convoys on three roads, announced one after the other; the garrison makes a sally when the second appears.
 
@@ -404,7 +404,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | sally | Draw the garrison out and destroy its elephants | Locke die Besatzung heraus und vernichte ihre Elefanten |
 | city | Take Samarkand | Nimm Samarkand ein |
 
-**Defeat:** No fighter of yours is left, or your commander falls.
+**Defeat:** No fighter of yours is left, or your commander falls. Also lost when round 50 ends without a win.
 
 **Twist and decision:** The elephants leave the gate when your units come near it. The reed beds (forest) are narrow ways where few of them can reach you at once.
 
@@ -449,7 +449,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | centre | Act 2: Break the charge of their centre | Akt 2: Zerschlage den Sturm ihrer Mitte |
 | decide | Act 3: Come over the mountain path and break his army | Akt 3: Komm über den Bergpfad und zerschlage sein Heer |
 
-**Defeat:** Your commander falls, or fewer than 15 units of yours are left.
+**Defeat:** Your commander falls, or fewer than 15 units of yours are left. Also lost when round 80 ends without a win.
 
 **Twist and decision:** The path over the mountain is this finale's own idea: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
 
