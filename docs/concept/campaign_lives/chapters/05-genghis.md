@@ -293,7 +293,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Take the fortress before the relief army arrives | Nimm die Festung ein, bevor das Entsatzheer kommt |
+| Take the fortress within 8 rounds of the relief army appearing | Nimm die Festung höchstens 8 Runden, nachdem das Entsatzheer erschienen ist |
 | Lose no catapult | Verliere kein Katapult |
 
 **Hint**: EN: Catapults break walls from three tiles away; guard them. / DE: Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie.

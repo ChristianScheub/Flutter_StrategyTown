@@ -101,7 +101,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The king arrives at round 6 on one of two roads: you pick by where your dragoons wait (trigger).
 
-**Mid-battle turn:** The Austrians break into Chotusitz and set up inside it; the king's vanguard then arrives behind them, not beside you.
+**Mid-battle turn:** The Austrians break into the houses around Chotusitz (never the town centre itself); the king's vanguard then arrives behind them, not beside you.
 
 **Map:** A village of houses with a pond in the centre left; a hill with a road from the right for the reinforcements.
 
@@ -203,7 +203,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Capture the height by round 10 | Nimm die Höhe bis Runde 10 ein |
+| Keep your camp: no building lost | Behalte dein Lager: Verliere kein Gebäude |
 | Lose at most 5 units | Verliere höchstens 5 Einheiten |
 
 **Hint**: EN: Cannons reach four tiles: stay out of it until the dragoons are behind them. / DE: Geschütze reichen vier Felder: Bleib außerhalb, bis die Dragoner hinter ihnen sind.

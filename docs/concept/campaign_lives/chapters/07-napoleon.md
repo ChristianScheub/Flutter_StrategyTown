@@ -159,7 +159,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (26) | — | 1 commander, 18 musketeers, 4 cannons, 3 dragoons |
 | First and second charge (22) | assault: Spawn from two sides, one after the other | 12 knights, 10 riders |
-| Third charge (14) | guard: Spawn from the rear when the second is beaten | 8 knights, 6 riders |
+| Third charge (14) | assault: Spawn from the rear when the second is broken or at round 14 | 8 knights, 6 riders |
 | Mamluk camp (12) | guard: hold; `Flee(Nile)` when the third charge is beaten | 10 soldier troops, 2 cannons |
 
 **Round limit:** 35 · **Food:** 3500
@@ -195,9 +195,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** Desaix arrives at round 10. Sacrificing a rearguard buys time but costs a star.
 
-**Mid-battle turn:** Falling back to the second village brings Desaix at once, not a fixed round: retreat early and he comes early, but the Austrians then bring a second column down the vineyard flank. Desaix leads one charge and falls (his group is removed by script, `Rout`); Kellermann's dragoons stay yours and finish it.
+**Mid-battle turn:** Falling back to the second village brings Desaix at once. Retreat before round 6 and the Austrians send a second column down the vineyard flank with him. Desaix leads one charge and falls (his group is removed by script, `Rout`); Kellermann's dragoons stay yours and finish it.
 
-**Countdown:** The battle is being lost: at round 12 Desaix comes whether or not your line has reached the village, but by then the Austrians hold more of the road.
+**Countdown:** At round 12 Desaix comes whether or not your line has reached the village, but by then the Austrians hold more of the road.
 
 **Map:** Farm villages along a long road from left to right, vineyards (forest) on the flanks.
 
@@ -206,7 +206,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (27) | — | 1 commander, 18 musketeers, 4 dragoons, 4 cannons |
 | Ally: Desaix (13) | guard: arrives with the turn, `Advance(road)`, then `Rout` by a trigger: he falls | 1 commander, 12 musketeers |
 | Austrians (41) | assault: advance along the road | 28 musketeers, 8 dragoons, 5 cannons |
-| Flank column (16) | guard: Spawn on the vineyard flank when Desaix arrives | 10 musketeers, 6 dragoons |
+| Flank column (16) | guard: Spawn on the vineyard flank only if Desaix is called before round 6 | 10 musketeers, 6 dragoons |
 
 **Round limit:** 40 · **Food:** 5200 · **Start:** a city on the village road with barracks, library and farms; Kellermann (8 dragoons, yours) arrives with Desaix when your line reaches the second village
 
@@ -380,9 +380,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** Two crossings: one is closer to the Russians. Splitting the guard or giving up one crossing is the decision.
 
-**Mid-battle turn:** The first cart across wakes Chichagov on the far bank; when half the carts are over, Cossacks fall on the ones still waiting. Which side gets your dragoons is decided twice.
+**Mid-battle turn:** The first cart across wakes Chichagov on the far bank; when half the carts are over, Cossacks fall on the ones still waiting. Which side gets your dragoons is decided twice. The Cossacks appear far enough behind that the waiting carts have two rounds to be covered.
 
-**Countdown:** At round 20 the bridges are set on fire: what has not crossed by then is lost (the round limit is 20, the text counts down).
+**Countdown:** At round 30 the far end of the crossings comes under the heaviest fire (more Russian guns appear, Spawn): a player who has not begun to cross by then has a hard fight. The bridges do not end the mission.
 
 **Map:** A winding river with two crossings (strips of land, Eblé's bridges); forest beyond; the carts on the near bank. Chichagov's guns stand on the far bank and fire on the crossings.
 
@@ -393,8 +393,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Chichagov (14) | assault: block the far side | 10 musketeers, 4 dragoons |
 | Cossacks (10) | guard: Spawn behind the waiting carts when 3 carts are across, then `Assault` | 10 riders |
 | Guns on the far bank (3) | guard: hold the far bank | 3 cannons |
+| More guns (2) | guard: Spawn on the far bank at round 30 | 2 cannons |
 
-**Round limit:** 20 · **Food:** 2500
+**Round limit:** 40 · **Food:** 5000
 
 **Bonus stars**
 
@@ -425,11 +426,11 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Leipzig is lost before all three storms are thrown back, or fewer than 8 units of yours are left.
 
-**Twist and decision:** The Saxons change sides in round 6 (`ChangeSide`). Raiders appear at the bridge in round 14: keep a force there or lose the way out.
+**Twist and decision:** The Saxons change sides in round 6 (`ChangeSide`). Raiders appear at the bridge in round 24: keep a force there or fight your way out.
 
-**Mid-battle turn:** In the middle of the first storm the Saxons turn their guns round inside your line; then raiders appear at the bridge behind you. Three gates, a traitor and the way out, all at once.
+**Mid-battle turn:** In the middle of the first storm the Saxons turn their guns round inside your line; later raiders appear at the bridge behind you. Three gates, a traitor and the way out, all at once.
 
-**Countdown:** At round 24 the bridge is blown too early: units still in the town are lost (round limit 24, counted down on screen text).
+**Countdown:** The bridge raiders appear at round 24 as the sign that the way out is closing; leaving late means fighting through them.
 
 **Map:** A walled town in a river bend with three gates (a tower at each), one towards each army; one crossing (a strip of land) out.
 
@@ -440,9 +441,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Austrians (26) | assault: from one side | 20 musketeers, 6 dragoons |
 | Prussians (21) | assault: from the second | 18 musketeers, 3 cannons |
 | Russians (22) | assault: from the third | 16 musketeers, 6 dragoons |
-| Bridge raiders (8) | guard: Spawn at the bridge at round 14, then `Assault` | 8 riders |
+| Bridge raiders (8) | guard: Spawn at the bridge at round 24, then `Assault` | 8 riders |
 
-**Round limit:** 24 · **Food:** 3700 · **Start:** Leipzig is your city with barracks, library and farms
+**Round limit:** 45 · **Food:** 6900 · **Start:** Leipzig is your city with barracks, library and farms
 
 **Bonus stars**
 
@@ -469,7 +470,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | farms | Act 1: Put 8 units around Hougoumont | Akt 1: Stelle 8 Einheiten um Hougoumont |
-| centre | Act 2: Take La Haye Sainte and throw the Prussians out of Plancenoit | Akt 2: Nimm La Haye Sainte ein und wirf die Preußen aus Plancenoit |
+| centre | Act 2: Take La Haye Sainte and throw the Prussians out of the houses before Plancenoit | Akt 2: Nimm La Haye Sainte ein und wirf die Preußen aus den Häusern vor Plancenoit |
 | home | Act 3: Bring the Emperor and 16 units to the inn on the road to France | Akt 3: Bring den Kaiser und 16 Einheiten zum Gasthof an der Straße nach Frankreich |
 
 **Defeat:** Your commander falls, Plancenoit is lost before the Guard has attacked, or fewer than 14 units of yours are left.
@@ -509,7 +510,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
 | 1 Attack | Left at Hougoumont, guns in front, centre, reserve towards Plancenoit. The farm need not fall. | Wellington `Hold`s behind the ridge. | Ney waits. | Where the guns stand. |
-| 2 Battle | Take La Haye Sainte; throw the Prussians out of Plancenoit with the reserve. | Prussians march on Plancenoit in two waves. | Ney storms La Haye Sainte. | Send the rider to Grouchy or keep every sword. |
+| 2 Battle | Take La Haye Sainte; throw the Prussians out of the houses before Plancenoit with the reserve. | Prussians march on Plancenoit in two waves. | Ney storms La Haye Sainte. | Send the rider to Grouchy or keep every sword. |
 | 3 Rescue | The Guard is thrown back (script); cover the road, bring the Emperor out. | Wellington and the Prussians `Assault`. | Ney's corps breaks and flees (`Rout`). | Who stays behind so the others get out. |
 
 The success message is "Army saved" / "Armee gerettet", never a victory at Waterloo. Epilogue: abdication, Saint Helena, the dead.
@@ -525,7 +526,7 @@ The success message is "Army saved" / "Armee gerettet", never a victory at Water
 | 5 | trap: lure the enemy off the heights | 37 + 16 allied | 66 | strategic bait; the chapter's summit | hard |
 | 6 | beat a split army one half at a time | 43 | 69 | interior lines | medium |
 | 7 | frontal assault on redoubts | 45 | 66 | attrition: what a victory costs | hard |
-| 8 | escort across a river under attack | 31 | 49 | protect the carts with a shrinking army | hard |
+| 8 | escort across a river under attack | 31 | 51 | protect the carts with a shrinking army | hard |
 | 9 | holding battle against three armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
 | 10 | great battle in three acts: attack, then get out | 51 + 20 allied | 82 | everything; knowing when it is lost | very hard |
 
