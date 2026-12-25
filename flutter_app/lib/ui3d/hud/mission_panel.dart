@@ -31,6 +31,9 @@ class MissionPanel extends StatefulWidget {
 class _MissionPanelState extends State<MissionPanel> {
   bool? _open;
 
+  /// The part whose goals were seen last: a new one puts a dot on the folded button until it is opened.
+  late String _seen = widget.state.scenario!.objectives!.stage;
+
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
@@ -39,13 +42,19 @@ class _MissionPanelState extends State<MissionPanel> {
     final objectives = ObjectiveLibrary.of(id);
     if (objectives.battle != null) return ActPanel(state: state, onLookAt: widget.onLookAt);
     final open = _open ?? MediaQuery.sizeOf(context).shortestSide >= 600;
+    if (open) _seen = progress.stage;
     if (!open) {
       return Container(
         decoration: HudStyle.box(),
         child: IconButton(
           key: const ValueKey('mission-goals-open'),
           tooltip: HudStyle.hoverTip(context, context.t('campaign:goals')),
-          icon: const Icon(Icons.flag_outlined, color: HudStyle.gold),
+          icon: Badge(
+            key: const ValueKey('mission-goals-new'),
+            isLabelVisible: _seen != progress.stage,
+            smallSize: 10,
+            child: const Icon(Icons.flag_outlined, color: HudStyle.gold),
+          ),
           onPressed: () {
             setState(() => _open = true);
             const GoalsOpened(true).dispatch(context);
@@ -116,6 +125,12 @@ class _MissionPanelState extends State<MissionPanel> {
             },
           ),
         ]),
+        if (objectives.stages.length > 1)
+          Text(
+              context.t('campaign:part',
+                  args: {'number': objectives.stages.indexOf(stage) + 1, 'total': objectives.stages.length}),
+              key: const ValueKey('mission-part'),
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         for (final g in stage.goals) goal(g, bonus: false),
         for (final g in objectives.stars) goal(g, bonus: true),
         if (objectives.roundLimit != null)

@@ -1,0 +1,89 @@
+import 'package:game_core/game_core.dart';
+
+/// A mission that is no great battle has moved on to its next part: what was done, what is to do now, and whether
+/// enemies have come with it. Read from the state before and after; nothing is changed.
+class PartNews {
+  final String mission;
+  final int done, total;
+
+  /// The ids of the goals finished and of the goals of the part that began.
+  final List<String> finished, goals;
+  final bool newEnemies;
+
+  /// Where "Show on map" goes: the place of a new goal, else a new enemy (null: nowhere to show).
+  final Position? place;
+
+  const PartNews(
+      {required this.mission,
+      required this.done,
+      required this.total,
+      required this.finished,
+      required this.goals,
+      required this.newEnemies,
+      this.place});
+
+  /// The news of the step from [previous] to [next], null when no part began. [known] is [next] as the player knows it.
+  static PartNews? between(GameState? previous, GameState next, {required GameState known}) {
+    final scenario = next.scenario;
+    final progress = scenario?.objectives;
+    final before = previous?.scenario?.id == scenario?.id ? previous?.scenario?.objectives : null;
+    if (previous == null || progress == null || before == null || progress.verdict != null) return null;
+    final mission = ObjectiveLibrary.of(scenario!.id);
+    // A great battle shows its acts.
+    if (mission.battle != null) return null;
+    final from = mission.stages.indexWhere((s) => s.id == before.stage);
+    final to = mission.stages.indexWhere((s) => s.id == progress.stage);
+    if (from < 0 || to <= from) return null;
+    final side = progress.side;
+    final old = {for (final u in previous.units) u.id};
+    final enemies = [
+      for (final u in known.units)
+        if (!old.contains(u.id) && u.ownerID != side && DiplomacyRules.atWar(next, side, u.ownerID)) u,
+    ];
+    final stage = mission.stages[to];
+    final view = ObjectiveView(next, progress, next.turn);
+    Position? place;
+    for (final goal in stage.goals) {
+      place ??= placeOf(goal.when, view);
+    }
+    return PartNews(
+      mission: scenario.id,
+      done: to,
+      total: mission.stages.length,
+      finished: [for (final s in mission.stages.sublist(from, to)) for (final g in s.goals) g.id],
+      goals: [for (final g in stage.goals) g.id],
+      newEnemies: enemies.isNotEmpty,
+      place: place ?? enemies.firstOrNull?.position,
+    );
+  }
+
+  /// Where on the map [condition] is decided, null for one that has no place (a number of rounds, a research).
+  static Position? placeOf(Condition condition, ObjectiveView view) {
+    Position centre(Area a) => Position(x: (a.left + a.right) ~/ 2, y: (a.top + a.bottom) ~/ 2);
+    Position? member(Iterable<String> groups) {
+      final ids = {for (final g in groups) ...?view.progress.tags[g]};
+      return view.state.units.where((u) => ids.contains(u.id)).firstOrNull?.position;
+    }
+
+    Position? first(Iterable<Condition> all) {
+      for (final c in all) {
+        if (placeOf(c, view) case final p?) return p;
+      }
+      return null;
+    }
+
+    return switch (condition) {
+      GroupIn(:final area) => centre(area),
+      Buildings(:final area?) => centre(area),
+      Units(:final area?) => centre(area),
+      HeldPlace(:final x, :final y) => Position(x: x, y: y),
+      GroupBeaten(:final tag) => member([tag]),
+      GroupBroken(:final groups) => member(groups),
+      Not(:final of) => placeOf(of, view),
+      AllOf(:final of) => first(of),
+      AnyOf(:final of) => first(of),
+      Lasting(when: final counted) => placeOf(counted, view),
+      _ => null,
+    };
+  }
+}
