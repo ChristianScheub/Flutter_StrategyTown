@@ -1,0 +1,58 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import '../ww1/kit.dart';
+import 'kit.dart';
+
+const _hills = [(27, 8), (27, 18)];
+
+/// 4. The Tunis pocket, April 1943: take the two fortified hills, then stop the evacuation ships.
+final tunisPocket = mission(
+  id: 'ike_04',
+  title: 'The Tunis Pocket',
+  rows: (Sketch(46, 26)
+        ..water(36, 1, 44, 24)
+        ..water(8, 22, 35, 24))
+      .rows,
+  sides: [
+    player([
+      library(3, 12), Piece.building(BuildingType.airfield, 20, 13),
+      unit(UnitType.commander, 8, 12, 'army'),
+      ...army(UnitType.motorizedInfantry, 10, 4, 18, wide: 2),
+      ...army(UnitType.tank, 13, 8, 8, wide: 2),
+      ...army(UnitType.howitzer, 8, 14, 4, wide: 2),
+      Piece.unit(UnitType.fighter, 20, 13), Piece.unit(UnitType.fighter, 20, 14), Piece.unit(UnitType.fighter, 20, 12),
+      Piece.unit(UnitType.bomber, 21, 13), Piece.unit(UnitType.bomber, 19, 13),
+      Piece.unit(UnitType.warship, 12, 23), Piece.unit(UnitType.warship, 16, 23), Piece.unit(UnitType.warship, 20, 23),
+      Piece.unit(UnitType.destroyer, 24, 23), Piece.unit(UnitType.destroyer, 28, 23),
+    ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 13000)),
+    scripted('hill', 'Hill garrison', SeatRole.guard, [
+      for (final (x, y) in _hills) fortress(x, y),
+      ...block(UnitType.soldierTroop, 29, 6, 9, wide: 3), ...block(UnitType.soldierTroop, 29, 17, 9, wide: 3),
+      for (final y in const [5, 10, 16, 21]) Piece.unit(UnitType.machineGunTeam, 28, y),
+      Piece.unit(UnitType.antiTankGun, 26, 9), Piece.unit(UnitType.antiTankGun, 26, 17),
+    ], const {}, enemyFood),
+    scripted('reserve', 'Tunis reserve', SeatRole.assault, [house(33, 13)], const {}, enemyFood),
+    scripted('ships', 'Evacuation ships', SeatRole.guard, const [], const {}, enemyFood),
+  ],
+  wars: warWith(['hill', 'reserve', 'ships']),
+  objectives: Objectives(
+    stages: [
+      Stage('hills', [Goal('hills', AllOf([for (final (x, y) in _hills) Not(HeldPlace(x, y, side: 'hill'))]))]),
+      const Stage('sea', [Goal('sea', GroupBeaten('fleet'))]),
+    ],
+    triggers: [
+      Trigger('breakout', AnyOf([for (final (x, y) in _hills) Not(HeldPlace(x, y, side: 'hill'))]), [
+        Spawn('reserve', [...wave(UnitType.motorizedInfantry, 33, 2, 6, wide: 2), ...wave(UnitType.tank, 33, 20, 4, wide: 2)], tag: 'reserve'),
+        Spawn('ships', [...wave(UnitType.warship, 37, 3, 3, wide: 3), ...wave(UnitType.submarine, 37, 20, 2, wide: 2)], tag: 'fleet'),
+      ]),
+    ],
+    orders: const [Order('ships', Flee(Area(40, 1, 44, 24)))],
+    defeat: const [Not(Units(min: 14)), Not(Units(types: {UnitType.commander}))],
+    roundLimit: 65,
+    stars: const [Goal('fleet', LostAtMost(1, units: [UnitType.warship])), Goal('army', LostAtMost(12, units: [UnitType.motorizedInfantry, UnitType.tank, UnitType.howitzer]))],
+    locks: ww2Locks,
+    hints: const [Hint('sea', InStage('sea'))],
+  ),
+);

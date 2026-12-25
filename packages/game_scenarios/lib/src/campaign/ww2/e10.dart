@@ -1,0 +1,111 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import '../ww1/kit.dart';
+import 'kit.dart';
+
+/// The six bunkers of the three beaches.
+const _bunkers = [(14, 4), (14, 7), (14, 14), (14, 17), (14, 24), (14, 27)];
+const _port = (26, 4);
+const _gap = Area(37, 20, 40, 26);
+
+/// The army that breaks: fewer of the hedgerow army and the armoured reserve than this and they flee.
+const _fleesBelow = 12;
+
+/// 10. Normandy, June to August 1944: land on three beaches, take Cherbourg, close the gap at Falaise.
+final normandy = mission(
+  id: 'ike_10',
+  title: 'Normandy',
+  rows: (Sketch(48, 32)
+        ..water(8, 1, 11, 30)
+        ..water(28, 1, 46, 2)
+        ..forest(18, 8, 20, 12)
+        ..forest(18, 18, 20, 22)
+        ..forest(22, 14, 23, 17)
+        ..food(2, 12, 3, 20))
+      .rows,
+  sides: [
+    player([
+      city(4, 16, level: 4), library(3, 16), barracks(4, 14), Piece.building(BuildingType.airfield, 5, 18, level: 4),
+      Piece.building(BuildingType.harbour, 7, 16), farm(2, 13), farm(2, 15), farm(2, 18), farm(3, 20),
+      unit(UnitType.commander, 5, 16, 'army'),
+      ...army(UnitType.marines, 6, 2, 20, wide: 2),
+      ...army(UnitType.motorizedInfantry, 5, 22, 10, wide: 2),
+      ...army(UnitType.tank, 3, 22, 8, wide: 2),
+      ...army(UnitType.howitzer, 3, 2, 4, wide: 2),
+      Piece.unit(UnitType.fighter, 5, 18), Piece.unit(UnitType.fighter, 5, 17), Piece.unit(UnitType.fighter, 4, 18), Piece.unit(UnitType.fighter, 6, 18),
+      Piece.unit(UnitType.bomber, 5, 19), Piece.unit(UnitType.bomber, 4, 19), Piece.unit(UnitType.bomber, 6, 19),
+      for (final y in const [6, 16, 25]) Piece.unit(UnitType.warship, 10, y),
+      for (final y in const [3, 8, 13, 18]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
+      for (final y in const [23, 28]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
+    ], techs: ww2Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
+    scripted('british', 'British and Canadian armies', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('french', 'French armoured division', SeatRole.guard, const [], const {}, enemyFood),
+    scripted('polish', 'Polish armoured division', SeatRole.guard, const [], const {}, enemyFood),
+    scripted('beach', 'Coast defence', SeatRole.guard, [
+      for (final (x, y) in _bunkers) tower(x, y),
+      for (final (x, y) in _bunkers) Piece.unit(UnitType.machineGunTeam, x + 1, y),
+      Piece.unit(UnitType.antiTankGun, 16, 6), Piece.unit(UnitType.antiTankGun, 16, 15), Piece.unit(UnitType.antiTankGun, 16, 25),
+    ], const {}, enemyFood),
+    scripted('seventh', 'Seventh Army', SeatRole.guard, [
+      ...block(UnitType.motorizedInfantry, 21, 5, 6, wide: 1, tag: 'hedge'),
+      ...block(UnitType.motorizedInfantry, 21, 13, 8, wide: 1, tag: 'hedge'),
+      ...block(UnitType.motorizedInfantry, 21, 23, 6, wide: 1, tag: 'hedge'),
+      ...block(UnitType.antiTankGun, 24, 12, 3, wide: 1, tag: 'hedge'),
+      ...block(UnitType.howitzer, 26, 14, 2, wide: 1, tag: 'hedge'),
+      fortress(_port.$1, _port.$2),
+      ...block(UnitType.soldierTroop, 28, 3, 6, wide: 3, tag: 'garrison'), ...block(UnitType.antiTankGun, 24, 4, 2, wide: 1, tag: 'garrison'),
+    ], const {}, enemyFood),
+    scripted('columns', 'Retreating columns', SeatRole.guard, [
+      house(38, 23), ...block(UnitType.motorizedInfantry, 30, 16, 14, wide: 2, tag: 'columns'),
+    ], const {}, enemyFood),
+  ],
+  wars: const [
+    War([you, 'beach']), War([you, 'seventh']), War([you, 'columns']),
+    War(['british', 'beach']), War(['british', 'seventh']), War(['french', 'columns']), War(['french', 'seventh']),
+    War(['polish', 'columns']), War(['polish', 'seventh']),
+  ],
+  alliances: const [Alliance([you, 'british']), Alliance([you, 'french']), Alliance([you, 'polish'])],
+  objectives: Objectives(
+    stages: [
+      Stage('beaches', [Goal('beaches', AllOf([for (final (x, y) in _bunkers) Not(HeldPlace(x, y, side: 'beach'))]))], triggers: [
+        Trigger('british', const RoundReached(3), [
+          Spawn('british', [...wave(UnitType.motorizedInfantry, 12, 20, 14, wide: 2), ...wave(UnitType.tank, 12, 28, 6, wide: 2)], tag: 'british'),
+        ]),
+      ]),
+      Stage('port', [Goal('port', Not(HeldPlace(_port.$1, _port.$2, side: 'seventh')))], triggers: [
+        Trigger('reserve', const InStage('port'), [
+          Spawn('seventh', [
+            ...wave(UnitType.tank, 30, 10, 8, wide: 2), ...wave(UnitType.heavyTank, 33, 10, 3, wide: 1),
+            ...wave(UnitType.motorizedInfantry, 30, 27, 6, wide: 2),
+          ], tag: 'armour'),
+        ]),
+      ]),
+      Stage('pocket', const [Goal('pocket', GroupIn({'army'}, _gap, min: 8))], triggers: [
+        Trigger('allies', const InStage('pocket'), [
+          Spawn('french', [(UnitType.tank, 17, 29), (UnitType.tank, 18, 29), (UnitType.motorizedInfantry, 19, 29), (UnitType.motorizedInfantry, 20, 29)], tag: 'french'),
+          Spawn('polish', [(UnitType.tank, 22, 29), (UnitType.tank, 23, 29), (UnitType.motorizedInfantry, 24, 29), (UnitType.motorizedInfantry, 25, 29)], tag: 'polish'),
+        ]),
+      ]),
+    ],
+    triggers: const [
+      Trigger('break', AllOf([InStage('pocket'), GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow)]), [Rout({'hedge', 'armour'})]),
+    ],
+    orders: const [
+      Order('british', Advance(Area(24, 20, 30, 26))),
+      Order('seventh', Assault(), groups: {'armour'}),
+      Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
+      Order('french', Advance(_gap)),
+      Order('polish', Advance(_gap)),
+    ],
+    defeat: const [Not(Units(min: 20)), Not(Units(types: {UnitType.commander}))],
+    roundLimit: 100,
+    stars: const [
+      Goal('columns', LostAtMost(30, units: [UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.howitzer])),
+      Goal('fast', ByRound(60)),
+    ],
+    locks: ww2Locks,
+    hints: const [Hint('ships', InStage('beaches'))],
+  ),
+);
