@@ -288,7 +288,8 @@ abstract final class ScenarioStart {
       final owner = playerOf.values.elementAt(i++);
       if (side.role != null) seats[owner] = side.role!;
       if (side.techs.isNotEmpty) {
-        if (!side.pieces.any((p) => p.building == BuildingType.library)) {
+        // A scripted side never researches: it only fights with what it knows, so it needs no library.
+        if (side.role == null && !side.pieces.any((p) => p.building == BuildingType.library)) {
           throw StateError('${scenario.id}: ${side.seat.name} has technologies but no library');
         }
         state = _seedResearch(state, owner, side.techs);
