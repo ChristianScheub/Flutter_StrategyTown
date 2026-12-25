@@ -13,6 +13,7 @@ import 'package:game_core/game_core.dart';
 
 import 'free_view.dart';
 import 'reveal_queue.dart';
+import '../hud/waiting_units.dart';
 import '../hud/arrival_news.dart';
 import '../../widgets/map_controller.dart';
 import '../../widgets/map_description.dart';
@@ -108,6 +109,7 @@ class GameMap3D extends StatefulWidget {
   final List<SettlerSite> settlerSites;
   final List<RallyFlag> rallyFlags;
   final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
   final List<Position> rallyPath;
 
   /// While a settler is selected in a game with a city gap: the zones round
@@ -217,6 +219,7 @@ class GameMap3D extends StatefulWidget {
     this.settlerSites = const [],
     this.rallyFlags = const [],
     this.arrivals = const [],
+    this.waiting = const [],
     this.rallyPath = const [],
     this.founding,
     this.onOverview,
@@ -303,6 +306,7 @@ class GameMap3D extends StatefulWidget {
         settlerSites: map.settlerSites,
         rallyFlags: map.rallyFlags,
         arrivals: map.arrivals,
+        waiting: map.waiting,
         rallyPath: map.rallyPath,
         founding: map.founding,
         onOverview: map.onOverview,
@@ -1807,6 +1811,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           settlerSites: widget.settlerSites,
           rallyFlags: widget.rallyFlags,
           arrivals: widget.arrivals,
+          waiting: widget.waiting,
           rallyPath: widget.rallyPath,
           zones: widget.cityZones,
           // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
@@ -2022,6 +2027,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           enemyBuildings: widget.enemyBuildings ?? const [],
           view: MiniMapView.iso(_camera),
           arrivals: widget.arrivals,
+          waiting: widget.waiting,
           size: size,
           onJump: (p) {
             _queue.playerMoved();

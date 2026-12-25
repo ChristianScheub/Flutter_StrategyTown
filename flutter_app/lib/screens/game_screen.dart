@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
+import '../ui3d/hud/waiting_units.dart';
 import '../l10n/app_texts.dart';
 import '../services/known_game.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
@@ -295,6 +296,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The arrivals of a mission whose card was closed or used.
   final Set<String> _toldArrivals = {};
+
+  /// The waiting unit the player asked about (its trigger; null: none).
+  String? _askedWaiting;
   bool? _fledDue, _fled;
 
   /// The place a tapped goal of a great battle points at, marked on the map for a moment.
@@ -649,6 +653,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _onNewGame(GameState game) {
     _toldArrivals.clear();
+    _askedWaiting = null;
     // The report of the game before is gone with it.
     _reportOpen = false;
     _report = null;
@@ -1293,6 +1298,55 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
   }
 
+  /// What waited and is handed over now: its tile is marked for a moment, where it stands in the player's colour.
+  void _trackWaiting(GameState? previous, GameState next) {
+    if (previous == null || previous.scenario?.id != next.scenario?.id) return;
+    final still = {for (final w in WaitingUnit.of(next)) w.trigger};
+    final gone = WaitingUnit.of(previous).where((w) => !still.contains(w.trigger)).firstOrNull;
+    if (gone == null || next.scenario?.objectives?.verdict != null) return;
+    _spotTimer?.cancel();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _spot = gone.place);
+    });
+    _spotTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) setState(() => _spot = null);
+    });
+  }
+
+  /// A tap on a waiting unit (its tile or the empty one behind it, where its figure reaches) asks about it.
+  bool _waitingTapped(Position at) {
+    final state = ref.read(gameStateProvider);
+    if (state.units.any((u) => u.position == at) || state.buildings.any((b) => b.position == at)) return false;
+    final hit = WaitingUnit.of(state)
+        .where((w) => w.place == at || (w.place.x == at.x + 1 && w.place.y == at.y + 1))
+        .firstOrNull;
+    setState(() => _askedWaiting = hit?.trigger);
+    return hit != null;
+  }
+
+  /// The card of the waiting unit asked about: its name, that it waits and the goal it is needed for. No commands.
+  Widget? _waitingCard(GameState state) {
+    final asked = _askedWaiting;
+    if (asked == null) return null;
+    final id = state.scenario?.id;
+    final unit = WaitingUnit.of(state, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: ''))
+        .where((w) => w.trigger == asked)
+        .firstOrNull;
+    if (unit == null || id == null) return null;
+    final goal = unit.goal;
+    return NoticeBanner(
+      key: ValueKey('waiting-$asked'),
+      leading: const Icon(Icons.hourglass_empty, color: HudStyle.text, size: 30),
+      title: unit.name.isEmpty ? unit.type.nameIn(context) : unit.name,
+      text: [
+        context.t('campaign:waitingHere'),
+        if (goal != null) context.t('campaign:$id.goal.$goal'),
+      ].join('\n'),
+      stay: const Duration(days: 1),
+      onClose: () => setState(() => _askedWaiting = null),
+    );
+  }
+
   /// A tap on the mark of units on their way brings their card back.
   bool _arrivalTapped(Position at) {
     final state = ref.read(gameStateProvider);
@@ -1310,6 +1364,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The banner of a new era under the top bar.
   Widget? _eraBanner(GameState state) {
+    // What was asked about comes first: it is the answer to a tap.
+    if (_eraMoment == null) {
+      if (_waitingCard(state) case final card?) return card;
+    }
     final moment = _eraMoment;
     // A notice waits while the round report is open, so it does not lie over it; it comes once the report is closed.
     if (moment == null && state.isCurrentPlayerHuman && !_noticeUp(state)) return _arrivalBanner(state);
@@ -2150,6 +2208,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       explored: _explored,
       rallyFlags: _rallyFlags(gameState),
       arrivals: Coming.of(gameState),
+      waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
       rallyPath: _rallyPath(gameState, selection),
       travelDestinations: [
         for (final e in ref.read(autoHarvestProvider).orders.entries)
@@ -2203,6 +2262,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         if (_openVerdict(position)) return;
         // With something selected the tap is for it (a move, a strike).
         if (selection.selectedUnit == null && _troop == null && _arrivalTapped(position)) return;
+        if (selection.selectedUnit == null && _troop == null && _waitingTapped(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {
@@ -3129,6 +3189,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackEra(previous, next);
       _trackBattle(previous, next);
       _trackArrivals(previous, next);
+      _trackWaiting(previous, next);
       _trackPromotions(previous, next);
       _trackResearchDone(previous, next);
       _trackEvents(previous, next);

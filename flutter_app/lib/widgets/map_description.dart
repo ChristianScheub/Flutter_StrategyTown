@@ -1,4 +1,5 @@
 import '../ui3d/hud/arrival_news.dart';
+import '../ui3d/hud/waiting_units.dart';
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:game_core/game_core.dart';
 
@@ -55,6 +56,7 @@ class MapDescription {
 
   /// Units of a mission on their way (see the HUD's arrival card).
   final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
 
   /// The way from the selected building to its rally point (empty: none).
   final List<Position> rallyPath;
@@ -101,6 +103,7 @@ class MapDescription {
     this.settlerSites = const [],
     this.rallyFlags = const [],
     this.arrivals = const [],
+    this.waiting = const [],
     this.rallyPath = const [],
     this.founding,
     this.onOverview,
