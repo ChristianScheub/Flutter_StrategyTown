@@ -415,7 +415,25 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
   }
 
   /// Research | Mastery: two buttons in one pill.
-  Widget _tabSwitch() {
+  /// Research | Mastery as wide as [_tabSwitch] is with whole words, with or without their icons.
+  List<double> _tabWidths(BuildContext context, {required bool icons}) {
+    final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
+    final widths = <double>[];
+    for (final key in const ['techTree:tabResearch', 'techTree:tabMastery']) {
+      painter
+        ..text = TextSpan(text: context.t(key), style: DefaultTextStyle.of(context).style.merge(_tabText))
+        ..layout();
+      // Padding, the button's frame and, with an icon, the icon and its gap.
+      widths.add(painter.width.ceilToDouble() + 2 * 12 + 2 * 1.5 + (icons ? 20 + 6 : 0));
+    }
+    painter.dispose();
+    return widths;
+  }
+
+  static const TextStyle _tabText = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+
+  /// [fill] stretches the pill over its line, the room shared as the words need it.
+  Widget _tabSwitch({bool icons = true, List<double>? fill}) {
     Widget tab(TechTreeTab t, IconData icon, String label) {
       final on = _tab == t;
       return InkWell(
@@ -430,14 +448,16 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: on ? HudStyle.gold : Colors.transparent, width: 1.5),
           ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, color: on ? HudStyle.gold : HudStyle.muted, size: 20),
-            const SizedBox(width: 6),
+          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (icons) ...[
+              Icon(icon, color: on ? HudStyle.gold : HudStyle.muted, size: 20),
+              const SizedBox(width: 6),
+            ],
             Flexible(
                 child: Text(label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: on ? HudStyle.gold : HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700))),
+                    style: _tabText.copyWith(color: on ? HudStyle.gold : HudStyle.text))),
           ]),
         ),
       );
@@ -445,9 +465,12 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
     return Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: HudStyle.rim)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Flexible(child: tab(TechTreeTab.research, Icons.science, context.t('techTree:tabResearch'))),
-        Flexible(child: tab(TechTreeTab.mastery, Icons.shield, context.t('techTree:tabMastery'))),
+      child: Row(mainAxisSize: fill == null ? MainAxisSize.min : MainAxisSize.max, children: [
+        for (final (i, button) in [
+          tab(TechTreeTab.research, Icons.science, context.t('techTree:tabResearch')),
+          tab(TechTreeTab.mastery, Icons.shield, context.t('techTree:tabMastery')),
+        ].indexed)
+          if (fill == null) Flexible(child: button) else Expanded(flex: fill[i].round(), child: button),
       ]),
     );
   }
@@ -509,7 +532,19 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(10, 8, 8, 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Flexible(child: _tabSwitch()), const SizedBox(width: 8), help, const SizedBox(width: 6), close]),
+          LayoutBuilder(builder: (context, box) {
+            // Beside "?" and close only with both words whole; else on a line of its own, at last without icons.
+            double sum(List<double> widths) => widths[0] + widths[1] + 2;
+            if (sum(_tabWidths(context, icons: true)) <= box.maxWidth - 8 - 6 - 2 * HudStyle.touch) {
+              return Row(children: [Flexible(child: _tabSwitch()), const SizedBox(width: 8), help, const SizedBox(width: 6), close]);
+            }
+            final icons = sum(_tabWidths(context, icons: true)) <= box.maxWidth;
+            return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [help, const SizedBox(width: 6), close]),
+              const SizedBox(height: 6),
+              _tabSwitch(icons: icons, fill: _tabWidths(context, icons: icons)),
+            ]);
+          }),
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 6, children: [chip, slot]),
         ]),

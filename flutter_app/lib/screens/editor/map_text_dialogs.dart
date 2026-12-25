@@ -37,6 +37,17 @@ class _TextWindow extends StatelessWidget {
 
 const Size _button = Size(editorTouch, editorTouch);
 
+/// Gives a text field the name a screen reader says, without showing it.
+class _Named extends StatelessWidget {
+  const _Named({required this.name, required this.child});
+
+  final String name;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(child: Semantics(label: name, child: child));
+}
+
 /// The text of a map, to be sent to someone.
 class MapExportDialog extends StatefulWidget {
   const MapExportDialog({super.key, required this.name, required this.text});
@@ -51,10 +62,13 @@ class MapExportDialog extends StatefulWidget {
 class _MapExportDialogState extends State<MapExportDialog> {
   late final TextEditingController _text = TextEditingController(text: widget.text);
   bool _copied = false;
+  bool _failed = false;
+  final FocusNode _field = FocusNode();
 
   @override
   void dispose() {
     _text.dispose();
+    _field.dispose();
     super.dispose();
   }
 
@@ -62,11 +76,23 @@ class _MapExportDialogState extends State<MapExportDialog> {
     try {
       await Clipboard.setData(ClipboardData(text: widget.text));
     } catch (e) {
-      // A browser may refuse: the text stays in the field, to be copied by hand.
+      // A browser may refuse: the player is told, and the text is marked to be copied by hand.
       debugPrint('The map text could not be copied: $e');
+      if (!mounted) return;
+      setState(() {
+        _copied = false;
+        _failed = true;
+      });
+      _field.requestFocus();
+      _text.selection = TextSelection(baseOffset: 0, extentOffset: _text.text.length);
       return;
     }
-    if (mounted) setState(() => _copied = true);
+    if (mounted) {
+      setState(() {
+        _copied = true;
+        _failed = false;
+      });
+    }
   }
 
   @override
@@ -88,18 +114,29 @@ class _MapExportDialogState extends State<MapExportDialog> {
         children: [
           Text(context.t('editor:exportHelp'), style: const TextStyle(fontSize: 14)),
           const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey('export-text'),
-            controller: _text,
-            readOnly: true,
-            minLines: 2,
-            maxLines: 4,
-            style: const TextStyle(fontSize: 12),
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+          _Named(
+            name: context.t('editor:mapText'),
+            child: TextField(
+              key: const ValueKey('export-text'),
+              controller: _text,
+              focusNode: _field,
+              readOnly: true,
+              minLines: 2,
+              maxLines: 4,
+              style: const TextStyle(fontSize: 12),
+              decoration: const InputDecoration(border: OutlineInputBorder()),
+            ),
           ),
           Semantics(
             liveRegion: true,
-            child: _copied ? Padding(padding: const EdgeInsets.only(top: 6), child: Text(context.t('editor:copied'))) : const SizedBox.shrink(),
+            child: _copied
+                ? Padding(padding: const EdgeInsets.only(top: 6), child: Text(context.t('editor:copied')))
+                : _failed
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(context.t('editor:copyFailed'),
+                            key: const ValueKey('copy-failed'), style: const TextStyle(color: HudStyle.bad)))
+                    : const SizedBox.shrink(),
           ),
         ],
       );
@@ -206,13 +243,16 @@ class _MapImportDialogState extends State<MapImportDialog> {
               child: Text(context.t('editor:import'))),
         ],
         children: [
-          TextField(
-            key: const ValueKey('import-text'),
-            controller: _text,
-            minLines: 2,
-            maxLines: 4,
-            style: const TextStyle(fontSize: 12),
-            decoration: InputDecoration(border: const OutlineInputBorder(), hintText: context.t('editor:importHint'), hintMaxLines: 2),
+          _Named(
+            name: context.t('editor:mapText'),
+            child: TextField(
+              key: const ValueKey('import-text'),
+              controller: _text,
+              minLines: 2,
+              maxLines: 4,
+              style: const TextStyle(fontSize: 12),
+              decoration: InputDecoration(border: const OutlineInputBorder(), hintText: context.t('editor:importHint'), hintMaxLines: 2),
+            ),
           ),
           Semantics(
             liveRegion: true,

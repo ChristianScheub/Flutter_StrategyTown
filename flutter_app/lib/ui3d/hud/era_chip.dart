@@ -56,6 +56,8 @@ class EraChip extends StatelessWidget {
   final VoidCallback onResearch;
   final VoidCallback onCompare;
 
+  static const double _maxTextScale = 1.15;
+
   const EraChip({super.key, required this.state, required this.compact, required this.onResearch, required this.onCompare});
 
   /// How much of [a] is done (0..1), from the time it takes now.
@@ -89,6 +91,27 @@ class EraChip extends StatelessWidget {
             'count': first.turnsLeft,
           });
 
+    // Only the lines that fit whole are shown, none cut with "…": the badge says the era, and what a screen reader
+    // says stays complete. On a narrow phone the chip takes no more room than it always did.
+    final textRoom = compact ? (MediaQuery.sizeOf(context).width - 302).clamp(58.0, 76.0) : 150.0;
+    final titleStyle = TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: compact ? 12.5 : 13, height: 1.15);
+    final subStyle = TextStyle(color: HudStyle.muted, fontSize: compact ? 11.5 : 12, height: 1.15);
+    final scaler = MediaQuery.textScalerOf(context).clamp(minScaleFactor: 1, maxScaleFactor: _maxTextScale);
+    bool whole(String text, TextStyle style) {
+      final painter = TextPainter(
+          text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          maxLines: 1)
+        ..layout();
+      final fits = painter.width <= textRoom;
+      painter.dispose();
+      return fits;
+    }
+
+    final showTitle = whole(line1, titleStyle);
+    final showSub = whole(line2, subStyle);
+
     final main = Semantics(
       button: true,
       label: label,
@@ -111,29 +134,19 @@ class EraChip extends StatelessWidget {
             // A big text size of the phone must not push them out of the fixed height.
             child: MediaQuery.withClampedTextScaling(
               minScaleFactor: 1,
-              maxScaleFactor: 1.15,
+              maxScaleFactor: _maxTextScale,
               child: Stack(alignment: Alignment.center, children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
                 EraBadge(roman, size: compact ? 28 : 30, key: ValueKey('eraBadge-$roman')),
                 SizedBox(width: compact ? 6 : 8),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: compact ? 58 : 150),
-                  child: Padding(
-                    padding: EdgeInsets.zero,
-                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(line1,
-                        key: const ValueKey('eraChipTitle'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: compact ? 12.5 : 13, height: 1.15)),
-                    Text(line2,
-                        key: const ValueKey('eraChipSub'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: HudStyle.muted, fontSize: compact ? 11.5 : 12, height: 1.15)),
-                  ]),
-                  ),
-                ),
+                if (showTitle || showSub)
+                  Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (showTitle)
+                      Text(line1, key: const ValueKey('eraChipTitle'), maxLines: 1, softWrap: false, style: titleStyle),
+                    if (showSub) Text(line2, key: const ValueKey('eraChipSub'), maxLines: 1, softWrap: false, style: subStyle),
+                  ])
+                else
+                  const Icon(Icons.science, key: ValueKey('eraChipIcon'), size: 20, color: HudStyle.gold),
               ]),
               if (progress != null)
                 Positioned(

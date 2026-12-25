@@ -240,9 +240,13 @@ class GameHud3D extends StatefulWidget {
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
   /// edges so the panels of the HUD do not cover them.
-  static EdgeInsets mapInsetsFor(BuildContext context) => HudBar.useRail(context)
-      ? EdgeInsets.only(left: HudBar.railWidth, top: 60, bottom: 12 + MediaQuery.paddingOf(context).bottom)
-      : EdgeInsets.only(top: 60, bottom: HudBar.height + 12 + MediaQuery.paddingOf(context).bottom);
+  static EdgeInsets mapInsetsFor(BuildContext context) {
+    // (a phone held sideways has its notch at the left or the right edge)
+    final safe = MediaQuery.paddingOf(context);
+    return HudBar.useRail(context)
+        ? EdgeInsets.only(left: HudBar.railWidth + safe.left, right: safe.right, top: 60, bottom: 12 + safe.bottom)
+        : EdgeInsets.only(left: safe.left, right: safe.right, top: 60, bottom: HudBar.height + 12 + safe.bottom);
+  }
 
   @override
   State<GameHud3D> createState() => _GameHud3DState();
