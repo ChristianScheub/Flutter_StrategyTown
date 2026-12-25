@@ -45,6 +45,8 @@ final genghisBride = mission(
     orders: const [Order('hunt', Assault(), when: InStage('home'))],
     defeat: const [GroupBroken({'borte'}, fewerThan: 1), Not(Units())],
     roundLimit: 40,
+    // Börte's cart stands in the camp from the first round; the pursuit's trigger hands it over.
+    waiting: const [Waiting('pursuit', UnitType.farmer, 26, 5)],
     stars: const [
       Goal('few', LostAtMost(3, units: {UnitType.rider, UnitType.archer, UnitType.commander})),
       Goal('fast', ByRound(30)),
