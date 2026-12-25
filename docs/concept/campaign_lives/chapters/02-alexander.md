@@ -111,7 +111,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
   Tyre 4 galleys, 8 soldier troops, 4 archers, walls and 2 towers.
 - **Tech**: plus `sawmilling`, `seafaring`, `siege_engineering`, `siege_crews`. **Limit**: 80. **Food**: town with 3
   farms and a harbour. **Stars**: "Lose no galley"; "Win by round 45".
-- **Briefing** en: "The city says it cannot be taken, because it stands in the sea. Win the sea first, then bring the land to it." / de: „Die Stadt sagt, sie könne nicht eingenommen werden, weil sie im Meer steht. Erst das Meer gewinnen, dann bringst du das Land zu ihr.“
+- **Briefing** en: "The city says it cannot be taken, because it stands in the sea. Win the sea first, then bring the land to it." / de: „Die Stadt sagt, sie könne nicht eingenommen werden, weil sie im Meer steht. Gewinne erst das Meer, dann bring das Land zu ihr.“
 - **Hint** en: "Engines hit walls from three tiles away. Keep galleys and guards by them." / de: „Belagerungsgeräte treffen Mauern aus drei Feldern Entfernung. Gib ihnen Galeeren und Wachen zum Schutz.“
 - **Texts**: Ziele de: (1) „Gewinne das Meer“ (2) „Nimm die Inselstadt“. Sterne de: „Verliere keine Galeere“; „Siege bis Runde 45“.
 
@@ -148,7 +148,8 @@ See the three acts in section 5.
 
 - **Goal**: (1) "Bring 3 catapults to the river bank" (2) "Drive the riders from the other bank" (3) "Beat the riders when they turn
   back" (they flee, then return through a ford on their side).
-- **Defeat**: no catapult is left before the far bank is cleared, or fewer than 8 fighters are left; the round limit passes.
+- **Defeat**: your commander falls, fewer than 3 catapults are left before they stand on the bank, or fewer than 8 fighters are
+  left; the round limit passes.
 - **Twist**: the Scythians pretend to flee (`Flee`), then turn and come over the ford (`Assault`). You need not cross.
 - **Map**: a broad river with one ford, open steppe on the far side.
 - **Troops**: you 8 pikemen, 6 riders, 6 archers, 4 catapults, 1 commander (25). Scythians 20 riders, 10 archers.
@@ -162,6 +163,7 @@ See the three acts in section 5.
 - **Station**: the war that no great battle ends.
 - **Goal**: (1) "Hold the three villages for 8 rounds in a row" (2) "Catch Spitamenes" (his riders, a tagged group at his camp).
 - **Defeat**: your town is lost, your commander falls, or fewer than 6 fighters are left; the round limit passes.
+- **Town**: your town in the valley (city, library, farms), behind the three villages.
 - **Twist**: the raiders strike one village after another; when you have held all three, Spitamenes comes out.
 - **Map**: a wide valley, three villages (towers) far apart, rivers with fords between them, the raiders' camp on a grass
   field inside mountains.
@@ -191,8 +193,8 @@ See section 5.
 
 - **Goal**: (1) "Cross at the upper ford, upriver" (2) "Break the elephants" (3) "Beat Porus until he surrenders" (his army
   breaks).
-- **Defeat**: your commander falls, Craterus's camp is lost, or fewer than 15 fighters are left; the round limit passes.
-- **Town**: your camp town on your bank, held by Craterus.
+- **Defeat**: your commander falls, your camp town is lost, or fewer than 15 fighters are left; the round limit passes.
+- **Town**: your camp town on your bank (city, library, farms); it is yours, and Craterus stands in it.
 - **Twist**: Porus's line holds (`Hold`) until your men stand on his bank; then his son's vanguard comes. Craterus stays at the
   camp as bait.
 - **Map**: a wide river, your camp opposite the Indian camp, a wooded bend upstream with a ford, an island in the middle,
@@ -218,7 +220,7 @@ See section 5.
 | # | Task | Terrain | Size (you : enemy) | Difficulty |
 |---|---|---|---|---|
 | 1 | wing attack | valley | 15+6 : 24 | easy |
-| 2 | river crossing, protect the commander | river | 23 : 36 | easy-medium |
+| 2 | river crossing, protect the commander | river | 23 : 30 | easy-medium |
 | 3 | narrows | coast | 33 : 54 | medium |
 | 4 | siege with fleet | island | 13 : 16 + walls | medium-hard |
 | 5 | pass turned | mountains, fog | 22 : 24 | medium |

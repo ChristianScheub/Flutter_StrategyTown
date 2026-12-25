@@ -77,7 +77,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Stars**: "Lose no galley"; "Win by round 25".
 - **Briefing** en: "The pirates asked twenty talents for you. You told them to ask fifty. Now the ransom is paid, you are free,
   and you have not forgotten their faces. Fetch ships from the two harbours and find their island." / de: "Die Piraten
-  verlangten zwanzig Talente für dich. Du hast gesagt, sie sollten fünfzig verlangen. Nun ist bezahlt, du bist frei, und du
+  verlangten zwanzig Talente für dich. Du hast gesagt, sie sollten fünfzig verlangen. Nun ist das Lösegeld bezahlt, du bist frei, und du
   hast ihre Gesichter nicht vergessen. Hol Schiffe aus den beiden Häfen und finde ihre Insel."
 - **Hint** en: "A galley carries three. Sink their ships before you land." / de: "Eine Galeere trägt drei. Versenke ihre
   Schiffe, bevor du landest."
@@ -159,10 +159,11 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Station**: the line a general with an army may not cross.
 - **Goal**: (1) "Take Ariminum" (2) "Take Corfinium" (3) "Reach Brundisium" (the harbour). Arriving early is a star, not a must.
 - **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
-- **Twist and decision**: Ariminum and the small towns have no garrison; your troops walk in. Corfinium has one: beat enough of it
-  and the rest gives up (army break), then walk in.
-- **Map**: a long road from a river (the Rubicon, one ford) down the peninsula, five small towns on it, a branch road to
-  Corfinium, Brundisium with a harbour at the end.
+- **Twist and decision**: Ariminum and the small towns have no garrison and no town centre: each is a group of houses, which your troops
+  take by walking in. Corfinium is a town centre with a garrison: attack it until it is breached, then a legion takes it.
+  Beat enough of its soldiers and the rest gives up (army break).
+- **Map**: a long road from a river (the Rubicon, one ford) down the peninsula, five small towns drawn as houses (housing),
+  a branch road to Corfinium (town centre), Brundisium with a harbour at the end.
 - **Troops**: you 10 legionaries, 4 riders, 1 commander (15; speed matters). Pompeians: Corfinium 8 soldier troops, 3
   archers; 4 patrol groups of 2; Brundisium 4 soldier troops.
 - **Tech**: Roman. **Limit**: 50. **Food**: 2600 (no city).
@@ -170,7 +171,8 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Briefing** en: "The Senate orders you to give up your army. Pompey stands behind it. You stand at a small river. Cross
   it, and there is no way back." / de: "Der Senat befiehlt dir, dein Heer abzugeben. Pompeius steht dahinter. Du stehst an
   einem kleinen Fluss. Gehst du hinüber, gibt es kein Zurück."
-- **Hint** en: "Towns without a garrison open their gates." / de: "Städte ohne Besatzung öffnen ihre Tore."
+- **Hint** en: "Walk into the open towns. Corfinium you have to attack." / de: "Zieh in die offenen Städte ein. Corfinium
+  musst du angreifen."
 - **New blocks**: army break (S4); empty towns are captured by walking in, which the game already does.
 - **Texts**: Ziele de: (1) „Nimm Ariminum“ (2) „Nimm Corfinium“ (3) „Erreiche Brundisium“. Sterne de: „Verliere keinen Kämpfer, bevor Corfinium fällt“; „Erreiche Brundisium bis Runde 24“.
 
@@ -179,8 +181,8 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 The first great battle of the finale pair, see the three acts in section 5 (structure shared with Munda). Caesar is
 outnumbered; the answer is the hidden line.
 
-- **Goal**: (1) "Set six cohorts behind your right wing" (area at the old watch tower behind that wing) (2) "Stop the enemy
-  cavalry" (3) "Take Pompey's camp".
+- **Goal**: (1) "Bring 8 legionaries to the old watch tower behind your right wing" (2) "Stop the enemy cavalry" (3) "Take
+  Pompey's camp".
 - **Defeat**: your commander falls, or fewer than 15 fighters are left; the round limit passes.
 - **Twist**: Pompey's foot stands and waits; only his horse rides, around your open wing. The cohorts behind it break the riders.
 - **Map**: a flat plain, a river as one flank (nobody gets round it), Pompey's walled camp at the far end.
@@ -188,15 +190,15 @@ outnumbered; the answer is the hidden line.
   allies: 6 riders. Enemy: 40 legionaries, 12 soldier troops, 8 archers, 20 riders (80).
 - **Tech**: Roman plus `drill`. **Limit**: 80. **Food**: 11000 (no city).
 - **Stars**: "Lose at most 6 legions"; "Win by round 30".
-- **Briefing** en: "Pompey has far more men and far more horse. His riders will go round your open wing. Put your best cohorts
-  behind your right wing, then advance: his foot will wait for you." / de: "Pompeius hat weit mehr Männer und weit mehr
-  Reiter. Seine Reiter werden um deinen offenen Flügel reiten. Stell deine besten Kohorten hinter deinen rechten Flügel und
-  rück vor: sein Fußvolk wartet auf dich."
-- **Hint** en: "Keep your best cohorts back until the riders come." / de: "Halte deine besten Kohorten zurück, bis die Reiter
+- **Briefing** en: "Pompey has far more men and far more horse. His riders will go round your open wing. Bring 8 legionaries to
+  the old watch tower behind your right wing, then advance: his foot will wait for you." / de: "Pompeius hat weit mehr Männer
+  und weit mehr Reiter. Seine Reiter werden um deinen offenen Flügel reiten. Bring 8 Legionäre an den alten Wachturm hinter
+  deinem rechten Flügel und rück dann vor: sein Fußvolk wartet auf dich."
+- **Hint** en: "Keep the men at the watch tower until the riders come." / de: "Lass die Männer am Wachturm, bis die Reiter
   kommen."
 - **New blocks**: fog of war for the hidden line is not needed (scripted enemy attacks by plan); section orders and army
   break (S4).
-- **Texts**: Ziele de: (1) „Stell sechs Kohorten hinter deinen rechten Flügel“ (2) „Halte die feindliche Reiterei auf“ (3) „Nimm das Lager des Pompeius“. Sterne de: „Verliere höchstens 6 Legionen“; „Siege bis Runde 30“.
+- **Texts**: Ziele de: (1) „Bring 8 Legionäre an den alten Wachturm hinter deinem rechten Flügel“ (2) „Halte die feindliche Reiterei auf“ (3) „Nimm das Lager des Pompeius“. Sterne de: „Verliere höchstens 6 Legionen“; „Siege bis Runde 30“.
 
 ### 4.8 Alexandria (48 to 47 BC)
 
@@ -222,8 +224,8 @@ outnumbered; the answer is the hidden line.
 ### 4.9 Thapsus (46 BC)
 
 - **Station**: the last army of the Senate, with elephants.
-- **Goal**: (1) "Hold both siege lines" (your two forts on the strips of land) (2) "Beat the elephants" (3) "Take Scipio's camp".
-- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
+- **Goal**: (1) "Beat the elephants" (2) "Take Scipio's camp". Both forts must stay yours (see Defeat).
+- **Defeat**: one of your two forts is lost, your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist and decision**: if Scipio's camp is not yours by round 14, King Juba's riders join him. Storm early, or wait and
   meet more.
 - **Map**: the town of Thapsus on a spit between a salt lake and the sea, your two forts across the strips of land that lead
@@ -232,14 +234,14 @@ outnumbered; the answer is the hidden line.
   elephants; late 10 riders.
 - **Tech**: Roman plus `composite_bows`. **Limit**: 60. **Food**: 5600 (no city).
 - **Stars**: "Lose no commander and at most 4 legions"; "Win before Juba arrives".
-- **Briefing** en: "You lie before Thapsus, and Scipio comes to free it, with elephants. Hold your two forts. Break his camp before
+- **Briefing** en: "You lie before Thapsus, and Scipio comes to free it, with elephants. Hold your two forts. Take his camp before
   round 14, or King Juba joins him. Most of your men have never fought elephants: archers first." / de: "Du liegst vor Thapsus,
-  und Scipio kommt zum Entsatz, mit Elefanten. Halte deine zwei Festungen. Brich sein Lager vor Runde 14, sonst stößt König
+  und Scipio kommt zum Entsatz, mit Elefanten. Halte deine zwei Festungen. Nimm sein Lager vor Runde 14, sonst stößt König
   Juba zu ihm. Die meisten deiner Männer haben nie gegen Elefanten gekämpft: erst die Bogenschützen."
 - **Hint** en: "Archers thin out elephants; do not go at them one by one." / de: "Bogenschützen dünnen die Elefanten aus.
-  Geht nicht einzeln gegen sie."
+  Schick die Legionen nicht einzeln gegen sie."
 - **New blocks**: none beyond reinforcement on a condition (`Trigger` + `Spawn`).
-- **Texts**: Ziele de: (1) „Halte beide Belagerungsstellungen“ (2) „Schlage die Elefanten“ (3) „Nimm Scipios Lager“. Sterne de: „Verliere keinen Feldherrn und höchstens 4 Legionen“; „Siege, bevor Juba eintrifft“.
+- **Texts**: Ziele de: (1) „Schlage die Elefanten“ (2) „Nimm Scipios Lager“. Sterne de: „Verliere keinen Feldherrn und höchstens 4 Legionen“; „Siege, bevor Juba eintrifft“.
 
 ### 4.10 Munda (45 BC): the last battle
 

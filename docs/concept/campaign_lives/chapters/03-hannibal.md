@@ -21,7 +21,7 @@ use the victory").
 | Oath at about nine, in Carthage, 237 BC (Polybius 3.11) | told in the briefing; the first mission is in Iberia, 229 BC |
 | Saguntum besieged about eight months (219 BC) | siege with catapults and rams |
 | Rhone crossing 218 BC: elephants on rafts, a detachment crosses upstream to strike the Gauls in the back | two fords and a flank signal |
-| Alps 218 BC: heavy losses, ambushes by mountain tribes, snow; route disputed | a mountain path with ambushes, snow only in the text,; losses are real, a few survivors count |
+| Alps 218 BC: heavy losses, ambushes by mountain tribes, snow; route disputed | a mountain path with ambushes, snow only in the text; losses are real, a few survivors count |
 | Trebia December 218: ambush by Mago's men in a stream bed | hidden force in a wood |
 | Trasimene 217: ambush in fog between hills and lake | fog of war, a lake, an attack at a set round |
 | Ager Falernus 217: oxen with burning torches fool Fabius | decoy units, a set round |
@@ -174,20 +174,20 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 
 See section 5.
 
-- **Goal**: (1) "Keep 8 soldier troops alive until the ring closes" (the centre may step back, but not die) (2) "Close the ring with
-  the cavalry" (area at the old watch tower behind the Romans) (3) "Destroy the Roman army".
+- **Goal**: (1) "Close the ring with the cavalry while at least 8 soldier troops are alive" (area at the old watch tower behind
+  the Romans) (2) "Destroy the Roman army".
 - **Defeat**: your commander falls, or fewer than 8 soldier troops are left before the ring closes; the round limit passes.
 - **Town**: the depot of Cannae, which you have seized (city, library, farms).
 - **Twist**: the centre must yield slowly; the soldier troops are the centre, the legion-like Africans are the wings.
 - **Map**: a flat field between a river (one flank closed) and low hills, a long Roman front.
-- **Troops**: you centre 16 soldier troops (Gauls and Spaniards), wings 14 soldier troops (Africans, as legionaries), 12
+- **Troops**: you centre 16 soldier troops (Gauls and Spaniards), wings 14 legionaries (Africans), 12
   riders left, 10 riders right, 6 archers, 1 commander (59); allies Numidian riders 8. Rome 70 legionaries, 8 riders, 10
   archers (88).
 - **Limit**: 90. **Food**: 14500. **Stars**: "Lose no commander"; "Keep 12 soldier troops alive".
 - **Briefing** en: "They have brought more men than you have ever seen, and they press straight ahead. Let your centre step back and keep your wings still: then your riders can close the ring behind them." / de: „Sie haben mehr Männer gebracht, als du je gesehen hast, und sie drängen geradeaus. Lass deine Mitte zurückweichen und halte die Flügel still: dann schließen deine Reiter den Ring hinter ihnen.“
 - **Hint** en: "Do not attack with the wings early. The ring closes from behind." / de: "Greif nicht zu früh mit den
   Flügeln an. Der Ring schließt sich von hinten."
-- **Texts**: Ziele de: (1) „Halte 8 Kriegertrupps am Leben, bis der Ring zu ist“ (2) „Schließ den Ring mit der Reiterei“ (3) „Vernichte das römische Heer“. Sterne de: „Verliere keinen Feldherrn“; „Halte 12 Kriegertrupps am Leben“.
+- **Texts**: Ziele de: (1) „Schließ den Ring mit der Reiterei, solange mindestens 8 Kriegertrupps leben“ (2) „Vernichte das römische Heer“. Sterne de: „Verliere keinen Feldherrn“; „Halte 12 Kriegertrupps am Leben“.
 
 ## 5. The great battle in three acts (Cannae)
 
