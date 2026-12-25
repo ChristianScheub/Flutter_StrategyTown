@@ -299,7 +299,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | try | Hold out until round 6 | Halte bis Runde 6 durch |
 | home | Get 12 units off the field | Bring 12 Einheiten vom Feld |
 
-**Defeat:** Fewer than 10 units of yours are left.
+**Defeat:** Fewer than 12 units of yours are left.
 
 **Twist and decision:** How long you attack is your choice: every destroyed Austrian unit lowers the pursuit (stars), every round costs lives.
 
@@ -330,8 +330,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: They march past you in a long column, sure of themselves. Seydlitz waits behind the hill. Break them before they reach the far road.
-- DE: Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel. Zerschlage sie, bevor sie die Straße drüben erreichen.
+- EN: They march past you in a long column, sure of themselves. Seydlitz waits behind the hill. Break them before they reach the far farm.
+- DE: Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel. Zerschlage sie, bevor sie den Gutshof drüben erreichen.
 
 **Goals** (stage by stage)
 
@@ -339,11 +339,11 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | column | Break the column before it turns | Zerschlage die Kolonne, bevor sie schwenkt |
 
-**Defeat:** The column reaches the far road, or your commander falls.
+**Defeat:** The column reaches the far farm, or your commander falls.
 
 **Twist and decision:** The column marches on; it forms up to fight once your units stand close to it. Strike when its head is in the narrow place by the hill.
 
-**Map:** A wide plain, one long hill hiding your cavalry, the column moving along the lower road.
+**Map:** A wide plain, one long hill your cavalry starts behind, the column's way along the lower side towards a farm (a building) at the far end.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -377,9 +377,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | bakery | Take the bakery at Neumarkt | Nimm die Bäckerei in Neumarkt ein |
-| march | Bring 18 units onto the road to Leuthen | Bring 18 Einheiten auf die Straße nach Leuthen |
+| march | Bring 18 units to the watchtower before Leuthen | Bring 18 Einheiten zum Wachturm vor Leuthen |
 
-**Defeat:** Fewer than 16 units of yours are left.
+**Defeat:** Fewer than 18 units of yours are left.
 
 **Twist and decision:** Storm the town from the road or go round its walls through the woods and take the bakery from behind, where only a few guard it.
 
@@ -490,13 +490,13 @@ Names and behaviour follow `../building_blocks.md`. There today and used as is: 
 
 The finale is played without fog of war, so the act panel can show the enemy's strength. The epilogue appears only after mission 10.
 
-No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, and nothing is hidden from computer sides: woods, reeds and hills only shape the ways, and what an enemy does is decided by where your units stand (conditions on orders). Mountains cannot be entered: a height to stand on is a grass field ringed by mountains. There are no bridge tiles: a bridge is a strip of land in the water, named as a crossing. A goal to take a place is met when the enemy holds it no longer (`Not(HeldPlace(side: enemy))`), so wrecking it counts too; cannons, catapults, musketeers and archers wreck but never capture. Enemy city centres, towers and fortresses cannot be entered, so goal areas lie around them, not on them. Every hold goal has a duration or a round, so none is met at the start. Where a goal asks to bring units home, the defeat threshold lies below the goal. Maps stay within about 48 x 32 tiles.
+No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, and nothing is hidden from computer sides: woods, reeds and hills only shape the ways, and what an enemy does is decided by where your units stand (conditions on orders). Mountains cannot be entered: a height to stand on is a grass field ringed by mountains. There are no bridge tiles: a bridge is a strip of land in the water, named as a crossing. A goal to take a place is met when the enemy holds it no longer (`Not(HeldPlace(side: enemy))`), so wrecking it counts too; cannons, catapults, musketeers and archers wreck but never capture. Enemy city centres, towers and fortresses cannot be entered, so goal areas lie around them, not on them. Every hold goal has a duration or a round, so none is met at the start. Where a goal asks to bring units home and the player cannot train (no city), the mission is lost with fewer units than the goal asks for, so there is no dead end. There are no road tiles: the end of a road is a building the player sees. Maps stay within about 48 x 32 tiles.
 
 ## Open points for the story and history review
 
 - Strengths at Leuthen vary (33,000 to 39,000 against 60,000 to 66,000).
 - The relief and the Saxon camp lay far apart in 1756; the game joins them on one map.
-- Missions 7 and 9 ask to bring home fewer units than the army has, on purpose: a rearguard may stay. The defeat threshold lies two below the goal.
+- Missions 7 and 9 ask to bring home fewer units than the army has, on purpose: a rearguard may stay.
 
 ## Sources
 

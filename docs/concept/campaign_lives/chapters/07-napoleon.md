@@ -52,7 +52,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | fort | Take the fort on the hill | Nimm das Fort auf dem Hügel ein |
 | guns | Place 2 cannons on the hill | Stell 2 Geschütze auf den Hügel |
 
-**Defeat:** No cannon of yours is left.
+**Defeat:** Fewer than 2 cannons of yours are left.
 
 **Twist and decision:** The fort's guns shoot back; the infantry goes first or the cannons duel from range.
 
@@ -93,7 +93,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | cross | Bring 6 units across the river | Bring 6 Einheiten über den Fluss |
 | guns | Destroy the Austrian guns | Zerstöre die österreichischen Geschütze |
 
-**Defeat:** Fewer than 4 units of yours are left.
+**Defeat:** Fewer than 6 units of yours are left.
 
 **Twist and decision:** Dragoons can use a ford far away; the infantry crosses the bridge.
 
@@ -134,7 +134,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | square | Hold both squares with 6 units each, 6 rounds in a row | Halte beide Karrees mit je 6 Einheiten, 6 Runden in Folge |
 | camp | Take the Mamluk camp | Nimm das Lager der Mamluken ein |
 
-**Defeat:** Fewer than 8 units of yours are left.
+**Defeat:** Fewer than 12 units of yours are left.
 
 **Twist and decision:** The squares (two marked areas) protect each other: one that stands alone is surrounded.
 
@@ -340,7 +340,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | carts | Bring 5 carts across the river | Bring 5 Wagen über den Fluss |
 
-**Defeat:** Fewer than 4 carts are left.
+**Defeat:** Fewer than 5 carts are left.
 
 **Twist and decision:** Two crossings: one is closer to the Russians. Splitting the guard or giving up one crossing is the decision.
 
@@ -385,7 +385,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The Saxons change sides in round 6 (`ChangeSide`). Raiders appear at the bridge in round 14: keep a force there or lose the way out.
 
-**Map:** A walled town in a river bend with three gates, one towards each army; one crossing (a strip of land) out.
+**Map:** A walled town in a river bend with three gates (a tower at each), one towards each army; one crossing (a strip of land) out.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -424,13 +424,13 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | farms | Act 1: Put 8 units around Hougoumont | Akt 1: Stelle 8 Einheiten um Hougoumont |
 | centre | Act 2: Take La Haye Sainte and hold Plancenoit until round 20 | Akt 2: Nimm La Haye Sainte ein und halte Plancenoit bis Runde 20 |
-| home | Act 3: Bring the Emperor and 16 units to the road to France | Akt 3: Bring den Kaiser und 16 Einheiten zur Straße nach Frankreich |
+| home | Act 3: Bring the Emperor and 16 units to the inn on the road to France | Akt 3: Bring den Kaiser und 16 Einheiten zum Gasthof an der Straße nach Frankreich |
 
 **Defeat:** Your commander falls, Plancenoit is lost before round 20, or fewer than 14 units of yours are left.
 
-**Twist and decision:** In act 3 the Imperial Guard storms the ridge and is thrown back by script, as it was. Send a rider to Grouchy and his corps keeps some Prussians busy: the second wave comes smaller. It buys time, nothing more.
+**Twist and decision:** In act 3 the Imperial Guard storms the ridge and is thrown back by script, as it was. Send a rider to Grouchy and his corps keeps some Prussians busy: the second wave comes smaller. It buys time, nothing more. The rider goes to the mill (a building) at the right edge of the field.
 
-**Map:** A shallow valley between two ridges; Hougoumont and La Haye Sainte as walled farms; Plancenoit behind your right; the road to France at the rear; the Prussian road from the right.
+**Map:** A shallow valley between two ridges; Hougoumont and La Haye Sainte as walled farms; Plancenoit behind your right; an inn (a building) at the rear marks the way to France; a mill at the right edge; the Prussians come from beyond it.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -496,7 +496,7 @@ Names and behaviour follow `../building_blocks.md`. There today and used as is: 
 
 The finale is played without fog of war, so the act panel can show the enemy's strength. The epilogue appears only after mission 10.
 
-No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, and nothing is hidden from computer sides: woods, reeds and hills only shape the ways, and what an enemy does is decided by where your units stand (conditions on orders). Mountains cannot be entered: a height to stand on is a grass field ringed by mountains. There are no bridge tiles: a bridge is a strip of land in the water, named as a crossing. A goal to take a place is met when the enemy holds it no longer (`Not(HeldPlace(side: enemy))`), so wrecking it counts too; cannons, catapults, musketeers and archers wreck but never capture. Enemy city centres, towers and fortresses cannot be entered, so goal areas lie around them, not on them. Every hold goal has a duration or a round, so none is met at the start. Where a goal asks to bring units home, the defeat threshold lies below the goal. Maps stay within about 48 x 32 tiles.
+No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, and nothing is hidden from computer sides: woods, reeds and hills only shape the ways, and what an enemy does is decided by where your units stand (conditions on orders). Mountains cannot be entered: a height to stand on is a grass field ringed by mountains. There are no bridge tiles: a bridge is a strip of land in the water, named as a crossing. A goal to take a place is met when the enemy holds it no longer (`Not(HeldPlace(side: enemy))`), so wrecking it counts too; cannons, catapults, musketeers and archers wreck but never capture. Enemy city centres, towers and fortresses cannot be entered, so goal areas lie around them, not on them. Every hold goal has a duration or a round, so none is met at the start. Where a goal asks to bring units home and the player cannot train (no city), the mission is lost with fewer units than the goal asks for, so there is no dead end. There are no road tiles: the end of a road is a building the player sees. Maps stay within about 48 x 32 tiles.
 
 ## Open points for the story and history review
 
