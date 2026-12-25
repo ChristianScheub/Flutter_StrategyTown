@@ -60,10 +60,9 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
 5. Release-Keystore anlegen und sicher aufbewahren. Ohne ihn signiert `android/app/build.gradle.kts` mit dem
    Debug-Schlüssel, den Play nicht annimmt. Play verlangt ein App Bundle (`flutter build appbundle`);
    `release-android.yml` baut bisher APKs.
-6. **App-Icon ersetzen:** Android, iOS und Web zeigen noch das Flutter-Logo aus der Projektvorlage (eine Marke von
-   Google).
-7. Store-Eintrag: Name, Kurz- und Langbeschreibung, Symbol 512×512, Funktionsgrafik 1024×500, Screenshots.
-8. Die Datenschutzerklärung lesen und bestätigen. Sie beschreibt, was der Code tut; sie ist keine Rechtsberatung.
+6. Store-Eintrag: Name, Kurz- und Langbeschreibung ([listing/](listing/)), Symbol 512×512 ([icons/](icons/)),
+   Funktionsgrafik 1024×500 und Screenshots ([screenshots/](screenshots/)).
+7. Die Datenschutzerklärung lesen und bestätigen. Sie beschreibt, was der Code tut; sie ist keine Rechtsberatung.
 
 ## Was Google öffentlich anzeigt (Bezahl-App)
 
