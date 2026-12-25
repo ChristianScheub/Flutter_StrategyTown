@@ -59,11 +59,12 @@ Piece library(int x, int y) => Piece.building(BuildingType.library, x, y);
 Piece house(int x, int y) => Piece.building(BuildingType.housing, x, y);
 Piece unit(UnitType type, int x, int y, [String? tag]) => Piece.unit(type, x, y, tag: tag);
 
-/// Chapter 2 is set before the middle ages: what comes later in the tree stays closed.
-final Set<String> laterTechs = {for (final t in TechTree.standard.technologies) if (t.era > 2) t.id};
+/// Antiquity: what comes later in the tree stays closed.
+final Set<String> laterTechs = {for (final t in TechTree.standard.technologies) if (t.era > 1) t.id};
 
-/// What every mission of chapter 2 closes. Training and building stay open: the player may buy their way through.
-final Locks antiquity = Locks(techs: laterTechs);
+/// What every mission of antiquity closes: its sides stay in era I. Training and building stay open: the player may buy
+/// their way through.
+final Locks antiquity = Locks(techs: laterTechs, era: 1);
 
 /// What a Roman army of chapter 2 knows.
 const romanTechs = {'bronze_weapons', 'legions', 'horseback_riding', 'archery', 'tools', 'writing', 'mathematics'};

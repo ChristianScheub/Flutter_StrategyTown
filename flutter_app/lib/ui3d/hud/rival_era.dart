@@ -142,6 +142,8 @@ class RivalEraBlock extends StatelessWidget {
                 ])),
             const SizedBox(height: 4),
             line(context.t('rivalEra:technologies'), t('${mine.techs}'), up('${theirs.techs}')),
+            // (a mission set in its time has no next era)
+            if (!ResearchRules.eraCapped(state)) ...[
             const SizedBox(height: 4),
             line(
                 context.t('rivalEra:nextEra'),
@@ -151,6 +153,7 @@ class RivalEraBlock extends StatelessWidget {
                 t(theirs.next == null
                     ? context.t('rivalEra:lastEra')
                     : context.t('rivalEra:percentTo', args: {'percent': '${theirs.percent}', 'next': EraRules.romanOf(theirs.next!)}))),
+            ],
           ]),
         ),
         if (list.isNotEmpty)

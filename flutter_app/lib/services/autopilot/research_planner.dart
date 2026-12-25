@@ -38,12 +38,15 @@ class ResearchPlanner {
       case ResearchGoal.recommended:
         break;
       case ResearchGoal.era:
+        // (an era the mission does not reach is no goal: research what there is)
+        if (s.era > ResearchRules.eraCap(state)) break;
         if (era >= s.era) return const [];
         // Everything of the eras below the target that can be started.
         wanted = {for (final t in open) if (t.era < s.era) t.id};
       case ResearchGoal.tech:
         final id = s.techId;
         if (id == null || r.completed.contains(id) || tree.byId(id) == null) return const [];
+        if (ResearchRules.closedByMission(state, me, tree.byId(id)!)) break;
         final needed = neededFor(state, me, id, s.preference);
         wanted = {for (final t in open) if (needed.contains(t.id)) t.id};
     }

@@ -136,6 +136,8 @@ abstract final class ResearchTree {
     if (s.goal != ResearchGoal.tech || s.techId == null) return null;
     final t = TechTree.standard.byId(s.techId!);
     if (t == null || state.researchOf(me).completed.contains(t.id)) return null;
+    // A goal the mission closes (also one kept from an earlier game) is none.
+    if (ResearchRules.closedByMission(state, me, t)) return null;
     return t;
   }
 
