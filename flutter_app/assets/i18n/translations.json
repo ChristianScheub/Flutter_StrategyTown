@@ -7122,12 +7122,12 @@
         "brief": "The Austrians hold Kolin with far more men. Destroy their first battery. You cannot beat the rest: then bring the army home.",
         "goal": {
           "try": "Destroy the first battery",
-          "home": "Get 12 units back west over the stream",
+          "home": "Get 12 units home over the stream",
           "army": "Still have 20 units when you win",
           "toll": "Destroy 11 enemy units"
         },
         "hint": {
-          "home": "Leave a rearguard at the ford; the rest goes west over the stream."
+          "home": "Leave a rearguard at the ford; the rest goes home over the stream."
         },
         "lose": {
           "1": "Fewer than 12 units are left"
@@ -14779,12 +14779,12 @@
         "brief": "Die Österreicher halten Kolin mit weit mehr Leuten. Zerstöre ihre erste Batterie. Den Rest schlägst du nicht: Bring dann das Heer heim.",
         "goal": {
           "try": "Zerstöre die erste Batterie",
-          "home": "Bring 12 Einheiten nach Westen über den Bach",
+          "home": "Bring 12 Einheiten über den Bach heim",
           "army": "Habe beim Sieg noch 20 Einheiten",
           "toll": "Vernichte 11 feindliche Einheiten"
         },
         "hint": {
-          "home": "Lass eine Nachhut an der Furt; der Rest zieht nach Westen über den Bach."
+          "home": "Lass eine Nachhut an der Furt; der Rest zieht über den Bach heim."
         },
         "lose": {
           "1": "Weniger als 12 Einheiten übrig sind"
