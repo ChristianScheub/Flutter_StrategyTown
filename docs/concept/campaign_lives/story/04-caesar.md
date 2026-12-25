@@ -53,14 +53,14 @@ Alesia (`caesar_05`) come before the Rubicon (`caesar_06`).
 - **when en:** 9 August 48 BC · Thessaly
 - **when de:** 9. August 48 v. Chr. · Thessalien
 - **story en:** Pompey left Italy before you could catch him. You beat his army in Spain, then crossed the sea after him. At Dyrrhachium he broke through your siege lines and you suffered a heavy defeat. Now you face each other again in Thessaly, a region of Greece.
-- **story de:** Pompeius verließ Italien, bevor du ihn fassen konntest. Du hast sein Heer in Spanien geschlagen und bist ihm über das Meer gefolgt. Bei Dyrrhachium durchbrach er deine Belagerung und schlug dich schwer. Nun steht ihr euch in Thessalien, einer Landschaft in Griechenland, gegenüber.
+- **story de:** Pompeius verließ Italien, bevor du ihn fassen konntest. Du hast sein Heer in Spanien geschlagen und bist ihm über das Meer gefolgt. Bei Dyrrhachium durchbrach er deine Belagerung und schlug dich schwer. Nun steht ihr euch in Thessalien, einem Teil Griechenlands, gegenüber.
 
 ## 8. Alexandria (`caesar_08`)
 
 - **when en:** Winter 48–47 BC · Egypt
 - **when de:** Winter 48/47 v. Chr. · Ägypten
 - **story en:** Beaten at Pharsalus, Pompey fled to Egypt, and you followed with only a small force. In Alexandria, its capital, young King Ptolemy and his sister Cleopatra are fighting over the throne. You moved into the royal palace to settle their quarrel. Much of the city resents it.
-- **story de:** Nach der Niederlage bei Pharsalos floh Pompeius nach Ägypten, und du bist ihm mit nur wenigen Truppen gefolgt. In der Hauptstadt Alexandria streiten der junge König Ptolemaios und seine Schwester Kleopatra um den Thron. Du zogst in den Palast, um zu schlichten. In der Stadt grollen viele.
+- **story de:** Nach Pharsalos floh Pompeius nach Ägypten, und du bist ihm mit wenigen Truppen gefolgt. In der Hauptstadt Alexandria streiten der junge König Ptolemaios und seine Schwester Kleopatra um den Thron. Du zogst in den Palast, um zu schlichten. In der Stadt grollen viele.
 
 ## 9. Thapsus (`caesar_09`)
 
