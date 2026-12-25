@@ -6397,7 +6397,7 @@
         "title": "Gergovia",
         "brief": "The outwork up on the heights must fall, then we go back down to your town. The Aedui stand along the short way. For now they are friends. Vercingetorix waits on the heights. There is no shame in going back.",
         "when": "52 BC · Central Gaul",
-        "story": "Gaul has risen against you. Vercingetorix, a young noble of the Arverni people, leads many tribes and has towns and stores burned so that your army goes hungry. You have taken the town of Avaricum, but the war goes on. Now you stand before Gergovia, chief town of his people.",
+        "story": "Gaul has risen against you. Vercingetorix, a noble of the Arverni people, leads many tribes and has stores burned so that your army goes hungry. You have taken the town of Avaricum, but the war goes on. Now you stand before Gergovia, chief town of his people.",
         "goal": {
           "take": "Take the outwork",
           "home": "Bring everyone down, at least 6 fighters",
@@ -6480,7 +6480,7 @@
         "title": "Thapsus",
         "brief": "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 20, or King Juba joins him. Archers first.",
         "when": "April 46 BC · North Africa",
-        "story": "Pompey is dead, but his side fights on. His friends have gathered in the Roman province of Africa, around today's Tunisia, under Metellus Scipio, and King Juba of Numidia holds with them. You crossed in winter with part of your army to take the port of Thapsus.",
+        "story": "Pompey is dead, but his side fights on. His friends have gathered in the Roman province of Africa, around today's Tunisia, under Metellus Scipio, and King Juba of Numidia holds with them. You crossed in winter with part of your army to defeat them at the port of Thapsus.",
         "goal": {
           "elephants": "Beat the elephants",
           "camp": "Take Scipio's camp",
@@ -6642,7 +6642,7 @@
         "title": "The Jaxartes",
         "brief": "They jeer from the other bank that you dare not cross. Bring your catapults to the river, answer them, then beat their riders when they turn back. Lose your catapults on the way and it is over.",
         "when": "329 BC · River Jaxartes",
-        "story": "Darius is dead, murdered by his own men. Their leader Bessus has since been handed over to you. By this river you want to found a city. Across the water, Scythians, horsemen of the steppe, have gathered.",
+        "story": "Darius is dead, murdered by his own men. Their leader Bessus has since been handed over to you. You want to found a city by this river, and across it Scythians, horsemen of the steppe, have gathered.",
         "goal": {
           "guns": "Bring 3 catapults to the river bank",
           "bank": "Drive the riders from the other bank",
@@ -13977,7 +13977,7 @@
         "title": "Thapsus",
         "brief": "Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 20, sonst stößt König Juba zu ihm. Erst die Bogenschützen.",
         "when": "April 46 v. Chr. · Nordafrika",
-        "story": "Pompeius ist tot, doch seine Partei kämpft weiter. Seine Freunde sammeln sich unter Metellus Scipio in Roms Provinz Africa, etwa dem heutigen Tunesien. König Juba von Numidien hält zu ihnen. Du kamst im Winter mit einem Teil des Heeres, um den Hafen Thapsus zu nehmen.",
+        "story": "Pompeius ist tot, doch seine Partei kämpft weiter. Seine Freunde sammeln sich unter Metellus Scipio in Roms Provinz Africa, etwa dem heutigen Tunesien. König Juba von Numidien hält zu ihnen. Du kamst im Winter mit einem Teil des Heeres, um sie beim Hafen Thapsus zu schlagen.",
         "goal": {
           "elephants": "Schlage die Elefanten",
           "camp": "Nimm Scipios Lager",
@@ -14139,7 +14139,7 @@
         "title": "Der Jaxartes",
         "brief": "Vom anderen Ufer spotten sie, du würdest dich nicht hinübertrauen. Bring deine Katapulte ans Ufer, antworte ihnen und schlag ihre Reiter, wenn sie umkehren. Verlierst du unterwegs deine Katapulte, ist alles aus.",
         "when": "329 v. Chr. · Am Jaxartes",
-        "story": "Darius ist tot, ermordet von seinen eigenen Leuten. Ihr Anführer Bessos ist dir inzwischen ausgeliefert worden. An diesem Fluss willst du eine Stadt gründen. Drüben sammeln sich Skythen, ein Reitervolk der Steppe.",
+        "story": "Darius ist tot, ermordet von seinen eigenen Leuten. Ihr Anführer Bessos ist dir inzwischen ausgeliefert worden. Du willst an diesem Fluss eine Stadt gründen, und drüben sammeln sich Skythen, ein Reitervolk der Steppe.",
         "goal": {
           "guns": "Bring 3 Katapulte ans Flussufer",
           "bank": "Vertreibe die Reiter vom anderen Ufer",
@@ -14392,7 +14392,7 @@
         "title": "Nachts am Khanszelt",
         "brief": "Toghrul, dein alter Gönner, will deinen Tod. Heute Nacht feiert er. Zerschlage sein Lager, bevor das ganze Tal erwacht.",
         "when": "1203 · Land der Kereit",
-        "story": "Du wolltest deinen Sohn mit einer Tochter Toghruls verheiraten. Es heißt, sein Sohn Senggum sah darin Machtgier und hetzte ihn auf. Toghrul stellte dir eine Falle. Du wurdest gewarnt, aber schwer geschlagen, und flohst mit wenigen Treuen. Seitdem sammelst du Männer.",
+        "story": "Du wolltest deinen Sohn mit einer Tochter Toghruls verheiraten. Es heißt, Toghruls Sohn Senggum sah darin Machtgier und hetzte ihn auf. Toghrul stellte dir eine Falle. Du wurdest gewarnt, aber schwer geschlagen, und flohst mit wenigen Treuen. Seitdem sammelst du Männer.",
         "goal": {
           "guard": "Zerschlage Toghruls Lager und seine Wache",
           "fast": "Siege bis Runde 20",
