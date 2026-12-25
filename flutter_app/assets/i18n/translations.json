@@ -14477,7 +14477,7 @@
         },
         "lose": {
           "1": "Börtes Wagen wird zerstört",
-          "2": "Kein Kämpfer ist übrig"
+          "2": "Kein Kämpfer mehr übrig ist"
         }
       },
       "genghis_02": {
@@ -14492,7 +14492,7 @@
           "gorge": "Eine Einheit in der Schlucht hält viele auf; schieß mit Schützen an ihr vorbei."
         },
         "lose": {
-          "1": "Weniger als 8 Einheiten übrig"
+          "1": "Weniger als 8 Einheiten übrig sind"
         }
       },
       "genghis_03": {
@@ -14508,7 +14508,7 @@
           "lure": "Reite an und weich dann zu deinen Schützen zurück: Sie folgen."
         },
         "lose": {
-          "1": "Kein Kämpfer ist übrig"
+          "1": "Kein Kämpfer mehr übrig ist"
         }
       },
       "genghis_04": {
@@ -14539,7 +14539,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 8 Einheiten übrig"
+          "2": "Weniger als 8 Einheiten übrig sind"
         }
       },
       "genghis_06": {
@@ -14570,7 +14570,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 10 Einheiten übrig"
+          "2": "Weniger als 10 Einheiten übrig sind"
         }
       },
       "genghis_08": {
@@ -14587,8 +14587,8 @@
           "far": "Fang die Wagen weit vor den Mauern ab."
         },
         "lose": {
-          "1": "Ein Kornkarren erreicht das Stadttor",
-          "2": "Kein Kämpfer ist übrig"
+          "1": "Ein Kornkarren das Stadttor erreicht",
+          "2": "Kein Kämpfer mehr übrig ist"
         }
       },
       "genghis_09": {
@@ -14624,7 +14624,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 15 Einheiten übrig"
+          "2": "Weniger als 15 Einheiten übrig sind"
         },
         "act": {
           "charge": "Deine Linie steht. Ihre Mitte stürmt.",

@@ -28,7 +28,7 @@ final genghisBride = mission(
       house(26, 3), house(27, 4),
       ...block(UnitType.soldierTroop, 24, 3, 4, width: 2, tag: 'camp'), ...block(UnitType.archer, 25, 5, 2, width: 2, tag: 'camp'),
     ]),
-    scripted('hunt', 'Merkit war band', SeatRole.assault),
+    scripted('hunt', 'Merkit riders', SeatRole.assault),
   ],
   wars: const [War([you, 'merkit']), War([you, 'hunt']), War(['toghrul', 'merkit']), War(['toghrul', 'hunt'])],
   alliances: const [Alliance([you, 'toghrul']), Alliance(['merkit', 'hunt'])],
