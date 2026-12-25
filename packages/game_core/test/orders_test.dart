@@ -80,6 +80,20 @@ void main() {
     expect(_of(state, 'right').position, right);
   });
 
+  test('an assault marches past a parked plane it cannot hit', () {
+    var state = _start(_objectives(), role: SeatRole.assault);
+    // A plane of the player between the two: nearer to the attackers than anything they can fight.
+    final home = _of(state, 'own').ownerID;
+    state = state.copyWith(
+      buildings: [...state.buildings, Building.create(BuildingType.airfield, const Position(x: 3, y: 2), ownerID: home)],
+      units: [...state.units, UnitFactory.createUnit(UnitType.fighter, const Position(x: 10, y: 2), ownerID: home)],
+    );
+    for (var i = 0; i < 6; i++) {
+      state = _round(state);
+    }
+    expect(_distance(_of(state, 'left').position, const Position(x: 3, y: 2)), lessThanOrEqualTo(3));
+  });
+
   test('advance moves unarmed carts, the role alone does not', () {
     var state = _start(_objectives(orders: const [Order('foe', Advance(_far), groups: {'cart'})]));
     for (var i = 0; i < 4; i++) {
