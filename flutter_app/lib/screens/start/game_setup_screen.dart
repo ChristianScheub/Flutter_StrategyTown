@@ -512,10 +512,10 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   /// The settings that differ from the usual, as parts of the summary line. A language may have its own wording per value
   /// (context), where the value's name cannot just be put into the phrase.
   String _spacingPart() => context.t('setup:summaryCitySpacing',
-      context: _setup.citySpacing.name, args: {'spacing': _setup.citySpacing.nameIn(context).toLowerCase()});
+      context: _setup.citySpacing.name, args: {'spacing': inSentence(context, _setup.citySpacing.nameIn(context))});
 
   String _eventsPart(String key, EventFrequency f) =>
-      context.t(key, context: f.name, args: {'frequency': f.nameIn(context).toLowerCase()});
+      context.t(key, context: f.name, args: {'frequency': inSentence(context, f.nameIn(context))});
 
   List<InlineSpan> _worldParts() {
     const gold = TextStyle(color: HudStyle.gold);
