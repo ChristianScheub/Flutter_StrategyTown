@@ -26,7 +26,7 @@ final alexanderForts = mission(
       fortress(20, 5), ...block(UnitType.soldierTroop, 19, 3, 4, width: 1), ...block(UnitType.soldierTroop, 21, 3, 4), ...block(UnitType.archer, 22, 4, 4),
       fortress(20, 16), ...block(UnitType.soldierTroop, 19, 15, 4), ...block(UnitType.soldierTroop, 21, 15, 4), ...block(UnitType.archer, 22, 16, 4),
     ]),
-    scripted('sally', 'Sally from the hills', SeatRole.assault),
+    scripted('sally', 'Hill warriors', SeatRole.assault),
   ],
   wars: warWith(['hills', 'sally']),
   alliances: const [Alliance(['hills', 'sally'])],
