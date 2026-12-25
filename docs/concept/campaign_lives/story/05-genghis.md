@@ -73,4 +73,4 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 - **when en:** November 1221 · River Indus
 - **when de:** November 1221 · Am Indus
 - **story en:** The Shah fled from your riders and died on an island in the Caspian Sea. His son Jalal al-Din fought on and gathered a new army in Afghanistan. But his commanders quarrelled, and many left him. He has drawn back towards India, and you have caught up with him.
-- **story de:** Der Schah floh vor deinen Reitern und starb auf einer Insel im Kaspischen Meer. Sein Sohn Dschalal ad-Din kämpfte weiter und sammelte in Afghanistan ein neues Heer. Doch seine Anführer zerstritten sich, und viele verließen ihn. Er ist Richtung Indien zurückgewichen, und du hast ihn eingeholt.
+- **story de:** Der Schah floh vor deinen Reitern und starb auf einer Insel im Kaspischen Meer. Sein Sohn Dschalal ad-Din kämpfte weiter und sammelte in Afghanistan ein neues Heer. Doch seine Anführer zerstritten sich, und viele gingen. Er wich Richtung Indien zurück, und du hast ihn eingeholt.
