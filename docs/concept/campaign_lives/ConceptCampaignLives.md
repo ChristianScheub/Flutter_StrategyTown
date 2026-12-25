@@ -189,22 +189,35 @@ army or at the general's death (owner). Maps up to about 48 x 32 (proposal). Rou
 
 ### 6.4 User interface and interaction
 
-Three screen flows were drawn (section 7). The UX expert's verdict (2026-12-25, on `bbedb27`): flows A and C agreed with
-conditions, B rejected (swiping hides nine chapters, the road hides the names); recommended is this combination, which
-the coordinating session decides:
+Three screen flows were drawn (section 7) and judged by the UX expert. The coordinating session first chose the
+expert's combination (D-09); then **the owner decided** (D-11): the chapter choice by swiping and the road of missions of
+flow B, the rest as recommended, with the coordinator's changes. The UX expert agrees with conditions.
 
-- **Chapters:** the list of C, vertical in portrait and landscape; the description only at the current chapter.
-- **Missions:** a list in portrait, two columns in landscape (A).
-- **Briefing:** full screen with a map (B), scrolls, "Start mission" stays in place, "Back" goes one level up.
-- **Battle:** the act panel of A (goals, enemy strength), collapsible, at most 25 % of the height; a new act once as a
-  full screen (C, a tap goes on); "the army flees" as a message (B) that blocks nothing.
-- **End:** A (menu, results, next mission); the epilogue (B) only after mission 10.
+- **Chapters:** one card at a time, swiped; the neighbour cards peek out at least 24 dp; arrows as buttons of at least
+  48 dp with names for screen readers; below, "4 of 10" as a button that lists all chapters (the dots are not used); it
+  opens at the last played chapter; open, in progress and done are told by a sign and a word; on large text and in
+  landscape the card scrolls and "Open chapter" stays.
+- **Missions:** a road, vertical in both orientations, scrolling with a mark, at the current mission; the name beside each
+  circle (at most two lines), circle and name one target of at least 48 dp; states not by colour alone; the finale marked
+  with a sword and "Great battle". Portrait: "Briefing" fixed at the bottom. Landscape: the road on the left, the chosen
+  mission with "Briefing" on the right. From font scale 1.35 the zigzag may become a straight line. With reduced motion
+  nothing glides. Back goes one level up.
+- **Briefing:** full screen; "How to win" (with the rule of fleeing, for all acts) above the story, the map right below it
+  (a still picture from the mission data, no enemies under fog); it scrolls, "Start mission" stays.
+- **Battle:** an act panel at most 25 % of the height; closed it still shows one line with the open goal ("Act 2 · Hold
+  the ring · 41/58"); a tap on a goal moves the camera there and the goal is marked on the map; the round limit only in
+  the open panel (with a warning shortly before it); the fleeing rule in words and the general marked on the map. The
+  enemy strength is shown only in missions without fog (finales have none).
+- **A new act:** once as a full screen (built from the era stamp) that names what changed and the new goal, after the
+  enemy's turn, never in the middle of it.
+- **The army flees:** a message that blocks nothing, naming its cause (general fallen, or too few left).
+- **End:** menu, results, next mission. After mission 10: the chapter's epilogue on this screen, "Next chapter" and
+  "Menu"; there is no epilogue screen of its own.
+- All chapters and missions are open. Targets at least 48 dp, text at least 12 sp, stars and win or loss not by colour
+  alone. No time line and no pictures per chapter.
 
-Conditions: open and locked entries are told apart (all chapters and missions are open, which the screen says by
-showing nothing locked); targets at least 48 dp, text at least 12 sp, stars and win or loss not by colour alone; the
-combination is confirmed with the UX expert before it is built, and real screenshots at 390x844, 844x390, 800x330 and
-360x640 with font scale 1.3 and 2.0 in `en` and `de` before the merge. The enemy strength is shown only in missions
-without fog (finales have none), and the message of a broken army names its cause (general fallen, or half gone).
+Before the merge of screens: real screenshots at 390x844, 844x390, 800x330 and 360x640 with font scale 1.3 and 2.0 in
+`en` and `de`.
 
 A mission with an army that breaks or with acts is added to `campaign.dart` only when the message the player sees for it
 (agreed with the UX expert) is in the same pull request.
@@ -253,8 +266,9 @@ briefing, great battle, end.
 | A | `images/flow-a-portrait.png`, `images/flow-a-landscape.png` | time line of chapters, mission list, briefing sheet, act panel with the enemy army's strength |
 | B | `images/flow-b-portrait.png`, `images/flow-b-landscape.png` | one chapter card at a time, road of missions, full-screen briefing with a map, "the army breaks" message, epilogue |
 | C | `images/flow-c-portrait.png`, `images/flow-c-landscape.png` | today's cards and dialog, grown: full-screen act moment |
+| Chosen | `images/chosen-portrait-13.png`, `-20.png`, `images/chosen-landscape-13.png`, `-20.png` (`analysis/mockups_chosen.py`) | the flow of D-11 at 360x640 and 640x360, font scale 1.3 and 2.0 |
 
-The UX verdict and the recommended combination are in 6.4.
+The UX verdict and the decisions are in 6.4.
 
 ## 8. Where the content of this document lives
 
@@ -279,7 +293,8 @@ The UX verdict and the recommended combination are in 6.4.
 | D-05 | 2026-12-25 | New mission ids `<chapter>_NN` (`caesar_01` ... `caesar_10`, `alexander_01` ...) | ids never reused | Decided |
 | D-06 | 2026-12-25 | Gergovia keeps `caesar_19` (map unchanged, stars and saves stay). The rebuilt Alesia is a new id and takes over the stars of `caesar_20`. All other old Caesar stars are ignored | a new map under an old id would corrupt an old save; `caesar_11` is not Bibracte but the grain road | Decided |
 | D-07 | 2026-12-25 | Removed missions are deleted; their saves show a clear message | no dead files to maintain | Decided |
-| D-09 | 2026-12-25 | Screens: the combination of 6.4 (chapter list, mission list or two columns, full briefing, act panel, act moment, message, end) | UX verdict; confirmed with the UX expert before it is built | Decided |
+| D-09 | 2026-12-25 | Screens: the combination of 6.4 (chapter list, mission list or two columns, full briefing, act panel, act moment, message, end) | UX verdict; confirmed with the UX expert before it is built | Superseded by D-11 |
+| D-11 | 2026-12-25 | Screens: swipe through the chapters and a road of missions as in flow B, the rest as in 6.4; supersedes D-09 | the owner: "charming" | Decided (owner) |
 | D-10 | 2026-12-25 | Field missions need no city; three missions per chapter, the finale among them, have one | the owner asked for cities; a battle far from home has none | Decided |
 | D-08 | 2026-12-25 | Broken armies leave the map at once; how it is shown is a screen question for the UX expert | simplest rule the player can read | Decided |
 
@@ -440,7 +455,7 @@ flowchart TD
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
-| Q-01 | Screen flow for ten chapters | three flows of section 7 | the combination of 6.4 | screens | Closed: D-09 |
+| Q-01 | Screen flow for ten chapters | three flows of section 7 | the flow of 6.4 | screens | Closed: D-11 |
 | Q-02 | Enemy army leaves at once or walks off | D-08 | at once, with a message | Alesia | Closed: D-08 |
 
 ## 16. Implementation plan
@@ -515,6 +530,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Screen flow of the owner (D-11) and new drawings. |
 | 2026-12-25 | Opus review of the concept incorporated; status Accepted. |
 | 2026-12-25 | Challenge round 3 incorporated. |
 | 2026-12-25 | Challenge round 2 and the UX verdict incorporated (`Assault`, `GroupLeft`, great battle vs finale, screens). |
