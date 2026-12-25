@@ -229,7 +229,7 @@ class AutoTravelService {
   static final Expando<int> _landMarks = Expando();
 
   static int _landMark(GameState state) => _landMarks[state.buildings] ??=
-      Object.hashAllUnordered([for (final b in state.buildings) Object.hash(b.ownerID, b.type, b.position.x, b.position.y)]);
+      Object.hashAllUnordered([for (final b in state.buildings) Object.hash(b.ownerID, b.type, b.position.x, b.position.y, b.level, b.effectiveLevel)]);
 
   /// How long the trip of [unit] to [destination] takes, by the route the
   /// path finder finds now.
