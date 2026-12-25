@@ -87,7 +87,7 @@ Sizes are fighting units (allies counted on their side).
 | You (17) | — | 1 commander, 3 destroyers, 1 warship, 2 attack helicopters, 8 marines, 2 SAM launchers; library, airfield |
 | Drone boats (18) | assault: `Spawn` in two waves | 18 sea drones |
 | Submarine (3) | assault: `Spawn` when the boats are gone | 1 submarine, 2 warships |
-| Raiding party (10) | assault: `Spawn` on the far shore | 10 motorised infantry |
+| Raiding party (10) | assault: `Spawn` on the far shore when the boats are gone | 10 motorised infantry |
 
 **Round limit:** 40 · **Food:** 3030 · **Fog of war:** on
 
@@ -120,7 +120,7 @@ Sizes are fighting units (allies counted on their side).
 
 **Defeat:** Fewer than 8 units of yours are left, or your commander falls.
 
-**The turn:** With the station taken you see the whole sea, and Korr's fleet turns for the island (`Spawn`); your stealth fighters arrive at the carrier (`Spawn`).
+**The turn:** With the station taken you see the whole sea, and Korr's fleet turns for the island (`Spawn`).
 
 **Map:** An island with flak and a fortress-like radar station, a carrier at sea behind you, a strait to the fleet's side.
 
@@ -203,16 +203,16 @@ Sizes are fighting units (allies counted on their side).
 
 **Defeat:** Fewer than 2 supply ships are left, or round 40 ends.
 
-**The turn:** Halfway through a missile submarine surfaces near the port (`Spawn`) while drone boats rush your ships.
+**The turn:** In round 18 a missile submarine surfaces near the port (`Spawn`) while drone boats rush your ships.
 
 **Map:** A rocky sea with islands, a port at one end, a narrow channel.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (13) | — | 1 commander, 4 destroyers, 4 unmanned submarines, 3 attack helicopters, 1 cruiser; library, airfield |
-| Submarine pack (12) | assault: `Spawn` in two groups | 8 submarines, 4 unmanned submarines |
-| Missile boat (4) | guard: `Spawn` by the port | 1 missile submarine, 3 warships |
-| Drone boats (12) | assault: `Spawn` with the missile boat | 12 sea drones |
+| Submarine pack (12) | assault: `Spawn` in rounds 1 and 8 | 8 submarines, 4 unmanned submarines |
+| Missile boat (4) | guard: `Spawn` by the port in round 18 | 1 missile submarine, 3 warships |
+| Drone boats (12) | assault: `Spawn` in round 18 | 12 sea drones |
 
 Civilians: 4 fishing boats (supply ships).
 
@@ -256,7 +256,7 @@ Civilians: 4 fishing boats (supply ships).
 | You (28) | — | 1 commander, 4 recon drones, 6 combat drones, 3 stealth bombers, 4 special forces, 4 attack helicopters, 6 motorised infantry; library, airfield |
 | Launcher group (11) | guard: `Spawn` after the check | 4 cruise missiles, 4 SAM launchers, 3 mobile flak |
 | Screen (14) | guard: hold | 6 main battle tanks, 8 motorised infantry |
-| Flank column (16) | assault: `Spawn` when the launchers are found | 12 motorised infantry, 4 main battle tanks |
+| Flank column (16) | assault: `Spawn` after the check | 12 motorised infantry, 4 main battle tanks |
 
 Civilians: 4 farmers in the market town (a side at peace for good).
 
@@ -352,7 +352,7 @@ Civilians: 4 fishing boats (supply ships).
 
 | English | German |
 |---|---|
-| All 4 supply ships arrive | Alle 4 Versorgungsschiffe kommen an |
+| Keep all 4 supply ships | Behalte alle 4 Versorgungsschiffe |
 | Lose no destroyer | Verliere keinen Zerstörer |
 
 **Hint**: EN: Destroyers in front, ships behind, air over all. / DE: Zerstörer voraus, Schiffe dahinter, die Luft darüber.
@@ -395,7 +395,7 @@ Civilians: 4 farmers (the aid workers), who appear when the compound is taken.
 
 | English | German |
 |---|---|
-| All 4 workers get out | Alle 4 Helfer kommen heraus |
+| Keep all 4 aid workers alive | Alle 4 Helfer überleben |
 | Win by round 24 | Siege bis Runde 24 |
 
 **Hint**: EN: Walk in the woods; bomb the flak before the helicopters. / DE: Geh durch den Wald; bombardiere die Flak, bevor die Hubschrauber kommen.
@@ -475,7 +475,8 @@ Civilians: 4 farmers (the aid workers), who appear when the compound is taken.
 | Radar stations (15) | guard: hold (the 3 mobile radars are the stations) | 6 SAM launchers, 6 mobile flak, 3 mobile radar |
 | Drone boat swarms (30) | assault: `Spawn` in waves in act 2 | 30 sea drones |
 | Fleet of Korr (16) | assault: `Spawn` in act 2 | 10 warships, 6 submarines |
-| Siege army (45) | guard: hold the ring, one group `Assault` in act 3 | 26 motorised infantry, 10 main battle tanks, 6 howitzers, 3 rocket launchers |
+| Siege army (42) | guard: hold the ring, one group `Assault` in act 3 | 26 motorised infantry, 10 main battle tanks, 6 howitzers |
+| Rocket battery (7) | guard: hold (its own group, never part of the army break) | 3 rocket launchers, 4 motorised infantry |
 | Convoy leaving (10) | guard: `Flee` to the exit when act 3 begins (`InStage`) | 10 motorised infantry |
 
 Civilians: 8 fishing boats (townspeople leaving by sea).
@@ -486,7 +487,7 @@ Civilians: 8 fishing boats (townspeople leaving by sea).
 
 | English | German |
 |---|---|
-| All 8 townspeople get out | Alle 8 Einwohner kommen hinaus |
+| Keep all 8 townspeople alive | Alle 8 Einwohner überleben |
 | Let the leaving convoy go | Lass den abziehenden Zug ziehen |
 
 **Hint**: EN: Stealth goes first; the carrier stays behind the destroyers. / DE: Die Tarnkappen zuerst; der Träger bleibt hinter den Zerstörern.
@@ -522,7 +523,7 @@ was protected, with a choice to spare.
 | 7 | force the strait against batteries and two fleets | 17 | 51 | air strike, convoy, two fleets |
 | 8 | hostage rescue against a countdown | 28 | 44 | coast, air defence, pursuit |
 | 9 | hold, rebuild, then strike back (city) | 26 + 10 allied + trained | 82 | home defence, fleet strike, landing |
-| 10 | great battle in three acts (city) | 57 + 22 allied | 116 | air, sea, land, civilians |
+| 10 | great battle in three acts (city) | 57 + 22 allied | 120 | air, sea, land, civilians |
 
 ## Building blocks this chapter needs
 
