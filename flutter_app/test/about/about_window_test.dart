@@ -79,7 +79,7 @@ void main() {
 
   // One wording for every store: Apple refuses names of other mobile platforms in an app (guideline 2.3.10).
   test('no text of the app and no line of web/privacy.html names a platform or its store', () {
-    final names = RegExp(r'android|google[\s-]*(play|konto|account)', caseSensitive: false);
+    final names = RegExp(r'android|play[\s-]*store|google[\s-]*(play|konto|account)', caseSensitive: false);
     for (final path in ['assets/i18n/translations.json', 'web/privacy.html']) {
       expect(names.allMatches(File(path).readAsStringSync()).map((m) => m[0]), isEmpty, reason: path);
     }

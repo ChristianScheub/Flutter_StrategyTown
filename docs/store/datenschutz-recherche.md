@@ -3,6 +3,16 @@
 Keine Rechtsberatung. Jedes Zitat stammt aus der verlinkten Seite, die am 25.12.2026 selbst geöffnet wurde.
 **„Einschätzung“** heißt: meine Folgerung, keine Quelle sagt das so. **„Ungeprüft“** heißt: nicht selbst gelesen.
 
+## Umgesetzt (PR #747)
+
+Die Punkte 1 bis 4 aus dem Vorschlag unten stehen im Text; der Owner hat den Satz zu Statistiken und Absturzberichten
+bestätigt. Zur USA-Übertragung: Der [Angemessenheitsbeschluss (EU) 2023/1795](https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:32023D1795)
+gilt für Organisationen auf der „Data Privacy Framework List“.
+[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) („GitHub has certified
+to the U.S. Department of Commerce“) und [Google](https://policies.google.com/privacy/frameworks?hl=en) („Google LLC […]
+has certified“) erklären die Zertifizierung selbst; die Liste ließ sich nicht auslesen (**ungeprüft**). Der Rest dieser
+Seite beschreibt den Stand vor der Änderung.
+
 ## Ergebnis in Kürze
 
 - **Ein neutraler Text für alle reicht.** In den gelesenen Quellen verlangt nichts, Android, Apple oder einen Store zu

@@ -6261,15 +6261,15 @@
         },
         "device": {
           "title": "Was auf deinem Gerät bleibt",
-          "text": "Spielstände und Einstellungen werden auf deinem Gerät gespeichert, in der Web-Version im Speicher deines Browsers. Wir haben darauf keinen Zugriff; sie bleiben dort, bis sie gelöscht oder überschrieben werden. Spielstände löschst du im Spiel, alles zusammen durch Deinstallieren der App oder über die Browserdaten. Eine Spielaufzeichnung kommt nur dann in die Zwischenablage, wenn du sie selbst kopierst.\n\nIst die Datensicherung deines Betriebssystems eingeschaltet, kann es Spielstände und Einstellungen in deinem Konto beim Anbieter sichern. Das macht das System, nicht die App; es gelten die Bedingungen des Anbieters. Eine Sicherung kann noch bestehen, wenn du etwas gelöscht oder die App deinstalliert hast; du verwaltest sie in den Einstellungen deines Geräts oder Kontos."
+          "text": "Spielstände, eigene Karten und Einstellungen werden im Speicherbereich der App auf deinem Gerät gespeichert, in der Web-Version im Speicher deines Browsers. Die App überträgt sie nicht, und wir haben darauf keinen Zugriff; sie bleiben dort, bis sie gelöscht oder überschrieben werden. Spielstände und eigene Karten löschst du im Spiel, alles zusammen durch Deinstallieren der App oder über die Browserdaten. Eine Spielaufzeichnung oder eine Karte kommt nur dann in die Zwischenablage, wenn du sie selbst kopierst; gelesen wird sie nur, wenn du selbst einfügst (etwa beim Importieren einer Karte).\n\nIst die Datensicherung deines Betriebssystems eingeschaltet, kann es Spielstände, eigene Karten und Einstellungen in deinem Konto beim Anbieter sichern. Das macht das System, nicht die App; es gelten die Bedingungen des Anbieters. Eine Sicherung kann noch bestehen, wenn du etwas gelöscht oder die App deinstalliert hast; du verwaltest sie in den Einstellungen deines Geräts oder Kontos."
         },
         "store": {
           "title": "Kauf und Download",
-          "text": "Kauf und Download der App wickelt der App-Store nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Der Store zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte. Wie lange er diese Daten speichert, steht in seiner Erklärung."
+          "text": "Kauf und Download der App wickelt der App-Store nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Der Store zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte. Wir nutzen sie nur, um Fehler zu beheben und die App zu verbessern (Art. 6 Abs. 1 lit. f DSGVO), und bewahren sie nicht länger auf, als dafür nötig ist."
         },
         "web": {
           "title": "Web-Version",
-          "text": "Die Web-Version und diese Seite liegen auf GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nFehlt für ein Symbol oder Emoji die Schrift, lädt das Spiel im Browser sie von Google Fonts (fonts.gstatic.com, Google). Dabei erhält Google deine IP-Adresse und Angaben zum Browser.\nhttps://policies.google.com/privacy\n\nRechtsgrundlage ist unser berechtigtes Interesse, das Spiel im Browser anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in die USA übertragen werden. Wie lange GitHub und Google diese Daten speichern, steht in ihren Erklärungen."
+          "text": "Die Web-Version und diese Seite liegen auf GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nFehlt für ein Symbol oder Emoji die Schrift, lädt das Spiel im Browser sie von Google Fonts (fonts.gstatic.com, Google). Dabei erhält Google deine IP-Adresse und Angaben zum Browser.\nhttps://policies.google.com/privacy\n\nRechtsgrundlage ist unser berechtigtes Interesse, das Spiel im Browser anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in die USA übertragen werden. GitHub und Google sind nach eigenen Angaben nach dem EU-U.S. Data Privacy Framework zertifiziert; dafür gilt der Angemessenheitsbeschluss der EU-Kommission vom 10. Juli 2023. Wie lange GitHub und Google diese Daten speichern, steht in ihren Erklärungen."
         },
         "contact": {
           "title": "Wenn du uns schreibst",
@@ -6281,7 +6281,7 @@
         },
         "objection": {
           "title": "Widerspruchsrecht",
-          "text": "Du kannst der Verarbeitung in der Web-Version, die auf unserem berechtigten Interesse beruht, jederzeit aus Gründen widersprechen, die sich aus deiner besonderen Situation ergeben."
+          "text": "Du kannst der Verarbeitung, die auf unserem berechtigten Interesse beruht (Web-Version sowie Statistiken und Absturzberichte), jederzeit aus Gründen widersprechen, die sich aus deiner besonderen Situation ergeben."
         },
         "changes": {
           "title": "Stand",
@@ -6300,15 +6300,15 @@
         },
         "device": {
           "title": "What stays on your device",
-          "text": "Saved games and settings are stored on your device, in the web version in your browser’s storage. We have no access to them; they stay there until they are deleted or overwritten. You delete saved games in the game, and everything by uninstalling the app or through the browser data. A game recording goes to the clipboard only when you copy it yourself.\n\nIf your operating system’s backup is turned on, it may back up saved games and settings to your account with its provider. The system does this, not the app; the provider’s terms apply. A backup can still exist after you have deleted something or uninstalled the app; you manage it in your device or account settings."
+          "text": "Saved games, your own maps and settings are stored in the app’s storage on your device, in the web version in your browser’s storage. The app does not transmit them and we have no access to them; they stay there until they are deleted or overwritten. You delete saved games and your own maps in the game, and everything by uninstalling the app or through the browser data. A game recording or a map goes to the clipboard only when you copy it yourself; the clipboard is read only when you paste yourself (for example when importing a map).\n\nIf your operating system’s backup is turned on, it may back up saved games, your own maps and settings to your account with its provider. The system does this, not the app; the provider’s terms apply. A backup can still exist after you have deleted something or uninstalled the app; you manage it in your device or account settings."
         },
         "store": {
           "title": "Purchase and download",
-          "text": "The app store handles purchase and download of the app under its own privacy policy. We receive no payment data. The store shows us statistics and, if you have allowed sharing of diagnostics, crash reports. Its policy says how long it keeps these data."
+          "text": "The app store handles purchase and download of the app under its own privacy policy. We receive no payment data. The store shows us statistics and, if you have allowed sharing of diagnostics, crash reports. We use them only to fix errors and improve the app (Art. 6(1)(f) GDPR) and keep them no longer than that needs."
         },
         "web": {
           "title": "Web version",
-          "text": "The web version and this page are hosted on GitHub Pages (GitHub, Inc., USA). When you open them, GitHub processes technical data such as your IP address.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nWhen the font for a symbol or emoji is missing, the game in the browser loads it from Google Fonts (fonts.gstatic.com, Google). Google then receives your IP address and details of your browser.\nhttps://policies.google.com/privacy\n\nThe legal basis is our legitimate interest in offering the game in the browser (Art. 6(1)(f) GDPR). The data may be transferred to the USA. Their statements say how long GitHub and Google keep these data."
+          "text": "The web version and this page are hosted on GitHub Pages (GitHub, Inc., USA). When you open them, GitHub processes technical data such as your IP address.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nWhen the font for a symbol or emoji is missing, the game in the browser loads it from Google Fonts (fonts.gstatic.com, Google). Google then receives your IP address and details of your browser.\nhttps://policies.google.com/privacy\n\nThe legal basis is our legitimate interest in offering the game in the browser (Art. 6(1)(f) GDPR). The data may be transferred to the USA. GitHub and Google state that they are certified under the EU-U.S. Data Privacy Framework, which is covered by the European Commission’s adequacy decision of 10 July 2023. Their statements say how long GitHub and Google keep these data."
         },
         "contact": {
           "title": "If you write to us",
@@ -6320,7 +6320,7 @@
         },
         "objection": {
           "title": "Right to object",
-          "text": "You can object at any time, on grounds relating to your particular situation, to the processing in the web version that rests on our legitimate interest."
+          "text": "You can object at any time, on grounds relating to your particular situation, to the processing that rests on our legitimate interest (the web version, and statistics and crash reports)."
         },
         "changes": {
           "title": "Date",

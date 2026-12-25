@@ -21,7 +21,9 @@ Warum: Apple zählt als „Erhebung“ nur, was das Gerät so verlässt, dass wi
 auf dem Gerät verarbeitet wird, muss nicht angegeben werden, Daten, die Apple selbst erhebt, auch nicht
 ([App privacy details](https://developer.apple.com/app-store/app-privacy-details/)). Der Code der App und von
 `packages/` ruft nichts im Netz auf, und unter den iOS-Pods sind nur Flutter, `path_provider` und
-`shared_preferences`.
+`shared_preferences`. Wer selbst über Apple-Dienste Daten über die App erhebt, muss das angeben; die App ruft keine
+solchen Dienste auf. Statistiken und Absturzberichte, die Apple im Store zeigt, nutzen wir, wie es die Erklärung unter
+„Kauf und Download“ sagt.
 
 **Gilt nur, solange das so bleibt.** Kommt Online-Mehrspieler, eigene Absturzberichte, Analyse oder ein weiteres SDK
 dazu, sind die Angaben und die Datenschutzerklärung neu zu prüfen.
