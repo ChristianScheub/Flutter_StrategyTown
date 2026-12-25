@@ -65,6 +65,9 @@ Names may still change a little; the behaviour will not.
 | `ChangeSide(side, to)` | a side takes over the relations of another and joins it (an ally changes sides) |
 | Techs for scripted sides | give the enemy its era's technologies (with a library) |
 
+A role never starts a move later: timing is an order with `when` (or a `Spawn`). Unarmed units (carts) move only by an
+order. Write `ChangeSide(side, to: enemy)` for a betrayal; without `to` it joins the player.
+
 Orders are memoryless and follow from the game state, so saving and loading changes nothing. An order works on a tagged
 group (one tag per unit, on pieces and in `Spawn`) or on a whole side.
 

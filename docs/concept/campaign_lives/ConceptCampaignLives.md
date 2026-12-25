@@ -146,7 +146,10 @@ the order of placement) at each unit's move.
 | `Flee(area)` | move towards the area without attacking (with a later order: a feigned flight) |
 | `Assault` | storm the nearest enemy, breaking walls, as the `assault` role does (for one group of a `guard` side) |
 
-**New conditions and effects:** `GroupIn(groups, area, min)`, `GroupBroken(groups, fewerThan)` (false while a group was
+A role never starts a move later: a side that moves in a given round, arrives or wakes is written as an order with `when`
+(or a `Spawn`). Unarmed units move only by an order.
+
+**New conditions and effects:** `GroupIn(groups, area, min)`, `GroupLeft(groups, min)`, `GroupBroken(groups, fewerThan)` (false while a group was
 never placed or spawned), `Fired(trigger)`, `InStage(stage)`, `ChangeSide(side, to)` (the side takes over every
 relation of `to`, and is allied with it), `Rout(groups)`. A unit has one tag, so these take a set of groups ("the army"
 is its wings and general together).
@@ -172,8 +175,8 @@ reinforcements), then the army breaks.
 ### 6.3 Numbers and tuning values
 
 Locks: only technologies of eras after the chapter's era; training and building stay open. The antiquity chapters (1 to 4) lock what is after era II, as the campaign does today: pikemen, elephants, catapults and rams are researched in era II. Food of a scripted side:
-99999 (proposal), so it never starves. Elephants are `warElephant`. Each finale's defeat conditions, goals and two
-bonus stars are in its chapter file. Waiting wins nothing: the existing test plays every mission to its round limit plus
+99999 (proposal), so it never starves. Elephants are `warElephant`. Every mission's chapter file states its defeat conditions (the round limit is one), goals and two bonus stars. A defeat
+by losses leaves a margin below a goal that asks to bring units home. Waiting wins nothing: the existing test plays every mission to its round limit plus
 five rounds without a command of the player and asserts that it is not won.
 
 Armies (proposal): 10 to 20 a side at the start of a chapter, 60 against 80 or more in finales. Army breaks at half of the
@@ -467,6 +470,11 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
+| 2026-12-25 | Haiku (challenge 3) | chapters 2 to 4 | no defeat conditions | sent to the author |
+| 2026-12-25 | Haiku (challenge 3) | chapters | roles cannot time a move, unarmed units need orders | accepted: 6.2; authors to write orders |
+| 2026-12-25 | Haiku (challenge 3) | chapters | escape goal equals defeat threshold | accepted: 6.3; sent to the authors |
+| 2026-12-25 | Haiku (challenge 3) | concept | names (`ChangeSide`, `Assault`, `GroupLeft`) | accepted; authors to rename |
+| 2026-12-25 | Haiku (challenge 3) | chapter 5 | the cart of mission 1 has no place | sent to the author |
 | 2026-12-25 | Haiku (challenge 2) | concept | Caesar ids differ in chapter 4 | D-06 stands; the chapter file is to be aligned |
 | 2026-12-25 | Haiku (challenge 2) | concept | two meanings of great battle | accepted: glossary |
 | 2026-12-25 | Haiku (challenge 2) | concept | order timing, "then assault", names | accepted: 6.2; the relation effect is `ChangeSide` |
