@@ -73,5 +73,5 @@ said". In the order of play: Gaugamela (`alexander_06`) comes before the Persian
 
 - **when en:** May 326 BC · River Hydaspes
 - **when de:** Mai 326 v. Chr. · Am Hydaspes
-- **story en:** Taxiles, a prince by the Indus, a great river of India, received you as a friend. His neighbour King Porus did not. Told to pay homage, he replied, it is said, that he would meet you at his border, in arms. Now the river runs high and his army holds the other bank.
-- **story de:** Taxiles, ein Fürst am Indus, einem Strom Indiens, empfing dich als Freund. Sein Nachbar, König Poros, nicht. Zur Huldigung aufgefordert, soll er geantwortet haben, er erwarte dich an seiner Grenze, in Waffen. Nun führt der Fluss Hochwasser, und sein Heer hält das andere Ufer.
+- **story en:** Taxiles, a prince by the Indus, a great river of India, received you as a friend. His neighbour King Porus did not. Told to pay homage, he replied, it is said, that he would meet you at his border, in arms. Now the river runs high.
+- **story de:** Taxiles, ein Fürst am Indus, einem Strom Indiens, empfing dich als Freund. Sein Nachbar, König Poros, nicht. Zur Huldigung aufgefordert, soll er geantwortet haben, er erwarte dich an seiner Grenze, in Waffen. Nun führt der Fluss Hochwasser.
