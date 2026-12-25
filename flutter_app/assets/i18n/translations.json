@@ -1954,7 +1954,7 @@
       "attack": "Attack",
       "defence": "Defence",
       "growth": "Growth",
-      "selected": "✓ Selected"
+      "selected": "Selected"
     },
     "playStyle": {
       "strategist": {
@@ -8471,7 +8471,7 @@
       "attack": "Angriff",
       "defence": "Abwehr",
       "growth": "Wachstum",
-      "selected": "✓ Gewählt"
+      "selected": "Gewählt"
     },
     "playStyle": {
       "strategist": {
