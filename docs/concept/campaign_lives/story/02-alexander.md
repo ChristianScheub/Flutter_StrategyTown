@@ -25,35 +25,35 @@ said". In the order of play: Gaugamela (`alexander_06`) comes before the Persian
 - **when en:** November 333 BC · Cilicia
 - **when de:** November 333 v. Chr. · Kilikien
 - **story en:** You have won much of Asia Minor, today's Turkey, and come as far as the edge of Syria. Now the Great King himself, Darius III, has taken the field with a huge army. You pushed on towards Syria to find him, while he took another way through the mountains.
-- **story de:** Du hast weite Teile Kleinasiens, der heutigen Türkei, gewonnen und stehst an der Schwelle zu Syrien. Nun zieht der Großkönig selbst, Dareios III., mit einem gewaltigen Heer ins Feld. Du bist ihm Richtung Syrien entgegengeeilt, er nahm einen Weg durch die Berge.
+- **story de:** Du hast weite Teile Kleinasiens, der heutigen Türkei, gewonnen und stehst an der Schwelle zu Syrien. Nun zieht der Großkönig selbst, Darius III., mit einem gewaltigen Heer ins Feld. Du bist ihm Richtung Syrien entgegengeeilt, er nahm einen Weg durch die Berge.
 
 ## 4. Tyre / Tyros (`alexander_04`)
 
 - **when en:** 332 BC · Phoenicia
 - **when de:** 332 v. Chr. · Phönizien
 - **story en:** Darius fled at Issus, but Persia still has a fleet. So you are first securing the harbours of the coast. Most cities of the Phoenicians, a seafaring people, have opened their gates. Tyre refused to let you in to sacrifice to its god, whom you call Heracles.
-- **story de:** Dareios ist bei Issos geflohen, doch Persien hat noch eine Flotte. Darum sicherst du erst die Häfen. Die meisten Städte der Phönizier, eines Seevolks, sind nun dein. Tyros aber ließ dich nicht ein, als du seinem Gott opfern wolltest, den du Herakles nennst.
+- **story de:** Darius ist bei Issos geflohen, doch Persien hat noch eine Flotte. Darum sicherst du erst die Häfen. Die meisten Städte der Phönizier, eines Seevolks, sind nun dein. Tyros aber ließ dich nicht ein, als du seinem Gott opfern wolltest, den du Herakles nennst.
 
 ## 5. Gaugamela (`alexander_06`)
 
 - **when en:** 1 October 331 BC · Mesopotamia
 - **when de:** 1. Oktober 331 v. Chr. · Mesopotamien
 - **story en:** Tyre fell, and Egypt welcomed you. Darius offered money, land and peace, but you want his whole empire and refused. You have crossed the great rivers Euphrates and Tigris. This time the Great King has chosen a wide plain, with room for his army from many peoples.
-- **story de:** Tyros ist gefallen, und Ägypten hat dich empfangen. Dareios bot Geld, Land und Frieden, doch du willst sein ganzes Reich und lehntest ab. Du hast die großen Ströme Euphrat und Tigris überschritten. Diesmal wählte der Großkönig eine weite Ebene mit Platz für sein Völkerheer.
+- **story de:** Tyros ist gefallen, und Ägypten hat dich empfangen. Darius bot Geld, Land und Frieden, doch du willst sein ganzes Reich und lehntest ab. Du hast die großen Ströme Euphrat und Tigris überschritten. Diesmal wählte der Großkönig eine weite Ebene mit Platz für sein Völkerheer.
 
 ## 6. The Persian Gates / Das Persische Tor (`alexander_05`)
 
 - **when en:** Winter 330 BC · Persis
 - **when de:** Winter 330 v. Chr. · Persis
 - **story en:** Darius has fled once more, and the great city of Babylon opened its gates to you. Now you march on Persepolis, splendid seat of the Persian kings. The way climbs through mountains in the depth of winter, and Ariobarzanes, governor of the land, has shut the pass.
-- **story de:** Dareios ist wieder geflohen, und die große Stadt Babylon hat dir die Tore geöffnet. Nun ziehst du nach Persepolis, zum prächtigen Sitz der persischen Könige. Der Weg führt mitten im Winter durchs Gebirge, und Ariobarzanes, der Statthalter des Landes, hat den Pass gesperrt.
+- **story de:** Darius ist wieder geflohen, und die große Stadt Babylon hat dir die Tore geöffnet. Nun ziehst du nach Persepolis, zum prächtigen Sitz der persischen Könige. Der Weg führt mitten im Winter durchs Gebirge, und Ariobarzanes, der Statthalter des Landes, hat den Pass gesperrt.
 
 ## 7. The Jaxartes / Der Jaxartes (`alexander_07`)
 
 - **when en:** 329 BC · River Jaxartes
 - **when de:** 329 v. Chr. · Am Jaxartes
-- **story en:** Darius is dead, murdered by his own men. You hunted their leader Bessus to the far edge of the empire and seized him. By this river you want to found a city, but behind you the land has risen. Across the water, Scythians, horsemen of the steppe, have gathered.
-- **story de:** Dareios ist tot, ermordet von seinen eigenen Leuten. Ihren Anführer Bessos hast du bis an den Rand des Reiches gejagt und gefasst. An diesem Fluss willst du eine Stadt gründen, doch hinter dir erhebt sich das Land. Drüben sammeln sich Skythen, ein Reitervolk der Steppe.
+- **story en:** Darius is dead, murdered by his own men. Their leader Bessus has since been handed over to you. By this river you want to found a city, but behind you the land has risen. Across the water, Scythians, horsemen of the steppe, have gathered.
+- **story de:** Darius ist tot, ermordet von seinen eigenen Leuten. Ihr Anführer Bessos ist dir inzwischen ausgeliefert worden. An diesem Fluss willst du eine Stadt gründen, doch hinter dir erhebt sich das Land. Drüben sammeln sich Skythen, ein Reitervolk der Steppe.
 
 ## 8. The Raids of Spitamenes / Die Überfälle des Spitamenes (`alexander_08`)
 
@@ -67,11 +67,11 @@ said". In the order of play: Gaugamela (`alexander_06`) comes before the Persian
 - **when en:** 327 BC · The road to India
 - **when de:** 327 v. Chr. · Der Weg nach Indien
 - **story en:** After two hard years Sogdiana is subdued, and you have married Roxane, daughter of a noble there. Now you lead the army over the Hindu Kush, a mighty mountain range, towards India, which Greeks know mostly from tales. Not every people on the way has bowed.
-- **story de:** Nach zwei harten Jahren ist Sogdien unterworfen, und du hast Roxane geheiratet, die Tochter eines Fürsten von dort. Nun führst du das Heer über den Hindukusch, ein mächtiges Gebirge, nach Indien, das Griechen meist nur aus Erzählungen kennen. Nicht jedes Volk dort beugt sich.
+- **story de:** Nach zwei harten Jahren ist Sogdien unterworfen, und du hast Roxane geheiratet, die Tochter eines Fürsten der Gegend. Nun führst du das Heer über den Hindukusch, ein mächtiges Gebirge, nach Indien, das Griechen meist nur aus Erzählungen kennen. Nicht jedes Volk dort beugt sich.
 
 ## 10. The Hydaspes / Der Hydaspes (`alexander_10`)
 
 - **when en:** May 326 BC · River Hydaspes
 - **when de:** Mai 326 v. Chr. · Am Hydaspes
-- **story en:** Taxiles, a prince by the Indus, a great river of India, received you as a friend. His neighbour King Porus did not. Told to pay homage, he replied, it is said, that he would meet you at his border, in arms. Now the river runs high and his army holds the far bank.
-- **story de:** Taxiles, ein Fürst am Indus, einem großen Strom Indiens, empfing dich als Freund. Sein Nachbar, König Poros, nicht. Zur Huldigung aufgefordert, soll er geantwortet haben, er erwarte dich an seiner Grenze, in Waffen. Nun führt der Fluss Hochwasser, und sein Heer hält das Ufer.
+- **story en:** Taxiles, a prince by the Indus, a great river of India, received you as a friend. His neighbour King Porus did not. Told to pay homage, he replied, it is said, that he would meet you at his border, in arms. Now the river runs high and his army holds the other bank.
+- **story de:** Taxiles, ein Fürst am Indus, einem großen Strom Indiens, empfing dich als Freund. Sein Nachbar, König Poros, nicht. Zur Huldigung aufgefordert, soll er geantwortet haben, er erwarte dich an seiner Grenze, in Waffen. Nun führt der Fluss Hochwasser, und sein Heer hält das andere Ufer.
