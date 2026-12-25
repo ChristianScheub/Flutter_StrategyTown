@@ -36,13 +36,13 @@ final depths = mission(
       Stage('missile', [Goal('missile', GroupBeaten('boomer'))]),
     ],
     triggers: [
-      Trigger('first', const RoundReached(1), [Spawn('pack', wave(UnitType.submarine, 28, 4, 4, wide: 2), tag: 'pack')]),
+      Trigger('first', const RoundReached(1), [Spawn('pack', wave(UnitType.submarine, 28, 4, 5, wide: 2), tag: 'pack')]),
       Trigger('second', const RoundReached(8), [
-        Spawn('pack', [...wave(UnitType.submarine, 28, 14, 2, wide: 2), ...wave(UnitType.unmannedSubmarine, 28, 17, 3, wide: 3)], tag: 'pack'),
+        Spawn('pack', [...wave(UnitType.submarine, 28, 14, 3, wide: 2), ...wave(UnitType.unmannedSubmarine, 28, 17, 4, wide: 3)], tag: 'pack'),
       ]),
       Trigger('surface', const RoundReached(18), [
         const Spawn('boomer', [(UnitType.missileSubmarine, 16, 3)], tag: 'boomer'),
-        Spawn('boats', wave(UnitType.seaDrone, 30, 9, 10, wide: 2), tag: 'drones'),
+        Spawn('boats', wave(UnitType.seaDrone, 30, 9, 13, wide: 2), tag: 'drones'),
       ]),
     ],
     defeat: const [Not(GroupLeft({'supply'}, min: 2)), Not(Units(types: {UnitType.commander}))],

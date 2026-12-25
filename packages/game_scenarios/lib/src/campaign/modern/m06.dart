@@ -47,10 +47,10 @@ final blindSky = mission(
       Stage('relay', [Goal('relay', Not(HeldPlace(_relay.$1, _relay.$2, side: 'ambush')))]),
       Stage('post', const [Goal('post', GroupBeaten('post'))], triggers: [
         Trigger('eyes', const InStage('post'), [
-          Spawn('you', [...wave(UnitType.reconDrone, 4, 8, 3, wide: 3), ...wave(UnitType.combatDrone, 4, 17, 4)], tag: 'drones'),
+          Spawn('you', [...wave(UnitType.reconDrone, 4, 8, 5, wide: 3), ...wave(UnitType.combatDrone, 4, 17, 6)], tag: 'drones'),
           Spawn('brigade', [
-            ...wave(UnitType.mainBattleTank, 34, 2, 6, wide: 2), ...wave(UnitType.motorizedInfantry, 34, 18, 6, wide: 2),
-            ...wave(UnitType.howitzer, 36, 4, 1),
+            ...wave(UnitType.mainBattleTank, 34, 2, 10, wide: 2), ...wave(UnitType.motorizedInfantry, 34, 18, 10, wide: 2),
+            ...wave(UnitType.howitzer, 36, 4, 2),
           ], tag: 'brigadeGroup'),
         ]),
       ]),
@@ -58,7 +58,7 @@ final blindSky = mission(
     orders: const [Order('ambush', Assault(), groups: {'ambushers'}, when: GroupIn({'army'}, Area(12, 1, 24, 22)))],
     defeat: const [Not(Units(min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
-    stars: const [Goal('army', LostAtMost(12, units: [UnitType.motorizedInfantry, UnitType.marines, UnitType.mainBattleTank, UnitType.antiTankGun])), Goal('fast', ByRound(36))],
+    stars: const [Goal('army', LostAtMost(24, units: [UnitType.motorizedInfantry, UnitType.marines, UnitType.mainBattleTank, UnitType.antiTankGun])), Goal('fast', ByRound(46))],
     locks: modernLocks,
     hints: const [Hint('blind', InStage('relay'))],
   ),
