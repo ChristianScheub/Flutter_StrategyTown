@@ -23,7 +23,7 @@ final caesarAlexandria = mission(
       unit(UnitType.commander, 10, 12), ...block(UnitType.legionary, 12, 11, 5), ...block(UnitType.legionary, 13, 11, 5),
       ...block(UnitType.archer, 11, 12, 3),
       unit(UnitType.galley, 8, 5), unit(UnitType.galley, 9, 5), unit(UnitType.galley, 10, 5),
-    ], techs: {...romanTechs, 'sawmilling', 'seafaring', 'masonry'}.difference({'writing', 'mathematics'}), stock: stock(wood: 700, stone: 400, iron: 200, food: 3400)),
+    ], techs: {...romanTechs, 'sawmilling', 'seafaring', 'quarrying', 'masonry'}.difference({'writing', 'mathematics', 'archery', 'horseback_riding'}), stock: stock(wood: 700, stone: 400, iron: 200, food: 3400)),
     scripted('fleet', 'Egyptian fleet', SeatRole.guard, [
       unit(UnitType.galley, 14, 3, 'fleet'), unit(UnitType.galley, 15, 3, 'fleet'), unit(UnitType.galley, 16, 4, 'fleet'), unit(UnitType.galley, 17, 4, 'fleet'),
       tower(22, 4), ...block(UnitType.soldierTroop, 23, 5, 2, width: 2),
