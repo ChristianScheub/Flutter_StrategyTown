@@ -323,6 +323,7 @@ class _ChapterListState extends State<_ChapterList> {
         final two = box.maxWidth >= 500;
         final width = two ? (box.maxWidth - 8) / 2 : box.maxWidth;
         return ScrollHint(
+          strip: true,
           child: Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (i, chapter) in Campaign.chapters.indexed) SizedBox(width: width, child: _row(context, i + 1, chapter)),
           ]),
