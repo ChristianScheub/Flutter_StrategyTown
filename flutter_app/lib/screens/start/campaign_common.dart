@@ -40,16 +40,16 @@ enum ChapterState {
 int starsWon(Chapter chapter, Map<String, int> stars) => chapter.missions.fold(0, (a, m) => a + (stars[m.id] ?? 0));
 
 /// A sign and its word in one line of text, so that they wrap together. The text scales the sign with it.
-InlineSpan signAndWord(IconData icon, String word, {Color color = HudStyle.muted, double size = 14}) =>
-    TextSpan(children: [
-      WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Icon(icon, size: size, color: color),
-          )),
-      TextSpan(text: word),
-    ]);
+InlineSpan signAndWord(IconData icon, String word, {bool signLast = false, Color color = HudStyle.muted, double size = 14}) {
+  final sign = WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Padding(
+        padding: EdgeInsets.only(left: signLast ? 4 : 0, right: signLast ? 0 : 4),
+        child: Icon(icon, size: size, color: color),
+      ));
+  final text = TextSpan(text: word);
+  return TextSpan(children: signLast ? [text, sign] : [sign, text]);
+}
 
 final ButtonStyle campaignButton = ButtonStyle(
   minimumSize: const WidgetStatePropertyAll(Size(campaignTarget, campaignTarget)),

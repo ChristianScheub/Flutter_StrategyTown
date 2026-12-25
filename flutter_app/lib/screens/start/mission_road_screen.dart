@@ -78,7 +78,8 @@ class _MissionRoadScreenState extends State<MissionRoadScreen> {
     final (:icon, :word) = _state(context, i);
     final stars = widget.stars[widget.chapter.missions[i].id] ?? 0;
     return Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      Text.rich(signAndWord(icon, word, size: 13), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+      // The mission that comes next reads "Next ▶".
+      Text.rich(signAndWord(icon, word, signLast: i == _next, size: 13), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
       if (stars > 0) MissionStars(stars, size: 16),
     ]);
   }
