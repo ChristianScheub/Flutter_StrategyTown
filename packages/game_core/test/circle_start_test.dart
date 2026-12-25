@@ -27,7 +27,7 @@ void main() {
       expect(outcome, isA<GameStarted>());
       final viaStarter = startFingerprint(Game(c, true));
       final viaFacade = startFingerprint(startFree(setup: setup, seed: 4));
-      expect(viaStarter, viaFacade, reason: 'the same plan, the same game (the names are the façade\'s: Player and Computer)');
+      expect(viaStarter, viaFacade, reason: 'the same plan, the same game (the names too: Player and the leaders)');
     });
 
     test('a plan for a scenario with sites cannot be made of a scenario without', () {
