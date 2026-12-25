@@ -48,6 +48,9 @@ class DiplomacyCountryCard extends ConsumerStatefulWidget {
 class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
   _About _about = _About.era;
 
+  /// From this width on the head of an open card has the status beside the name.
+  static const double _wideHead = 420;
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(gameStateProvider);
@@ -176,7 +179,12 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
           onTap: widget.onClose,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
+            child: LayoutBuilder(builder: (context, box) {
+              // On a narrow card the status stands under the name too, so that the name has the width.
+              final narrow = box.maxWidth < _wideHead;
+              final pill = Diplomacy3D.statusPill(r.status,
+                  label: r.status == DiplomaticStatus.pact ? context.t('diplomacy:pact') : null);
+              return Row(children: [
               Diplomacy3D.avatar(name(other), color),
               const SizedBox(width: 10),
               Expanded(
@@ -196,14 +204,15 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
                             child: const Icon(Icons.warning_amber, size: 16, color: HudStyle.bad)),
                       ?AiLevelLabel.chip(ref, state, other,
                           background: HudStyle.muted.withValues(alpha: 0.25), foreground: HudStyle.text),
+                      if (narrow) pill,
                     ]),
                   ),
                 ]),
               ),
-              Diplomacy3D.statusPill(r.status,
-                  label: r.status == DiplomaticStatus.pact ? context.t('diplomacy:pact') : null),
+              if (!narrow) pill,
               const Icon(Icons.expand_less, size: 20, color: HudStyle.muted),
-            ]),
+              ]);
+            }),
           ),
         ),
         if (!human)
