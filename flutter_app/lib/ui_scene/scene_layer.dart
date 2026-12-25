@@ -1,6 +1,7 @@
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
 
+import 'camera/view_volume.dart';
 import 'map_render_input.dart';
 
 /// What a layer is told on every frame (see [SceneLayer.update]).
@@ -25,6 +26,9 @@ class SceneFrame {
   /// The map stands still (rounds run on their own): everything is shown where it ends up.
   final bool still;
 
+  /// What is on the screen; null when not known, then everything within [viewRadius] counts as seen.
+  final ViewVolume? view;
+
   /// The camera zoom (1 = default distance, 2 = twice as close).
   final double zoom;
 
@@ -35,7 +39,8 @@ class SceneFrame {
       required this.time,
       this.zoom = 1,
       double? motionTime,
-      this.still = false})
+      this.still = false,
+      this.view})
       : motionTime = motionTime ?? time;
 }
 
@@ -67,7 +72,7 @@ abstract interface class BusyLayer {
   bool get busy;
 }
 
-/// A layer that can say whether something it shows moves by itself right now (waves, turning
+/// A layer that can say whether something moves by itself on the screen right now (waves, turning
 /// parts, walking units, pulsing marks). While no layer animates and nothing else happens, the
 /// map is a still picture and `FramePacer` renders it at a very low rate; the moment any layer
 /// animates, the idle rate returns.
