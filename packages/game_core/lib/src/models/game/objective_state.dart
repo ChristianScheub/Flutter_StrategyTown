@@ -35,6 +35,7 @@ final class ObjectiveState extends Equatable {
     this.fired = const {},
     this.tags = const {},
     this.streaks = const {},
+    this.due = const {},
     this.verdict,
   });
 
@@ -59,6 +60,9 @@ final class ObjectiveState extends Equatable {
   final Map<String, int> streaks;
   final Verdict? verdict;
 
+  /// Triggers that gave notice and have yet to act: trigger id -> the round they act in.
+  final Map<String, int> due;
+
   ObjectiveState copyWith({
     String? stage,
     int? since,
@@ -67,6 +71,7 @@ final class ObjectiveState extends Equatable {
     Set<String>? fired,
     Map<String, List<String>>? tags,
     Map<String, int>? streaks,
+    Map<String, int>? due,
     Verdict? verdict,
   }) =>
       ObjectiveState(
@@ -78,6 +83,7 @@ final class ObjectiveState extends Equatable {
         fired: fired ?? this.fired,
         tags: tags ?? this.tags,
         streaks: streaks ?? this.streaks,
+        due: due ?? this.due,
         verdict: verdict ?? this.verdict,
       );
 
@@ -92,6 +98,7 @@ final class ObjectiveState extends Equatable {
         if (fired.isNotEmpty) 'fired': fired.toList()..sort(),
         if (tags.isNotEmpty) 'tags': _sorted(tags),
         if (streaks.isNotEmpty) 'streaks': _sorted(streaks),
+        if (due.isNotEmpty) 'due': _sorted(due),
         if (verdict != null) 'verdict': verdict!.toJson(),
       };
 
@@ -110,9 +117,10 @@ final class ObjectiveState extends Equatable {
             e.key: (e.value as List).cast<String>(),
         },
         streaks: {for (final e in (json['streaks'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as int},
+        due: {for (final e in (json['due'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as int},
         verdict: json['verdict'] == null ? null : Verdict.fromJson(json['verdict'] as Map<String, dynamic>),
       );
 
   @override
-  List<Object?> get props => [side, stage, since, lost, done, fired, tags, streaks, verdict];
+  List<Object?> get props => [side, stage, since, lost, done, fired, tags, streaks, due, verdict];
 }

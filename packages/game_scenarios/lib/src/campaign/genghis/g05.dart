@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// Chakirmaut, 1204: the Naimans. When their khan falls, or half of them, the rest runs.
 final genghisFires = mission(
+  age: 2,
   id: 'genghis_05',
   title: 'The Thousand Fires',
   rows: (Sketch(36, 24)
@@ -62,7 +63,7 @@ final genghisFires = mission(
       Goal('fast', ByRound(12)),
       Goal('few', LostAtMost(8, units: {UnitType.rider, UnitType.archer, UnitType.knight})),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [Hint('khan', RoundReached(1))],
   ),
 );

@@ -30,6 +30,16 @@ import 'foundations/m07.dart';
 import 'foundations/m08.dart';
 import 'foundations/m09.dart';
 import 'foundations/m10.dart';
+import 'genghis/g01.dart';
+import 'genghis/g02.dart';
+import 'genghis/g03.dart';
+import 'genghis/g04.dart';
+import 'genghis/g05.dart';
+import 'genghis/g06.dart';
+import 'genghis/g07.dart';
+import 'genghis/g08.dart';
+import 'genghis/g09.dart';
+import 'genghis/g10.dart';
 import 'hannibal/h01.dart';
 import 'hannibal/h02.dart';
 import 'hannibal/h03.dart';
@@ -69,6 +79,10 @@ abstract final class Campaign {
     Chapter('caesar', [
       caesarPirates, caesarBibracte, caesarCliffs, gergovia, alesia,
       caesarRubicon, caesarPharsalus, caesarAlexandria, caesarThapsus, caesarMunda,
+    ]),
+    Chapter('genghis', [
+      genghisBride, genghisGorge, genghisTatars, genghisNight, genghisFires, genghisXia, genghisPass, genghisGrain,
+      genghisSamarkand, genghisIndus,
     ]),
     Chapter('ww1', ww1Missions),
     Chapter('ww2', ww2Missions),

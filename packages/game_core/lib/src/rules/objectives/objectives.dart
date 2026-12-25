@@ -2,7 +2,9 @@ import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/objective_state.dart';
 import '../../models/map/position.dart';
+import '../../models/same_sort.dart';
 import '../../models/units/unit.dart';
+import 'effects.dart';
 import 'orders.dart';
 
 /// What a [Condition] or an [Effect] may look at. [round] is the round the check counts for: the current one
@@ -35,12 +37,32 @@ final class Goal {
   final Condition when;
 }
 
-/// Fires once, when [when] holds while its stage is the current one.
+/// Fires once, when [when] holds while its stage is the current one. With a [warning] it gives notice then and acts
+/// that many rounds later, even if the mission has moved on to another stage: the screens show what is coming.
 final class Trigger {
-  const Trigger(this.id, this.when, this.then);
+  const Trigger(this.id, this.when, this.then, {this.warning = 0});
   final String id;
   final Condition when;
   final List<Effect> then;
+  final int warning;
+}
+
+/// Something the player will be given, shown where it waits from the first round: a unit of [type] that becomes real
+/// when the group [tag] is spawned (on the same tile). Only for the screens: no rule reads it, nobody can attack it and
+/// it is in nobody's way.
+final class Waiting {
+  const Waiting(this.tag, this.type, this.x, this.y);
+  final String tag;
+  final UnitType type;
+  final int x, y;
+}
+
+/// What a trigger that gave notice will bring: at the start of round [round].
+final class Arrival {
+  const Arrival(this.trigger, this.round, this.spawns);
+  final String trigger;
+  final int round;
+  final List<Spawn> spawns;
 }
 
 /// All [goals] must hold, then the next stage begins.
@@ -106,6 +128,7 @@ final class Objectives {
     this.triggers = const [],
     this.orders = const [],
     this.battle,
+    this.waiting = const [],
   });
 
   final List<Stage> stages;
@@ -130,4 +153,18 @@ final class Objectives {
 
   /// Set for a great battle (null: any other mission).
   final Battle? battle;
+
+  final List<Waiting> waiting;
+
+  /// The triggers of every stage and of the whole mission.
+  Iterable<Trigger> get allTriggers => [for (final s in stages) ...s.triggers, ...triggers];
+
+  /// What has been given notice of and is still to come, the soonest first.
+  List<Arrival> arrivals(ObjectiveState progress) => [
+        for (final t in allTriggers)
+          if (progress.due[t.id] case final round?) Arrival(t.id, round, [...t.then.whereType<Spawn>()]),
+      ]..sortSame((a, b) => a.round != b.round ? a.round.compareTo(b.round) : a.trigger.compareTo(b.trigger));
+
+  /// What still waits to be given to the player.
+  Iterable<Waiting> stillWaiting(ObjectiveState progress) => waiting.where((w) => !progress.tags.containsKey(w.tag));
 }

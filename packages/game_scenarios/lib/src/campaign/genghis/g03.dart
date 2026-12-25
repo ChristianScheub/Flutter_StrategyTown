@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// 1202: beat the Tatar army, then take the tents. Nobody loots before that.
 final genghisTatars = mission(
+  age: 2,
   id: 'genghis_03',
   title: 'The Tatar Reckoning',
   rows: (Sketch(40, 24)
@@ -59,7 +60,7 @@ final genghisTatars = mission(
       Goal('discipline', Not(Fired('looted'))),
       Goal('few', LostAtMost(8, units: {UnitType.rider, UnitType.archer, UnitType.knight, UnitType.commander})),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [Hint('lure', InStage('army'))],
   ),
 );

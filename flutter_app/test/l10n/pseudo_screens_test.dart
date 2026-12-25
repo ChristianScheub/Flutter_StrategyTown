@@ -101,6 +101,7 @@ final _pages = <String, Widget Function()>{
   'campaign road': () => MissionRoadScreen(chapter: Campaign.chapters.last, stars: const {'caesar_01': 2}),
   'briefing': () => MissionBriefingScreen(mission: Campaign.byId('foundations_09')!),
   'briefing of a great battle': () => MissionBriefingScreen(mission: Campaign.byId('caesar_05')!),
+  'briefing with its story': () => MissionBriefingScreen(mission: Campaign.byId('hannibal_07')!),
   'scenarios': () => const ScenarioMenuScreen(),
   'game': () => const GameScreen(),
   'game with a unit': () => const GameScreen(),
