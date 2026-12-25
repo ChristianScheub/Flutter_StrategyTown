@@ -31,7 +31,7 @@ void main() {
     await loadFonts();
   });
 
-  for (final state in ['road', 'briefing8', 'briefing8-end', 'briefing3-end', 'briefing', 'panel']) {
+  for (final state in ['road', 'briefing8', 'briefing8-end', 'briefing3-end', 'briefing', 'panel', 'library']) {
     for (final (size, scale) in const [(Size(390, 844), 1.3), (Size(844, 390), 1.3), (Size(390, 844), 2.0), (Size(844, 390), 2.0)]) {
       final name = '${state}_${size.width.toInt()}x${size.height.toInt()}_${(scale * 10).toInt()}';
       testWidgets(name, skip: !enabled, (tester) async {
@@ -43,7 +43,7 @@ void main() {
         tester.platformDispatcher.localesTestValue = [const Locale('de')];
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-        final game = state == 'panel';
+        final game = state == 'panel' || state == 'library';
         final report = FlutterError.onError!;
         if (game) {
           // The HUD around has things that do not fit larger text (not part of these screens).
@@ -86,6 +86,29 @@ void main() {
           case 'briefing8-end' || 'briefing3-end':
             await tester.drag(find.byKey(const ValueKey('mission-map')), const Offset(0, -2000));
             await settle(tester, frames: 8, realMs: 5);
+          case 'library':
+            final city = ScenarioStart.build(Campaign.byId('frederick_02')!.resolve(const GameSetup()), worldSeed: 1).state;
+            container.read(gameStateProvider.notifier).loadGameState(city);
+            await settle(tester, frames: 8, realMs: 5);
+            container.read(gameControllerProvider).selectBuilding(
+                city.buildings.firstWhere((b) => b.type == BuildingType.library && b.ownerID == ScenarioStart.humanId).id);
+            await settle(tester, frames: 14, realMs: 5);
+            final details = find.text('Info');
+            if (details.evaluate().isNotEmpty) {
+              await tester.ensureVisible(details.first);
+              await tester.tap(details.first);
+              await settle(tester, frames: 14, realMs: 5);
+            }
+            final more = find.text('Details');
+            if (more.evaluate().isNotEmpty) {
+              await tester.ensureVisible(more.first);
+              await settle(tester, frames: 3, realMs: 5);
+              await tester.tap(more.first);
+              await settle(tester, frames: 14, realMs: 5);
+            }
+            final text = find.textContaining('Fällt die letzte');
+            if (text.evaluate().isNotEmpty) await Scrollable.ensureVisible(tester.element(text), alignment: 0.5);
+            await settle(tester, frames: 6, realMs: 5);
           case 'panel':
             await tap('mission-goals-open');
             // The rule when the army flees stands below the goals.

@@ -2637,7 +2637,7 @@
       "selectToAct": "Select a unit, building, or tile to perform actions.",
       "knowledge": "📚 Knowledge: {{n}} technologies researched",
       "libraryKeeps": "The library keeps everything that was researched. If it falls, the research tree starts from the beginning.",
-      "libraryKeepsMission": "The library keeps everything that was researched. If it falls, what you know stays, but no new research.",
+      "libraryKeepsMission": "The library keeps everything that was researched. If the last one falls, what you know stays, but there is no new research.",
       "university": "🎓 University",
       "noLibrary": "No library: build one to research (it stores the knowledge).",
       "researching": "Researching: {{name}} ({{count}} round left)",
@@ -7111,7 +7111,7 @@
           "few": "Lose at most 12 units"
         },
         "hint": {
-          "ponds": "Cannons in the middle of the passages reach the wing, not it them."
+          "ponds": "Put cannons in the middle of the passages: you reach the wing, it cannot reach you."
         },
         "lose": {
           "1": "Fewer than 10 units are left"
@@ -7142,7 +7142,7 @@
           "fast": "Win by round 26"
         },
         "hint": {
-          "head": "Dragoons at the head; bring your cannons close to the column."
+          "head": "Dragoons to the head of their column, the cannons up close."
         },
         "lose": {
           "1": "14 of the column reach the far farm",
@@ -10294,7 +10294,7 @@
       "selectToAct": "Wähle eine Einheit, ein Gebäude oder ein Feld.",
       "knowledge": "📚 Wissen: {{n}} Technologien erforscht",
       "libraryKeeps": "Die Bibliothek bewahrt alles Erforschte. Fällt sie, beginnt der Forschungsbaum von vorn.",
-      "libraryKeepsMission": "Die Bibliothek bewahrt alles Erforschte. Fällt sie, bleibt es dir, aber du forschst nicht weiter.",
+      "libraryKeepsMission": "Die Bibliothek bewahrt alles Erforschte. Fällt die letzte, bleibt es dir, aber du forschst nicht weiter.",
       "university": "🎓 Universität",
       "noLibrary": "Keine Bibliothek: Baue eine, um zu forschen (sie bewahrt das Wissen).",
       "researching": "Forschung: {{name}} (noch {{count}} Runde)",
@@ -14768,7 +14768,7 @@
           "few": "Verliere höchstens 12 Einheiten"
         },
         "hint": {
-          "ponds": "Kanonen mitten in den Durchgängen treffen den Flügel, er sie nicht."
+          "ponds": "Stell Geschütze mitten in die Durchgänge: Du triffst den Flügel, er dich nicht."
         },
         "lose": {
           "1": "Weniger als 10 Einheiten übrig sind"
@@ -14799,7 +14799,7 @@
           "fast": "Siege bis Runde 26"
         },
         "hint": {
-          "head": "Die Dragoner an die Spitze; führ die Geschütze nah an die Kolonne."
+          "head": "Dragoner an die Spitze ihrer Kolonne, die Geschütze nah heran."
         },
         "lose": {
           "1": "14 aus der Kolonne den Gutshof erreichen",
