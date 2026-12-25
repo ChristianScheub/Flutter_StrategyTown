@@ -54,7 +54,8 @@ final frederickLeuthen = mission(
       Stage('village', [Goal('village', AllOf([Fired('break'), Not(HeldPlace(36, 17, side: 'austria'))]))]),
     ],
     triggers: const [
-      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
+      // The general's fall counts once the last act has begun: no ride past the army ends the battle.
+      Trigger('break', AnyOf([AllOf([InStage('village'), GroupBeaten(_general)]), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _general, 'reserve'}),
       ]),
       // Head-on, without the march behind the hills: their reserve is at once in the flank.
