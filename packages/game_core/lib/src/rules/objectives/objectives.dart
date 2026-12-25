@@ -63,7 +63,7 @@ final class Hint {
 /// Only for the screens: nothing in the rules reads it.
 final class Battle {
   const Battle(
-      {required this.side, required this.army, required this.general, required this.fleesBelow, required this.breaks, required this.places, this.generalFrom});
+      {required this.side, required this.army, required this.general, required this.fleesBelow, required this.breaks, required this.places, this.generalFrom, this.fewToo = false});
 
   /// The enemy side whose army it is.
   final String side;
@@ -84,6 +84,9 @@ final class Battle {
   /// The id of the stage from which the general's fall breaks the army; null: from the start. Before it the screens say
   /// that he does not count yet.
   final String? generalFrom;
+
+  /// [generalFrom] holds for too few left as well: before that act the army does not flee at all.
+  final bool fewToo;
 }
 
 /// What the mission side may not build, train or research.

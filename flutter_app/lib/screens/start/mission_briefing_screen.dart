@@ -68,7 +68,11 @@ List<({String text, bool heading})> howToWin(BuildContext context, Scenario miss
         })),
       for (final goal in stage.goals) line(context.t('campaign:${mission.id}.goal.${goal.id}')),
     ],
-    if (battle != null) ...[
+    // Under fog of war the strength of the enemy is not told.
+    if (battle != null && battle.fewToo && !(mission.start as PlacedStart).fogOfWar)
+      line(context.t('campaign:fleeRuleFrom',
+          args: {'count': battle.fleesBelow, 'act': o.stages.indexWhere((s) => s.id == battle.generalFrom) + 1}))
+    else if (battle != null) ...[
       if (battle.generalFrom case final from?)
         line(context.t('campaign:fleeRuleFogLater', args: {'act': o.stages.indexWhere((s) => s.id == from) + 1}))
       else

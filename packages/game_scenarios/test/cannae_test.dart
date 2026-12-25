@@ -73,6 +73,29 @@ void main() {
     });
   }
 
+  // Nor is waiting for the Romans to walk up and then charging them: they do not flee before the ring is closed.
+  for (final wait in const [3, 5, 6, 7, 10]) {
+    for (final shootFirst in const [false, true]) {
+      test('is lost by standing $wait rounds and then marching as one at the nearest'
+          '${shootFirst ? ', shooting first' : ''}', () {
+        final verdict = Bot(id).play((bot) {
+          final army = men(bot);
+          if (bot.state.turn <= wait || army.isEmpty) return bot.strike();
+          final middle = Position(
+              x: army.map((u) => u.position.x).reduce((a, b) => a + b) ~/ army.length,
+              y: army.map((u) => u.position.y).reduce((a, b) => a + b) ~/ army.length);
+          final foes = [
+            for (final u in bot.state.units)
+              if (u.ownerID != bot.me && DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position,
+          ]..sort((a, b) => Bot.distance(a, middle).compareTo(Bot.distance(b, middle)));
+          if (shootFirst) bot.strike();
+          marchAll(bot, (_) => foes.firstOrNull ?? rome);
+        }, rounds: 100);
+        expect(verdict?.won, isNot(true));
+      });
+    }
+  }
+
   // No cheap way to the consul: round either flank or straight ahead, with the riders or everybody, at once or later.
   for (final MapEntry(key: way, value: points) in ways.entries) {
     for (final start in const [1, 6, 10, 16]) {

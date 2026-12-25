@@ -213,7 +213,10 @@ class _ActPanelState extends State<ActPanel> {
     final fog = battle.state.fogOfWar;
     final from = battle.mission.stages.indexWhere((s) => s.id == battle.battle.generalFrom) + 1;
     final args = {'count': battle.battle.fleesBelow, 'act': from};
-    if (battle.act < from) return context.t(fog ? 'campaign:fleeRuleFogLater' : 'campaign:fleeRuleLater', args: args);
+    if (battle.act < from) {
+      return context.t(fog ? 'campaign:fleeRuleFogLater' : battle.battle.fewToo ? 'campaign:fleeRuleFrom' : 'campaign:fleeRuleLater',
+          args: args);
+    }
     return context.t(fog ? 'campaign:fleeRuleFog' : 'campaign:fleeRule', args: args);
   }
 

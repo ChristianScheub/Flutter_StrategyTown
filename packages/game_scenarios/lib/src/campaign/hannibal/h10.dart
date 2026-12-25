@@ -55,7 +55,8 @@ final hannibalCannae = mission(
   objectives: Objectives(
     stages: const [
       // Set up: the crescent gives way until the legions are deep in it.
-      Stage('hold', [Goal('hold', AnyOf([Fired('deep'), Fired('break')]))]),
+      // (an army worn that far is deep enough in, wherever it stands)
+      Stage('hold', [Goal('hold', AnyOf([Fired('deep'), GroupBroken(_sections, fewerThan: _worn + 1)]))]),
       Stage('ring', [
         Goal('ring', AnyOf([
           AllOf([
@@ -63,7 +64,8 @@ final hannibalCannae = mission(
             Units(types: {UnitType.rider}, min: 6, area: Area(34, 7, 42, 19)),
             Units(types: {UnitType.soldierTroop}, min: 8),
           ]),
-          Fired('break'),
+          // Hardly anybody left: there is nothing to close a ring round.
+          GroupBroken(_sections, fewerThan: 8),
         ])),
       ]),
       Stage('destroy', [Goal('break', Fired('break'))]),
@@ -72,8 +74,8 @@ final hannibalCannae = mission(
       Trigger('advance', AnyOf([RoundReached(4), Units(area: Area(21, 5, 30, 21), min: 8)]), []),
       // The legions have pushed deep enough: now the ring can be closed.
       Trigger('deep', GroupIn({_legions}, Area(1, 1, 15, 25), min: 6), []),
-      // The consul's fall counts once the ring is closed: no ride past the army ends the battle.
-      Trigger('break', AnyOf([AllOf([InStage('destroy'), GroupBeaten(_consul)]), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
+      // The army flees only once the ring is closed, so that no act is left out: its consul gone or half of it.
+      Trigger('break', AllOf([InStage('destroy'), AnyOf([GroupBeaten(_consul), GroupBroken(_sections, fewerThan: _fleesBelow)])]), [
         Rout({..._sections, _consul}),
       ]),
     ],
@@ -100,6 +102,7 @@ final hannibalCannae = mission(
       fleesBelow: _fleesBelow,
       breaks: 'break',
       generalFrom: 'destroy',
+      fewToo: true,
       places: {'hold': const [Position(x: 12, y: 13)], 'ring': const [_rocks], 'break': const [Position(x: 36, y: 13)]},
     ),
   ),
