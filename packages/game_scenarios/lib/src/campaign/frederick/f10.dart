@@ -80,7 +80,7 @@ final frederickLeuthen = mission(
     ],
     defeat: const [commanderLost, Not(Units(min: 14))],
     roundLimit: 60,
-    stars: const [Goal('army', Units(min: 30)), Goal('fast', ByRound(34))],
+    stars: const [Goal('army', Units(min: 27)), Goal('fast', ByRound(34))],
     locks: powderAge,
     hints: const [Hint('feint', InStage('feint')), Hint('march', InStage('march'))],
     battle: Battle(

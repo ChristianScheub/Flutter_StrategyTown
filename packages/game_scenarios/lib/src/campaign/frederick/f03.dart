@@ -48,7 +48,7 @@ final frederickHohenfriedberg = mission(
     ],
     defeat: const [AllOf([RoundReached(16), InStage('saxons')]), Not(Units(min: 8))],
     roundLimit: 40,
-    stars: const [Goal('dawn', Fired('dawn')), Goal('few', LostAtMost(8, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon}))],
+    stars: const [Goal('dawn', Fired('dawn')), Goal('few', LostAtMost(11, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon}))],
     locks: powderAge,
     hints: const [Hint('saxons', InStage('saxons'))],
   ),
