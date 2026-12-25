@@ -8681,16 +8681,16 @@
     },
     "faction": {
       "foundations_03": {
-        "raiders": "Räuber"
+        "raiders": "Plünderer"
       },
       "foundations_04": {
         "camps": "Gesetzlose"
       },
       "foundations_05": {
-        "raiders": "Räuber"
+        "raiders": "Plünderer"
       },
       "foundations_06": {
-        "robbers": "Wegelagerer"
+        "robbers": "Räuber"
       },
       "foundations_07": {
         "millers": "Die Müller",
@@ -8701,7 +8701,7 @@
         "islanders": "Inselvolk"
       },
       "foundations_09": {
-        "raiders": "Räuber"
+        "raiders": "Plünderer"
       },
       "foundations_10": {
         "varn": "Haus Varn"
@@ -8723,7 +8723,7 @@
       },
       "caesar_15": {
         "germans": "Germanische Posten",
-        "warband": "Germanischer Kriegstrupp"
+        "warband": "Germanische Kriegerschar"
       },
       "caesar_16": {
         "coast": "Briten der Küste",
@@ -8740,7 +8740,7 @@
       },
       "caesar_19": {
         "heights": "Arverner auf den Höhen",
-        "aedui": "Häduer"
+        "aedui": "Haeduer"
       },
       "caesar_20": {
         "alesia": "Vercingetorix",
