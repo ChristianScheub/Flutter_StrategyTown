@@ -3,7 +3,8 @@
 Status: research only, no draft. Researched 25 December 2026.
 
 **Source key.** [S] = seen only as a web-search summary, page not opened. [F] = page fetched. † = background knowledge,
-not confirmed here. **Blocked:** `en.wikipedia.org` and `encyclopedia.1914-1918-online.net`; Wikipedia links are [S].
+not confirmed here. `en.wikipedia.org` and `encyclopedia.1914-1918-online.net` were blocked at first; points marked [F]
+with a Wikipedia link were checked against the article text in December 2026 (searched, not read from end to end).
 
 ## Arc and tone
 From junior officer to commander of a combined task force: she learns that seeing everything is not knowing enough, and
@@ -40,12 +41,12 @@ civilians safe, with an optional chance to spare a retreating force.
 
 ## Secured facts (for plausibility)
 - F-117: the first operational stealth aircraft in combat, Panama December 1989, then 1991; secret until 1988
-  ([USAF museum](https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/198056/)) [S].
+  ([Wikipedia](https://en.wikipedia.org/wiki/Lockheed_F-117_Nighthawk) [F for the secrecy], [USAF museum](https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/198056/)) [S].
   Stealth means harder to detect, not invisible†.
 - A carrier strike group is a carrier with air wing, cruiser, destroyers, sometimes submarine and supply ship;
   composition varies ([Wikipedia](https://en.wikipedia.org/wiki/Carrier_strike_group)) [S].
 - Women have held such commands: Nora Tyson, carrier strike group 2010
-  ([USNI](https://news.usni.org/2017/09/18/vice-adm-nora-tyson-retires-command-u-s-3rd-fleet)); Amy Bauernschmidt,
+  ([Wikipedia](https://en.wikipedia.org/wiki/Nora_W._Tyson) [F], [USNI](https://news.usni.org/2017/09/18/vice-adm-nora-tyson-retires-command-u-s-3rd-fleet)); Amy Bauernschmidt,
   nuclear carrier ([KPBS](https://www.kpbs.org/news/military/2022/01/05/san-diego-navy-captain-becomes-1st-woman-to-command-us-nuclear-carrier)) [S].
   Use as reassurance that the role is credible; base the character on neither.
 - The ICRC asks for new rules on autonomous weapons: ban unpredictable ones and those targeting people, keep human
@@ -67,7 +68,7 @@ civilians safe, with an optional chance to spare a retreating force.
 - *Ace Combat*: long-running invented world "Strangereal"
   ([Wikipedia](https://en.wikipedia.org/wiki/Ace_Combat)) [S]; reasons for its praise were not researched.
 - *Advance Wars 1+2: Re-Boot Camp*: delayed from 2021 and then, in March 2022, "in light of recent world events"
-  ([GamesRadar](https://gamesradar.com/advance-wars-12-re-boot-camp-delayed-in-light-of-recent-world-events)); released
+  ([Wikipedia](https://en.wikipedia.org/wiki/Advance_Wars_1%2B2%3A_Re-Boot_Camp) [F for the delays and the invasion of Ukraine as reason], [GamesRadar](https://gamesradar.com/advance-wars-12-re-boot-camp-delayed-in-light-of-recent-world-events)); released
   April 2023, Metacritic 82, praised for polish and content, criticised for little change, thin story and weak computer
   opponent in long battles ([roundup](https://Gamespot.com/articles/review-roundup-for-advance-wars-12-re-boot-camp/1100-6513388/)) [S].
 
