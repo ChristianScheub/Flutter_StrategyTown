@@ -55,15 +55,17 @@ final forest = mission(
   objectives: Objectives(
     stages: [
       Stage('flank', [Goal('flank', Not(HeldPlace(_airfield.$1, _airfield.$2, side: 'field')))]),
-      const Stage('cut', [Goal('cut', GroupIn({'army'}, _crossing, min: 6))]),
-      Stage('trapped', const [Goal('trapped', GroupBeaten('spear'))], triggers: [
-        Trigger('relief', const InStage('trapped'), warning: 2, [
+      // The relief sets out when the army turns for the crossing, so it comes into the fight for the trap.
+      Stage('cut', const [Goal('cut', GroupIn({'army'}, _crossing, min: 6))], triggers: [
+        Trigger('relief', const InStage('cut'), warning: 2, [
           Spawn('relief', [
             ...wave(UnitType.soldierTroop, 39, 16, 16, wide: 2), ...wave(UnitType.dragoon, 37, 26, 4),
             ...wave(UnitType.cannon, 39, 24, 2, wide: 2),
           ], tag: 'relief'),
         ]),
       ]),
+      // The relief is part of the act, however early the spearhead was beaten.
+      const Stage('trapped', [Goal('trapped', GroupBeaten('spear')), Goal('relief', GroupBeaten('relief'))]),
     ],
     orders: const [
       Order('corps', Hold(Area(13, 21, 22, 26))),
@@ -72,7 +74,7 @@ final forest = mission(
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
-    stars: const [Goal('tanks', LostAtMost(2, units: [UnitType.tank])), Goal('fast', ByRound(34))],
+    stars: const [Goal('tanks', LostAtMost(2, units: [UnitType.tank])), Goal('fast', ByRound(44))],
     locks: ww1Locks,
     hints: const [Hint('tanks', InStage('flank'))],
   ),

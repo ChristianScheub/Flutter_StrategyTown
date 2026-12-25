@@ -59,7 +59,8 @@ final amiens = mission(
       ]),
       Stage('wave', const [Goal('wave', GroupBeaten('last'))], triggers: [
         // The wave comes in over the far edge, the Australians over the southern one.
-        Trigger('last', const InStage('wave'), warning: 2, [
+        // Never before the second wave is on the field.
+        Trigger('last', const AllOf([InStage('wave'), Fired('second')]), warning: 2, [
           Spawn('eighteenth', [
             ...wave(UnitType.soldierTroop, 41, 8, 22, wide: 2), ...wave(UnitType.machineGunTeam, 41, 20, 3, wide: 2),
             ...wave(UnitType.howitzer, 42, 23, 2, wide: 1),
