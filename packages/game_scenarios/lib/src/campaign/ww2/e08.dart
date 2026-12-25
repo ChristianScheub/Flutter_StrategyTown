@@ -20,7 +20,7 @@ final decision = mission(
       .rows,
   sides: [
     player([
-      library(2, 12), Piece.building(BuildingType.airfield, 6, 5), Piece.building(BuildingType.harbour, 7, 12),
+      library(2, 12), Piece.building(BuildingType.airfield, 6, 5, level: 6), Piece.building(BuildingType.harbour, 7, 12),
       tower(5, 12),
       unit(UnitType.commander, 2, 16, 'commander'),
       for (final y in const [4, 8, 11, 14, 18]) Piece.unit(UnitType.warship, 9, y, tag: 'fleet'),
@@ -60,7 +60,7 @@ final decision = mission(
     ],
     defeat: const [Not(GroupLeft({'fleet'}, min: 5)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 60,
-    stars: const [Goal('destroyers', LostAtMost(0, units: [UnitType.destroyer])), Goal('fast', ByRound(34))],
+    stars: const [Goal('destroyers', LostAtMost(0, units: [UnitType.destroyer])), Goal('fast', ByRound(24))],
     locks: ww2Locks,
     hints: const [Hint('tower', InStage('order'))],
   ),

@@ -50,14 +50,15 @@ final airWar = mission(
     ],
     triggers: [
       Trigger('raid', AnyOf([for (final (x, y) in _fields) Not(HeldPlace(x, y, side: 'coast'))]), [
-        Spawn('boats', wave(UnitType.warship, 12, 3, 2, wide: 2), tag: 'raid'),
+        Spawn('boats', wave(UnitType.warship, 12, 3, 4, wide: 2), tag: 'raid'),
       ]),
     ],
-    defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
+    orders: const [Order('boats', Advance(Area(10, 14, 11, 18)))],
+    defeat: const [Not(HeldPlace(9, 16)), Not(HeldPlace(7, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 70,
     stars: const [
       Goal('air', LostAtMost(5, units: [UnitType.fighter, UnitType.bomber])),
-      Goal('harbour', LostAtMost(0, buildings: {BuildingType.harbour, BuildingType.airfield})),
+      Goal('harbour', LostAtMost(2, units: [UnitType.warship, UnitType.destroyer])),
     ],
     locks: ww2Locks,
     hints: const [Hint('fighters', InStage('fields'))],

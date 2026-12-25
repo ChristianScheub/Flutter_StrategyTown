@@ -6488,7 +6488,7 @@
           "harbour": "Take the harbour fort",
           "road": "Destroy the relief column",
           "army": "Lose at most 11 units",
-          "fleet": "Lose no warship"
+          "fast": "Win by round 32"
         },
         "hint": {
           "fleet": "Take the fort with the marines; keep the ships out of its reach."
@@ -6521,8 +6521,8 @@
         "goal": {
           "back": "Bring 14 units back to the ridge",
           "turn": "Destroy 8 of his tanks",
-          "army": "Keep at least 17 units",
-          "fast": "Win by round 34"
+          "army": "Keep at least 16 units",
+          "fast": "Win by round 20"
         },
         "hint": {
           "ridge": "Anti-tank guns on the ridge, tanks behind."
@@ -6546,7 +6546,8 @@
         },
         "lose": {
           "1": "Fewer than 14 units are left",
-          "2": "Your commander falls"
+          "2": "Your commander falls",
+          "3": "All your ships are lost"
         }
       },
       "ike_05": {
@@ -6555,8 +6556,8 @@
         "goal": {
           "beach": "Destroy the armoured counter-attack",
           "town": "Take the harbour town",
-          "paras": "Lose no more than 4 paratroopers",
-          "fast": "Win by round 40"
+          "marines": "Lose at most 6 marines",
+          "fast": "Win by round 28"
         },
         "hint": {
           "ships": "Naval guns break tanks near the shore."
@@ -6572,7 +6573,7 @@
         "goal": {
           "first": "Destroy the first armoured thrust",
           "second": "Destroy the second armoured thrust",
-          "fleet": "Keep every warship",
+          "fast": "Win by round 36",
           "army": "Lose at most 14 units"
         },
         "hint": {
@@ -6590,14 +6591,15 @@
           "fields": "Destroy their two airfields",
           "battery": "Destroy the coastal battery",
           "air": "Lose at most 5 aircraft",
-          "harbour": "Keep every harbour building"
+          "harbour": "Lose at most 2 ships"
         },
         "hint": {
           "fighters": "Fighters first, then bombers on the fields."
         },
         "lose": {
-          "1": "Your city is taken",
-          "2": "Your commander falls"
+          "1": "Your harbour is destroyed",
+          "2": "Your airfield is destroyed",
+          "3": "Your commander falls"
         }
       },
       "ike_08": {
@@ -6608,7 +6610,7 @@
           "lane": "Clear the lane",
           "coast": "Take the coast battery",
           "destroyers": "Keep every destroyer",
-          "fast": "Win by round 34"
+          "fast": "Win by round 24"
         },
         "hint": {
           "tower": "Ordered before round 12, fewer boats come, but submarines lie in wait."
@@ -6624,8 +6626,8 @@
         "goal": {
           "take": "Take the towers at the crossing and the causeway",
           "relief": "Keep both towers until your troops reach them",
-          "paras": "Lose at most 6 paratroopers",
-          "fast": "Win by round 34"
+          "paras": "Lose at most 11 paratroopers",
+          "fast": "Win by round 26"
         },
         "hint": {
           "planes": "Bombs can wreck the towers. Bring the planes home after each drop."
@@ -6643,7 +6645,7 @@
           "beaches": "Take the 6 bunkers on the three beaches",
           "port": "Take the fortress of Cherbourg",
           "pocket": "Close the gap at Falaise with 8 units",
-          "columns": "Lose at most 30 units",
+          "columns": "Destroy 10 of the retreating units",
           "fast": "Win by round 60"
         },
         "hint": {
@@ -13594,7 +13596,7 @@
           "harbour": "Nimm das Hafenfort ein",
           "road": "Zerschlage die Entsatzkolonne",
           "army": "Verliere höchstens 11 Einheiten",
-          "fleet": "Verliere kein Kriegsschiff"
+          "fast": "Siege bis Runde 32"
         },
         "hint": {
           "fleet": "Nimm das Fort mit der Marineinfanterie; halte die Schiffe außer Reichweite."
@@ -13627,8 +13629,8 @@
         "goal": {
           "back": "Bring 14 Einheiten zum Kamm zurück",
           "turn": "Vernichte 8 seiner Panzer",
-          "army": "Behalte mindestens 17 Einheiten",
-          "fast": "Siege bis Runde 34"
+          "army": "Behalte mindestens 16 Einheiten",
+          "fast": "Siege bis Runde 20"
         },
         "hint": {
           "ridge": "Panzerabwehr auf den Kamm, die Panzer dahinter."
@@ -13652,7 +13654,8 @@
         },
         "lose": {
           "1": "Weniger als 14 Einheiten übrig sind",
-          "2": "Dein Feldherr fällt"
+          "2": "Dein Feldherr fällt",
+          "3": "Alle deine Schiffe fallen"
         }
       },
       "ike_05": {
@@ -13661,8 +13664,8 @@
         "goal": {
           "beach": "Zerschlage den Panzergegenstoß",
           "town": "Nimm die Hafenstadt ein",
-          "paras": "Verliere höchstens 4 Fallschirmjäger",
-          "fast": "Siege bis Runde 40"
+          "marines": "Verliere höchstens 6 Marineinfanteristen",
+          "fast": "Siege bis Runde 28"
         },
         "hint": {
           "ships": "Schiffsgeschütze brechen Panzer nahe der Küste."
@@ -13678,7 +13681,7 @@
         "goal": {
           "first": "Zerschlage den ersten Panzerstoß",
           "second": "Zerschlage den zweiten Panzerstoß",
-          "fleet": "Behalte alle Kriegsschiffe",
+          "fast": "Siege bis Runde 36",
           "army": "Verliere höchstens 14 Einheiten"
         },
         "hint": {
@@ -13696,14 +13699,15 @@
           "fields": "Zerstöre ihre beiden Flugplätze",
           "battery": "Zerstöre die Küstenbatterie",
           "air": "Verliere höchstens 5 Flugzeuge",
-          "harbour": "Behalte alle Hafengebäude"
+          "harbour": "Verliere höchstens 2 Schiffe"
         },
         "hint": {
           "fighters": "Erst die Jäger, dann die Bomber auf die Plätze."
         },
         "lose": {
-          "1": "Deine Stadt fällt",
-          "2": "Dein Feldherr fällt"
+          "1": "Dein Hafen wird zerstört",
+          "2": "Dein Flugplatz wird zerstört",
+          "3": "Dein Feldherr fällt"
         }
       },
       "ike_08": {
@@ -13714,7 +13718,7 @@
           "lane": "Räum die Fahrrinne",
           "coast": "Nimm die Küstenbatterie",
           "destroyers": "Behalte alle Zerstörer",
-          "fast": "Siege bis Runde 34"
+          "fast": "Siege bis Runde 24"
         },
         "hint": {
           "tower": "Befiehlst du vor Runde 12, kommen weniger Boote, doch U-Boote lauern."
@@ -13730,8 +13734,8 @@
         "goal": {
           "take": "Nimm die Türme an Furt und Damm ein",
           "relief": "Halte beide Türme, bis deine Truppen dort sind",
-          "paras": "Verliere höchstens 6 Fallschirmjäger",
-          "fast": "Siege bis Runde 34"
+          "paras": "Verliere höchstens 11 Fallschirmjäger",
+          "fast": "Siege bis Runde 26"
         },
         "hint": {
           "planes": "Bomben können die Türme zerstören. Bring die Flugzeuge nach jedem Sprung heim."
@@ -13749,7 +13753,7 @@
           "beaches": "Nimm die 6 Bunker an den drei Stränden ein",
           "port": "Nimm die Festung Cherbourg ein",
           "pocket": "Schließe die Lücke bei Falaise mit 8 Einheiten",
-          "columns": "Verliere höchstens 30 Einheiten",
+          "columns": "Vernichte 10 der Rückzugseinheiten",
           "fast": "Siege bis Runde 60"
         },
         "hint": {

@@ -17,15 +17,15 @@ final tunisPocket = mission(
       .rows,
   sides: [
     player([
-      library(3, 12), Piece.building(BuildingType.airfield, 20, 13),
+      library(3, 12), Piece.building(BuildingType.airfield, 20, 13, level: 6),
       unit(UnitType.commander, 8, 12, 'army'),
       ...army(UnitType.motorizedInfantry, 10, 4, 18, wide: 2),
       ...army(UnitType.tank, 13, 8, 8, wide: 2),
       ...army(UnitType.howitzer, 8, 14, 4, wide: 2),
       Piece.unit(UnitType.fighter, 20, 13), Piece.unit(UnitType.fighter, 20, 14), Piece.unit(UnitType.fighter, 20, 12),
       Piece.unit(UnitType.bomber, 21, 13), Piece.unit(UnitType.bomber, 19, 13),
-      Piece.unit(UnitType.warship, 12, 23), Piece.unit(UnitType.warship, 16, 23), Piece.unit(UnitType.warship, 20, 23),
-      Piece.unit(UnitType.destroyer, 24, 23), Piece.unit(UnitType.destroyer, 28, 23),
+      Piece.unit(UnitType.warship, 14, 23), Piece.unit(UnitType.warship, 17, 23), Piece.unit(UnitType.warship, 20, 23),
+      Piece.unit(UnitType.destroyer, 9, 23), Piece.unit(UnitType.destroyer, 11, 23),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 13000)),
     scripted('hill', 'Hill garrison', SeatRole.guard, [
       for (final (x, y) in _hills) fortress(x, y),
@@ -48,8 +48,13 @@ final tunisPocket = mission(
         Spawn('ships', [...wave(UnitType.warship, 37, 3, 3, wide: 3), ...wave(UnitType.submarine, 37, 20, 2, wide: 2)], tag: 'fleet'),
       ]),
     ],
-    orders: const [Order('ships', Flee(Area(40, 1, 44, 24)))],
-    defeat: const [Not(Units(min: 14)), Not(Units(types: {UnitType.commander}))],
+    orders: const [Order('ships', Flee(Area(36, 1, 38, 24)))],
+    defeat: const [
+      Not(Units(min: 14)),
+      Not(Units(types: {UnitType.commander})),
+      // Without a ship the fleet gets away.
+      AllOf([Not(Units(types: {UnitType.warship, UnitType.destroyer})), Not(GroupBeaten('fleet'))]),
+    ],
     roundLimit: 65,
     stars: const [Goal('fleet', LostAtMost(1, units: [UnitType.warship])), Goal('army', LostAtMost(12, units: [UnitType.motorizedInfantry, UnitType.tank, UnitType.howitzer]))],
     locks: ww2Locks,

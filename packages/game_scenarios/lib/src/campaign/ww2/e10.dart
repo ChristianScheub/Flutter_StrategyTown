@@ -83,7 +83,9 @@ final normandy = mission(
           ], tag: 'armour'),
         ]),
       ]),
-      Stage('pocket', const [Goal('pocket', GroupIn({'army'}, _gap, min: 8))], triggers: [
+      Stage('pocket', const [
+        Goal('pocket', Units(types: {UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.howitzer, UnitType.commander}, area: _gap, min: 8)),
+      ], triggers: [
         Trigger('allies', const InStage('pocket'), [
           Spawn('french', [(UnitType.tank, 17, 29), (UnitType.tank, 18, 29), (UnitType.motorizedInfantry, 19, 29), (UnitType.motorizedInfantry, 20, 29)], tag: 'french'),
           Spawn('polish', [(UnitType.tank, 22, 29), (UnitType.tank, 23, 29), (UnitType.motorizedInfantry, 24, 29), (UnitType.motorizedInfantry, 25, 29)], tag: 'polish'),
@@ -103,7 +105,7 @@ final normandy = mission(
     defeat: const [Not(Units(min: 20)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 100,
     stars: const [
-      Goal('columns', LostAtMost(30, units: [UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.howitzer])),
+      Goal('columns', GroupBroken({'columns'}, fewerThan: 5)),
       Goal('fast', ByRound(60)),
     ],
     locks: ww2Locks,

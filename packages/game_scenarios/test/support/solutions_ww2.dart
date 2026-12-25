@@ -98,7 +98,7 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         if (stageOf(bot) == 'back') {
           bot.strike();
           var i = 0;
-          for (final id in ground(bot)) {
+          for (final id in [...ground(bot), for (final c in bot.mine(UnitType.commander)) c.id]) {
             bot.march(id, at(10 + i % 4, const [7, 18, 12, 14][i++ % 4]));
           }
           bot.strike();
@@ -201,9 +201,14 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         final landed = ashore(bot, paras, 14);
         for (final (i, id) in landed.indexed) {
           final (x, y) = towers[i % 2];
-          bot.strike([id]);
-          if (bot.unit(id) != null && !bot.state.buildings.any((b) => b.position == at(x, y) && b.ownerID == bot.me)) bot.march(id, at(x, y));
-          bot.strike([id]);
+          final held = buildingsAt(bot, towers).isEmpty;
+          if (held) {
+            hunt(bot, [id], foes(bot, {'division'}).where((p) => Bot.distance(p, at(x, y)) <= 5).followedBy([at(x - 1, y)]));
+          } else {
+            bot.strike([id]);
+            if (bot.unit(id) != null && !bot.state.buildings.any((b) => b.position == at(x, y) && b.ownerID == bot.me)) bot.march(id, at(x, y));
+            bot.strike([id]);
+          }
         }
       },
   'ike_10': () => (bot) {
@@ -225,10 +230,11 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
             if (armour.isEmpty) bot.march(id, at(26, 4));
           }
         } else {
-          bot.strike();
+          final columns = foes(bot, {'columns'});
+          hunt(bot, landed, columns);
           var i = 0;
           for (final id in landed) {
-            bot.march(id, at(37 + i % 4, 20 + i++ % 6));
+            if (columns.length < 5) bot.march(id, at(37 + i % 4, 20 + i++ % 6));
           }
           bot.strike();
         }

@@ -50,7 +50,7 @@ final sicily = mission(
     ],
     defeat: const [Not(Units(min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
-    stars: const [Goal('paras', LostAtMost(4, units: [UnitType.paratrooper])), Goal('fast', ByRound(40))],
+    stars: const [Goal('marines', LostAtMost(6, units: [UnitType.marines])), Goal('fast', ByRound(28))],
     locks: ww2Locks,
     hints: const [Hint('ships', InStage('beach'))],
   ),

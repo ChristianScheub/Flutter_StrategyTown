@@ -8,11 +8,11 @@ import 'kit.dart';
 const _towers = [(19, 9), (19, 15)];
 
 /// Beside the two towers.
-const _atTowers = Area(18, 8, 21, 16);
+const _atTowers = Area(18, 9, 20, 15);
 
 /// A tower of the pair stands nowhere any more: neither theirs nor yours.
 Condition _wrecked((int, int) at) =>
-    AllOf([for (final side in const [null, 'division', 'panzer']) Not(HeldPlace(at.$1, at.$2, side: side))]);
+    AllOf([for (final side in const [null, 'division', 'panzer', 'sea']) Not(HeldPlace(at.$1, at.$2, side: side))]);
 
 /// 9. The night before, 5-6 June 1944: drop behind the coast, take the two towers at the crossing and the causeway and
 /// hold them until the troops from the sea arrive.
@@ -35,7 +35,8 @@ final nightDrop = mission(
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6000)),
     scripted('sea', 'Seaborne troops', SeatRole.guard, const [], const {}, enemyFood),
     scripted('division', 'Coastal division', SeatRole.guard, [
-      for (final (x, y) in _towers) tower(x, y),
+      // Strong towers: a few bombs do not fell them.
+      for (final (x, y) in _towers) Piece.building(BuildingType.defensiveTower, x, y, level: 5),
       ...block(UnitType.soldierTroop, 22, 7, 4, wide: 1), ...block(UnitType.soldierTroop, 22, 14, 4, wide: 1),
       Piece.unit(UnitType.machineGunTeam, 20, 7), Piece.unit(UnitType.machineGunTeam, 20, 17),
     ], const {}, enemyFood),
@@ -50,12 +51,13 @@ final nightDrop = mission(
         Goal('relief', AllOf([const GroupIn({'sea'}, _atTowers, min: 2), for (final (x, y) in _towers) HeldPlace(x, y)])),
       ], triggers: [
         Trigger('panzer', const InStage('relief'), [
-          Spawn('panzer', [...wave(UnitType.tank, 33, 6, 3, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 6, 4, wide: 1)], tag: 'reserve'),
+          Spawn('panzer', [...wave(UnitType.tank, 33, 6, 2, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 6, 3, wide: 1)], tag: 'reserve'),
         ]),
       ]),
     ],
     triggers: const [
-      Trigger('sea', RoundReached(14), [
+      // The boats come in some rounds after the towers are taken: until then the paratroopers hold them alone.
+      Trigger('sea', AllOf([InStage('relief'), StageAge(3)]), [
         Spawn('sea', [
           (UnitType.motorizedInfantry, 15, 4), (UnitType.motorizedInfantry, 15, 5), (UnitType.motorizedInfantry, 16, 4),
           (UnitType.motorizedInfantry, 16, 5), (UnitType.motorizedInfantry, 15, 19), (UnitType.motorizedInfantry, 16, 19),
@@ -70,7 +72,7 @@ final nightDrop = mission(
       const AllOf([Fired('sea'), Not(GroupLeft({'sea'}, min: 2))]),
     ],
     roundLimit: 50,
-    stars: const [Goal('paras', LostAtMost(6, units: [UnitType.paratrooper])), Goal('fast', ByRound(34))],
+    stars: const [Goal('paras', LostAtMost(11, units: [UnitType.paratrooper])), Goal('fast', ByRound(26))],
     locks: ww2Locks,
     hints: const [Hint('planes', InStage('take'))],
   ),

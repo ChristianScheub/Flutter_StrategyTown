@@ -54,7 +54,7 @@ final salerno = mission(
     ],
     defeat: const [Not(HeldPlace(7, 14)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
-    stars: const [Goal('fleet', LostAtMost(0, units: [UnitType.warship])), Goal('army', LostAtMost(14, units: [UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.antiTankGun]))],
+    stars: const [Goal('fast', ByRound(36)), Goal('army', LostAtMost(14, units: [UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.antiTankGun]))],
     locks: ww2Locks,
     hints: const [Hint('air', InStage('first'))],
   ),

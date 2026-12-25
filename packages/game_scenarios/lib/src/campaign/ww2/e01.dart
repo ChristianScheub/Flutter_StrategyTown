@@ -51,7 +51,7 @@ final torch = mission(
     ],
     defeat: const [Not(Units(min: 10)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
-    stars: const [Goal('army', LostAtMost(11, units: [UnitType.marines, UnitType.lightTank])), Goal('fleet', LostAtMost(0, units: [UnitType.warship]))],
+    stars: const [Goal('army', LostAtMost(11, units: [UnitType.marines, UnitType.lightTank])), Goal('fast', ByRound(32))],
     locks: ww2Locks,
     hints: const [Hint('fleet', InStage('harbour'))],
   ),
