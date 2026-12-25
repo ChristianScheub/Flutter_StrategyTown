@@ -125,8 +125,7 @@ The owner gave the go for design and construction (2026-12-25).
 | 9 | The Second World War (Eisenhower) | Normandy | V |
 | 10 | Modern (an invented commander) | the decisive battle | VI |
 
-Chapter 1 has no chapter file. Chapters 5 to 10 follow in a second pull request; each needs a reviewed chapter file (story, history,
-building blocks) before it is built. The eras are the plan; each chapter file fixes its own. The antiquity chapters use technologies up to era II (6.3). The missions, story and numbers of each chapter are in
+Chapter 1 has no chapter file. Each chapter from 5 on needs its reviews (story, history, checks) before it is built. The eras are the plan; each chapter file fixes its own. The antiquity chapters use technologies up to era II (6.3). The missions, story and numbers of each chapter are in
 `chapters/NN-name.md`.
 
 ### 6.2 Rules
@@ -163,8 +162,9 @@ touches its map, stage ids, trigger ids or tags, or adds orders or triggers that
 mission id.
 
 **Army breaks.** A mission-wide trigger "general beaten or fewer than N left" (id `break`) with the effect `Rout`: the
-remaining units of the groups, and what they carry, leave the map. It can happen in any act, so every goal of a stage of
-a great battle also holds once it has fired (`AnyOf([goal, Fired('break')])`), and a trigger that spawns enemies holds
+remaining units of the groups, and what they carry, leave the map. It can happen in any act. The break satisfies only the goals
+about the broken army (`AnyOf([goal, Fired('break')])`); a goal about a place, a unit of the player or another army still
+has to be reached. Defeat conditions are the mission's, so they hold in every stage. A trigger that spawns enemies holds
 only while it has not (`Not(Fired('break'))`). A mission may keep a last goal on purpose (take the camp). The groups of
 the break name no late reinforcements. A test breaks an army in act 1. `Rout` works on computer sides with a role only. It counts as
 beaten for goals, not as a loss for stars.
@@ -488,14 +488,14 @@ flowchart TD
 | 2 | Alesia as a great battle (prototype), with the act panel and the break message | test player wins, waiting does not; N-01 met as defined there, also with a synthetic army as large as the largest finale (else: smaller finales or cheaper orders before stage 5); UX agreement | | 1 |
 | 3 | Caesar as a life | all ten won by the test player; stars and saves as D-06, D-07 | | 2, the act panel and break message of 6.4 |
 | 4 | Screens for ten chapters | UX agreement, screen tests | | UX |
-| 5 | Chapters 2, 3, 5 to 10, one pull request each | as stage 3; chapters 5 to 10 first need a reviewed chapter file | | 2, 4 |
+| 5 | Chapters 2, 3, 5 to 10, one pull request each | as stage 3; chapters 5 to 10 first need their reviews | | 2, 4 |
 
 **Approval gate.** `Go: 2026-12-25, design and construction of all chapters`, given by the owner to the coordinating
 session, which passed it on with: merge without waiting for the owner. The owner keeps the last word and plays the
 result afterwards. What stays a gate: every screen or text change waits for the UX expert's agreement, and every pull
 request for a review of its head and a green CI.
 
-**Slicing into pull requests:** concept (architecture, chapters 2 to 4, research); a second one with chapters 5 to 10; enemy orders; the Alesia prototype; one per chapter; the screens.
+**Slicing into pull requests:** concept (architecture, chapters 2 to 4, research); a second one with chapters 5 to 10 (and the rule of 6.2 about broken armies); enemy orders; the Alesia prototype; one per chapter; the screens.
 
 Feature flags and compatibility: none; a chapter is added to `campaign.dart` when done. Rollback: revert its pull request.
 
@@ -552,6 +552,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Chapters 5 to 10 added; a broken army satisfies only the goals about that army. |
 | 2026-12-25 | Chapters 5 to 7 moved to the second pull request (open review findings). |
 | 2026-12-25 | Chapters 2 to 7 refreshed after the reviews; defeat rule of 6.3 corrected; D-15; act panel above the bottom bar. |
 | 2026-12-25 | Reviewed chapters 2 to 7 and research added; Waterloo and Second World War decisions (D-13, D-14); UX conditions of the list. Chapters 8 to 10 follow in a second pull request before they are built. |
