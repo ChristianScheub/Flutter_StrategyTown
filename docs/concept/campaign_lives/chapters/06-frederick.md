@@ -27,7 +27,7 @@ A young king who would rather play the flute inherits the best drilled army of E
 | Key | English | German |
 |---|---|---|
 | chapter title | Frederick the Great | Friedrich der Große |
-| chapter card | Berlin, 1740. The old king is dead. His son loves music and philosophy, and his father left him eighty thousand soldiers. | Berlin 1740. Der alte König ist tot. Sein Sohn liebt Musik und Philosophie – und der Vater hat ihm achtzigtausend Soldaten hinterlassen. |
+| chapter card | Berlin, 1740. The new king loves music. His father left him eighty thousand soldiers. | Berlin 1740. Der neue König liebt Musik. Sein Vater hinterließ ihm achtzigtausend Soldaten. |
 | epilogue | Leuthen makes him a legend. Five more years of war follow. Silesia stays his, and the dead are past counting. | Leuthen macht ihn zur Legende. Fünf weitere Kriegsjahre folgen. Schlesien bleibt sein, und die Toten sind nicht zu zählen. |
 
 Faction names stay English, as in the existing missions. Mission ids: `frederick_01` to `frederick_10`, texts under `campaign:<id>`.
@@ -126,7 +126,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **New building blocks:** `Advance`
 
-### 3. Night March to Hohenfriedberg / Nachtmarsch nach Hohenfriedberg
+### 3. March to Hohenfriedberg / Marsch im Dunkeln
 
 **Station:** June 1745.
 
@@ -385,7 +385,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **New building blocks:** `Advance` (march order that fights back), army break (`Rout`)
 
-### 9. The Bakery of Neumarkt / Die Bäckerei von Neumarkt
+### 9. The Bakery of Neumarkt / Brot aus Neumarkt
 
 **Station:** December 1757: the march to Leuthen.
 
@@ -443,7 +443,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | feint | Act 1: Show 6 units before the village of Nippern | Akt 1: Zeig 6 Einheiten vor dem Dorf Nippern |
-| march | Act 2: Bring 20 units behind the hills to Sagschütz | Akt 2: Bring 20 Einheiten hinter den Hügeln nach Sagschütz |
+| march | Act 2: Bring 20 units behind the hills to Sagschütz | Akt 2: 20 Einheiten hinter Hügeln nach Sagschütz |
 | village | Act 3: Take Leuthen and break their army | Akt 3: Nimm Leuthen ein und zerschlage ihr Heer |
 
 **Defeat:** Your commander falls, or fewer than 14 units of yours are left.

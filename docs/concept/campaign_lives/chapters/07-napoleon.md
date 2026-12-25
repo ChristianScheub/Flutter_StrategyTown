@@ -25,8 +25,8 @@ A lieutenant from Corsica with a talent for artillery rises through the Revoluti
 | Key | English | German |
 |---|---|---|
 | chapter title | Napoleon | Napoleon |
-| chapter card | Toulon, 1793. A young, thin artillery officer looks at the harbour. They say he told his generals: whoever holds that hill holds the city. | Toulon 1793. Ein junger, hagerer Artillerieoffizier blickt auf den Hafen. Man erzählt, er habe gesagt: Wer diesen Hügel hat, hat die Stadt. |
-| epilogue | Four days after Waterloo he gives up the throne a second time. He dies in 1821 on Saint Helena. The wars that bear his name cost a great many lives. | Vier Tage nach Waterloo verzichtet er zum zweiten Mal auf den Thron. 1821 stirbt er auf St. Helena. Die Kriege, die seinen Namen tragen, haben ungezählte Leben gekostet. |
+| chapter card | Toulon, 1793. A thin young gunner looks at the harbour: whoever holds that hill holds the city. | Toulon 1793. Ein junger Artillerist blickt auf den Hafen: Wer den Hügel hat, hat die Stadt. |
+| epilogue | He gives up the throne again and dies in 1821 on Saint Helena. His wars cost countless lives. | Er dankt erneut ab und stirbt 1821 auf St. Helena. Seine Kriege kosteten ungezählte Leben. |
 
 Faction names stay English, as in the existing missions. Mission ids: `napoleon_01` to `napoleon_10`, texts under `campaign:<id>`.
 
@@ -145,7 +145,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | charges | Break all three Mamluk charges | Zerschlage alle drei Mamlukenangriffe |
-| camp | Catch the Mamluk camp before it reaches the Nile | Fang das Lager der Mamluken ab, bevor es den Nil erreicht |
+| camp | Catch the Mamluk camp before it reaches the Nile | Stoppe das Mamlukenlager vor dem Nil |
 
 **Defeat:** The camp reaches the Nile, or fewer than 12 units of yours are left.
 
@@ -236,7 +236,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| leave | Give up the Pratzen heights: bring your centre back behind the stream | Gib die Pratzenhöhe auf: Zieh deine Mitte hinter den Bach zurück |
+| leave | Give up the Pratzen heights: fall back over the stream | Räume die Pratzenhöhe: zurück hinter den Bach |
 | heights | Take the heights back | Nimm die Höhe zurück |
 | army | Break their army | Zerschlage ihr Heer |
 
@@ -472,8 +472,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | farms | Act 1: Put 8 units around Hougoumont | Akt 1: Stelle 8 Einheiten um Hougoumont |
-| centre | Act 2: Take La Haye Sainte and throw the Prussians out of the houses before Plancenoit | Akt 2: Nimm La Haye Sainte ein und wirf die Preußen aus den Häusern vor Plancenoit |
-| home | Act 3: Bring the Emperor and 16 units to the inn on the road to France | Akt 3: Bring den Kaiser und 16 Einheiten zum Gasthof an der Straße nach Frankreich |
+| centre | Act 2: Take La Haye Sainte, clear Plancenoit's houses | Akt 2: Nimm La Haye Sainte, säubere Plancenoit |
+| home | Act 3: Emperor and 16 units to the inn | Akt 3: Kaiser und 16 Einheiten zum Gasthof |
 
 **Defeat:** Your commander falls, Plancenoit is lost before the Guard has attacked, or fewer than 14 units of yours are left.
 

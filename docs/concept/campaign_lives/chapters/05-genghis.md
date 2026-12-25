@@ -30,7 +30,7 @@ An outcast boy of the steppe becomes the lord of everything between the Chinese 
 |---|---|---|
 | chapter title | Genghis Khan | Dschingis Khan |
 | chapter card | A boy with no herd and no clan, only a few horses. In the steppe that is nothing. Or a beginning. | Ein Junge ohne Herde und ohne Sippe, nur ein paar Pferde. In der Steppe ist das nichts. Oder ein Anfang. |
-| epilogue | Jalal al-Din is across the river, and the khan lets him go. Six years later Genghis Khan is dead. His riders reached from China to the Indus. Behind them lie burnt cities and countless dead. | Dschalal ad-Din ist jenseits des Flusses, und der Khan lässt ihn ziehen. Sechs Jahre später ist Dschingis Khan tot. Seine Reiter kamen von China bis an den Indus. Hinter ihnen liegen verbrannte Städte und unzählige Tote. |
+| epilogue | The khan lets Jalal al-Din swim away. Six years later he is dead. Behind his riders lie burnt cities and countless dead. | Der Khan lässt Dschalal ziehen. Sechs Jahre später ist er tot. Hinter seinen Reitern liegen verbrannte Städte und unzählige Tote. |
 
 Faction names stay English, as in the existing missions. Mission ids: `genghis_01` to `genghis_10`, texts under `campaign:<id>`.
 
@@ -128,7 +128,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **New building blocks:** none
 
-### 3. The Tatar Reckoning / Die Rechnung mit den Tataren
+### 3. The Tatar Reckoning / Abrechnung: Tataren
 
 **Station:** 1202, the eastern steppe: the Tatars, who poisoned his father.
 
@@ -165,14 +165,14 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| No unit of yours stands on the herds before the army is beaten | Keine deiner Einheiten betritt die Weiden, bevor das Heer besiegt ist |
+| Keep off the herds until the army is beaten | Meide die Weiden, bis das Heer besiegt ist |
 | Lose at most 4 units | Verliere höchstens 4 Einheiten |
 
 **Hint**: EN: Ride at them, then fall back to your archers: they will follow. / DE: Reite an und weich dann zu deinen Schützen zurück: Sie folgen.
 
 **New building blocks:** none
 
-### 4. The Night at the Khan's Tent / Die Nacht am Zelt des Khans
+### 4. The Khan's Tent / Nachts am Khanszelt
 
 **Station:** 1203, Jer Qabchiqai: Toghrul has turned against him and feasts, sure of victory.
 
@@ -253,7 +253,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Defeat Tayang Khan himself | Besiege Tayang Khan selbst |
-| Lose at most 8 units, allies not counted | Verliere höchstens 8 Einheiten, Verbündete zählen nicht |
+| Lose at most 8 of your own units | Verliere höchstens 8 eigene Einheiten |
 
 **Hint**: EN: When their khan falls the whole army runs. / DE: Fällt ihr Khan, läuft das ganze Heer davon.
 
@@ -294,7 +294,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Take the fortress within 8 rounds of the relief army appearing | Nimm die Festung höchstens 8 Runden, nachdem das Entsatzheer erschienen ist |
+| Win at most 8 rounds after relief appears | Siege 8 Runden nach Erscheinen des Entsatzes |
 | Lose no catapult | Verliere kein Katapult |
 
 **Hint**: EN: Catapults break walls from three tiles away; guard them. / DE: Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie.
@@ -314,7 +314,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| break | Defeat the Jin general or half of his army | Besiege den Feldherrn der Jin oder die Hälfte seines Heeres |
+| break | Defeat the Jin general or half of his army | Schlage den Jin-Feldherrn oder sein halbes Heer |
 
 **Defeat:** Your commander falls, or fewer than 10 units of yours are left.
 
@@ -345,7 +345,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **New building blocks:** army break (`Rout`), conditional `Hold`
 
-### 8. The Hungry Capital / Die hungernde Hauptstadt
+### 8. The Hungry Capital / Die hungernde Stadt
 
 **Station:** 1215, Zhongdu: walls too strong to storm, so the grain must not arrive.
 
@@ -445,7 +445,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| lineup | Act 1: Put 6 units each at the lone tree and at the old ruin | Akt 1: Stelle je 6 Einheiten an den einzelnen Baum und an die alte Ruine |
+| lineup | Act 1: 6 units each at the tree and the ruin | Akt 1: Je 6 Einheiten an Baum und Ruine |
 | centre | Act 2: Break the charge of their centre | Akt 2: Zerschlage den Sturm ihrer Mitte |
 | decide | Act 3: Come over the mountain path and break his army | Akt 3: Komm über den Bergpfad und zerschlage sein Heer |
 
