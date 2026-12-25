@@ -1,5 +1,8 @@
 {
   "en": {
+    "allies": {
+      "marked": "{{name}} · Ally"
+    },
     "rally": {
       "title": "Rally point",
       "short": "Rally",
@@ -7827,6 +7830,9 @@
       "useMap": "Use map",
       "you": "You",
       "mapPicture": "Picture of the map",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomAll": "Show whole map",
       "export": "Export",
       "exportTitle": "Export “{{name}}”",
       "exportHelp": "Send this text to a friend. They paste it under Import.",
@@ -7904,6 +7910,9 @@
     }
   },
   "de": {
+    "allies": {
+      "marked": "{{name}} · Verbündet"
+    },
     "rally": {
       "title": "Sammelpunkt",
       "short": "Sammeln",
@@ -15627,6 +15636,9 @@
       "useMap": "Karte nutzen",
       "you": "Du",
       "mapPicture": "Bild der Karte",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "zoomAll": "Ganze Karte zeigen",
       "export": "Exportieren",
       "exportTitle": "„{{name}}“ exportieren",
       "exportHelp": "Schick diesen Text an jemanden. Eingefügt wird er unter „Importieren“.",

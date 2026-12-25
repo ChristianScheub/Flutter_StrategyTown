@@ -48,8 +48,13 @@ class OwnerColors {
 
   factory OwnerColors.of(Iterable<String> enemyIds) {
     final ids = enemyIds.toSet().toList()..sort();
+    // A colour that is someone's by assignment is nobody else's.
+    final free = [
+      for (final c in Ui3dTheme.enemyColors)
+        if (!assigned.containsValue(c)) c,
+    ];
     return OwnerColors._({
-      for (var i = 0; i < ids.length; i++) ids[i]: assigned[ids[i]] ?? Ui3dTheme.enemyColors[i % Ui3dTheme.enemyColors.length],
+      for (var i = 0; i < ids.length; i++) ids[i]: assigned[ids[i]] ?? free[i % free.length],
     });
   }
 
