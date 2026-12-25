@@ -30,7 +30,8 @@ final caesarRubicon = mission(
       ...block(UnitType.soldierTroop, 18, 9, 2), ...block(UnitType.soldierTroop, 22, 9, 2),
       ...block(UnitType.soldierTroop, 30, 10, 2), ...block(UnitType.soldierTroop, 36, 10, 2),
       harbour(40, 10), ...block(UnitType.soldierTroop, 38, 9, 4, width: 2, tag: 'port'),
-    ]),
+      // Enough for the garrisons; a taken town hands its store to the player.
+    ], const {}, 9999),
   ],
   wars: warWith(['pompeians']),
   objectives: Objectives(
