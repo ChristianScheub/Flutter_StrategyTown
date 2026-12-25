@@ -84,7 +84,10 @@ final class Battle {
 
 /// What the mission side may not build, train or research.
 final class Locks {
-  const Locks({this.buildings = const {}, this.units = const {}, this.techs = const {}});
+  const Locks({this.buildings = const {}, this.units = const {}, this.techs = const {}, this.era});
+
+  /// No side of the mission goes beyond this era, whatever it has researched; null: no cap.
+  final int? era;
   final Set<BuildingType> buildings;
   final Set<UnitType> units;
   final Set<String> techs;
@@ -106,7 +109,8 @@ final class Objectives {
 
   final List<Stage> stages;
 
-  /// Any of these ends the mission as lost.
+  /// Any of these ends the mission as lost. The app's briefing names them by position (`campaign:<mission>.lose.1`,
+  /// `lose.2` ... in its translations): a change of the order or number changes those texts too.
   final List<Condition> defeat;
 
   /// The end of this round without a win is a defeat.

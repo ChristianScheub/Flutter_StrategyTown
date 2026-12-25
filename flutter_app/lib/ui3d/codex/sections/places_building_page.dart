@@ -51,7 +51,7 @@ class BuildingPage extends StatelessWidget {
             ? null
             : unlocked
                 ? (Icons.check_circle, HudStyle.good, context.t('codexBuildings:canBuild'))
-                : (Icons.lock_outline, HudStyle.gold, entry.needs == null ? s.locked : s.needsResearch(entry.needs!)),
+                : (Icons.lock_outline, HudStyle.gold, entry.closed ? s.closedInMission : entry.needs == null ? s.locked : s.needsResearch(entry.needs!)),
         text: entry.text,
       ),
       Padding(padding: const EdgeInsets.only(top: 8), child: PlacesText(details, muted: true)),

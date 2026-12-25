@@ -2,11 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../l10n/app_texts.dart';
 import '../../services/save_game_service.dart';
+import '../../services/settings_service.dart';
 import '../game_screen.dart';
 import '../../l10n/engine_texts.dart';
+import 'campaign_common.dart';
 import 'campaign_screen.dart';
 import 'load_game_screen.dart';
 import 'removed_mission_dialog.dart';
@@ -70,7 +73,7 @@ class StartFlow {
 
   /// The chapters and missions; the chosen one is briefed and started.
   static Future<void> campaign(BuildContext context, WidgetRef ref) async {
-    final mission = await Navigator.of(context).push<Scenario>(MaterialPageRoute(builder: (_) => const CampaignScreen()));
+    final mission = await Navigator.of(context).push<Scenario>(campaignRoute(context, (_) => const CampaignScreen()));
     if (mission == null || !context.mounted) return;
     if (!await startMission(context, ref, mission) || !context.mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GameScreen()));
@@ -79,7 +82,12 @@ class StartFlow {
   /// Puts the game of [mission] in place; false (and a message) when it cannot.
   static Future<bool> startMission(BuildContext context, WidgetRef ref, Scenario mission) async {
     final outcome = await ref.read(gameStarterProvider).start(mission, mission.setup.preset);
-    if (outcome is GameStarted) return true;
+    if (outcome is GameStarted) {
+      // Also a mission begun from the end of the one before: the campaign opens on its chapter.
+      final chapter = Campaign.chapters.where((c) => c.missions.any((m) => m.id == mission.id)).firstOrNull;
+      if (chapter != null) await SettingsService.saveCampaignChapter(chapter.id);
+      return true;
+    }
     if (outcome is StartFailed) debugPrint('The mission could not be started: ${outcome.error}\n${outcome.trace}');
     if (outcome is! StartBusy && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:scenarioNotStarted'))));

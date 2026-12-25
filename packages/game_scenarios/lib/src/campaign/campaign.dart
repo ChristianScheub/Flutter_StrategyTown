@@ -1,14 +1,24 @@
 import 'package:game_core/game_core.dart';
 
+import 'alexander/a01.dart';
+import 'alexander/a02.dart';
+import 'alexander/a03.dart';
+import 'alexander/a04.dart';
+import 'alexander/a05.dart';
+import 'alexander/a06.dart';
+import 'alexander/a07.dart';
+import 'alexander/a08.dart';
+import 'alexander/a09.dart';
+import 'alexander/a10.dart';
+import 'caesar/c01.dart';
+import 'caesar/c02.dart';
+import 'caesar/c03.dart';
+import 'caesar/c06.dart';
+import 'caesar/c07.dart';
+import 'caesar/c08.dart';
+import 'caesar/c09.dart';
+import 'caesar/c10.dart';
 import 'caesar/m05.dart';
-import 'caesar/m11.dart';
-import 'caesar/m12.dart';
-import 'caesar/m13.dart';
-import 'caesar/m14.dart';
-import 'caesar/m15.dart';
-import 'caesar/m16.dart';
-import 'caesar/m17.dart';
-import 'caesar/m18.dart';
 import 'caesar/m19.dart';
 import 'foundations/m01.dart';
 import 'foundations/m02.dart';
@@ -35,9 +45,13 @@ abstract final class Campaign {
       firstHouses, fullStores, smokeInTheEast, rightWeapon, scholars, robbersKeep, threeNeighbours, acrossTheWater,
       brokenRealm, rivalHouse,
     ]),
+    Chapter('alexander', [
+      alexanderChaeronea, alexanderGranicus, alexanderIssus, alexanderTyre, alexanderGaugamela, alexanderGates,
+      alexanderJaxartes, alexanderSpitamenes, alexanderForts, alexanderHydaspes,
+    ]),
     Chapter('caesar', [
-      bibracte, ariovistus, sabis, veneti, rhineCrossing,
-      acrossTheOcean, winterCamp, avaricum, gergovia, alesia,
+      caesarPirates, caesarBibracte, caesarCliffs, gergovia, alesia,
+      caesarRubicon, caesarPharsalus, caesarAlexandria, caesarThapsus, caesarMunda,
     ]),
   ];
 

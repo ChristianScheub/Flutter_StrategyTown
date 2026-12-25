@@ -18,11 +18,12 @@ An outcast boy of the steppe becomes the lord of everything between the Chinese 
 | 1206 Kurultai: proclaimed Genghis Khan. 1209 war on Western Xia; the Mongols lack siege craft. | The kurultai is the card between missions 5 and 6; mission 6 is the first siege. |
 | 1211 battle at Yehuling (Badger Pass) against a much larger Jin army; 1215 fall of Zhongdu after a long blockade. | Missions 7 and 8: break a weak centre; cut the grain convoys. |
 | 1218 the governor of Otrar kills a Mongol caravan; 1220 march through the Kyzylkum, fall of Bukhara and Samarkand; a sally with elephants at Samarkand is drawn out and destroyed. | Mission 9: one march, one city, one sally lured into an ambush. |
-| 1221 Jalal al-Din is caught at the Indus and leaps with his horse into the river; reports praise his courage. | Finale. Enemy numbers are raised for the game; the Mongols were probably the larger army. Where reports differ, the game picks the simplest. |
+| 1221 Jalal al-Din is caught at the Indus and leaps with his horse into the river; reports praise his courage. | Finale. Enemy numbers are raised for the game; the Mongols were clearly the larger army. Where reports differ, the game picks the simplest. |
 | Cities that resisted were often massacred. | Not played. Briefings and the epilogue name it plainly; no goal asks the player to kill civilians. |
-| 1196 campaign against the Tatars with Toghrul; 1202 their destruction, after which the men are killed. | Mission 3 tells 1202: no ally, the killing is named in the briefing. |
+| 1196 campaign against the Tatars with Toghrul; 1202 their destruction, after which, it is said, Temüjin wanted the captives killed. | Mission 3 tells 1202: no ally, the killing is named in the briefing. |
 | Xia's capital was not taken in 1209; an attempt to flood it failed. | Mission 6 takes a border fortress; home-built catapults are a game liberty. |
-| Most mid-battle turns are not recorded (Jamukha leaving the Naimans is). | Game additions; no player text tells them as what happened. |
+| Mid-battle turns are not recorded as told here (Jamukha leaving the Naimans is not confirmed). | Game additions; no player text tells them as what happened. |
+| Around Zhongdu only the cutting off of supply and relief is recorded; grain columns as such are not. | The grain columns of mission 8 are a game addition. |
 
 ## Chapter card, epilogue and names
 
@@ -30,9 +31,9 @@ An outcast boy of the steppe becomes the lord of everything between the Chinese 
 |---|---|---|
 | chapter title | Genghis Khan | Dschingis Khan |
 | chapter card | A boy with no herd and no clan, only a few horses. In the steppe that is nothing. Or a beginning. | Ein Junge ohne Herde und ohne Sippe, nur ein paar Pferde. In der Steppe ist das nichts. Oder ein Anfang. |
-| epilogue | The khan lets Jalal al-Din swim away. Six years later he is dead. Behind his riders lie burnt cities and countless dead. | Der Khan lässt Dschalal ziehen. Sechs Jahre später ist er tot. Hinter seinen Reitern liegen verbrannte Städte und unzählige Tote. |
+| epilogue | The khan lets Jalal al-Din swim away. Six years later Genghis Khan is dead. Behind his riders lie burnt cities and countless dead. | Der Khan lässt Dschalal ziehen. Sechs Jahre später ist Dschingis Khan tot. Hinter den Reitern liegen verbrannte Städte und unzählige Tote. |
 
-Faction names stay English, as in the existing missions. Mission ids: `genghis_01` to `genghis_10`, texts under `campaign:<id>`.
+Faction names are translated under `faction:<mission id>.<side>`. Mission ids: `genghis_01` to `genghis_10`, texts under `campaign:<id>`.
 
 ## Era, research and rules for all ten missions
 
@@ -48,8 +49,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Merkits have taken Börte. Toghrul and Jamukha lend you riders. Break their camp and bring her home.
-- DE: Die Merkiten haben Börte verschleppt. Toghrul und Jamukha leihen dir Reiter. Zerschlag ihr Lager und hol sie heim.
+- EN: The Merkits have taken Börte. Toghrul and Jamukha lend you riders. Break their camp and bring her home. Börte's cart must not be destroyed.
+- DE: Die Merkiten haben Börte verschleppt. Toghrul und Jamukha leihen dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.
 
 **Goals** (stage by stage)
 
@@ -80,7 +81,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Lose at most 2 units | Verliere höchstens 2 Einheiten |
-| Win by round 18 | Siege bis Runde 18 |
+| Win by round 25 | Siege bis Runde 25 |
 
 **Hint**: EN: Riders are fast but thin: hit the guards with your archers first. / DE: Reiter sind schnell, aber verwundbar: Triff die Wachen zuerst mit deinen Schützen.
 
@@ -122,7 +123,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Still have 11 units when you win | Habe beim Sieg noch 11 Einheiten |
-| Keep your commander and both soldier troops | Behalte deinen Anführer und beide Soldatentrupps |
+| Lose at most 1 soldier troop | Verliere höchstens 1 Soldatentrupp |
 
 **Hint**: EN: A unit in the gorge holds off many; fire past it with archers. / DE: Eine Einheit in der Schlucht hält viele auf; schieß mit Schützen an ihr vorbei.
 
@@ -134,8 +135,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. Afterwards their men will be killed. That, too, is part of this story.
-- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Danach werden ihre Männer getötet. Auch das gehört zu dieser Geschichte.
+- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. It is said that after the victory Temüjin wanted the captives killed.
+- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Es heißt, er wollte nach dem Sieg die Gefangenen töten lassen.
 
 **Goals** (stage by stage)
 
@@ -166,7 +167,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Keep off the herds until the army is beaten | Meide die Weiden, bis das Heer besiegt ist |
-| Lose at most 4 units | Verliere höchstens 4 Einheiten |
+| Lose at most 8 units | Verliere höchstens 8 Einheiten |
 
 **Hint**: EN: Ride at them, then fall back to your archers: they will follow. / DE: Reite an und weich dann zu deinen Schützen zurück: Sie folgen.
 
@@ -187,7 +188,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | khan | Break Toghrul's camp and his guard | Zerschlage Toghruls Lager und seine Wache |
 
-**Defeat:** Round 20 ends and his guard still stands, or your commander falls.
+**Defeat:** Round 30 ends and his guard still stands, or your commander falls.
 
 **Twist and decision:** Each camp on the valley floor wakes when your units come near it (a condition on its order); the longer forest path passes none. Toghrul himself escapes, as he did.
 
@@ -201,14 +202,14 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Kereit guard (11) | guard: ring round the tent; `Assault` once your units are halfway (trigger) | 4 knights, 4 soldier troops, 3 archers |
 | Kereit camps (12) | guard: each camp `Assault`s once your units come near it or a neighbouring camp wakes (one-time trigger) | 8 riders, 4 soldier troops |
 
-**Round limit:** 20 · **Food:** 1100
+**Round limit:** 30 · **Food:** 1600
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Win by round 10 | Siege bis Runde 10 |
-| Lose at most 3 units | Verliere höchstens 3 Einheiten |
+| Win by round 20 | Siege bis Runde 20 |
+| Lose at most 6 units | Verliere höchstens 6 Einheiten |
 
 **Hint**: EN: Do not fight the camps. They only slow you down. / DE: Kämpf nicht gegen die Lager. Sie halten dich nur auf.
 
@@ -221,7 +222,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 **Briefing**
 
 - EN: It is told that every rider lit five fires, and the Naimans think you are many. Their khan hesitates on the hill. Beat him or half of his army.
-- DE: Man erzählt, jeder Reiter habe fünf Feuer angezündet, und die Naimanen halten euch für viele. Ihr Khan zögert auf dem Hügel. Besiege ihn oder die Hälfte seines Heeres.
+- DE: Man erzählt, jeder Reiter habe fünf Feuer angezündet, und die Naimanen halten dein Heer für riesig. Ihr Khan zögert auf dem Hügel. Besiege ihn oder die Hälfte seines Heeres.
 
 **Goals** (stage by stage)
 
@@ -252,7 +253,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Defeat Tayang Khan himself | Besiege Tayang Khan selbst |
+| Win by round 12 | Siege bis Runde 12 |
 | Lose at most 8 of your own units | Verliere höchstens 8 eigene Einheiten |
 
 **Hint**: EN: When their khan falls the whole army runs. / DE: Fällt ihr Khan, läuft das ganze Heer davon.
@@ -265,8 +266,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Arrows do not open gates. You have two engines; guard them, build more if you need them, and take the fortress that guards the road to Xia.
-- DE: Pfeile öffnen keine Tore. Du hast zwei Belagerungsgeräte; schütze sie, baue mehr, wenn nötig, und nimm die Festung, die die Straße nach Xia bewacht.
+- EN: Arrows do not open gates. You have two catapults; guard them, build more if you need them, and take the fortress that guards the road to Xia.
+- DE: Pfeile öffnen keine Tore. Du hast zwei Katapulte; schütze sie, baue mehr, wenn nötig, und nimm die Festung, die die Straße nach Xia bewacht.
 
 **Goals** (stage by stage)
 
@@ -295,7 +296,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Win by round 30 | Siege bis Runde 30 |
-| Lose no catapult | Verliere kein Katapult |
+| Lose at most 2 catapults | Verliere höchstens 2 Katapulte |
 
 **Hint**: EN: Catapults break walls from three tiles away; guard them. / DE: Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie.
 
@@ -351,8 +352,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Zhongdu cannot be stormed, but it can starve. Destroy the grain columns. When the city falls, it will be plundered and thousands will die.
-- DE: Zhongdu lässt sich nicht stürmen, aber aushungern. Vernichte die Getreidekolonnen. Wenn die Stadt fällt, wird sie geplündert, und Tausende sterben.
+- EN: Destroy the grain columns; no grain cart may reach the city gate. In history the starved city fell, was plundered, and thousands died.
+- DE: Vernichte die Getreidekolonnen; kein Kornkarren darf das Stadttor erreichen. Damals fiel die ausgehungerte Stadt, wurde geplündert, und Tausende starben.
 
 **Goals** (stage by stage)
 
@@ -381,7 +382,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose at most 4 units | Verliere höchstens 4 Einheiten |
+| Lose at most 9 units | Verliere höchstens 9 Einheiten |
 | Win by round 35 | Siege bis Runde 35 |
 
 **Hint**: EN: Meet the carts far from the walls. / DE: Fang die Wagen weit vor den Mauern ab.
@@ -404,7 +405,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | sally | Draw the garrison out and destroy its elephants | Locke die Besatzung heraus und vernichte ihre Elefanten |
 | city | Take Samarkand | Nimm Samarkand ein |
 
-**Defeat:** No fighter of yours is left, or your commander falls. Also lost when round 50 ends without a win.
+**Defeat:** No fighter of yours is left, or your commander falls. Also lost when round 70 ends without a win.
 
 **Twist and decision:** The elephants leave the gate when your units come near it. The reed beds (forest) are narrow ways where few of them can reach you at once.
 
@@ -419,14 +420,14 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | City guard (16) | guard: hold the walls | 8 soldier troops, 8 archers |
 | Second gate (8) | guard: Spawn when the elephants are beaten, then `Assault` | 8 riders |
 
-**Round limit:** 50 · **Food:** 4600
+**Round limit:** 70 · **Food:** 6400
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Lose no knight | Verliere keinen Ritter |
-| Win by round 30 | Siege bis Runde 30 |
+| Lose at most 1 catapult | Verliere höchstens 1 Katapult |
+| Win by round 50 | Siege bis Runde 50 |
 
 **Hint**: EN: Elephants are slow. Keep your distance and shoot. / DE: Elefanten sind langsam. Halte Abstand und schieß.
 
@@ -438,22 +439,23 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Jalal al-Din has beaten one of your generals. Now the river is behind him. Break his army.
-- DE: Dschalal ad-Din hat einen deiner Feldherren geschlagen. Jetzt hat er den Fluss im Rücken. Zerschlage sein Heer.
+- EN: Jalal al-Din has beaten one of your generals. Now the river is behind him. Break his army. If your commander falls, it is over.
+- DE: Dschalal ad-Din hat einen deiner Feldherren geschlagen. Jetzt hat er den Fluss im Rücken. Zerschlage sein Heer. Fällt dein Feldherr, ist es vorbei.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| lineup | Act 1: 6 units each at the tree and the ruin | Akt 1: Je 6 Einheiten an Baum und Ruine |
-| centre | Act 2: Break the charge of their centre | Akt 2: Zerschlage den Sturm ihrer Mitte |
-| decide | Act 3: Come over the mountain path and break his army | Akt 3: Komm über den Bergpfad und zerschlage sein Heer |
+| deploy | Put 6 units at the lone tree | Stelle 6 Einheiten an den einzelnen Baum |
+| deploy | Put 6 units at the ruin | Stelle 6 Einheiten an die Ruine |
+| charge | Break the charge of their centre | Brich den Sturm ihrer Mitte |
+| break | Break Jalal al-Din's army | Zerschlage das Heer Dschalal ad-Dins |
 
 **Defeat:** Your commander falls, or fewer than 15 units of yours are left. Also lost when round 80 ends without a win.
 
-**Twist and decision:** The path over the mountain is this finale's own idea: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
+**Twist and decision:** Bela Noyan's path over the mountain is recorded: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
 
-**Mid-battle turn:** After their charge breaks, Jalal al-Din throws his guard at your camp city while the path detachment is still under way.
+**Mid-battle turn:** When their charge breaks, riders of the Khwarazm fall on your camp while the detachment is still on the mountain.
 
 **Map:** The river along the whole right edge, a mountain ridge on the upper side with one winding path through it to the river bank behind the enemy; a lone tree and a ruin mark your two ends; your camp city on the left.
 
@@ -472,10 +474,10 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Bring 6 units to the river bank behind their line | Bring 6 Einheiten ans Flussufer hinter ihrer Linie |
+| Get 6 units to the river bank behind them | Bring 6 Einheiten ans Ufer hinter ihnen |
 | Keep at least 35 units | Behalte mindestens 35 Einheiten |
 
-**Hint**: EN: Draw their charge onto your archers, then send riders over the mountain path. / DE: Lock ihren Sturm in deine Schützen, dann schick Reiter über den Bergpfad.
+**Hint**: EN: Let their charge run into your archers. The mountain path leads to the river. / DE: Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss.
 
 **New building blocks:** army break (`Rout`), conditional `Hold`, `Advance`, `Protect`
 
@@ -525,8 +527,16 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 
 ## Open points for the story and history review
 
-- Order of battle and numbers at the Indus differ widely; the name Bela Noyan for the detachment is not confirmed.
+- Order of battle and numbers at the Indus differ widely; Bela Noyan and the path over the mountain are recorded.
 - Dates of Börte's rescue and the night fires rest on the Secret History tradition.
+- Faction names are translated (`faction:genghis_XX.<side>`), per the UX verdict.
+- Side names approved by the UX expert (en / de), keys `faction:genghis_XX.<side>`:
+- 01 toghrul Toghrul's riders / Toghruls Reiter · merkit Merkit camp / Lager der Merkiten · hunt Merkit riders / Merkiten-Reiter
+- 02 jamukha Jamukha / Jamukha · ambush Jamukha's ambush / Jamukhas Hinterhalt · 03 tatars Tatars / Tataren · tents Tatar camp / Tatarenlager · band Returning band / Heimkehrende Schar
+- 04 camps Kereit camps / Lager der Kereit · kereit Toghrul's guard / Toghruls Wache · 05 jebe Jebe · subutai Subutai · naimans Naimans / Naimanen · tayang Tayang Khan · jamukha Jamukha
+- 06 xia Western Xia / Westliches Xia · relief Relief army / Entsatzheer · 07 jebe Jebe · jincentre Jin centre / Zentrum der Jin · jinwings Jin wings / Flügel der Jin · general Jin general / Feldherr der Jin
+- 08 zhongdu Zhongdu · grain Grain columns / Getreidekolonnen · jin Jin relief / Entsatz der Jin · 09 samarkand Samarkand · gate Gate riders / Torreiter
+- "You lose if:" lines are approved: one line per condition, at most 55 characters; the round limit always "Round N ends without a win" / "Runde N endet ohne Sieg" (shared text).
 
 ## Sources
 

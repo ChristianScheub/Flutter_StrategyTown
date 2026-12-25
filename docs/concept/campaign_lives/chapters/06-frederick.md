@@ -21,6 +21,7 @@ A young king who would rather play the flute inherits the best drilled army of E
 | Schwerin was killed at Prague. | His survival is only a bonus star; the star text says what really happened. |
 | Rossbach was a collapse of the allied army. | The column's turn on your guns is a game addition, and no text presents it as history. |
 | Other mid-battle turns are mostly invented (the cavalry fleeing at Mollwitz, the Austrians in Chotusitz and the plundered camp at Soor are recorded). | Game additions; no player text tells them as what happened. |
+| Schwerin led his column himself and fell. | In the game he stays behind his column, so that he can be kept alive (a simplification for the star). |
 
 ## Chapter card, epilogue and names
 
@@ -30,7 +31,7 @@ A young king who would rather play the flute inherits the best drilled army of E
 | chapter card | Berlin, 1740. The new king loves music. His father left him eighty thousand soldiers. | Berlin 1740. Der neue König liebt Musik. Sein Vater hinterließ ihm achtzigtausend Soldaten. |
 | epilogue | Leuthen makes him a legend. Five more years of war follow. Silesia stays his, and the dead are past counting. | Leuthen macht ihn zur Legende. Fünf weitere Kriegsjahre folgen. Schlesien bleibt sein, und die Toten sind nicht zu zählen. |
 
-Faction names stay English, as in the existing missions. Mission ids: `frederick_01` to `frederick_10`, texts under `campaign:<id>`.
+Faction names are translated under `faction:<mission id>.<side>`. Mission ids: `frederick_01` to `frederick_10`, texts under `campaign:<id>`.
 
 ## Era, research and rules for all ten missions
 
@@ -46,8 +47,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Your cavalry is running and the generals beg you to leave. The infantry stays. Hold the line.
-- DE: Deine Reiterei flieht, und die Generäle bitten dich zu gehen. Das Fußvolk bleibt. Halte die Linie.
+- EN: Your cavalry is running and the generals beg you to leave. The infantry stays. Hold the line. Keep at least 4 musketeers.
+- DE: Deine Reiterei flieht, und die Generäle bitten dich zu gehen. Das Fußvolk bleibt. Halte die Linie. Behalte mindestens 4 Musketiere.
 
 **Goals** (stage by stage)
 
@@ -90,8 +91,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: You are Prince Leopold with the main army in Chotusitz. The king is ahead with the vanguard. Hold the village until he is back, then strike.
-- DE: Du bist Fürst Leopold mit dem Hauptheer in Chotusitz. Der König ist mit der Vorhut voraus. Halte das Dorf, bis er zurück ist, dann schlag zu.
+- EN: You are Prince Leopold with the main army in Chotusitz. The king is ahead with the vanguard. Hold the village until he is back, then strike. If Chotusitz falls, it is lost.
+- DE: Du bist Fürst Leopold mit dem Hauptheer in Chotusitz. Der König ist mit der Vorhut voraus. Halte das Dorf, bis er zurück ist, dann schlag zu. Fällt Chotusitz, ist es verloren.
 
 **Goals** (stage by stage)
 
@@ -119,30 +120,30 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose no musketeer | Verliere keine Musketiere |
+| Lose at most 3 musketeers | Verliere höchstens 3 Musketiere |
 | Win by round 20 | Siege bis Runde 20 |
 
-**Hint**: EN: Hide behind the houses until the main army is here. / DE: Bleib bei den Häusern, bis das Hauptheer da ist.
+**Hint**: EN: Hide behind the houses until the vanguard is here. / DE: Bleib bei den Häusern, bis die Vorhut da ist.
 
 **New building blocks:** `Advance`
 
-### 3. To Hohenfriedberg / Marsch im Dunkeln
+### 3. To Hohenfriedberg / Nach Hohenfriedberg
 
 **Station:** June 1745.
 
 **Briefing**
 
-- EN: The Saxons camp apart from the Austrians. Fall on them at first light, before their friends are awake.
-- DE: Die Sachsen lagern getrennt von den Österreichern. Fall im Morgengrauen über sie her, bevor ihre Freunde wach sind.
+- EN: The Saxons stand on one wing. Fall on them at first light, before the Austrians are ready.
+- DE: Die Sachsen stehen auf einem Flügel. Fall im Morgengrauen über sie her, bevor die Österreicher bereit sind.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| saxons | Beat the Saxons before round 9 ends | Schlage die Sachsen bis zum Ende von Runde 9 |
+| saxons | Beat the Saxons before round 16 | Schlage die Sachsen vor Runde 16 |
 | austrians | Beat the Austrians | Schlage die Österreicher |
 
-**Defeat:** Round 9 ends with the Saxons still standing, or fewer than 8 units of yours are left.
+**Defeat:** Round 15 ends with the Saxons still standing, or fewer than 8 units of yours are left.
 
 **Twist and decision:** The Austrians stand still until the Saxons are broken. Every unit saved in the first fight counts in the second.
 
@@ -162,8 +163,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Beat the Saxons by round 6 | Schlage die Sachsen bis Runde 6 |
-| Lose at most 6 units | Verliere höchstens 6 Einheiten |
+| Beat the Saxons by round 13 | Schlage die Sachsen bis Runde 13 |
+| Lose at most 8 units | Verliere höchstens 8 Einheiten |
 
 **Hint**: EN: Dragoons ride round the camp; musketeers hold the front. / DE: Dragoner reiten ums Lager; die Musketiere halten die Front.
 
@@ -207,7 +208,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Keep your camp: no building lost | Behalte dein Lager: Verliere kein Gebäude |
-| Lose at most 5 units | Verliere höchstens 5 Einheiten |
+| Lose at most 6 units | Verliere höchstens 6 Einheiten |
 
 **Hint**: EN: Cannons reach four tiles: stay out of it until the dragoons are behind them. / DE: Geschütze reichen vier Felder: Bleib außerhalb, bis die Dragoner hinter ihnen sind.
 
@@ -219,8 +220,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column; the Saxons will yield and be pressed into your army.
-- DE: Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Halte sie auf; die Sachsen werden aufgeben und in dein Heer gepresst.
+- EN: The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column; the Saxons will yield and be pressed into your army. No Austrians may reach the camp.
+- DE: Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Halte sie auf; die Sachsen werden aufgeben und in dein Heer gepresst. Kein Österreicher darf das Lager erreichen.
 
 **Goals** (stage by stage)
 
@@ -423,7 +424,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Still have 28 units when you arrive | Habe bei der Ankunft noch 28 Einheiten |
-| Arrive by round 16 | Komm bis Runde 16 an |
+| Arrive by round 24 | Komm bis Runde 24 an |
 
 **Hint**: EN: Draw the outposts away before you go for the town. / DE: Lock die Vorposten weg, bevor du die Stadt angreifst.
 
@@ -443,7 +444,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | feint | Act 1: Show 6 units before the village of Nippern | Akt 1: Zeig 6 Einheiten vor dem Dorf Nippern |
-| march | Act 2: Bring 20 units behind the hills to Sagschütz | Akt 2: 20 Einheiten hinter Hügeln nach Sagschütz |
+| march | Act 2: Bring 20 units behind the hills to Sagschütz | Akt 2: Führ 20 Einheiten hinter den Hügeln nach Sagschütz |
 | village | Act 3: Take Leuthen and break their army | Akt 3: Nimm Leuthen ein und zerschlage ihr Heer |
 
 **Defeat:** Your commander falls, or fewer than 14 units of yours are left. Also lost when round 60 ends without a win.
@@ -471,7 +472,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Keep at least 30 units | Behalte mindestens 30 Einheiten |
-| Win by round 30 | Siege bis Runde 30 |
+| Win by round 34 | Siege bis Runde 34 |
 
 **Hint**: EN: Do not attack their centre. Go round the hills. / DE: Greif nicht ihre Mitte an. Geh um die Hügel herum.
 
@@ -526,6 +527,8 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 - Strengths at Leuthen vary (33,000 to 39,000 against 60,000 to 66,000).
 - The relief and the Saxon camp lay far apart in 1756; the game joins them on one map.
 - Missions 7 and 9 ask to bring home fewer units than the army has, on purpose: a rearguard may stay.
+- As built (PR 778): army sizes, positions, round limits and some thresholds differ; Leuthen's Austrians are 66 plus the general and break at 33.
+- Act message M10: "Die Finte wirkt. Jetzt marschiere hinter den Hügeln." Side names 07 Height guard / Höhenbesatzung, 08 Farm guard / Gutshofwache, 09 Tower guard / Turmwache.
 
 ## Sources
 

@@ -41,6 +41,7 @@ class UnitsSection extends CodexSection {
         era: UnitCatalog.eraOf(type),
         unlocked: unlocked,
         needs: unlocked == false && unlocker != null ? c.strings.techName(unlocker) : null,
+        closed: unlocked == false && unlocker != null && ResearchRules.closedByMission(state!, state.currentPlayerId, unlocker),
         text: c.strings.unitText(type),
         art: (size) => CodexArt.unit(type, size: size),
       );

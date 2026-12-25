@@ -95,6 +95,10 @@ abstract final class MasteryView {
         }
         return _tr(context, 'mastery:notEnough');
       case ActionError.masteryCapReached:
+        if (MasteryRules.tierOf(s.nextLevel ?? 1) > ResearchRules.eraCap(state)) {
+          final words = _tr(context, 'researchPhone:notInMission');
+          return words.isEmpty ? words : words[0].toUpperCase() + words.substring(1);
+        }
         return _tr(context, 'mastery:needsEra', args: {'era': EraRules.romanOf(MasteryRules.tierOf(s.nextLevel ?? 1))});
       case ActionError.masteryRunning:
         return _tr(context, 'mastery:researching');

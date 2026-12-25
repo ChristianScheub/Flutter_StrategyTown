@@ -46,6 +46,56 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  // The age every chapter is set in. A new chapter must be entered here.
+  const ages = {'foundations': 1, 'alexander': 1, 'caesar': 1, 'hannibal': 1, 'genghis': 2, 'frederick': 3,
+    'napoleon': 3, 'ww1': 4, 'ww2': 5, 'modern': 6};
+
+  test('every mission starts for all its sides in the era of its chapter', () {
+    for (final chapter in Campaign.chapters) {
+      expect(ages, contains(chapter.id));
+      for (final m in chapter.missions) {
+        final state = startOf(m);
+        for (final id in {ScenarioStart.humanId, ...state.scenario!.factionOf.keys}) {
+          // (the research of the side, and the era it shows)
+          expect(EraRules.eraOf(state, id), ages[chapter.id], reason: '${m.id} $id');
+        }
+      }
+    }
+  });
+
+  test('a mission of antiquity stays in it, whatever is researched', () {
+    for (final chapter in [for (final c in Campaign.chapters) if (c.id == 'alexander' || c.id == 'caesar') c]) {
+      for (final m in chapter.missions) {
+        var state = startOf(m);
+        final r = state.researchOf(ScenarioStart.humanId);
+        state = state.copyWith(research: {
+          ...state.research,
+          ScenarioStart.humanId: r.copyWith(
+              completed: {...r.completed, for (final t in TechTree.standard.technologies) if (t.era == 1) t.id}),
+        });
+        expect(EraRules.eraOf(state, ScenarioStart.humanId), 1, reason: m.id);
+        expect(ResearchRules.available(state, ScenarioStart.humanId).where((t) => t.era > 1), isEmpty, reason: m.id);
+      }
+    }
+  });
+
+  // The screens of the campaign take the first and the last mission of a chapter.
+  test('no chapter is empty', () {
+    for (final c in Campaign.chapters) {
+      expect(c.missions, isNotEmpty, reason: c.id);
+    }
+  });
+
+  test('no computer side that follows a script runs out of food before the round limit', () {
+    for (final m in Campaign.missions) {
+      for (final side in (m.start as PlacedStart).sides.where((s) => s.role != null)) {
+        final eaten = side.pieces.fold(0, (a, p) => a + (p.unit == null ? 0 : UnitSpecs.of(p.unit!).upkeep));
+        final food = side.stock?[ResourceType.food] ?? 0;
+        expect(food, greaterThanOrEqualTo(eaten * (m.objectives!.roundLimit ?? 80)), reason: '${m.id} ${side.seat.name}');
+      }
+    }
+  });
+
   test('every farm a mission starts with stands on farmland', () {
     for (final m in Campaign.missions) {
       final state = startOf(m);
@@ -69,7 +119,8 @@ void main() {
           if (u.ownerID == me && u.type == UnitType.settler) u.position,
       ];
       if (homes.isEmpty) {
-        expect(const ['foundations_04', 'caesar_11', 'caesar_17', 'caesar_18'], contains(m.id));
+        expect(const ['foundations_04', 'caesar_02', 'caesar_06', 'caesar_07', 'caesar_09', 'alexander_02', 'alexander_03', 'alexander_05',
+          'alexander_06', 'alexander_07'], contains(m.id));
         continue;
       }
       final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);
@@ -297,20 +348,11 @@ void main() {
   });
 
   test('a Caesar battle with a city lets the player recruit more men', () {
-    final state = startOf(Campaign.byId('caesar_12')!);
+    final state = startOf(Campaign.byId('caesar_01')!);
     final city = state.buildings
         .firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter);
     final result = executeCommand(state, TrainUnit(ScenarioStart.humanId, city.id, UnitType.farmer));
     expect(result.ok, isTrue, reason: '${result.error}');
-  });
-
-  test("Cicero's camp falls when nobody comes", () {
-    var state = startOf(Campaign.byId('caesar_17')!);
-    final orchestrator = TurnOrchestrator();
-    while (!state.isGameOver && state.turn < 30) {
-      state = TurnService.finishRound(orchestrator.runAiPlayers(state));
-    }
-    expect(state.scenario!.objectives!.verdict!.round, lessThan(24));
   });
 
   for (final m in Campaign.missions.where((m) => m.objectives!.defeat.isNotEmpty)) {
