@@ -182,7 +182,7 @@ final class ScriptedAgent implements PlayerAgent {
       for (final u in state.units)
         if (enemy(u.ownerID)) u.position,
       for (final b in state.buildings)
-        if (enemy(b.ownerID) && (b is Wall || CombatRules.fallsByDamage(b))) b.position,
+        if (enemy(b.ownerID) && (!unit.canCapture || b is Wall || CombatRules.fallsByDamage(b))) b.position,
     };
   }
 

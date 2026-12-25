@@ -173,6 +173,19 @@ void main() {
     expect(_of(state, 'left').position.x, lessThan(from.x));
   });
 
+  test('a cart walks round enemy farms on the near edge of its area', () {
+    var state = _start(_objectives(orders: const [Order('foe', Advance(Area(2, 1, 6, 6)), groups: {'cart'})]));
+    final me = ScenarioStart.humanId;
+    state = state.copyWith(buildings: [
+      ...state.buildings,
+      for (final (x, y) in [(6, 5), (6, 4), (6, 6), (5, 5), (6, 3)])
+        Building.create(BuildingType.farm, Position(x: x, y: y), ownerID: me),
+    ]);
+    final from = _of(state, 'cart').position;
+    state = _round(state);
+    expect(_of(state, 'cart').position.x, lessThan(from.x));
+  });
+
   test('a cart never storms the enemy, under Assault or without a ward', () {
     for (final orders in const [
       [Order('foe', Assault())],
