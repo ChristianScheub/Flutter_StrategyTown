@@ -130,19 +130,20 @@ List<PickCandidate> figureCandidates(Iterable<PickCandidate> candidates) => [
               height: PickSizes.figureHeight, radius: PickSizes.figureRadius, lift: c.lift, step: c.step),
     ];
 
-/// [candidates] with the units lifted onto the floor of a building where they stand on one (see [standHeight]).
+/// [candidates] with the units lifted onto the floor of a building or the parapet they stand on (see [standHeight]).
 List<PickCandidate> onFloors(
-    List<PickCandidate> candidates, Map<Position, double> steps, double Function(double x, double z) ground) {
+    List<PickCandidate> candidates, Map<Position, double> steps, double Function(double x, double z) ground,
+    {Set<Position> parapets = const {}}) {
   return [
     for (final c in candidates)
-      if (c.step == 0 || c.lift != 0)
+      if ((c.step == 0 && !parapets.contains(c.position)) || c.lift != 0 || c.kind == PickedKind.ownBuilding || c.kind == PickedKind.enemyBuilding)
         c
       else
         PickCandidate(c.kind, c.id, c.position,
             height: c.height,
             radius: c.radius,
             step: c.step,
-            lift: standHeight(c.position.x + c.step, c.position.y + c.step, steps, ground) -
+            lift: standHeight(c.position.x + c.step, c.position.y + c.step, steps, ground, parapets: parapets) -
                 ground(c.position.x + c.step, c.position.y + c.step)),
   ];
 }

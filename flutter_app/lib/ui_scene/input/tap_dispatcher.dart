@@ -32,6 +32,14 @@ class TapDispatcher {
     final ray = camera.rayAt(screen);
     final height = camera.heightAt ?? (double _, double _) => 0.0;
     final steps = unitSteps([...m.buildings, ...?m.enemyBuildings]);
+    final parapets = wallUnitTiles(
+      units: m.units,
+      enemyUnits: m.enemyUnits ?? const [],
+      inSight: m.inSight,
+    ).intersection({
+      for (final b in [...m.buildings, ...?m.enemyBuildings])
+        if (b.type == BuildingType.wall) b.position,
+    });
     final candidates = pickCandidates(
       units: m.units,
       buildings: m.buildings,
@@ -41,8 +49,8 @@ class TapDispatcher {
     );
     // A tap on a drawn figure means that unit and its tile, also where a building (see-through then) is in front of
     // it or its feet reach over the tile in front.
-    final figure = ObjectPicker.pick(ray, onFloors(figureCandidates(candidates), steps, height), height);
-    final object = figure ?? ObjectPicker.pick(ray, onFloors(candidates, steps, height), height);
+    final figure = ObjectPicker.pick(ray, onFloors(figureCandidates(candidates), steps, height, parapets: parapets), height);
+    final object = figure ?? ObjectPicker.pick(ray, onFloors(candidates, steps, height, parapets: parapets), height);
     return resolverFor(
       units: m.units,
       buildings: m.buildings,

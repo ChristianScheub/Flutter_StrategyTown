@@ -17,6 +17,11 @@ const double buildingStep = 0.4;
 /// away toward the corner.
 const double buildingFloor = 0.03;
 
+/// How high a wall piece with a unit on it is drawn: a low parapet, about a third of the wall, on which the unit
+/// stands (it does not step forward, or a defender would seem to stand outside). The same for straight pieces and
+/// towers, so that they join cleanly.
+const double parapetHeight = 0.15;
+
 /// [buildingStep] on the tile of a building of [kind]; 0 where there is none or it is a wall (a defender does not seem to
 /// stand outside it).
 double stepFor(String? kind) => kind == null || kind == BuildingType.wall.name ? 0 : buildingStep;
@@ -49,25 +54,50 @@ class SightUnit {
 }
 
 /// The height a unit drawn at ([x], [z]) stands at. Near the front corner of a building's tile (see [buildingStep])
-/// that is the building's floor, where the ground there lies lower: blended by the distance, so that a unit walking
-/// up to it does not jump. [ground] is the height of the terrain, [steps] the step of the tiles with a building.
-double standHeight(double x, double z, Map<Position, double> steps, double Function(double x, double z) ground) {
+/// that is the building's floor, where the ground there lies lower; on a tile of [parapets] it is the top of the lowered
+/// wall. Both are blended by the distance, so that a unit walking there does not jump. [ground] is the height of the
+/// terrain, [steps] the step of the tiles with a building.
+double standHeight(double x, double z, Map<Position, double> steps, double Function(double x, double z) ground,
+    {Set<Position> parapets = const {}}) {
   final here = ground(x, z);
-  if (steps.isEmpty) return here;
-  final cx = (x - buildingStep).round(), cz = (z - buildingStep).round();
   var height = here;
-  for (var dx = -1; dx <= 1; dx++) {
-    for (var dz = -1; dz <= 1; dz++) {
-      final tx = cx + dx, tz = cz + dz;
-      if (!steps.containsKey(Position(x: tx, y: tz))) continue;
-      final ox = x - tx - buildingStep, oz = z - tz - buildingStep;
-      // Fully there within the formation on the corner, gone before the next tile's middle.
-      final weight = ((0.65 - math.sqrt(ox * ox + oz * oz)) / 0.5).clamp(0.0, 1.0);
-      final floor = math.max(here, ground(tx.toDouble(), tz.toDouble())) + buildingFloor;
-      height = math.max(height, here + (floor - here) * weight);
+  // [near]: the distance up to which the unit is fully there; it has none of it half a tile further.
+  void raise(bool Function(Position p) has, double toward, double near, double above) {
+    final cx = (x - toward).round(), cz = (z - toward).round();
+    for (var dx = -1; dx <= 1; dx++) {
+      for (var dz = -1; dz <= 1; dz++) {
+        final tx = cx + dx, tz = cz + dz;
+        if (!has(Position(x: tx, y: tz))) continue;
+        final ox = x - tx - toward, oz = z - tz - toward;
+        final weight = ((near + 0.5 - math.sqrt(ox * ox + oz * oz)) / 0.5).clamp(0.0, 1.0);
+        if (weight == 0) continue;
+        final floor = math.max(here, ground(tx.toDouble(), tz.toDouble())) + above;
+        height = math.max(height, here + (floor - here) * weight);
+      }
     }
   }
+
+  if (steps.isNotEmpty) raise(steps.containsKey, buildingStep, 0.15, buildingFloor);
+  if (parapets.isNotEmpty) raise(parapets.contains, 0, 0.3, parapetHeight);
   return height;
+}
+
+/// The height an aircraft's place is raised to at ([x], [z]) to clear the roofs ([roofs]: the top of the building on a
+/// tile), at least [over] (its height over open ground); blended toward the next tiles, so that it rises and sinks as
+/// it flies.
+double overRoofs(double x, double z, double over, Map<Position, double> roofs) {
+  var at = over;
+  for (var dx = -1; dx <= 1; dx++) {
+    for (var dz = -1; dz <= 1; dz++) {
+      final tx = x.round() + dx, tz = z.round() + dz;
+      final top = roofs[Position(x: tx, y: tz)];
+      if (top == null) continue;
+      final ox = x - tx, oz = z - tz;
+      final weight = ((1 - math.sqrt(ox * ox + oz * oz)) / 0.6).clamp(0.0, 1.0);
+      at = math.max(at, over + (top - 0.2 - over) * weight);
+    }
+  }
+  return at;
 }
 
 /// The buildings that hide a unit or its ring: those between it and the camera. The building on a unit's own tile never
@@ -121,8 +151,8 @@ bool _blocked(double x, double y, double z, vm.Vector3 toCamera, CoverBox box) {
       slab(z, toCamera.z, box.z - box.half, box.z + box.half);
 }
 
-/// The tiles with a unit on the ground that the player sees: the wall piece on such a tile turns see-through (a unit
-/// does not step in front of a wall). An opponent's unit counts only in sight.
+/// The tiles with a unit on the ground that the player sees: the wall piece on such a tile is lowered to a parapet.
+/// An opponent's unit counts only in sight.
 Set<Position> wallUnitTiles({
   required Iterable<Unit> units,
   required Iterable<Unit> enemyUnits,

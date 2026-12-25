@@ -111,7 +111,7 @@ class SceneReveal {
       if (jump != null) _go(tile);
       return;
     }
-    final ground = camera.heightAt?.call(tile.dx, tile.dy) ?? 0;
+    final ground = (camera.heightAt?.call(tile.dx, tile.dy) ?? 0) + _raisedAt(map, at);
     final view = Offset.zero & camera.viewSize;
     var centre = jump != null ? tile : camera.destination;
     var stands = camera.screenOf(tile, ground, at: centre);
@@ -153,7 +153,7 @@ class SceneReveal {
       var ground = 0.0;
       for (final p in [unit, target]) {
         final tile = _drawnAt(input().map, p);
-        final height = camera.heightAt?.call(tile.dx, tile.dy) ?? 0;
+        final height = (camera.heightAt?.call(tile.dx, tile.dy) ?? 0) + _raisedAt(input().map, p);
         final stands = camera.screenOf(tile, height, at: centre);
         if (stands == null) return;
         if (from == null) {
@@ -177,6 +177,17 @@ class SceneReveal {
     final hasUnit = [...map.units, ...?map.enemyUnits].any((u) => u.position == p && !u.isAir && !u.isNaval);
     final step = hasUnit ? unitSteps([...map.buildings, ...?map.enemyBuildings])[p] ?? 0 : 0;
     return Offset(p.x + step.toDouble(), p.y + step.toDouble());
+  }
+
+  /// How far above the ground the unit on [p] is drawn: on a parapet, or an aircraft over the roof of a building
+  /// (its height estimated: the models are only known to the layer).
+  static double _raisedAt(MapDescription map, Position p) {
+    final units = [...map.units, ...?map.enemyUnits].where((u) => u.position == p);
+    if (units.isEmpty) return 0;
+    final building = [...map.buildings, ...?map.enemyBuildings].where((b) => b.position == p).firstOrNull;
+    if (building == null) return 0;
+    if (units.every((u) => u.isAir)) return building.type == BuildingType.cityCenter ? 1.2 : 0.6;
+    return building.type == BuildingType.wall ? parapetHeight : 0;
   }
 
   /// The room the figure on [tile] takes on the screen: from its foot up to its badge (a city with its houses).

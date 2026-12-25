@@ -126,8 +126,12 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   // Units stand in front of the building on their tile; a building that still hides one turns see-through.
   Map<Position, double> _steps = const {};
+  // Tiles with a wall under a unit the player sees: it is a low parapet there and the unit stands on it.
+  Set<Position> _parapets = const {};
   final Map<String, Node> _bModels = {};
   final Map<String, CoverBox> _bBoxes = {};
+  // The top of the building on a tile, for aircraft flying over it.
+  final Map<Position, double> _roofs = {};
   /// The opacity of each surface of a building that hides a unit. Roof and walls lie over each other, so the building
   /// as a whole reads as about a quarter opaque.
   static const double _seeThrough = 0.18;
@@ -247,7 +251,8 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       _bKeys.remove(id);
       _bAnim.remove(id);
       _bModels.remove(id);
-      _bBoxes.remove(id);
+      final gone = _bBoxes.remove(id);
+      if (gone != null) _roofs.remove(Position(x: gone.x.round(), y: gone.z.round()));
       _fades.forget(id);
       _sightDirty = true;
       _batches.remove(scene, _bBatched.remove(id));
@@ -358,6 +363,16 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _bPos = {for (final v in sel.buildings) v.id: math.Point(v.x, v.y)};
     _uPos = {for (final v in sel.units) v.id: math.Point(v.x, v.y)};
     _slots = stackSlots(sel.units);
+    final walls = {
+      for (final b in [...map.buildings, ...?map.enemyBuildings])
+        if (b.type == BuildingType.wall) b.position,
+    };
+    _parapets = wallUnitTiles(
+      units: map.units,
+      enemyUnits: map.enemyUnits ?? const [],
+      inSight: map.inSight,
+      explored: map.explored == null ? null : (p) => map.explored!.shows(p),
+    ).intersection(walls);
     _steps = {
       for (final v in sel.buildings)
         if (stepFor(v.kind) > 0) Position(x: v.x, y: v.y): stepFor(v.kind),
@@ -383,7 +398,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final p = _motion.position(v.id, time);
       var y = _stand(tiles, p.x, p.y);
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
-      if (v.isAir) y = _airHeight(tiles, v, y);
+      if (v.isAir) y = _airHeight(v, p.x, p.y, y);
       next.add(PlacedBadge(
           unit: g.lead,
           own: g.own,
@@ -430,7 +445,10 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     if (model != null) {
       _bModels[id] = model;
       final box = _boxOf(model, root.position);
-      if (box != null) _bBoxes[id] = box;
+      if (box != null) {
+        _bBoxes[id] = box;
+        _roofs[Position(x: view.x, y: view.y)] = box.top;
+      }
       _sightDirty = true;
     }
     if (model != null && root.children.isEmpty) {
@@ -453,17 +471,11 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   }
 
   double _stand(TileMap tiles, double x, double z) =>
-      standHeight(x, z, _steps, (x, z) => TerrainHeight.at(tiles, x, z));
+      standHeight(x, z, _steps, (x, z) => TerrainHeight.at(tiles, x, z), parapets: _parapets);
 
-  /// The place of an aircraft over the ground at [y]; over a building on its tile it flies above the roof.
-  double _airHeight(TileMap tiles, UnitView v, double y) {
-    var at = y + (_uModelled.contains(v.id) ? 0.1 : 0.8);
-    for (final e in _bBoxes.entries) {
-      final b = _bViews[e.key];
-      if (b != null && b.x == v.x && b.y == v.y) at = math.max(at, e.value.top - 0.2);
-    }
-    return at;
-  }
+  /// The place of an aircraft drawn at ([x], [z]) over the ground at [y]; it clears the roofs.
+  double _airHeight(UnitView v, double x, double z, double y) =>
+      overRoofs(x, z, y + (_uModelled.contains(v.id) ? 0.1 : 0.8), _roofs);
 
   double _stepOf(UnitView u) => u.isAir || u.isNaval ? 0 : _steps[Position(x: u.x, y: u.y)] ?? 0;
 
@@ -491,7 +503,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
             var y = _stand(tiles, p.x, p.y);
             if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
             // (an aircraft model flies a good way above its place)
-            if (v.isAir) y = _airHeight(tiles, v, y) + 0.3;
+            if (v.isAir) y = _airHeight(v, p.x, p.y, y) + 0.3;
             return SightUnit(p.x, y, p.y, Position(x: v.x, y: v.y));
           }(),
     ];
@@ -631,7 +643,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       var y = v.isAir ? TerrainHeight.at(tiles, x, z) : _stand(tiles, x, z);
       final ground = y;
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
-      if (v.isAir) y = _airHeight(tiles, v, y);
+      if (v.isAir) y = _airHeight(v, x, z, y);
       _placeTeamRing(e.key, v, slot, p.x, p.y, x, v.isAir ? y : ground, z, tiles);
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
@@ -709,9 +721,11 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _uKeys.clear();
     _bModels.clear();
     _bBoxes.clear();
+    _roofs.clear();
     _fades.clear();
     _covering = const {};
     _steps = const {};
+    _parapets = const {};
     _eye = null;
     _pending.clear();
     _uLast.clear();

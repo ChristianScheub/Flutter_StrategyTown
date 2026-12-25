@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_city_frontend/ui_scene/models/objects/objects_plan.dart';
 import 'package:flutter_city_frontend/ui_scene/models/objects/sight_plan.dart';
+import 'package:flutter_city_frontend/ui_scene/walls/wall_lowering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -99,6 +100,18 @@ void main() {
     });
   });
 
+  test('an aircraft rises over a roof and sinks again as it flies', () {
+    final roofs = {tile: 1.5};
+    expect(overRoofs(10, 10, 0.1, roofs), closeTo(1.3, 1e-9));
+    expect(overRoofs(12, 10, 0.1, roofs), 0.1);
+    var last = 0.1;
+    for (var x = 12.0; x >= 10; x -= 0.01) {
+      final h = overRoofs(x, 10, 0.1, roofs);
+      expect((h - last).abs(), lessThan(0.03));
+      last = h;
+    }
+  });
+
   group('wall pieces under a unit', () {
     Unit at(String id, int x, UnitType type) => TestUnit(id: id, position: Position(x: x, y: 0), ownerID: 'a', type: type);
 
@@ -109,6 +122,35 @@ void main() {
         inSight: (p) => p.x != 3,
       );
       expect(tiles, {const Position(x: 1, y: 0), const Position(x: 2, y: 0)});
+    });
+  });
+
+  group('a manned wall piece', () {
+    double flat(double x, double z) => 0;
+
+    test('the unit stands on top of the parapet, and walks up to it without a jump', () {
+      expect(standHeight(10, 10, const {}, flat, parapets: {tile}), closeTo(parapetHeight, 1e-9));
+      expect(standHeight(11, 10, const {}, flat, parapets: {tile}), 0);
+      var last = 0.0;
+      for (var x = 11.0; x >= 10; x -= 0.01) {
+        final h = standHeight(x, 10, const {}, flat, parapets: {tile});
+        expect((h - last).abs(), lessThan(0.02));
+        last = h;
+      }
+    });
+
+    test('straight pieces and towers come down to the same height, and up again', () {
+      final lowering = WallLowering();
+      expect(lowering.advance({'w'}, ['w', 'v'], WallLowering.seconds), ['w']);
+      expect(lowering.scaleOf('w', 0.42) * 0.42, closeTo(parapetHeight, 1e-9));
+      expect(lowering.scaleOf('w', 0.7) * 0.7, closeTo(parapetHeight, 1e-9));
+      expect(lowering.scaleOf('v', 0.42), 1);
+      expect(lowering.advance({'w'}, ['w'], 0.1), isEmpty);
+      lowering.advance(const {}, ['w'], WallLowering.seconds / 2);
+      expect(lowering.scaleOf('w', 0.42), inExclusiveRange(parapetHeight / 0.42, 1));
+      lowering.advance(const {}, ['w'], WallLowering.seconds);
+      expect(lowering.scaleOf('w', 0.42), 1);
+      expect(lowering.advance(const {}, ['w'], 0.1), isEmpty);
     });
   });
 }

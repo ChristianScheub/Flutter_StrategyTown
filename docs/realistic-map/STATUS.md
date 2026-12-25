@@ -107,6 +107,6 @@ ring, badge, selection, taps and the view's "keep the selection free" go with it
 hide a visible unit turns see-through (`BuildingFade`, over the time of a step; it leaves the shared meshes while it is).
 An aircraft over a building on
 its tile flies above the roof. Opponent things count only in sight. With "reduce motion" nothing glides or fades. A unit on a wall tile does not step
-forward; the wall piece there turns see-through. Not covered: ships do not step forward, and the classic map is
+forward; the wall piece there is lowered to a solid parapet (`WallLowering`) and the unit stands on it. Not covered: ships do not step forward, and the classic map is
 unchanged.
 
