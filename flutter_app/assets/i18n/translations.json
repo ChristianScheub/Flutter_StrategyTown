@@ -6367,6 +6367,10 @@
         "hint": {
           "wait": "Keep the men at the watch tower until the riders come."
         },
+        "act": {
+          "horse": "The wing is held. Now stop Pompey's riders.",
+          "camp": "The way to his camp is open. Take it."
+        },
         "lose": {
           "1": "Your commander falls",
           "2": "Fewer than 15 fighters are left"
@@ -6420,6 +6424,10 @@
         },
         "hint": {
           "bogud": "Hold your line until Bogud attacks the camp; then push."
+        },
+        "act": {
+          "line": "You are across the stream. Their line waits on the heights.",
+          "camp": "Their line is broken. Only the camp is left."
         },
         "lose": {
           "1": "Your commander falls",
@@ -13549,6 +13557,10 @@
         "hint": {
           "wait": "Lass die Männer am Wachturm, bis die Reiter kommen."
         },
+        "act": {
+          "horse": "Der Flügel steht. Jetzt halte die Reiter des Pompeius auf.",
+          "camp": "Der Weg zu seinem Lager ist frei. Nimm es."
+        },
         "lose": {
           "1": "Dein Feldherr fällt",
           "2": "Weniger als 15 Kämpfer sind übrig"
@@ -13602,6 +13614,10 @@
         },
         "hint": {
           "bogud": "Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor."
+        },
+        "act": {
+          "line": "Du bist über den Bach. Ihre Linie wartet auf der Höhe.",
+          "camp": "Ihre Linie ist gebrochen. Jetzt bleibt nur das Lager."
         },
         "lose": {
           "1": "Dein Feldherr fällt",

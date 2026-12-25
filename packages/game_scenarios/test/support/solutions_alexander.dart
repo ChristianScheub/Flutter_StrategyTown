@@ -39,20 +39,30 @@ final Map<String, Policy Function()> alexanderSolutions = {
         army(bot, stage == 'path' ? at(22, 5) : stage == 'gate' ? at(19, 10) : at(31, 10));
       },
   'alexander_06': () => (bot) {
+        // Five riders swing far out and stay out of the fight; the rest holds and hits what comes near, then the foot
+        // takes the tent.
+        bot.strike();
+        final riders = [for (final u in bot.mine(UnitType.rider)) u.id];
+        final foot = [for (final id in fighters(bot)) if (!riders.contains(id)) id];
+        const spot = Position(x: 12, y: 9);
         if (_stage(bot) == 'hold') {
-          // The riders draw the Persians out; the rest holds.
-          for (final u in bot.mine(UnitType.rider)) {
-            bot.march(u.id, at(16, 4));
+          for (final id in riders.take(5)) {
+            bot.march(id, at(20, 2));
           }
-          final foe = nearestFoe(bot, at(12, 12));
-          if (foe != null && Bot.distance(foe, at(12, 12)) <= 7) {
-            army(bot, foe);
-          } else {
-            stand(bot, at(12, 12));
+          final foe = nearestFoe(bot, spot);
+          final goal = foe != null && Bot.distance(foe, spot) <= 7 ? foe : spot;
+          for (final id in [...foot, ...riders.skip(5)]) {
+            bot.march(id, goal);
           }
         } else {
-          army(bot, at(36, 13));
+          for (final id in foot) {
+            bot.march(id, at(36, 13));
+          }
+          for (final id in riders) {
+            bot.march(id, spot);
+          }
         }
+        bot.strike();
       },
   'alexander_07': () => (bot) {
         bot.strike();

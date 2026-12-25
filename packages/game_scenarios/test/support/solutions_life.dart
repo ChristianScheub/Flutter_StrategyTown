@@ -116,14 +116,23 @@ final Map<String, Policy Function()> lifeSolutions = {
         army(bot, stage == 'ariminum' ? at(14, 10) : stage == 'corfinium' ? at(26, 13) : at(39, 10));
       },
   'caesar_07': () => (bot) {
+        // Legionaries to the watch tower, the others wait beside them for the riders; then whoever is nearest, then the
+        // camp.
         final stage = bot.state.scenario!.objectives!.stage;
-        if (stage == 'camp') {
-          army(bot, at(35, 12));
-        } else {
-          final horse = member(bot, 'horse');
-          final foe = nearestFoe(bot, at(10, 19));
-          army(bot, foe != null && Bot.distance(foe, at(10, 19)) <= 8 ? foe : (stage == 'wing' ? at(10, 19) : (horse ?? at(14, 14))));
+        bot.strike();
+        for (final id in fighters(bot)) {
+          final unit = bot.unit(id)!;
+          var goal = at(16, 20);
+          if (stage == 'camp') {
+            goal = at(35, 12);
+          } else if (stage == 'wing' && unit.type == UnitType.legionary) {
+            goal = at(10, 20);
+          } else if (stage != 'wing' && bot.state.turn > 14) {
+            goal = nearestFoe(bot, unit.position) ?? at(35, 12);
+          }
+          bot.march(id, goal);
         }
+        bot.strike();
       },
   'caesar_08': () => (bot) {
         bot.strike();
@@ -152,13 +161,19 @@ final Map<String, Policy Function()> lifeSolutions = {
         army(bot, stage == 'camp' ? at(33, 12) : (elephant ?? at(22, 7)));
       },
   'caesar_10': () => (bot) {
-        final stage = bot.state.scenario!.objectives!.stage;
-        if (stage == 'camp') {
-          army(bot, at(40, 15));
-        } else if (stage == 'stream') {
-          army(bot, at(20, 9));
-        } else {
-          army(bot, nearestFoe(bot, at(20, 15)) ?? at(28, 14));
+        // Holds at the upper ford until Bogud is in the camp, then goes for whoever stands nearest the middle.
+        final o = bot.state.scenario!.objectives!;
+        bot.strike();
+        var goal = at(24, 9);
+        if (o.stage == 'camp') {
+          goal = at(40, 15);
+        } else if (o.fired.contains('bogud') && bot.state.turn > 10) {
+          final foe = nearestFoe(bot, at(22, 15));
+          if (foe != null) goal = foe;
         }
+        for (final id in fighters(bot)) {
+          bot.march(id, goal);
+        }
+        bot.strike();
       },
 };
