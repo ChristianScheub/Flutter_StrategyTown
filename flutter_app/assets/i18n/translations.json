@@ -7408,7 +7408,7 @@
         "goal": {
           "blind": "Destroy the 3 radar stations",
           "corridor": "Sink the fleet, bring 6 boats to safety",
-          "port": "Destroy the launchers; bring 3 units to your allies",
+          "port": "Destroy the launchers; bring 3 units to the allies",
           "people": "Keep all 8 boats of townspeople",
           "spare": "Let the retreating column go"
         },
@@ -15302,7 +15302,7 @@
         "goal": {
           "blind": "Zerstöre die 3 Radarstationen",
           "corridor": "Versenke die Flotte, rette 6 Boote",
-          "port": "Zerstöre die Werfer; bring 3 Einheiten zu den Verbündeten",
+          "port": "Zerstöre die Werfer; 3 Einheiten zu den Verbündeten",
           "people": "Behalte alle 8 Boote mit Einwohnern",
           "spare": "Lass die abziehende Kolonne ziehen"
         },
