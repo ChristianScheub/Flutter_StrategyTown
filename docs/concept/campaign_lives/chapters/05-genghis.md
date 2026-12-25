@@ -294,7 +294,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Win at most 8 rounds after relief appears | Siege 8 Runden nach Erscheinen des Entsatzes |
+| Win by round 30 | Siege bis Runde 30 |
 | Lose no catapult | Verliere kein Katapult |
 
 **Hint**: EN: Catapults break walls from three tiles away; guard them. / DE: Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie.

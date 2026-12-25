@@ -114,6 +114,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Austrian rearguard (11) | guard: hold the far bank | 8 musketeers, 3 cannons |
 | Austrian horse (4) | assault: charge whoever crosses | 4 dragoons |
 | Returning horse (6) | guard: Spawn on your bank when a unit of yours is across, then `Assault` | 6 dragoons |
+| Second battery (2) | guard: Spawn on the far bank at round 8, `Hold` | 2 cannons |
 
 **Round limit:** 35 · **Food:** 1900
 
@@ -148,7 +149,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The squares (two marked areas) protect each other: one that stands alone is surrounded.
 
-**Mid-battle turn:** The charges come from three sides one after another; when the third breaks, their chief rides out of the camp with the guns. Squares that drifted apart are cut off. Then their camp flees towards the Nile: catch it before it gets there.
+**Mid-battle turn:** The charges come from three sides one after another; when the third breaks, their camp flees towards the Nile with its guns: catch it before it gets there. Squares that drifted apart are cut off.
 
 **Countdown:** The third charge comes when the second is broken, or at round 14 at the latest: a slow player meets two at once.
 
@@ -241,7 +242,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Mid-battle turn:** You begin on the Pratzen heights and have to give them up. When the enemy has come down to chase your weak wing, you go back up into their middle, and the Russian Guard strikes you from behind.
 
-**Countdown:** The enemy comes down when your centre has left; if you have not left the heights by round 8, they attack you there in full strength.
+**Countdown:** The enemy comes down when your centre has left the heights; if you have not left by round 8, the attack columns go for your right wing anyway.
 
 **Map:** The Pratzen plateau in the middle, where your army starts; the stream behind it; frozen ponds on the right (water).
 
@@ -251,7 +252,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Ally: Davout (16) | guard: Spawn on the right wing when that wing is half gone, `Hold` there | 12 musketeers, 4 dragoons |
 | Attack columns (35) | guard: `Hold` beyond the plateau, then `Advance(right wing)` once your centre has left the heights (one-time trigger) or at round 8 | 26 musketeers, 6 dragoons, 3 cannons |
 | Enemy centre (17) | guard: `Hold` beyond the plateau, then `Advance(heights)` once your centre has left them | 14 musketeers, 3 cannons |
-| Russian Guard (14) | guard: `Assault` when your units stand on the heights | 8 dragoons, 6 musketeers |
+| Russian Guard (14) | guard: Spawn behind your line when you have taken the heights back (stage `army`), then `Assault` | 8 dragoons, 6 musketeers |
 
 **Round limit:** 50 · **Food:** 6900
 
@@ -344,6 +345,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Russian redoubts (24) | guard: hold | 18 musketeers, 6 cannons |
 | Russian reserve (24) | guard: one group `Assault` when a redoubt has fallen | 16 musketeers, 8 dragoons |
 | Platov and Uvarov (18) | guard: Spawn on the flank when both small redoubts have fallen, `Advance(your camp)` | 12 riders, 6 dragoons |
+| Fresh infantry (8) | guard: Spawn into a small redoubt that has been taken and left empty (one-time trigger), `Hold` | 8 musketeers |
 
 **Round limit:** 55 · **Food:** 8800
 
@@ -518,12 +520,12 @@ The success message is "Army saved" / "Armee gerettet", never a victory at Water
 | # | Kind of task | Your army | Enemy | New for the player | Difficulty |
 |---|---|---|---|---|---|
 | 1 | take a height with guns | 12 | 16 | artillery wins | easy |
-| 2 | storm a crossing | 15 | 21 | a narrow passage under fire | easy to medium |
+| 2 | storm a crossing | 15 | 23 | a narrow passage under fire | easy to medium |
 | 3 | defensive squares | 26 | 48 | formation: hold together | medium |
 | 4 | lost battle turned | 27 + 13 allied | 57 | fall back to bring help, then counter | hard |
 | 5 | trap: lure the enemy off the heights | 37 + 16 allied | 66 | strategic bait; the chapter's summit | hard |
 | 6 | beat a split army one half at a time | 43 | 69 | interior lines | medium |
-| 7 | frontal assault on redoubts | 45 | 66 | attrition: what a victory costs | hard |
+| 7 | frontal assault on redoubts | 45 | 74 | attrition: what a victory costs | hard |
 | 8 | escort across a river under attack | 31 | 51 | protect the carts with a shrinking army | hard |
 | 9 | holding battle against three armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
 | 10 | great battle in three acts: attack, then get out | 51 + 24 allied | 82 | everything; knowing when it is lost | very hard |
