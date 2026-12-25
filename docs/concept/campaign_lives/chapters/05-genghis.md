@@ -529,6 +529,12 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 - Order of battle and numbers at the Indus differ widely; the name Bela Noyan for the detachment is not confirmed.
 - Dates of Börte's rescue and the night fires rest on the Secret History tradition.
 - Faction names are translated (`faction:genghis_XX.<side>`), per the UX verdict.
+- Side names approved by the UX expert (en / de), keys `faction:genghis_XX.<side>`:
+- 01 toghrul Toghrul's riders / Toghruls Reiter · merkit Merkit camp / Lager der Merkiten · hunt Merkit riders / Merkiten-Reiter
+- 02 jamukha Jamukha / Jamukha · ambush Jamukha's ambush / Jamukhas Hinterhalt · 03 tatars Tatars / Tataren · tents Tatar camp / Tatarenlager · band Returning band / Heimkehrende Schar
+- 04 camps Kereit camps / Lager der Kereit · kereit Toghrul's guard / Toghruls Wache · 05 jebe Jebe · subutai Subutai · naimans Naimans / Naimanen · tayang Tayang Khan · jamukha Jamukha
+- 06 xia Western Xia / Westliches Xia · relief Relief army / Entsatzheer · 07 jebe Jebe · jincentre Jin centre / Zentrum der Jin · jinwings Jin wings / Flügel der Jin · general Jin general / Feldherr der Jin
+- 08 zhongdu Zhongdu · grain Grain columns / Getreidekolonnen · jin Jin relief / Entsatz der Jin · 09 samarkand Samarkand · gate Gate riders / Torreiter
 
 ## Sources
 
