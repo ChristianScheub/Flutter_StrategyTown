@@ -18,9 +18,9 @@ An outcast boy of the steppe becomes the lord of everything between the Chinese 
 | 1206 Kurultai: proclaimed Genghis Khan. 1209 war on Western Xia; the Mongols lack siege craft. | The kurultai is the card between missions 5 and 6; mission 6 is the first siege. |
 | 1211 battle at Yehuling (Badger Pass) against a much larger Jin army; 1215 fall of Zhongdu after a long blockade. | Missions 7 and 8: break a weak centre; cut the grain convoys. |
 | 1218 the governor of Otrar kills a Mongol caravan; 1220 march through the Kyzylkum, fall of Bukhara and Samarkand; a sally with elephants at Samarkand is drawn out and destroyed. | Mission 9: one march, one city, one sally lured into an ambush. |
-| 1221 Jalal al-Din is caught at the Indus and leaps with his horse into the river; reports praise his courage. | Finale. Enemy numbers are raised for the game; the Mongols were clearly the larger army. Where reports differ, the game picks the simplest. |
+| 1221 Jalal al-Din is caught at the Indus and leaps with his horse into the river; reports praise his courage. | Finale. Enemy numbers are raised for the game; the Mongols were probably the larger army. Where reports differ, the game picks the simplest. |
 | Cities that resisted were often massacred. | Not played. Briefings and the epilogue name it plainly; no goal asks the player to kill civilians. |
-| 1196 campaign against the Tatars with Toghrul; 1202 their destruction, after which, it is said, Temüjin wanted the captives killed. | Mission 3 tells 1202: no ally, the killing is named in the briefing. |
+| 1196 campaign against the Tatars with Toghrul; 1202 their destruction, after which the men are killed. | Mission 3 tells 1202: no ally, the killing is named in the briefing. |
 | Xia's capital was not taken in 1209; an attempt to flood it failed. | Mission 6 takes a border fortress; home-built catapults are a game liberty. |
 | Mid-battle turns are not recorded as told here (Jamukha leaving the Naimans is not confirmed). | Game additions; no player text tells them as what happened. |
 | Around Zhongdu only the cutting off of supply and relief is recorded; grain columns as such are not. | The grain columns of mission 8 are a game addition. |
@@ -80,8 +80,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose at most 2 units | Verliere höchstens 2 Einheiten |
-| Win by round 25 | Siege bis Runde 25 |
+| Lose at most 3 units | Verliere höchstens 3 Einheiten |
+| Win by round 30 | Siege bis Runde 30 |
 
 **Hint**: EN: Riders are fast but thin: hit the guards with your archers first. / DE: Reiter sind schnell, aber verwundbar: Triff die Wachen zuerst mit deinen Schützen.
 
@@ -135,8 +135,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. It is said that after the victory Temüjin wanted the captives killed.
-- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Es heißt, er wollte nach dem Sieg die Gefangenen töten lassen.
+- EN: The Tatars poisoned your father. Beat their army before anyone touches the tents. History tells: after the victory Temüjin had the captives killed.
+- DE: Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Überliefert ist: Nach dem Sieg ließ Temüjin die Gefangenen töten.
 
 **Goals** (stage by stage)
 
@@ -295,8 +295,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Win by round 30 | Siege bis Runde 30 |
-| Lose at most 2 catapults | Verliere höchstens 2 Katapulte |
+| Win by round 35 | Siege bis Runde 35 |
+| Lose at most 1 catapult | Verliere höchstens 1 Katapult |
 
 **Hint**: EN: Catapults break walls from three tiles away; guard them. / DE: Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie.
 
@@ -427,7 +427,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Lose at most 1 catapult | Verliere höchstens 1 Katapult |
-| Win by round 50 | Siege bis Runde 50 |
+| Win by round 55 | Siege bis Runde 55 |
 
 **Hint**: EN: Elephants are slow. Keep your distance and shoot. / DE: Elefanten sind langsam. Halte Abstand und schieß.
 
@@ -446,14 +446,14 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| deploy | Put 6 units at the lone tree | Stelle 6 Einheiten an den einzelnen Baum |
-| deploy | Put 6 units at the ruin | Stelle 6 Einheiten an die Ruine |
+| tree | Put 6 units at the lone tree | Stelle 6 Einheiten an den einzelnen Baum |
+| rocks | Put 6 units at the rocks | Stelle 6 Einheiten an die Felsen |
 | charge | Break the charge of their centre | Brich den Sturm ihrer Mitte |
 | break | Break Jalal al-Din's army | Zerschlage das Heer Dschalal ad-Dins |
 
 **Defeat:** Your commander falls, or fewer than 15 units of yours are left. Also lost when round 80 ends without a win.
 
-**Twist and decision:** Bela Noyan's path over the mountain is recorded: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
+**Twist and decision:** The path over the mountain is this finale's own idea: send the detachment early (it is missing at the front) or late (the breakthrough comes later).
 
 **Mid-battle turn:** When their charge breaks, riders of the Khwarazm fall on your camp while the detachment is still on the mountain.
 
@@ -463,9 +463,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (52) | — | 1 commander, 20 riders, 20 archers, 11 knights |
 | Ally: Bela Noyan (12) | guard: `Hold` behind the mountain, then `Advance(flank)` when your rider stands at the foot of the path | 8 riders, 4 knights |
-| Khwarazm centre (28) | guard: `Hold`, then `Advance(your centre)` in stage 2 (`InStage`) | 12 knights, 16 soldier troops |
-| Khwarazm wings (32) | guard: hold the flanks | 20 archers, 12 soldier troops |
-| Jalal's guard (13) | guard: `Assault` in stage 3 (`InStage`) | 1 commander, 12 knights |
+| Khwarazm centre (28) | guard: `Hold`, then `Assault` once your line stands, from round 12, or when you come near | 12 knights, 16 soldier troops |
+| Khwarazm wings (32) | guard: hold the flanks; `Assault` if 20 of your units rush them before your line stands | 20 archers, 12 soldier troops |
+| Jalal's guard (13) | guard: `Protect` Jalal al-Din | 1 commander, 12 knights |
 | Late troops (7) | assault: Spawn in stage 2 | 7 riders |
 
 **Round limit:** 80 · **Food:** 13000 · **Start:** your camp city with barracks, library and farms
@@ -477,7 +477,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Get 6 units to the river bank behind them | Bring 6 Einheiten ans Ufer hinter ihnen |
 | Keep at least 35 units | Behalte mindestens 35 Einheiten |
 
-**Hint**: EN: Let their charge run into your archers. The mountain path leads to the river. / DE: Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss.
+**Flight:** his army flees below 36 of 72; his fall counts only from act 3.
+
+**Hints**: EN: Draw up at tree and rocks. Rush them, and their wings join in. / DE: Stell dich an Baum und Felsen auf. Stürmst du los, greifen ihre Flügel an. EN: Let their charge run into your archers. The mountain path leads to the river. / DE: Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss.
 
 **New building blocks:** army break (`Rout`), conditional `Hold`, `Advance`, `Protect`
 
@@ -527,7 +529,7 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 
 ## Open points for the story and history review
 
-- Order of battle and numbers at the Indus differ widely; Bela Noyan and the path over the mountain are recorded.
+- Order of battle and numbers at the Indus differ widely; the name Bela Noyan for the detachment is not confirmed.
 - Dates of Börte's rescue and the night fires rest on the Secret History tradition.
 - Faction names are translated (`faction:genghis_XX.<side>`), per the UX verdict.
 - Side names approved by the UX expert (en / de), keys `faction:genghis_XX.<side>`:
