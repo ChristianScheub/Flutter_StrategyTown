@@ -107,7 +107,7 @@ class EditorLayout extends StatelessWidget {
             DecoratedBox(
               decoration: const BoxDecoration(color: HudStyle.panelSolid, border: Border(top: BorderSide(color: HudStyle.rim))),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                ConstrainedBox(constraints: BoxConstraints(maxHeight: c.maxHeight * .42), child: IntrinsicHeight(child: scroll)),
+                ConstrainedBox(constraints: BoxConstraints(maxHeight: c.maxHeight * .5), child: IntrinsicHeight(child: scroll)),
                 foot,
               ]),
             ),

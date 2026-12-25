@@ -28,7 +28,7 @@ const _ground = <GroundKind, Color>{
 void _paintTile(Canvas canvas, Rect r, GroundKind kind) {
   canvas.drawRect(r, Paint()..color = _ground[kind]!);
   final s = r.width;
-  if (s < 5) return;
+  if (s < 3) return;
   final p = Paint();
   Path tri(double cx, double cy, double w, double h) => Path()
     ..moveTo(cx, cy - h / 2)
@@ -130,7 +130,8 @@ class MapPainter extends CustomPainter {
   }
 
   void _text(Canvas canvas, String text, Offset centre, TextStyle style) {
-    final t = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout();
+    // The font of the app: a painter has no theme to take it from.
+    final t = TextPainter(text: TextSpan(text: text, style: style.copyWith(fontFamily: 'Roboto')), textDirection: TextDirection.ltr)..layout();
     t.paint(canvas, centre - Offset(t.width / 2, t.height / 2));
     t.dispose();
   }
