@@ -14,13 +14,14 @@ const _fleesBelow = 40;
 final caesarPharsalus = mission(
   id: 'caesar_07',
   title: 'Pharsalus',
-  rows: (Sketch(40, 26)
-        ..water(1, 1, 38, 3)
-        ..mountain(1, 23, 38, 24)
-        // The corner of Pompey's tents, open only to the west.
-        ..mountain(33, 8, 38, 8)
-        ..mountain(33, 4, 33, 4)
-        ..mountain(33, 7, 33, 7)
+  rows: (Sketch(46, 26)
+        ..water(1, 1, 44, 3)
+        ..mountain(1, 23, 44, 24)
+        // Pompey's tents behind the camp, open only towards it.
+        ..mountain(39, 8, 44, 8)
+        ..mountain(39, 16, 44, 16)
+        ..mountain(39, 9, 39, 10)
+        ..mountain(39, 14, 39, 15)
         ..food(3, 8, 4, 10))
       .rows,
   sides: [
@@ -38,13 +39,12 @@ final caesarPharsalus = mission(
       ...block(UnitType.legionary, 26, 6, 14, tag: 'foot'), ...block(UnitType.soldierTroop, 27, 10, 6, tag: 'foot'),
       ...block(UnitType.archer, 28, 8, 8, tag: 'foot'),
       ...block(UnitType.rider, 24, 20, 10, width: 5, tag: 'horse'), ...block(UnitType.rider, 29, 20, 10, width: 5, tag: 'horse'),
-      // Pompey himself stays behind the camp; his guard holds the way in.
-      unit(UnitType.commander, 38, 5, _general),
-      ...block(UnitType.soldierTroop, 33, 5, 2, tag: 'guard'), ...block(UnitType.soldierTroop, 34, 5, 2, tag: 'guard'),
-      ...block(UnitType.soldierTroop, 35, 5, 2, tag: 'guard'),
+      // Pompey himself stays behind his camp; his guard holds the way in.
+      unit(UnitType.commander, 44, 12, _general),
+      ...block(UnitType.soldierTroop, 40, 11, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 41, 11, 3, tag: 'guard'),
       fortress(35, 12), wall(33, 10), wall(33, 11), wall(33, 13), wall(33, 14),
       library(38, 21),
-    ], {...romanTechs}),
+    ], {...romanTechs, 'ironworking', 'drill'}),
   ],
   wars: const [War([you, 'pompey']), War(['allies', 'pompey'])],
   alliances: const [Alliance([you, 'allies'])],
@@ -55,12 +55,14 @@ final caesarPharsalus = mission(
       Stage('camp', [Goal('camp', Not(HeldPlace(35, 12, side: 'pompey')))]),
     ],
     triggers: const [
+      Trigger('rush', AllOf([AnyOf([InStage('wing'), InStage('horse')]), Units(min: 8, area: Area(20, 4, 32, 22))]), []),
       // The army breaks: its general is beaten, or half of its fighters are gone.
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_army, fewerThan: _fleesBelow)]), [
         Rout({..._army, _general}),
       ]),
     ],
     orders: const [
+      Order('pompey', Assault(), groups: {'foot'}, when: Fired('rush')),
       Order('pompey', Assault(), groups: {'horse'}, when: RoundReached(5)),
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],

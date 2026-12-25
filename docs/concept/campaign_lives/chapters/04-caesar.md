@@ -333,6 +333,7 @@ Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`
 
 Both are built like Alesia: three acts, an act panel, the enemy general with a crown. Their army flees when the general
 falls or fewer than half are left (40 of 80 at Pharsalus, 39 of 78 at Munda). Pompey and Gnaeus stand behind their camp
-in a corner walled by mountains, the way in held by six men, so that no charge at the camp reaches them by accident.
-Flight is not the win: the camp must still be taken. Pompey's side has Roman training, at Munda also drill and iron
-weapons. Waiting, marching everybody at the camp and going for whoever is nearest all lose (`caesar_battles_test.dart`).
+in a corner walled by mountains, the way in next to the camp and held by six men. Flight is not the win: the camp must
+still be taken. Whoever rushes at their line early is attacked by all of it (at Pharsalus while the flank is not yet
+won, at Munda before Bogud's riders are due). Both enemy armies are trained and armed like Roman veterans. Plain
+attacking loses, and no ride round the army reaches a general (`caesar_battles_test.dart`).

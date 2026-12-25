@@ -15,6 +15,17 @@ void main() {
 
   const camps = {'caesar_07': Position(x: 35, y: 12), 'caesar_10': Position(x: 40, y: 15)};
 
+  const ways = {
+    'caesar_07': {
+      'above': [Position(x: 24, y: 4), Position(x: 31, y: 5)],
+      'below': [Position(x: 24, y: 18), Position(x: 31, y: 14), Position(x: 37, y: 17)],
+    },
+    'caesar_10': {
+      'above': [Position(x: 17, y: 9), Position(x: 24, y: 8), Position(x: 31, y: 3), Position(x: 37, y: 8)],
+      'below': [Position(x: 17, y: 20), Position(x: 30, y: 22), Position(x: 37, y: 20)],
+    },
+  };
+
   List<Unit> men(Bot bot) => [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u];
 
   void marchAll(Bot bot, Position Function(Unit) to) {
@@ -24,11 +35,11 @@ void main() {
     bot.strike();
   }
 
-  Position nearest(Bot bot, Unit from) {
+  Position nearest(Bot bot, Unit from, Position otherwise) {
     final foes = [
       for (final u in bot.state.units) if (u.ownerID != bot.me && DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position,
     ]..sort((a, b) => Bot.distance(a, from.position).compareTo(Bot.distance(b, from.position)));
-    return foes.firstOrNull ?? from.position;
+    return foes.firstOrNull ?? otherwise;
   }
 
   for (final MapEntry(key: id, value: camp) in camps.entries) {
@@ -42,23 +53,48 @@ void main() {
         expect([for (final g in battle.army) ...tags[g]!].length, battle.fleesBelow * 2);
       });
 
+      // Plain attacking costs the army: with or without shooting first, at the camp or at whoever is nearest.
       for (final (what, policy) in <(String, void Function(Bot))>[
         ('waiting and shooting', (bot) => bot.strike()),
         ('marching everybody at the camp', (bot) => marchAll(bot, (_) => camp)),
-        ('always going for whoever is nearest', (bot) => marchAll(bot, (u) => nearest(bot, u))),
+        ('shooting and then marching everybody at the camp', (bot) => marchAll(bot..strike(), (_) => camp)),
+        ('always going for whoever is nearest', (bot) => marchAll(bot, (u) => nearest(bot, u, camp))),
+        ('shooting and then going for whoever is nearest', (bot) => marchAll(bot..strike(), (u) => nearest(bot, u, camp))),
       ]) {
         test('is lost by $what', () {
-          expect(Bot(id).play(policy, rounds: 100)?.won, isFalse);
+          final bot = Bot(id);
+          expect(bot.play(policy, rounds: 100)?.won, isFalse);
+          // The army never fled: the defeat is not a flight followed by standing around.
+          expect(bot.state.scenario!.objectives!.fired, isNot(contains('break')));
         });
       }
 
-      test('keeps its general from everybody riding at him', () {
-        final bot = Bot(id);
-        final general = bot.state.scenario!.objectives!.tags['general']!.single;
-        final place = bot.unit(general)!.position;
-        bot.play((b) => marchAll(b, (_) => place), rounds: 30);
-        expect(bot.unit(general), isNotNull);
-      });
+      // No way round the army to its general, over the upper or the lower side, at once or later.
+      for (final MapEntry(key: way, value: points) in ways[id]!.entries) {
+        for (final start in const [1, 8, 12, 18]) {
+          for (final everybody in const [false, true]) {
+            test('keeps its general from ${everybody ? 'everybody' : 'riders and archers'} going $way from round $start', () {
+              final bot = Bot(id);
+              final general = bot.state.scenario!.objectives!.tags['general']!.single;
+              final place = bot.unit(general)!.position;
+              final reached = <String, int>{};
+              bot.play((b) {
+                if (b.state.turn < start) return b.strike();
+                for (final u in men(b)) {
+                  if (!everybody && u.type != UnitType.rider && u.type != UnitType.archer) continue;
+                  var next = reached[u.id] ?? 0;
+                  if (next < points.length && Bot.distance(u.position, points[next]) <= 3) next++;
+                  reached[u.id] = next;
+                  if (b.run(Attack(b.me, u.id, place))) continue;
+                  b.march(u.id, next < points.length ? points[next] : place);
+                }
+                b.strike();
+              }, rounds: 100);
+              expect(bot.unit(general), isNotNull);
+            });
+          }
+        }
+      }
 
       test('is won with all three stars', () {
         final verdict = Bot(id).play(solutions[id]!(), rounds: 100);

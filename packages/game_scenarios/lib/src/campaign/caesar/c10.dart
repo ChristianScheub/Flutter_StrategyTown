@@ -21,10 +21,11 @@ final caesarMunda = mission(
         ..mountain(22, 1, 23, 6)
         ..mountain(22, 12, 23, 14)
         ..mountain(22, 23, 23, 28)
-        // The corner behind the camp where the general stands, open only to the west.
-        ..mountain(39, 7, 44, 7)
-        ..mountain(39, 1, 39, 2)
-        ..mountain(39, 5, 39, 6)
+        // The general's tents behind the camp, open only towards it.
+        ..mountain(41, 11, 44, 11)
+        ..mountain(41, 19, 44, 19)
+        ..mountain(41, 12, 41, 13)
+        ..mountain(41, 17, 41, 18)
         ..food(2, 12, 4, 14)
         ..forest(34, 24, 38, 27))
       .rows,
@@ -39,10 +40,9 @@ final caesarMunda = mission(
       ...block(UnitType.legionary, 27, 7, 16, width: 1, tag: 'line'), ...block(UnitType.legionary, 28, 7, 16, width: 1, tag: 'line'),
       ...block(UnitType.legionary, 29, 7, 16, width: 1, tag: 'line'), ...block(UnitType.soldierTroop, 30, 10, 10, tag: 'line'),
       ...block(UnitType.archer, 31, 10, 8, tag: 'line'), ...block(UnitType.rider, 32, 12, 6, tag: 'line'),
-      // Gnaeus stays behind the camp; his guard holds the way in.
-      unit(UnitType.commander, 44, 4, _general),
-      ...block(UnitType.soldierTroop, 39, 3, 2, tag: 'guard'), ...block(UnitType.soldierTroop, 40, 3, 2, tag: 'guard'),
-      ...block(UnitType.soldierTroop, 41, 3, 2, tag: 'guard'),
+      // Gnaeus stays behind his camp; his guard holds the way in.
+      unit(UnitType.commander, 44, 15, _general),
+      ...block(UnitType.soldierTroop, 41, 14, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 42, 14, 3, tag: 'guard'),
       fortress(40, 15), wall(38, 13), wall(38, 14), wall(38, 16), wall(38, 17),
       library(44, 26),
     ], {...romanTechs, 'ironworking', 'drill'}),
@@ -61,12 +61,14 @@ final caesarMunda = mission(
         Spawn('bogud', [(UnitType.rider, 43, 22), (UnitType.rider, 43, 23), (UnitType.rider, 43, 24), (UnitType.rider, 43, 25),
           (UnitType.rider, 42, 22), (UnitType.rider, 42, 23), (UnitType.rider, 42, 24), (UnitType.rider, 42, 25)], tag: 'bogud'),
       ]),
+      Trigger('rush', AllOf([Not(RoundReached(10)), Units(min: 6, area: Area(26, 1, 33, 28))]), []),
       // The army breaks: its general is beaten, or half of its fighters are gone.
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_army, fewerThan: _fleesBelow)]), [
         Rout({..._army, _general}),
       ]),
     ],
     orders: const [
+      Order('pompeians', Assault(), groups: {'line'}, when: Fired('rush')),
       // Men go back to the camp when Bogud strikes it.
       // Bogud raids the rear and stays there: the camp is the player's to take.
       Order('bogud', Hold(Area(34, 20, 38, 24))),

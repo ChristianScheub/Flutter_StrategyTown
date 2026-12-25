@@ -116,14 +116,23 @@ final Map<String, Policy Function()> lifeSolutions = {
         army(bot, stage == 'ariminum' ? at(14, 10) : stage == 'corfinium' ? at(26, 13) : at(39, 10));
       },
   'caesar_07': () => (bot) {
+        // Legionaries to the watch tower, the others wait beside them for the riders; then whoever is nearest, then the
+        // camp.
         final stage = bot.state.scenario!.objectives!.stage;
-        if (stage == 'camp') {
-          army(bot, at(35, 12));
-        } else {
-          final horse = member(bot, 'horse');
-          final foe = nearestFoe(bot, at(10, 19));
-          army(bot, foe != null && Bot.distance(foe, at(10, 19)) <= 8 ? foe : (stage == 'wing' ? at(10, 19) : (horse ?? at(14, 14))));
+        bot.strike();
+        for (final id in fighters(bot)) {
+          final unit = bot.unit(id)!;
+          var goal = at(12, 20);
+          if (stage == 'camp') {
+            goal = at(35, 12);
+          } else if (stage == 'wing' && unit.type == UnitType.legionary) {
+            goal = at(10, 20);
+          } else if (stage != 'wing' && bot.state.turn > 8) {
+            goal = nearestFoe(bot, unit.position) ?? at(35, 12);
+          }
+          bot.march(id, goal);
         }
+        bot.strike();
       },
   'caesar_08': () => (bot) {
         bot.strike();
