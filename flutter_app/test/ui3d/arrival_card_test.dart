@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/ui3d/hud/arrival_news.dart';
+import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -96,6 +98,56 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('noticeBannerShow')));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Reinforcements on the way'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('the marks reach both maps, fog hides nothing, a new game shows the card again, what came is gone',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStateProvider.notifier).loadGameState(noticed());
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+            localizationsDelegates: AppTexts.delegates, supportedLocales: AppTexts.locales, home: const GameScreen())));
+    Future<void> wait() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await wait();
+    expect(tester.widget<GameMap3D>(find.byType(GameMap3D)).arrivals, hasLength(3));
+    expect(tester.widget<MiniMap3D>(find.byType(MiniMap3D)).arrivals, hasLength(3));
+    expect(Coming.of(noticed().copyWith(fogOfWar: true)), Coming.of(noticed()));
+
+    // The round report is open while another game is loaded: its card comes all the same.
+    tester.widget<GameHud3D>(find.byType(GameHud3D)).onEndTurn();
+    for (var i = 0; i < 5; i++) {
+      await wait();
+    }
+    final open = tester.widget<GameHud3D>(find.byType(GameHud3D)).moreMenu?.onReport;
+    expect(open, isNotNull);
+    open!();
+    await wait();
+    // (the game loaded next is of the report's round, so that only the reset takes the report down)
+    c.read(gameStateProvider.notifier).loadGameState(noticed().copyWith(turn: c.read(gameStateProvider).turn));
+    await wait();
+    expect(find.text('Reinforcements on the way'), findsOneWidget);
+
+    // Arrived: no card and no mark.
+    final state = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).loadGameState(state.copyWith(
+        scenario: state.scenario!.withObjectives(state.scenario!.objectives!.copyWith(due: const {}))));
+    await wait();
+    expect(find.text('Reinforcements on the way'), findsNothing);
+    expect(tester.widget<GameMap3D>(find.byType(GameMap3D)).arrivals, isEmpty);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });

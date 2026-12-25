@@ -649,6 +649,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _onNewGame(GameState game) {
     _toldArrivals.clear();
+    // The report of the game before is gone with it.
+    _reportOpen = false;
+    _report = null;
+    _earlierReports.clear();
     _promos.clear();
     _done.clear();
     _actSeen = BattleView.of(game)?.act;
@@ -1239,6 +1243,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       !(_reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId))) &&
       (_promos.containsKey(state.currentPlayerId) || _done.containsKey(state.currentPlayerId));
 
+  /// A new notice ends rounds that run on their own: it is read before the units are there.
+  void _trackArrivals(GameState? previous, GameState next) {
+    final runner = ref.read(modeRunnerProvider);
+    if (previous == null || !runner.running || previous.scenario?.id != next.scenario?.id) return;
+    final before = {for (final c in Coming.of(previous)) c.trigger};
+    if (Coming.of(next).any((c) => !before.contains(c.trigger))) runner.stopAfterRound();
+  }
+
   /// What is on its way and was not told yet, at a moment that may tell it (none otherwise).
   List<Coming> _arrivalNews(GameState state) {
     final progress = state.scenario?.objectives;
@@ -1258,10 +1270,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   Widget? _arrivalBanner(GameState state) {
     final news = _arrivalNews(state);
     if (news.isEmpty) return null;
+    // A line for each kind and number of rounds: nothing is marked as told that was not said.
     final lines = [
       for (final kind in ArrivalKind.values)
-        if (news.where((c) => c.kind == kind).firstOrNull case final soonest?)
-          context.t('campaign:arrive.${kind.name}', count: soonest.rounds, args: {'count': soonest.rounds}),
+        for (final rounds in {for (final c in news) if (c.kind == kind) c.rounds})
+          context.t('campaign:arrive.${kind.name}', count: rounds, args: {'count': rounds}),
     ];
     void told() => setState(() => _toldArrivals.addAll([for (final c in news) c.trigger]));
     return NoticeBanner(
@@ -3115,6 +3128,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackReport(previous, next);
       _trackEra(previous, next);
       _trackBattle(previous, next);
+      _trackArrivals(previous, next);
       _trackPromotions(previous, next);
       _trackResearchDone(previous, next);
       _trackEvents(previous, next);
