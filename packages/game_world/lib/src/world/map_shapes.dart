@@ -29,6 +29,19 @@ final class MapRecipe {
         mountains: mountains ?? this.mountains,
       );
 
+  @override
+  bool operator ==(Object other) =>
+      other is MapRecipe &&
+      other.shape == shape &&
+      other.seed == seed &&
+      other.size == size &&
+      other.water == water &&
+      other.forest == forest &&
+      other.mountains == mountains;
+
+  @override
+  int get hashCode => Object.hash(shape, seed, size, water, forest, mountains);
+
   Map<String, Object?> toJson() =>
       {'shape': shape.name, 'seed': seed, 'size': size, 'water': water, 'forest': forest, 'mountains': mountains};
 
