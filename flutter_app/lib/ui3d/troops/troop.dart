@@ -49,7 +49,8 @@ class Troop {
   static int _leadFirst(Unit a, Unit b) {
     final act = (b.canAct ? 1 : 0).compareTo(a.canAct ? 1 : 0);
     if (act != 0) return act;
-    final actions = b.actionsLeft.compareTo(a.actionsLeft);
+    // Half a point counts: of two without a whole one, the one that still moves leads.
+    final actions = b.moveHalves.compareTo(a.moveHalves);
     if (actions != 0) return actions;
     final health = b.currentHealth.compareTo(a.currentHealth);
     if (health != 0) return health;
@@ -71,6 +72,15 @@ class Troop {
   List<Unit> chosen(int? count) {
     final r = ready;
     return count == null || count >= r.length ? r : r.sublist(0, count.clamp(0, r.length));
+  }
+
+  /// The units a move order is given to: the [chosen] ones, or, when none has
+  /// a whole point left, those that can still move with half a one.
+  List<Unit> walkers(int? count) {
+    final whole = chosen(count);
+    if (whole.isNotEmpty) return whole;
+    final half = [for (final u in units) if (u.canMove) u];
+    return count == null || count >= half.length ? half : half.sublist(0, count.clamp(0, half.length));
   }
 }
 

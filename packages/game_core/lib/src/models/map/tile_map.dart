@@ -61,6 +61,15 @@ class TileMap extends Equatable {
       : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null,
             Maps.worldOf(mapId), mapId);
 
+  /// The map a player made (see [DrawnMap]); the seed only shapes what no tile of the map says. It is saved whole with
+  /// the game, so it needs no file and no registry.
+  TileMap.drawn(DrawnMap drawn, {int? seed})
+      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null,
+            DrawnWorld(drawn), drawn.id);
+
+  /// The drawn map this is, or null for any other world.
+  DrawnMap? get drawn => switch (_world) { DrawnWorld w => w.map, _ => null };
+
   /// The same map as it was made: the same seed and world, none of the changes of play. (What the
   /// terrain events use to work out the land of a game afresh.)
   TileMap pristine() =>
@@ -480,6 +489,7 @@ class TileMap extends Equatable {
       GroundKind.forest => of(TileType.forest, ResourceType.wood, 60),
       GroundKind.stone => of(TileType.grass, ResourceType.stone, 40),
       GroundKind.food => of(TileType.grass, ResourceType.food, 60),
+      GroundKind.fish => of(TileType.water, ResourceType.food, 60),
     };
   }
 
@@ -633,6 +643,7 @@ class TileMap extends Equatable {
   Map<String, dynamic> toJson() => {
         'seed': seed,
         if (mapId != null) 'scenario': mapId,
+        if (drawn != null) 'drawn': drawn!.toJson(),
         'overrides': {
           for (final e in _overrides.entries) e.key: e.value.toJson(),
         },
@@ -653,6 +664,9 @@ class TileMap extends Equatable {
     final raw = (json['overrides'] ?? json['tiles'] ?? const {}) as Map<String, dynamic>;
     // The id of the fixed map (the key is still `scenario`, as in the saves; `mapId` is read too).
     final mapId = mapIdOfJson(json);
+    // A drawn map is in the save itself and is never looked up by its id (an id without the map fails in [Maps.worldOf]).
+    final drawn = json.containsKey('drawn') ? DrawnMap.fromJson(json['drawn']) : null;
+    if (drawn != null && mapId != drawn.id) throw MapFormatError('the save names the map $mapId but holds the map ${drawn.id}');
     return TileMap._(
       seed,
       _Overrides(Map.unmodifiable({
@@ -665,7 +679,7 @@ class TileMap extends Equatable {
       null,
       null,
       null,
-      mapId == null ? null : Maps.worldOf(mapId),
+      drawn != null ? DrawnWorld(drawn) : (mapId == null ? null : Maps.worldOf(mapId)),
       mapId,
     );
   }

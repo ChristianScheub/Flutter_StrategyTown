@@ -1,3 +1,4 @@
+import 'march_service.dart';
 import 'package:game_core/game_core.dart';
 // The AI's own map helper: how its units walk to a far goal turn by turn.
 // ignore: implementation_imports
@@ -184,29 +185,36 @@ class AutoTravelService {
   static TravelEstimate estimate(GameState state, Unit unit, Position destination) {
     final route = PathFinder.path(state, unit, destination, maxNodes: routeNodes, covert: MovementRules.continuesCovertly(state, unit));
     if (route == null) return const TravelEstimate(null, null);
-    return estimateFor(unit, route.length, stride: MovementRules.strideOf(state, unit));
+    return estimateFor(unit, route.length, stride: MovementRules.strideOf(state, unit), costs: stepCosts(state, unit, route));
   }
 
-  /// The turns for [steps] steps of [unit] (the first turn with the actions
-  /// it has left).
-  static TravelEstimate estimateFor(Unit unit, int steps, {int stride = 1}) {
+  /// What each step of [route] costs in half tiles (own land 1, else 2).
+  static List<int> stepCosts(GameState state, Unit unit, List<Position> route) =>
+      [for (final p in route) MovementRules.routeCost(state, unit, [p])];
+
+  /// The turns for [steps] steps of [unit] (the first turn with the movement
+  /// it has left). [costs] are the half tiles each step takes; without them
+  /// every step is one on other than own land.
+  static TravelEstimate estimateFor(Unit unit, int steps, {int stride = 1, List<int>? costs}) {
     if (steps == 0) return const TravelEstimate(0, 0);
-    final first = unit.actionsLeft * stride;
-    if (steps <= first) return TravelEstimate(steps, first > 0 ? 1 : 2);
-    final per = unit.maxActions < 1 ? 1 : unit.maxActions * stride;
-    final rest = steps - first;
-    return TravelEstimate(steps, (first > 0 ? 1 : 0) + (rest + per - 1) ~/ per);
+    final ends = turnEnds(unit, steps, stride: stride, costs: costs);
+    return TravelEstimate(steps, ends.length);
   }
 
   /// Where in a route of [steps] steps [unit] should stand at the end of each
-  /// turn (the first turn with the actions it has left).
-  static List<int> turnEnds(Unit unit, int steps, {int stride = 1}) {
+  /// turn (the first turn with the movement it has left).
+  static List<int> turnEnds(Unit unit, int steps, {int stride = 1, List<int>? costs}) {
     final ends = <int>[];
-    final per = unit.maxActions < 1 ? 1 : unit.maxActions * stride;
-    var walked = unit.actionsLeft > 0 ? unit.actionsLeft * stride : per;
-    while (walked < steps) {
-      ends.add(walked - 1);
-      walked += per;
+    final per = (unit.maxActions < 1 ? 1 : unit.maxActions) * 2 * stride;
+    var left = unit.canMove ? unit.moveHalves * stride : per;
+    for (var i = 0; i < steps; i++) {
+      final cost = costs?[i] ?? 2;
+      if (cost > left) {
+        // What is left of a turn is lost: the step is the next turn's.
+        if (i > 0) ends.add(i - 1);
+        left = per;
+      }
+      left -= cost;
     }
     if (steps > 0) ends.add(steps - 1);
     return ends;
@@ -220,7 +228,8 @@ class AutoTravelService {
     if (unit.position == goal) return null;
     final ahead = _ahead(state, unit, goal, routes);
     if (ahead == null || ahead.isEmpty) return null;
-    return TravelRoute(unit.id, goal, ahead, turnEnds(unit, ahead.length, stride: MovementRules.strideOf(state, unit)));
+    return TravelRoute(unit.id, goal, ahead,
+        turnEnds(unit, ahead.length, stride: MovementRules.strideOf(state, unit), costs: stepCosts(state, unit, ahead)));
   }
 
   /// The tiles after [unit] on its kept route to [goal], worked out and kept
@@ -271,14 +280,14 @@ class AutoTravelService {
       notices.add(AutoNotice(unitId, AutoNoticeKind.removed, tr('autoTravel:unreachable', args: {'name': name, 'x': goal.x, 'y': goal.y})));
       return UnitPlan(steps, notices, {unitId}, state);
     }
-    if (!unit.canAct || state.isEmbarked(unitId) || unit.isAir) return UnitPlan(steps, notices, const {}, state);
+    if (!unit.canMove || state.isEmbarked(unitId) || unit.isAir) return UnitPlan(steps, notices, const {}, state);
 
     // "Go anyway": the player takes the risk.
     final enemies = order.anyway ? const <Unit>[] : AutoHarvestService.enemiesOf(state, playerId);
     if (unit.isCombatUnit) {
       // A fighter is not walked into a fight: with an enemy in reach the
       // player decides.
-      if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit) + (unit.combatCapability?.attackRange ?? 1))) {
+      if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= (MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit)) * MarchService.landFactor(state, e) + (unit.combatCapability?.attackRange ?? 1))) {
         notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsInReach', args: {'name': name})));
         return UnitPlan(steps, notices, const {}, state);
       }

@@ -129,6 +129,8 @@ void main() {
     }
   }
 
+  bool? endless;
+
   Widget worldToggle(BuildContext context) {
     final on = GameSetupScreen.mockMyMap;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -137,6 +139,7 @@ void main() {
       const SizedBox(height: 6),
       segment(['Random', 'My map'], on ? 1 : 0),
       if (on) ...[
+        if (endless != null) endlessRow(endless!),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(8),
@@ -269,6 +272,25 @@ void main() {
       });
       c.dispose();
     }
+  });
+
+  testWidgets('additions', (tester) async {
+    GameSetupScreen.mockWorld = worldToggle;
+    GameSetupScreen.mockMyMap = true;
+    cardRows = rows;
+    cardName = 'Two valleys';
+    cardStarts = starts.toList();
+    for (final (size, o) in [(portrait, 'p'), (landscape, 'l'), (tiny, 't')]) {
+      endless = o != 'p';
+      SharedPreferences.setMockInitialValues({});
+      await show(tester, const GameSetupScreen(initial: GameSetup(levels: ['medium'])), size, 'x-endless-$o', textScale: o == 't' ? 1.3 : 1);
+    }
+    await show(tester, MyMapsIo(rows: rows), portrait, 'x-maps-p');
+    await show(tester, MyMapsIo(rows: rows, menu: true), portrait, 'x-more-p');
+    await show(tester, MapTextDialog(rows: rows), portrait, 'x-export-p');
+    await show(tester, MapTextDialog(rows: rows, import: true), portrait, 'x-import-p');
+    await show(tester, MapTextDialog(rows: rows, import: true, error: true), portrait, 'x-importerror-p');
+    await show(tester, MapTextDialog(rows: rows, import: true, error: true), landscape, 'x-importerror-l');
   });
 }
 

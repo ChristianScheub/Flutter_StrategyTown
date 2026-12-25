@@ -274,7 +274,10 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   void _updatePace() {
     final busy = _layers.any((l) => !_ready.contains(l) || (l is BusyLayer && (l as BusyLayer).busy));
-    final animating = !_still && _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating);
+    // Fast rounds keep at least the idle rate (as far as `FramePacer` allows): a change there does not wake the map, so
+    // the next frame of the rate is when a unit that set off is seen.
+    final animating = !_still &&
+        (_pacer.fastRounds(_now) || _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating));
     final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy, animating: animating, frameSeconds: _fullFrameSeconds);
     final factor = _motionScale.factorAt(_now, flying: _camera.moving);
     if ((cap != _frameCap || factor != _motionFactor) && mounted) {
@@ -365,7 +368,8 @@ class _SceneMapViewState extends State<SceneMapView> {
         time: _time,
         zoom: _camera.zoom,
         motionTime: _still ? _stillAt ??= _time : _time,
-        still: _still);
+        still: _still,
+        view: _camera.viewVolume);
     for (final layer in _layers) {
       if (_ready.contains(layer)) layer.update(frame);
     }
@@ -511,7 +515,13 @@ class _SceneMapViewState extends State<SceneMapView> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         _camera.setView(box.biggest, widget.input.controlsInsets);
-        _viewSize = box.biggest;
+        if (box.biggest != _viewSize) {
+          // A turned device or a resized window shows other things: at the full rate until the layers have looked.
+          _viewSize = box.biggest;
+          _pacer.wake(_now);
+          _frameCap = null;
+          _syncPaceTimer();
+        }
         return Listener(
           onPointerSignal: _onPointerSignal,
           onPointerDown: (_) {

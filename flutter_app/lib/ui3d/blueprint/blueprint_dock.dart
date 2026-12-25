@@ -755,7 +755,7 @@ class _Brushes extends StatelessWidget {
     final me = ui.unit!.ownerID;
     final unit = ui.unit!;
     // What an architect builds, asked of the unit itself (rested, on open land).
-    final rested = unit.copyWith(actionsLeft: unit.maxActions);
+    final rested = unit.resetActions();
     final land = Tile(position: unit.position, type: TileType.grass);
     final can = [
       BuildingType.wall,

@@ -77,9 +77,12 @@ final Map<String, Policy Function()> caesarSolutions = {
         bot.strike();
         // The long way through the southern valley.
         Position next(Position p) => p.x < 15 ? at(16, 19) : (p.x < 27 ? at(28, 18) : at(38, 18));
+        // The column stays together: whoever is ahead of its rear quarter waits (own land goes twice as far, so the riders
+        // would set out alone).
+        final xs = [for (final u in bot.mine()) if (u.isCombatUnit) u.position.x]..sort();
         for (final id in [...riders, ...rest]) {
           final u = bot.unit(id);
-          if (u != null) bot.march(id, next(u.position));
+          if (u != null && u.position.x <= xs[xs.length ~/ 4] + 2) bot.march(id, next(u.position));
         }
         bot.strike();
       },
