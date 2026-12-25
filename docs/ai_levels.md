@@ -180,9 +180,9 @@ Not columns of the table; they are set on a copy of the `hard` row.
 ## Not level switches
 
 - `aggressiveness` follows from `ambition`; `caution` is 0.6 on every level (`AiLevels.caution`).
-- Without fog of war every level plans some things that change slowly less often (`AiExperiment.lightRhythm`): the war
-  target of the diplomacy every fourth round, the way out for a shut-in army every fourth round, the wall to break for
-  eight rounds while it stands. Under fog of war it played worse with that, so there it plans as before.
+- Without fog of war every level looks at two slowly changing things less often (`AiExperiment.lightRhythm`): the way
+  out for a shut-in army every fourth round, and the wall to break is kept for eight rounds while it stands. The war
+  target of the diplomacy is not part of it: the owner wants it worked out every other round.
 - `noise` and `fixedDoctrine` on `AiProfile` are for test opponents and the player's style choice.
 - `AiExperiment` switches single parts of the logic off in tournaments, to measure them. In play all are on.
 - Units of one kind on one tile march as one (`stackMarch`): what the first of a stack decided to do with its order
