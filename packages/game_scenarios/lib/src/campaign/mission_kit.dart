@@ -65,7 +65,8 @@ final Set<String> laterTechs = {for (final t in TechTree.standard.technologies) 
 /// What every mission of chapter 2 closes. Training and building stay open: the player may buy their way through.
 final Locks antiquity = Locks(techs: laterTechs);
 
-/// What a Roman army of chapter 2 knows.
+/// What a Roman army of chapter 2 knows. A mission that adds to it takes something out: with nine technologies of
+/// antiquity a side would start in the Middle Ages (`campaign_test.dart`).
 const romanTechs = {'bronze_weapons', 'legions', 'horseback_riding', 'archery', 'tools', 'writing', 'mathematics'};
 
 Piece legion(int x, int y, [String? tag]) => Piece.unit(UnitType.legionary, x, y, tag: tag);

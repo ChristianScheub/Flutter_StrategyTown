@@ -27,12 +27,12 @@ final chemin = mission(
       ...army(UnitType.cannon, 19, 14, 4, wide: 1),
       ...army(UnitType.dragoon, 23, 12, 3, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6500)),
-    scripted('americans', 'Americans', SeatRole.guard, const [], const {}, enemyFood),
-    scripted('seventh', 'Seventh Army', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('americans', 'Americans', SeatRole.guard, const [], ww1Techs, enemyFood),
+    scripted('seventh', 'Seventh Army', SeatRole.assault, const [], ww1Techs, enemyFood),
     scripted('gas', 'Gas battery', SeatRole.guard, [
       for (final y in const [9, 13, 17]) Piece.unit(UnitType.gasArtillery, 39, y, tag: 'gas'),
       ...block(UnitType.soldierTroop, 37, 11, 4, wide: 1),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
   ],
   wars: const [
     War([you, 'seventh']), War([you, 'gas']), War(['americans', 'seventh']), War(['americans', 'gas']),

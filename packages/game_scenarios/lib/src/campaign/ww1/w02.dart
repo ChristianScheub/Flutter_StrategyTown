@@ -35,8 +35,8 @@ final nancy = mission(
       for (final y in const [10, 12, 13, 15]) Piece.unit(UnitType.howitzer, 34, y, tag: 'guns'),
       ...block(UnitType.soldierTroop, 32, 9, 8, wide: 1),
       Piece.unit(UnitType.machineGunTeam, 33, 11), Piece.unit(UnitType.machineGunTeam, 33, 14),
-    ], const {}, enemyFood),
-    scripted('sixth', 'Sixth Army', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
+    scripted('sixth', 'Sixth Army', SeatRole.assault, const [], ww1Techs, enemyFood),
   ],
   wars: warWith(['column', 'sixth']),
   objectives: Objectives(
@@ -46,7 +46,7 @@ final nancy = mission(
         Trigger('storm', const InStage('assault'), [
           Spawn('sixth', [
             ...wave(UnitType.soldierTroop, 36, 3, 8, wide: 2),
-            ...wave(UnitType.soldierTroop, 36, 18, 8, wide: 2),
+            ...wave(UnitType.soldierTroop, 36, 18, 9, wide: 2),
             ...wave(UnitType.cannon, 34, 4, 1),
             ...wave(UnitType.cannon, 34, 20, 1),
             ...wave(UnitType.dragoon, 33, 6, 3, wide: 1),

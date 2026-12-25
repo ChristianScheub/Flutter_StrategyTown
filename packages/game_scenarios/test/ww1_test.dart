@@ -19,6 +19,24 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  test('every side of every mission starts in era IV', () {
+    for (final m in ww1Missions) {
+      final state = Bot.of(m).state;
+      for (final player in state.playerManager.players.keys) {
+        expect(EraRules.eraOf(state, player), 4, reason: '${m.id} $player');
+        final known = state.researchOf(player).completed;
+        for (final id in known) {
+          expect(known, containsAll(TechTree.standard.byId(id)!.requires), reason: '${m.id} $player $id');
+        }
+        // No single technology lifts the side into the next era.
+        for (final t in TechTree.standard.technologies) {
+          final one = state.copyWith(research: {player: PlayerResearch(completed: {...known, t.id, ...t.requires})});
+          if (t.requires.every(known.contains)) expect(EraRules.eraOf(one, player), 4, reason: '${m.id} $player after ${t.id}');
+        }
+      }
+    }
+  });
+
   for (final m in ww1Missions) {
     test('${m.id} can be won', () {
       final bot = Bot.of(m);

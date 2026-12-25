@@ -31,14 +31,14 @@ final saintGond = mission(
       ...army(UnitType.cannon, 14, 8, 2, wide: 1), ...army(UnitType.cannon, 14, 15, 2, wide: 1),
       ...army(UnitType.dragoon, 9, 14, 3, wide: 3),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
-    scripted('second', 'Second Army', SeatRole.assault, const [], const {}, enemyFood),
-    scripted('guard', 'Guard division', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('second', 'Second Army', SeatRole.assault, const [], ww1Techs, enemyFood),
+    scripted('guard', 'Guard division', SeatRole.assault, const [], ww1Techs, enemyFood),
     scripted('village', 'Village garrison', SeatRole.guard, [
       house(_village.$1, _village.$2),
       ...block(UnitType.soldierTroop, 31, 10, 4, wide: 1),
       ...block(UnitType.soldierTroop, 35, 11, 2, wide: 1),
       Piece.unit(UnitType.machineGunTeam, 32, 9), Piece.unit(UnitType.machineGunTeam, 32, 15),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
   ],
   wars: warWith(['second', 'guard', 'village']),
   objectives: Objectives(

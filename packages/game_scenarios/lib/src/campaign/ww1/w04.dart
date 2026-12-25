@@ -31,19 +31,19 @@ final yser = mission(
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
     scripted('belgians', 'Belgian army', SeatRole.guard, [
       ...block(UnitType.soldierTroop, 16, 8, 9, wide: 1), ...block(UnitType.machineGunTeam, 17, 9, 3, wide: 1),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('british', 'British corps', SeatRole.guard, [
       ...block(UnitType.soldierTroop, 16, 3, 10, wide: 5), Piece.unit(UnitType.cannon, 18, 6), Piece.unit(UnitType.cannon, 20, 6),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('fourth', 'Fourth Army', SeatRole.assault, [
       ...block(UnitType.soldierTroop, 32, 3, 30, wide: 3, tag: 'fourth'),
       ...block(UnitType.machineGunTeam, 36, 6, 4, wide: 1, tag: 'fourth'),
       ...block(UnitType.cannon, 36, 12, 3, wide: 1, tag: 'fourth'),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('dike', 'Dike battery', SeatRole.guard, [
       for (final x in const [31, 33, 35, 37]) Piece.unit(UnitType.howitzer, x, 18, tag: 'dike'),
       ...block(UnitType.soldierTroop, 32, 16, 4),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
   ],
   wars: const [
     War([you, 'fourth']), War([you, 'dike']), War(['belgians', 'fourth']), War(['belgians', 'dike']),
