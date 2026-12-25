@@ -51,19 +51,30 @@ All timed movements (from round N, only in act 3, arrivals) are orders with `whe
 starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
 fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.
 
+Every mission gives the player research and an army; every side with technologies has a library among its pieces. Missions
+marked **Town** give the player a city (with library and farms), the finale among them, so training and research work there.
+A goal to take an enemy building (camp, tent, lighthouse, fort, standard) is met when it no longer belongs to the enemy:
+capturing and razing both count, so ranged units and siege engines cannot lead into a dead end. Mountains are impassable and
+give no bonus: a "height" or "rock" is grass inside a ring of mountains. There are no bridges: a crossing is a ford or a strip
+of land. Every goal area has a visible building or piece of terrain that the text names. Computer sides see everything: an
+"ambush" or a crossing works through orders that wait until the player's units stand in an area, or through a `Spawn`.
+
 ### 4.1 Chaeronea (338 BC): the king's son
 
-- **Goal**: (1) "Break the Greek wing" (2) "Destroy the Sacred Band" (tag of 6 elite soldiers).
+- **Goal**: (1) "Break the Greek wing" (2) "Beat the Sacred Band at the stone fort" (their six soldiers stand in front of a fort on
+  the right end, visible from the start).
 - **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
+- **Town**: your camp town behind your line.
 - **Twist**: the Greek centre comes forward when your commander advances too far.
 - **Map**: a valley between two ridges, a stream; the Greek line across it, the Sacred Band at the right end.
 - **Troops**: you 6 pikemen, 4 soldier troops, 4 riders, 1 commander (15); allied (your father's) 6 pikemen. Greeks 14
   soldier troops, 4 archers, 6 Sacred Band (24).
 - **Limit**: 50. **Food**: 2400. **Stars**: "Lose no commander"; "Win by round 25".
-- **Briefing** en: "Your father holds the centre and watches you. The other wing is yours. There stands the Sacred Band,
-  who have never run." / de: "Dein Vater hält die Mitte und beobachtet dich. Der andere Flügel gehört dir. Dort steht die
-  Heilige Schar, die noch nie geflohen ist."
+- **Briefing** en: "Your father leads the other wing and watches you. This wing is yours. At the stone fort stands the Sacred Band, who
+  have never run." / de: "Dein Vater führt den anderen Flügel und beobachtet dich. Dieser Flügel gehört dir. Am Steinfort
+  steht die Heilige Schar, die noch nie geflohen ist."
 - **Hint** en: "Riders beat archers; pikes beat riders." / de: "Reiter schlagen Bogenschützen, Piken schlagen Reiter."
+- **Texts**: Ziele de: (1) „Brich den griechischen Flügel“ (2) „Schlage die Heilige Schar am Steinfort“. Sterne de: „Verliere keinen Feldherrn“; „Siege bis Runde 25“.
 
 ### 4.2 The Granicus (334 BC)
 
@@ -71,16 +82,17 @@ fighters you start with is well above the defeat threshold, so losses alone do n
 - **Defeat**: your commander falls, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: a Persian lord strikes at your commander when you have crossed; losing the commander loses the mission.
 - **Map**: a river with three fords, a steep far bank (mountains with two cuts), Greek mercenaries on a hill behind.
-- **Troops**: you 10 pikemen, 8 riders, 4 archers, 1 commander (23). Persians 18 riders, 8 archers, 10 mercenaries (36).
+- **Troops**: you 10 pikemen, 8 riders, 4 archers, 1 commander (23). Persians 14 riders, 6 archers, 10 mercenaries (30).
 - **Limit**: 60. **Food**: 3800. **Stars**: "Lose at most 4 riders"; "Win by round 25".
 - **Briefing** en: "Asia begins at this water. They hold the other bank with horse, and they are looking for your helmet." /
   de: "Asien beginnt an diesem Wasser. Sie halten das andere Ufer mit Reitern, und sie suchen deinen Helm."
 - **Hint** en: "Cross where the bank is flat. Keep your commander covered." / de: "Überquere, wo das Ufer flach ist. Halte
   deinen Feldherrn gedeckt."
+- **Texts**: Ziele de: (1) „Komm über den Fluss“ (2) „Schlage die persische Reiterei“ (3) „Nimm ihr Lager“. Sterne de: „Verliere höchstens 4 Reiter“; „Siege bis Runde 25“.
 
 ### 4.3 Issus (333 BC)
 
-- **Goal**: (1) "Break through the narrows" (2) "Take the royal tent".
+- **Goal**: (1) "Break through the narrows" (2) "Take the royal tent" (a fort behind the Persian line).
 - **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist**: Darius flees when his guard is beaten; the war goes on (no chase).
 - **Map**: a narrow plain between sea and mountains with a river across; the Persians behind it, too many for the room.
@@ -89,14 +101,16 @@ fighters you start with is well above the defeat threshold, so losses alone do n
 - **Limit**: 60. **Food**: 5000. **Stars**: "Lose at most 5 pikemen"; "Win by round 25".
 - **Briefing** en: "Darius has come behind you. But the valley is narrow, and there his numbers stand in each other's way."
   / de: "Darius ist dir in den Rücken gekommen. Doch das Tal ist eng, und dort stehen sich seine Massen selbst im Weg."
+- **Texts**: Ziele de: (1) „Brich durch die Enge“ (2) „Nimm das Königszelt“. Sterne de: „Verliere höchstens 5 Pikeniere“; „Siege bis Runde 25“. Hinweis en: "Fight in the narrow place; only a few of them can reach you." / de: „Kämpfe in der Enge; nur wenige von ihnen erreichen dich.“
 
 ### 4.4 Tyre (332 BC)
 
 - **Goal**: (1) "Win the sea" (sink the Tyrian galleys) (2) "Take the island city".
 - **Defeat**: your town is lost, or no galley and no galley can be built any more; the round limit passes.
+- **Town**: your town with harbour on the coast.
 - **Twist**: the Tyrians sally against your engines when your ram reaches the causeway.
 - **Map**: your camp and harbour on the coast, the walled island opposite, a narrow strip of land (the mole) to it.
-- **Troops**: you 6 pikemen, 4 soldier troops, 2 catapults, 2 rams, 4 galleys, 1 commander, 2 architects (13 fighters).
+- **Troops**: you 6 pikemen, 4 soldier troops, 2 catapults, 2 rams, 4 galleys, 1 commander, 2 architects (19 fighters).
   Tyre 4 galleys, 8 soldier troops, 4 archers, walls and 2 towers.
 - **Tech**: plus `sawmilling`, `seafaring`, `siege_engineering`, `siege_crews`. **Limit**: 80. **Food**: town with 3
   farms and a harbour. **Stars**: "Lose no galley"; "Win by round 45".
@@ -104,6 +118,7 @@ fighters you start with is well above the defeat threshold, so losses alone do n
   de: "Die Stadt sagt, sie könne nicht genommen werden, weil sie im Meer steht. Dann bringst du das Land zu ihr."
 - **Hint** en: "Engines hit walls from three tiles away. Keep a guard by them." / de: "Belagerungsgeräte treffen Mauern aus
   drei Feldern. Gib ihnen Schutz."
+- **Texts**: Ziele de: (1) „Gewinne das Meer“ (2) „Nimm die Inselstadt“. Sterne de: „Verliere keine Galeere“; „Siege bis Runde 45“.
 
 ### 4.5 The Pass of the Persians (330 BC)
 
@@ -117,6 +132,7 @@ fighters you start with is well above the defeat threshold, so losses alone do n
 - **Limit**: 60. **Food**: 3800. **Stars**: "Lose at most 4 units"; "Win by round 30". **Fog**: on.
 - **Briefing** en: "The gate will cost you a lot of men if you knock. A shepherd says there is another way." / de: "Das
   Tor kostet dich viele Männer, wenn du anklopfst. Ein Hirte sagt, es gebe noch einen anderen Weg."
+- **Texts**: Ziele de: (1) „Finde den Bergpfad“ (2) „Greife die Verteidiger von zwei Seiten an“ (3) „Erreiche Persepolis“. Sterne de: „Verliere höchstens 4 Einheiten“; „Siege bis Runde 30“. Hinweis en: "A shepherd's path leads round the wall." / de: „Ein Hirtenpfad führt um die Mauer herum.“
 
 ### 4.6 Gaugamela (331 BC): first great battle
 
@@ -134,35 +150,41 @@ See the three acts in section 5.
   zu."
 - **Hint** en: "Your allies hold one side. Do not ride before the gap." / de: "Deine Verbündeten halten eine Seite. Reite
   nicht vor der Lücke."
+- **Texts**: Ziele de: (1) „Halte deine Flügel“ (2) „Durchbrich bis zum Großkönig“ (3) „Nimm das Zelt“. Sterne de: „Verliere keinen Feldherrn und höchstens 4 Gefährten“; „Siege bis Runde 30“.
 
 ### 4.7 The Jaxartes (329 BC)
 
-- **Goal**: (1) "Get artillery to the river" (2) "Clear the other bank" (3) "Beat the Scythian riders".
+- **Goal**: (1) "Bring 3 catapults to the river bank" (2) "Drive the riders from the other bank" (3) "Beat the riders when they turn
+  back" (they flee, then return through a ford on their side).
 - **Defeat**: no catapult is left before the far bank is cleared, or fewer than 8 fighters are left; the round limit passes.
-- **Twist**: the Scythians pretend to flee and turn back (second wave from the side).
+- **Twist**: the Scythians pretend to flee (`Flee`), then turn and come over the ford (`Assault`). You need not cross.
 - **Map**: a broad river with one ford, open steppe on the far side.
 - **Troops**: you 8 pikemen, 6 riders, 6 archers, 4 catapults, 1 commander (25). Scythians 20 riders, 10 archers.
 - **Tech**: plus `siege_engineering`, `siege_crews`. **Limit**: 60. **Food**: 4200. **Stars**: "Lose no catapult"; "Win by
   round 30".
 - **Briefing** en: "They laugh from the other bank that you do not dare to cross. Let your engines answer first." / de:
   "Vom anderen Ufer spotten sie, du traust dich nicht hinüber. Lass zuerst deine Geschütze antworten."
+- **Texts**: Ziele de: (1) „Bring 3 Katapulte ans Ufer“ (2) „Vertreibe die Reiter vom anderen Ufer“ (3) „Schlage die Reiter, wenn sie umkehren“. Sterne de: „Verliere kein Katapult“; „Siege bis Runde 30“. Hinweis en: "Catapults reach over the river." / de: „Katapulte reichen über den Fluss.“
 
-### 4.8 The Sogdian Rock (327 BC)
+### 4.8 The Raids of Spitamenes (329-328 BC)
 
-- **Goal**: (1) "Find the climbing path" (2) "Put 6 fighters on the heights" (3) "Take the fort".
-- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
-- **Twist and decision**: the defenders offer surrender if you arrive unseen (no fight needed once the units stand above);
-  storm instead and the garrison fights.
-- **Map**: a rock with a single gate road and a hidden second way through the mountains.
-- **Troops**: you 8 soldier troops, 6 archers, 1 commander, 1 ram (15). Garrison 12 soldier troops, 4 archers.
-- **Limit**: 60. **Food**: 2500. **Stars**: "Lose no fighter on the way up"; "Win by round 25". **Fog**: on.
-- **Briefing** en: "They say only soldiers with wings could take this rock. Find your winged men." / de: "Sie sagen, nur
-  Soldaten mit Flügeln könnten diesen Fels nehmen. Finde deine geflügelten Männer."
+- **Station**: the war that no great battle ends.
+- **Goal**: (1) "Hold the three villages for 8 rounds in a row" (2) "Catch Spitamenes" (his riders, a tagged group at his camp).
+- **Defeat**: your town is lost, your commander falls, or fewer than 6 fighters are left; the round limit passes.
+- **Twist**: the raiders strike one village after another; when you have held all three, Spitamenes comes out.
+- **Map**: a wide valley, three villages (towers) far apart, rivers with fords between them, the raiders' camp on a grass
+  field inside mountains.
+- **Troops**: you 6 pikemen, 8 riders, 4 archers, 1 commander (19). Raiders 3 bands of 6 riders (18), Spitamenes 6 riders.
+- **Limit**: 60. **Food**: 3600. **Stars**: "Lose no village"; "Win by round 35".
+- **Briefing** en: "He does not stand and fight. He burns a village and is gone. Hold the three villages; he will grow bold." /
+  de: "Er stellt sich nicht. Er brennt ein Dorf nieder und ist fort. Halte die drei Dörfer, dann wird er leichtsinnig."
+- **Texts**: Ziele de: (1) „Halte die drei Dörfer 8 Runden in Folge“ (2) „Fang Spitamenes“. Sterne de: „Verliere kein Dorf“; „Siege bis Runde 35“. Hinweis en: "One fighter on each village; riders to where the smoke rises." / de: „Ein Kämpfer in jedes Dorf; die Reiter dorthin, wo Rauch aufsteigt.“
 
 ### 4.9 The Cophen Valley (327 BC): the road into India
 
 - **Goal**: (1) "Take the two hill forts" (2) "Reach the river Hydaspes camp".
 - **Defeat**: both carts are lost, or fewer than 8 fighters are left; the round limit passes.
+- **Town**: your camp town at the start of the road.
 - **Twist**: a second fort's garrison sallies against your baggage.
 - **Map**: two valleys with a fort each, a long mountain spur between them, a ford at the end.
 - **Troops**: you 10 pikemen, 6 soldier troops, 4 riders, 4 archers, 1 ram, 1 commander, 2 farmers (26 fighters).
@@ -170,14 +192,18 @@ See the three acts in section 5.
 - **Limit**: 70. **Food**: 4800. **Stars**: "Lose no cart"; "Win by round 40".
 - **Briefing** en: "Beyond these hills lies the river, and beyond the river a king who will not bow. First the forts." /
   de: "Hinter diesen Hügeln liegt der Fluss, und hinter dem Fluss ein König, der sich nicht beugt. Erst die Festungen."
+- **Texts**: Ziele de: (1) „Nimm die zwei Bergfestungen“ (2) „Erreiche das Lager am Hydaspes“. Sterne de: „Verliere keinen Karren“; „Siege bis Runde 40“. Hinweis en: "Guard your carts when the second fort opens its gate." / de: „Schütze die Karren, wenn die zweite Festung ihr Tor öffnet.“
 
 ### 4.10 The Hydaspes (326 BC): the last battle
 
 See section 5.
 
-- **Goal**: (1) "Cross the river unseen" (2) "Break the elephants" (3) "Capture King Porus's standard" (area + building).
+- **Goal**: (1) "Cross at the upper ford" (reach the wooded bank) (2) "Break the elephants" (3) "Take Porus's camp" (the fort
+  with his standard).
 - **Defeat**: your commander falls, Craterus's camp is lost, or fewer than 15 fighters are left; the round limit passes.
-- **Twist**: at round 4 Porus's son strikes the landing; the crossing only works if a force stays at the camp as bait.
+- **Town**: your camp town on your bank, held by Craterus.
+- **Twist**: Porus's line holds (`Hold`) until your men stand on his bank; then his son's vanguard comes. Craterus stays at the
+  camp as bait.
 - **Map**: a wide river, your camp opposite the Indian camp, a wooded bend upstream with a ford, an island in the middle,
   wet ground on the far bank.
 - **Troops**: you (crossing force) 18 pikemen, 8 riders, 8 horse archers (riders), 6 archers, 1 commander (41); Craterus
@@ -189,13 +215,14 @@ See section 5.
   Deine Pferde halten nicht vor ihnen stand. Geh dorthin, wo er dich nicht erwartet, und lass dein Lager viel Lärm machen."
 - **Hint** en: "Archers thin out elephants. Pikes are the wall they run into." / de: "Bogenschützen dünnen Elefanten aus.
   Piken sind die Wand, in die sie laufen."
+- **Texts**: Ziele de: (1) „Geh an der oberen Furt hinüber“ (2) „Brich die Elefanten“ (3) „Nimm das Lager des Poros“. Sterne de: „Verliere keinen Feldherrn“; „Siege bis Runde 40“.
 
 ## 5. The great battles in three acts
 
 | Act | Gaugamela | Hydaspes |
 |---|---|---|
 | 1 Set up | wings (you and Parmenion), centre, the Companions in reserve | camp holds with Craterus; the main force crosses at the upper ford |
-| 2 Battle | chariots, then the Persian left pushes round; hold the wing and save the baggage | the son's vanguard at the landing; then the main line with elephants: pikes hold, archers wear them down |
+| 2 Battle | chariots, then the Persian left pushes round; hold the wing and save the baggage | the son's vanguard comes once your men are across; then the main line with elephants: pikes hold, archers wear them down |
 | 3 Decision | the gap: ride through to the tent; the army breaks when the king's guard is gone | Craterus crosses when you engage and strikes the back (allied spawn); army breaks when half is gone or Porus's tent falls |
 
 ## 6. Variety and difficulty
@@ -209,7 +236,7 @@ See section 5.
 | 5 | pass turned | mountains, fog | 22 : 24 | medium |
 | 6 | great battle | plain | 43 + 14 : 88 | hard |
 | 7 | artillery across a river | steppe | 25 : 30 | medium (breather) |
-| 8 | climb | rock, fog | 15 : 16 | medium |
+| 8 | hold villages, catch raiders | valley | 19 : 24 | medium |
 | 9 | two forts | hills | 26 : 30 | medium-hard |
 | 10 | greatest battle | river and plain | 41 + 22 : 86 | hardest |
 

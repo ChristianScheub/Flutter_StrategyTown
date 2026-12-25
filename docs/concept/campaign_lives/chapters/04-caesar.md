@@ -6,7 +6,7 @@ Design of the fourth campaign chapter: one life, ten missions, a great battle at
 ## 1. Life and story arc
 
 Gaius Julius Caesar (100 to 44 BC). The chapter tells one question in ten steps: **what does a man do who does not accept
-being held back?** He is taken by pirates and names his own ransom (1), wins his first war (2), goes where no Roman army
+being held back?** He is taken by pirates and names his own ransom (1), wins his first great war (2), goes where no Roman army
 has been (3), learns that he can lose (4), wins against two armies at once (5), crosses the line he may not cross (6),
 beats the man he once allied with (7), gets caught in a foreign quarrel (8), fights what is left of the Republic (9, 10).
 
@@ -21,15 +21,15 @@ rival in 6, beaten in 7, and his sons are the enemy of 10. In Gaul (2 to 5) the 
 
 | Documented | Simplified for the game |
 |---|---|
-| Captured by Cilician pirates about 75 BC, ransom 50 talents, returned with ships and executed them (Plutarch, Suetonius; the year is debated) | the fleet is collected in two harbour towns; "brought to justice", no execution shown |
+| Captured by Cilician pirates about 75 BC, ransom 50 talents, returned with ships and had them crucified (Plutarch, Suetonius; the year is debated) | the fleet is collected in two harbour towns; "brought to justice"; the crucifixion is not shown |
 | 58 BC, near Bibracte: Caesar on a hill, the Helvetii attack, Boii and Tulingi strike the flank | two waves and a flank attack; the carts are a camp |
-| 55 and 54 BC: two crossings to Britain, fleet damaged by storm and tide | one landing, the storm is told in the briefing |
+| 55 and 54 BC: two crossings to Britain, storm and spring tide after the landing | one landing; the storm is told in the briefing of the mission |
 | 52 BC Gergovia: a repulse; the Aedui wavered | the Aedui change sides on a set round |
 | 52 BC Alesia: siege with an inner and outer line, relief army | walls stand ready; the player closes two gaps |
-| 49 BC: Rubicon, towns of Italy open their gates, Corfinium surrenders, Pompey leaves from Brundisium | towns change sides when the army arrives |
-| 48 BC Pharsalus: Caesar outnumbered, a hidden fourth line stops Pompey's cavalry | the fourth line are pikemen (the game's answer to cavalry) |
-| 48 to 47 BC Alexandria: besieged in the palace quarter, fight for the Pharos, relief by Mithridates of Pergamum | one city, one island, one relief column |
-| 46 BC Thapsus: against Metellus Scipio and Juba's elephants | 8 elephants |
+| 49 BC: Rubicon, towns of Italy open their gates, Corfinium surrenders, Caesar reaches Brundisium but Pompey still gets away | empty towns are taken by walking in |
+| 48 BC Pharsalus: Caesar outnumbered; six cohorts of legionaries with the pilum, held back, stop Pompey's cavalry | eight legionaries behind the right wing; no spearmen, Romans had none there |
+| 48 to 47 BC Alexandria: besieged in the palace quarter, fight for the Pharos, relief by Mithridates of Pergamum, ended by a battle on the Nile | one city, one island, one relief column; the Nile battle is left out |
+| 46 BC Thapsus: Caesar besieges the town and Scipio comes to relieve it; Juba's elephants | 8 elephants; the player holds the siege lines |
 | 45 BC Munda: uphill against Gnaeus Pompeius and Labienus; Bogud's Moorish cavalry raids the camp and the line breaks | the "hill" is a plateau with a narrow way up |
 
 Numbers are game-sized: one unit stands for several hundred men. Legions are `legionary`, auxiliaries `soldierTroop`.
@@ -40,7 +40,7 @@ Numbers are game-sized: one unit stands for several hundred men. Legions are `le
 |---|---|---|
 | title | Caesar | Caesar |
 | card | A young Roman, taken by pirates, laughs at the ransom they ask. It is too low. | Ein junger Römer, von Piraten entführt, lacht über das Lösegeld. Es ist ihm zu niedrig. |
-| epilogue | Rome is his. A year later, on the Ides of March, men he had pardoned stand around him with daggers. | Rom gehört ihm. Ein Jahr später, an den Iden des März, stehen Männer, die er begnadigt hat, mit Dolchen um ihn. |
+| epilogue | Rome is his. A year later, on the Ides of March, friends and pardoned enemies stand around him with daggers. | Rom gehört ihm. Ein Jahr später, an den Iden des März, stehen Freunde und begnadigte Feinde mit Dolchen um ihn herum. |
 
 ## 4. The missions
 
@@ -54,11 +54,20 @@ All timed movements (from round N, only in act 3, arrivals) are orders with `whe
 starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
 fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.
 
+Every mission gives the player research and an army; every side with technologies has a library among its pieces. Missions
+marked **Town** give the player a city (with library and farms), the finale among them, so training and research work there.
+A goal to take an enemy building (camp, tent, lighthouse, fort, standard) is met when it no longer belongs to the enemy:
+capturing and razing both count, so ranged units and siege engines cannot lead into a dead end. Mountains are impassable and
+give no bonus: a "height" or "rock" is grass inside a ring of mountains. There are no bridges: a crossing is a ford or a strip
+of land. Every goal area has a visible building or piece of terrain that the text names. Computer sides see everything: an
+"ambush" or a crossing works through orders that wait until the player's units stand in an area, or through a `Spawn`.
+
 ### 4.1 The Pirates (75 BC)
 
 - **Station**: the student on the way to Rhodes is kidnapped; ransomed, he comes back.
 - **Goal**: (1) "Collect ships in the two friendly harbours", (2) "Sink the pirate squadron", (3) "Take the pirates' tower".
 - **Defeat**: your town is lost, your commander falls, or fewer than 3 fighters are left; the round limit passes.
+- **Town**: your harbour town.
 - **Twist**: when the squadron is sunk, two raiders come home behind you.
 - **Map**: your town on a coast at the left; two friendly harbour towns up and down the same coast, reachable on foot; a
   wide sea with two rock bars; the pirates' island at the right with one flat beach and a tower above it.
@@ -66,13 +75,14 @@ fighters you start with is well above the defeat threshold, so losses alone do n
   arrives). Pirates: 3 galleys, 6 soldier troops, 2 archers, 1 tower; later 2 galleys.
 - **Tech**: Roman plus `sawmilling`, `seafaring`. **Limit**: 60. **Food**: town with 2 farms.
 - **Stars**: "Lose no galley"; "Win by round 25".
-- **Briefing** en: "The pirates asked twenty talents for you. You told them to ask fifty. Now you have paid, you are free,
+- **Briefing** en: "The pirates asked twenty talents for you. You told them to ask fifty. Now the ransom is paid, you are free,
   and you have not forgotten their faces. Fetch ships from the two harbours and find their island." / de: "Die Piraten
-  verlangten zwanzig Talente für dich. Du hast gesagt, sie sollen fünfzig verlangen. Nun ist gezahlt, du bist frei, und du
+  verlangten zwanzig Talente für dich. Du hast gesagt, sie sollten fünfzig verlangen. Nun ist bezahlt, du bist frei, und du
   hast ihre Gesichter nicht vergessen. Hol Schiffe aus den beiden Häfen und finde ihre Insel."
 - **Hint** en: "A galley carries three. Sink their ships before you land." / de: "Eine Galeere trägt drei. Versenke ihre
   Schiffe, bevor du landest."
 - **New blocks**: none.
+- **Texts**: Ziele de: (1) „Hole Schiffe aus den zwei befreundeten Häfen“ (2) „Versenke das Geschwader der Piraten“ (3) „Nimm den Turm der Piraten“. Sterne de: „Verliere keine Galeere“; „Siege bis Runde 25“.
 
 ### 4.2 Bibracte (58 BC)
 
@@ -86,17 +96,21 @@ fighters you start with is well above the defeat threshold, so losses alone do n
   troops, 4 archers; flank: 10 soldier troops, 3 riders; cart camp: 6 soldier troops, 2 archers (43).
 - **Tech**: Roman. **Limit**: 60. **Food**: 4000 (no city).
 - **Stars**: "Lose at most 2 legions"; "Win by round 30".
-- **Briefing** en: "A whole people is on the road with its carts. In Rome, Pompey hears every word about you. Stand on the
-  hill, and do not run after them too early." / de: "Ein ganzes Volk ist mit seinen Karren unterwegs. In Rom hört
-  Pompeius jedes Wort über dich. Bleib auf dem Hügel und lauf ihnen nicht zu früh nach."
+- **Briefing** en: "A whole people is on the road with its carts. In Rome, Pompey, your ally and son-in-law, hears every word about you.
+  Hold the hill camp: it is the only ground where they cannot surround you. Labienus, your best lieutenant, stands with you."
+  / de: "Ein ganzes Volk ist mit seinen Karren unterwegs. In Rom hört Pompeius, dein Verbündeter und Schwiegersohn, jedes
+  Wort über dich. Halte das Lager auf dem Hügel: nur dort können sie dich nicht umzingeln. Labienus, dein bester Legat,
+  steht an deiner Seite."
 - **Hint** en: "Watch the wood beside the hill." / de: "Behalte den Wald neben dem Hügel im Auge."
 - **New blocks**: attack order for a section at a set round (S4).
+- **Texts**: Ziele de: (1) „Halte den Hügel, bis der erste Angriff gebrochen ist“ (2) „Wirf den Flankenangriff zurück“ (3) „Nimm das Wagenlager“. Sterne de: „Verliere höchstens 2 Legionen“; „Siege bis Runde 30“.
 
 ### 4.3 The White Cliffs (55/54 BC)
 
 - **Station**: across the Ocean, to an island Rome knows only from tales.
 - **Goal**: (1) "Land at least 6 fighters" (2) "Hold the beach for 6 rounds" (3) "Take the Britons' hill fort".
 - **Defeat**: your town is lost, no galley is left and no unit is ashore, or your commander falls; the round limit passes.
+- **Town**: your harbour town.
 - **Twist**: chariots (riders) come around the beach and strike the ships' camp.
 - **Map**: a strait with your harbour town at the bottom; a chalk coast (mountains) with two gaps; behind one gap a flat
   beach and, further inland, a walled fort on a ridge with a single way up.
@@ -104,12 +118,12 @@ fighters you start with is well above the defeat threshold, so losses alone do n
   soldier troops, 3 archers; chariots 6 riders (from round 8); fort 6 soldier troops, 2 archers (23).
 - **Tech**: Roman plus `sawmilling`, `seafaring`, `siege_engineering`. **Limit**: 70. **Food**: town with 3 farms.
 - **Stars**: "Lose no galley"; "Win by round 30".
-- **Briefing** en: "Nobody in Rome believes the island is real. A storm has already taken some of your ships. Land, hold
-  the beach, and show them. A young chief in Gaul, they say, watches you closely." / de: "Niemand in Rom glaubt an die
-  Insel. Ein Sturm hat schon Schiffe gekostet. Lande, halte den Strand und zeig es ihnen. In Gallien, heißt es, schaut ein
-  junger Häuptling genau zu."
+- **Briefing** en: "Nobody in Rome believes the island is real. Land on the flat beach, hold it and prove it to them. The sea here is not
+  like ours: watch your ships." / de: "Niemand in Rom glaubt an die Insel. Lande am flachen Strand, halte ihn und beweise es
+  ihnen. Das Meer hier ist nicht wie unseres: gib auf deine Schiffe acht."
 - **Hint** en: "Keep a guard by the ships." / de: "Lass eine Wache bei den Schiffen."
 - **New blocks**: "hold for N rounds" exists (`Lasting`).
+- **Texts**: Ziele de: (1) „Lande mindestens 6 Kämpfer“ (2) „Halte den Strand 6 Runden lang“ (3) „Nimm die Hügelfestung der Briten“. Sterne de: „Verliere keine Galeere“; „Siege bis Runde 30“.
 
 ### 4.4 Gergovia (52 BC)
 
@@ -120,12 +134,15 @@ fighters you start with is well above the defeat threshold, so losses alone do n
 - **Briefing**: as today, plus en: "Vercingetorix waits on the heights. There is no shame in going back." / de:
   "Vercingetorix wartet auf den Höhen. Zurückzugehen ist keine Schande."
 - **New blocks**: none.
+- **Town**: your town (as shipped).
 
 ### 4.5 Alesia (52 BC)
 
 - **Station**: the great siege; Vercingetorix surrenders.
-- **Goal**: (1) "Close the inner ring" (2) "Beat the relief army" (3) "Take Alesia".
+- **Goal**: (1) "Close the inner ring" (2) "Beat the relief army" (3) "Force Alesia to surrender" (the town no longer belongs to
+  Vercingetorix, or his army breaks).
 - **Defeat**: the town of your inner ring is lost, or your commander falls; the round limit passes.
+- **Town**: the town of your inner ring.
 - **Twist**: a sally from the town hits the back while the relief attacks.
 - **Map and troops**: built by the engine session's Alesia prototype; this chapter takes it over. Target size: you
   24 legionaries, 6 archers, 4 riders, 2 architects, 1 commander; allied German riders 6; relief 40 soldier troops, 8
@@ -135,49 +152,51 @@ fighters you start with is well above the defeat threshold, so losses alone do n
 - **Briefing** en: "Vercingetorix is inside, and all Gaul is coming to free him. Close the ring, then look outward." / de:
   "Vercingetorix sitzt drinnen, und ganz Gallien kommt, um ihn zu befreien. Schließe den Ring, dann schau nach außen."
 - **New blocks**: attack order per section, army breaks (S4).
+- **Texts**: Ziele de: (1) „Schließe den inneren Ring“ (2) „Schlage das Entsatzheer“ (3) „Zwinge Alesia zur Aufgabe“. Sterne de: „Verliere keine Mauer“; „Siege bis Runde 40“. Hinweis en: "The relief comes from outside the ring, the sally from inside." / de: „Der Entsatz kommt von außen, der Ausfall von innen.“
 
 ### 4.6 The Rubicon (49 BC)
 
 - **Station**: the line a general with an army may not cross.
-- **Goal**: (1) "Take Ariminum" (2) "Take Corfinium" (3) "Reach Brundisium before Pompey sails".
+- **Goal**: (1) "Take Ariminum" (2) "Take Corfinium" (3) "Reach Brundisium" (the harbour). Arriving early is a star, not a must.
 - **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
-- **Twist and decision**: Ariminum and the small towns open their gates when your troops arrive; Corfinium has a garrison.
-  Storm it or cut it off (hold both bridges 4 rounds) and it surrenders. Pompey's ship leaves at round 24: if you are not
-  there, the mission is still won by taking Corfinium, but the third goal is a star, not a must.
+- **Twist and decision**: Ariminum and the small towns have no garrison; your troops walk in. Corfinium has one: beat enough of it
+  and the rest gives up (army break), then walk in.
 - **Map**: a long road from a river (the Rubicon, one ford) down the peninsula, five small towns on it, a branch road to
-  Corfinium between two bridges, Brundisium with a harbour at the end.
+  Corfinium, Brundisium with a harbour at the end.
 - **Troops**: you 10 legionaries, 4 riders, 1 commander (15; speed matters). Pompeians: Corfinium 8 soldier troops, 3
   archers; 4 patrol groups of 2; Brundisium 4 soldier troops.
 - **Tech**: Roman. **Limit**: 50. **Food**: 2600 (no city).
-- **Stars**: "Lose no fighter before Corfinium falls"; "Reach Brundisium by round 24".
+- **Stars**: "Lose no fighter before Corfinium falls"; "Reach Brundisium by round 24" (the historical Caesar arrived in time and still missed Pompey).
 - **Briefing** en: "The Senate orders you to give up your army. Pompey stands behind it. You stand at a small river. Cross
   it, and there is no way back." / de: "Der Senat befiehlt dir, dein Heer abzugeben. Pompeius steht dahinter. Du stehst an
   einem kleinen Fluss. Gehst du hinüber, gibt es kein Zurück."
 - **Hint** en: "Towns without a garrison open their gates." / de: "Städte ohne Besatzung öffnen ihre Tore."
-- **New blocks**: an effect that hands a building to the player's side when his unit arrives (`HandOver`); alternatively an
-  empty town is captured by walking in, which the game already does. Use the existing capture first.
+- **New blocks**: army break (S4); empty towns are captured by walking in, which the game already does.
+- **Texts**: Ziele de: (1) „Nimm Ariminum“ (2) „Nimm Corfinium“ (3) „Erreiche Brundisium“. Sterne de: „Verliere keinen Kämpfer, bevor Corfinium fällt“; „Erreiche Brundisium bis Runde 24“.
 
 ### 4.7 Pharsalus (48 BC)
 
 The first great battle of the finale pair, see the three acts in section 5 (structure shared with Munda). Caesar is
 outnumbered; the answer is the hidden line.
 
-- **Goal**: (1) "Set the fourth line behind your right wing" (area goal) (2) "Stop the enemy cavalry" (3) "Take Pompey's
-  camp".
+- **Goal**: (1) "Set six cohorts behind your right wing" (area at the old watch tower behind that wing) (2) "Stop the enemy
+  cavalry" (3) "Take Pompey's camp".
 - **Defeat**: your commander falls, or fewer than 15 fighters are left; the round limit passes.
-- **Twist**: Pompey's cavalry rides around the open wing; if the fourth line is there, it breaks and the enemy wing is open.
+- **Twist**: Pompey's foot stands and waits; only his horse rides, around your open wing. The cohorts behind it break the riders.
 - **Map**: a flat plain, a river as one flank (nobody gets round it), Pompey's walled camp at the far end.
-- **Troops**: you 24 legionaries, 6 soldier troops, 8 pikemen (the fourth line), 6 archers, 4 riders, 1 commander (49);
+- **Troops**: you 30 legionaries (eight of them the held-back cohorts), 6 soldier troops, 8 archers, 4 riders, 1 commander (49);
   allies: 6 riders. Enemy: 40 legionaries, 12 soldier troops, 8 archers, 20 riders (80).
-- **Tech**: Roman plus `drill`, `pike_formations`. **Limit**: 80. **Food**: 11000 (no city).
+- **Tech**: Roman plus `drill`. **Limit**: 80. **Food**: 11000 (no city).
 - **Stars**: "Lose at most 6 legions"; "Win by round 30".
-- **Briefing** en: "Pompey has twice your men and seven times your horse. He expects you to fear the horse. Put your best
-  spears where he cannot see them." / de: "Pompeius hat doppelt so viele Männer und siebenmal so viele Reiter. Er rechnet
-  damit, dass du die Reiter fürchtest. Stell deine besten Speere dorthin, wo er sie nicht sieht."
-- **Hint** en: "Spears beat horse. Do not let the riders reach your back." / de: "Speere schlagen Reiter. Lass die Reiter
-  nicht in deinen Rücken."
+- **Briefing** en: "Pompey has far more men and far more horse. His riders will go round your open wing. Put your best cohorts
+  behind your right wing, then advance: his foot will wait for you." / de: "Pompeius hat weit mehr Männer und weit mehr
+  Reiter. Seine Reiter werden um deinen offenen Flügel reiten. Stell deine besten Kohorten hinter deinen rechten Flügel und
+  rück vor: sein Fußvolk wartet auf dich."
+- **Hint** en: "Keep your best cohorts back until the riders come." / de: "Halte deine besten Kohorten zurück, bis die Reiter
+  kommen."
 - **New blocks**: fog of war for the hidden line is not needed (scripted enemy attacks by plan); section orders and army
   break (S4).
+- **Texts**: Ziele de: (1) „Stell sechs Kohorten hinter deinen rechten Flügel“ (2) „Halte die feindliche Reiterei auf“ (3) „Nimm das Lager des Pompeius“. Sterne de: „Verliere höchstens 6 Legionen“; „Siege bis Runde 30“.
 
 ### 4.8 Alexandria (48 to 47 BC)
 
@@ -186,35 +205,41 @@ outnumbered; the answer is the hidden line.
   arrives" and beat the attackers.
 - **Defeat**: the palace is lost, or your commander falls; the round limit passes.
 - **Twist**: the relief of Mithridates comes over the land at round 24 from the far side of the town.
-- **Map**: a city grid of walls and lanes with the palace quarter at the water, a harbour, a small island with the
-  lighthouse (tower) linked by a causeway, a canal with two bridges.
+- **Map**: a city grid of walls and lanes with the palace quarter at the water, a harbour, a small island with the lighthouse
+  (tower) linked by a strip of land, a canal with two crossings.
 - **Troops**: you 10 legionaries, 3 archers, 1 commander, 3 galleys (14). Egyptians: 4 galleys, 24 soldier troops, 8
   archers in three waves; relief ally 8 legionaries, 6 riders.
 - **Tech**: Roman plus `seafaring`, `masonry`. **Limit**: 70. **Food**: 3400 plus the city farm.
 - **Stars**: "Lose no galley"; "No wall of the palace breached".
-- **Briefing** en: "You came for Pompey and found him dead. Now a whole city wants you gone. Take the light over the
-  harbour and wait for help." / de: "Du kamst wegen Pompeius und fandest ihn tot. Jetzt will eine ganze Stadt dich los
-  sein. Nimm das Leuchtfeuer über dem Hafen und warte auf Hilfe."
+- **Briefing** en: "You came for Pompey and found him dead. King Ptolemy's army wants you gone, because you back his sister
+  Cleopatra. Take the lighthouse on the island, who holds it holds the harbour, and keep the palace until help arrives." / de:
+  "Du kamst wegen Pompeius und fandest ihn tot. Das Heer von König Ptolemaios will dich los sein, weil du zu seiner
+  Schwester Kleopatra hältst. Nimm den Leuchtturm auf der Insel, wer ihn hält, hält den Hafen, und halte den Palast, bis
+  Hilfe kommt."
 - **New blocks**: section orders (S4); relief is an existing `Spawn`.
+- **Texts**: Ziele de: (1) „Verbrenne die feindliche Flotte“ (2) „Nimm den Leuchtturm“ (3) „Halte den Palast, bis der Entsatz da ist“. Sterne de: „Verliere keine Galeere“; „Keine Mauer des Palastes durchbrochen“. Hinweis en: "Sink the galleys first; then the island is yours." / de: „Versenke zuerst die Galeeren; dann gehört die Insel dir.“
 
 ### 4.9 Thapsus (46 BC)
 
 - **Station**: the last army of the Senate, with elephants.
-- **Goal**: (1) "Take the causeway to the town" (2) "Beat the elephants" (3) "Take Scipio's camp".
+- **Goal**: (1) "Hold both siege lines" (your two forts on the strips of land) (2) "Beat the elephants" (3) "Take Scipio's camp".
 - **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
-- **Twist and decision**: if the causeway is not yours by round 14, King Juba's riders join the enemy.
-- **Map**: a town on a spit between a salt lake and the sea, reached by two narrow strips of land; Scipio's camp on one,
-  Juba's approach on the other.
+- **Twist and decision**: if Scipio's camp is not yours by round 14, King Juba's riders join him. Storm early, or wait and
+  meet more.
+- **Map**: the town of Thapsus on a spit between a salt lake and the sea, your two forts across the strips of land that lead
+  to it, Scipio's camp outside them.
 - **Troops**: you 18 legionaries, 8 archers, 4 riders, 1 commander (31). Enemy 24 soldier troops, 6 archers, 8 war
   elephants; late 10 riders.
 - **Tech**: Roman plus `composite_bows`. **Limit**: 60. **Food**: 5600 (no city).
 - **Stars**: "Lose no commander and at most 4 legions"; "Win before Juba arrives".
-- **Briefing** en: "They kept the old Republic alive in Africa, with elephants. Your veterans have never stood before
-  elephants. Archers first." / de: "In Afrika haben sie die alte Republik am Leben gehalten, mit Elefanten. Deine Veteranen
-  standen noch nie vor Elefanten. Erst die Bogenschützen."
-- **Hint** en: "Archers thin out elephants; do not walk legions into them one by one." / de: "Bogenschützen dünnen die
-  Elefanten aus. Schick die Legionen nicht einzeln hinein."
+- **Briefing** en: "You lie before Thapsus, and Scipio comes to free it, with elephants. Hold your two forts. Break his camp before
+  round 14, or King Juba joins him. Most of your men have never fought elephants: archers first." / de: "Du liegst vor Thapsus,
+  und Scipio kommt zum Entsatz, mit Elefanten. Halte deine zwei Festungen. Brich sein Lager vor Runde 14, sonst stößt König
+  Juba zu ihm. Die meisten deiner Männer haben nie gegen Elefanten gekämpft: erst die Bogenschützen."
+- **Hint** en: "Archers thin out elephants; do not go at them one by one." / de: "Bogenschützen dünnen die Elefanten aus.
+  Geht nicht einzeln gegen sie."
 - **New blocks**: none beyond reinforcement on a condition (`Trigger` + `Spawn`).
+- **Texts**: Ziele de: (1) „Halte beide Belagerungsstellungen“ (2) „Schlage die Elefanten“ (3) „Nimm Scipios Lager“. Sterne de: „Verliere keinen Feldherrn und höchstens 4 Legionen“; „Siege, bevor Juba eintrifft“.
 
 ### 4.10 Munda (45 BC): the last battle
 
@@ -222,6 +247,7 @@ See section 5.
 
 - **Goal**: (1) "Cross the stream" (2) "Break the line on the heights" (3) "Destroy the Pompeian camp".
 - **Defeat**: your commander falls, or fewer than 15 fighters are left; the round limit passes.
+- **Town**: your camp town behind your line (city, library, farms).
 - **Twist**: Bogud's Moorish riders strike the Pompeian camp; the enemy pulls men back and his line opens.
 - **Map**: a stream with two fords, a marshy flat, then a plateau edged with mountains with one broad and one narrow way up;
   the camp behind the line, the town at the far corner.
@@ -229,20 +255,22 @@ See section 5.
   legionaries, 16 soldier troops, 8 archers, 6 riders (90).
 - **Tech**: Roman plus `ironworking`, `drill`. **Limit**: 90. **Food**: 14500 (no city).
 - **Stars**: "Lose no commander"; "Win by round 40".
-- **Briefing** en: "You have fought for victory often. Here, you will say later, you fought for your life. Their sons hold
-  the heights." / de: "Du hast oft um den Sieg gekämpft. Hier, wirst du später sagen, um dein Leben. Ihre Söhne halten die
-  Höhen."
-- **Hint** en: "Hold your line until Bogud strikes the camp; then push." / de: "Halte deine Linie, bis Bogud das Lager
-  trifft; dann stoß vor."
+- **Briefing** en: "Cross the stream and climb to their line. Pompey's sons hold the heights, and Labienus, once your best man, is
+  with them. You have fought for victory often; here, you will say later, you fought for your life." / de: "Überquere den
+  Bach und steig zu ihrer Linie hinauf. Die Söhne des Pompeius halten die Höhe, und Labienus, einst dein bester Mann, ist
+  bei ihnen. Du hast oft um den Sieg gekämpft; hier, wirst du später sagen, um dein Leben."
+- **Hint** en: "Hold your line until Bogud attacks the camp; then push." / de: "Halte deine Linie, bis Bogud das Lager angreift;
+  dann stoß vor."
 - **New blocks**: all finale blocks (section orders, army break, decision).
+- **Texts**: Ziele de: (1) „Überquere den Bach“ (2) „Brich die Linie auf der Höhe“ (3) „Zerstöre das Lager der Pompejaner“. Sterne de: „Verliere keinen Feldherrn“; „Siege bis Runde 40“.
 
 ## 5. The great battle in three acts (Pharsalus and Munda, Alesia alike)
 
 | Act | Pharsalus | Munda | Alesia |
 |---|---|---|---|
-| 1 Set up | wings, centre, reserve; place the fourth line (area goal, no timer until round 4) | three columns at the stream; cavalry reserve behind | close the ring at two gaps |
-| 2 Battle | the enemy attacks the centre at round 4, the cavalry rides round at round 6; the river wing holds, the open wing needs spears; allied riders cover the flank | the enemy holds the heights and counterattacks at round 8; left column takes the narrow way, centre holds, right wing draws the reserve | relief from outside and sally from inside at the same time |
-| 3 Decision | the fourth line breaks the riders; the enemy army breaks when half is gone or Pompey's standard is taken | Bogud's riders hit the camp at round 14 (or when you reach the plateau); the enemy breaks when half is gone or the camp burns | the relief army breaks when half is gone |
+| 1 Set up | wings, centre, reserve; place the held-back cohorts (area goal at the watch tower) | three columns at the stream; cavalry reserve behind | close the ring at two gaps |
+| 2 Battle | you advance, Pompey's foot waits (`Hold`); only his cavalry attacks (order `Assault` from round 6); the river wing holds, allied riders cover the flank | the enemy holds the heights and counterattacks at round 8; left column takes the narrow way, centre holds, right wing draws the reserve | relief from outside and sally from inside at the same time |
+| 3 Decision | the held-back cohorts break the riders; the enemy army breaks when half is gone or Pompey's standard is taken | Bogud's riders hit the camp at round 14 (or when you reach the plateau); the enemy breaks when half is gone or the camp burns | the relief army breaks when half is gone |
 
 The army-break rule (engine) ends a battle without hunting the last unit.
 

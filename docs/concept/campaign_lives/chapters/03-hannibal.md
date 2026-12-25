@@ -51,22 +51,33 @@ All timed movements (from round N, only in act 3, arrivals) are orders with `whe
 starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
 fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.
 
+Every mission gives the player research and an army; every side with technologies has a library among its pieces. Missions
+marked **Town** give the player a city (with library and farms), the finale among them, so training and research work there.
+A goal to take an enemy building (camp, tent, lighthouse, fort, standard) is met when it no longer belongs to the enemy:
+capturing and razing both count, so ranged units and siege engines cannot lead into a dead end. Mountains are impassable and
+give no bonus: a "height" or "rock" is grass inside a ring of mountains. There are no bridges: a crossing is a ford or a strip
+of land. Every goal area has a visible building or piece of terrain that the text names. Computer sides see everything: an
+"ambush" or a crossing works through orders that wait until the player's units stand in an area, or through a `Spawn`.
+
 ### 4.1 The Oath (Iberia, about 228 BC)
 
 - **Goal**: (1) "Win the two hill villages" (2) "Bring the silver home".
 - **Defeat**: your town is lost, or your commander falls; the round limit passes.
+- **Town**: your Iberian town.
 - **Twist**: the second village only yields after a fight at the river ford.
 - **Map**: your town, two villages on two hills, a mine at the far side, a river.
 - **Troops**: you 8 soldier troops, 3 riders, 2 archers, 1 commander (14). Iberians 6 + 8 soldier troops (14).
 - **Limit**: 50. **Food**: town with 3 farms. **Stars**: "Lose at most 3 units"; "Win by round 25".
-- **Briefing** en: "Your father takes you to the altar. You swear never to be a friend of Rome. Now he shows you how an army
-  is paid." / de: "Dein Vater führt dich zum Altar. Du schwörst, Rom niemals Freund zu sein. Nun zeigt er dir, wie man ein
-  Heer bezahlt."
+- **Briefing** en: "You were nine when you swore at the altar never to be a friend of Rome. Now your father shows you how an army is
+  paid." / de: "Mit neun Jahren hast du am Altar geschworen, Rom niemals Freund zu sein. Nun zeigt dir dein Vater, wie man
+  ein Heer bezahlt."
+- **Texts**: Ziele de: (1) „Gewinne die zwei Hügeldörfer“ (2) „Bring das Silber heim“. Sterne de: „Verliere höchstens 3 Einheiten“; „Siege bis Runde 25“. Hinweis en: "Cross the river at the ford." / de: „Überquere den Fluss an der Furt.“
 
 ### 4.2 Saguntum (219 BC)
 
 - **Goal**: (1) "Take the outer gate" (2) "Take the citadel".
 - **Defeat**: your camp is lost, or fewer than 8 fighters are left; the round limit passes.
+- **Town**: your camp town below the plateau.
 - **Twist**: the garrison sallies twice and tries to burn your engines.
 - **Map**: a fortified town on a plateau, a single broad approach and a steep side path; your camp below.
 - **Troops**: you 12 soldier troops, 4 archers, 2 rams, 2 catapults, 2 riders, 1 commander (23). Saguntum 14 soldier troops,
@@ -75,17 +86,20 @@ fighters you start with is well above the defeat threshold, so losses alone do n
   round 45".
 - **Briefing** en: "The town is Rome's friend. When it falls, there is war. That is the point." / de: "Die Stadt ist Roms
   Freund. Fällt sie, gibt es Krieg. Genau darum geht es."
+- **Texts**: Ziele de: (1) „Nimm das äußere Tor“ (2) „Nimm die Burg“. Sterne de: „Verliere kein Katapult“; „Siege bis Runde 45“. Hinweis en: "Guard your engines against sallies." / de: „Schütze deine Geräte vor Ausfällen.“
 
 ### 4.3 Through Gaul (218 BC)
 
-- **Goal**: (1) "Win the passage of the tribes" (2) "Reach the Rhone with 10 fighters".
-- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
-- **Twist and decision**: two tribes, one can be bought (diplomacy, a commander to their village), one must be fought.
+- **Goal**: (1) "Win the passage" (beat the hostile tribe) (2) "Reach the Rhone with 10 fighters".
+- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
+- **Twist and decision**: the first tribe is at war and guards its valley. The second is at peace and stays in its village: when
+  your commander stands before its chief's house, it becomes your ally.
 - **Map**: forested hills, two valleys, a village in each.
 - **Troops**: you 8 soldier troops, 4 riders, 3 archers, 2 elephants, 1 commander (18). Tribes 2 x 8 soldier troops (16).
 - **Limit**: 60. **Food**: 3800. **Stars**: "Make a tribe your ally"; "Lose no elephant".
 - **Briefing** en: "An army that walks does not fight everyone on the way. Some you can talk to." / de: "Ein Heer, das
   marschiert, kämpft nicht mit allen am Weg. Mit manchen kann man reden."
+- **Texts**: Ziele de: (1) „Erkämpfe den Durchgang“ (2) „Erreiche die Rhone mit 10 Kämpfern“. Sterne de: „Mach einen Stamm zum Verbündeten“; „Verliere keinen Elefanten“. Hinweis en: "Lead your commander to the chief of the second valley." / de: „Führe deinen Feldherrn zum Häuptling im zweiten Tal.“
 
 ### 4.4 The Rhone (218 BC)
 
@@ -98,11 +112,12 @@ fighters you start with is well above the defeat threshold, so losses alone do n
 - **Limit**: 60. **Food**: 4600. **Stars**: "Lose no elephant"; "Win by round 25".
 - **Briefing** en: "The Gauls wait across the water, and elephants do not like rafts. Send men upstream first." / de: "Die
   Gallier warten am anderen Ufer, und Elefanten mögen keine Flöße. Schick zuerst Männer flussaufwärts."
+- **Texts**: Ziele de: (1) „Bring die Elefanten hinüber“ (2) „Schlage die Volcae am anderen Ufer“. Sterne de: „Verliere keinen Elefanten“; „Siege bis Runde 25“. Hinweis en: "Send men up to the upper ford first." / de: „Schick zuerst Männer zur oberen Furt.“
 
 ### 4.5 The Alps (218 BC)
 
 - **Goal**: (1) "Reach the pass" (2) "Get down into Italy with 10 fighters" (area: a town below, visible).
-- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
+- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
 - **Twist**: three ambushes (spawn on arrival), snow: a plague-like event once on the pass (health loss).
 - **Map**: a long winding path between mountains, two forks (short and dangerous, long and safe), a village at the pass,
   the plain below.
@@ -111,81 +126,88 @@ fighters you start with is well above the defeat threshold, so losses alone do n
 - **Briefing** en: "The guides say no army crosses at this time of year. You do not need the whole army. You need the one that
   arrives." / de: "Die Führer sagen, in dieser Jahreszeit zieht kein Heer hinüber. Du brauchst nicht das ganze Heer. Du
   brauchst das, das ankommt."
+- **Texts**: Ziele de: (1) „Erreiche den Pass“ (2) „Komm mit 10 Kämpfern nach Italien hinunter“. Sterne de: „Bring 2 Elefanten nach Italien“; „Siege bis Runde 40“. Hinweis en: "The long way is safer than the short one." / de: „Der lange Weg ist sicherer als der kurze.“
 
 ### 4.6 Ticinus (218 BC)
 
-- **Goal**: (1) "Beat the Roman riders" (2) "Force the consul back over the bridge" (hold the bridge).
+- **Goal**: (1) "Beat the Roman riders" (2) "Force the consul back over the ford" (hold the ford).
 - **Defeat**: your commander falls, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: the Numidian riders close in from the side.
-- **Map**: a plain by a river with one bridge, open ground.
+- **Map**: a plain by a river with one ford, a watch tower beside it.
 - **Troops**: you 12 riders, 4 soldier troops, 2 archers, 1 commander (19). Rome 8 riders, 6 archers, 4 legionaries (18).
 - **Limit**: 40. **Food**: 2400. **Stars**: "Lose at most 2 riders"; "Win by round 20".
 - **Briefing** en: "The first Roman comes to meet you. He expects a tired army. Show him your horse." / de: "Der erste
   Römer kommt dir entgegen. Er erwartet ein müdes Heer. Zeig ihm deine Reiter."
+- **Texts**: Ziele de: (1) „Schlage die römischen Reiter“ (2) „Dränge den Konsul über die Furt zurück“. Sterne de: „Verliere höchstens 2 Reiter“; „Siege bis Runde 20“. Hinweis en: "Close in from the side." / de: „Schließ von der Seite her ein.“
 
 ### 4.7 Trebia (218 BC): first great ambush
 
-- **Goal**: (1) "Lure the Romans over the river" (area goal of a small force) (2) "Destroy the army".
+- **Goal**: (1) "Lure the Romans over the river" (a small force stands at the camp fort on your side) (2) "Destroy the army".
 - **Defeat**: your commander falls, your camp is lost, or fewer than 12 fighters are left; the round limit passes.
-- **Twist and decision**: Mago's hidden men strike from the stream bed only once the Romans stand between.
+- **Twist and decision**: Mago's men appear from the gully (`Spawn` for your side) once the Romans are over the river.
 - **Map**: a cold river, a low wood with a gully, a camp on a hill.
 - **Troops**: you 12 soldier troops, 6 riders, 4 archers, 4 elephants, 1 commander, plus the ambush 6 soldier troops, 4 riders
   (37). Rome 24 legionaries, 8 archers, 6 riders (38).
 - **Tech**: as base. **Limit**: 60. **Food**: 6500. **Stars**: "Lose no elephant"; "Win by round 30".
 - **Briefing** en: "Sempronius wants a battle before his term ends. Give it to him on your ground. Mago is already hidden." /
   de: "Sempronius will eine Schlacht, bevor sein Amtsjahr endet. Gib sie ihm auf deinem Boden. Mago ist schon versteckt."
+- **Texts**: Ziele de: (1) „Lock die Römer über den Fluss“ (2) „Vernichte das Heer“. Sterne de: „Verliere keinen Elefanten“; „Siege bis Runde 30“. Hinweis en: "Pull back to your camp when they cross." / de: „Zieh dich zum Lager zurück, wenn sie übersetzen.“
 
 ### 4.8 Lake Trasimene (217 BC)
 
-- **Goal**: (1) "Take the hill positions unseen" (area) (2) "Close the road behind them" (3) "Destroy the column".
+- **Goal**: (1) "Take the three hill positions" (watch towers in the woods) (2) "Close the road behind them" (3) "Destroy the column".
 - **Defeat**: your commander falls, or fewer than 12 fighters are left; the round limit passes.
-- **Twist**: the fog lifts at round 8; before that the enemy does not react.
+- **Twist**: the column marches on (`Advance`) and only turns to fight once your men stand on the road.
 - **Map**: a road between a lake and hills; three wooded positions above it. **Fog**: on.
 - **Troops**: you 18 soldier troops, 8 riders, 6 archers, 1 commander (33). Flaminius: 24 legionaries, 12 soldier troops, 4
   riders in a marching column (40).
 - **Limit**: 60. **Food**: 5200. **Stars**: "Lose at most 6 units"; "No Roman escapes over the far end".
-- **Briefing** en: "The consul marches in a hurry and looks only ahead. Let him march. Wait on the hills." / de: "Der Konsul
-  marschiert in Eile und schaut nur nach vorn. Lass ihn marschieren. Warte auf den Hügeln."
+- **Briefing** en: "The consul marches in a hurry and looks only ahead. Let him march. Take the three towers above the road." / de:
+  "Der Konsul marschiert in Eile und schaut nur nach vorn. Lass ihn marschieren. Nimm die drei Türme über der Straße."
+- **Texts**: Ziele de: (1) „Nimm die drei Stellungen auf den Hügeln“ (2) „Sperr die Straße hinter ihnen“ (3) „Vernichte die Kolonne“. Sterne de: „Verliere höchstens 6 Einheiten“; „Kein Römer entkommt am Ende der Straße“. Hinweis en: "Wait at the towers until the column has passed." / de: „Warte bei den Türmen, bis die Kolonne vorbei ist.“
 
 ### 4.9 Fabius and the Oxen (217 BC)
 
-- **Goal**: (1) "Break out of the Falernian valley" (area beyond the pass) with 16 fighters.
-- **Defeat**: your commander falls, or fewer than 16 fighters are left; the round limit passes.
+- **Goal**: (1) "Break out of the Falernian valley": 16 fighters reach the village beyond the pass.
+- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist and decision**: send the decoy herd (farmers) up the other ridge at night: the guards on the pass leave their post
   to follow. Or storm the pass and pay for it.
 - **Map**: a fertile plain closed by mountains with two passes, the Romans hold the near one.
-- **Troops**: you 16 soldier troops, 8 riders, 4 archers, 4 farmers (decoys), 1 commander (29 fighters). Fabius: 14
+- **Troops**: you 16 soldier troops, 8 riders, 4 archers, 4 farmers with the cattle (decoys), 1 commander (29 fighters). Fabius: 14
   legionaries at the pass, 6 at the second (20).
 - **Limit**: 50. **Food**: 4400. **Stars**: "Lose at most 3 fighters"; "Win by round 25".
 - **Briefing** en: "Fabius will not fight. He waits, and you are eating his country. His men hold the pass. Make them look the
   wrong way." / de: "Fabius kämpft nicht. Er wartet, und du isst sein Land leer. Seine Männer halten den Pass. Lass sie in
   die falsche Richtung schauen."
+- **Texts**: Ziele de: (1) „Brich aus dem Falerner Tal aus: 16 Kämpfer erreichen das Dorf hinter dem Pass“. Sterne de: „Verliere höchstens 3 Kämpfer“; „Siege bis Runde 25“. Hinweis en: "Send your farmers with the cattle up the other ridge." / de: „Schick deine Bauern mit den Ochsen auf den anderen Kamm.“
 
 ### 4.10 Cannae (216 BC): the last battle
 
 See section 5.
 
-- **Goal**: (1) "Hold the centre" (the centre may give way, but must not break) (2) "Close the ring with the cavalry" (3)
-  "Destroy the Roman army".
-- **Defeat**: your commander falls, fewer than 6 units of the centre are left before the ring closes, or fewer than 20 fighters are left; the round limit passes.
-- **Twist**: the centre must yield slowly; if it stands too long it breaks, if it runs the legions are through.
+- **Goal**: (1) "Keep 8 soldier troops alive until the ring closes" (the centre may step back, but not die) (2) "Close the ring with
+  the cavalry" (area at the old watch tower behind the Romans) (3) "Destroy the Roman army".
+- **Defeat**: your commander falls, or fewer than 8 soldier troops are left before the ring closes; the round limit passes.
+- **Town**: the depot of Cannae, which you have seized (city, library, farms).
+- **Twist**: the centre must yield slowly; the soldier troops are the centre, the legion-like Africans are the wings.
 - **Map**: a flat field between a river (one flank closed) and low hills, a long Roman front.
 - **Troops**: you centre 16 soldier troops (Gauls and Spaniards), wings 14 soldier troops (Africans, as legionaries), 12
   riders left, 10 riders right, 6 archers, 1 commander (59); allies Numidian riders 8. Rome 70 legionaries, 8 riders, 10
   archers (88).
-- **Limit**: 90. **Food**: 13000. **Stars**: "Lose no commander"; "Keep the centre alive (10 soldier troops survive)".
+- **Limit**: 90. **Food**: 14500. **Stars**: "Lose no commander"; "Keep 12 soldier troops alive".
 - **Briefing** en: "They have brought more men than you have ever seen. They press straight ahead. Good. Let your centre step
   back, and let your wings stay still." / de: "Sie haben mehr Männer gebracht, als du je gesehen hast. Sie drängen geradeaus.
   Gut. Lass deine Mitte zurückweichen und deine Flügel stillstehen."
 - **Hint** en: "Do not attack with the wings early. The ring closes from behind." / de: "Greif nicht zu früh mit den
   Flügeln an. Der Ring schließt sich von hinten."
+- **Texts**: Ziele de: (1) „Halte 8 Kriegertrupps am Leben, bis der Ring zu ist“ (2) „Schließ den Ring mit der Reiterei“ (3) „Vernichte das römische Heer“. Sterne de: „Verliere keinen Feldherrn“; „Halte 12 Kriegertrupps am Leben“.
 
 ## 5. The great battle in three acts (Cannae)
 
 | Act | Content |
 |---|---|
 | 1 Set up | centre (the crescent), two wings of Africans, cavalry on both sides; river closes one flank |
-| 2 Battle | the legions push the centre from round 4; the riders drive off the Roman horse; centre goal: at least 8 of 16 centre units alive (they may fall back) |
+| 2 Battle | the legions push the centre from round 4; the riders drive off the Roman horse; centre goal: at least 8 of the 16 soldier troops alive (they may fall back) |
 | 3 Decision | riders reach the rear (area goal); the wings turn in; the Roman army breaks when surrounded or half is gone |
 
 ## 6. Variety and difficulty
