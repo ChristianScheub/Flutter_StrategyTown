@@ -9,15 +9,15 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** About 1180 · Mongolian steppe
 - **when de:** Um 1180 · Mongolische Steppe
-- **story en:** You are Temüjin, later Genghis Khan. Your father's death left your family poor. Just after your wedding the Merkits, a steppe people, raided you, it is said because your father once stole your mother from them. Toghrul, ruler of the Kereit people, was your father's ally.
-- **story de:** Du bist Temüjin, später Dschingis Khan. Nach deines Vaters Tod verarmte die Familie. Kurz nach deiner Hochzeit überfielen euch die Merkiten, ein Steppenvolk, es heißt, weil dein Vater ihnen einst deine Mutter raubte. Toghrul, Herrscher des Volks der Kereit, war sein Verbündeter.
+- **story en:** You are Temüjin, later Genghis Khan. Your father's death left your family poor. After your wedding the Merkits, a steppe people, raided you and carried off your wife Börte, it is said because your father once stole your mother from them. Toghrul was your father's ally.
+- **story de:** Du bist Temüjin, später Dschingis Khan. Nach deines Vaters Tod verarmte die Familie. Nach deiner Hochzeit raubten die Merkiten, ein Steppenvolk, deine Frau Börte, es heißt, weil dein Vater ihnen einst deine Mutter raubte. Toghrul war der Verbündete deines Vaters.
 
 ## 2. Thirteen Camps / Dreizehn Lager (`genghis_02`)
 
 - **when en:** About 1187 · Dalan Balzhut
 - **when de:** Um 1187 · Dalan Balzhut
-- **story en:** Börte is home. For a time you camped beside Jamukha, your friend since boyhood, then you parted. Many followed you and made you khan, their leader. Your men and his clashed over stolen horses, and Jamukha saw a rival in you. Now he moves against you.
-- **story de:** Börte ist wieder daheim. Eine Weile lagertest du bei Jamukha, deinem Jugendfreund, dann trenntet ihr euch. Viele folgten dir und machten dich zum Khan, ihrem Anführer. Um Pferdediebstahl gerieten eure Leute in Streit, und Jamukha sah in dir einen Rivalen. Nun zieht er gegen dich.
+- **story en:** Börte is home. For a time you camped beside Jamukha, your friend since boyhood, then you parted. Many followed you and made you khan, their leader. It is said your men clashed over stolen horses, and Jamukha saw a rival in you. Now he moves against you.
+- **story de:** Börte ist wieder daheim. Eine Weile lagertest du bei Jamukha, deinem Jugendfreund, dann trenntet ihr euch. Viele folgten dir und machten dich zum Khan, ihrem Anführer. Es heißt, eure Leute stritten um geraubte Pferde, und Jamukha sah in dir einen Rivalen. Nun zieht er gegen dich.
 
 ## 3. The Tatar Reckoning / Abrechnung: Tataren (`genghis_03`)
 
@@ -30,8 +30,8 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** 1203 · Land of the Kereit
 - **when de:** 1203 · Land der Kereit
-- **story en:** You proposed that your son marry a daughter of Toghrul. His son Senggum saw a grab for power in it and won him over against you. Toghrul tried to lure you into a trap. You were warned but badly beaten, and fled with few loyal followers. Since then you have gathered men.
-- **story de:** Du wolltest deinen Sohn mit einer Tochter Toghruls verheiraten. Sein Sohn Senggum sah darin Machtgier und brachte ihn gegen dich auf. Toghrul stellte dir eine Falle. Du wurdest gewarnt, aber schwer geschlagen, und flohst mit wenigen Treuen. Seitdem sammelst du Männer.
+- **story en:** You proposed that your son marry a daughter of Toghrul. It is said his son Senggum saw a grab for power in it and turned him against you. Toghrul tried to lure you into a trap. You were warned but badly beaten, and fled with few loyal followers. Since then you have gathered men.
+- **story de:** Du wolltest deinen Sohn mit einer Tochter Toghruls verheiraten. Es heißt, sein Sohn Senggum sah darin Machtgier und hetzte ihn auf. Toghrul stellte dir eine Falle. Du wurdest gewarnt, aber schwer geschlagen, und flohst mit wenigen Treuen. Seitdem sammelst du Männer.
 
 ## 5. The Thousand Fires / Die tausend Feuer (`genghis_05`)
 
@@ -45,7 +45,7 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 - **when en:** 1209 · Western Xia
 - **when de:** 1209 · Westliches Xia
 - **story en:** In 1206 a great assembly of the steppe peoples proclaimed you Genghis Khan. Now you look beyond the grassland. Western Xia, the kingdom of the Tangut people and a neighbour of the Jin, has felt your raids since 1205. Your riders know little of walls.
-- **story de:** 1206 hat dich eine große Versammlung der Steppenvölker zum Dschingis Khan ausgerufen. Nun blickst du über das Grasland hinaus. Westliches Xia, das Reich der Tanguten und Nachbar der Jin, spürt seit 1205 deine Raubzüge. Deine Reiter wissen wenig von Mauern.
+- **story de:** 1206 hat dich eine große Versammlung der Steppenvölker zum Dschingis Khan ausgerufen. Nun blickst du über das Grasland hinaus. Das Westliche Xia, Reich der Tanguten und Nachbar der Jin, spürt seit 1205 deine Raubzüge. Deine Reiter wissen wenig von Mauern.
 
 ## 7. Badger Pass / Der Dachspass (`genghis_07`)
 
@@ -58,8 +58,8 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** 1215 · Zhongdu
 - **when de:** 1215 · Zhongdu
-- **story en:** In 1214 the Jin bought peace with a princess, gold and silk, and you withdrew. Then their emperor left his capital Zhongdu, today's Beijing, and moved south to Kaifeng. To you this looked like preparing a new war. Now your army is back before the city.
-- **story de:** 1214 erkauften die Jin Frieden mit einer Prinzessin, Gold und Seide, und du zogst ab. Dann verließ ihr Kaiser die Hauptstadt Zhongdu, das heutige Peking, und zog südwärts nach Kaifeng. Für dich sah das nach neuem Krieg aus. Nun steht dein Heer wieder vor der Stadt.
+- **story en:** In 1214 the Jin bought peace with a princess and rich tribute, and you withdrew. Then their emperor left his capital Zhongdu, today's Beijing, and moved south to Kaifeng. It is said you saw in this a new war coming. Now your army is back before the city.
+- **story de:** 1214 erkauften die Jin Frieden mit einer Prinzessin und reichem Tribut, und du zogst ab. Dann verließ ihr Kaiser die Hauptstadt Zhongdu, das heutige Peking, und zog südwärts nach Kaifeng. Es heißt, du sahst darin neuen Krieg kommen. Nun steht dein Heer wieder vor der Stadt.
 
 ## 9. To Samarkand / Nach Samarkand (`genghis_09`)
 
