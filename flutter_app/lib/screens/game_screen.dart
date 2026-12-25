@@ -14,6 +14,7 @@ import '../ui3d/hud/mission_panel.dart';
 import '../ui3d/hud/battle_moments.dart';
 import '../ui3d/hud/battle_view.dart';
 import 'start/removed_mission_dialog.dart';
+import 'start/campaign_common.dart';
 import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
 import '../ui3d/render/building_eras.dart';
@@ -851,9 +852,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     final data = GameEndData.of(state);
     final loaded = _loadedFinished;
-    final label = next == null
-        ? context.t('gameOver3d:newGame')
-        : context.t(next.id == mission?.id ? 'campaign:again' : 'campaign:next');
+    // The last mission of a chapter leads on to the next chapter, the last chapter nowhere.
+    final chapters = Campaign.chapters;
+    final done = verdict != null && verdict.won ? chapters.indexWhere((c) => c.missions.last.id == mission!.id) : -1;
+    final nextChapter = done >= 0 && done + 1 < chapters.length ? chapters[done + 1] : null;
+    final label = done >= 0
+        ? (nextChapter == null ? null : context.t('campaignScreens:nextChapter'))
+        : next == null
+            ? context.t('gameOver3d:newGame')
+            : context.t(next.id == mission?.id ? 'campaign:again' : 'campaign:next');
     setState(() => _ending = true);
     await GameEndScreen.show(
         _dialogContext,
@@ -865,7 +872,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onFlight: _flyHome,
               onUndo: ref.read(giveUpUndoProvider) == null ? null : _undoGiveUp,
               onPrimary: (route) => _leaveEnd(route,
-                  newGame: true, then: next == null ? _newGame : () => _playMission(next!)),
+                  newGame: true,
+                  then: nextChapter != null
+                      ? () => _openChapter(nextChapter)
+                      : next == null
+                          ? _newGame
+                          : () => _playMission(next!)),
               onStats: (route) {
                 Stats3D.show(route, tab: StatsTab.timeline, onLeave: () => Navigator.of(route).pop());
               },
@@ -948,6 +960,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // A game that could not be saved is not left.
     _finishedSaved = saved;
     return saved;
+  }
+
+  /// The campaign at the card of [chapter]; a mission chosen there is played.
+  Future<void> _openChapter(Chapter chapter) async {
+    await SettingsService.saveCampaignChapter(chapter.id);
+    if (!mounted) return;
+    final mission = await Navigator.of(context).push<Scenario>(campaignRoute(context, (_) => const CampaignScreen()));
+    if (mission != null && mounted) await StartFlow.startMission(context, ref, mission);
   }
 
   Future<void> _playMission(Scenario mission) async {

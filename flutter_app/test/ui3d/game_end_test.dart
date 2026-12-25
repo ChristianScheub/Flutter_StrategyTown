@@ -248,6 +248,37 @@ void main() {
     });
   }
 
+  for (final (size, scale) in [(const Size(360, 640), 2.0), (const Size(800, 330), 2.0), (const Size(844, 390), 1.3)]) {
+    testWidgets('the end of a chapter at $size x$scale: the closing words above buttons that stay', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final base = GameEndData.of(game([city]));
+      final data = GameEndData(
+          victory: true, word: base.word, wordSub: base.wordSub, why: base.why, numbers: base.numbers, history: base.history,
+          ids: base.ids, colors: base.colors, names: base.names, me: base.me, stars: 2,
+          epilogue: 'Rome is his. A year later, on the Ides of March, men he had pardoned stand around him with daggers.');
+      await tester.pumpWidget(MaterialApp(
+        builder: (context, child) =>
+            MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+        home: GameEndScreen(data: data, instant: true, onFlight: (_) {}, onPrimary: (_) {}, onStats: (_) {}, onMenu: (_) {}),
+      ));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(minutes: 2));
+      expect(tester.takeException(), isNull);
+      // The last chapter has no next one: no main button, the menu stays in sight.
+      expect(find.byKey(const ValueKey('gameEndPrimary')), findsNothing);
+      expect(tester.getRect(find.byKey(const ValueKey('gameEndMenu'))).bottom, lessThanOrEqualTo(size.height));
+      await tester.ensureVisible(find.byKey(const ValueKey('gameEndEpilogue')));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  test('a mission that is not the last of its chapter, or a chapter without closing words, has none', () {
+    final data = GameEndData.of(game([city]));
+    expect(data.epilogue, isNull);
+  });
+
   testWidgets('a game that ends now is not saved by itself: leaving it asks first', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
