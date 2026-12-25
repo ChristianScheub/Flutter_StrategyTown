@@ -113,6 +113,7 @@ class MapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final (:cell, :origin) = view ?? mapFit(map, size);
+    if (!(cell > 0) || size.isEmpty) return;
     final zooming = view != null;
     if (zooming) canvas.clipRect(Offset.zero & size);
     // Only the tiles that are seen.
@@ -244,9 +245,8 @@ class MapPicture extends StatelessWidget {
       onPointerSignal: (signal) {
         if (signal is! PointerScrollEvent && signal is! PointerScaleEvent) return;
         GestureBinding.instance.pointerSignalResolver.register(signal, (event) {
-          final factor = event is PointerScaleEvent
-              ? event.scale
-              : math.pow(MapZoom.step, -(event as PointerScrollEvent).scrollDelta.dy.sign).toDouble();
+          // By the distance, as on the game's maps: a touchpad sends many small steps.
+          final factor = event is PointerScaleEvent ? event.scale : math.exp(-(event as PointerScrollEvent).scrollDelta.dy / 400);
           zoom.zoomAt(map, size, zoom.zoom * factor, at: event.localPosition);
         });
       },
@@ -258,10 +258,15 @@ class MapPicture extends StatelessWidget {
               () => MapPanRecognizer(zoomed: () => zoom.zoomed, debugOwner: this), (recognizer) {
             recognizer
               ..zoomed = (() => zoom.zoomed)
-              ..onStart = ((_) => recognizer.applied = 1)
+              ..onStart = (d) {
+                recognizer.applied = 1;
+                recognizer.last = d.localFocalPoint;
+              }
               ..onUpdate = (d) {
+                final drag = d.localFocalPoint - recognizer.last;
+                recognizer.last = d.localFocalPoint;
                 if (d.pointerCount < 2 && !zoom.zoomed) return;
-                zoom.zoomAt(map, size, zoom.zoom * d.scale / recognizer.applied, at: d.localFocalPoint, drag: d.focalPointDelta);
+                zoom.zoomAt(map, size, zoom.zoom * d.scale / recognizer.applied, at: d.localFocalPoint, drag: drag);
                 recognizer.applied = d.scale;
               };
           }),

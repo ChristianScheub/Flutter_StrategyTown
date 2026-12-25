@@ -134,11 +134,37 @@ void main() {
     await tester.pump();
     expect(draft.map.starts, starts);
 
+    // A finger lifted and put back while the other rests moves nothing.
+    final rests = await tester.startGesture(middle - const Offset(60, 0), pointer: 5);
+    var other = await tester.startGesture(middle + const Offset(60, 0), pointer: 6);
+    await rests.moveBy(const Offset(-20, 0));
+    await tester.pump();
+    await other.up();
+    await tester.pump();
+    final still = _view(tester);
+    other = await tester.startGesture(middle + const Offset(90, 40), pointer: 7);
+    await tester.pump();
+    await other.moveBy(Offset.zero);
+    await tester.pump();
+    expect(_view(tester).origin, still.origin);
+    await rests.up();
+    await other.up();
+    await tester.pump();
+    expect(draft.map.starts, starts);
+
+    await _press(tester, 'zoom-all');
     final now = _view(tester).cell;
     final mouse = TestPointer(9, PointerDeviceKind.mouse)..hover(middle);
     await tester.sendEventToBinding(mouse.scroll(const Offset(0, -100)));
     await tester.pump();
     expect(_view(tester).cell, greaterThan(now));
+    // A touchpad's small steps add up to no more than their distance.
+    await _press(tester, 'zoom-all');
+    for (var i = 0; i < 5; i++) {
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -2)));
+    }
+    await tester.pump();
+    expect(_view(tester).cell, lessThan(now * 1.05));
   });
 
   testWidgets('with large text a finger scrolls the page at no zoom and moves the map when zoomed', (tester) async {

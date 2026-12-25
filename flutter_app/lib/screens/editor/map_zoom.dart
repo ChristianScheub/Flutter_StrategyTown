@@ -32,6 +32,8 @@ class MapZoom extends ChangeNotifier {
   ({double cell, Offset origin}) view(DrawnMap map, Size size) {
     final fit = math.min(size.width / map.width, size.height / map.height);
     final cell = fit * _zoom.clamp(1, maxFor(fit));
+    // A box of no size shows nothing; its numbers must still be numbers.
+    if (!(cell > 0)) return (cell: 1, origin: Offset.zero);
     final c = _clamped(_centre ?? Offset(map.width / 2, map.height / 2), map, size, cell);
     return (cell: cell, origin: size.center(Offset.zero) - c * cell);
   }
@@ -47,6 +49,8 @@ class MapZoom extends ChangeNotifier {
 
   /// Zooms to [zoom] so that the tile point under [at] (a point of the box) stays where it is.
   void zoomAt(DrawnMap map, Size size, double zoom, {Offset? at, Offset drag = Offset.zero}) {
+    // The box may be another one than at the last step (the screen was turned).
+    _zoom = _zoom.clamp(1, maxFor(math.min(size.width / map.width, size.height / map.height)));
     final before = view(map, size);
     final fit = math.min(size.width / map.width, size.height / map.height);
     final point = at ?? size.center(Offset.zero);
@@ -150,6 +154,10 @@ class MapPanRecognizer extends ScaleGestureRecognizer {
 
   /// The scale of the gesture already applied. Held here: the map is built anew while the fingers move.
   double applied = 1;
+
+  /// Where the middle of the fingers was at the last update. Measured here: when a finger is added, the recogniser's own
+  /// step is the jump of the middle, though no finger moved.
+  Offset last = Offset.zero;
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
