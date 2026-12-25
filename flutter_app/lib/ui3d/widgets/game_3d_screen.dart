@@ -29,6 +29,8 @@ import '../../widgets/demolish_confirm.dart';
 import '../../widgets/ai_level_label.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
+import '../hud/allies.dart';
+import '../hud/game_end_view.dart' show endViewer;
 
 /// A lean game screen around the 3D map, started by `main_3d.dart` to try
 /// the map without touching the real game screen. It reads the game through
@@ -136,7 +138,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     final gameState = ref.watch(gameStateProvider);
     final selection = ref.watch(resolvedSelectionProvider);
     final factions = ref.watch(factionViewProvider);
-    OwnerColors.assigned = factions?.playerColours ?? const {};
+    OwnerColors.assigned = Allies.colours(gameState, endViewer(gameState), factions?.playerColours ?? const {});
     ref.listen<int>(gameGenerationProvider, (_, _) => _onNewGame(ref.read(gameStateProvider)));
     ref.listen<GameState>(gameStateProvider, (before, next) {
       _trackExplored(before, next);
