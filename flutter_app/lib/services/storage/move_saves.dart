@@ -5,9 +5,10 @@ import 'save_store.dart';
 
 const String saveListKey = 'game_save_list';
 
-/// The keys that belong to saved games.
+/// The keys that belong to saved games and to the maps of the player (`MapLibrary`).
 bool isSaveKey(String key) =>
-    key.startsWith('game_save_') || key.startsWith('recording_') || key.startsWith('auto_harvest_') || key.startsWith('game_recording_');
+    key.startsWith('game_save_') || key.startsWith('recording_') || key.startsWith('auto_harvest_') || key.startsWith('game_recording_') ||
+    key.startsWith('map.');
 
 /// Moves the saved games of [from] to [to], packing the games on the way. Nothing is removed from
 /// [from] before everything has been written to [to] and read back unchanged; if anything fails
