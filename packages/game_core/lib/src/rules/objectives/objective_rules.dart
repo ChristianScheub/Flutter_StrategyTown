@@ -25,7 +25,9 @@ abstract final class ObjectiveRules {
       if (after.researchOf(progress.side).active.length >= 2) Counter.twoUniversitiesBusy,
     };
     final counted = _count(before, after, progress.copyWith(done: done), usedUp: usedUp);
-    return _check(after.copyWith(scenario: after.scenario!.withObjectives(counted)), after.turn, roundEnded: false);
+    // After another side's command the player's turn of this round is over: a notice given now is first seen in the next.
+    return _check(after.copyWith(scenario: after.scenario!.withObjectives(counted)), after.turn,
+        roundEnded: false, unseen: !mine);
   }
 
   /// At the end of a round: [before] is the state the round ended with (before the towers fired), [after] the state
@@ -76,7 +78,7 @@ abstract final class ObjectiveRules {
     return lost == null && identical(done, progress.done) ? progress : progress.copyWith(lost: lost, done: done);
   }
 
-  static GameState _check(GameState state, int round, {required bool roundEnded}) {
+  static GameState _check(GameState state, int round, {required bool roundEnded, bool unseen = false}) {
     final mission = ObjectiveLibrary.of(state.scenario!.id);
     var next = state;
     ObjectiveState progress() => next.scenario!.objectives!;
@@ -91,11 +93,31 @@ abstract final class ObjectiveRules {
     while (true) {
       final index = mission.stages.indexWhere((s) => s.id == progress().stage);
       final stage = mission.stages[index];
-      for (final trigger in [...stage.triggers, ...mission.triggers]) {
-        if (progress().fired.contains(trigger.id) || !trigger.when.holds(view())) continue;
+      void fire(Trigger trigger) {
         put(progress().copyWith(fired: {...progress().fired, trigger.id}));
         for (final effect in trigger.then) {
           next = effect.apply(view());
+        }
+      }
+
+      // Those whose notice has run out act first, whatever stage they are of.
+      if (progress().due.isNotEmpty) {
+        for (final trigger in mission.allTriggers) {
+          final round = progress().due[trigger.id];
+          if (round == null || next.turn < round) continue;
+          put(progress().copyWith(due: {...progress().due}..remove(trigger.id)));
+          fire(trigger);
+        }
+      }
+      for (final trigger in [...stage.triggers, ...mission.triggers]) {
+        if (progress().fired.contains(trigger.id) || progress().due.containsKey(trigger.id) || !trigger.when.holds(view())) {
+          continue;
+        }
+        if (trigger.warning > 0) {
+          final at = next.turn + trigger.warning + (unseen ? 1 : 0);
+          put(progress().copyWith(due: {...progress().due, trigger.id: at}));
+        } else {
+          fire(trigger);
         }
       }
       // Defeat before victory; losing the player is always a defeat.
