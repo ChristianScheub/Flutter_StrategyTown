@@ -15,6 +15,8 @@ import 'package:flutter_city_frontend/screens/editor/starts_screen.dart';
 import 'package:flutter_city_frontend/services/map_library.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
+import 'package:flutter_city_frontend/screens/start/mission_briefing_screen.dart';
+import 'package:flutter_city_frontend/screens/start/mission_road_screen.dart';
 import 'package:flutter_city_frontend/screens/start/game_options_panel.dart';
 import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/screens/start/load_game_screen.dart';
@@ -95,6 +97,10 @@ final _pages = <String, Widget Function()>{
   'load game': () => const LoadGameScreen(),
   'load game with a save': () => const LoadGameScreen(),
   'campaign': () => const CampaignScreen(),
+  'campaign list': () => const CampaignScreen(),
+  'campaign road': () => MissionRoadScreen(chapter: Campaign.chapters.last, stars: const {'caesar_01': 2}),
+  'briefing': () => MissionBriefingScreen(mission: Campaign.byId('foundations_09')!),
+  'briefing of a great battle': () => MissionBriefingScreen(mission: Campaign.byId('caesar_05')!),
   'scenarios': () => const ScenarioMenuScreen(),
   'game': () => const GameScreen(),
   'game with a unit': () => const GameScreen(),
@@ -304,6 +310,10 @@ void main() {
           await _settle(tester);
           if (name.endsWith('with its goals')) {
             await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
+            await _settle(tester);
+          }
+          if (name == 'campaign list') {
+            await tester.tap(find.byKey(const ValueKey('chapter-counter')));
             await _settle(tester);
           }
           final shown = container.read(gameStateProvider);

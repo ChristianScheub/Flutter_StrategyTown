@@ -46,6 +46,23 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  // The screens of the campaign take the first and the last mission of a chapter.
+  test('no chapter is empty', () {
+    for (final c in Campaign.chapters) {
+      expect(c.missions, isNotEmpty, reason: c.id);
+    }
+  });
+
+  test('no computer side that follows a script runs out of food before the round limit', () {
+    for (final m in Campaign.missions) {
+      for (final side in (m.start as PlacedStart).sides.where((s) => s.role != null)) {
+        final eaten = side.pieces.fold(0, (a, p) => a + (p.unit == null ? 0 : UnitSpecs.of(p.unit!).upkeep));
+        final food = side.stock?[ResourceType.food] ?? 0;
+        expect(food, greaterThanOrEqualTo(eaten * (m.objectives!.roundLimit ?? 80)), reason: '${m.id} ${side.seat.name}');
+      }
+    }
+  });
+
   test('every farm a mission starts with stands on farmland', () {
     for (final m in Campaign.missions) {
       final state = startOf(m);
@@ -69,7 +86,7 @@ void main() {
           if (u.ownerID == me && u.type == UnitType.settler) u.position,
       ];
       if (homes.isEmpty) {
-        expect(const ['foundations_04', 'caesar_11', 'caesar_17', 'caesar_18'], contains(m.id));
+        expect(const ['foundations_04', 'caesar_02', 'caesar_06', 'caesar_07', 'caesar_09'], contains(m.id));
         continue;
       }
       final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);
@@ -297,20 +314,11 @@ void main() {
   });
 
   test('a Caesar battle with a city lets the player recruit more men', () {
-    final state = startOf(Campaign.byId('caesar_12')!);
+    final state = startOf(Campaign.byId('caesar_01')!);
     final city = state.buildings
         .firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter);
     final result = executeCommand(state, TrainUnit(ScenarioStart.humanId, city.id, UnitType.farmer));
     expect(result.ok, isTrue, reason: '${result.error}');
-  });
-
-  test("Cicero's camp falls when nobody comes", () {
-    var state = startOf(Campaign.byId('caesar_17')!);
-    final orchestrator = TurnOrchestrator();
-    while (!state.isGameOver && state.turn < 30) {
-      state = TurnService.finishRound(orchestrator.runAiPlayers(state));
-    }
-    expect(state.scenario!.objectives!.verdict!.round, lessThan(24));
   });
 
   for (final m in Campaign.missions.where((m) => m.objectives!.defeat.isNotEmpty)) {
