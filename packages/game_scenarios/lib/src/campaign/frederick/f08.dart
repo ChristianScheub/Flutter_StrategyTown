@@ -31,7 +31,6 @@ final frederickRossbach = mission(
       Stage('column', [Goal('column', GroupBroken({'column'}, fewerThan: 19))]),
     ],
     triggers: const [
-      Trigger('near', Units(side: 'column', area: Area(1, 1, 52, 12)), []),
       Trigger('rear', GroupBroken({'column'}, fewerThan: 32), []),
     ],
     orders: const [

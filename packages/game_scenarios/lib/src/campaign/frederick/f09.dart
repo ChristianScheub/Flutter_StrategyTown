@@ -37,7 +37,7 @@ final frederickNeumarkt = mission(
   objectives: Objectives(
     stages: const [
       Stage('bakery', [Goal('bakery', Not(HeldPlace(21, 11, side: 'garrison')))]),
-      Stage('march', [Goal('march', GroupIn({'army'}, Area(32, 7, 38, 15), min: 18))], triggers: [
+      Stage('march', [Goal('march', AllOf([StageAge(3), GroupIn({'army'}, Area(32, 7, 38, 15), min: 18)]))], triggers: [
         Trigger('corps', StageAge(0), [
           Spawn('corps', [
             (UnitType.musketeer, 25, 1), (UnitType.musketeer, 26, 1), (UnitType.musketeer, 27, 1), (UnitType.musketeer, 28, 1),

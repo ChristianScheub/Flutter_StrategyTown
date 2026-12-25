@@ -35,14 +35,15 @@ final frederickKolin = mission(
   objectives: Objectives(
     stages: const [
       Stage('try', [Goal('try', GroupBeaten('battery'))]),
-      Stage('home', [Goal('home', GroupIn({'army'}, Area(1, 1, 5, 22), min: 12))]),
+      // The cavalry has its ride before anybody counts as home.
+      Stage('home', [Goal('home', AllOf([StageAge(4), GroupIn({'army'}, Area(1, 1, 5, 22), min: 12)]))]),
     ],
     orders: const [
       Order('cavalry', Assault(), when: InStage('home')),
     ],
     defeat: const [Not(Units(min: 12))],
     roundLimit: 45,
-    stars: const [Goal('army', Units(min: 20)), Goal('toll', GroupBroken({'battery', 'ridge'}, fewerThan: 20))],
+    stars: const [Goal('army', Units(min: 20)), Goal('toll', GroupBroken({'battery', 'ridge', 'horse'}, fewerThan: 27))],
     locks: powderAge,
     hints: const [Hint('home', InStage('home'))],
   ),
