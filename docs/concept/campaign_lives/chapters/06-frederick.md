@@ -76,7 +76,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Stand still and let them walk into your fire. / DE: Bleib stehen und lass sie in dein Feuer laufen.
 
-**New building blocks:** AttackArea
+**New building blocks:** `Advance`
 
 ### 2. Chotusitz / Chotusitz
 
@@ -116,7 +116,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Hide behind the houses until the main army is here. / DE: Bleib bei den Häusern, bis das Hauptheer da ist.
 
-**New building blocks:** AttackArea
+**New building blocks:** `Advance`
 
 ### 3. Night March to Hohenfriedberg / Nachtmarsch nach Hohenfriedberg
 
@@ -136,7 +136,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Round 9 ends with the Saxons still standing, or fewer than 8 units of yours are left.
 
-**Twist and decision:** The Austrians stand still until round 9 (HoldUntil). Every round saved in the first fight is a round to reform.
+**Twist and decision:** The Austrians stand still until round 9 (conditional `Hold`). Every round saved in the first fight is a round to reform.
 
 **Map:** Two camps in one valley, separated by a stream with two crossings; you come over a ridge.
 
@@ -157,7 +157,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Dragoons ride round the camp; musketeers hold the front. / DE: Dragoner reiten ums Lager; die Musketiere halten die Front.
 
-**New building blocks:** HoldUntil
+**New building blocks:** conditional `Hold`
 
 ### 4. Surprised at Soor / Überrascht bei Soor
 
@@ -239,7 +239,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Put cannons on the hill above the road. / DE: Stell Geschütze auf den Hügel über der Straße.
 
-**New building blocks:** AttackArea, GroupIn
+**New building blocks:** `Advance`, GroupIn
 
 ### 6. Prague / Prag
 
@@ -259,7 +259,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Fewer than 10 units of yours are left.
 
-**Twist and decision:** The beaten Austrians flee towards Prague (ArmyBreak plus an area they head for); Schwerin's survival is a star.
+**Twist and decision:** The beaten Austrians flee towards Prague (army break (`Rout`) plus an area they head for); Schwerin's survival is a star.
 
 **Map:** Ponds and marsh (water tiles with narrow passages) before the Austrian wing; Prague's walls behind.
 
@@ -281,7 +281,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: The passages are narrow: break them with cannons first. / DE: Die Durchgänge sind eng: Brich sie erst mit Geschützen auf.
 
-**New building blocks:** ArmyBreak, ProtectUnit, GroupIn
+**New building blocks:** army break (`Rout`), `Protect`, GroupIn
 
 ### 7. Kolin / Kolin
 
@@ -322,7 +322,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Leave a rearguard in the defile. / DE: Lass eine Nachhut in der Schlucht.
 
-**New building blocks:** HoldUntil, GroupIn
+**New building blocks:** conditional `Hold`, GroupIn
 
 ### 8. Rossbach / Roßbach
 
@@ -361,7 +361,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Dragoons at the head, cannons from the hill. / DE: Die Dragoner an die Spitze, die Geschütze auf den Hügel.
 
-**New building blocks:** AttackArea (march order that fights back), ArmyBreak
+**New building blocks:** `Advance` (march order that fights back), army break (`Rout`)
 
 ### 9. The Bakery of Neumarkt / Die Bäckerei von Neumarkt
 
@@ -417,13 +417,13 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| feint | Act 1: Put 6 units on the feint mark | Akt 1: Stelle 6 Einheiten auf die Scheinmarkierung |
-| march | Act 2: Bring 20 units to the strike mark behind the hills | Akt 2: Bring 20 Einheiten hinter den Hügeln zur Angriffsmarkierung |
+| feint | Act 1: Show 6 units in front of their one wing | Akt 1: Zeig 6 Einheiten vor ihrem einen Flügel |
+| march | Act 2: Bring 20 units behind the hills to the other wing | Akt 2: Bring 20 Einheiten hinter den Hügeln zum anderen Flügel |
 | village | Act 3: Take Leuthen and break their army | Akt 3: Nimm Leuthen ein und zerschlage ihr Heer |
 
 **Defeat:** Your commander falls, or fewer than 14 units of yours are left.
 
-**Twist and decision:** The longer the feint holds, the more Austrians move to the wrong wing (HoldUntil until your strike reaches the mark).
+**Twist and decision:** The longer the feint holds, the more Austrians move to the wrong wing (conditional `Hold` until your strike reaches the other wing).
 
 **Map:** A long Austrian line with a village (Leuthen, walls of houses) left of centre; a row of low hills in front that hides movement; frozen fields.
 
@@ -447,14 +447,14 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Do not attack their centre. Go round the hills. / DE: Greif nicht ihre Mitte an. Geh um die Hügel herum.
 
-**New building blocks:** ArmyBreak, HoldUntil, AttackArea, GroupIn
+**New building blocks:** army break (`Rout`), conditional `Hold`, `Advance`, GroupIn
 
 ## The finale in three acts
 
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
-| 1 Deploy | Feint force in front, main force behind the hills, guns, cavalry reserve. | Stands in line (HoldUntil). The right chases the feint. | Zieten waits on the far wing. | How much to leave as feint. |
-| 2 Battle | Main force marches behind the hills to the strike mark and breaks the left. | Centre turns; the right comes back. | Guards your open flank. | March long (safer) or short (earlier). |
+| 1 Deploy | Feint force in front, main force behind the hills, guns, cavalry reserve. | Stands in line (conditional `Hold`). The right chases the feint. | Zieten waits on the far wing. | How much to leave as feint. |
+| 2 Battle | Main force marches behind the hills to the other wing and breaks it. | Centre turns; the right comes back. | Guards your open flank. | March long (safer) or short (earlier). |
 | 3 Decision | Storm Leuthen; hold the cavalry for Lucchesi. | Lucchesi's horse counter-attacks. | Falls on Lucchesi from behind. | Cavalry strike now or keep it. |
 
 ## Variety and difficulty curve
@@ -464,7 +464,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | 1 | hold the line while the cavalry breaks | 12 | 12 | musket range 2 | easy |
 | 2 | hold a village, then counter | 11 | 18 | dragoons, two halves of an army | easy to medium |
 | 3 | two enemy wings, one after the other | 21 | 32 | timing, attack before the enemy is ready | medium |
-| 4 | storm a battery uphill | 17 | 24 | cannons: who owns the hill owns the field | medium |
+| 4 | storm a battery uphill | 17 | 24 | silencing a battery | medium |
 | 5 | stop a relief column | 24 | 33 | a city that must be starved | medium |
 | 6 | assault across marshy ground | 28 + 6 allied | 37 | the commander can fall | hard |
 | 7 | a lost battle, save the army | 31 | 37 | retreat as victory condition | hard |
@@ -474,16 +474,19 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 ## Building blocks this chapter needs
 
-Existing and used as is: stages, triggers (`Spawn`, `SetRelation`, `Give`), `Lasting`, `HeldPlace`, `Units` in an area, `GroupBeaten`, `LostAtMost`, `ByRound`, seat roles guard and assault, an allied computer side (an alliance plus a war entry between the ally and the enemy).
+Names and behaviour follow `../building_blocks.md`. There today and used as is: stages, triggers (`Spawn`, `SetRelation`, `Give`), `Lasting`, `HeldPlace`, `Units` in an area, `GroupBeaten`, `LostAtMost`, `ByRound`, seat roles guard and assault, an allied computer side (an alliance plus a war entry; not yet covered by a test, so this chapter's tests cover it).
 
-| Block | What it does | Who builds it |
-|---|---|---|
-| ArmyBreak | When a side's commander (tagged unit) or half of its units are gone, the rest flees and counts as beaten. | engine session (announced) |
-| HoldUntil | Order: guard a place until round N or a trigger, then attack. | engine session (announced) |
-| AttackArea | Order: march to an area and attack what is there; also lets carts and columns move to a place. | engine session (announced, extend to unarmed units) |
-| ProtectUnit | Order: stay around a tagged unit and attack whoever comes near. | engine session (announced) |
-| GroupIn | Condition: at least N units of the tagged group stand in an area (arrival and escape of named groups). | this chapter, small |
-| SideRelation | Effect like `SetRelation`, between two computer sides too (an ally who changes sides). | Napoleon chapter only, small |
+| Block (being built by the engine session) | Used here for |
+|---|---|
+| Order `Hold(area)` | camps, redoubts, lines that wait |
+| Order `Advance(area)` | marching columns, carts, flank attacks, allied corps |
+| Order `Protect(group)` | guards around a general |
+| Conditional orders, `Fired`, `InStage` | "hold until round N or the trigger, then assault", cues between the acts |
+| Army break with `Rout(group)` | general beaten or too few left: the rest flees |
+| `GroupIn`, `GroupLeft` | arrival and escape goals; named groups that must survive |
+| `SideRelation` | only Napoleon, mission 9: the Saxons change sides |
+
+No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, so hills, woods and rivers only shape the ways. Only units that strike from the next tile (riders, knights, dragoons, soldier troops, commander) take buildings; archers, musketeers, cannons and catapults cannot, though cannons and catapults wreck them. Maps stay within about 48 x 32 tiles.
 
 ## Open points for the story and history review
 

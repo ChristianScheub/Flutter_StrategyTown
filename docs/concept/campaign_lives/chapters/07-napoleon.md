@@ -30,7 +30,7 @@ Faction names stay English, as in the existing missions. Mission ids: `napoleon_
 
 ## Era, research and rules for all ten missions
 
-Era III, as Frederick (musketeers, dragoons, cannons). Everything after is closed; training and research stay open. The Imperial Guard is a named group of musketeers (no new unit). Missions 1 to 9 are without an own city unless named: food is the clock.
+Era III, as Frederick (musketeers, dragoons, cannons). Everything after is closed; training and research stay open. The Imperial Guard is a named group (no new unit); grenadiers are soldier troops, which can take buildings. Missions 1 to 9 are without an own city unless named: food is the clock.
 
 ## The ten missions
 
@@ -60,7 +60,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (11) | — | 1 commander, 7 musketeers, 3 cannons |
+| You (12) | — | 1 commander, 5 musketeers, 3 soldier troops, 3 cannons |
 | Fort (8) | guard: hold the fort | 6 musketeers, 2 cannons |
 | Sortie (4) | assault: round 8 | 4 musketeers |
 
@@ -73,7 +73,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Keep all 3 cannons | Behalte alle 3 Geschütze |
 | Win by round 14 | Siege bis Runde 14 |
 
-**Hint**: EN: Cannons break walls; musketeers hold the door. / DE: Geschütze brechen Mauern; Musketiere halten das Tor.
+**Hint**: EN: Cannons break walls; only your grenadiers can take the fort. / DE: Geschütze brechen Mauern; nur deine Grenadiere nehmen das Fort ein.
 
 **New building blocks:** none
 
@@ -197,7 +197,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Fall back from village to village. / DE: Zieh dich von Dorf zu Dorf zurück.
 
-**New building blocks:** AttackArea
+**New building blocks:** `Advance`
 
 ### 5. Austerlitz / Austerlitz
 
@@ -241,7 +241,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Give ground on the right, then strike the middle. / DE: Weich rechts zurück, dann schlag in der Mitte zu.
 
-**New building blocks:** HoldUntil, AttackArea, ArmyBreak
+**New building blocks:** conditional `Hold`, `Advance`, army break (`Rout`)
 
 ### 6. Jena / Jena
 
@@ -283,7 +283,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Fast troops to block, slow ones to kill. / DE: Schnelle Truppen blockieren, langsame schlagen zu.
 
-**New building blocks:** AttackArea, GroupIn
+**New building blocks:** `Advance`, GroupIn
 
 ### 7. Borodino / Borodino
 
@@ -309,22 +309,22 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (45) | — | 1 commander, 30 musketeers, 8 dragoons, 6 cannons |
+| You (45) | — | 1 commander, 24 musketeers, 8 soldier troops, 6 dragoons, 6 cannons |
 | Russian redoubts (24) | guard: hold | 18 musketeers, 6 cannons |
 | Russian reserve (24) | assault: counter-attack after each redoubt | 16 musketeers, 8 dragoons |
 
-**Round limit:** 55 · **Food:** 9300
+**Round limit:** 55 · **Food:** 8800
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Your Guard never fights | Deine Garde kämpft nie |
+| Keep your whole Guard alive | Halte deine ganze Garde am Leben |
 | Keep at least 20 units | Behalte mindestens 20 Einheiten |
 
 **Hint**: EN: Cannons on the redoubts, then the columns. / DE: Geschütze auf die Schanzen, dann die Kolonnen.
 
-**New building blocks:** none; the Guard star needs `LostAtMost` of a named group (GroupIn can stand in: the group stays in its start area)
+**New building blocks:** `GroupLeft` for the Guard star
 
 ### 8. The Berezina / Die Beresina
 
@@ -435,13 +435,13 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (61) | — | 1 commander, 32 musketeers, 14 dragoons, 10 cannons, 4 riders |
+| You (61) | — | 1 commander, 26 musketeers, 6 soldier troops, 14 dragoons, 10 cannons, 4 riders |
 | Ally: Grouchy (only if fetched) (12) | assault: falls on the Prussians | 10 musketeers, 2 dragoons |
 | Wellington's line (40) | guard: hold the ridge, strike once when you reach it | 28 musketeers, 6 dragoons, 6 cannons |
 | Hougoumont (10) | guard: hold the farm | 10 musketeers |
 | Prussians (32) | assault: arrive round 14, then round 20, march on Plancenoit | 22 musketeers, 6 dragoons, 4 cannons |
 
-**Round limit:** 40 · **Food:** 9300
+**Round limit:** 40 · **Food:** 9000
 
 **Bonus stars**
 
@@ -452,13 +452,13 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Grapeshot the farms; keep the Guard for the last push. / DE: Beschieß die Höfe; heb dir die Garde für den letzten Stoß auf.
 
-**New building blocks:** ArmyBreak, HoldUntil, AttackArea, ProtectUnit, GroupIn
+**New building blocks:** army break (`Rout`), conditional `Hold`, `Advance`, `Protect`, GroupIn
 
 ## The finale in three acts
 
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
-| 1 Deploy | Left wing at Hougoumont, centre facing the ridge, guns in front, right wing and reserve towards Plancenoit. | Wellington waits behind the ridge (HoldUntil). | Grouchy is away. | Where the guns stand. |
+| 1 Deploy | Left wing at Hougoumont, centre facing the ridge, guns in front, right wing and reserve towards Plancenoit. | Wellington waits behind the ridge (conditional `Hold`). | Grouchy is away. | Where the guns stand. |
 | 2 Battle | Take the farm in the centre, hold Plancenoit with the reserve. | Prussian columns march on Plancenoit in two waves; Wellington counter-attacks once. | Grouchy, if fetched, appears on the Prussian flank. | Send the rider or keep every sword. |
 | 3 Decision | The Guard (your reserve group) storms the ridge. | Line and guns. | Holds the Prussians. | When to send the Guard. |
 
@@ -466,7 +466,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | # | Kind of task | Your army | Enemy | New for the player | Difficulty |
 |---|---|---|---|---|---|
-| 1 | take a height with guns | 11 | 12 | artillery wins | easy |
+| 1 | take a height with guns | 12 | 12 | artillery wins | easy |
 | 2 | storm a crossing | 15 | 15 | a narrow passage under fire | easy to medium |
 | 3 | defensive squares | 20 | 28 | formation: hold together | medium |
 | 4 | lost battle turned | 18 | 32 | hold until reinforcements, then counter | hard |
@@ -479,16 +479,19 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 ## Building blocks this chapter needs
 
-Existing and used as is: stages, triggers (`Spawn`, `SetRelation`, `Give`), `Lasting`, `HeldPlace`, `Units` in an area, `GroupBeaten`, `LostAtMost`, `ByRound`, seat roles guard and assault, an allied computer side (an alliance plus a war entry between the ally and the enemy).
+Names and behaviour follow `../building_blocks.md`. There today and used as is: stages, triggers (`Spawn`, `SetRelation`, `Give`), `Lasting`, `HeldPlace`, `Units` in an area, `GroupBeaten`, `LostAtMost`, `ByRound`, seat roles guard and assault, an allied computer side (an alliance plus a war entry; not yet covered by a test, so this chapter's tests cover it).
 
-| Block | What it does | Who builds it |
-|---|---|---|
-| ArmyBreak | When a side's commander (tagged unit) or half of its units are gone, the rest flees and counts as beaten. | engine session (announced) |
-| HoldUntil | Order: guard a place until round N or a trigger, then attack. | engine session (announced) |
-| AttackArea | Order: march to an area and attack what is there; also lets carts and columns move to a place. | engine session (announced, extend to unarmed units) |
-| ProtectUnit | Order: stay around a tagged unit and attack whoever comes near. | engine session (announced) |
-| GroupIn | Condition: at least N units of the tagged group stand in an area (arrival and escape of named groups). | this chapter, small |
-| SideRelation | Effect like `SetRelation`, between two computer sides too (an ally who changes sides). | Napoleon chapter only, small |
+| Block (being built by the engine session) | Used here for |
+|---|---|
+| Order `Hold(area)` | camps, redoubts, lines that wait |
+| Order `Advance(area)` | marching columns, carts, flank attacks, allied corps |
+| Order `Protect(group)` | guards around a general |
+| Conditional orders, `Fired`, `InStage` | "hold until round N or the trigger, then assault", cues between the acts |
+| Army break with `Rout(group)` | general beaten or too few left: the rest flees |
+| `GroupIn`, `GroupLeft` | arrival and escape goals; named groups that must survive |
+| `SideRelation` | only Napoleon, mission 9: the Saxons change sides |
+
+No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, so hills, woods and rivers only shape the ways. Only units that strike from the next tile (riders, knights, dragoons, soldier troops, commander) take buildings; archers, musketeers, cannons and catapults cannot, though cannons and catapults wreck them. Maps stay within about 48 x 32 tiles.
 
 ## Open points for the story and history review
 

@@ -79,7 +79,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Riders are fast but thin: hit the guards with your archers first. / DE: Reiter sind schnell, aber verwundbar: Triff die Wachen zuerst mit deinen Schützen.
 
-**New building blocks:** GroupIn or `Units` (the cart is your only farmer-type unit); Spawn for the cart
+**New building blocks:** `GroupIn` or `Units` (the cart is your only farmer-type unit); Spawn for the cart
 
 ### 2. Thirteen Camps / Dreizehn Lager
 
@@ -200,7 +200,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Do not fight the camps. They only slow you down. / DE: Kämpf nicht gegen die Lager. Sie halten dich nur auf.
 
-**New building blocks:** ProtectUnit for the guard
+**New building blocks:** `Protect` for the guard
 
 ### 5. The Thousand Fires / Die tausend Feuer
 
@@ -243,7 +243,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: When their khan falls the whole army runs. / DE: Fällt ihr Khan, läuft das ganze Heer davon.
 
-**New building blocks:** ArmyBreak, HoldUntil, ProtectUnit
+**New building blocks:** army break (`Rout`), conditional `Hold`, `Protect`
 
 ### 6. Walls of Xia / Die Mauern der Xia
 
@@ -302,7 +302,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Your commander falls, or fewer than 10 units of yours are left.
 
-**Twist and decision:** The Jin wings need rounds to turn inward (HoldUntil). Who breaks the centre fast fights one third of the army.
+**Twist and decision:** The Jin wings need rounds to turn inward (conditional `Hold`). Who breaks the centre fast fights one third of the army.
 
 **Map:** A wide pass between two mountain walls, the Jin line across it in three blocks, a narrow goat path over one mountain to the general.
 
@@ -325,7 +325,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Pikemen stop riders; shoot them down first. / DE: Pikeniere halten Reiter auf; schieß sie zuerst nieder.
 
-**New building blocks:** ArmyBreak, HoldUntil
+**New building blocks:** army break (`Rout`), conditional `Hold`
 
 ### 8. The Hungry Capital / Die hungernde Hauptstadt
 
@@ -365,7 +365,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Meet the carts far from the walls. / DE: Fang die Wagen weit vor den Mauern ab.
 
-**New building blocks:** AttackArea for carts, GroupIn
+**New building blocks:** `Advance` for carts, GroupIn
 
 ### 9. Out of the Desert / Aus der Wüste
 
@@ -406,7 +406,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Elephants are slow. Keep your distance and shoot. / DE: Elefanten sind langsam. Halte Abstand und schieß.
 
-**New building blocks:** HoldUntil with a range trigger (`Units` in an area)
+**New building blocks:** conditional `Hold`, released by `Units` near the gate
 
 ### 10. The Indus / Am Indus
 
@@ -421,7 +421,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| lineup | Act 1: Put 6 units each on the left and right marks | Akt 1: Stelle je 6 Einheiten auf die linke und rechte Markierung |
+| lineup | Act 1: Put 6 units each into the left and right areas | Akt 1: Stelle je 6 Einheiten in das linke und das rechte Feld |
 | centre | Act 2: Hold your centre 5 rounds in a row | Akt 2: Halte dein Zentrum 5 Runden in Folge |
 | decide | Act 3: Break Jalal al-Din's army | Akt 3: Zerschlage das Heer Dschalal ad-Dins |
 
@@ -451,14 +451,14 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Do not storm the centre. Let it come to you and close the wings. / DE: Stürm nicht ins Zentrum. Lass es kommen und schließ die Flügel.
 
-**New building blocks:** ArmyBreak, HoldUntil, AttackArea, ProtectUnit
+**New building blocks:** army break (`Rout`), conditional `Hold`, `Advance`, `Protect`
 
 ## The finale in three acts
 
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
-| 1 Deploy | Left wing, centre, right wing, reserve: two marks show where the wings belong. | Stands still (HoldUntil), shoots what comes into reach. | Waits behind the mountain. | How many riders stay in reserve. |
-| 2 Battle | Centre: hold 5 rounds. Wings: pin the archers. Reserve: plug the gap. | The centre charges; late riders arrive. | Starts over the mountain path when your commander's side calls it: a rider on the path mark (trigger). | Send the detachment now or later. |
+| 1 Deploy | Left wing, centre, right wing, reserve: two areas show where the wings belong. | Stands still (conditional `Hold`), shoots what comes into reach. | Waits behind the mountain. | How many riders stay in reserve. |
+| 2 Battle | Centre: hold 5 rounds. Wings: pin the archers. Reserve: plug the gap. | The centre charges; late riders arrive. | Starts over the mountain path when your commander's side calls it: a rider in the area at the foot of the path (`Units` trigger). | Send the detachment now or later. |
 | 3 Decision | Close the crescent. | The guard charges at your commander. | Falls on the Khwarazm flank. | Kill the guard and the army breaks; Jalal al-Din rides for the river. |
 
 ## Variety and difficulty curve
@@ -478,16 +478,19 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 ## Building blocks this chapter needs
 
-Existing and used as is: stages, triggers (`Spawn`, `SetRelation`, `Give`), `Lasting`, `HeldPlace`, `Units` in an area, `GroupBeaten`, `LostAtMost`, `ByRound`, seat roles guard and assault, an allied computer side (an alliance plus a war entry between the ally and the enemy).
+Names and behaviour follow `../building_blocks.md`. There today and used as is: stages, triggers (`Spawn`, `SetRelation`, `Give`), `Lasting`, `HeldPlace`, `Units` in an area, `GroupBeaten`, `LostAtMost`, `ByRound`, seat roles guard and assault, an allied computer side (an alliance plus a war entry; not yet covered by a test, so this chapter's tests cover it).
 
-| Block | What it does | Who builds it |
-|---|---|---|
-| ArmyBreak | When a side's commander (tagged unit) or half of its units are gone, the rest flees and counts as beaten. | engine session (announced) |
-| HoldUntil | Order: guard a place until round N or a trigger, then attack. | engine session (announced) |
-| AttackArea | Order: march to an area and attack what is there; also lets carts and columns move to a place. | engine session (announced, extend to unarmed units) |
-| ProtectUnit | Order: stay around a tagged unit and attack whoever comes near. | engine session (announced) |
-| GroupIn | Condition: at least N units of the tagged group stand in an area (arrival and escape of named groups). | this chapter, small |
-| SideRelation | Effect like `SetRelation`, between two computer sides too (an ally who changes sides). | Napoleon chapter only, small |
+| Block (being built by the engine session) | Used here for |
+|---|---|
+| Order `Hold(area)` | camps, redoubts, lines that wait |
+| Order `Advance(area)` | marching columns, carts, flank attacks, allied corps |
+| Order `Protect(group)` | guards around a general |
+| Conditional orders, `Fired`, `InStage` | "hold until round N or the trigger, then assault", cues between the acts |
+| Army break with `Rout(group)` | general beaten or too few left: the rest flees |
+| `GroupIn`, `GroupLeft` | arrival and escape goals; named groups that must survive |
+| `SideRelation` | only Napoleon, mission 9: the Saxons change sides |
+
+No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, so hills, woods and rivers only shape the ways. Only units that strike from the next tile (riders, knights, dragoons, soldier troops, commander) take buildings; archers, musketeers, cannons and catapults cannot, though cannons and catapults wreck them. Maps stay within about 48 x 32 tiles.
 
 ## Open points for the story and history review
 
