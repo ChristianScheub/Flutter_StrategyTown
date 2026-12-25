@@ -16,7 +16,7 @@ A young king who would rather play the flute inherits the best drilled army of E
 | 1756 Lobositz stops the Austrian relief; the Saxon army at Pirna surrenders. | Mission 5: stop the relief column. |
 | 1757 Prague (Schwerin falls), Kolin (first heavy defeat), Rossbach (French and Imperial army struck on the march), Leuthen. | Missions 6, 7, 8, 10. |
 | Before Leuthen the Prussians seized the Austrian field bakery at Neumarkt and the king spoke to his officers at Parchwitz. | Mission 9; the speech is a briefing. |
-| Leuthen, 5 December 1757: a feint on one wing, a march behind low hills, an attack in echelon on the other; the Austrians had roughly twice the men. | Finale in three acts; the odds are softened to about 58 against 82. |
+| Leuthen, 5 December 1757: a feint on one wing, a march behind low hills, an attack in echelon on the other; the Austrians had roughly twice the men. | Finale in three acts; the odds are softened to about 60 against 82. |
 | The war goes on until 1763 (Kunersdorf, Torgau); Silesia stays Prussian. | Epilogue. |
 
 ## Chapter card, epilogue and names
@@ -25,7 +25,7 @@ A young king who would rather play the flute inherits the best drilled army of E
 |---|---|---|
 | chapter title | Frederick the Great | Friedrich der Große |
 | chapter card | Berlin, 1740. The old king is dead. His son loves music and philosophy, and his father left him eighty thousand soldiers. | Berlin 1740. Der alte König ist tot. Sein Sohn liebt Musik und Philosophie – und der Vater hat ihm achtzigtausend Soldaten hinterlassen. |
-| epilogue | Leuthen is the day he is called the Great. Six more years of war follow, and Silesia stays his. The fields do not ask who was great. | Nach Leuthen nennt man ihn den Großen. Sechs weitere Kriegsjahre folgen, und Schlesien bleibt sein. Die Felder fragen nicht, wer groß war. |
+| epilogue | Leuthen makes him a legend. Five more years of war follow. Silesia stays his, and the dead are past counting. | Leuthen macht ihn zur Legende. Fünf weitere Kriegsjahre folgen. Schlesien bleibt sein, und die Toten sind nicht zu zählen. |
 
 Faction names stay English, as in the existing missions. Mission ids: `frederick_01` to `frederick_10`, texts under `campaign:<id>`.
 
@@ -35,7 +35,7 @@ Era III. Known at start: the ancient and medieval land technologies, gunpowder, 
 
 ## The ten missions
 
-Sizes are fighting units on the field (allies included in their side). Food is the player's start stock in missions without a city: upkeep of the starting army times the round limit plus a fifth, rounded up; in missions with a city the farms carry it and the figure is the start stock.
+Sizes are fighting units on the field (allies included in their side). Food is the player's start stock: upkeep of the whole army (late arrivals included, from round 1) times the round limit plus a fifth, rounded up, also in city missions. City missions have a library, a barracks and farms; every other mission places a library at the start camp, so the research holds.
 
 ### 1. Mollwitz / Mollwitz
 
@@ -55,7 +55,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Fewer than 4 musketeers are left.
 
-**Twist and decision:** The king (commander) may leave the map's rear edge; leaving costs a star, staying costs him if the flank breaks.
+**Twist and decision:** The king may ride back to the mill behind the line and be safe, as he did; the star asks that he stays by the line, where the Austrian horse can reach him.
 
 **Map:** A snowfield with a village on each flank; your line across the middle; the Austrian horse on your right flank.
 
@@ -71,7 +71,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Your king stays on the field | Dein König bleibt auf dem Feld |
+| Your king stays by the line | Dein König bleibt an der Linie |
 | Lose at most 3 units | Verliere höchstens 3 Einheiten |
 
 **Hint**: EN: Stand still and let them walk into your fire. / DE: Bleib stehen und lass sie in dein Feuer laufen.
@@ -84,34 +84,34 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The advance guard is in Chotusitz. The main army needs time. Hold the village, then strike the flank.
-- DE: Die Vorhut steht in Chotusitz. Das Hauptheer braucht Zeit. Halte das Dorf, dann stoß in die Flanke.
+- EN: You are Prince Leopold with the main army in Chotusitz. The king is ahead with the vanguard. Hold the village until he is back, then strike.
+- DE: Du bist Fürst Leopold mit dem Hauptheer in Chotusitz. Der König ist mit der Vorhut voraus. Halte das Dorf, bis er zurück ist, dann schlag zu.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| village | Hold the village until round 8 | Halte das Dorf bis Runde 8 |
-| flank | Break the Austrian line with the main army | Zerschlage die österreichische Linie mit dem Hauptheer |
+| village | Hold Chotusitz until round 8 | Halte Chotusitz bis Runde 8 |
+| flank | Break the Austrian line | Zerschlage die österreichische Linie |
 
-**Defeat:** The village is lost before round 8, or fewer than 6 units of yours are left.
+**Defeat:** Chotusitz is lost, or fewer than 6 units of yours are left.
 
-**Twist and decision:** The main army arrives at round 6 on one of two sides: you pick by where your rider waits (trigger).
+**Twist and decision:** The king arrives at round 6 on one of two roads: you pick by where your dragoons wait (trigger).
 
 **Map:** A village of houses with a pond in the centre left; a hill with a road from the right for the reinforcements.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (11) | — | 1 commander, 6 musketeers, 3 dragoons, 1 cannon |
+| You (11) | — | 8 musketeers, 2 dragoons, 1 cannon |
 | Austrians (18) | assault: attack the village | 12 musketeers, 4 dragoons, 2 cannons |
 
-**Round limit:** 35 · **Food:** 1400 · **Start:** main army of 5 musketeers and 3 dragoons arrives at round 6
+**Round limit:** 35 · **Food:** 2300 · **Start:** Chotusitz is your city with barracks, library and farms; the king's vanguard (commander, 3 musketeers, 3 dragoons) arrives at round 6
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Keep the village to the end | Halte das Dorf bis zum Ende |
+| Lose no musketeer | Verliere keine Musketiere |
 | Win by round 20 | Siege bis Runde 20 |
 
 **Hint**: EN: Hide behind the houses until the main army is here. / DE: Bleib bei den Häusern, bis das Hauptheer da ist.
@@ -179,7 +179,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** Uphill on a narrow road under fire, or with the dragoons through the wooded hollow behind the height, out of range but slow.
 
-**Map:** Your camp below; a mountain spur with the battery on top, one road up, a wooded hollow round the back.
+**Map:** Your camp below; a grass height ringed by mountains with the battery on it, one road up, a wooded way round the back.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -206,8 +206,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Saxon army is trapped. An Austrian column is coming to free it. Stop the column, and the Saxons must yield.
-- DE: Das sächsische Heer sitzt in der Falle. Eine österreichische Kolonne will es befreien. Halte sie auf, dann müssen die Sachsen aufgeben.
+- EN: The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column; the Saxons will yield and be pressed into your army.
+- DE: Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Halte sie auf; die Sachsen werden aufgeben und in dein Heer gepresst.
 
 **Goals** (stage by stage)
 
@@ -220,7 +220,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The column marches by the river road or the hill road; your scouts see which one only late. Lobosch hill looks over both.
 
-**Map:** The Saxon camp ringed by your posts on the left; a river with a bridge ford; a hill (Lobosch) over two roads from the right.
+**Map:** The Saxon camp (a fortress) ringed by your posts on the left; a river with one crossing; a grass height ringed by mountains, open towards your side, over two roads from the right.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -228,7 +228,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Saxons (11) | guard: hold the camp; `Assault` when `RoundReached(10)` | 10 musketeers, 1 cannon |
 | Relief column (22) | guard: `Advance(Saxon camp)` | 14 musketeers, 6 dragoons, 2 cannons |
 
-**Round limit:** 45 · **Food:** 900 · **Start:** one city of level 2 with farms (the ring's depot)
+**Round limit:** 45 · **Food:** 4000 · **Start:** one city of level 2 with barracks, library and farms (the ring's depot)
 
 **Bonus stars**
 
@@ -247,8 +247,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Schwerin leads the attack over the ponds below Prague. Break the Austrian wing and keep the old marshal alive.
-- DE: Schwerin führt den Angriff über die Teiche vor Prag. Zerschlage den Flügel und bring den alten Marschall lebend durch.
+- EN: Schwerin leads the attack over the drained ponds below Prague. Break the Austrian wing and keep the old marshal alive.
+- DE: Schwerin führt den Angriff über die abgelassenen Teiche vor Prag. Zerschlage den Flügel und bring den alten Marschall lebend durch.
 
 **Goals** (stage by stage)
 
@@ -261,12 +261,12 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The beaten Austrians flee towards Prague (army break (`Rout`) plus an area they head for); Schwerin's survival is a star.
 
-**Map:** Ponds and marsh (water tiles with narrow passages) before the Austrian wing; Prague's walls behind.
+**Map:** Drained fish ponds (strips of water with narrow ways) before the Austrian wing; Prague's walls behind.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (28) | — | 1 commander, 16 musketeers, 8 dragoons, 3 cannons |
-| Ally: Schwerin (6) | assault: lead the right column | 5 musketeers, 1 commander |
+| Ally: Schwerin (6) | guard: `Advance(ponds)`; the musketeers `Protect` him | 5 musketeers, 1 commander |
 | Austrian wing (15) | guard: hold the ponds | 12 musketeers, 3 cannons |
 | Austrian army (22) | guard: Spawn at round 6, then `Hold` | 14 musketeers, 8 dragoons |
 
@@ -289,8 +289,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Austrians hold the heights and are twice as many. Try to take them. When it fails, bring the army home.
-- DE: Die Österreicher halten die Höhen und sind doppelt so viele. Versuch sie zu nehmen. Wenn es scheitert, bring das Heer heim.
+- EN: The Austrians hold the heights with far more men. Try to take them. When it fails, bring the army home.
+- DE: Die Österreicher halten die Höhen mit weit mehr Leuten. Versuch sie zu nehmen. Wenn es scheitert, bring das Heer heim.
 
 **Goals** (stage by stage)
 
@@ -299,7 +299,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | try | Hold out until round 6 | Halte bis Runde 6 durch |
 | home | Get 12 units off the field | Bring 12 Einheiten vom Feld |
 
-**Defeat:** Fewer than 14 units of yours are left.
+**Defeat:** Fewer than 10 units of yours are left.
 
 **Twist and decision:** How long you attack is your choice: every destroyed Austrian unit lowers the pursuit (stars), every round costs lives.
 
@@ -330,8 +330,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: They march past you in a long column, sure of themselves. Seydlitz waits behind the hill.
-- DE: Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel.
+- EN: They march past you in a long column, sure of themselves. Seydlitz waits behind the hill. Break them before they reach the far road.
+- DE: Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel. Zerschlage sie, bevor sie die Straße drüben erreichen.
 
 **Goals** (stage by stage)
 
@@ -341,7 +341,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** The column reaches the far road, or your commander falls.
 
-**Twist and decision:** Strike too early and the column turns into line; too late and it is past. The best moment is when its head is past the hill.
+**Twist and decision:** The column marches on; it forms up to fight once your units stand close to it. Strike when its head is in the narrow place by the hill.
 
 **Map:** A wide plain, one long hill hiding your cavalry, the column moving along the lower road.
 
@@ -369,19 +369,19 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The army is tired and short of bread. The Austrians bake at Neumarkt. Take their ovens, then march on.
-- DE: Das Heer ist müde und hat wenig Brot. Die Österreicher backen in Neumarkt. Nimm ihre Öfen, dann weiter.
+- EN: The army marches from Parchwitz to Leuthen, short of bread. The Austrians bake at Neumarkt. Take their ovens, then march on.
+- DE: Das Heer zieht von Parchwitz nach Leuthen und hat wenig Brot. Die Österreicher backen in Neumarkt. Nimm ihre Öfen, dann weiter.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
 | bakery | Take the bakery at Neumarkt | Nimm die Bäckerei in Neumarkt ein |
-| march | Bring 18 units to the Parchwitz road's end | Bring 18 Einheiten ans Ende der Straße |
+| march | Bring 18 units onto the road to Leuthen | Bring 18 Einheiten auf die Straße nach Leuthen |
 
-**Defeat:** Fewer than 20 units of yours are left (hunger included).
+**Defeat:** Fewer than 16 units of yours are left.
 
-**Twist and decision:** Taking the bakery gives food (Give). The fast route through Neumarkt is guarded; the detour is hungry.
+**Twist and decision:** Storm the town from the road or go round its walls through the woods and take the bakery from behind, where only a few guard it.
 
 **Map:** Winter road with two rivers; the town with its bakery half way; a longer detour through woods.
 
@@ -391,7 +391,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Neumarkt garrison (13) | guard: hold the town | 10 musketeers, 3 dragoons |
 | Croat outposts (16) | assault: harass the road | 10 riders, 6 musketeers |
 
-**Round limit:** 30 · **Food:** 1400
+**Round limit:** 30 · **Food:** 3800
 
 **Bonus stars**
 
@@ -400,9 +400,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Arrive with 28 units | Komm mit 28 Einheiten an |
 | Arrive by round 16 | Komm bis Runde 16 an |
 
-**Hint**: EN: Without the bakery your army starves on the road. / DE: Ohne die Bäckerei verhungert dein Heer unterwegs.
+**Hint**: EN: Draw the outposts away before you go for the town. / DE: Lock die Vorposten weg, bevor du die Stadt angreifst.
 
-**New building blocks:** none (Give and food as today)
+**New building blocks:** none
 
 ### 10. Leuthen / Leuthen
 
@@ -417,26 +417,27 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| feint | Act 1: Show 6 units in front of their one wing | Akt 1: Zeig 6 Einheiten vor ihrem einen Flügel |
-| march | Act 2: Bring 20 units behind the hills to the other wing | Akt 2: Bring 20 Einheiten hinter den Hügeln zum anderen Flügel |
+| feint | Act 1: Show 6 units before the village of Nippern | Akt 1: Zeig 6 Einheiten vor dem Dorf Nippern |
+| march | Act 2: Bring 20 units behind the hills to Sagschütz | Akt 2: Bring 20 Einheiten hinter den Hügeln nach Sagschütz |
 | village | Act 3: Take Leuthen and break their army | Akt 3: Nimm Leuthen ein und zerschlage ihr Heer |
 
 **Defeat:** Your commander falls, or fewer than 14 units of yours are left.
 
-**Twist and decision:** The longer the feint holds, the more Austrians move to the wrong wing (conditional `Hold` until your strike reaches the other wing).
+**Twist and decision:** While your units stand before Nippern, the Austrians move towards it (orders with a condition); they turn back when your main force reaches Sagschütz.
 
-**Map:** A long Austrian line with a village (Leuthen, walls of houses) left of centre; a row of low hills in front that hides movement; frozen fields.
+**Map:** A long Austrian line from the village of Nippern to the village of Sagschütz, with Leuthen (walls and houses) between; a row of low hills in front as a barrier you march behind; frozen fields.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (44) | — | 1 commander, 24 musketeers, 10 dragoons, 4 riders, 5 cannons |
-| Ally: Zieten and Driesen (14) | guard: `Hold`, then `Advance(Lucchesi's way)` when he rides | 10 dragoons, 4 riders |
+| You (46) | — | 1 commander, 26 musketeers, 10 dragoons, 4 riders, 5 cannons |
+| Ally: Zieten (9) | guard: `Hold` at Sagschütz, `Assault` when your main force arrives (Nádasdy) | 5 dragoons, 4 riders |
+| Ally: Driesen (5) | guard: `Hold`, then `Advance(Nippern road)` when Lucchesi rides | 5 dragoons |
 | Austrian left (21) | guard: hold; the target | 18 musketeers, 3 cannons |
 | Austrian centre (23) | guard: `Hold`, then `Advance(Leuthen)` in stage 3 | 20 musketeers, 3 cannons |
 | Austrian right (22) | guard: `Advance(feint area)`, then `Advance(Leuthen)` when your main force reaches the other wing | 14 musketeers, 8 dragoons |
 | Lucchesi's horse (16) | guard: `Assault` in stage 3 | 14 dragoons, 2 cannons |
 
-**Round limit:** 60 · **Food:** 9800
+**Round limit:** 60 · **Food:** 10300 · **Start:** your depot city behind the line, with barracks, library and farms
 
 **Bonus stars**
 
@@ -453,9 +454,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
-| 1 Deploy | Feint force in front, main force behind the hills, guns, cavalry reserve. | Stands in line (conditional `Hold`). The right chases the feint. | Zieten waits on the far wing. | How much to leave as feint. |
-| 2 Battle | Main force marches behind the hills to the other wing and breaks it. | Centre turns; the right comes back. | Guards your open flank. | March long (safer) or short (earlier). |
-| 3 Decision | Storm Leuthen; hold the cavalry for Lucchesi. | Lucchesi's horse counter-attacks. | Falls on Lucchesi from behind. | Cavalry strike now or keep it. |
+| 1 Deploy | Feint force before Nippern, main force behind the hills, guns, reserve. | `Hold`; the right `Advance`s on the feint. | Zieten waits at Sagschütz. | How much to leave at Nippern. |
+| 2 Battle | March to Sagschütz and break that wing. | Centre turns; the right comes back. | Zieten fights Nádasdy and keeps your flank free. | March long (safer) or short (earlier). |
+| 3 Decision | Storm Leuthen. | Lucchesi's horse counter-attacks. | Driesen falls on Lucchesi. | Army break: half of them gone. |
 
 ## Variety and difficulty curve
 
@@ -468,9 +469,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | 5 | stop a relief column | 24 | 33 | a city that must be starved | medium |
 | 6 | assault across marshy ground | 28 + 6 allied | 37 | the commander can fall | hard |
 | 7 | a lost battle, save the army | 31 | 37 | retreat as victory condition | hard |
-| 8 | ambush a marching army | 30 | 38 | hide behind the hill, strike the column | medium |
+| 8 | ambush a marching army from beyond a hill | 30 | 38 | hide behind the hill, strike the column | medium |
 | 9 | forced march for bread | 34 | 29 | food as a goal: capture supplies | medium |
-| 10 | great battle in three acts | 44 + 14 allied | 82 | the oblique order | very hard |
+| 10 | great battle in three acts | 46 + 14 allied | 82 | the oblique order | very hard |
 
 ## Building blocks this chapter needs
 
@@ -489,13 +490,13 @@ Names and behaviour follow `../building_blocks.md`. There today and used as is: 
 
 The finale is played without fog of war, so the act panel can show the enemy's strength. The epilogue appears only after mission 10.
 
-No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, so hills, woods and rivers only shape the ways. Only units that strike from the next tile (riders, knights, dragoons, soldier troops, commander) take buildings; archers, musketeers, cannons and catapults cannot, though cannons and catapults wreck them. Maps stay within about 48 x 32 tiles.
+No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, and nothing is hidden from computer sides: woods, reeds and hills only shape the ways, and what an enemy does is decided by where your units stand (conditions on orders). Mountains cannot be entered: a height to stand on is a grass field ringed by mountains. There are no bridge tiles: a bridge is a strip of land in the water, named as a crossing. A goal to take a place is met when the enemy holds it no longer (`Not(HeldPlace(side: enemy))`), so wrecking it counts too; cannons, catapults, musketeers and archers wreck but never capture. Enemy city centres, towers and fortresses cannot be entered, so goal areas lie around them, not on them. Every hold goal has a duration or a round, so none is met at the start. Where a goal asks to bring units home, the defeat threshold lies below the goal. Maps stay within about 48 x 32 tiles.
 
 ## Open points for the story and history review
 
-- Frederick's own role at Mollwitz (he left before the battle was won) is told as his choice, not as cowardice; check the wording.
-- Numbers for Leuthen (about 33,000 to 36,000 Prussians against 60,000 to 66,000 Austrians) and the episode with the Neumarkt bakery need checking.
-- Schwerin is an ally unit led by the computer; the player cannot steer him.
+- Strengths at Leuthen vary (33,000 to 39,000 against 60,000 to 66,000).
+- The relief and the Saxon camp lay far apart in 1756; the game joins them on one map.
+- Missions 7 and 9 ask to bring home fewer units than the army has, on purpose: a rearguard may stay. The defeat threshold lies two below the goal.
 
 ## Sources
 
