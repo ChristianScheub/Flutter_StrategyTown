@@ -21,7 +21,7 @@ sources say Alexander did.
 | Sacred Band destroyed at Chaeronea 338 BC, Alexander leading the left (Plutarch) | a small opening battle |
 | Granicus 334 BC: fought across a river, he nearly died (Cleitus saved him) | river with fords, "protect the commander" |
 | Issus 333 BC: narrow coastal plain, Darius fled | two shores make the narrows |
-| Siege of Tyre 332 BC: a causeway (mole) to the island city, the fleet helped | the player crosses with galleys, or along a narrow strip of land |
+| Siege of Tyre 332 BC: a causeway (mole) to the island city; fire ships attacked it before Alexander's fleet arrived | the order is turned round for the game: the player wins the sea first, the Tyrian sally comes later |
 | Gaugamela 331 BC: chariots, a gap in the Persian line, charge against Darius | great numbers, a gap opens on a set round |
 | Persian Gates 330 BC: pass defended, turned by a mountain path | a second, hidden path |
 | Jaxartes 329 BC: Scythians beaten with artillery covering the river crossing | catapults on the bank |
