@@ -28,8 +28,8 @@ There is no recorded history here; the plausible parts are kept apart from the g
 | Unknown contacts must be identified before a strike. | A contact group stays at peace until a drone or a unit reaches it; striking civilians means declaring war and loses the mission. |
 | Drones and autonomy change war; how much human control is enough is disputed. | The characters disagree; the player decides every strike. |
 
-No chemical, biological or nuclear weapons for the player (those units are locked), no missiles aimed at cities, no
-civilians as a target, no emblem of the red cross.
+No mission asks for chemical, biological or nuclear weapons, no missile is aimed at a city, no civilian is a target,
+no emblem of the red cross is used.
 
 ## Chapter card, epilogue and names
 
@@ -46,8 +46,13 @@ Faction names stay English. Mission ids: `varga_01` to `varga_10`, texts under `
 Era VI (the Digital Age). Unless a mission says otherwise the player knows: the whole tree up to era VI that the
 mission's units need: drones, autonomous vessels, drone swarms, stealth, special forces, airborne radar, naval
 aviation, amphibious warfare, rotorcraft, sonar networks, missile defence, integrated air defence, composite hulls,
-naval guidance. Locked: nuclear weapons, intercontinental and submarine-launched missiles, and gas artillery.
-Training, research and building stay open. Missions 1 and 2 use a smaller kit (cadet and lieutenant).
+naval guidance. Nothing is locked: era VI is the last. Nuclear weapons stay out of reach by their price (research, the
+project building and 4000 food a warhead against these stocks); the player starts without that research. Training,
+research and building stay open.
+
+A side that knows technologies needs a library: every mission places one for the player. Every mission with aircraft or
+drones places an airfield (or a carrier), or they are damaged each round out of fuel. Computer sides get no
+technologies unless a mission says so; their planes are not used. There are no bridge or road tiles. Missions 1 and 2 use a smaller kit (cadet and lieutenant).
 
 Unit names are the engine's: scout boats, destroyers, warships, carrier, recon drones, combat drones, drone swarms,
 sea drones, unmanned submarines, stealth fighters and bombers, AWACS, attack and transport helicopters, special
@@ -202,7 +207,7 @@ Civilians: 8 farmers (townspeople).
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (16) | — | 1 commander, 10 motorised infantry, 3 recon drones, 2 mobile radar |
+| You (16) | — | 1 commander, 10 motorised infantry, 3 recon drones, 2 mobile radar; airfield |
 | Irregulars (16) | assault: Spawn at rounds 6, 12, 18 | 12 motorised infantry, 4 partisans |
 | Korr's army (20) | guard: at peace for good | 14 motorised infantry, 6 main battle tanks |
 
@@ -243,7 +248,7 @@ Civilians: 8 farmers (townspeople).
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (14) | — | 1 commander, 4 recon drones, 4 combat drones, 3 special forces, 2 attack helicopters |
+| You (14) | — | 1 commander, 4 recon drones, 4 combat drones, 3 special forces, 2 attack helicopters; airfield |
 | Market town (4) | guard: at peace for good | 4 farmers |
 | Launcher column (9) | guard: Spawn in the hills after the check, `Hold` | 3 cruise missiles, 4 motorised infantry, 2 SAM launchers |
 | Road guard (8) | guard: hold | 8 motorised infantry |
@@ -325,7 +330,7 @@ Civilians: 8 farmers (townspeople).
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (14) | — | 1 commander, 3 destroyers, 2 warships, 1 carrier, 2 attack helicopters, 3 stealth fighters, 2 AWACS |
+| You (14) | — | 1 commander, 3 destroyers, 2 warships, 1 carrier, 2 attack helicopters, 3 stealth fighters, 2 AWACS; airfield |
 | Drone boats (16) | assault: from both shores, three waves | 16 sea drones |
 | Coastal batteries (9) | guard: fire at what is in reach | 3 cruise missiles, 4 mobile flak, 2 howitzers |
 
@@ -368,7 +373,7 @@ Civilians: 4 fishing boats (supply ships).
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (8) | — | 1 commander, 4 special forces, 2 stealth fighters, 1 transport helicopter |
+| You (8) | — | 1 commander, 4 special forces, 2 stealth fighters, 1 transport helicopter; airfield |
 | Screen (20) | guard: hold | 6 SAM launchers, 6 mobile flak, 8 motorised infantry |
 | Patrols (12) | assault: `Assault` when a team is found | 12 motorised infantry |
 
@@ -409,10 +414,10 @@ Civilians: 4 fishing boats (supply ships).
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (16) | — | 1 commander, 1 carrier, 3 destroyers, 2 stealth fighters, 6 marines, 3 SAM launchers; city, barracks, library, airfield, harbour, 4 farms |
+| You (16) | — | 1 commander, 1 carrier, 3 destroyers, 2 stealth fighters, 6 marines, 3 SAM launchers; city, barracks, library, airfield, harbour, 4 farms; stock 1000 iron |
 | League strike groups (36) | assault: waves at rounds 6, 14, 22 | 8 warships, 28 sea drones (Spawn at sea) |
 
-**Round limit:** 40 · **Food:** 3320
+**Round limit:** 40 · **Food:** 4820 (the army over the limit, plus 700 to train two aircraft and their upkeep)
 
 **Bonus stars**
 
@@ -431,8 +436,8 @@ Civilians: 4 fishing boats (supply ships).
 
 **Briefing**
 
-- EN: Port Ambry is starving behind Korr's lines. Blind his radar, hold your fleet against the drone swarm while the townspeople leave, then land. The goal is a port that is open, not a fleet that is sunk.
-- DE: Hafen Ambry verhungert hinter Korrs Linien. Blende sein Radar, halte deine Flotte gegen den Drohnenschwarm, während die Einwohner gehen, und lande dann. Ziel ist ein offener Hafen, keine versenkte Flotte.
+- EN: Port Ambry is starving behind Korr's lines. Blind his radar, hold your fleet against the swarm of drone boats while the townspeople leave, then land. The goal is a port that is open, not a fleet that is sunk.
+- DE: Hafen Ambry verhungert hinter Korrs Linien. Blende sein Radar, halte deine Flotte gegen den Schwarm der Drohnenboote, während die Einwohner gehen, und lande dann. Ziel ist ein offener Hafen, keine versenkte Flotte.
 
 **Goals** (stage by stage)
 
@@ -442,7 +447,7 @@ Civilians: 4 fishing boats (supply ships).
 | corridor | Act 2: Bring 6 townspeople out while the fleet holds | Akt 2: Bring 6 Einwohner hinaus, während die Flotte standhält |
 | port | Act 3: Stand in Port Ambry | Akt 3: Besetze Hafen Ambry |
 
-**Defeat:** Fewer than 3 townspeople are left, your carrier is lost, or round 70 ends.
+**Defeat:** Fewer than 6 townspeople are left, your carrier is lost, or round 70 ends.
 
 **Twist and decision:** When Korr's line breaks, a last convoy of his pulls out. Let it leave (a star) or destroy it.
 
@@ -453,7 +458,7 @@ Civilians: 4 fishing boats (supply ships).
 | You (56) | — | 1 commander, 1 carrier, 4 destroyers, 3 warships, 2 unmanned submarines, 4 stealth fighters, 2 stealth bombers, 2 AWACS, 6 combat drones, 3 recon drones, 14 marines, 8 main battle tanks, 4 attack helicopters, 2 transport helicopters; city, barracks, library, airfield, harbour, 4 farms |
 | Ally: Ambry Coast Defence (20) | guard: `Hold` the port; `Advance(landing)` in act 3 | 12 motorised infantry, 4 SAM launchers, 4 sea drones |
 | Radar stations (12) | guard: hold | 6 SAM launchers, 6 mobile flak |
-| Drone swarms (24) | assault: waves in act 2 | 16 drone swarms, 8 sea drones |
+| Drone boat swarms (24) | assault: `Spawn` in waves in act 2 | 24 sea drones |
 | Fleet of Korr (14) | assault: attack in act 2 | 8 warships, 6 submarines |
 | Siege army (36) | guard: hold the ring, group `Assault` in act 3 | 22 motorised infantry, 8 main battle tanks, 6 howitzers |
 | Convoy leaving (10) | `Flee(exit)` when the port is taken or the siege army broken | 10 motorised infantry |
@@ -462,7 +467,9 @@ Civilians: 8 fishing boats (townspeople leaving by sea).
 
 **Round limit:** 70 · **Food:** 19580
 
-**Army break:** when fewer than 12 of the siege army are left, the siege is lifted (`Rout`).
+**Army break:** when fewer than 12 of the siege army are left, the siege is lifted (`Rout`). Every goal also holds once
+it has fired (`AnyOf([goal, Fired('break')])`), and spawns only happen while it has not. The size of this finale is
+measured on a phone (N-01) and shrinks if a round is too slow.
 
 **Bonus stars**
 
@@ -480,7 +487,7 @@ Civilians: 8 fishing boats (townspeople leaving by sea).
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
 | 1 Blind them | Stealth wing against the radar, drones to identify, fleet holding back. | Flak and SAM hold the stations. | Holds the port. | Which station first; risk the bombers. |
-| 2 Hold the corridor | Destroyers, submarines and AWACS around the carrier; fishing boats out. | Drone swarms and Korr's fleet attack in waves. | Keeps the city alive. | Guard the boats or hunt the fleet. |
+| 2 Hold the corridor | Destroyers, submarines and AWACS around the carrier; fishing boats out. | Drone boat swarms and Korr's fleet attack in waves. | Keeps the city alive. | Guard the boats or hunt the fleet. |
 | 3 Land and end | Marines by boat and helicopter, tanks ashore. | The siege army holds, then counter-attacks; a convoy leaves. | Advances to the landing. | Spare the retreating convoy. |
 
 The idea no other chapter has: the sensor picture is the battlefield (act 1 takes the enemy's sight), and winning is
@@ -507,8 +514,7 @@ All names follow `../building_blocks.md`: `Hold`, `Advance`, `Flee`, conditional
 `GroupLeft`, `Rout`. Existing: stealth and detectors, drones, fog of war, carriers, submarines, sea drones, SAM and
 flak, helicopters, `Spawn`, `SetRelation`, `RelationIs` as a defeat condition.
 
-No new building blocks are asked for. To check when built: whether a mission can forbid the player to declare war (or
-make it a defeat, as planned), whether cruise missiles in a scripted `guard` side fire and are used up, and the fuel of
+No new building blocks are asked for. To check when built: the player declaring war is a defeat (`RelationIs`), whether cruise missiles in a scripted `guard` side fire and are used up, and the fuel of
 drones over the maps of missions 3, 7 and 10. Sea drones as `assault` sides move on water: a test must show it.
 
 ## Open points for the story and history review
