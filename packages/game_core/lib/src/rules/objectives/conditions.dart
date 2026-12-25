@@ -111,6 +111,67 @@ final class GroupBeaten implements Condition {
   }
 }
 
+/// The ids of the living units of all [groups].
+Set<String> _living(ObjectiveView view, Set<String> groups) {
+  final ids = {for (final g in groups) ...?view.progress.tags[g]};
+  return {for (final u in view.state.units) if (ids.contains(u.id)) u.id};
+}
+
+/// At least [min] units of [groups] stand within [area].
+final class GroupIn implements Condition {
+  const GroupIn(this.groups, this.area, {this.min = 1});
+  final Set<String> groups;
+  final Area area;
+  final int min;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final ids = {for (final g in groups) ...?view.progress.tags[g]};
+    var n = 0;
+    for (final u in view.state.units) {
+      if (ids.contains(u.id) && area.contains(u.position)) n++;
+    }
+    return n >= min;
+  }
+}
+
+/// At least [min] units of [groups] are still alive, wherever they are.
+final class GroupLeft implements Condition {
+  const GroupLeft(this.groups, {this.min = 1});
+  final Set<String> groups;
+  final int min;
+
+  @override
+  bool holds(ObjectiveView view) => _living(view, groups).length >= min;
+}
+
+/// Fewer than [fewerThan] units of [groups] are left. False as long as one of them was never placed or spawned.
+final class GroupBroken implements Condition {
+  const GroupBroken(this.groups, {required this.fewerThan});
+  final Set<String> groups;
+  final int fewerThan;
+
+  @override
+  bool holds(ObjectiveView view) =>
+      groups.every((g) => view.progress.tags[g]?.isNotEmpty ?? false) && _living(view, groups).length < fewerThan;
+}
+
+/// The trigger [trigger] has fired.
+final class Fired implements Condition {
+  const Fired(this.trigger);
+  final String trigger;
+  @override
+  bool holds(ObjectiveView view) => view.progress.fired.contains(trigger);
+}
+
+/// The stage [stage] is the current one.
+final class InStage implements Condition {
+  const InStage(this.stage);
+  final String stage;
+  @override
+  bool holds(ObjectiveView view) => view.progress.stage == stage;
+}
+
 /// The round [round] has begun.
 final class RoundReached implements Condition {
   const RoundReached(this.round);

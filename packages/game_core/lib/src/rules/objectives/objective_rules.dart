@@ -91,7 +91,7 @@ abstract final class ObjectiveRules {
     while (true) {
       final index = mission.stages.indexWhere((s) => s.id == progress().stage);
       final stage = mission.stages[index];
-      for (final trigger in stage.triggers) {
+      for (final trigger in [...stage.triggers, ...mission.triggers]) {
         if (progress().fired.contains(trigger.id) || !trigger.when.holds(view())) continue;
         put(progress().copyWith(fired: {...progress().fired, trigger.id}));
         for (final effect in trigger.then) {
