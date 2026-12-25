@@ -7408,7 +7408,7 @@
         "lose": {
           "1": "Fewer than 6 paratroopers are left",
           "2": "A tower is destroyed",
-          "3": "Your sea troops are lost"
+          "3": "Fewer than 4 sea troops are left"
         }
       },
       "ike_10": {
@@ -15313,7 +15313,7 @@
         "lose": {
           "1": "Weniger als 6 Fallschirmjäger übrig sind",
           "2": "Ein Turm wird zerstört",
-          "3": "Deine Landungstruppen fallen"
+          "3": "Weniger als 4 Landungstruppen übrig sind"
         }
       },
       "ike_10": {
