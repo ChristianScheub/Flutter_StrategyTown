@@ -5888,7 +5888,6 @@
       "bonus": "Bonus stars",
       "starsOf": "{{won}} of {{all}} stars",
       "roundLimit": "Round {{round}} of {{limit}}",
-      "withinRounds": "You have {{limit}} rounds.",
       "chapters": {
         "foundations": {
           "title": "Foundations",
@@ -5939,6 +5938,9 @@
         "hint": {
           "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself.",
           "south": "Scouts found another narrow path through the mountains. The second wave is coming that way."
+        },
+        "lose": {
+          "1": "You have no city left"
         }
       },
       "foundations_04": {
@@ -5953,6 +5955,9 @@
         },
         "hint": {
           "counter": "Look at the enemy before you choose."
+        },
+        "lose": {
+          "1": "You have no fighter left"
         }
       },
       "foundations_05": {
@@ -5966,6 +5971,9 @@
         "hint": {
           "library": "Choose what to research with the flask button. Without a library the research is forgotten.",
           "north": "The next raiders are coming over the other pass, not through the valley entrance."
+        },
+        "lose": {
+          "1": "You have no library left"
         }
       },
       "foundations_06": {
@@ -5978,6 +5986,9 @@
         },
         "hint": {
           "ram": "Only a ram or a long siege opens a wall quickly."
+        },
+        "lose": {
+          "1": "You have no city left"
         }
       },
       "foundations_07": {
@@ -5992,6 +6003,9 @@
         },
         "hint": {
           "talk": "Open Diplomacy: offer the Millers or the Traders an alliance and the Wolves peace, and look at their offers. An offer waits one round."
+        },
+        "lose": {
+          "1": "You have no city left"
         }
       },
       "foundations_08": {
@@ -6005,6 +6019,9 @@
         },
         "hint": {
           "boat": "Train a galley at your harbour; a unit beside it can board."
+        },
+        "lose": {
+          "1": "You have no settler and no city left"
         }
       },
       "foundations_09": {
@@ -6020,6 +6037,10 @@
         "hint": {
           "food": "Feed before you build; dismiss what you cannot feed.",
           "autopilot": "Three cities are a lot of work. The Autopilot can take over the harvest and other routine."
+        },
+        "lose": {
+          "1": "You have fewer than 3 cities",
+          "2": "Your food is gone in round 11 or later"
         }
       },
       "foundations_10": {
@@ -6032,6 +6053,9 @@
         },
         "hint": {
           "free": "Choose your own way; all of it is yours now."
+        },
+        "lose": {
+          "1": "Your first town falls"
         }
       },
       "caesar_19": {
@@ -6216,8 +6240,8 @@
           "town": "The relief army is beaten. Vercingetorix makes a last sally."
         },
         "lose": {
-          "1": "Your town falls",
-          "2": "Your commander falls"
+          "1": "Your ring town falls",
+          "2": "You have no commander left"
         }
       },
       "act": {
@@ -6244,6 +6268,27 @@
       "backToList": "Back to the list",
       "roundsLeft": "{{count}} round left",
       "roundsLeft_plural": "{{count}} rounds left"
+    },
+    "campaignScreens": {
+      "allChapters": "All chapters",
+      "counter": "{{number}} of {{total}}",
+      "allChaptersCounter": "All chapters · {{number}} of {{total}}",
+      "lastPlayed": "Last played",
+      "open": "Open",
+      "inProgress": "In progress",
+      "done": "Done",
+      "openChapter": "Open chapter",
+      "briefing": "Briefing",
+      "greatBattle": "Great battle",
+      "howToWin": "How to win",
+      "loseIf": "You lose if:",
+      "next": "Next",
+      "roundEnds": "Round {{round}} ends without a win",
+      "fleeFew": "It also flees below {{count}} units",
+      "previousChapter": "Previous chapter",
+      "nextChapter": "Next chapter",
+      "missionLabel": "Mission {{number}}: {{title}}, {{state}}",
+      "map": "Map of the mission"
     },
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
@@ -12580,7 +12625,6 @@
       "bonus": "Bonussterne",
       "starsOf": "{{won}} von {{all}} Sternen",
       "roundLimit": "Runde {{round}} von {{limit}}",
-      "withinRounds": "Du hast {{limit}} Runden.",
       "chapters": {
         "foundations": {
           "title": "Grundlagen",
@@ -12631,6 +12675,9 @@
         "hint": {
           "pass": "Eine Mauer im Pass bringt Zeit. Lass einen Architekten neben deinem Land einen Wehrturm bauen: Er schießt von selbst auf Feinde.",
           "south": "Späher fanden einen weiteren schmalen Pfad durchs Gebirge. Dort kommt die zweite Welle."
+        },
+        "lose": {
+          "1": "Du hast keine Stadt mehr"
         }
       },
       "foundations_04": {
@@ -12645,6 +12692,9 @@
         },
         "hint": {
           "counter": "Sieh dir den Feind an, bevor du wählst."
+        },
+        "lose": {
+          "1": "Du hast keine Kämpfer mehr"
         }
       },
       "foundations_05": {
@@ -12658,6 +12708,9 @@
         "hint": {
           "library": "Wähle mit dem Kolben-Knopf, was du erforschst. Ohne Bibliothek wird die Forschung vergessen.",
           "north": "Die nächsten Plünderer kommen über den anderen Pass, nicht durch den Taleingang."
+        },
+        "lose": {
+          "1": "Du hast keine Bibliothek mehr"
         }
       },
       "foundations_06": {
@@ -12670,6 +12723,9 @@
         },
         "hint": {
           "ram": "Nur ein Rammbock oder eine lange Belagerung öffnet eine Mauer schnell."
+        },
+        "lose": {
+          "1": "Du hast keine Stadt mehr"
         }
       },
       "foundations_07": {
@@ -12684,6 +12740,9 @@
         },
         "hint": {
           "talk": "Öffne die Diplomatie: Biete den Müllern oder den Händlern ein Bündnis an und den Wölfen Frieden, und sieh dir ihre Angebote an. Ein Angebot wartet eine Runde."
+        },
+        "lose": {
+          "1": "Du hast keine Stadt mehr"
         }
       },
       "foundations_08": {
@@ -12697,6 +12756,9 @@
         },
         "hint": {
           "boat": "Bilde in deinem Hafen eine Galeere aus; eine Einheit daneben kann sich einschiffen."
+        },
+        "lose": {
+          "1": "Du hast weder Siedler noch Stadt"
         }
       },
       "foundations_09": {
@@ -12712,6 +12774,10 @@
         "hint": {
           "food": "Erst ernähren, dann bauen; entlasse, wen du nicht ernähren kannst.",
           "autopilot": "Drei Städte machen viel Arbeit. Der Autopilot kann die Ernte und andere Routine übernehmen."
+        },
+        "lose": {
+          "1": "Du hast weniger als 3 Städte",
+          "2": "Ab Runde 11 geht dir die Nahrung aus"
         }
       },
       "foundations_10": {
@@ -12724,6 +12790,9 @@
         },
         "hint": {
           "free": "Geh deinen eigenen Weg; alles steht dir jetzt offen."
+        },
+        "lose": {
+          "1": "Deine erste Stadt fällt"
         }
       },
       "caesar_19": {
@@ -12908,7 +12977,7 @@
           "town": "Das Entsatzheer ist geschlagen. Vercingetorix wagt einen letzten Ausfall."
         },
         "lose": {
-          "1": "Deine Stadt fällt",
+          "1": "Deine Stadt im Ring fällt",
           "2": "Dein Feldherr fällt"
         }
       },
@@ -12936,6 +13005,27 @@
       "backToList": "Zurück zur Liste",
       "roundsLeft": "Noch {{count}} Runde",
       "roundsLeft_plural": "Noch {{count}} Runden"
+    },
+    "campaignScreens": {
+      "allChapters": "Alle Kapitel",
+      "counter": "{{number}} von {{total}}",
+      "allChaptersCounter": "Alle Kapitel · {{number}} von {{total}}",
+      "lastPlayed": "Zuletzt gespielt",
+      "open": "Offen",
+      "inProgress": "Begonnen",
+      "done": "Fertig",
+      "openChapter": "Kapitel öffnen",
+      "briefing": "Auftrag",
+      "greatBattle": "Große Schlacht",
+      "howToWin": "So gewinnst du",
+      "loseIf": "Du verlierst, wenn:",
+      "next": "Als Nächstes",
+      "roundEnds": "Runde {{round}} ohne Sieg endet",
+      "fleeFew": "Er flieht auch unter {{count}} Einheiten",
+      "previousChapter": "Voriges Kapitel",
+      "nextChapter": "Nächstes Kapitel",
+      "missionLabel": "Mission {{number}}: {{title}}, {{state}}",
+      "map": "Karte der Mission"
     },
     "eraView": {
       "catchUpSeen": "gesehen: −{{percent}} %",

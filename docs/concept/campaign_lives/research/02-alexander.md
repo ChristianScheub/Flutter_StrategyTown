@@ -1,9 +1,10 @@
 # Research: Alexander (chapter 2)
 
-**How far to trust this.** No web page could be opened: `en.wikipedia.org` and `www.livius.org` did not resolve from the
-research environment. Everything linked below was seen only as **search summaries**, not read in full; Arrian, Plutarch
-and Curtius were not read directly. Points marked *(unchecked)* come from background knowledge. Check quotations and
-chapter numbers against a translation before they reach player text.
+**How far to trust this.** First written while Wikipedia and Livius were blocked, from search summaries. In December 2026
+the links marked ✓ were checked against the page text (searched for the points here, not read from end to end); the
+others are still **search summaries** only. Arrian, Plutarch and Curtius were not read directly. Points marked
+*(unchecked)* come from background knowledge. Check quotations and chapter numbers against a translation before they
+reach player text.
 
 ## 1. Narrative arc and tone
 
@@ -33,41 +34,46 @@ chapter numbers against a translation before they reach player text.
 - **Chaeronea 338:** Philip commanded the right against the Athenians, Alexander (18) the left against Thebes and the
   Sacred Band. Philip's right gave ground and a gap opened.
   [World History](https://www.worldhistory.org/Battle_of_Chaeronea/),
-  [Livius](https://livius.org/articles/battle/chaeronea-338-bce),
+  [Livius](https://www.livius.org/articles/battle/chaeronea-338-bce/) ✓,
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Chaeronea_(338_BC)) ✓,
   [History Hit](https://www.historyhit.com/how-significant-was-the-battle-of-chaeronea/)
 - **Granicus 334:** fought across a river in Asia Minor, after the crossing of the Hellespont; Cleitus saved the king.
   [World History](https://www.worldhistory.org/Battle_of_the_Granicus/),
-  [Cleitus](https://en.wikipedia.org/wiki/Cleitus_the_Black)
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_the_Granicus) ✓
 - **Issus 333:** Darius got behind Alexander; narrow plain by the river Pinarus; Darius fled, his family was captured and
-  treated with respect. [World History](https://www.worldhistory.org/Battle_of_Issus/)
-- **Tyre 332:** about seven months; a mole; the Tyrians burned the siege towers with a fire ship; a large fleet from
-  Phoenicia and Cyprus decided it; executions and mass enslavement followed.
+  treated with respect. [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Issus) ✓,
+  [World History](https://www.worldhistory.org/Battle_of_Issus/)
+- **Tyre 332:** about seven months; a mole; the Tyrians burned the siege towers on it with a fire ship, **before** the
+  large fleet from Phoenicia and Cyprus arrived; that fleet then decided it; executions and mass enslavement followed.
   [World History](https://www.worldhistory.org/article/107/alexanders-siege-of-tyre-332-bce/),
-  [Wikipedia](https://en.wikipedia.org/wiki/Siege_of_Tyre_(332_BC))
+  [Wikipedia](https://en.wikipedia.org/wiki/Siege_of_Tyre_(332_BC)) ✓
 - **Gaugamela 331:** chariots met by javelin men and let through gaps; Companions struck in wedge into a gap; Darius
   fled; Parmenion's wing was hard pressed and Persian horse reached the camp.
-  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Gaugamela),
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Gaugamela) ✓,
   [Ars Bellica](https://www.arsbellica.it/pagine/antica/Gaugamela/Gaugamela_eng.html)
-- **Persian Gates 330:** Ariobarzanes held the pass for weeks; a climbing route turned it in winter. Persepolis was
-  burned months later. [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_the_Persian_Gate),
+- **Persian Gates 330:** Ariobarzanes held the pass for about a month; a path shown by prisoners or a shepherd
+  turned it in winter. Persepolis was
+  burned months later. [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_the_Persian_Gate) ✓,
   [Livius](https://www.livius.org/articles/battle/persian-gate-330-bce/)
 - **Jaxartes 329:** catapults drove the Scythians from the far bank, then the army crossed.
-  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Jaxartes),
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Jaxartes) ✓,
   [Livius](https://livius.org/articles/battle/jaxartes-329-bce)
 - **Sogdian Rock (327):** "only men with wings" (Arrian); volunteers climbed by night; surrender; Roxane among the
-  captives. [Livius: Arrian](https://www.livius.org/sources/content/arrian/anabasis/alexander-captures-the-sogdian-rock/)
+  captives. [Wikipedia](https://en.wikipedia.org/wiki/Sogdian_Rock) ✓,
+  [Livius: Arrian](https://www.livius.org/sources/content/arrian/anabasis/alexander-captures-the-sogdian-rock/)
 - **327/326:** Alexander fought through the hill country north of the Cophen (Massaga, Aornos) while Hephaestion and
   Perdiccas took the Cophen valley; then the Indus and Taxila, a friendly king.
-  [Cophen campaign](https://en.wikipedia.org/wiki/Cophen_campaign)
+  [Cophen campaign](https://en.wikipedia.org/wiki/Cophen_campaign) ✓
 - **Hydaspes 326:** horses would not face the elephants, so he crossed upstream in a night storm; Craterus was told to
   cross only if the elephants moved against Alexander or Porus fled; Porus's son met the landing.
   [Arrian V](https://en.wikisource.org/wiki/The_Anabasis_of_Alexander/Book_V),
-  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_the_Hydaspes),
+  [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_the_Hydaspes) ✓ (May 326),
   [World History](https://www.worldhistory.org/article/660/battle-of-hydaspes/)
-- **Hyphasis 326:** the army refused; Coenus spoke for it; after three days Alexander gave in and built twelve altars.
+- **Hyphasis 326:** the army refused; Coenus spoke for it; after three days Alexander gave in and built twelve altars (days and altars not
+  confirmed). [Wikipedia: Alexander](https://en.wikipedia.org/wiki/Alexander_the_Great) ✓,
   [World History](https://www.worldhistory.org/article/1630/the-hyphasis-mutiny/)
 - **330, 328, 323:** deaths of Parmenion, Cleitus, and Alexander (Babylon, June 323).
-  [Parmenion](https://en.wikipedia.org/wiki/Parmenion),
+  [Parmenion](https://en.wikipedia.org/wiki/Parmenion) ✓,
   [Chronology](https://www.livius.org/articles/person/alexander-the-great/alexander-the-great-5/)
 
 ## 4. Disputed points
@@ -75,8 +81,8 @@ chapter numbers against a translation before they reach player text.
 - Elephants at the Hydaspes: figures from 85 to 200 (130 also given). Say "many", not a number.
 - Army sizes at Gaugamela: the ancient Persian figures are not believed; modern guesses vary widely.
 - Parmenion's call for help at Gaugamela, and how much it cost the pursuit: hostile tradition *(unchecked)*.
-- Date of the Hydaspes (May or July 326); date and order of the Sogdian Rock.
-- The guide at the Persian Gates (shepherd, prisoner): *(unchecked)*.
+- Date of the Hydaspes (May 326, some say July); date and order of the Sogdian Rock.
+- The guide at the Persian Gates: Arrian and Curtius have prisoners, other accounts a shepherd.
 - Was the Hyphasis a mutiny, or a staged way to turn back?
 
 ## 5. How games tell it

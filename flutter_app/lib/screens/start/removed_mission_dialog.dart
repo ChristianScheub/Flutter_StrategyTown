@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../services/save_game_service.dart';
 import '../../ui3d/hud/hud_style.dart';
+import 'campaign_common.dart';
 import 'campaign_screen.dart';
 import 'start_flow.dart';
 
@@ -40,7 +41,7 @@ abstract final class RemovedMissionDialog {
   /// running game is autosaved first). True when the player went to the list and started a mission.
   static Future<bool> showInGame(BuildContext context, WidgetRef ref) async {
     if (!await ask(context) || !context.mounted) return false;
-    final mission = await Navigator.of(context).push<Scenario>(MaterialPageRoute(builder: (_) => const CampaignScreen()));
+    final mission = await Navigator.of(context).push<Scenario>(campaignRoute(context, (_) => const CampaignScreen()));
     if (mission == null || !context.mounted) return false;
     final running = ref.read(gameStateProvider);
     if (!running.isGameOver) await SaveGameService.autoSave(running);

@@ -1,6 +1,8 @@
 # Research: Napoleon
 
-For `chapters/07-napoleon.md`. Checked in December 2026. Direct page fetches of en.wikipedia.org and historyofwar.org were blocked, so **every linked source was seen only as a search summary**. Points marked (unchecked) rest on background knowledge and need a library check.
+For `chapters/07-napoleon.md`. First written while Wikipedia was blocked, from search summaries. In December 2026 the
+links marked ✓ were checked against the page text (searched for the points here, not read from end to end); the others are
+still **search summaries** only. Points marked (unchecked) rest on background knowledge and need a library check.
 
 ## Narrative arc and tone
 
@@ -14,21 +16,26 @@ Desaix, Davout, Ney, Grouchy, Soult (Austerlitz, absent from the draft), Eblé (
 
 ## Secured facts
 
-- Toulon 1793: British Fort Mulgrave above the inner harbour, stormed by night in December; Bonaparte commanded artillery and was wounded ([article](https://en.wikipedia.org/wiki/Siege_of_Toulon_(1793))).
-- Marengo, 14 June 1800: Desaix arrives late in the afternoon, is killed; Kellermann's charge decides ([napoleon.org](https://www.napoleon.org/en/history-of-the-two-empires/images/the-battle-of-marengo-at-5pm/)).
-- Austerlitz: feigned weakness on the right, Davout reinforces it after forced marches, Soult takes the Pratzen ([World History Encyclopedia](https://www.worldhistory.org/article/2253/battle-of-austerlitz/)).
-- 14 October 1806: two separate battles. Napoleon at Jena; **Davout alone at Auerstedt** against the main Prussian army ([article](https://www.worldhistory.org/article/2256/battle-of-jena-auerstedt/)).
-- Borodino: three flèches and the Raevsky redoubt; Davout's flanking idea refused; the Guard held back ([flèches](https://en.wikipedia.org/wiki/Bagration_fl%C3%A8ches), [article](https://warfarehistorynetwork.com/article/napoleon-bonaparte-the-1812-battle-of-borodino/)).
-- Berezina: Eblé's engineers build bridges at Studienka in icy water; Chichagov on one bank, Wittgenstein on the other; Kutuzov's main army never arrives ([article](https://www.historyofwar.org/articles/battles_berezina.html)).
-- Leipzig: Saxons go over on 18 October; the only Elster bridge is blown too early on 19 October ([article](https://www.worldhistory.org/article/2287/battle-of-leipzig/)).
-- Waterloo: wet ground delays the start; La Haye Sainte falls about 6 pm; Hougoumont holds; the Prussians take and lose Plancenoit; the Guard is repulsed; Grouchy is not there ([National Army Museum](https://www.nam.ac.uk/explore/waterloo), [National Geographic](https://www.nationalgeographic.com/history/history-magazine/article/why-napoleon-lost-battle-waterloo)). About 72,000 French, 68,000 under Wellington, up to 50,000 Prussians.
+- Toulon 1793: British Fort Mulgrave above the inner harbour, stormed by night in December; Bonaparte commanded artillery and was wounded ([article](https://en.wikipedia.org/wiki/Siege_of_Toulon_(1793)) ✓).
+- Marengo, 14 June 1800: Desaix arrives late in the afternoon, is killed; Kellermann's charge decides ([article](https://en.wikipedia.org/wiki/Battle_of_Marengo) ✓ for Desaix,
+  [napoleon.org](https://www.napoleon.org/en/history-of-the-two-empires/images/the-battle-of-marengo-at-5pm/)).
+- Austerlitz: feigned weakness on the right, Davout reinforces it after forced marches, Soult takes the Pratzen ([article](https://en.wikipedia.org/wiki/Battle_of_Austerlitz) ✓,
+  [World History Encyclopedia](https://www.worldhistory.org/article/2253/battle-of-austerlitz/)).
+- 14 October 1806: two separate battles. Napoleon at Jena; **Davout alone at Auerstedt** against the main Prussian army ([Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Jena%E2%80%93Auerstedt) ✓,
+  [article](https://www.worldhistory.org/article/2256/battle-of-jena-auerstedt/)).
+- Borodino: three flèches (earthworks) and the Raevsky redoubt; Davout's flanking idea refused; the Guard held back ([flèches](https://en.wikipedia.org/wiki/Bagration_fl%C3%A8ches) ✓, [article](https://warfarehistorynetwork.com/article/napoleon-bonaparte-the-1812-battle-of-borodino/)).
+- Berezina: Eblé's engineers build bridges at Studienka in icy water; Chichagov on one bank, Wittgenstein on the other; Kutuzov's main army never arrives; two bridges, which Eblé burns behind the army while stragglers are still on the far side ([article](https://www.historyofwar.org/articles/battles_berezina.html), [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Berezina) ✓).
+- Leipzig: Saxons go over on 18 October; the only Elster bridge is blown too early on 19 October; **four** allied armies (Bohemia,
+  Silesia, North, Poland), and the Saxons go to the Army of the North ([Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Leipzig) ✓ for the
+  armies and Saxons, [article](https://www.worldhistory.org/article/2287/battle-of-leipzig/)).
+- Waterloo: wet ground delays the start; La Haye Sainte falls about 6 pm; Hougoumont holds; the Prussians take and lose Plancenoit; the Guard is repulsed; Grouchy is not there ([National Army Museum](https://www.nam.ac.uk/explore/waterloo), [National Geographic](https://www.nationalgeographic.com/history/history-magazine/article/why-napoleon-lost-battle-waterloo)). About 72,000 French, 68,000 under Wellington, up to 50,000 Prussians ([Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Waterloo) ✓).
 
 ## Disputed or legend
 
 - "Little corporal" as short: he was of ordinary height; the image comes from French units and British cartoons (unchecked).
 - The line about the hill at Toulon exists in several later forms; present it as told (unchecked).
-- Masses drowning in the ponds at Austerlitz: legend or heavy exaggeration (unchecked).
-- Who ordered Kellermann's charge; how many Saxons changed sides (about 3,000 to 10,000 in various accounts).
+- Masses drowning in the ponds at Austerlitz: the episode is disputed ([article](https://en.wikipedia.org/wiki/Battle_of_Austerlitz) ✓).
+- Who ordered Kellermann's charge; how many Saxons changed sides (about 3,000 to 10,000 in various accounts; 5,000 to 6,000 in the article).
 
 ## How games portray him
 
@@ -68,11 +75,11 @@ Stars: more units saved; Plancenoit held longer. Grouchy stays a decision (the r
 |---|---|---|
 | 1 | December is right; by then he was no longer a captain. | "young artillery officer". |
 | 2 | Bridge and ford fit (ford detail unchecked). | Keep. |
-| 3 | Going up the Nile's west bank, the river was on the French left (unchecked). | Mirror the map. |
+| 3 | The French marched south with the Nile on their left (confirmed). | Mirror the map. |
 | 4 | Fits. | Keep. |
 | 5 | Good; "Allies" is confusing in a game. | "Russians and Austrians". |
 | 6 | Davout was not at Jena. | Remove him or tell Auerstedt on a card. |
 | 7 | Briefing denies a flank that the map offers. | "He will not go round." |
 | 8 | No Kutuzov vanguard at the crossing; bridges, not fords. Defeat below 6 carts but the goal needs only 5. | "Wittgenstein"; two bridges; align the two numbers. |
-| 9 | Saxons left on the Swedish and Russian side of the ring, not towards the Austrians; four armies (unchecked detail). | Change the receiving side. |
+| 9 | Saxons left on the Swedish and Russian side of the ring, not towards the Austrians; four armies, not three. | Change the receiving side; "four armies" or "the allied armies". |
 | 10 | Counterfactual; see above. | Honourable retreat. |

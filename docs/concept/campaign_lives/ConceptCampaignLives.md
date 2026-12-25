@@ -1,6 +1,6 @@
 # Campaign of lives: ten chapters, each a commander's life
 
-> **ACCEPTED**: go of the owner on 2026-12-25 (section 16). The engine part is being built; screens wait for the UX expert.
+> **ACCEPTED**: go of the owner on 2026-12-25 (section 16). The engine part is being built; the campaign screens are built as agreed with the UX expert (6.4).
 
 | | |
 |---|---|
@@ -210,7 +210,9 @@ flow B, the rest as recommended, with the coordinator's changes. The UX expert a
   mission with "Briefing" on the right. From font scale 1.35 the zigzag may become a straight line. With reduced motion
   nothing glides. Back goes one level up.
 - **Briefing:** full screen; "How to win" (with the rule of fleeing and the defeat conditions, for all acts) above the story, the map right below it
-  (a still picture from the mission data, no enemies under fog); it scrolls, "Start mission" stays.
+  (a still picture from the mission data, no enemies under fog); it scrolls, "Start mission" stays. In landscape two
+  columns that scroll on their own: how to win and lose on the left; map, bonus stars and story on the right. Wherever
+  campaign text scrolls, the scroll mark has a strip of its own below it.
 - **Battle:** an act panel, open at most 25 % of the height in portrait and 45 % in landscape, scrolling; closed it
   still shows one line with the open goal ("Act 2 · Hold the ring · Enemy 41/58", "Feind 41/58"); a goal tap moves the
   camera so that neither the goal nor the general is under the panel; a tap on a goal moves the camera there and the goal is marked on the map; the round limit only in
@@ -351,7 +353,7 @@ The Caesar chapter's ids (position in the chapter, new id, what happens to today
 | `rules/objectives/conditions.dart`, `effects.dart` | the new conditions and effects of 6.2 |
 | `agents/scripted/scripted_agents.dart` | one agent that applies the orders, else the role; reads the definition by scenario id |
 | `game_scenarios` | chapter folders, `campaign.dart`, star aliases |
-| `flutter_app` campaign screens | after the UX decision |
+| `flutter_app` campaign screens | built as agreed (6.4) |
 
 The data stays owned by the mission definition; the save keeps only tags and fired triggers as today.
 
@@ -459,7 +461,7 @@ flowchart TD
 | Saves | removed Caesar missions | message |
 | Replays, determinism | none for the free game | check |
 | Backend | none | |
-| UI | campaign screens for ten chapters, acts | after UX |
+| UI | campaign screens for ten chapters, acts | built as agreed (6.4) |
 | Balance | each mission with a test player | |
 | Performance | large finales | measure |
 | Docs and tests | campaign concept row, win tests for every mission | |
@@ -552,6 +554,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Campaign screens built as agreed with the UX expert (6.4: two briefing columns in landscape, scroll mark below the text). |
 | 2026-12-25 | Chapters 5 to 10 added; a broken army satisfies only the goals about that army. |
 | 2026-12-25 | Chapters 5 to 7 moved to the second pull request (open review findings). |
 | 2026-12-25 | Chapters 2 to 7 refreshed after the reviews; defeat rule of 6.3 corrected; D-15; act panel above the bottom bar. |

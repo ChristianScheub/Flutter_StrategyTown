@@ -46,6 +46,13 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  // The screens of the campaign take the first and the last mission of a chapter.
+  test('no chapter is empty', () {
+    for (final c in Campaign.chapters) {
+      expect(c.missions, isNotEmpty, reason: c.id);
+    }
+  });
+
   test('no computer side that follows a script runs out of food before the round limit', () {
     for (final m in Campaign.missions) {
       for (final side in (m.start as PlacedStart).sides.where((s) => s.role != null)) {
