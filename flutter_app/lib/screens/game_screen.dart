@@ -19,6 +19,7 @@ import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
 import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ui3d/codex/codex_window.dart';
 import '../ui3d/widgets/map_still.dart';
@@ -32,7 +33,7 @@ import '../ui3d/hud/border_prompt.dart';
 import '../services/blueprint/blueprint_runner.dart';
 import '../ui3d/blueprint/blueprint_card.dart';
 import '../ui3d/blueprint/blueprint_ui.dart';
-import '../ui3d/hud/combat_3d.dart' show CombatPreview;
+import '../ui3d/hud/combat_3d.dart' show Clash, CombatPreview;
 import '../ui3d/hud/nuclear_launch_dialog.dart';
 import '../ui3d/hud/diplomacy_3d.dart';
 import '../ui3d/hud/era_gift.dart';
@@ -121,6 +122,7 @@ import '../ui_scene/map_style.dart';
 import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/engine_texts.dart';
 import '../l10n/player_names.dart';
+import '../ui3d/hud/allies.dart';
 
 part 'game_screen_army.dart';
 part 'game_screen_give_up.dart';
@@ -1229,6 +1231,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The banner of a new era under the top bar.
   Widget? _eraBanner(GameState state) {
     final moment = _eraMoment;
+    // A notice waits while the round report is open, so it does not lie over it; it comes once the report is closed.
+    final reading = _reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId));
+    if (moment == null && reading) return null;
     if (moment == null && _promoText != null && state.isCurrentPlayerHuman) {
       final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
       return NoticeBanner(
@@ -2453,10 +2458,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       }
       plan = again;
     }
+    final selected = ref.read(resolvedSelectionProvider).selectedUnit?.id;
     final done = plan.execute(ref.read(gameControllerProvider).dispatch);
+    // The combat card is made from the same two states (see GameHud3D).
+    final card = Clash.between(state, ref.read(gameStateProvider), selected);
     _refocusTroop(focus.at, focus.type, focus.count);
     if (done < plan.attackers.length) {
       _troopNotice(context.t('gameScreen:attackStopped', args: {'done': done, 'total': plan.attackers.length}));
+    } else if (card != null && plan.oneTarget) {
+      // The card says it all: the note would only cover the top bar. A screen reader still hears it.
+      SemanticsService.sendAnnouncement(View.of(context), plan.summary, Directionality.of(context));
     } else {
       _troopNotice(plan.summary);
     }
@@ -2973,7 +2984,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final selection = ref.watch(resolvedSelectionProvider);
     // The factions of the scenario for the mini map and the overview (read where the map is built; watched here), and their
     // colours for everything that is coloured by its owner.
-    OwnerColors.assigned = ref.watch(factionViewProvider)?.playerColours ?? const {};
+    OwnerColors.assigned =
+        Allies.colours(gameState, endViewer(gameState), ref.watch(factionViewProvider)?.playerColours ?? const {});
     // The marks of units with an auto-harvest order follow the orders.
     ref.watch(autoHarvestProvider);
     ref.watch(travelPickProvider);

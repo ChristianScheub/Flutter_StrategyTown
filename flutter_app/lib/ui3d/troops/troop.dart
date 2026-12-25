@@ -240,6 +240,9 @@ class TroopAttack {
 
   bool get possible => attackers.isNotEmpty;
 
+  /// Whether one thing was attacked: a single unit, or a building with no units on it.
+  bool get oneTarget => unitsBefore + (building == null ? 0 : 1) == 1;
+
   /// The same attackers with the same outcome as [other].
   bool sameOutcome(TroopAttack other) =>
       target == other.target &&
