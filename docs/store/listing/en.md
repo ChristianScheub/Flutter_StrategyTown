@@ -35,7 +35,7 @@ FIGHT AND NEGOTIATE
 • Every unit has strengths and weaknesses. The right choice beats sheer numbers.
 • Towers, walls and fortresses protect your cities.
 • Make non-aggression pacts and alliances, trade, spy or declare war.
-• Lose your capital and you have only a few rounds to win it back.
+• Lose your capital and you have 15 rounds to win it back or name a new one.
 
 PLAY YOUR WAY
 • Campaign with 20 missions in two chapters: Foundations and Caesar in Gaul.

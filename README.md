@@ -115,7 +115,7 @@ dart pub get
 | `shared_preferences`, `path_provider`, `web` | settings and saved games (preferences, files, IndexedDB) |
 | `archive` | compression |
 | `equatable`, `uuid`, `json_annotation` | models |
-| `shelf`, `shelf_router`, `http` | backend and its API |
+| `shelf`, `shelf_router` | backend and its API |
 
 The licences of the packages are in the app under ⓘ → Open-source licences. 3D models and textures are made for the
 game ([tools/models](tools/models/README.md)).
