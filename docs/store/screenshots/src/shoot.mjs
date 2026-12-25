@@ -1,6 +1,6 @@
 // Takes the raw game pictures from the web build in every store size.
 // Run through capture.sh (it builds, exports the save and serves the build); alone:
-//   node shoot.mjs <url> <dir with realm.json and front.json> <out dir> [lang] [device ...]
+//   [SCENES=1-realm,..] node shoot.mjs <url> <dir with realm.json and front.json> <out dir> [lang] [device ...]
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -11,7 +11,7 @@ const saves = Object.fromEntries(['realm', 'front'].map((n) => [n, JSON.parse(re
 const devices = {
   iphone69: [440, 956, 3],   // 1320 x 2868
   ipad13: [1032, 1376, 2],   // 2064 x 2752
-  phone: [360, 640, 3],      // 1080 x 1920
+  phone: [432, 768, 2.5],    // 1080 x 1920
   tablet: [800, 1280, 2],    // 1600 x 2560
 };
 
@@ -29,10 +29,12 @@ async function clearTips() {
   await maybe(/^(Close|Dismiss)/);
 }
 const resume = async () => { await press(/^Continue/, 28); await clearTips(); await wait(3); };
+const realistic = { 'flutter.setting_map_style': JSON.stringify('realistic'), 'flutter.setting_map_quality': JSON.stringify('high') };
 
-// name: [the save it starts from, what it does]. The first three carry the store page.
+// name: [the save it starts from, what it does, settings]. The first three carry the store page; three use the
+// realistic map (in the game marked beta), the others the classic one, where details read better.
 const scenes = {
-  '1-realm': ['realm', resume],
+  '1-realm': ['realm', async () => { await resume(); await wait(60); }, realistic],
   '2-attack': ['front', async () => {
     await resume();
     const { width, height } = page.viewportSize();
@@ -41,15 +43,15 @@ const scenes = {
     await press(/targets?/, 4);
     await maybe(/^(Close|Dismiss)$/);
   }],
-  '3-front': ['front', resume],
+  '3-front': ['front', async () => { await resume(); await wait(60); }, realistic],
   '4-research': ['realm', async () => { await resume(); await press(/^Research/, 5); }],
   '5-diplomacy': ['realm', async () => { await resume(); await press(/^Diplomacy/, 5); }],
   '6-europe': ['realm', async () => {
     await press(/^Scenario Game/); await press(/Europe, Middle Ages/, 4); await press(/^Start game/, 30);
     await clearTips();
     for (let i = 0; i < 2; i++) await maybe(/^Zoom out/);
-    await maybe(/^Close/); await wait(4);
-  }],
+    await maybe(/^Close/); await wait(60);
+  }, realistic],
   '7-editor': ['realm', async () => { await press(/^New free game/, 3); await press('My map', 3); await press('New map', 4); }],
   '8-campaign': ['realm', async () => { await press(/^Campaign/, 3); }],
 };
@@ -57,9 +59,10 @@ const scenes = {
 for (const [device, [width, height, dpr]] of Object.entries(devices)) {
   if (only.length && !only.includes(device)) continue;
   mkdirSync(`${out}/${device}`, { recursive: true });
-  for (const [name, [save, run]] of Object.entries(scenes)) {
+  for (const [name, [save, run, settings]] of Object.entries(scenes)) {
+    if (process.env.SCENES && !process.env.SCENES.split(',').includes(name)) continue;
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, locale: lang });
-    await context.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, saves[save]);
+    await context.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, { ...saves[save], ...settings });
     page = await context.newPage();
     try {
       await page.goto(url);

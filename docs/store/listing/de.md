@@ -46,7 +46,7 @@ SPIELEN, WIE DU WILLST
 • Karteneditor: forme eigene Karten, setze Startplätze, exportiere und importiere sie.
 • Freies Spiel auf zufälligen Karten mit bis zu acht Computergegnern, sechs Schwierigkeitsstufen und verschiedenen Spielweisen.
 • Nebel des Krieges, Zufallsereignisse wie Dürre oder Pest: alles einstellbar.
-• Realistische 3D-Karte oder klassische Ansicht, im Hoch- und Querformat.
+• Klassische Karte oder realistische 3D-Karte (Beta), im Hoch- und Querformat.
 • Autopiloten nehmen dir Routinearbeit ab, wenn dein Reich groß wird.
 • Eingebaute Enzyklopädie erklärt Einheiten, Gebäude, Forschung und Regeln.
 

@@ -34,18 +34,23 @@ int gap(Position a, Position b) {
   return dx > dy ? dx : dy;
 }
 
-/// The player's fighting unit that has the most enemies at war close by, and how many.
-(Unit?, int) front(GameState s) {
-  Unit? best;
-  var most = 0;
-  final enemies = [
-    for (final u in s.units)
-      if (u.ownerID != me && s.diplomacy.status(me, u.ownerID) == DiplomaticStatus.war) u
-  ];
+/// The player's troop that stands next to an enemy at war and outnumbers it most, so that an attack is worth
+/// showing: one of its units and the score (own troop against the weakest neighbouring enemy troop).
+(Unit?, double) front(GameState s) {
+  final troops = <(Position, String), List<Unit>>{};
   for (final u in s.units) {
-    if (u.ownerID != me || u.attackValue == 0) continue;
-    final near = enemies.where((e) => gap(e.position, u.position) <= 3).length;
-    if (near > most) (best, most) = (u, near);
+    if (u.attackValue > 0) troops.putIfAbsent((u.position, u.ownerID), () => []).add(u);
+  }
+  Unit? best;
+  var most = 0.0;
+  for (final MapEntry(key: (at, owner), value: own) in troops.entries) {
+    if (owner != me || own.length < 8) continue;
+    final strength = own.fold<int>(0, (sum, u) => sum + u.attackValue);
+    for (final MapEntry(key: (there, other), value: enemy) in troops.entries) {
+      if (other == me || s.diplomacy.status(me, other) != DiplomaticStatus.war || gap(at, there) != 1) continue;
+      final score = strength / enemy.fold<int>(0, (sum, u) => sum + u.currentHealth);
+      if (score > most) (best, most) = (own.first, score);
+    }
   }
   return (best, most);
 }
@@ -61,22 +66,27 @@ Future<void> write(GameState state, String file) async {
 void main() {
   test('export', () async {
     const out = String.fromEnvironment('OUT');
-    final realm = named(diplomacyGame(seed: 5, rounds: 100));
+    final played = named(diplomacyGame(seed: 5, rounds: 100));
+    // The camera on the player's densest town: most buildings within three tiles.
+    final own = played.buildings.where((b) => b.ownerID == me).toList();
+    int around(Position p) => own.where((b) => gap(b.position, p) <= 3).length;
+    final town = own.where((b) => b.type == BuildingType.cityCenter).reduce((a, b) => around(a.position) >= around(b.position) ? a : b);
+    final realm = played.copyWith(cameraPosition: town.position);
     await write(realm, '$out/realm.json');
 
-    // The first of a few seeded games in which the armies stand face to face.
-    (GameState, Unit, int)? war;
-    for (var seed = 1; seed <= 12 && (war == null || war.$3 < 6); seed++) {
-      for (final rounds in [90, 120]) {
+    // Of a few seeded games, the one with the most promising attack.
+    (GameState, Unit, double)? war;
+    for (var seed = 1; seed <= 16; seed++) {
+      for (final rounds in [80, 100, 120]) {
         final s = diplomacyGame(seed: seed, rounds: rounds);
         if (s.isGameOver) continue;
-        final (unit, count) = front(s);
-        if (unit != null && count > (war?.$3 ?? 0)) war = (s, unit, count);
+        final (unit, score) = front(s);
+        if (unit != null && score > (war?.$3 ?? 0)) war = (s, unit, score);
       }
     }
-    final (state, unit, count) = war!;
+    final (state, unit, score) = war!;
     await write(named(state).copyWith(cameraPosition: unit.position), '$out/front.json');
     // ignore: avoid_print
-    print('front: ${unit.runtimeType} at ${unit.position} against $count, round ${state.turn}');
+    print('front: ${unit.runtimeType} at ${unit.position} score $score, round ${state.turn}');
   }, timeout: const Timeout(Duration(minutes: 20)));
 }

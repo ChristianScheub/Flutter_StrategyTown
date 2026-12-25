@@ -43,7 +43,7 @@ PLAY YOUR WAY
 • Map editor: shape your own maps, place the starts, export and import them.
 • Free games on random maps with up to eight computer players, six difficulty levels and different playstyles.
 • Fog of war and random events such as drought or plague: your choice.
-• Realistic 3D map or classic view, portrait and landscape.
+• Classic map or realistic 3D map (beta), portrait and landscape.
 • Autopilots take over routine work as your empire grows.
 • A built-in encyclopedia explains units, buildings, research and rules.
 
