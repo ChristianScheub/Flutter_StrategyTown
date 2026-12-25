@@ -1,0 +1,47 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import 'prussian_kit.dart';
+
+/// Chotusitz, 1742: the main army holds the village until the king is back.
+final frederickChotusitz = mission(
+  id: 'frederick_02',
+  title: 'Chotusitz',
+  rows: (Sketch(32, 20)..water(8, 2, 10, 4)..food(3, 13, 5, 14)).rows,
+  sides: [
+    player([
+      city(8, 9, level: 2), library(7, 9), barracks(8, 7), farm(3, 13), farm(4, 13), farm(5, 13), house(9, 11), house(10, 8),
+      ...block(UnitType.musketeer, 11, 6, 8), ...block(UnitType.dragoon, 9, 13, 2), ...block(UnitType.cannon, 10, 10, 1),
+    ], techs: powderTechs, stock: stock(wood: 300, stone: 100, iron: 100, food: 2300)),
+    scripted('austria', 'Austrians', SeatRole.guard, [
+      ...block(UnitType.musketeer, 19, 6, 6, tag: 'first'), ...block(UnitType.dragoon, 19, 13, 2, tag: 'first'),
+      ...block(UnitType.musketeer, 23, 6, 6, tag: 'line'), ...block(UnitType.dragoon, 23, 13, 2, tag: 'line'),
+      ...block(UnitType.cannon, 24, 9, 2, tag: 'line'),
+    ], const {}, hostFood),
+  ],
+  wars: warWith(['austria']),
+  objectives: Objectives(
+    stages: const [
+      Stage('village', [Goal('village', GroupBroken({'first'}, fewerThan: 3))]),
+      Stage('flank', [Goal('flank', GroupBroken({'line'}, fewerThan: 4))]),
+    ],
+    triggers: const [
+      Trigger('vanguard', RoundReached(6), [
+        Spawn('you', [
+          (UnitType.commander, 29, 16), (UnitType.musketeer, 28, 16), (UnitType.musketeer, 28, 17), (UnitType.musketeer, 29, 17),
+          (UnitType.dragoon, 27, 16), (UnitType.dragoon, 27, 17), (UnitType.dragoon, 26, 17),
+        ], tag: 'vanguard'),
+      ]),
+    ],
+    orders: const [
+      Order('austria', Assault(), groups: {'first'}),
+      Order('austria', Assault(), groups: {'line'}, when: AnyOf([InStage('flank'), RoundReached(10)])),
+    ],
+    defeat: const [Not(HeldPlace(8, 9)), Not(Units(min: 6))],
+    roundLimit: 35,
+    stars: const [Goal('foot', LostAtMost(3, units: {UnitType.musketeer})), Goal('fast', ByRound(20))],
+    locks: powderAge,
+    hints: const [Hint('hold', InStage('village'))],
+  ),
+);
