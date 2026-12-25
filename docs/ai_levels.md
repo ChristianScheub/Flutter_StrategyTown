@@ -70,7 +70,7 @@ In two packages that come on whole:
 - **Growth:** settles past ten cities, two settlers at a time when very rich.
 - **Towers and walls:** more of them (at the library, at rich works, when rich, at threatened cities).
 - **Army:** keeps up with the largest rival army, turns a hoard of food into extra soldiers, and when rich trains the strongest units instead of the cheapest for their strength.
-- **Harvest:** its farmers, lumberjacks and miners no longer go out for a resource of which the buildings already bring 100 times what one of them could harvest in a turn.
+- **Harvest:** its farmers, lumberjacks and miners no longer go out for a resource of which the buildings already bring 100 times what one of them could harvest in a turn. A worker that stays may be put to building instead; at round 500 such a player had about 6 % fewer farms, mines and lumber camps (32 games, within the noise).
 - **War aims:** no peace while winning or against the last rival, keeps a truce to build up.
 - **War when it sees its chance:** after a long peace or when a city of a rival lies open; it attacks a city without a
   covering tower however long the breach takes.
