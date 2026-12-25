@@ -26,6 +26,7 @@ import '../input/map_keys.dart';
 import 'keys_window.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -405,7 +406,7 @@ class _GameHud3DState extends State<GameHud3D> {
     if (_state.researchVictory && !identical(before.research, _state.research)) {
       for (final id in _state.activePlayerIds) {
         if (id == _state.currentPlayerId || !ResearchRules.runningFinal(_state, id) || ResearchRules.runningFinal(before, id)) continue;
-        final name = _state.playerManager.getPlayer(id)?.name ?? id;
+        final name = playerNameIn(_state, id);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.t('gameHud:startedAgi', args: {'name': name}))));
         });
@@ -677,7 +678,7 @@ class _GameHud3DState extends State<GameHud3D> {
                     child: _RoundBanner(
                       key: ValueKey(_bannerKey),
                       round: _state.turn,
-                      player: _state.playerManager.getPlayer(_state.currentPlayerId)?.name ?? _state.currentPlayerId,
+                      player: playerNameIn(_state, _state.currentPlayerId),
                       human: _state.isCurrentPlayerHuman,
                     ),
                   ),
@@ -810,7 +811,7 @@ class _GameHud3DState extends State<GameHud3D> {
                           state: _state,
                           playerId: me,
                           type: type,
-                          nameOf: (id) => _state.playerManager.getPlayer(id)?.name ?? id,
+                          nameOf: (id) => playerNameIn(_state, id),
                           onFull: widget.onStats == null ? null : () => Stats3D.show(context, tab: StatsTab.economy, resource: type)),
                       detail: type == ResourceType.food
                           ? context.t('gameHud:foodDetail', args: {'income': shortAmount(income), 'upkeep': shortAmount(upkeep)})
@@ -843,19 +844,18 @@ class _GameHud3DState extends State<GameHud3D> {
 
   Widget _playerChip(bool compact) {
     final me = _state.currentPlayerId;
-    final player = _state.playerManager.getPlayer(me);
     final human = _state.isCurrentPlayerHuman;
     return _chip(
       tooltip: _state.playerManager.playerCount > 1
-          ? context.t('gameHud:playingSwitch', args: {'name': player?.name ?? me})
-          : context.t('gameHud:playing', args: {'name': player?.name ?? me}),
+          ? context.t('gameHud:playingSwitch', args: {'name': playerNameIn(_state, me)})
+          : context.t('gameHud:playing', args: {'name': playerNameIn(_state, me)}),
       onTap: widget.onSwitchPlayer,
       leading: human ? Icons.person : Icons.computer,
       child: compact
           ? const SizedBox.shrink()
           : ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 140),
-              child: Text(player?.name ?? me,
+              child: Text(playerNameIn(_state, me),
                   overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
             ),
     );

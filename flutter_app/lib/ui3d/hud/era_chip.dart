@@ -8,6 +8,7 @@ import 'era_help.dart';
 import 'era_view.dart';
 import 'hud_style.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// The roman numeral of an era in a rounded box (gold when it is the player's
 /// own, outlined for the others), the mark used in the header, the players
@@ -428,7 +429,7 @@ class ResearchRaceBadge extends StatelessWidget {
     for (final e in ResearchRules.raceOf(state).entries) {
       final a = e.value.running;
       if (e.value.stage == 0 && a?.techId != ResearchRules.victoryTech) continue;
-      final name = state.playerManager.getPlayer(e.key)?.name ?? e.key;
+      final name = playerNameIn(state, e.key);
       final progress = a == null
           ? context.t(e.value.stage == 2 ? 'eraChip:agiTwo' : 'eraChip:agiOne')
           : context.t('eraChip:raceToVictory', count: a.turnsLeft, args: {'count': a.turnsLeft});

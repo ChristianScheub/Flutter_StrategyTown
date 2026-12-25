@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 
 import 'tech_tree_3d.dart' show TechStatus, TechTree3D;
 import '../../l10n/app_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// What the era and research screens show, worked out from the game state
 /// only (nothing here changes the game): the gate to the next era, the
@@ -68,7 +69,7 @@ abstract final class EraView {
     final vis = visible ?? EraRules.visibleRivals(state, me);
     return [
       for (final id in vis)
-        if (state.researchOf(id).completed.contains(techId)) state.playerManager.getPlayer(id)?.name ?? id,
+        if (state.researchOf(id).completed.contains(techId)) playerNameIn(state, id),
     ];
   }
 
@@ -115,7 +116,7 @@ abstract final class EraView {
   static List<EraStanding> standings(GameState state, String me) {
     final vis = EraRules.visibleRivals(state, me);
     EraStanding of(String id, {required bool seen}) {
-      final name = state.playerManager.getPlayer(id)?.name ?? id;
+      final name = playerNameIn(state, id);
       if (!seen) return EraStanding(id: id, name: name, seen: false);
       final era = EraRules.eraOf(state, id);
       final techs = state.researchOf(id).completed.length;

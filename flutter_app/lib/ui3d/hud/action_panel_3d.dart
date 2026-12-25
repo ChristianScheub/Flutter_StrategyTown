@@ -37,6 +37,7 @@ import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_labels.dart';
+import '../../l10n/player_names.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
@@ -359,7 +360,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     final owner = Territory.of(state).ownerAt(p);
     if (owner == null) return null;
     if (owner == me) return _tr(context, 'actionCards:landYours');
-    final name = state.playerManager.getPlayer(owner)?.name ?? owner;
+    final name = playerNameIn(state, owner);
     // What lets the troops in (or not); the rules of the border are TerritoryRules', the words only follow them.
     final key = TerritoryRules.isClosed(state, me, owner)
         ? 'actionCards:landClosed'

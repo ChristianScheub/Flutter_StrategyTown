@@ -11,6 +11,7 @@ import 'cyber_panel.dart' show CyberView;
 import 'hud_style.dart';
 import 'rank_widgets.dart' show rankColor;
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// The sections of the round report, in the order shown.
 enum ReportSection { underAttack, needsYou, done }
@@ -164,7 +165,7 @@ class RoundReport {
         out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, tr('roundReportNews:buildingDestroyed', args: {'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.ownerID != me) {
-        final who = after.playerManager.getPlayer(now.ownerID)?.name ?? now.ownerID;
+        final who = playerNameIn(after, now.ownerID);
         out.add(ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad, tr('roundReportNews:buildingTaken', args: {'who': who, 'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.currentHealth < b.currentHealth) {
@@ -237,7 +238,7 @@ class RoundReport {
     if (!StealthRules.anyStealth(after.units)) return const [];
     final out = <ReportEntry>[];
     final was = {for (final u in before.units) u.id: u};
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     for (final u in after.units) {
       if (u.spec.stealth == null) continue;
       final old = was[u.id];
@@ -271,7 +272,7 @@ class RoundReport {
       for (final e in after.events.expulsions)
         if (!before.events.expulsions.contains(e)) e,
     ];
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     final out = <ReportEntry>[];
     for (final byLand in _groupBy(fresh.where((e) => e.owner == me && e.to != null), (e) => e.landOwner).entries) {
       out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.gold,
@@ -303,7 +304,7 @@ class RoundReport {
   /// The line for a city of mine that was taken: who took it, what it is now,
   /// how many buildings went with it and what was looted.
   static ReportEntry cityFallEntry(GameState state, CityCapture c) {
-    final who = state.playerManager.getPlayer(c.taker)?.name ?? c.taker;
+    final who = playerNameIn(state, c.taker);
     final loot = BuildingFall.lootText(c.loot);
     final parts = [
       tr('roundReportNews:nowLevel', args: {'level': c.newLevel}),
@@ -321,7 +322,7 @@ class RoundReport {
   /// realm passed on.
   static List<ReportEntry> capitalNews(GameState before, GameState after, String me) {
     final out = <ReportEntry>[];
-    String nameOf(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String nameOf(String id) => playerNameIn(after, id);
     for (final n in after.events.capitalNews) {
       if (before.events.capitalNews.contains(n)) continue;
       final mine = n.loser == me, held = n.holder == me;
@@ -401,7 +402,7 @@ class RoundReport {
   /// deal. Only a display: compares the two states.
   static List<ReportEntry> researchNews(GameState before, GameState after, String me) {
     final out = <ReportEntry>[];
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     final era = EraRules.eraOf(after, me);
     if (era > EraRules.eraOf(before, me)) {
       out.add(ReportEntry(ReportSection.done, Icons.flag, HudStyle.gold,
@@ -454,7 +455,7 @@ class RoundReport {
     for (final other in after.playerManager.playerIds) {
       if (other == me) continue;
       final was = before.diplomacy.status(me, other), now = after.diplomacy.status(me, other);
-      final name = after.playerManager.getPlayer(other)?.name ?? other;
+      final name = playerNameIn(after, other);
       if (was == DiplomaticStatus.pact && now == DiplomaticStatus.peace) {
         out.add(ReportEntry(ReportSection.needsYou, Icons.handshake_outlined, HudStyle.gold,
             tr('roundReportNews:pactEnded', args: {'player': name}), needs: true));
@@ -473,7 +474,7 @@ class RoundReport {
       if (!d.terms.passage || !d.involves(me) || left < 1 || left > DealRules.passageWarning) continue;
       // Between allies there is nothing to leave.
       if (after.diplomacy.status(me, d.otherOf(me)) == DiplomaticStatus.alliance) continue;
-      final name = after.playerManager.getPlayer(d.otherOf(me))?.name ?? d.otherOf(me);
+      final name = playerNameIn(after, d.otherOf(me));
       out.add(ReportEntry(ReportSection.needsYou, Icons.exit_to_app, HudStyle.gold,
           tr('roundReportNews:passageEnds', count: left, args: {'player': name}),
           needs: true));

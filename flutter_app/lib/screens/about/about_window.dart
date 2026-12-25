@@ -15,7 +15,7 @@ import '../../ui3d/hud/hud_window.dart';
 const appVersion = '1.0.0';
 
 /// The parts of the privacy policy and of the legal notice, in the order shown.
-const privacyParts = ['intro', 'controller', 'device', 'android', 'play', 'web', 'contact', 'rights', 'objection', 'changes'];
+const privacyParts = ['intro', 'controller', 'device', 'store', 'web', 'contact', 'rights', 'objection', 'changes'];
 const imprintParts = ['provider', 'contact'];
 const _creditParts = ['earth', 'terrain', 'art', 'fonts'];
 

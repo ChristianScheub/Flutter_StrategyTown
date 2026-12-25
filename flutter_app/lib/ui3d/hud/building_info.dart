@@ -7,6 +7,7 @@ import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_labels.dart';
 import '../../widgets/upgrade_payback_view.dart';
+import '../../l10n/player_names.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
@@ -197,7 +198,7 @@ class CityFacts extends StatelessWidget {
     final claim = CapitalRules.claimOnCity(state, city.id);
     if (claim != null) {
       out.add(_tr(context, 'capital:oldCapital',
-          args: {'loser': state.playerManager.getPlayer(claim.loser)?.name ?? claim.loser},
+          args: {'loser': playerNameIn(state, claim.loser)},
           count: CapitalRules.roundsLeft(state, claim)));
     }
     // The next rank that needs people (the top rank only for the capital).
