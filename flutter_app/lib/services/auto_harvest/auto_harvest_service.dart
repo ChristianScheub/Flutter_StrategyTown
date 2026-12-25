@@ -1,3 +1,4 @@
+import 'march_service.dart';
 import 'package:game_core/game_core.dart';
 
 import 'auto_order.dart';
@@ -398,7 +399,7 @@ class AutoHarvestService {
       final p = route[i];
       final cost = reach[p];
       if (cost == null || cost > unit.actionsLeft) continue;
-      if (unit.position.manhattanDistance(p) > MovementRules.reachBudget(s, unit)) continue;
+      if (unit.position.manhattanDistance(p) > MovementRules.maxReach(s, unit)) continue;
       if (PathFinder.blocked(s, unit, p)) continue;
       if (!s.map.getTile(p).isWalkable && !s.hasDamAt(p)) continue;
       return p;
@@ -426,7 +427,7 @@ class AutoHarvestService {
       final stride = state == null || viewer == null
           ? 1
           : MovementRules.observedStride(state, viewer, e, visibleRivals: visible);
-      final reach = e.maxActions * stride + range;
+      final reach = e.maxActions * stride * (state == null ? 1 : MarchService.landFactor(state, e)) + range;
       final d = e.position.manhattanDistance(p);
       if (d <= dangerRadius || d <= reach) return true;
     }

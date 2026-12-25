@@ -72,7 +72,7 @@ class SendBuild {
   /// build rule then says what it could build there at all.
   static GameState rested(GameState state, Unit unit, {Position? at}) => state.copyWith(units: [
         for (final u in state.units)
-          if (u.id == unit.id) u.copyWith(position: at ?? u.position, actionsLeft: u.maxActions) else u
+          if (u.id == unit.id) u.copyWith(position: at ?? u.position).resetActions() else u
       ]);
 
   /// Whether [unit] builds anything at all (a destination then asks what to

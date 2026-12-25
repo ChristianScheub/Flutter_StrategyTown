@@ -6,6 +6,10 @@ import 'package:game_core/game_core.dart';
 class GameMapController extends MapJumpTarget {
   void Function(Position)? jumpToPosition;
 
+  /// Brings the tile of what is being selected into free view, once its panels are there: the map does not move when it
+  /// stands free already (null: the map cannot, use [jumpToPosition]).
+  void Function(Position)? reveal;
+
   /// Flies there and zooms (zoom as for [setZoom]), with the tile [lift] screen pixels above the middle; without a
   /// [duration] the view is there at once. Only the 3D map has this.
   void Function(Position, {required double zoom, double lift, Duration? duration})? flyToView;

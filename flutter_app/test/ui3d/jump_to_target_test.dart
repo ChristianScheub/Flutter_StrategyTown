@@ -192,10 +192,16 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       final c = await open(tester);
       await panAway(tester, c, settlerAt);
-      c.read(gameControllerProvider).jumpToFirstSettler();
       final map = tester.state<GameMap3DState>(find.byType(GameMap3D));
-      final here = map.camera.centerTile;
-      expect((here.$1, here.$2), (settlerAt.x, settlerAt.y), reason: 'there at once');
+      final before = map.camera.centerTile;
+      c.read(gameControllerProvider).jumpToFirstSettler();
+      // Nothing moves until the panels are measured; then the view is there in one step.
+      final seen = <(int, int)>{};
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        seen.add(map.camera.centerTile);
+      }
+      expect(seen.length, lessThanOrEqualTo(2), reason: '$before $seen');
       await frames(tester, 5);
       expectInView(tester, c, settlerAt);
       await close(tester);

@@ -83,7 +83,7 @@ class UnitUpgradeRules {
       currentHealth: current,
     );
     final replacement = SpecUnit(id: old.id, type: next, position: old.position,
-        maxActions: UnitSpecs.of(next).actions, actionsLeft: 0,
+        maxActions: UnitSpecs.of(next).actions, actionsLeft: 0, halfPoint: false,
         isSelected: old.isSelected, combatCapability: combat,
         creationTurn: old.creationTurn, hasBuiltSomething: old.hasBuiltSomething, ownerID: old.ownerID);
     final units = List<Unit>.of(state.units);
