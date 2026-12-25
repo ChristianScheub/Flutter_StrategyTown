@@ -76,6 +76,49 @@ final class SetRelation implements Effect {
           .withRelation(view.side, playerOfSide(view, side), Relation(status, since: view.state.turn)));
 }
 
+/// The side [side] joins the side [to] (the mission side when null): it is allied with it and has every relation [to]
+/// has with the others.
+final class ChangeSide implements Effect {
+  const ChangeSide(this.side, {this.to});
+  final String side;
+  final String? to;
+
+  @override
+  GameState apply(ObjectiveView view) {
+    final state = view.state;
+    final mover = playerOfSide(view, side), target = playerOfSide(view, to);
+    var diplomacy = state.diplomacy;
+    for (final other in state.playerManager.playerIds) {
+      if (other == mover) continue;
+      final relation = other == target
+          ? Relation(DiplomaticStatus.alliance, since: state.turn)
+          : Relation(state.diplomacy.relation(target, other).status, since: state.turn);
+      diplomacy = diplomacy.withRelation(mover, other, relation);
+    }
+    return state.copyWith(diplomacy: diplomacy);
+  }
+}
+
+/// The units of [groups] that belong to a computer side of the mission with a role leave the map, with what they carry:
+/// an army that breaks. It is no loss for the goals that count losses.
+final class Rout implements Effect {
+  const Rout(this.groups);
+  final Set<String> groups;
+
+  @override
+  GameState apply(ObjectiveView view) {
+    final state = view.state;
+    final roles = state.scenario!.seats;
+    final ids = {for (final g in groups) ...?view.progress.tags[g]};
+    final gone = {for (final u in state.units) if (ids.contains(u.id) && roles.containsKey(u.ownerID)) u.id};
+    if (gone.isEmpty) return state;
+    for (final e in state.cargo.entries) {
+      if (gone.contains(e.key)) gone.addAll(e.value);
+    }
+    return state.copyWith(units: [for (final u in state.units) if (!gone.contains(u.id)) u]).cleanedCargo();
+  }
+}
+
 /// Resources for the mission side.
 final class Give implements Effect {
   const Give(this.resources);
