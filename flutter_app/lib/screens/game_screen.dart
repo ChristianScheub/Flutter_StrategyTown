@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../l10n/app_texts.dart';
+import '../services/known_game.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../services/rally/rally_provider.dart';
 import '../services/rally/rally_runner.dart';
@@ -322,6 +323,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   GameState? _knownOf;
   GameState? _knownState;
   Vision? _knownVision;
+  final KnownGame _knownGame = KnownGame();
 
   /// The name signs of the lands the player knows, while the borders and the names are shown (empty: none).
   List<LandSign> _landSigns(GameState gameState) {
@@ -334,7 +336,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   GameState _known(GameState state) {
     if (!state.fogOfWar) return Perception.of(state, state.currentPlayerId); // the game itself, less the units concealed from the player (6.2.2 rule 7)
     if (!identical(_knownOf, state)) {
-      _knownState = Perception.of(state, state.currentPlayerId);
+      _knownState = _knownGame.of(state);
       _knownVision = Vision.of(state, state.currentPlayerId, reveal: true);
       _knownOf = state;
     }

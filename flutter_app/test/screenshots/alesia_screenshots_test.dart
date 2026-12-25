@@ -1,7 +1,8 @@
 // Pictures of the screens of a great battle (mission Alesia): the act panel closed and open, a new act, the flight of
 // the enemy army and the save of a rebuilt mission. Sizes, text scales and languages are those of the concept
 // (docs/concept/campaign_lives 6.4). The pictures are single files; docs/pr-screenshots/alesia/ keeps one sheet per
-// state, made from them.
+// state, made from them. `goals` is the case the bar covered: the open goals of another mission, held sideways, with a
+// unit selected.
 //
 //   flutter test test/screenshots/alesia_screenshots_test.dart \
 //     --dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=/some/dir
@@ -28,7 +29,7 @@ import 'shot_tools.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 const sizes = [Size(390, 844), Size(844, 390), Size(800, 330), Size(360, 640)];
-const states = ['closed', 'open', 'act', 'fled', 'load'];
+const states = ['closed', 'open', 'act', 'fled', 'load', 'goals'];
 
 void main() {
   setUpAll(() async {
@@ -38,7 +39,7 @@ void main() {
   });
 
   for (final state in states) {
-    for (final size in sizes) {
+    for (final size in state == 'goals' ? [sizes[1], sizes[2]] : sizes) {
       for (final scale in [1.3, 2.0]) {
         for (final lang in ['en', 'de']) {
           final name = '${state}_${size.width.toInt()}x${size.height.toInt()}_${lang}_${(scale * 10).toInt()}';
@@ -61,7 +62,11 @@ void main() {
             addTearDown(container.dispose);
             final start = alesiaStart();
             final relief = alesiaRelief(start);
-            container.read(gameStateProvider.notifier).loadGameState(state == 'fled' ? relief : start);
+            container.read(gameStateProvider.notifier).loadGameState(switch (state) {
+              'fled' => relief,
+              'goals' => ScenarioStart.build(Campaign.byId('foundations_06')!.resolve(const GameSetup()), worldSeed: 1).state,
+              _ => start,
+            });
             if (state == 'load') await tester.runAsync(() => saveOfARemovedMission(start));
             await tester.pumpWidget(shootable(UncontrolledProviderScope(
                 container: container,
@@ -74,6 +79,11 @@ void main() {
             await settle(tester, frames: 12);
             Future<void> wait() => settle(tester, frames: 8);
             switch (state) {
+              case 'goals':
+                container.read(gameControllerProvider).selectUnit(
+                    container.read(gameStateProvider).units.firstWhere((u) => u.ownerID == ScenarioStart.humanId).id);
+                await wait();
+                await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
               case 'open':
                 await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
               case 'act':

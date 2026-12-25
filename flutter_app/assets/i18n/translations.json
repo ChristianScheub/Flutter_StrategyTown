@@ -4207,6 +4207,7 @@
       "whenTone": "{{when}} · {{tone}}"
     },
     "foundingGoButton": {
+      "short": "Nearest site",
       "label": "Go to nearest site",
       "tip": "Walks to the nearest free tile where a city may be founded",
       "noSite": "No free site for a city nearby"
@@ -4250,6 +4251,35 @@
     },
     "gameMap3d": {
       "noWebgl": "This device cannot show the 3D map."
+    },
+    "tileReason": {
+      "notOnCityTiles": "City tile",
+      "halfActionLeft": "Half action",
+      "noActionsLeft": "No actions",
+      "needsOpenWater": "Needs water",
+      "notInMission": "Locked",
+      "undamaged": "Intact",
+      "needsRunway": "No runway",
+      "cityCentreStays": "Keep it",
+      "mustTouchLand": "Not adjacent",
+      "onlyOnYourLand": "Not your land",
+      "landOfAnother": "Not yours",
+      "tooCloseToCity": "Too close",
+      "missileStockFull": "Stock full",
+      "needsManhattan": "No project",
+      "needsTech": "Research",
+      "needsCityLevel5": "Level 5+",
+      "noGrowthPlague": "Plague",
+      "needsPeopleCount": "{{have}}/{{need}} people",
+      "needsBarracksBase": "No barracks",
+      "needsHarbourBase": "No harbour",
+      "needsAirfieldBase": "No airfield",
+      "onlyInCityPickSpot": "Pick a spot",
+      "maxServed": "Max {{limit}}",
+      "noFreeWater": "No water",
+      "maxLevel": "Max level",
+      "nextRound": "Next round",
+      "tooClose": "Too close"
     },
     "actionCards": {
       "halfActionLeft": "Only half an action left",
@@ -6536,6 +6566,8 @@
       "exportTitle": "Export “{{name}}”",
       "exportHelp": "Send this text to a friend. They paste it under Import.",
       "exportDraft": "Fix the problems to export",
+      "copyFailed": "Copying did not work. The text is selected: copy it by hand.",
+      "mapText": "Map text",
       "copyText": "Copy text",
       "copied": "Copied.",
       "import": "Import",
@@ -10814,6 +10846,7 @@
       "whenTone": "{{when}} · {{tone}}"
     },
     "foundingGoButton": {
+      "short": "Bauplatz",
       "label": "Zum nächsten Bauplatz",
       "tip": "Geht zum nächsten freien Feld, auf dem eine Stadt gegründet werden darf",
       "noSite": "Kein freier Platz für eine Stadt in der Nähe"
@@ -10857,6 +10890,35 @@
     },
     "gameMap3d": {
       "noWebgl": "Dieses Gerät kann die 3D-Karte nicht anzeigen."
+    },
+    "tileReason": {
+      "notOnCityTiles": "Nicht in Stadt",
+      "halfActionLeft": "Halbe Aktion",
+      "noActionsLeft": "Keine Aktion",
+      "needsOpenWater": "Braucht Wasser",
+      "notInMission": "Gesperrt",
+      "undamaged": "Heil",
+      "needsRunway": "Keine Bahn",
+      "cityCentreStays": "Nicht abreißen",
+      "mustTouchLand": "Nicht angrenzend",
+      "onlyOnYourLand": "Nicht dein Land",
+      "landOfAnother": "Fremdes Land",
+      "tooCloseToCity": "Zu nah",
+      "missileStockFull": "Lager voll",
+      "needsManhattan": "Projekt fehlt",
+      "needsTech": "Unerforscht",
+      "needsCityLevel5": "Ab Stufe 5",
+      "noGrowthPlague": "Seuche",
+      "needsPeopleCount": "{{have}}/{{need}} Leute",
+      "needsBarracksBase": "Keine Kaserne",
+      "needsHarbourBase": "Kein Hafen",
+      "needsAirfieldBase": "Kein Platz",
+      "onlyInCityPickSpot": "Platz wählen",
+      "maxServed": "Max. {{limit}}",
+      "noFreeWater": "Kein Wasser",
+      "maxLevel": "Max. Stufe",
+      "nextRound": "Nächste Runde",
+      "tooClose": "Zu nah"
     },
     "actionCards": {
       "halfActionLeft": "Nur noch halbe Aktion",
@@ -13039,6 +13101,8 @@
       "exportTitle": "„{{name}}“ exportieren",
       "exportHelp": "Schick diesen Text an jemanden. Eingefügt wird er unter „Importieren“.",
       "exportDraft": "Zum Exportieren erst die Probleme beheben",
+      "copyFailed": "Kopieren hat nicht geklappt. Der Text ist markiert: kopiere ihn von Hand.",
+      "mapText": "Kartentext",
       "copyText": "Text kopieren",
       "copied": "Kopiert.",
       "import": "Importieren",
