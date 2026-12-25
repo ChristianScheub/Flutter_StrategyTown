@@ -51,24 +51,26 @@ final somme = mission(
     stages: [
       const Stage('reach', [Goal('reach', GroupIn({'army'}, _village, min: 6))], triggers: [
         Trigger('tanks', GroupIn({'army'}, _village, min: 6), [
-          Spawn('british', [(UnitType.tank, 24, 11), (UnitType.tank, 24, 12)], tag: 'tanks'),
+          Spawn('british', [(UnitType.tank, 23, 14), (UnitType.tank, 25, 14)], tag: 'tanks'),
         ]),
       ]),
       Stage('back', const [Goal('back', GroupBeaten('counter'))], triggers: [
-        Trigger('counter', const InStage('back'), [
+        Trigger('counter', const InStage('back'), warning: 2, [
           Spawn('second', [
-            ...wave(UnitType.soldierTroop, 40, 4, 8, wide: 2),
-            ...wave(UnitType.machineGunTeam, 40, 17, 1),
-            ...wave(UnitType.cannon, 40, 20, 1),
+            ...wave(UnitType.soldierTroop, 41, 4, 8, wide: 2),
+            ...wave(UnitType.machineGunTeam, 42, 17, 1),
+            ...wave(UnitType.cannon, 42, 20, 1),
           ], tag: 'counter'),
         ]),
       ]),
     ],
     triggers: [
       // While the army pushes east, a German column strikes at the start line from the north.
-      Trigger('raid', const RoundReached(24), [Spawn('second', wave(UnitType.dragoon, 1, 1, 6, wide: 4), tag: 'raid')]),
+      Trigger('raid', const RoundReached(22), warning: 2, [Spawn('second', wave(UnitType.dragoon, 1, 1, 6, wide: 4), tag: 'raid')]),
     ],
     orders: const [Order('british', Hold(_village))],
+    // The British tanks, seen where they will be handed over.
+    waiting: const [Waiting('tanks', UnitType.tank, 23, 14), Waiting('tanks', UnitType.tank, 25, 14)],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [Goal('tanks', GroupLeft({'tanks'}, min: 2)), Goal('army', GroupLeft({'army'}, min: 16))],

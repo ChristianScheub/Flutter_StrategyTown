@@ -52,11 +52,11 @@ final vimy = mission(
     ],
     triggers: [
       // The second pillbox brings the reserves in by rail.
-      Trigger('train', const AllOf([Not(Buildings(BuildingType.defensiveTower, min: 2, side: 'line'))]), [
-        Spawn('reserve', [...wave(UnitType.soldierTroop, 37, 3, 8, wide: 4), ...wave(UnitType.dragoon, 37, 6, 2, wide: 2)], tag: 'rail'),
+      Trigger('train', const AllOf([Not(Buildings(BuildingType.defensiveTower, min: 2, side: 'line'))]), warning: 2, [
+        Spawn('reserve', [...wave(UnitType.soldierTroop, 37, 1, 8, wide: 4), ...wave(UnitType.dragoon, 41, 1, 2, wide: 2)], tag: 'rail'),
       ]),
       // The reserves do not all come by rail: horse slips round through the southern woods.
-      Trigger('raid', const RoundReached(20), [Spawn('reserve', wave(UnitType.dragoon, 1, 26, 4, wide: 4), tag: 'raid')]),
+      Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', wave(UnitType.dragoon, 1, 26, 4, wide: 4), tag: 'raid')]),
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,

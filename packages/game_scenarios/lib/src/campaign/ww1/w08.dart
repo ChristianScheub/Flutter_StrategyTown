@@ -28,7 +28,13 @@ final chemin = mission(
       ...army(UnitType.dragoon, 23, 12, 3, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6500)),
     scripted('americans', 'Americans', SeatRole.guard, const [], ww1Techs, enemyFood),
-    scripted('seventh', 'Seventh Army', SeatRole.assault, const [], ww1Techs, enemyFood),
+    scripted('seventh', 'Seventh Army', SeatRole.assault, [
+      ...block(UnitType.soldierTroop, 34, 4, 14, wide: 2, tag: 'seventh'),
+      ...block(UnitType.soldierTroop, 34, 15, 14, wide: 2, tag: 'seventh'),
+      ...block(UnitType.machineGunTeam, 37, 6, 4, wide: 1, tag: 'seventh'),
+      ...block(UnitType.howitzer, 39, 20, 2, wide: 1, tag: 'seventh'),
+      ...block(UnitType.dragoon, 33, 12, 4, wide: 1, tag: 'seventh'),
+    ], ww1Techs, enemyFood),
     scripted('gas', 'Gas battery', SeatRole.guard, [
       for (final y in const [9, 13, 17]) Piece.unit(UnitType.gasArtillery, 39, y, tag: 'gas'),
       ...block(UnitType.soldierTroop, 37, 11, 4, wide: 1),
@@ -42,21 +48,12 @@ final chemin = mission(
     stages: [
       const Stage('back', [Goal('back', GroupIn({'army'}, _across, min: 14))]),
       Stage('gas', const [Goal('gas', GroupBeaten('gas'))], triggers: [
-        Trigger('americans', const InStage('gas'), [
+        Trigger('americans', const InStage('gas'), warning: 2, [
           Spawn('americans', [
-            ...wave(UnitType.soldierTroop, 5, 6, 8, wide: 2), ...wave(UnitType.soldierTroop, 5, 16, 6, wide: 2),
-            ...wave(UnitType.machineGunTeam, 9, 12, 2, wide: 1),
+            ...wave(UnitType.soldierTroop, 1, 6, 8, wide: 2), ...wave(UnitType.soldierTroop, 1, 16, 6, wide: 2),
+            ...wave(UnitType.machineGunTeam, 1, 12, 2, wide: 1),
           ], tag: 'americans'),
         ]),
-      ]),
-    ],
-    triggers: [
-      Trigger('pursuit', const RoundReached(2), [
-        Spawn('seventh', [
-          ...wave(UnitType.soldierTroop, 34, 4, 14, wide: 2), ...wave(UnitType.soldierTroop, 34, 15, 14, wide: 2),
-          ...wave(UnitType.machineGunTeam, 37, 6, 4, wide: 1), ...wave(UnitType.howitzer, 39, 20, 2, wide: 1),
-          ...wave(UnitType.dragoon, 33, 12, 4, wide: 1),
-        ], tag: 'seventh'),
       ]),
     ],
     orders: const [
