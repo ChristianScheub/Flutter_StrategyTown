@@ -46,6 +46,23 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  // The age every chapter is set in. A new chapter must be entered here.
+  const ages = {'foundations': 1, 'alexander': 1, 'caesar': 1, 'hannibal': 1, 'genghis': 2, 'frederick': 3,
+    'napoleon': 3, 'ww1': 4, 'ww2': 5, 'modern': 6};
+
+  test('every mission starts for all its sides in the era of its chapter', () {
+    for (final chapter in Campaign.chapters) {
+      expect(ages, contains(chapter.id));
+      for (final m in chapter.missions) {
+        final state = startOf(m);
+        for (final id in {ScenarioStart.humanId, ...state.scenario!.factionOf.keys}) {
+          // (the research of the side, and the era it shows)
+          expect(EraRules.eraOf(state, id), ages[chapter.id], reason: '${m.id} $id');
+        }
+      }
+    }
+  });
+
   // The screens of the campaign take the first and the last mission of a chapter.
   test('no chapter is empty', () {
     for (final c in Campaign.chapters) {

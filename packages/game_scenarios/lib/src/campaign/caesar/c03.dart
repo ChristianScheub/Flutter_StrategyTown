@@ -24,7 +24,7 @@ final caesarCliffs = mission(
       unit(UnitType.commander, 13, 24), ...block(UnitType.legionary, 14, 23, 4, width: 4), ...block(UnitType.legionary, 14, 24, 4, width: 4),
       ...block(UnitType.archer, 14, 25, 3, width: 3), ...block(UnitType.rider, 18, 25, 2), unit(UnitType.ram, 12, 24),
       ...block(UnitType.galley, 10, 17, 4, width: 1),
-    ], techs: {...romanTechs, 'sawmilling', 'seafaring', 'siege_engineering'}, stock: stock(wood: 500, stone: 200, iron: 100, food: 1500)),
+    ], techs: {...romanTechs, 'sawmilling', 'seafaring', 'siege_engineering'}.difference({'archery'}), stock: stock(wood: 500, stone: 200, iron: 100, food: 1500)),
     scripted('britons', 'Britons', SeatRole.guard, [
       ...block(UnitType.soldierTroop, 9, 6, 4, width: 4, tag: 'beach'), ...block(UnitType.archer, 9, 5, 2, width: 2, tag: 'beach'),
       fortress(24, 3), ...block(UnitType.soldierTroop, 22, 4, 6, width: 3, tag: 'fort'), ...block(UnitType.archer, 25, 2, 2, width: 2, tag: 'fort'),
