@@ -6326,7 +6326,7 @@
           "guns": "Destroy the 4 siege howitzers",
           "assault": "Beat the assault on Nancy",
           "farms": "Keep every farm",
-          "army": "Lose at most 15 units"
+          "army": "Lose at most 16 units"
         },
         "hint": {
           "guns": "Send the dragoons at the guns; keep the machine-gun teams at home."
@@ -6412,7 +6412,7 @@
           "villages": "Take back the two villages before Amiens",
           "wave": "Destroy the last wave at Amiens",
           "british": "The British corps survives",
-          "army": "Lose at most 12 units"
+          "army": "Lose at most 34 units"
         },
         "hint": {
           "villages": "Take one village at a time and leave a guard at home."
@@ -13434,7 +13434,7 @@
           "guns": "Zerstöre die 4 Belagerungshaubitzen",
           "assault": "Schlage den Sturm auf Nancy zurück",
           "farms": "Behalte jeden Hof",
-          "army": "Verliere höchstens 15 Einheiten"
+          "army": "Verliere höchstens 16 Einheiten"
         },
         "hint": {
           "guns": "Schick die Dragoner auf die Geschütze; die MG-Trupps bleiben daheim."
@@ -13520,7 +13520,7 @@
           "villages": "Erobere die beiden Dörfer vor Amiens zurück",
           "wave": "Vernichte die letzte Welle vor Amiens",
           "british": "Das britische Korps überlebt",
-          "army": "Verliere höchstens 12 Einheiten"
+          "army": "Verliere höchstens 34 Einheiten"
         },
         "hint": {
           "villages": "Nimm ein Dorf nach dem anderen und lass eine Wache zurück."

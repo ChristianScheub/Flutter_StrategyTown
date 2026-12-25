@@ -164,7 +164,12 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         }
       },
   'foch_10': () => (bot) {
-        final army = fighters(bot).where((id) => !bot.unit(id)!.isAir).toList();
+        final all = fighters(bot).where((id) => !bot.unit(id)!.isAir).toList();
+        // A guard of infantry stays at home for whoever comes for the city.
+        final guard = [for (final id in all) if (bot.unit(id)!.type == UnitType.soldierTroop) id].reversed.take(22).toList();
+        final raiders = foes(bot, {'army'}).where((p) => p.x <= 10).toList();
+        hunt(bot, guard, raiders.isNotEmpty ? raiders : [at(6, 14), at(6, 16)]);
+        final army = [for (final id in all) if (!guard.contains(id)) id];
         final stage = stageOf(bot);
         bot.train(UnitType.soldierTroop);
         final commander = bot.mine(UnitType.commander).firstOrNull;
