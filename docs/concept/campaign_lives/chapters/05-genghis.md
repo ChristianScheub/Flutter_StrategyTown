@@ -80,8 +80,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose at most 2 units | Verliere höchstens 2 Einheiten |
-| Win by round 25 | Siege bis Runde 25 |
+| Lose at most 3 units | Verliere höchstens 3 Einheiten |
+| Win by round 30 | Siege bis Runde 30 |
 
 **Hint**: EN: Riders are fast but thin: hit the guards with your archers first. / DE: Reiter sind schnell, aber verwundbar: Triff die Wachen zuerst mit deinen Schützen.
 
@@ -295,8 +295,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Win by round 30 | Siege bis Runde 30 |
-| Lose at most 2 catapults | Verliere höchstens 2 Katapulte |
+| Win by round 35 | Siege bis Runde 35 |
+| Lose at most 1 catapult | Verliere höchstens 1 Katapult |
 
 **Hint**: EN: Catapults break walls from three tiles away; guard them. / DE: Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie.
 
@@ -427,7 +427,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Lose at most 1 catapult | Verliere höchstens 1 Katapult |
-| Win by round 50 | Siege bis Runde 50 |
+| Win by round 55 | Siege bis Runde 55 |
 
 **Hint**: EN: Elephants are slow. Keep your distance and shoot. / DE: Elefanten sind langsam. Halte Abstand und schieß.
 
@@ -446,8 +446,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| deploy | Put 6 units at the lone tree | Stelle 6 Einheiten an den einzelnen Baum |
-| deploy | Put 6 units at the ruin | Stelle 6 Einheiten an die Ruine |
+| tree | Put 6 units at the lone tree | Stelle 6 Einheiten an den einzelnen Baum |
+| rocks | Put 6 units at the rocks | Stelle 6 Einheiten an die Felsen |
 | charge | Break the charge of their centre | Brich den Sturm ihrer Mitte |
 | break | Break Jalal al-Din's army | Zerschlage das Heer Dschalal ad-Dins |
 
@@ -463,9 +463,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (52) | — | 1 commander, 20 riders, 20 archers, 11 knights |
 | Ally: Bela Noyan (12) | guard: `Hold` behind the mountain, then `Advance(flank)` when your rider stands at the foot of the path | 8 riders, 4 knights |
-| Khwarazm centre (28) | guard: `Hold`, then `Advance(your centre)` in stage 2 (`InStage`) | 12 knights, 16 soldier troops |
-| Khwarazm wings (32) | guard: hold the flanks | 20 archers, 12 soldier troops |
-| Jalal's guard (13) | guard: `Assault` in stage 3 (`InStage`) | 1 commander, 12 knights |
+| Khwarazm centre (28) | guard: `Hold`, then `Assault` once your line stands, from round 12, or when you come near | 12 knights, 16 soldier troops |
+| Khwarazm wings (32) | guard: hold the flanks; `Assault` if 20 of your units rush them before your line stands | 20 archers, 12 soldier troops |
+| Jalal's guard (13) | guard: `Protect` Jalal al-Din | 1 commander, 12 knights |
 | Late troops (7) | assault: Spawn in stage 2 | 7 riders |
 
 **Round limit:** 80 · **Food:** 13000 · **Start:** your camp city with barracks, library and farms
@@ -477,7 +477,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Get 6 units to the river bank behind them | Bring 6 Einheiten ans Ufer hinter ihnen |
 | Keep at least 35 units | Behalte mindestens 35 Einheiten |
 
-**Hint**: EN: Let their charge run into your archers. The mountain path leads to the river. / DE: Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss.
+**Flight:** his army flees below 36 of 72; his fall counts only from act 3.
+
+**Hints**: EN: Draw up at tree and rocks. Rush them, and their wings join in. / DE: Stell dich an Baum und Felsen auf. Stürmst du los, greifen ihre Flügel an. EN: Let their charge run into your archers. The mountain path leads to the river. / DE: Lass ihren Sturm in deine Schützen laufen. Der Bergpfad führt zum Fluss.
 
 **New building blocks:** army break (`Rout`), conditional `Hold`, `Advance`, `Protect`
 
