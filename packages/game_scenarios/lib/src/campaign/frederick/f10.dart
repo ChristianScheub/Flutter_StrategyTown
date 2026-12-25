@@ -54,17 +54,26 @@ final frederickLeuthen = mission(
     ],
     triggers: const [
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
-        Rout({..._sections, _general}),
+        Rout({..._sections, _general, 'reserve'}),
       ]),
-      Trigger('strike', AnyOf([InStage('village'), RoundReached(30)]), []),
+      // Head-on, without the march behind the hills: their reserve is at once in the flank.
+      Trigger('headOn', AllOf([Not(InStage('village')), GroupIn({'army'}, Area(31, 9, 40, 24), min: 6)]), [
+        Spawn('austria', [
+          (UnitType.musketeer, 27, 14), (UnitType.musketeer, 28, 14), (UnitType.musketeer, 29, 14), (UnitType.musketeer, 30, 14),
+          (UnitType.musketeer, 27, 15), (UnitType.musketeer, 28, 15), (UnitType.musketeer, 29, 15), (UnitType.musketeer, 30, 15),
+          (UnitType.musketeer, 27, 19), (UnitType.musketeer, 28, 19), (UnitType.musketeer, 29, 19), (UnitType.musketeer, 30, 19),
+          (UnitType.dragoon, 27, 20), (UnitType.dragoon, 28, 20), (UnitType.dragoon, 29, 20), (UnitType.dragoon, 30, 20),
+        ], tag: 'reserve'),
+      ]),
+      Trigger('strike', AnyOf([InStage('village'), RoundReached(30), Fired('headOn')]), []),
     ],
     orders: const [
       Order('austria', Protect(_general), groups: {_guard}),
       Order('austria', Assault(), groups: {_horse}, when: Fired('strike')),
       Order('austria', Advance(Area(33, 15, 36, 20)), groups: {_right, _centre}, when: Fired('strike')),
       Order('austria', Advance(Area(29, 3, 32, 9)), groups: {_right}, when: InStage('march')),
-      Order('zieten', Assault(), when: AnyOf([InStage('village'), Fired('strike')])),
-      Order('driesen', Assault(), when: Fired('strike')),
+      Order('zieten', Assault(), when: AnyOf([InStage('village'), AllOf([Fired('strike'), Not(Fired('headOn'))])])),
+      Order('driesen', Assault(), when: AllOf([Fired('strike'), Not(Fired('headOn'))])),
     ],
     defeat: const [commanderLost, Not(Units(min: 14))],
     roundLimit: 60,
