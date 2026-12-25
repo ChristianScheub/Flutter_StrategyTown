@@ -28,7 +28,7 @@ final somme = mission(
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 7000)),
     scripted('british', 'British Fourth Army', SeatRole.guard, [
       house(24, 13),
-      ...block(UnitType.soldierTroop, 22, 11, 14, wide: 5),
+      ...block(UnitType.soldierTroop, 22, 11, 13, wide: 5),
       Piece.unit(UnitType.cannon, 24, 15), Piece.unit(UnitType.cannon, 26, 15),
     ], ww1Techs, enemyFood),
     scripted('first', 'First line', SeatRole.guard, [
