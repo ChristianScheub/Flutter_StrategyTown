@@ -112,9 +112,18 @@ void main() {
       await show(tester, ShapeScreen(draft: MapDraft.shaped(_recipe, name: 'My map')), _landscape, 'big$n-shape-l', textScale: scale);
       await show(tester, ShapeScreen(draft: MapDraft.shaped(_recipe, name: 'My map')), _low, 'big$n-shape-s', textScale: scale);
     }
+    for (final scale in [1.6, 2.0]) {
+      final n = (scale * 10).round();
+      await show(tester, StartsScreen(draft: draft), _low, 'big$n-error-s', textScale: scale);
+      await show(tester, StartsScreen(draft: draft), _landscape, 'big$n-error-l', textScale: scale);
+    }
     // Bare grass with three starts near each other: nothing blocks, several things are warned about.
     final bare = MapDraft(map: DrawnMap(name: 'Bare', rows: [for (var y = 0; y < 48; y++) '.' * 48], starts: const [(-12, 0), (0, 0), (12, 0)]));
     debugPrint('issues: ${bare.issues.map((i) => '${i.kind.name}${i.start}').toList()}');
+    await show(tester, StartsScreen(draft: bare), _small, 'warnings-open-t', before: () async {
+      await tester.tap(find.byKey(const ValueKey('show-warnings')));
+      await settle(tester, frames: 4, realMs: 10);
+    });
     await show(tester, StartsScreen(draft: bare), _portrait, 'warnings-p');
   }, skip: !enabled);
 }

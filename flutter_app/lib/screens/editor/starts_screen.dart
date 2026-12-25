@@ -87,6 +87,8 @@ class _StartsScreenState extends State<StartsScreen> {
     );
   }
 
+  Widget _limitText(String limit) => Text(limit, key: const ValueKey('place-limit'), style: const TextStyle(fontSize: 13, color: HudStyle.muted));
+
   Widget _count(Key key, IconData icon, String label, VoidCallback? onTap) => IconButton.outlined(
       key: key, tooltip: label, style: IconButton.styleFrom(minimumSize: const Size.square(editorTouch)), onPressed: onTap, icon: Icon(icon));
 
@@ -103,7 +105,25 @@ class _StartsScreenState extends State<StartsScreen> {
             final limit = _limit(context);
             final count = _draft.map.starts.length;
             final warnings = [for (final i in _draft.issues) if (!i.kind.blocking) i];
+            // A low, wide screen with very large text: the number of places and the button share one line, so that there is
+            // room left to read what stops the map.
+            final screen = MediaQuery.sizeOf(context);
+            final low = MediaQuery.textScalerOf(context).scale(1) >= 1.35 && screen.height < 500 && screen.width >= 600;
+            final stepper = Row(children: [
+              Expanded(child: Text(context.t('editor:startPlaces'))),
+              _count(const ValueKey('fewer-places'), Icons.remove, context.t('editor:fewer'), _draft.canRemovePlace && !_saving ? _draft.removePlace : null),
+              SizedBox(width: 36, child: Text('$count', key: const ValueKey('place-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
+              _count(const ValueKey('more-places'), Icons.add, context.t('editor:more'), _draft.canAddPlace && !_saving ? _draft.addPlace : null),
+            ]);
+            final use = FilledButton(
+              key: const ValueKey('use-map'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),
+              onPressed: _draft.playable && !_saving ? _use : null,
+              child: Text(context.t('editor:useMap'), textAlign: TextAlign.center),
+            );
             return EditorLayout(
+              // The map is what is worked on here: the messages get less of the screen than the choices of a shape.
+              share: .3,
               header: EditorHeader(
                 title: context.t('editor:startsTitle'),
                 subtitle: _draft.recipe == null ? _draft.map.name : context.t('editor:step', args: {'number': 2}),
@@ -133,40 +153,37 @@ class _StartsScreenState extends State<StartsScreen> {
               ),
               // What comes and goes scrolls above the number of places: that one stands at the bottom and never moves.
               controls: [
+                // Where the screen is low, what stops the map comes first: the hint would push it out of sight.
+                if (low)
+                  for (final issue in _draft.issues)
+                    if (issue.kind.blocking) _issue(context, issue),
                 Text(selected == null ? context.t('editor:tapStart') : context.t('editor:startSelected', args: {'n': selected + 1}),
                     style: const TextStyle(fontSize: 14)),
                 const SizedBox(height: 6),
-                for (final issue in _draft.issues)
-                  if (issue.kind.blocking) _issue(context, issue),
-                // Many places bring many warnings: more than two are folded into one line.
-                if (warnings.length > 2 && !_warnings)
+                if (!low)
+                  for (final issue in _draft.issues)
+                    if (issue.kind.blocking) _issue(context, issue),
+                // Many places bring many warnings: more than two are folded into one line, which opens and closes them.
+                if (warnings.length > 2)
                   OutlinedButton.icon(
                     key: const ValueKey('show-warnings'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, editorTouch)),
-                    onPressed: () => setState(() => _warnings = true),
+                    onPressed: () => setState(() => _warnings = !_warnings),
                     icon: const Icon(Icons.warning_amber, color: HudStyle.gold),
                     label: Text(context.t('editor:warnings', count: warnings.length)),
-                  )
-                else
+                  ),
+                if (warnings.length <= 2 || _warnings)
                   for (final issue in warnings) _issue(context, issue),
+                if (low && limit != null) Padding(padding: const EdgeInsets.only(top: 4), child: _limitText(limit)),
               ],
-              buttons: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (limit != null)
-                  Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(limit, key: const ValueKey('place-limit'), style: const TextStyle(fontSize: 13, color: HudStyle.muted))),
-                Row(children: [
-                  Expanded(child: Text(context.t('editor:startPlaces'))),
-                  _count(const ValueKey('fewer-places'), Icons.remove, context.t('editor:fewer'), _draft.canRemovePlace && !_saving ? _draft.removePlace : null),
-                  SizedBox(width: 36, child: Text('$count', key: const ValueKey('place-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
-                  _count(const ValueKey('more-places'), Icons.add, context.t('editor:more'), _draft.canAddPlace && !_saving ? _draft.addPlace : null),
-                ]),
-                const SizedBox(height: 6),
-                FilledButton(
-                  key: const ValueKey('use-map'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),
-                  onPressed: _draft.playable && !_saving ? _use : null,
-                  child: Text(context.t('editor:useMap'), textAlign: TextAlign.center),
-                ),
-              ]),
+              buttons: low
+                  ? Row(children: [Expanded(child: stepper), const SizedBox(width: 12), use])
+                  : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (limit != null) Padding(padding: const EdgeInsets.only(bottom: 4), child: _limitText(limit)),
+                      stepper,
+                      const SizedBox(height: 6),
+                      use,
+                    ]),
             );
           },
         ),

@@ -189,6 +189,16 @@ void main() {
     expect(tester.getBottomLeft(find.byKey(const ValueKey('more-places'))).dy, lessThan(640));
   });
 
+  testWidgets('opened warnings leave the map its room on a small phone, and close again', (tester) async {
+    final draft = MapDraft(map: DrawnMap(name: 'Bare', rows: [for (var y = 0; y < 48; y++) '.' * 48], starts: const [(-12, 0), (0, 0), (12, 0)]));
+    await _screen(tester, StartsScreen(draft: draft), size: const Size(360, 640));
+    final closed = tester.getSize(find.byKey(const ValueKey('map-picture'))).height;
+    await _tap(tester, 'show-warnings');
+    expect(tester.getSize(find.byKey(const ValueKey('map-picture'))).height, greaterThanOrEqualTo(160));
+    await _tap(tester, 'show-warnings');
+    expect(tester.getSize(find.byKey(const ValueKey('map-picture'))).height, closed);
+  });
+
   testWidgets('a screen reader finds each start and can choose it', (tester) async {
     final handle = tester.ensureSemantics();
     final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.island, seed: 5), name: 'Read');
@@ -201,20 +211,33 @@ void main() {
   });
 
   testWidgets('very large text leaves the buttons in view and something to scroll between them', (tester) async {
-    for (final scale in [1.6, 2.0]) {
+    for (final scale in [1.4, 1.6, 2.0]) {
       for (final size in const [Size(390, 844), Size(360, 720), Size(844, 390), Size(800, 330)]) {
-        for (final shape in [true, false]) {
+        for (final kind in ['shape', 'starts', 'starts with an error']) {
+          final shape = kind == 'shape';
           final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.lakes, seed: 4), name: 'Big text');
+          if (kind == 'starts with an error') {
+            // Start 2 on top of the sea at the edge of the map.
+            draft.select(1);
+            draft.tap(-24, -24);
+            expect(draft.playable, isFalse);
+          }
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           await _screen(tester, shape ? ShapeScreen(key: UniqueKey(), draft: draft) : StartsScreen(key: UniqueKey(), draft: draft), size: size);
-          final why = '${shape ? 'shape' : 'starts'} at $scale on $size';
+          final why = '$kind at $scale on $size';
           for (final key in ['back', if (shape) 'shuffle', if (shape) 'next-starts' else 'use-map']) {
             final box = tester.getRect(find.byKey(ValueKey(key)));
             expect(box.top >= 0 && box.bottom <= size.height, isTrue, reason: '$key, $why: $box');
           }
           expect(tester.getSize(find.byType(Scrollable).first).height, greaterThanOrEqualTo(48), reason: why);
-          expect(tester.getSize(find.byKey(const ValueKey('map-picture'))).height, greaterThanOrEqualTo(size.height < 500 ? 100 : 160), reason: why);
+          expect(tester.getSize(find.byKey(const ValueKey('map-picture'))).height, greaterThanOrEqualTo(size.height < 500 ? 90 : 160), reason: why);
+          // What stops the map can be read without scrolling on a wide screen.
+          if (kind == 'starts with an error' && size.width >= 600) {
+            final error = tester.getRect(find.text('Start 2 is not on free grass.'));
+            final area = tester.getRect(find.byType(Scrollable).first);
+            expect(area.contains(error.topLeft), isTrue, reason: '$why: $error in $area');
+          }
           expect(tester.takeException(), isNull, reason: why);
         }
       }

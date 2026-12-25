@@ -71,7 +71,7 @@ class _ShapeScreenState extends State<ShapeScreen> {
 
   String _amount(int value) => context.t(value < 34 ? 'editor:amountLittle' : (value < 67 ? 'editor:amountSome' : 'editor:amountMuch'));
 
-  static bool _stacked(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.4 && MediaQuery.sizeOf(context).width < 600;
+  static bool _stacked(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) >= 1.35 && MediaQuery.sizeOf(context).width < 600;
 
   @override
   Widget build(BuildContext context) => PopScope(

@@ -76,17 +76,20 @@ class EditorHeader extends StatelessWidget {
 /// The picture above and the controls below; held sideways the picture at the left and the controls at the right. The
 /// header and the buttons stay, what is between them scrolls.
 class EditorLayout extends StatelessWidget {
-  const EditorLayout({super.key, required this.header, required this.picture, required this.controls, required this.buttons});
+  const EditorLayout({super.key, required this.header, required this.picture, required this.controls, required this.buttons, this.share = .5});
 
   final Widget header;
   final Widget picture;
   final List<Widget> controls;
   final Widget buttons;
 
+  /// The most of an upright screen's height that the controls take before they scroll.
+  final double share;
+
   @override
   Widget build(BuildContext context) => EditorFrame(
         child: LayoutBuilder(builder: (context, c) {
-          final sideways = c.maxWidth > c.maxHeight && MediaQuery.textScalerOf(context).scale(1) <= 1.4;
+          final sideways = c.maxWidth > c.maxHeight && MediaQuery.textScalerOf(context).scale(1) < 1.35;
           final scroll = ScrollHint(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: controls));
@@ -101,7 +104,15 @@ class EditorLayout extends StatelessWidget {
             ]);
           }
           // Very large text leaves no room for both: then the picture scrolls with the controls.
-          final large = MediaQuery.textScalerOf(context).scale(1) > 1.4 && (c.maxWidth < 600 || c.maxHeight < 700);
+          final large = MediaQuery.textScalerOf(context).scale(1) >= 1.35 && (c.maxWidth < 600 || c.maxHeight < 700);
+          // Wide enough: the picture beside what scrolls, so that both show at once.
+          if (large && c.maxWidth >= 600) {
+            return Column(children: [
+              header,
+              Expanded(child: ColoredBox(color: HudStyle.panelSolid, child: Row(children: [Expanded(child: picture), Expanded(child: scroll)]))),
+              foot,
+            ]);
+          }
           if (large) {
             return Column(children: [
               header,
@@ -118,12 +129,12 @@ class EditorLayout extends StatelessWidget {
           }
           return Column(children: [
             header,
-            // The picture takes what the controls leave; they take at most half of the screen.
+            // The picture takes what the controls leave; they take at most [share] of the screen.
             Expanded(child: picture),
             DecoratedBox(
               decoration: const BoxDecoration(color: HudStyle.panelSolid, border: Border(top: BorderSide(color: HudStyle.rim))),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                ConstrainedBox(constraints: BoxConstraints(maxHeight: c.maxHeight * .5), child: IntrinsicHeight(child: scroll)),
+                ConstrainedBox(constraints: BoxConstraints(maxHeight: c.maxHeight * share), child: IntrinsicHeight(child: scroll)),
                 foot,
               ]),
             ),
