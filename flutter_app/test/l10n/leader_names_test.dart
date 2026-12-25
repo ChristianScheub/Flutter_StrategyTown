@@ -12,4 +12,9 @@ void main() {
     final en = (jsonDecode(File(AppTexts.asset).readAsStringSync()) as Map<String, dynamic>)['en'] as Map<String, dynamic>;
     expect(en['leader'], {for (final l in Leaders.all) l.id: l.name});
   });
+
+  test('German has a name for every leader too', () {
+    final de = (jsonDecode(File(AppTexts.asset).readAsStringSync()) as Map<String, dynamic>)['de'] as Map<String, dynamic>;
+    expect((de['leader'] as Map<String, dynamic>).keys, unorderedEquals([for (final l in Leaders.all) l.id]));
+  });
 }
