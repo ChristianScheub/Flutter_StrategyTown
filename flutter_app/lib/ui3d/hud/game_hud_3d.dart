@@ -1039,7 +1039,7 @@ class _GameHud3DState extends State<GameHud3D> {
   // Mission ------------------------------------------------------------------
 
   /// Less height than this (at text scale 1) is of no use to the goals of a mission.
-  static const double _goalsLeast = 96;
+  static const double _goalsLeast = 72;
 
   /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
   /// move in with it where a notch is. The height of the goals is bounded (a quarter of the screen held upright, not
