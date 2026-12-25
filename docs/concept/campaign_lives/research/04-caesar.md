@@ -2,9 +2,10 @@
 
 History, tone and game comparison for the chapter draft (`chapters/04-caesar.md`).
 
-**How to read this.** `[S]` = seen only as a search summary of the linked page, not read. `[M]` = general knowledge of the
-ancient text named, not checked for this note. No page could be opened: `en.wikipedia.org` and `penelope.uchicago.edu`
-did not resolve from the research environment. Confirm `[M]` and weak `[S]` points before they reach player texts.
+**How to read this.** A linked page without a tag was read (December 2026). `[S]` = seen only as a search summary of the
+linked page. `[M]` = general knowledge of the ancient text named, not checked. Most first drafts of this note were written
+while Wikipedia was blocked; the points were checked later against the English Wikipedia, Livius and History of War.
+Caesar's own books (except the Pharsalus passage quoted on Livius), Suetonius and the *Spanish War* were not read.
 
 ## Narrative arc and tone
 
@@ -19,54 +20,69 @@ did not resolve from the research environment. Confirm `[M]` and weak `[S]` poin
 
 | Who | Missions | Note |
 |---|---|---|
-| Pompey | 2, 6, 7 | ally and son-in-law (married Julia, 59 BC) before he is the enemy [M] |
-| Vercingetorix | 4, 5 | enters history in 52 BC [M]; surrenders, paraded and killed 46 BC [M] |
-| Labienus | 2 to 5, 7, 10 | best lieutenant in Gaul, then enemy; dies at Munda [S]. Strongest unused character |
-| Commius | 3, 5 | envoy to Britain, later a leader of the relief army [M] |
+| Pompey | 2, 6, 7 | ally and son-in-law (married Julia, 59 BC; she died 54 BC) before he is the enemy |
+| Vercingetorix | 4, 5 | leads the rising of 52 BC; surrenders, paraded and killed 46 BC |
+| Labienus | 2 to 5, 7, 10 | best lieutenant in Gaul, then enemy; dies at Munda. Strongest unused character |
+| Commius | 3, 5 | envoy to Britain, later a leader of the relief army |
 | Cleopatra, Ptolemy XIII | 8 | the reason for the siege; both should be named |
-| Scipio, Juba, Cato | 9 | Cato's suicide at Utica is the political end of this war [M] |
-| Gnaeus and Sextus Pompeius | 10 | Gnaeus commands; Sextus's presence on the field is doubtful (see below) |
+| Scipio, Juba, Cato | 9 | Cato's suicide at Utica follows Thapsus; the war goes on in Spain |
+| Gnaeus and Sextus Pompeius | 10 | Gnaeus commands; Sextus was in Corduba (see below) |
 
 ## Secured facts
 
-1. Pirates: they ask 20 talents, he offers 50; later takes the pirates and has them crucified.
-   [Livius: Plutarch](https://www.livius.org/sources/content/plutarch/plutarchs-caesar/caesar-and-the-pirates/) [S].
-   He had companions raise the money, manned ships at Miletus, had no office [M].
-2. Bibracte 58 BC: Boii and Tulingi strike the flank; the third line turns to face them; the camp is taken.
-   [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Bibracte) [S].
-3. Britain 55 BC: storm and spring tide after the landing; the cavalry ships never arrive.
-   [Gallic War 4.28-29](https://fgh.perseids.org/read/latinLit/phi0448/phi001/perseus-eng2/4.27-4.35) [S].
-4. Gergovia 52 BC: a repulse, Caesar counts 46 centurions and about 700 men; the Aedui waver and turn.
-   [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Gergovia) [S].
-5. Alesia 52 BC: two siege lines, relief army; the town surrenders, it is not stormed.
-   [Livius](https://www.livius.org/articles/battle/alesia-52-bce/) [S, M].
-6. 49 BC: Corfinium falls within about a week; Pompey gets away from Brundisium.
+1. Pirates, 75 BC, on the way to Rhodes: they ask 20 talents, he offers 50; his followers raise the money, he mans ships
+   at Miletus, takes the pirates and has them crucified.
+   [Livius: Plutarch](https://www.livius.org/sources/content/plutarch/plutarchs-caesar/caesar-and-the-pirates/).
+   The sum is thought to be literary embellishment, and another tradition has the pirates sold as slaves
+   ([Wikipedia](https://en.wikipedia.org/wiki/Julius_Caesar)). That he held no office: [M].
+2. Bibracte 58 BC: Caesar holds a hill; Boii and Tulingi strike the flank; the third line turns to face them. All the
+   large numbers are Caesar's and are disputed. [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Bibracte).
+3. Britain 55 BC: the cavalry ships never arrive; storm and spring tide wreck ships after the landing. Some Roman
+   writers had denied that the island existed, so "nobody in Rome believes it" would go too far.
+   [Wikipedia](https://en.wikipedia.org/wiki/Julius_Caesar%27s_invasions_of_Britain).
+4. Gergovia 52 BC: a repulse, Caesar counts 46 centurions and 700 men; the Aedui waver.
+   [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Gergovia).
+5. Alesia 52 BC: two siege lines, German allied horse, a relief army under several leaders (Commius one of them); the town
+   surrenders, it is not stormed; Vercingetorix is paraded and killed in 46 BC.
+   [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Alesia), [Commius](https://en.wikipedia.org/wiki/Commius).
+6. 49 BC: Corfinium is ringed and gives up after about a week, without a storm; its own men hand over Domitius and Caesar
+   lets the leaders go. Pompey ships his army out of Brundisium.
    [Corfinium](https://www.historyofwar.org/articles/siege_corfinium.html),
-   [Brundisium](https://www.historyofwar.org/articles/siege_brundisium.html) [S].
-7. Pharsalus 48 BC: 45,000 foot and 7,000 horse against 22,000 and 1,000; six cohorts taken from the third line stop
-   the cavalry. [Livius](https://www.livius.org/articles/battle/pharsalus-48-bce) [S]. They were legionaries with the
-   pilum, used as a thrusting weapon, not a spear or pike unit
-   ([Plutarch, Pompey 69](https://cts.perseids.org/read/greekLit/tlg0007/tlg045/perseus-eng2/69.2-69.5)) [S].
-8. Alexandria 48-47 BC: Caesar holds the palace quarter, fights for Pharos and the mole; Mithridates comes overland;
-   the war ends in a battle on the Nile.
-   [History of War](https://www.historyofwar.org/articles/siege_alexandria_48BC.html) [S].
-9. Thapsus 46 BC: Caesar is **besieging** the town, Scipio comes to relieve it; archers and slingers turn the elephants,
-   Legio V stands against them. [History of War](https://www.historyofwar.org/articles/battles_thapsus.html) [S].
-   Caesar had elephants shipped from Italy to accustom men and horses (African War 72) [M].
-10. Munda, 17 March 45 BC: uphill; Bogud moves on the Pompeian rear and camp, Labienus turns to meet him, the line takes
-    it for flight. [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Munda),
-    [History Hit](https://www.historyhit.com/battle-of-munda/) [S].
+   [Brundisium](https://www.historyofwar.org/articles/siege_brundisium.html),
+   [Wikipedia](https://en.wikipedia.org/wiki/Siege_of_Corfinium).
+7. Pharsalus 48 BC: Caesar gives 45,000 foot for Pompey and 22,000 for himself (cavalry 7,000 against 1,000 [S]). He
+   forms a fourth line of **six** cohorts from the third line against the cavalry (an editor on Livius thinks eight).
+   Pompey orders his foot to wait; his right wing rests on a river.
+   [Livius: Caesar, Civil War 3.88-98](https://www.livius.org/articles/battle/pharsalus-48-bce/). They were legionaries
+   who thrust with the pilum, not a spear or pike unit
+   ([Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Pharsalus)).
+8. Alexandria 48-47 BC: Caesar holds the palace quarter, burns the Egyptian ships, fights for Pharos and the causeway and
+   has to swim for his life; Mithridates of Pergamum comes overland; the war ends in a battle on the Nile. Accounts differ
+   on whether he kept the island.
+   [History of War](https://www.historyofwar.org/articles/siege_alexandria_48BC.html),
+   [Wikipedia](https://en.wikipedia.org/wiki/Siege_of_Alexandria_(47_BC)).
+9. Thapsus 46 BC: Caesar is **besieging** the town, Scipio comes to relieve it; archers and slingers meet the elephants,
+   cohorts of Legio V stand against them; surrendering men are massacred against Caesar's wish. King Juba had joined
+   Scipio weeks **before** the battle; he does not arrive during it.
+   [History of War](https://www.historyofwar.org/articles/battles_thapsus.html),
+   [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Thapsus).
+   Elephants shipped from Italy to accustom men and horses (African War 72): [M].
+10. Munda, 17 March 45 BC: Bogud's Moorish horse breaks through on the flank into the Pompeian rear, Labienus moves to
+    meet it, the legions take this for flight. Labienus dies; Gnaeus Pompeius escapes and is killed later. Caesar said he
+    had here fought for his life. [Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Munda). The uphill attack
+    ([History Hit](https://www.historyhit.com/battle-of-munda/) [S]) was not confirmed on a page read.
+    Sextus Pompeius held Corduba and was most likely not on the field
+    ([German article](https://de.wikipedia.org/wiki/Sextus_Pompeius)).
 
 ## Disputed or uncertain
 
-- Year of the pirates (75 or 74 BC, some say earlier); Plutarch and Suetonius differ on where in his travels it falls.
-- Pompey's strength: 45,000 and 7,000 are the winner's figures (also Plutarch); later writers give less, and modern
-  historians doubt the odds. The face-stabbing order is in Plutarch, not in Caesar.
-- Bogud at Munda: Cassius Dio and the *Spanish War* differ on order and target
+- Year of the pirates (75 or 74 BC, some say earlier); Plutarch and Suetonius differ on where in his travels it falls [M].
+- Pompey's strength: 45,000 and 7,000 are the winner's figures (also Plutarch); modern estimates of the foot run from
+  36,000 to 38,000. The face-stabbing order is in Plutarch, not in Caesar [M].
+- Bogud at Munda: whether he made for the camp or the rear. Cassius Dio and the *Spanish War* differ
   ([Rheinisches Museum](https://journals.ub.uni-koeln.de/index.php/rhm/article/download/8935/9153/20260)) [S].
-- Sextus: the *Spanish War* has him in Corduba during the battle [M]; a web summary says he fled from the field [S].
 - Juba at Thapsus: he had his own camp; how far he fought is unclear.
-- Britain's landing place (Walmer, Deal or elsewhere); all Gallic numbers come from Caesar and are very high.
+- Britain's landing place (Pegwell Bay, Walmer or elsewhere); all Gallic numbers come from Caesar and are very high.
 
 ## How games portray Caesar (all [S] except where marked)
 
@@ -96,5 +112,5 @@ Rome: Total War (Julii family, senate missions, march on Rome as the turning poi
 - Pikemen or a "pike formation" technology as Caesar's fourth line.
 - Pompey as an enemy in 58 BC; Vercingetorix watching before 52 BC.
 - Gaul or the civil war as clean glory; Gauls or Egyptians as faceless "barbarians".
-- "Veni, vidi, vici" for any of these ten battles (it belongs to Zela, 47 BC) [M]; "Et tu, Brute" as fact [M].
+- "Veni, vidi, vici" for any of these ten battles (it belongs to Zela, 47 BC); "Et tu, Brute" as fact.
 - Cleopatra as seductress cliché. Claiming Britain was conquered. Claiming Caesar burned the Library as settled fact.
