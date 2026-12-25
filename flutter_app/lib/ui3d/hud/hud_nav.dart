@@ -122,8 +122,12 @@ class HudBar extends StatelessWidget {
   /// The width of the rail that stands in the bar's place on a big screen.
   static const double railWidth = 88;
 
+  /// How much further down than usual the top bar of the game ends (see `GameHud3D.topDrop`). Set by the game's HUD, so
+  /// that the rail of a window opened over it stands where the game's does.
+  static double topDrop = 0;
+
   /// Where the rail starts from the top (under the top bar).
-  static double railTop(BuildContext context) => 60 + MediaQuery.paddingOf(context).top;
+  static double railTop(BuildContext context) => 60 + topDrop + MediaQuery.paddingOf(context).top;
 
   /// A big screen (a desktop window, a tablet held wide) has the rail at the
   /// left instead of the bar at the bottom; a phone, also held sideways, the bar.

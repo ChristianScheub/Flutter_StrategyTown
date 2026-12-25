@@ -941,7 +941,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     if (size.height < 560 && !fits && widget.travelButtonsExtra > 0 && actions.isNotEmpty) {
       final padding = MediaQuery.paddingOf(context);
       final map = size.height -
-          (64 + padding.top) -
+          (64 + HudBar.topDrop + padding.top) -
           ((HudBar.useRail(context) ? 0 : HudBar.height) + 8 + padding.bottom) -
           64 -
           _tileRowHeight(context);
