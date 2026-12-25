@@ -42,7 +42,7 @@ final depths = mission(
       ]),
       Trigger('surface', const RoundReached(18), [
         const Spawn('boomer', [(UnitType.missileSubmarine, 16, 3)], tag: 'boomer'),
-        Spawn('boats', wave(UnitType.seaDrone, 30, 9, 13, wide: 2), tag: 'drones'),
+        Spawn('boats', wave(UnitType.seaDrone, 30, 9, 12, wide: 2), tag: 'drones'),
       ]),
     ],
     defeat: const [Not(GroupLeft({'supply'}, min: 2)), Not(Units(types: {UnitType.commander}))],

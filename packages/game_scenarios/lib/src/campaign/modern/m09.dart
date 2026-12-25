@@ -28,7 +28,7 @@ final taskForce = mission(
       ...army(UnitType.mainBattleTank, 6, 17, 4, wide: 2),
       for (final y in const [15, 17, 19]) Piece.unit(UnitType.cruiser, 12, y, tag: 'boat'),
     ], techs: modernTechs, stock: stock(wood: 900, stone: 600, iron: 1500, food: 14000)),
-    scripted('militia', 'Harbour militia', SeatRole.guard, [...block(UnitType.motorizedInfantry, 9, 18, 8, wide: 2)], modernTechs, enemyFood),
+    scripted('militia', 'Harbour militia', SeatRole.guard, [...block(UnitType.motorizedInfantry, 9, 18, 7, wide: 2)], modernTechs, enemyFood),
     scripted('base', 'League base', SeatRole.guard, [
       Piece.building(BuildingType.harbour, _harbour.$1 - 5, _harbour.$2),
       for (final y in const [10, 12, 14]) Piece.unit(UnitType.warship, 23, y),
