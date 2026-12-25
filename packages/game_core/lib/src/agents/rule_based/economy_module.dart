@@ -51,7 +51,7 @@ class EconomyModule {
 
   bool _notWorthIt(Unit unit, ResourceType resource) =>
       plan.playsToWin &&
-      AiExperiment.on('leaveHarvest') &&
+      AiExperiment.onFor('leaveHarvest', s.playerId) &&
       unit is HarvesterUnit &&
       _income.getAmount(resource) >=
           handShare * (unit as HarvesterUnit).getHarvestAmount(resource) * unit.actionsLeft;
@@ -180,8 +180,8 @@ class EconomyModule {
       UnitType.lumberjack => ResourceType.wood,
       _ => v.scarceMineral,
     };
-    // Nothing to do, and nothing to build beside it either: it stays where it is.
-    if (_notWorthIt(unit, resource)) return true;
+    // Like a field that is not there: the worker may be put to building instead.
+    if (_notWorthIt(unit, resource)) return false;
     final scan = MapScan(s.state);
     final target = scan.nearestReachable(
         unit,

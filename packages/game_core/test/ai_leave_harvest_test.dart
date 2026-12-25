@@ -65,4 +65,33 @@ void main() {
     AiExperiment.off.add('leaveHarvest');
     expect(harvested(UnitType.farmer, ResourceType.food, farms: rich, level: high), greaterThan(0));
   });
+
+  test('a worker that leaves the harvest is still put to building', () {
+    final at = pos(-10, 0);
+    var s = world(buildings: [
+      Building.create(BuildingType.cityCenter, pos(-6, 0), ownerID: me),
+      for (var i = 0; i < 4; i++)
+        () {
+          var farm = Building.create(BuildingType.farm, pos(-20 + i, 8), ownerID: me);
+          while (farm.level < 40) {
+            farm = farm.upgrade();
+          }
+          return farm;
+        }(),
+    ]);
+    s = s.copyWith(
+      units: [UnitFactory.createUnit(UnitType.farmer, at, ownerID: me)],
+      map: s.map.withTiles([s.map.getTile(at).copyWith(resourceType: ResourceType.food, resourceAmount: 500)]),
+    );
+    final income = s.collectResourcesForPlayer(me, ResourcesCollection.empty()).getAmount(ResourceType.food);
+    expect(income, greaterThanOrEqualTo(EconomyModule.handShare * 45), reason: 'the field is not worth a harvest');
+    final session = AgentSession(s, me);
+    final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.hardRules.profile);
+    expect(plan.farmsTarget * 2, greaterThan(4), reason: 'another farm is allowed');
+    final mem = AiMemory();
+    EconomyModule(session, mem, plan).run();
+    final built = session.real.buildings.where((b) => b.type == BuildingType.farm).length > 4;
+    expect(built || mem.buildSites.isNotEmpty, isTrue, reason: 'it builds or walks to a site');
+    expect(session.accepted['harvest'], isNull);
+  });
 }
