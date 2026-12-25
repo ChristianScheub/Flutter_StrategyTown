@@ -6,8 +6,10 @@ import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_abilities.dart';
 import '../../rules/build_rules.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
+import '../../rules/rule_helpers.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -208,7 +210,8 @@ class SiegeModule {
       if (!tile.canBuildOn || tile.hasBuilding) continue;
       // Not on the tiles of the city under siege: nobody builds there.
       if (BuildRules.zoneError(s.state, s.playerId, BuildingType.defensiveTower, p) != null) continue;
-      if (s.state.units.any((u) => u.position == p && u.id != unit.id)) continue;
+      final standing = CombatRules.unitPlacesAt(s.state.units, p.x, p.y);
+      if (standing != null && standing.any((i) => s.state.units[i].id != unit.id)) continue;
       final covered = towers.where((t) => t.position.manhattanDistance(p) <= range).length;
       if (covered == 0) continue;
       final threats = towers.where((t) => t.position.manhattanDistance(p) <= v.towerRangeOf(t));
@@ -245,7 +248,8 @@ class SiegeModule {
       if (faced.isEmpty) continue;
       final wanted = faced.map((t) => t.level).reduce(max) + levelMargin;
       for (var guard = 0; guard < 400; guard++) {
-        final current = s.state.buildings.where((x) => x.id == b.id).firstOrNull;
+        final at = RuleLookup.placeOfBuilding(s.state.buildings, b.id);
+        final current = at < 0 ? null : s.state.buildings[at];
         if (current == null || current.level >= wanted) break;
         final cost = ResearchRules.upgradeCost(s.state, s.playerId, current);
         final stores = AiView(s.state, s.playerId);
