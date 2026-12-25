@@ -9,6 +9,7 @@ import '../services/autopilot/research_provider.dart';
 import '../services/autopilot/research_settings.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/hud_window.dart';
+import '../ui3d/hud/research_tree_model.dart';
 import '../l10n/engine_texts.dart';
 
 /// The window of the research autopilot: what to research, how ties are
@@ -143,7 +144,7 @@ class ResearchAutopilotSheet extends ConsumerWidget {
                   key: const ValueKey('researchNow'), style: const TextStyle(color: HudStyle.text)),
               const SizedBox(height: 6),
               if (!ResearchRules.hasLibrary(state, me))
-                Text(context.t('researchAutopilot:needLibrary'),
+                Text(context.t(ResearchTree.lacksBoth(state, me) ? 'researchAutopilot:needLibraryUniversity' : 'researchAutopilot:needLibrary'),
                     style: const TextStyle(color: HudStyle.bad, fontSize: 12.5))
               else if (next.isEmpty)
                 Text(context.t('researchAutopilot:nothingLeft'),
