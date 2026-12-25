@@ -48,7 +48,7 @@ Common to all: era Antiquity (techs of later eras locked, nothing else locked). 
 `legions`, `horseback_riding`, `archery`, `tools`, `writing`, `mathematics`. A side with techs has a library. Food: with a
 city the usual economy; without a city the start stock covers the army's upkeep up to the round limit (given below).
 
-Mission ids are new (`caesar_01` to `caesar_10`); see section 7 for old saves.
+Mission ids: see section 7.
 
 ### 4.1 The Pirates (75 BC)
 
@@ -254,12 +254,17 @@ The army-break rule (engine) ends a battle without hunting the last unit.
 
 ## 7. Migration from today's chapter
 
-- Removed: `caesar_11` (Grain Road), `caesar_12` (Unknown), `caesar_13` (Sabis), `caesar_14` (Veneti), `caesar_15` (Rhine),
-  `caesar_16` (Cliffs), `caesar_17` (Cicero), `caesar_18` (Granaries). Parts of their maps may be reused
-  (16 for mission 3, 19 for mission 4, 20 for mission 5).
+Mission ids and old saves belong to the architecture (engine session); this is a proposal.
+
+- Gergovia and Alesia are kept: they keep the ids `caesar_19` and `caesar_20`, so their stars and saves survive as far as
+  the changed definitions allow.
+- Today's `caesar_11` is coded as `bibracte` but is "The Grain Road", another task. The new Bibracte therefore gets a new
+  id; old Grain Road stars are not carried over.
+- Removed: `caesar_11` to `caesar_18`. Parts of their maps may be reused (`caesar_16` for mission 3).
 - A save of a removed mission must load into a clear message, not a crash (today an unknown definition throws). Stored
-  stars of removed ids are ignored. The new ids `caesar_01` to `caesar_10` start without stars, so nobody gets stars he did
-  not earn. To be checked in the build: where the app reads saves and progress by mission id.
+  stars of removed ids are ignored.
+- The other seven missions get new ids that were never used before (for example `caesar_101` onwards), so nobody gets stars
+  he did not earn.
 
 ## 8. New building blocks needed (for the engine session)
 
