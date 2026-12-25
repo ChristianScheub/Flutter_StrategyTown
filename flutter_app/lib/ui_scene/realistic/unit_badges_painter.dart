@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
 import 'package:flutter/rendering.dart';
+import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../../ui3d/render/general_badge.dart';
 import '../../ui3d/render/troop_badge.dart';
 import '../camera/map_camera.dart';
 import '../camera/view_geometry.dart';
@@ -13,7 +15,10 @@ class UnitBadgesPainter extends CustomPainter {
   final SceneMapCamera camera;
   final ValueListenable<List<PlacedBadge>> badges;
 
-  UnitBadgesPainter({required this.camera, required this.badges})
+  /// The tile of the enemy general of a great battle (his badge carries a crown above it); null: none.
+  final Position? general;
+
+  UnitBadgesPainter({required this.camera, required this.badges, this.general})
       : super(repaint: Listenable.merge([camera, badges]));
 
   @override
@@ -45,8 +50,17 @@ class UnitBadgesPainter extends CustomPainter {
       badge.paintRank(canvas, b.unit);
       canvas.restore();
     }
+    // The crowns over all badges.
+    for (var i = 0; i < shown.length; i++) {
+      final (b, _, (_, s)) = shown[i];
+      if (b.own || b.unit.position != general) continue;
+      canvas.save();
+      canvas.translate(at[i].dx, at[i].dy - s.height / 2 - GeneralBadge.radius - 2);
+      GeneralBadge.paint(canvas);
+      canvas.restore();
+    }
   }
 
   @override
-  bool shouldRepaint(UnitBadgesPainter old) => old.camera != camera || old.badges != badges;
+  bool shouldRepaint(UnitBadgesPainter old) => old.camera != camera || old.badges != badges || old.general != general;
 }

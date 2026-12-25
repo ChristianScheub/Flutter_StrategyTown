@@ -50,4 +50,13 @@ void main() {
     expect(find.text('Next mission'), findsOneWidget);
     expect(await SettingsService.loadCampaignStars(), {'foundations_01': 3});
   });
+
+  test('a rebuilt mission takes over the stars of the one it replaces, and keeps the better', () async {
+    SharedPreferences.setMockInitialValues({'setting_campaign_stars': '{"caesar_20":3,"caesar_05":1}'});
+    expect((await SettingsService.loadCampaignStars())['caesar_05'], 3);
+    SharedPreferences.setMockInitialValues({'setting_campaign_stars': '{"caesar_20":1,"caesar_05":2}'});
+    expect((await SettingsService.loadCampaignStars())['caesar_05'], 2);
+    SharedPreferences.setMockInitialValues({});
+    expect(await SettingsService.loadCampaignStars(), isEmpty);
+  });
 }

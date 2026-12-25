@@ -17,7 +17,12 @@ class EventPlan extends OverlayPlan {
   final List<(Position, bool)> ruins; // tile, sword
   final Position? bearer;
 
+  /// A great battle: the enemy general and the place a tapped goal points at.
+  final Position? general, spot;
+
   const EventPlan({
+    this.general,
+    this.spot,
     this.mud = const [],
     this.seabed = const [],
     this.zone = const [],
@@ -44,6 +49,8 @@ class EventPlan extends OverlayPlan {
       rings: [for (final r in e.rings) (r.at, r.rounds, r.centre)],
       ruins: [for (final r in e.ruins) (r.at, r.sword)],
       bearer: e.bearer,
+      general: e.general,
+      spot: e.spot,
     );
   }
 
@@ -51,6 +58,8 @@ class EventPlan extends OverlayPlan {
   bool operator ==(Object other) =>
       other is EventPlan &&
       other.bearer == bearer &&
+      other.general == general &&
+      other.spot == spot &&
       listEquals(other.mud, mud) &&
       listEquals(other.seabed, seabed) &&
       listEquals(other.zone, zone) &&
@@ -102,6 +111,9 @@ class EventPlan extends OverlayPlan {
     _fill(out, h, aura, 0xFF7EC8F0, 0.15, inset: 0.08, edge: 0xFF7EC8F0, edgeAlpha: 0.55);
     yield null;
     if (bearer != null) _fill(out, h, [bearer!], 0xFF000000, 0, inset: 0.02, edge: 0xFFBFE8FF, edgeAlpha: 1, width: 0.09);
+    // The enemy general: a gold rim (his crown is a badge over the picture, see [UnitBadgesPainter]).
+    if (general case final g?) _fill(out, h, [g], 0xFF000000, 0, inset: 0.02, edge: 0xFFE3C27E, edgeAlpha: 1, width: 0.09);
+    if (spot case final s?) _fill(out, h, [s], 0xFFE3C27E, 0.3, inset: 0.0, edge: 0xFFE3C27E, edgeAlpha: 1, width: 0.14);
     for (final (at, sword) in ruins) {
       final c = sword ? 0xFF7EC8F0 : 0xFFE3C27E;
       _fill(out, h, [at], 0xFF141A24, 0.4, inset: 0.1, edge: c, edgeAlpha: 0.9, width: 0.08);

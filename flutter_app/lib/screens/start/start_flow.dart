@@ -9,6 +9,7 @@ import '../game_screen.dart';
 import '../../l10n/engine_texts.dart';
 import 'campaign_screen.dart';
 import 'load_game_screen.dart';
+import 'removed_mission_dialog.dart';
 import 'game_setup_screen.dart';
 import 'scenario_menu_screen.dart';
 
@@ -95,21 +96,26 @@ class StartFlow {
     return true;
   }
 
+  /// Says why a save was not loaded; for a rebuilt mission in a dialog that leads to the campaign.
+  static Future<void> _notLoaded(BuildContext context, WidgetRef ref) async {
+    if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
+      if (await RemovedMissionDialog.ask(context) && context.mounted) await campaign(context, ref);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SaveGameService.loadMessage(context.t('start:saveNotLoaded')))));
+  }
+
   static Future<void> continueGame(BuildContext context, WidgetRef ref) async {
     final latest = await SaveGameService.latestAutoOrQuickSave();
     if (latest == null || !context.mounted) return;
     final ok = await open(context, ref, latest['key'] as String);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SaveGameService.loadMessage(context.t('start:saveNotLoaded')))));
-    }
+    if (!ok && context.mounted) await _notLoaded(context, ref);
   }
 
   static Future<void> loadGame(BuildContext context, WidgetRef ref) async {
     final key = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const LoadGameScreen()));
     if (key == null || !context.mounted) return;
     final ok = await open(context, ref, key);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SaveGameService.loadMessage(context.t('start:saveNotLoaded')))));
-    }
+    if (!ok && context.mounted) await _notLoaded(context, ref);
   }
 }

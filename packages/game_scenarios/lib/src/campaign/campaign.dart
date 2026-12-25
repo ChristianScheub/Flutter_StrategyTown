@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 
+import 'caesar/m05.dart';
 import 'caesar/m11.dart';
 import 'caesar/m12.dart';
 import 'caesar/m13.dart';
@@ -9,7 +10,6 @@ import 'caesar/m16.dart';
 import 'caesar/m17.dart';
 import 'caesar/m18.dart';
 import 'caesar/m19.dart';
-import 'caesar/m20.dart';
 import 'foundations/m01.dart';
 import 'foundations/m02.dart';
 import 'foundations/m03.dart';
@@ -40,6 +40,10 @@ abstract final class Campaign {
       acrossTheOcean, winterCamp, avaricum, gergovia, alesia,
     ]),
   ];
+
+  /// A rebuilt mission takes over the stars of the one it replaces (new id to old id); the app shows the better of
+  /// the two.
+  static const Map<String, String> formerIds = {'caesar_05': 'caesar_20'};
 
   /// The mission played after [id] in its chapter, or the first of the next chapter.
   static Scenario? after(String id) {
