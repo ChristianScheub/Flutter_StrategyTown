@@ -1243,7 +1243,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   List<Coming> _arrivalNews(GameState state) {
     final progress = state.scenario?.objectives;
     if (progress == null || progress.verdict != null || state.currentPlayerId != progress.side) return const [];
-    if (_reportOpen || ref.read(modeRunnerProvider).running) return const [];
+    // (a report of an earlier round is no longer shown, though it was never closed)
+    final reportShown =
+        _reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId));
+    // The word that an army fled stands in the middle of the screen: the card comes after it.
+    if (reportShown || _fled != null || ref.read(modeRunnerProvider).running) return const [];
     final coming = Coming.of(state);
     // What has arrived is forgotten.
     _toldArrivals.removeWhere((id) => !coming.any((c) => c.trigger == id));
@@ -2166,7 +2170,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
-        if (_arrivalTapped(position)) return;
         if (_rallyTapped(position)) return;
         if (_planSiteTapped(position)) return;
         if (_orphanTapped(position)) return;
@@ -2178,6 +2181,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         if (_orderTroop(position)) return;
         if (_keepTroopOnMiss(position)) return;
         if (_openVerdict(position)) return;
+        // With something selected the tap is for it (a move, a strike).
+        if (selection.selectedUnit == null && _troop == null && _arrivalTapped(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {

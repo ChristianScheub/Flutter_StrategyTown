@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/ui3d/hud/arrival_news.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -69,6 +70,26 @@ void main() {
     expect(find.text('Reinforcements on the way'), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const ValueKey('noticeBanner')), matching: find.byTooltip('Close')));
     await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Reinforcements on the way'), findsNothing);
+    Future<void> tapTile(Position p) async {
+      tester.widget<GameMap3D>(find.byType(GameMap3D)).onTileTap(p);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    // With a unit selected the tap on a mark is its move, not the card.
+    final own = c.read(gameStateProvider).units.firstWhere((u) => u.type == UnitType.commander);
+    c.read(gameControllerProvider).selectUnit(own.id);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tapTile(const Position(x: 2, y: 7));
+    expect(find.text('Reinforcements on the way'), findsNothing);
+    c.read(gameControllerProvider).clearSelection();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tapTile(const Position(x: 2, y: 7));
+    expect(find.text('Reinforcements on the way'), findsOneWidget);
+    expect(find.textContaining('Your reinforcements arrive'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('noticeBannerShow')));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Reinforcements on the way'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));

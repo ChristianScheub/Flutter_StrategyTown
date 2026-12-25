@@ -357,7 +357,7 @@ class _MiniMap3DPainter extends CustomPainter {
       old.myUnits != myUnits ||
       old.myBuildings != myBuildings ||
       old.enemyBuildings != enemyBuildings ||
-      old.arrivals != arrivals ||
+      !listEquals(old.arrivals, arrivals) ||
       old.fit.scale != fit.scale;
 }
 
