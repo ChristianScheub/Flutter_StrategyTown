@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_city_frontend/screens/about/about_window.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/editor/map_draft.dart';
+import 'package:flutter_city_frontend/screens/editor/map_text_dialogs.dart';
 import 'package:flutter_city_frontend/screens/editor/my_maps_screen.dart';
 import 'package:flutter_city_frontend/screens/editor/shape_screen.dart';
 import 'package:flutter_city_frontend/screens/editor/starts_screen.dart';
@@ -117,6 +118,8 @@ final _windows = <String, void Function(BuildContext)>{
   'keys': KeysWindow.show,
   'era gift': EraGiftDialog.show,
   'era help': EraHelp.show,
+  'map export': (context) => showDialog<void>(context: context, builder: (_) => const MapExportDialog(name: '1', text: 'STMAP1:1')),
+  'map import': (context) => showDialog<void>(context: context, builder: (_) => const MapImportDialog(fallbackName: '1')),
   'buy mastery': (context) => MasteryBuyDialog.show(context, MasteryLine.ranged),
   'autopilot': AutopilotHub.show,
   'autopilot of workers': WorkerAutopilotSheet.show,
