@@ -84,14 +84,17 @@ final genghisIndus = mission(
       ]),
       // Kept for the star: six of yours have stood on the river bank behind the line.
       Trigger('bank', Units(min: 6, area: Area(36, 1, 39, 28)), []),
-      // Their centre does not wait for ever: the line stands, or round 12.
-      Trigger('alarm', AnyOf([Not(InStage('lineup')), RoundReached(12)]), []),
+      // Their centre does not wait for ever, nor stand under arrows: the line stands, round 12, or you come near.
+      Trigger('alarm', AnyOf([Not(InStage('lineup')), RoundReached(12), Units(area: Area(21, 3, 39, 27))]), []),
+      // Come at them as one mass before your line stands, and their wings close on it too.
+      Trigger('wings', AllOf([InStage('lineup'), Units(min: 20, area: Area(21, 3, 39, 27))]), []),
       // A rider at the foot of the path sends the detachment over the mountain; the last act does so anyway.
       Trigger('path', AnyOf([Units(area: Area(9, 7, 12, 8)), InStage('decide')]), []),
       Trigger('over', AllOf([Fired('path'), GroupIn({'detachment'}, Area(33, 3, 39, 9), min: 4)]), []),
     ],
     orders: const [
       Order('khwarazm', Assault(), groups: {_centre}, when: Fired('alarm')),
+      Order('khwarazm', Assault(), groups: {_wings}, when: Fired('wings')),
       Order('khwarazm', Protect(_general), groups: {_guard}),
       Order('detachment', Assault(), when: Fired('over')),
       Order('detachment', Advance(Area(35, 4, 37, 8)), when: Fired('path')),
@@ -111,6 +114,7 @@ final genghisIndus = mission(
       side: 'khwarazm',
       army: _sections,
       general: _general,
+      generalFrom: 'decide',
       fleesBelow: _fleesBelow,
       breaks: 'break',
       places: {

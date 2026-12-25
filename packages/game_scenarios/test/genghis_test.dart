@@ -11,6 +11,7 @@ import 'package:game_scenarios/src/campaign/genghis/g09.dart';
 import 'package:game_scenarios/src/campaign/genghis/g10.dart';
 import 'package:test/test.dart';
 
+import 'support/blunt.dart';
 import 'support/bot.dart';
 import 'support/ride_past.dart';
 import 'support/star_proof.dart';
@@ -140,4 +141,12 @@ void main() {
     'above': [Position(x: 24, y: 8), Position(x: 37, y: 8)],
     'below': [Position(x: 24, y: 26), Position(x: 37, y: 24)],
   });
+
+  test('the Indus is lost by marching the whole army at the nearest enemy', () {
+    for (final seed in const [1, 5, 9]) {
+      GameRng.seed(seed);
+      final bot = Bot.of(genghisIndus);
+      expect(bot.play(blunt, rounds: 90)?.won, isFalse, reason: 'seed $seed');
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }
