@@ -16,8 +16,8 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** May 1742 · Bohemia
 - **when de:** Mai 1742 · Böhmen
-- **story en:** The victory at Mollwitz drew other powers into the war against Austria. But Maria Theresa fights on, and the king's army stands in Bohemia, one of her lands. Her brother-in-law Charles of Lorraine has marched against it. Prince Leopold is one of the king's commanders.
-- **story de:** Der Sieg bei Mollwitz zog weitere Mächte in den Krieg gegen Österreich. Doch Maria Theresia kämpft weiter, und das Heer des Königs steht in Böhmen, einem ihrer Länder. Ihr Schwager Karl von Lothringen rückt dagegen an. Prinz Leopold ist ein Feldherr des Königs.
+- **story en:** The victory at Mollwitz drew other powers into the war against Austria. But Maria Theresa fights on, and the king's army stands in Bohemia, one of her lands. Her brother-in-law Charles of Lorraine marches against it. This time you are Prince Leopold, one of the king's commanders.
+- **story de:** Der Sieg bei Mollwitz zog weitere Mächte in den Krieg gegen Österreich. Doch Maria Theresia kämpft weiter, und das Heer des Königs steht in Böhmen, einem ihrer Länder. Ihr Schwager Karl von Lothringen rückt dagegen an. Diesmal bist du Prinz Leopold, ein Feldherr des Königs.
 
 ## 3. To Hohenfriedberg / Nach Hohenfriedberg (`frederick_03`)
 
@@ -58,15 +58,15 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** November 1757 · Rossbach, Saxony
 - **when de:** November 1757 · Roßbach, Sachsen
-- **story en:** Kolin was your first great defeat, and you had to leave Bohemia. Now enemies press in from several sides. A French army and troops of the German Empire have advanced towards Saxony, which you hold. You have hurried there. Seydlitz, a young general, leads your cavalry.
-- **story de:** Kolin war deine erste große Niederlage, und du musstest Böhmen räumen. Nun drängen Feinde von mehreren Seiten. Ein französisches Heer und Truppen des Deutschen Reiches rücken auf Sachsen vor, das du hältst. Du bist herbeigeeilt. Seydlitz, ein junger General, führt deine Reiter.
+- **story en:** Kolin was your first great defeat, and you had to leave Bohemia. Now enemies press in from several sides. A French army and the army of the Holy Roman Empire have advanced towards Saxony, which you hold. You have hurried there. Seydlitz, a young general, leads your cavalry.
+- **story de:** Kolin war deine erste große Niederlage, und du musstest Böhmen räumen. Nun drängen Feinde von mehreren Seiten. Ein französisches Heer und die Reichsarmee rücken auf Sachsen vor, das du hältst. Du bist herbeigeeilt. Seydlitz, ein junger General, führt deine Reiter.
 
 ## 9. The Bakery of Neumarkt / Brot aus Neumarkt (`frederick_09`)
 
 - **when en:** December 1757 · Silesia
 - **when de:** Dezember 1757 · Schlesien
-- **story en:** While you beat the French at Rossbach, the Austrians overran much of Silesia and took Breslau, its capital. All you have fought for since 1740 is at stake. You have hurried back, gathered the beaten troops of Silesia and spoken to your officers.
-- **story de:** Während du bei Roßbach die Franzosen schlugst, eroberten die Österreicher weite Teile Schlesiens und die Hauptstadt Breslau. Alles, wofür du seit 1740 kämpfst, steht auf dem Spiel. Du bist zurückgeeilt, hast die geschlagenen Truppen gesammelt und zu den Offizieren gesprochen.
+- **story en:** While you were far off in Saxony, the Austrians overran much of Silesia and took Breslau, its capital. All you have fought for since 1740 is at stake. You have hurried back, gathered the beaten troops of Silesia and spoken to your officers.
+- **story de:** Während du fern in Sachsen standest, eroberten die Österreicher weite Teile Schlesiens und die Hauptstadt Breslau. Alles, wofür du seit 1740 kämpfst, steht auf dem Spiel. Du bist zurückgeeilt, hast die geschlagenen Truppen gesammelt und zu den Offizieren gesprochen.
 
 ## 10. Leuthen (`frederick_10`)
 
