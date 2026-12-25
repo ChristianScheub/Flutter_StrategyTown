@@ -105,7 +105,7 @@ abstract final class EraHelp {
                       })),
                   _item(context.t('eraHelp:itemGate'),
                       capped
-                          ? context.t('researchPhone:notInMission')
+                          ? notInMissionLine(context)
                           : context.t('eraHelp:gateText', args: {'percent': (TechTree.eraProgress * 100).round()})),
                   _item(context.t('eraHelp:itemCatchUp'),
                       context.t('eraHelp:catchUpText', count: EraRules.minTurns, args: {

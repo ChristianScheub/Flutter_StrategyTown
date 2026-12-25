@@ -841,7 +841,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
 
   Widget _lockedEra() {
     if (_era > ResearchRules.eraCap(_state)) {
-      return _bar(const ValueKey('lockedEra'), Icons.lock_outline, context.t('researchPhone:notInMission'));
+      return _bar(const ValueKey('lockedEra'), Icons.lock_outline, notInMissionLine(context));
     }
     final gate = EraView.gateOf(_state, _me, _era - 1)!;
     return _bar(
@@ -1011,7 +1011,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
 
   String _blockText(ResearchBlock block, Technology t) => switch (block) {
     ResearchBlock.none => '',
-    ResearchBlock.mission => context.t('researchPhone:notInMission'),
+    ResearchBlock.mission => notInMissionLine(context),
     ResearchBlock.noLibrary => context.t(ResearchTree.lacksBoth(_state, _me) ? 'researchPhone:needLibraryUniversity' : 'researchPhone:needLibrary'),
     ResearchBlock.noUniversity => context.t('researchPhone:needUniversity'),
     ResearchBlock.busy => context.t('researchPhone:freeIn', args: {'count': ResearchTree.nextFreeIn(_state, _me) ?? 1}),
@@ -1146,7 +1146,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     final t = n.tech;
     if (!t.implemented) return context.t('techTree:nodeNotBuilt');
     // Beyond the era of the mission nothing opens it: what it would need is beside the point.
-    if (t.era > ResearchRules.eraCap(_state)) return context.t('researchPhone:notInMission');
+    if (t.era > ResearchRules.eraCap(_state)) return notInMissionLine(context);
     if (ResearchTree.needsWholeEra(t)) return context.t('techTree:wholeEra');
     final missing = [
       for (final r in t.requires)
@@ -1797,7 +1797,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     // Beyond the era of the mission there is no way to it: no step towards it and no goal.
     final beyond = t.era > ResearchRules.eraCap(_state) && !_research.completed.contains(t.id);
     if (beyond) {
-      why = context.t('researchPhone:notInMission');
+      why = notInMissionLine(context);
       main = _primary(const ValueKey('techStart'), context.t('techTree:researchStart', args: {'rounds': time.now}), null);
     } else if (status == TechStatus.locked) {
       why = ResearchRules.eraUnlocked(_state, _me, t.era)
@@ -1816,7 +1816,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     } else {
       why = switch (block) {
         ResearchBlock.none => null,
-        ResearchBlock.mission => context.t('researchPhone:notInMission'),
+        ResearchBlock.mission => notInMissionLine(context),
         ResearchBlock.noLibrary => context.t(ResearchTree.lacksBoth(_state, _me) ? 'techTree:blockerLibraryUniversity' : 'techTree:blockerLibrary'),
         ResearchBlock.noUniversity => context.t('techTree:blockerUniversity'),
         ResearchBlock.busy => context.t('techTree:blockerUniversitiesBusy'),

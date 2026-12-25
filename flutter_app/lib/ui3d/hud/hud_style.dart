@@ -3,6 +3,8 @@ import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_texts.dart';
+
 /// Colours and shapes of the game interface around the 3D map: dark, slightly
 /// see-through panels with a thin warm rim, so the map stays visible.
 abstract final class HudStyle {
@@ -280,4 +282,10 @@ class HudButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The sentence for what a mission closes, where it stands as a line of its own: with a capital first letter.
+String notInMissionLine(BuildContext context) {
+  final words = context.t('researchPhone:notInMission');
+  return words.isEmpty ? words : words[0].toUpperCase() + words.substring(1);
 }

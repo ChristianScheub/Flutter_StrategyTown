@@ -690,7 +690,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           Flexible(child: head),
           Flexible(
               flex: 2,
-              child: Text(context.t(ResearchRules.eraCapped(state) ? 'researchPhone:notInMission' : 'techTree:noGate'),
+              child: Text(ResearchRules.eraCapped(state) ? notInMissionLine(context) : context.t('techTree:noGate'),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: HudStyle.muted, fontSize: 13))),
         ]),
       );
@@ -874,7 +874,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
               : star || MediaQuery.textScalerOf(context).scale(10) > 10.5
                   ? 'techTree:nodeNeedsLibraryUniversityShort'
                   : 'techTree:nodeNeedsLibraryUniversity') : t.era > ResearchRules.eraCap(state)
-                  ? context.t('researchPhone:notInMission')
+                  ? notInMissionLine(context)
                   : _needs(context, t, research, eraClosed: eraClosed),
       TechStatus.soon => context.t('techTree:nodeNotBuilt'),
     };
@@ -1086,7 +1086,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
     } else if (status == TechStatus.soon) {
       blocker = context.t('techTree:blockerSoon');
     } else if (status == TechStatus.locked && t.era > ResearchRules.eraCap(state)) {
-      blocker = context.t('researchPhone:notInMission');
+      blocker = notInMissionLine(context);
     } else if (status == TechStatus.locked) {
       blocker = ResearchRules.eraUnlocked(state, me, t.era)
           ? context.t('techTree:blockerRequirements')
