@@ -532,3 +532,11 @@ accepted commands were logged and replayed without any computer logic (checksums
   on computer-player levers measured and dropped). Military: no behaviour change found that is faster and as strong.
   In work: fewer diplomacy computations (no fog only), harvesting when the stores are full, the cost of one attack or
   move command, and the computer players' early game.
+
+## Taps between the computer turns (branch `claude/perf-taps`)
+
+Europe 2020, round 100 (8601 units), 390x844, AOT Linux profile build on the VM (a phone is slower; raster not measured).
+Command plus first frame before > after: select a stack of 123: 79 > 39 ms; select a farm 43 > 23; a change under an
+open window about 37 > 20; move a unit (63) and the frames of opening and closing windows unchanged. 50 frames of the
+game screen (select, stack move, unit move, deselect) are pixel-identical before and after. Open: moving a stack
+(about 38 ms in the command itself), and the map's layout is still made anew when the selected unit changes.
