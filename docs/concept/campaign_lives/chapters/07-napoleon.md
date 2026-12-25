@@ -17,6 +17,8 @@ A lieutenant from Corsica with a talent for artillery rises through the Revoluti
 | 1806 Jena: the Prussians are beaten while marching apart. 1812 Borodino: a bloody frontal fight. 1812 Berezina: the retreating army crosses on improvised bridges. | Missions 6 to 8; the winter is told, the game has no weather. |
 | 1813 Leipzig: surrounded, the Saxons change sides, the only bridge is blown too early. | Mission 9. |
 | 1815 Waterloo: Grouchy is away, the Prussians arrive, the Guard is repulsed. Napoleon loses. | Finale: history stays. The battle is lost; the player wins by saving the Emperor and the army, and the game says so before it starts. |
+| Ney tried to rally; Rüchel's corps came late at Jena; the Austerlitz heights were given up the day before. | No text says Ney fled; at Austerlitz the game moves the withdrawal into the battle. |
+| Other mid-battle turns are mostly invented (the Saxons changing sides, Platov and Uvarov at Borodino are recorded). | Game additions; no player text tells them as what happened. |
 
 ## Chapter card, epilogue and names
 
@@ -289,7 +291,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The foggy plateau has one road down; a force blocking it delays the second corps.
 
-**Mid-battle turn:** The beaten first corps does not end it: the fugitives of Davout's battle stream into your rear as a third force, between you and your guns.
+**Mid-battle turn:** The beaten first corps does not end it: Rüchel's corps arrives late as a third force on your flank.
 
 **Countdown:** The second corps marches from the start: the road it needs is visible, and it arrives about round 12 if nobody blocks it.
 
@@ -300,7 +302,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (43) | — | 1 commander, 28 musketeers, 10 dragoons, 4 cannons |
 | First corps (24) | assault: attack | 16 musketeers, 5 dragoons, 3 cannons |
 | Second corps (29) | guard: `Advance(join road)` | 20 musketeers, 6 dragoons, 3 cannons |
-| Fugitives from Auerstedt (16) | guard: Spawn behind your line when the first corps is broken, then `Assault` | 10 musketeers, 6 dragoons |
+| Rüchel's corps (16) | guard: Spawn on your flank when the first corps is broken, then `Assault` | 10 musketeers, 6 dragoons |
 
 **Round limit:** 45 · **Food:** 7200
 
@@ -367,8 +369,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The army that marched in does not march out. Eblé's men have built two bridges in the icy water. Get the carts and the wounded over; those left behind are lost.
-- DE: Das Heer, das einmarschiert ist, kommt nicht zurück. Eblés Männer haben zwei Brücken ins eisige Wasser gebaut. Bring Wagen und Verwundete hinüber; wer zurückbleibt, ist verloren.
+- EN: The army that marched in does not march out. Eblé's men have built two bridges in the icy water. Get the carts and the wounded over; those left behind are lost. Eblé will then set the bridges on fire.
+- DE: Das Heer, das einmarschiert ist, kommt nicht zurück. Eblés Männer haben zwei Brücken ins eisige Wasser gebaut. Bring Wagen und Verwundete hinüber; wer zurückbleibt, ist verloren. Danach zündet Eblé die Brücken an.
 
 **Goals** (stage by stage)
 
@@ -382,7 +384,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Mid-battle turn:** The first cart across wakes Chichagov on the far bank; when half the carts are over, Cossacks fall on the ones still waiting. Which side gets your dragoons is decided twice. The Cossacks appear far enough behind that the waiting carts have two rounds to be covered.
 
-**Countdown:** At round 30 the far end of the crossings comes under the heaviest fire (more Russian guns appear, Spawn): a player who has not begun to cross by then has a hard fight. The bridges do not end the mission.
+**Countdown:** At round 30 more Russian guns appear (Spawn). The briefing says that Eblé will set the bridges alight, so hurry; only the round limit ends the mission, as a defeat if the carts are not across.
 
 **Map:** A winding river with two crossings (strips of land, Eblé's bridges); forest beyond; the carts on the near bank. Chichagov's guns stand on the far bank and fire on the crossings.
 
@@ -462,8 +464,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Waterloo was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.
-- DE: Waterloo war verloren, und du wirst es nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.
+- EN: You gave up the throne and came back from Elba. History lost this battle, and so will you: save yourself and your army. Wellington waits on the ridge, the Prussians are coming.
+- DE: Du hast abgedankt und bist von Elba zurückgekehrt. Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Wellington wartet auf dem Höhenzug, und die Preußen kommen.
 
 **Goals** (stage by stage)
 
@@ -477,7 +479,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** In act 3 the Imperial Guard storms the ridge and is thrown back by script, as it was. Send a rider to Grouchy and his corps keeps some Prussians busy: the second wave comes smaller. It buys time, nothing more. The rider goes to the mill (a building) at the right edge of the field.
 
-**Mid-battle turn:** Three turns: the Prussians appear in your flank; the Guard is thrown back; and then Ney's corps breaks and flees, tearing a hole in your line that the allies pour through. The Guard's survivors form squares on the road and cover the Emperor.
+**Mid-battle turn:** Three turns: the Prussians appear in your flank; the Guard is thrown back; and then your line breaks, part of the army flees and the allies pour through the hole. The Guard's survivors form squares on the road and cover the Emperor.
 
 **Countdown:** The second Prussian wave arrives at round 20 (later with the Grouchy rider); the Guard goes up when Plancenoit is cleared.
 
@@ -486,7 +488,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (51) | — | 1 commander, 28 musketeers, 10 dragoons, 8 cannons, 4 riders |
-| Ally: Ney (12) | guard: `Advance(La Haye Sainte)` in stage 2 | 8 musketeers, 4 dragoons |
+| Ally: Centre corps (12) | guard: `Advance(La Haye Sainte)` in stage 2 | 8 musketeers, 4 dragoons |
 | Ally: Imperial Guard (8) | guard: `Advance(ridge)` in stage 3, then `Rout` by a trigger | 8 musketeers |
 | Wellington's line (40) | guard: hold the ridge; `Assault` in stage 3 | 28 musketeers, 6 dragoons, 6 cannons |
 | Hougoumont (10) | guard: hold the farm | 10 musketeers |
@@ -509,9 +511,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
-| 1 Attack | Left at Hougoumont, guns in front, centre, reserve towards Plancenoit. The farm need not fall. | Wellington `Hold`s behind the ridge. | Ney waits. | Where the guns stand. |
-| 2 Battle | Take La Haye Sainte; throw the Prussians out of the houses before Plancenoit with the reserve. | Prussians march on Plancenoit in two waves. | Ney storms La Haye Sainte. | Send the rider to Grouchy or keep every sword. |
-| 3 Rescue | The Guard is thrown back (script); cover the road, bring the Emperor out. | Wellington and the Prussians `Assault`. | Ney's corps breaks and flees (`Rout`). | Who stays behind so the others get out. |
+| 1 Attack | Left at Hougoumont, guns in front, centre, reserve towards Plancenoit. The farm need not fall. | Wellington `Hold`s behind the ridge. | The centre corps waits. | Where the guns stand. |
+| 2 Battle | Take La Haye Sainte; throw the Prussians out of the houses before Plancenoit with the reserve. | Prussians march on Plancenoit in two waves. | The centre corps (under Ney) storms La Haye Sainte. | Send the rider to Grouchy or keep every sword. |
+| 3 Rescue | The Guard is thrown back (script); cover the road, bring the Emperor out. | Wellington and the Prussians `Assault`. | Your centre breaks and flees (`Rout`). | Who stays behind so the others get out. |
 
 The success message is "Army saved" / "Armee gerettet", never a victory at Waterloo. Epilogue: abdication, Saint Helena, the dead.
 

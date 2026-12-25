@@ -22,6 +22,7 @@ An outcast boy of the steppe becomes the lord of everything between the Chinese 
 | Cities that resisted were often massacred. | Not played. Briefings and the epilogue name it plainly; no goal asks the player to kill civilians. |
 | 1196 campaign against the Tatars with Toghrul; 1202 their destruction, after which the men are killed. | Mission 3 tells 1202: no ally, the killing is named in the briefing. |
 | Xia's capital was not taken in 1209; an attempt to flood it failed. | Mission 6 takes a border fortress; home-built catapults are a game liberty. |
+| Most mid-battle turns are not recorded (Jamukha leaving the Naimans is). | Game additions; no player text tells them as what happened. |
 
 ## Chapter card, epilogue and names
 

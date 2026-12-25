@@ -18,6 +18,9 @@ A young king who would rather play the flute inherits the best drilled army of E
 | Before Leuthen the Prussians seized the Austrian field bakery at Neumarkt and the king spoke to his officers at Parchwitz. | Mission 9; the speech is a briefing. |
 | Leuthen, 5 December 1757: a feint on one wing, a march behind low hills, an attack in echelon on the other; the Austrians had roughly twice the men. | Finale in three acts; the odds are softened to about 60 against 82. |
 | The war goes on until 1763 (Kunersdorf, Torgau); Silesia stays Prussian. | Epilogue. |
+| Schwerin was killed at Prague. | His survival is only a bonus star; a card says what really happened. |
+| Rossbach was a collapse of the allied army. | The column's turn on your guns is a game addition, and the mission's end text says so. |
+| Other mid-battle turns are mostly invented (the cavalry fleeing at Mollwitz, the Austrians in Chotusitz and the plundered camp at Soor are recorded). | Game additions; no player text tells them as what happened. |
 
 ## Chapter card, epilogue and names
 
@@ -259,8 +262,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Schwerin leads the attack over the drained ponds before Prague. Break the Austrian wing and keep the old marshal alive.
-- DE: Schwerin führt den Angriff über die abgelassenen Teiche vor Prag. Zerschlage den Flügel und bring den alten Marschall lebend durch.
+- EN: Schwerin leads the attack over the drained ponds before Prague. Break the Austrian wing.
+- DE: Schwerin führt den Angriff über die abgelassenen Teiche vor Prag. Zerschlage den österreichischen Flügel.
 
 **Goals** (stage by stage)
 
@@ -273,7 +276,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The beaten Austrians flee towards Prague (army break (`Rout`) plus an area they head for); Schwerin's survival is a star.
 
-**Mid-battle turn:** Breaking the wing opens a gap, and the Austrian reserve pours into it against your flank.
+**Mid-battle turn:** Breaking the wing opens a gap, and the Austrian reserve pours into it against your flank. Card after the mission: "In truth Schwerin fell before Prague." / "In Wirklichkeit fiel Schwerin vor Prag."
 
 **Map:** Drained fish ponds (strips of water with narrow ways) before the Austrian wing; Prague's walls behind.
 
@@ -360,7 +363,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The column marches on; it forms up to fight once your units stand close to it. Strike when its head is in the narrow place by the hill.
 
-**Mid-battle turn:** The column does not die in its line of march: its rear half swings round the hill and takes your guns from the side.
+**Mid-battle turn:** The rear of the column swings round the hill towards your guns for a short moment.
 
 **Map:** A wide plain, one long hill your cavalry starts behind, the column's way along the lower side towards a farm (a building) at the far end.
 
