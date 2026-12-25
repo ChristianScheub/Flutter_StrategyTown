@@ -2118,41 +2118,41 @@
       "foundations_10": {
         "varn": "House Varn"
       },
-      "caesar_11": {
-        "helvetii": "Helvetii",
-        "blockade": "Helvetian blockade"
-      },
-      "caesar_12": {
-        "camp": "Camp of the Suebi",
-        "suebi": "Suebi"
-      },
-      "caesar_13": {
-        "nervii": "Nervii"
-      },
-      "caesar_14": {
-        "inlets": "Veneti in the inlets",
-        "raiders": "Veneti raiders"
-      },
-      "caesar_15": {
-        "germans": "German watch posts",
-        "warband": "German war band"
-      },
-      "caesar_16": {
-        "coast": "Britons of the coast",
-        "hills": "Britons of the hills",
-        "raiders": "British boats"
-      },
-      "caesar_17": {
-        "cicero": "Cicero",
-        "eburones": "Eburones"
-      },
-      "caesar_18": {
-        "town": "Avaricum",
-        "sally": "Sally from the town"
-      },
       "caesar_19": {
         "heights": "Arverni on the heights",
         "aedui": "Aedui"
+      },
+      "caesar_01": {
+        "friends": "Friendly harbours",
+        "pirates": "Pirates",
+        "raiders": "Pirate raiders"
+      },
+      "caesar_02": {
+        "helvetii": "Helvetii"
+      },
+      "caesar_03": {
+        "britons": "Britons",
+        "chariots": "British chariots"
+      },
+      "caesar_06": {
+        "pompeians": "Pompeians"
+      },
+      "caesar_07": {
+        "allies": "Allied riders",
+        "pompey": "Pompey"
+      },
+      "caesar_08": {
+        "fleet": "Egyptian fleet",
+        "ptolemy": "Army of Ptolemy",
+        "mithridates": "Mithridates"
+      },
+      "caesar_09": {
+        "scipio": "Scipio",
+        "juba": "King Juba"
+      },
+      "caesar_10": {
+        "pompeians": "Gnaeus Pompey",
+        "bogud": "King Bogud"
       },
       "caesar_05": {
         "alesia": "Vercingetorix",
@@ -5895,8 +5895,8 @@
           "card": "Your clan has found the valley of the Aar. The house of Varn wants it too."
         },
         "caesar": {
-          "title": "Caesar in Gaul",
-          "card": "Far from the valley, in the year 58 before our era, a Roman governor reads alarming reports."
+          "title": "Caesar",
+          "card": "A young Roman, taken by pirates, laughs at the ransom they ask. It is too low."
         }
       },
       "foundations_01": {
@@ -6033,114 +6033,9 @@
           "free": "Choose your own way; all of it is yours now."
         }
       },
-      "caesar_11": {
-        "title": "The Grain Road",
-        "brief": "The legions are hungry. Escort the carts, your four farmers, to the fortress beyond the mountains: only there is the grain safe.",
-        "goal": {
-          "camp": "Bring 3 carts to the fortress",
-          "all": "Lose no cart",
-          "fast": "Arrive by round 26"
-        },
-        "hint": {
-          "road": "The mountains bar the straight way. Go round them and cross the ford to reach the fortress."
-        }
-      },
-      "caesar_12": {
-        "title": "Into the Unknown",
-        "brief": "Three valleys, and Ariovistus camps in one of them. Nobody knows which. Send the riders ahead.",
-        "goal": {
-          "find": "Find the camp of the Suebi, then destroy it",
-          "camp": "Beat the warriors of the camp",
-          "riders": "Lose no rider",
-          "few": "Lose at most 3 other fighters"
-        },
-        "hint": {
-          "valleys": "Fog hides the valleys. Riders are fast: search before the legions march."
-        }
-      },
-      "caesar_13": {
-        "title": "The Sabis",
-        "brief": "The army is out foraging when the woods across the river begin to shout. Gather and stand.",
-        "goal": {
-          "north": "Beat the Nervii at the right ford",
-          "south": "Beat the Nervii at the left ford",
-          "few": "Lose at most 3 fighters",
-          "baggage": "Keep the baggage"
-        },
-        "hint": {
-          "gather": "They come over the right ford now, over the left ford from round 5. Gather your men."
-        }
-      },
-      "caesar_14": {
-        "title": "Sails of the Veneti",
-        "brief": "No legion can catch a sail. Hunt their ships down in every inlet.",
-        "goal": {
-          "north": "Sink the squadron in the right inlet",
-          "south": "Sink the squadron in the left inlet",
-          "rear": "Sink the raiders at your back",
-          "ships": "Lose at most 1 galley",
-          "fast": "Win by round 32"
-        },
-        "hint": {
-          "inlets": "Take one inlet after the other, and keep a ship near your harbour."
-        }
-      },
-      "caesar_15": {
-        "title": "Across the Rhine",
-        "brief": "Boats are for merchants. Rome walks across the river, burns their watch posts and walks back to your town.",
-        "goal": {
-          "north": "Take the right post",
-          "east": "Take the middle post",
-          "south": "Take the left post",
-          "home": "Bring everyone back over the river, at least 6 fighters",
-          "legions": "Lose no legion",
-          "fast": "Win by round 22"
-        },
-        "hint": {
-          "posts": "The rams break the posts. When the middle post falls, their war band comes."
-        }
-      },
-      "caesar_16": {
-        "title": "The White Cliffs",
-        "brief": "The chalk cliffs have two gaps. Behind them one tribe fights and one might listen.",
-        "goal": {
-          "village": "Take the village of the coast",
-          "hills": "Win over the hill tribe or take its village",
-          "ships": "Lose no galley",
-          "friend": "Make the hill tribe your ally"
-        },
-        "hint": {
-          "envoy": "Lead your commander to the hill village on the far right to make an ally; losing your last commander loses the mission. British boats come in round 8."
-        }
-      },
-      "caesar_17": {
-        "title": "Cicero's Camp",
-        "brief": "Cicero is besieged in his camp beyond the mountain and will not hold for long. A mountain splits the way to the camp.",
-        "goal": {
-          "siege": "Break the siege",
-          "second": "Beat the second wave",
-          "walls": "Cicero loses at most 3 walls",
-          "fast": "Win by round 20"
-        },
-        "hint": {
-          "paths": "The road to the right of the mountain is watched. A second wave comes from the left in round 7."
-        }
-      },
-      "caesar_18": {
-        "title": "The Granaries",
-        "brief": "Vercingetorix wants us starved. Take the three grain fields around Avaricum and do not give them back.",
-        "goal": {
-          "hold": "Hold all three fields, 10 rounds in a row",
-          "few": "Lose at most 4 fighters",
-          "gate": "Destroy a gate tower"
-        },
-        "hint": {
-          "grain": "Keep a fighter on every field. An empty field starts the count again; an enemy on one pauses it. A fallen gate sends no more sallies."
-        }
-      },
       "caesar_19": {
         "title": "Gergovia",
-        "brief": "The outwork up on the heights must fall, then we go back down to your town. The Aedui stand along the short way. For now they are friends.",
+        "brief": "The outwork up on the heights must fall, then we go back down to your town. The Aedui stand along the short way. For now they are friends. Vercingetorix waits on the heights. There is no shame in going back.",
         "goal": {
           "take": "Take the outwork",
           "home": "Bring everyone down, at least 6 fighters",
@@ -6149,6 +6044,117 @@
         },
         "hint": {
           "ways": "There is a second way down, away from the Aedui. Remember it."
+        }
+      },
+      "caesar_06": {
+        "title": "The Rubicon",
+        "brief": "The Senate orders you to give up your army; Pompey stands behind it. Cross the small river, take Ariminum and Corfinium, then reach the harbour of Brundisium.",
+        "goal": {
+          "ariminum": "Take Ariminum",
+          "corfinium": "Take Corfinium",
+          "brundisium": "Reach Brundisium",
+          "loss": "Lose no fighter",
+          "fast": "Reach Brundisium by round 24"
+        },
+        "hint": {
+          "open": "Walk into the open towns. Corfinium you have to attack."
+        }
+      },
+      "caesar_07": {
+        "title": "Pharsalus",
+        "brief": "Pompey has far more men and horse, and his riders will go round your open wing. Bring 8 legionaries to the watch tower on your right, then advance.",
+        "goal": {
+          "wing": "Bring 8 legionaries to the watch tower",
+          "horse": "Stop the enemy cavalry",
+          "camp": "Take Pompey's camp",
+          "legions": "Lose at most 6 legionaries",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "wait": "Keep the men at the watch tower until the riders come."
+        }
+      },
+      "caesar_08": {
+        "title": "Alexandria",
+        "brief": "You came for Pompey and found him dead. King Ptolemy's army wants you gone, as you back his sister Cleopatra. Take the lighthouse and hold the palace until help comes.",
+        "goal": {
+          "fleet": "Sink the enemy fleet",
+          "light": "Take the lighthouse",
+          "palace": "Hold the palace until the relief arrives",
+          "ships": "Lose no galley",
+          "walls": "No palace wall breached"
+        },
+        "hint": {
+          "sea": "Sink the galleys first; then the island is yours."
+        }
+      },
+      "caesar_09": {
+        "title": "Thapsus",
+        "brief": "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 14, or King Juba joins him. Archers first.",
+        "goal": {
+          "elephants": "Beat the elephants",
+          "camp": "Take Scipio's camp",
+          "legions": "Lose at most 4 legionaries",
+          "fast": "Win before round 14, when Juba comes"
+        },
+        "hint": {
+          "bows": "Archers thin out elephants; do not go at them one by one."
+        }
+      },
+      "caesar_10": {
+        "title": "Munda",
+        "brief": "Cross the stream and climb to their line. Gnaeus, son of Pompey, holds the heights, and Labienus, once your best man, is with him. Here you fight for your life.",
+        "goal": {
+          "stream": "Cross the stream",
+          "line": "Break the line on the heights",
+          "camp": "Take the Pompeian camp",
+          "legions": "Lose at most 8 legionaries",
+          "fast": "Win by round 40"
+        },
+        "hint": {
+          "bogud": "Hold your line until Bogud attacks the camp; then push."
+        }
+      },
+      "caesar_01": {
+        "title": "The Pirates",
+        "brief": "The pirates asked twenty talents for you; you told them to ask fifty. Now you are free. Fetch ships from two harbours and find their island. If your town falls, it is over.",
+        "goal": {
+          "harbours": "Collect ships in the two friendly harbours",
+          "sink": "Sink the pirate squadron",
+          "tower": "Take the pirates' tower",
+          "ships": "Lose no galley",
+          "fast": "Win by round 25"
+        },
+        "hint": {
+          "sail": "A galley carries three. Sink their ships before you land."
+        }
+      },
+      "caesar_02": {
+        "title": "Bibracte",
+        "brief": "A whole people is on the road with its carts. In Rome Pompey, your ally and son-in-law, watches. Hold the hill camp; Labienus stands with you. If the camp falls, it is over.",
+        "goal": {
+          "column": "Hold the hill until the first attack breaks",
+          "flank": "Throw back the flank attack",
+          "camp": "Take the cart camp",
+          "legions": "Lose at most 2 legionaries",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "wood": "Watch the wood beside the hill."
+        }
+      },
+      "caesar_03": {
+        "title": "The White Cliffs",
+        "brief": "Some in Rome say the island does not exist. Land on the flat beach and hold it. The sea here is not like ours: watch your ships. Keep your town safe.",
+        "goal": {
+          "land": "Land at least 6 fighters",
+          "hold": "Hold the beach for 6 rounds",
+          "fort": "Take the Britons' hill fort",
+          "ships": "Lose no galley",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "guard": "Keep a guard by the ships."
         }
       },
       "caesar_05": {
@@ -6323,8 +6329,8 @@
       "tools": "Tools",
       "startShort": "Start",
       "steps": "Steps",
-      "gap": "{{count}}\u00a0gap",
-      "gap_plural": "{{count}}\u00a0gaps"
+      "gap": "{{count}} gap",
+      "gap_plural": "{{count}} gaps"
     },
     "giveUp": {
       "title": "Give up this game?",
@@ -8759,41 +8765,41 @@
       "foundations_10": {
         "varn": "Haus Varn"
       },
-      "caesar_11": {
-        "helvetii": "Helvetier",
-        "blockade": "Helvetier-Sperre"
-      },
-      "caesar_12": {
-        "camp": "Suebenlager",
-        "suebi": "Sueben"
-      },
-      "caesar_13": {
-        "nervii": "Nervier"
-      },
-      "caesar_14": {
-        "inlets": "Veneter in den Buchten",
-        "raiders": "Veneter-Plünderer"
-      },
-      "caesar_15": {
-        "germans": "Germanische Posten",
-        "warband": "Germanische Kriegerschar"
-      },
-      "caesar_16": {
-        "coast": "Briten der Küste",
-        "hills": "Briten der Hügel",
-        "raiders": "Britische Boote"
-      },
-      "caesar_17": {
-        "cicero": "Cicero",
-        "eburones": "Eburonen"
-      },
-      "caesar_18": {
-        "town": "Avaricum",
-        "sally": "Ausfall aus der Stadt"
-      },
       "caesar_19": {
         "heights": "Arverner auf den Höhen",
         "aedui": "Haeduer"
+      },
+      "caesar_01": {
+        "friends": "Befreundete Häfen",
+        "pirates": "Piraten",
+        "raiders": "Plündernde Piraten"
+      },
+      "caesar_02": {
+        "helvetii": "Helvetier"
+      },
+      "caesar_03": {
+        "britons": "Briten",
+        "chariots": "Britische Streitwagen"
+      },
+      "caesar_06": {
+        "pompeians": "Pompejaner"
+      },
+      "caesar_07": {
+        "allies": "Verbündete Reiter",
+        "pompey": "Pompeius"
+      },
+      "caesar_08": {
+        "fleet": "Ägyptische Flotte",
+        "ptolemy": "Heer des Ptolemaios",
+        "mithridates": "Mithridates"
+      },
+      "caesar_09": {
+        "scipio": "Scipio",
+        "juba": "König Juba"
+      },
+      "caesar_10": {
+        "pompeians": "Gnaeus Pompeius",
+        "bogud": "König Bogud"
       },
       "caesar_05": {
         "alesia": "Vercingetorix",
@@ -12536,8 +12542,8 @@
           "card": "Dein Clan hat das Tal der Aar gefunden. Das Haus Varn will es auch."
         },
         "caesar": {
-          "title": "Caesar in Gallien",
-          "card": "Fern vom Tal, im Jahr 58 vor unserer Zeitrechnung, liest ein römischer Statthalter beunruhigende Berichte."
+          "title": "Caesar",
+          "card": "Ein junger Römer, von Piraten entführt, lacht über das Lösegeld. Es ist ihm zu niedrig."
         }
       },
       "foundations_01": {
@@ -12674,114 +12680,9 @@
           "free": "Geh deinen eigenen Weg; alles steht dir jetzt offen."
         }
       },
-      "caesar_11": {
-        "title": "Die Kornstraße",
-        "brief": "Die Legionen hungern. Eskortiere die Karren, deine vier Bauern, zur Festung jenseits der Berge: Nur dort ist das Korn sicher.",
-        "goal": {
-          "camp": "Bring 3 Karren zur Festung",
-          "all": "Verliere keinen Karren",
-          "fast": "Komm bis Runde 26 an"
-        },
-        "hint": {
-          "road": "Die Berge versperren den geraden Weg. Umgehe sie und durchquere die Furt, um zur Festung zu kommen."
-        }
-      },
-      "caesar_12": {
-        "title": "Ins Unbekannte",
-        "brief": "Drei Täler, und in einem lagert Ariovist. Niemand weiß, in welchem. Schick die Reiter voraus.",
-        "goal": {
-          "find": "Finde das Lager der Sueben und zerstöre es",
-          "camp": "Besiege die Krieger des Lagers",
-          "riders": "Verliere keinen Reiter",
-          "few": "Verliere höchstens 3 andere Kämpfer"
-        },
-        "hint": {
-          "valleys": "Nebel verbirgt die Täler. Reiter sind schnell: Suche, bevor die Legionen marschieren."
-        }
-      },
-      "caesar_13": {
-        "title": "Die Sabis",
-        "brief": "Die Armee sucht gerade Futter, als die Wälder jenseits des Flusses zu brüllen beginnen. Sammeln und standhalten.",
-        "goal": {
-          "north": "Schlage die Nervier an der rechten Furt",
-          "south": "Schlage die Nervier an der linken Furt",
-          "few": "Verliere höchstens 3 Kämpfer",
-          "baggage": "Rette den Tross"
-        },
-        "hint": {
-          "gather": "Sie kommen jetzt über die rechte Furt, ab Runde 5 über die linke. Sammle deine Männer."
-        }
-      },
-      "caesar_14": {
-        "title": "Die Segel der Veneter",
-        "brief": "Keine Legion holt ein Segel ein. Jage ihre Schiffe in jeder Bucht.",
-        "goal": {
-          "north": "Versenke das Geschwader in der rechten Bucht",
-          "south": "Versenke das Geschwader in der linken Bucht",
-          "rear": "Versenke die Plünderer in deinem Rücken",
-          "ships": "Verliere höchstens 1 Galeere",
-          "fast": "Siege bis Runde 32"
-        },
-        "hint": {
-          "inlets": "Nimm dir eine Bucht nach der anderen vor und lass ein Schiff nahe deinem Hafen."
-        }
-      },
-      "caesar_15": {
-        "title": "Über den Rhein",
-        "brief": "Boote sind für Händler. Rom geht über den Fluss, brennt ihre Wachposten nieder und geht zurück in deine Stadt.",
-        "goal": {
-          "north": "Nimm den rechten Posten ein",
-          "east": "Nimm den mittleren Posten ein",
-          "south": "Nimm den linken Posten ein",
-          "home": "Bring alle über den Fluss zurück, mindestens 6 Kämpfer",
-          "legions": "Verliere keine Legion",
-          "fast": "Siege bis Runde 22"
-        },
-        "hint": {
-          "posts": "Die Rammböcke brechen die Posten. Fällt der mittlere, kommt ihre Kriegerschar."
-        }
-      },
-      "caesar_16": {
-        "title": "Die weißen Klippen",
-        "brief": "Die Kreidefelsen haben zwei Lücken. Dahinter kämpft ein Stamm, und einer hört vielleicht zu.",
-        "goal": {
-          "village": "Erobere das Küstendorf",
-          "hills": "Gewinne den Hügelstamm für dich oder erobere sein Dorf",
-          "ships": "Verliere keine Galeere",
-          "friend": "Mach den Hügelstamm zum Verbündeten"
-        },
-        "hint": {
-          "envoy": "Führe deinen Feldherrn zum Hügeldorf ganz rechts, um ein Bündnis zu schließen; verlierst du den letzten Feldherrn, scheitert die Mission. Britische Boote kommen in Runde 8."
-        }
-      },
-      "caesar_17": {
-        "title": "Ciceros Lager",
-        "brief": "Cicero wird in seinem Lager hinter dem Berg belagert und hält nicht lange durch. Ein Berg teilt den Weg dorthin.",
-        "goal": {
-          "siege": "Brich die Belagerung",
-          "second": "Schlage die zweite Welle",
-          "walls": "Cicero verliert höchstens 3 Mauern",
-          "fast": "Siege bis Runde 20"
-        },
-        "hint": {
-          "paths": "Die Straße rechts vom Berg wird bewacht. In Runde 7 kommt eine zweite Welle von links."
-        }
-      },
-      "caesar_18": {
-        "title": "Die Kornspeicher",
-        "brief": "Vercingetorix will uns aushungern. Nimm die drei Kornfelder um Avaricum und gib sie nicht mehr her.",
-        "goal": {
-          "hold": "Halte alle drei Felder 10 Runden in Folge",
-          "few": "Verliere höchstens 4 Kämpfer",
-          "gate": "Zerstöre einen Torturm"
-        },
-        "hint": {
-          "grain": "Lass auf jedem Feld einen Kämpfer. Ein leeres Feld startet die Zählung neu; ein Feind darauf pausiert sie. Ein gefallenes Tor schickt keine Ausfälle mehr."
-        }
-      },
       "caesar_19": {
         "title": "Gergovia",
-        "brief": "Das Vorwerk auf den Höhen muss fallen, dann geht es wieder hinab in deine Stadt. Am kurzen Weg stehen die Haeduer. Noch sind sie Freunde.",
+        "brief": "Das Vorwerk auf den Höhen muss fallen, dann geht es wieder hinab in deine Stadt. Am kurzen Weg stehen die Haeduer. Noch sind sie Freunde. Vercingetorix wartet auf den Höhen. Zurückzugehen ist keine Schande.",
         "goal": {
           "take": "Erobere das Vorwerk",
           "home": "Bring alle hinunter, mindestens 6 Kämpfer",
@@ -12790,6 +12691,117 @@
         },
         "hint": {
           "ways": "Es gibt einen zweiten Weg hinab, abseits der Haeduer. Merk ihn dir."
+        }
+      },
+      "caesar_06": {
+        "title": "Der Rubikon",
+        "brief": "Der Senat befiehlt dir, dein Heer abzugeben; Pompeius steht dahinter. Geh über den kleinen Fluss, nimm Ariminum und Corfinium und erreiche den Hafen von Brundisium.",
+        "goal": {
+          "ariminum": "Nimm Ariminum",
+          "corfinium": "Nimm Corfinium",
+          "brundisium": "Erreiche Brundisium",
+          "loss": "Verliere keinen Kämpfer",
+          "fast": "Brundisium bis Runde 24 erreichen"
+        },
+        "hint": {
+          "open": "Zieh in die offenen Städte ein. Corfinium musst du angreifen."
+        }
+      },
+      "caesar_07": {
+        "title": "Pharsalos",
+        "brief": "Pompeius hat weit mehr Männer und Reiter, und seine Reiter werden um deinen offenen Flügel reiten. Bring 8 Legionäre an den Wachturm rechts, dann rück vor.",
+        "goal": {
+          "wing": "Bring 8 Legionäre zum alten Wachturm",
+          "horse": "Halte die feindliche Reiterei auf",
+          "camp": "Nimm das Lager des Pompeius",
+          "legions": "Verliere höchstens 6 Legionäre",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "wait": "Lass die Männer am Wachturm, bis die Reiter kommen."
+        }
+      },
+      "caesar_08": {
+        "title": "Alexandria",
+        "brief": "Du kamst wegen Pompeius und fandest ihn tot. Das Heer von König Ptolemaios will dich loswerden, weil du zu seiner Schwester Kleopatra hältst. Nimm den Leuchtturm und halte den Palast, bis Hilfe kommt.",
+        "goal": {
+          "fleet": "Versenke die feindliche Flotte",
+          "light": "Nimm den Leuchtturm",
+          "palace": "Halte den Palast, bis der Entsatz kommt",
+          "ships": "Verliere keine Galeere",
+          "walls": "Keine Palastmauer durchbrochen"
+        },
+        "hint": {
+          "sea": "Versenke zuerst die Galeeren; dann gehört die Insel dir."
+        }
+      },
+      "caesar_09": {
+        "title": "Thapsus",
+        "brief": "Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 14, sonst stößt König Juba zu ihm. Erst die Bogenschützen.",
+        "goal": {
+          "elephants": "Schlage die Elefanten",
+          "camp": "Nimm Scipios Lager",
+          "legions": "Verliere höchstens 4 Legionäre",
+          "fast": "Siege vor Runde 14, bevor Juba kommt"
+        },
+        "hint": {
+          "bows": "Bogenschützen dünnen Elefanten aus. Schick die Legionäre nicht einzeln gegen sie."
+        }
+      },
+      "caesar_10": {
+        "title": "Munda",
+        "brief": "Überquere den Bach und steig zu ihrer Linie. Gnaeus, Sohn des Pompeius, hält die Höhe, und Labienus, einst dein bester Mann, ist bei ihm. Hier kämpfst du um dein Leben.",
+        "goal": {
+          "stream": "Überquere den Bach",
+          "line": "Brich die Linie auf der Höhe",
+          "camp": "Nimm das Lager der Pompejaner",
+          "legions": "Verliere höchstens 8 Legionäre",
+          "fast": "Siege bis Runde 40"
+        },
+        "hint": {
+          "bogud": "Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor."
+        }
+      },
+      "caesar_01": {
+        "title": "Die Piraten",
+        "brief": "Die Piraten wollten zwanzig Talente; du sagtest, sie sollten fünfzig verlangen. Nun bist du frei. Hol Schiffe aus zwei Häfen und finde ihre Insel. Fällt deine Stadt, ist alles verloren.",
+        "goal": {
+          "harbours": "Hole Schiffe aus den zwei Häfen",
+          "sink": "Versenke das Geschwader der Piraten",
+          "tower": "Nimm den Turm der Piraten",
+          "ships": "Verliere keine Galeere",
+          "fast": "Siege bis Runde 25"
+        },
+        "hint": {
+          "sail": "Eine Galeere trägt drei. Versenke ihre Schiffe, bevor du landest."
+        }
+      },
+      "caesar_02": {
+        "title": "Bibracte",
+        "brief": "Ein ganzes Volk zieht mit seinen Karren. In Rom sieht Pompeius zu, dein Verbündeter und Schwiegersohn. Halte das Lager auf dem Hügel; Labienus steht bei dir. Fällt das Lager, ist alles verloren.",
+        "goal": {
+          "column": "Halte den Hügel, bis der erste Angriff bricht",
+          "flank": "Wirf den Flankenangriff zurück",
+          "camp": "Nimm das Wagenlager",
+          "legions": "Verliere höchstens 2 Legionäre",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "wood": "Behalte den Wald neben dem Hügel im Auge."
+        }
+      },
+      "caesar_03": {
+        "title": "Die weißen Klippen",
+        "brief": "Manche in Rom sagen, die Insel gebe es nicht. Lande am flachen Strand und halte ihn. Das Meer hier ist nicht wie unseres: Gib auf deine Schiffe acht. Halte deine Stadt sicher.",
+        "goal": {
+          "land": "Lande mindestens 6 Kämpfer",
+          "hold": "Halte den Strand 6 Runden",
+          "fort": "Nimm die Hügelfestung der Briten",
+          "ships": "Verliere keine Galeere",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "guard": "Lass eine Wache bei den Schiffen."
         }
       },
       "caesar_05": {

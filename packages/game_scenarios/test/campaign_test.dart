@@ -69,7 +69,7 @@ void main() {
           if (u.ownerID == me && u.type == UnitType.settler) u.position,
       ];
       if (homes.isEmpty) {
-        expect(const ['foundations_04', 'caesar_11', 'caesar_17', 'caesar_18'], contains(m.id));
+        expect(const ['foundations_04', 'caesar_02', 'caesar_06', 'caesar_07', 'caesar_09'], contains(m.id));
         continue;
       }
       final farmer = UnitFactory.createUnit(UnitType.farmer, homes.first, ownerID: me);
@@ -297,20 +297,11 @@ void main() {
   });
 
   test('a Caesar battle with a city lets the player recruit more men', () {
-    final state = startOf(Campaign.byId('caesar_12')!);
+    final state = startOf(Campaign.byId('caesar_01')!);
     final city = state.buildings
         .firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter);
     final result = executeCommand(state, TrainUnit(ScenarioStart.humanId, city.id, UnitType.farmer));
     expect(result.ok, isTrue, reason: '${result.error}');
-  });
-
-  test("Cicero's camp falls when nobody comes", () {
-    var state = startOf(Campaign.byId('caesar_17')!);
-    final orchestrator = TurnOrchestrator();
-    while (!state.isGameOver && state.turn < 30) {
-      state = TurnService.finishRound(orchestrator.runAiPlayers(state));
-    }
-    expect(state.scenario!.objectives!.verdict!.round, lessThan(24));
   });
 
   for (final m in Campaign.missions.where((m) => m.objectives!.defeat.isNotEmpty)) {
