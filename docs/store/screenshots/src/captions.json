@@ -1,0 +1,12 @@
+{
+  "name": "StrategyTown",
+  "feature": { "de": "Städte gründen. Zeitalter erforschen.", "en": "Found cities. Research the ages." },
+  "shots": [
+    { "file": "1-empire", "de": "Baue dein Reich auf", "en": "Build your realm" },
+    { "file": "2-europe", "de": "Europa um 1300: führe ein Reich", "en": "Europe around 1300: lead a realm" },
+    { "file": "3-research", "de": "Forsche durch sechs Zeitalter", "en": "Research through six eras" },
+    { "file": "4-diplomacy", "de": "Handle, verbünde dich oder kämpfe", "en": "Trade, ally or fight" },
+    { "file": "5-empire-window", "de": "Bezwinge deine Rivalen", "en": "Outlast your rivals" },
+    { "file": "6-campaign", "de": "Kampagne mit 20 Missionen", "en": "A campaign of 20 missions" }
+  ]
+}
