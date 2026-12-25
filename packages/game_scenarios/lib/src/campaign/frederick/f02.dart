@@ -28,12 +28,12 @@ final frederickChotusitz = mission(
       Stage('flank', [Goal('flank', GroupBroken({'line'}, fewerThan: 4))]),
     ],
     triggers: const [
-      Trigger('vanguard', RoundReached(6), [
+      Trigger('vanguard', RoundReached(4), [
         Spawn('you', [
-          (UnitType.commander, 29, 16), (UnitType.musketeer, 28, 16), (UnitType.musketeer, 28, 17), (UnitType.musketeer, 29, 17),
-          (UnitType.dragoon, 27, 16), (UnitType.dragoon, 27, 17), (UnitType.dragoon, 26, 17),
+          (UnitType.commander, 29, 17), (UnitType.musketeer, 28, 17), (UnitType.musketeer, 28, 18), (UnitType.musketeer, 29, 18),
+          (UnitType.dragoon, 27, 17), (UnitType.dragoon, 27, 18), (UnitType.dragoon, 26, 18),
         ], tag: 'vanguard'),
-      ]),
+      ], warning: 2),
     ],
     orders: const [
       Order('austria', Assault(), groups: {'first'}),

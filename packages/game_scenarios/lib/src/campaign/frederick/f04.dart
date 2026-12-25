@@ -41,7 +41,7 @@ final frederickSoor = mission(
           Spawn('hussars', [
             (UnitType.rider, 27, 19), (UnitType.rider, 28, 19), (UnitType.rider, 29, 19), (UnitType.rider, 30, 19), (UnitType.rider, 27, 20), (UnitType.rider, 28, 20), (UnitType.rider, 29, 20), (UnitType.rider, 30, 20),
           ], tag: 'hussars'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     orders: const [
