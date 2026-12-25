@@ -9,7 +9,7 @@ import 'kit.dart';
 const _through = Area(31, 7, 34, 16);
 
 /// 7. The strait: take out the batteries from the air, and bring the supply ships through while a second fleet comes
-/// from behind.
+/// out against them.
 final strait = mission(
   id: 'varga_07',
   title: 'The Strait',
@@ -42,7 +42,7 @@ final strait = mission(
   objectives: Objectives(
     stages: const [
       Stage('batteries', [Goal('batteries', AllOf([GroupBeaten('north'), GroupBeaten('south')]))]),
-      Stage('ships', [Goal('ships', GroupIn({'supply'}, _through, min: 3))]),
+      Stage('ships', [Goal('ships', AllOf([GroupIn({'supply'}, _through, min: 3), GroupBeaten('second')]))]),
     ],
     triggers: [
       Trigger('boats', const RoundReached(2), [

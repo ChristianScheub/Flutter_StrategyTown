@@ -36,11 +36,11 @@ final portAmbry = mission(
       Piece.unit(UnitType.awacs, 6, 19), Piece.unit(UnitType.awacs, 5, 19),
       ...block(UnitType.combatDrone, 3, 3, 6, wide: 3), ...block(UnitType.reconDrone, 3, 6, 3, wide: 3),
       ...army(UnitType.marines, 4, 21, 14, wide: 3),
-      ...army(UnitType.mainBattleTank, 3, 20, 8, wide: 2),
+      ...army(UnitType.mainBattleTank, 2, 20, 8, wide: 2),
       for (var i = 0; i < 4; i++) Piece.unit(UnitType.attackHelicopter, 3 + i, 9),
       for (final y in const [21, 23, 25]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
       for (final y in const [22, 24]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
-      for (var i = 0; i < 8; i++) Piece.unit(UnitType.fishingBoat, 24 + i % 2, 15 + i ~/ 2, tag: 'people'),
+      for (var i = 0; i < 8; i++) Piece.unit(UnitType.fishingBoat, 26 + i % 2, 15 + i ~/ 2, tag: 'people'),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 30000)),
     scripted('ambry', 'Ambry Coast Defence', SeatRole.guard, [
       ...block(UnitType.motorizedInfantry, 39, 9, 12, wide: 3), ...block(UnitType.samLauncher, 41, 14, 3, wide: 1),
@@ -71,10 +71,10 @@ final portAmbry = mission(
   objectives: Objectives(
     stages: [
       const Stage('blind', [Goal('blind', GroupBeaten('radar'))]),
-      Stage('corridor', const [Goal('corridor', GroupIn({'people'}, _safe, min: 6))], triggers: [
+      Stage('corridor', const [Goal('corridor', AllOf([GroupIn({'people'}, _safe, min: 6), GroupBeaten('swarm'), GroupBeaten('armada')]))], triggers: [
         Trigger('waves', const InStage('corridor'), [
           Spawn('navy', [...wave(UnitType.warship, 14, 24, 2, wide: 2), ...wave(UnitType.submarine, 16, 24, 2, wide: 2)], tag: 'armada'),
-          Spawn('navy', [...wave(UnitType.seaDrone, 14, 2, 6, wide: 3)], tag: 'swarm'),
+          Spawn('navy', [...wave(UnitType.seaDrone, 16, 2, 6, wide: 3)], tag: 'swarm'),
         ]),
       ]),
       const Stage('port', [
@@ -87,6 +87,8 @@ final portAmbry = mission(
       ]),
     ],
     orders: const [
+      // The siege army does not wait to be rolled up: some rounds after the landing it comes for the beach.
+      Order('siege', Assault(), groups: {'ring'}, when: AllOf([InStage('port'), StageAge(12)])),
       Order('ambry', Hold(Area(37, 8, 42, 16))),
       Order('convoy', Flee(Area(28, 25, 34, 26)), when: InStage('port')),
     ],
@@ -94,8 +96,6 @@ final portAmbry = mission(
       Not(GroupLeft({'people'}, min: 6)),
       Not(Units(types: {UnitType.carrier})),
       Not(Units(types: {UnitType.commander})),
-      // The corridor closes: the launchers must be gone thirty rounds after the landing begins.
-      AllOf([InStage('port'), StageAge(30), Not(GroupBeaten('rockets'))]),
     ],
     roundLimit: 90,
     stars: const [Goal('people', GroupLeft({'people'}, min: 8)), Goal('spare', GroupLeft({'convoy'}, min: 4))],

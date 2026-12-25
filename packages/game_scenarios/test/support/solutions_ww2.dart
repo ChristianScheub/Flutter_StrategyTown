@@ -124,8 +124,8 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
   'ike_06': () => (bot) {
         final enemies = foes(bot, {'panzer'});
         sortie(bot, enemies, at(9, 17));
-        final near = enemies.where((p) => p.x <= 26).toList();
-        hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : [at(16, 8), at(16, 19)]);
+        final near = enemies.where((p) => p.x <= 22).toList();
+        hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : [at(12, 8), at(12, 19)]);
       },
   'ike_07': () => (bot) {
         final fields = buildingsAt(bot, [(15, 10), (15, 14)]);
@@ -220,14 +220,18 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         ferry(bot, troops.where((id) => bot.unit(id)!.type != UnitType.commander).toList(), load: 8, land: 11);
         final landed = ashore(bot, troops, 11);
         final stage = stageOf(bot);
-        sortie(bot, foes(bot, {'beach', 'seventh'}), at(5, 18));
+        sortie(bot, foes(bot, stage == 'pocket' ? {'columns'} : {'beach', 'seventh'}), at(5, 18));
         const bunkers = [(14, 4), (14, 7), (14, 14), (14, 17), (14, 24), (14, 27)];
         if (stage == 'beaches') {
           hunt(bot, landed, [...buildingsAt(bot, bunkers), ...foes(bot, {'beach'})]);
         } else if (stage == 'port') {
           final armour = foes(bot, {'seventh'}).where((p) => p.x <= 32).toList();
-          hunt(bot, landed, armour.isNotEmpty ? armour : buildingsAt(bot, [(26, 4)]));
-          for (final id in landed) {
+          // The tanks do not wait for the port: they cut into the columns before these get away.
+          final fast = [for (final id in landed) if (bot.unit(id)!.type == UnitType.tank) id];
+          final rest = [for (final id in landed) if (!fast.contains(id)) id];
+          hunt(bot, fast, foes(bot, {'columns'}));
+          hunt(bot, rest, armour.isNotEmpty ? armour : buildingsAt(bot, [(26, 4)]));
+          for (final id in rest) {
             if (armour.isEmpty) bot.march(id, at(26, 4));
           }
         } else {

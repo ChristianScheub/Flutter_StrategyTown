@@ -2309,6 +2309,57 @@
         "beach": "Coast defence",
         "seventh": "Seventh Army",
         "columns": "Retreating columns"
+      },
+      "varga_01": {
+        "league": "Drone boats"
+      },
+      "varga_02": {
+        "garrison": "Island garrison",
+        "korr": "Korr's fleet"
+      },
+      "varga_03": {
+        "ridge": "Ridge column",
+        "ford": "Ford column",
+        "third": "Third column"
+      },
+      "varga_04": {
+        "pack": "Submarine pack",
+        "boomer": "Missile boat",
+        "boats": "Drone boats"
+      },
+      "varga_05": {
+        "town": "Market town",
+        "launchers": "Launcher group",
+        "screen": "Guard detail",
+        "flank": "Flank column"
+      },
+      "varga_06": {
+        "ambush": "Ambush teams",
+        "jammer": "Jamming post",
+        "brigade": "Armoured brigade"
+      },
+      "varga_07": {
+        "boats": "Drone boats",
+        "batteries": "Coastal batteries",
+        "second": "Second fleet"
+      },
+      "varga_08": {
+        "screen": "Blocking force",
+        "pursuit": "Pursuit"
+      },
+      "varga_09": {
+        "militia": "Harbour militia",
+        "base": "League base",
+        "fleet": "League fleet",
+        "landing": "Landing force"
+      },
+      "varga_10": {
+        "ambry": "Coast Defence",
+        "radar": "Radar stations",
+        "navy": "Korr's fleet",
+        "siege": "Siege army",
+        "battery": "Rocket battery",
+        "convoy": "Retreating column"
       }
     },
     "actionPanel": {
@@ -6006,6 +6057,11 @@
           "title": "The Second World War",
           "card": "A Kansas officer who saw no battle in 1918. In 1942 he commands his first landing.",
           "epilogue": "April 1945: he walks through Ohrdruf camp, so no one can deny the crimes of Nazi Germany. In May the war in Europe ends."
+        },
+        "modern": {
+          "title": "Elin Varga",
+          "card": "On the Lantern Sea drone boats come at night, and only a young lieutenant is awake: Elin Varga.",
+          "epilogue": "The port is open. Years later Elin Varga teaches young officers, and starts with the night she called off a strike."
         }
       },
       "foundations_01": {
@@ -6573,8 +6629,8 @@
         "goal": {
           "first": "Destroy the first armoured thrust",
           "second": "Destroy the second armoured thrust",
-          "fast": "Win by round 42",
-          "army": "Lose at most 28 units"
+          "fast": "Win by round 46",
+          "army": "Lose at most 32 units"
         },
         "hint": {
           "air": "Bombers against the columns before they reach the beach."
@@ -6658,6 +6714,183 @@
         "act": {
           "port": "The beaches are yours. Their armour strikes at your flank.",
           "pocket": "Cherbourg is taken. Their columns are trying to get out."
+        }
+      },
+      "varga_01": {
+        "title": "Night Raid",
+        "brief": "Admiral Korr, who rules the sea, sends drone boats out of the dark at your outpost. Hold them off with your destroyers, hunt the submarine that follows, and keep the radar standing.",
+        "goal": {
+          "boats": "Destroy the drone boats",
+          "sub": "Sink the submarine",
+          "marines": "Lose at most 2 marines",
+          "fast": "Win by round 24"
+        },
+        "hint": {
+          "helicopters": "Helicopters hunt submarines; destroyers hunt boats."
+        },
+        "lose": {
+          "1": "Your radar tower is destroyed",
+          "2": "Your commander falls"
+        }
+      },
+      "varga_02": {
+        "title": "The Radar Island",
+        "brief": "Korr's radar station watches the whole sea. Land by boat and take it, then sink the fleet that turns for the island.",
+        "goal": {
+          "radar": "Take the radar station",
+          "fleet": "Destroy his fleet",
+          "army": "Lose at most 8 units",
+          "fast": "Win by round 36"
+        },
+        "hint": {
+          "flak": "Silence the flak before your aircraft come in."
+        },
+        "lose": {
+          "1": "Fewer than 8 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "varga_03": {
+        "title": "Eyes and Swarms",
+        "brief": "Two armoured columns are coming down the valleys toward your city. Find them with your drones and strike with swarms, but beware of their air defences.",
+        "goal": {
+          "columns": "Destroy the two armoured columns",
+          "breakout": "Destroy the third column",
+          "drones": "Lose at most 8 drones",
+          "fast": "Win by round 40"
+        },
+        "hint": {
+          "flak": "Destroy the flak with your ground troops first."
+        },
+        "lose": {
+          "1": "Your city is taken",
+          "2": "Your commander falls"
+        }
+      },
+      "varga_04": {
+        "title": "Silent Depths",
+        "brief": "Korr's submarines hunt your supply ships. Find them with your sonar and sink them, and be quick when a missile boat surfaces.",
+        "goal": {
+          "hunt": "Destroy the submarine pack",
+          "missile": "Sink the missile submarine",
+          "supply": "All 4 supply ships survive",
+          "escorts": "Lose at most 5 escorts"
+        },
+        "hint": {
+          "sonar": "Unmanned submarines listen ahead of the ships."
+        },
+        "lose": {
+          "1": "Fewer than 2 supply ships are left",
+          "2": "Your commander falls"
+        }
+      },
+      "varga_05": {
+        "title": "The Wrong Strike",
+        "brief": "Intelligence says the launchers are in the market town. Look before you strike, then find the real ones before time runs out.",
+        "goal": {
+          "check": "Reach the market town with a drone",
+          "real": "Strike called off: destroy the 4 real launchers",
+          "bombers": "Lose at most 2 bombers",
+          "fast": "Win by round 28"
+        },
+        "hint": {
+          "town": "A strike on the town would mean war on civilians."
+        },
+        "lose": {
+          "1": "You attack the market town",
+          "2": "Your commander falls"
+        }
+      },
+      "varga_06": {
+        "title": "Blind Sky",
+        "brief": "The links are jammed and your drones are grounded. Take the relay tower to get your eyes back, and be ready: as soon as you can see, they attack.",
+        "goal": {
+          "relay": "Take the relay tower",
+          "post": "Destroy Korr's jamming post",
+          "army": "Lose at most 24 units",
+          "fast": "Win by round 46"
+        },
+        "hint": {
+          "blind": "Move in groups; keep the tanks together."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "varga_07": {
+        "title": "The Strait",
+        "brief": "Korr has closed the strait with batteries and drone boats. Take out the batteries from the air and get the supply ships through.",
+        "goal": {
+          "batteries": "Destroy the two coastal batteries",
+          "ships": "Bring 3 supply ships through the strait",
+          "supply": "Keep all 4 supply ships",
+          "destroyers": "Lose at most 3 destroyers"
+        },
+        "hint": {
+          "air": "Aircraft first, ships behind; the far coast has airfields."
+        },
+        "lose": {
+          "1": "Fewer than 3 supply ships are left",
+          "2": "Your carrier is lost",
+          "3": "Your commander falls"
+        }
+      },
+      "varga_08": {
+        "title": "Ninety Minutes",
+        "brief": "Korr holds four aid workers behind his air defences. Special forces go in on foot, marines storm the tower. Bring the workers to the coast.",
+        "goal": {
+          "compound": "Take the compound tower",
+          "out": "Bring 3 freed aid workers to the coast",
+          "workers": "Keep all 4 aid workers alive",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "walk": "Walk in the woods; bomb the flak first."
+        },
+        "lose": {
+          "1": "Fewer than 3 aid workers are left",
+          "2": "Your commander falls"
+        }
+      },
+      "varga_09": {
+        "title": "The Task Force",
+        "brief": "The commodore is gone and the force is yours. The unpaid militia grumbles. Hold the city, rebuild the air wing and take their harbour.",
+        "goal": {
+          "rebuild": "Have 6 jet or stealth fighters",
+          "strike": "Take their naval harbour",
+          "destroyers": "Lose at most 1 destroyer",
+          "army": "Lose at most 12 units"
+        },
+        "hint": {
+          "wing": "SAM launchers guard the city; keep tanks at home."
+        },
+        "lose": {
+          "1": "Your city is taken",
+          "2": "Your carrier is lost",
+          "3": "Your commander falls"
+        }
+      },
+      "varga_10": {
+        "title": "Port Ambry",
+        "brief": "Port Ambry is starving behind Korr's lines. Blind his radar, hold the fleet while the townspeople leave, then land and stop the rocket launchers.",
+        "goal": {
+          "blind": "Destroy the 3 radar stations",
+          "corridor": "Bring 6 boats of townspeople to safety",
+          "port": "Destroy the 3 launchers and reach the port",
+          "people": "Keep all 8 boats of townspeople",
+          "spare": "Let the retreating column go"
+        },
+        "hint": {
+          "stealth": "Stealth goes first; keep the carrier out of harm."
+        },
+        "lose": {
+          "1": "Fewer than 6 townspeople boats are left",
+          "2": "Your carrier is lost"
+        },
+        "act": {
+          "corridor": "The radar is dark. Korr's fleet comes for the townspeople.",
+          "port": "They are out. Now the siege: the rocket launchers are getting ready."
         }
       }
     },
@@ -9417,6 +9650,57 @@
         "beach": "Küstenverteidigung",
         "seventh": "7. Armee",
         "columns": "Rückzugskolonnen"
+      },
+      "varga_01": {
+        "league": "Drohnenboote"
+      },
+      "varga_02": {
+        "garrison": "Inselbesatzung",
+        "korr": "Korrs Flotte"
+      },
+      "varga_03": {
+        "ridge": "Höhenkolonne",
+        "ford": "Furtkolonne",
+        "third": "Dritte Kolonne"
+      },
+      "varga_04": {
+        "pack": "U-Boot-Rudel",
+        "boomer": "Raketenboot",
+        "boats": "Drohnenboote"
+      },
+      "varga_05": {
+        "town": "Marktflecken",
+        "launchers": "Werfergruppe",
+        "screen": "Wachtrupp",
+        "flank": "Flankenkolonne"
+      },
+      "varga_06": {
+        "ambush": "Hinterhalttrupps",
+        "jammer": "Störposten",
+        "brigade": "Panzerbrigade"
+      },
+      "varga_07": {
+        "boats": "Drohnenboote",
+        "batteries": "Küstenbatterien",
+        "second": "Zweite Flotte"
+      },
+      "varga_08": {
+        "screen": "Sperrverband",
+        "pursuit": "Verfolger"
+      },
+      "varga_09": {
+        "militia": "Hafenmiliz",
+        "base": "Ligastützpunkt",
+        "fleet": "Ligaflotte",
+        "landing": "Landungstrupp"
+      },
+      "varga_10": {
+        "ambry": "Küstenschutz",
+        "radar": "Radarstationen",
+        "navy": "Korrs Flotte",
+        "siege": "Belagerungsheer",
+        "battery": "Raketenstellung",
+        "convoy": "Abziehende Kolonne"
       }
     },
     "actionPanel": {
@@ -13114,6 +13398,11 @@
           "title": "Der Zweite Weltkrieg",
           "card": "Ein Offizier aus Kansas, der 1918 keine Schlacht sah. 1942 führt er seine erste Landung.",
           "epilogue": "April 1945: Er geht durch das Lager Ohrdruf, damit niemand die NS-Verbrechen leugnet. Im Mai endet der Krieg in Europa."
+        },
+        "modern": {
+          "title": "Elin Varga",
+          "card": "Am Laternenmeer kommen nachts Drohnenboote, und nur eine junge Leutnantin ist wach: Elin Varga.",
+          "epilogue": "Der Hafen ist offen. Jahre später lehrt Elin Varga junge Offiziere und beginnt mit der Nacht, als sie einen Angriff abbrach."
         }
       },
       "foundations_01": {
@@ -13681,8 +13970,8 @@
         "goal": {
           "first": "Zerschlage den ersten Panzerstoß",
           "second": "Zerschlage den zweiten Panzerstoß",
-          "fast": "Siege bis Runde 42",
-          "army": "Verliere höchstens 28 Einheiten"
+          "fast": "Siege bis Runde 46",
+          "army": "Verliere höchstens 32 Einheiten"
         },
         "hint": {
           "air": "Bomber gegen die Kolonnen, bevor sie den Strand erreichen."
@@ -13766,6 +14055,183 @@
         "act": {
           "port": "Die Strände gehören dir. Ihre Panzer stoßen in deine Flanke.",
           "pocket": "Cherbourg ist genommen. Ihre Kolonnen versuchen zu entkommen."
+        }
+      },
+      "varga_01": {
+        "title": "Nächtlicher Überfall",
+        "brief": "Admiral Korr, der die See beherrscht, schickt Drohnenboote auf deinen Vorposten. Halte sie mit den Zerstörern auf, jage das U-Boot, das folgt, und halte das Radar.",
+        "goal": {
+          "boats": "Vernichte die Drohnenboote",
+          "sub": "Versenke das U-Boot",
+          "marines": "Verliere höchstens 2 Marineinfanteristen",
+          "fast": "Siege bis Runde 24"
+        },
+        "hint": {
+          "helicopters": "Hubschrauber jagen U-Boote; Zerstörer jagen Boote."
+        },
+        "lose": {
+          "1": "Dein Radarturm wird zerstört",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "varga_02": {
+        "title": "Die Radarinsel",
+        "brief": "Korrs Radarstation überwacht die ganze See. Lande mit Booten und nimm sie ein, dann versenke die Flotte, die auf die Insel zuhält.",
+        "goal": {
+          "radar": "Nimm die Radarstation ein",
+          "fleet": "Vernichte seine Flotte",
+          "army": "Verliere höchstens 8 Einheiten",
+          "fast": "Siege bis Runde 36"
+        },
+        "hint": {
+          "flak": "Schalte die Flak aus, ehe deine Flugzeuge kommen."
+        },
+        "lose": {
+          "1": "Weniger als 8 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "varga_03": {
+        "title": "Augen und Schwärme",
+        "brief": "Zwei Panzerkolonnen kommen durch die Täler auf deine Stadt zu. Finde sie mit den Drohnen und triff sie mit Schwärmen, aber hüte dich vor ihrer Flak.",
+        "goal": {
+          "columns": "Vernichte die beiden Panzerkolonnen",
+          "breakout": "Vernichte die dritte Kolonne",
+          "drones": "Verliere höchstens 8 Drohnen",
+          "fast": "Siege bis Runde 40"
+        },
+        "hint": {
+          "flak": "Zerstöre die Flak zuerst mit deinen Bodentruppen."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "varga_04": {
+        "title": "Stille Tiefen",
+        "brief": "Korrs U-Boote jagen deine Versorgungsschiffe. Finde sie mit dem Sonar, versenke sie und sei schnell, wenn ein Raketen-U-Boot auftaucht.",
+        "goal": {
+          "hunt": "Vernichte das U-Boot-Rudel",
+          "missile": "Versenke das Raketen-U-Boot",
+          "supply": "Alle 4 Versorgungsschiffe überleben",
+          "escorts": "Verliere höchstens 5 Geleitschiffe"
+        },
+        "hint": {
+          "sonar": "Unbemannte U-Boote horchen vor den Schiffen."
+        },
+        "lose": {
+          "1": "Weniger als 2 Versorger übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "varga_05": {
+        "title": "Der falsche Angriff",
+        "brief": "Die Aufklärung sagt, die Werfer stehen im Marktflecken. Sieh hin, ehe du zuschlägst, und finde dann die echten, bevor die Zeit abläuft.",
+        "goal": {
+          "check": "Erreiche den Marktflecken mit einer Drohne",
+          "real": "Abgebrochen: Zerstöre die 4 echten Werfer",
+          "bombers": "Verliere höchstens 2 Bomber",
+          "fast": "Siege bis Runde 28"
+        },
+        "hint": {
+          "town": "Ein Angriff auf den Ort hieße Krieg gegen Zivilisten."
+        },
+        "lose": {
+          "1": "Du den Marktflecken angreifst",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "varga_06": {
+        "title": "Blinder Himmel",
+        "brief": "Die Funkstrecken sind gestört, die Drohnen bleiben am Boden. Nimm den Sendemast, um deine Augen zurückzubekommen: Sobald du siehst, greifen sie an.",
+        "goal": {
+          "relay": "Nimm den Sendemast ein",
+          "post": "Zerstöre Korrs Störposten",
+          "army": "Verliere höchstens 24 Einheiten",
+          "fast": "Siege bis Runde 46"
+        },
+        "hint": {
+          "blind": "Rücke in Gruppen vor; halte die Panzer zusammen."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "varga_07": {
+        "title": "Die Meerenge",
+        "brief": "Korr hat die Meerenge mit Batterien und Drohnenbooten gesperrt. Schalte die Batterien aus der Luft aus und bring die Versorger hindurch.",
+        "goal": {
+          "batteries": "Zerstöre die beiden Küstenbatterien",
+          "ships": "Bring 3 Versorger durch die Meerenge",
+          "supply": "Behalte alle 4 Versorger",
+          "destroyers": "Verliere höchstens 3 Zerstörer"
+        },
+        "hint": {
+          "air": "Die Flugzeuge zuerst, die Schiffe dahinter."
+        },
+        "lose": {
+          "1": "Weniger als 3 Versorger übrig sind",
+          "2": "Dein Träger fällt",
+          "3": "Dein Feldherr fällt"
+        }
+      },
+      "varga_08": {
+        "title": "Neunzig Minuten",
+        "brief": "Korr hält vier Helfer hinter seiner Flak fest. Die Spezialkräfte gehen zu Fuß hinein, die Marineinfanterie stürmt den Turm. Bring die Helfer zur Küste.",
+        "goal": {
+          "compound": "Nimm den Turm des Lagers ein",
+          "out": "Bring 3 befreite Helfer zur Küste",
+          "workers": "Alle 4 Helfer überleben",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "walk": "Geh durch den Wald; bombardiere zuerst die Flak."
+        },
+        "lose": {
+          "1": "Weniger als 3 Helfer übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "varga_09": {
+        "title": "Der Verband",
+        "brief": "Der Kommodore ist gefallen, der Verband gehört jetzt dir. Die unbezahlte Miliz murrt. Halte die Stadt, bau das Geschwader auf und nimm ihren Hafen.",
+        "goal": {
+          "rebuild": "Besitze 6 Düsen- oder Tarnkappenjäger",
+          "strike": "Nimm ihren Flottenhafen ein",
+          "destroyers": "Verliere höchstens 1 Zerstörer",
+          "army": "Verliere höchstens 12 Einheiten"
+        },
+        "hint": {
+          "wing": "FlaRak-Werfer schützen die Stadt; behalte Panzer daheim."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Träger fällt",
+          "3": "Dein Feldherr fällt"
+        }
+      },
+      "varga_10": {
+        "title": "Hafen Ambry",
+        "brief": "Hafen Ambry hungert hinter Korrs Linien. Blende sein Radar, halte die Flotte, während die Einwohner gehen, dann lande und stoppe die Raketenwerfer.",
+        "goal": {
+          "blind": "Zerstöre die 3 Radarstationen",
+          "corridor": "Bring 6 Boote mit Einwohnern in Sicherheit",
+          "port": "Zerstöre die 3 Werfer und erreiche den Hafen",
+          "people": "Behalte alle 8 Boote mit Einwohnern",
+          "spare": "Lass die abziehende Kolonne ziehen"
+        },
+        "hint": {
+          "stealth": "Die Tarnkappenflugzeuge zuerst; halte den Träger heraus."
+        },
+        "lose": {
+          "1": "Weniger als 6 Boote übrig sind",
+          "2": "Dein Träger fällt"
+        },
+        "act": {
+          "corridor": "Das Radar ist dunkel. Korrs Flotte hält auf die Einwohner zu.",
+          "port": "Sie sind raus. Jetzt die Belagerung: Die Werfer machen sich feuerbereit."
         }
       }
     },

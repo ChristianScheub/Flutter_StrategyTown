@@ -5,7 +5,7 @@ import '../sketch.dart';
 import '../ww1/kit.dart';
 import 'kit.dart';
 
-/// 1. Night raid: drone boats, then a submarine behind the line and a raiding party on the far shore.
+/// 1. Night raid: drone boats, then a submarine behind the line and a raiding party behind the base.
 final nightRaid = mission(
   id: 'varga_01',
   title: 'Night Raid',
@@ -23,8 +23,8 @@ final nightRaid = mission(
       Piece.unit(UnitType.warship, 12, 12),
       Piece.unit(UnitType.attackHelicopter, 4, 12), Piece.unit(UnitType.attackHelicopter, 4, 13),
       ...army(UnitType.marines, 6, 6, 8, wide: 2),
-      Piece.unit(UnitType.samLauncher, 7, 9), Piece.unit(UnitType.samLauncher, 7, 11),
-    ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 5000)),
+      Piece.unit(UnitType.samLauncher, 8, 9), Piece.building(BuildingType.harbour, 9, 16), Piece.unit(UnitType.samLauncher, 7, 11),
+    ], techs: modernTechs, stock: stock(wood: 600, stone: 0, iron: 600, food: 5000)),
     scripted('league', 'Sovren drone boats', SeatRole.assault, const [], const {}, enemyFood),
   ],
   wars: warWith(['league']),
@@ -34,7 +34,7 @@ final nightRaid = mission(
       Stage('sub', const [Goal('sub', GroupBeaten('sub'))], triggers: [
         Trigger('surface', const InStage('sub'), [
           const Spawn('league', [(UnitType.submarine, 16, 2)], tag: 'sub'),
-          Spawn('league', [...wave(UnitType.motorizedInfantry, 2, 17, 6, wide: 3)], tag: 'raid'),
+          Spawn('league', [...wave(UnitType.motorizedInfantry, 2, 17, 3, wide: 3)], tag: 'raid'),
         ]),
       ]),
     ],

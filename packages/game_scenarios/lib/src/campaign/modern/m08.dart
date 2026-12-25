@@ -32,7 +32,7 @@ final rescue = mission(
       tower(_compound.$1, _compound.$2),
       for (final y in const [8, 14]) Piece.unit(UnitType.samLauncher, 27, y),
       for (final y in const [9, 13]) Piece.unit(UnitType.mobileFlak, 26, y),
-      ...block(UnitType.motorizedInfantry, 25, 10, 4, wide: 1),
+      ...block(UnitType.motorizedInfantry, 25, 10, 4, wide: 1, tag: 'guards'),
     ], const {}, enemyFood),
     scripted('pursuit', 'Pursuit', SeatRole.assault, const [], const {}, enemyFood),
   ],
@@ -40,7 +40,7 @@ final rescue = mission(
   objectives: Objectives(
     stages: [
       // Taking the tower counts, and so does bringing it down.
-      Stage('compound', [Goal('compound', Not(HeldPlace(_compound.$1, _compound.$2, side: 'screen')))]),
+      Stage('compound', [Goal('compound', AllOf([Not(HeldPlace(_compound.$1, _compound.$2, side: 'screen')), const GroupBeaten('guards')]))]),
       Stage('out', const [Goal('out', GroupIn({'workers'}, _landing, min: 3))], triggers: [
         Trigger('freed', const InStage('out'), [
           const Spawn('you', [(UnitType.farmer, 27, 10), (UnitType.farmer, 27, 11), (UnitType.farmer, 27, 12), (UnitType.farmer, 26, 11)], tag: 'workers'),
@@ -49,7 +49,8 @@ final rescue = mission(
       ]),
     ],
     triggers: [
-      Trigger('reserve', const RoundReached(30), [
+      // The reserve closes the valley a few rounds after the prisoners are out.
+      Trigger('reserve', const AllOf([InStage('out'), StageAge(5)]), [
         Spawn('pursuit', [...wave(UnitType.mainBattleTank, 18, 2, 3, wide: 3), ...wave(UnitType.motorizedInfantry, 18, 20, 6, wide: 3)], tag: 'reserve'),
       ]),
     ],

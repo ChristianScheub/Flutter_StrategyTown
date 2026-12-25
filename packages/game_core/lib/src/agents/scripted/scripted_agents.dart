@@ -1,5 +1,6 @@
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
+import '../../models/combat/combat_system.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/objective_state.dart';
 import '../../models/map/position.dart';
@@ -127,7 +128,8 @@ final class ScriptedAgent implements PlayerAgent {
     final unit = _unit(session, id);
     if (unit == null || !unit.canAct) return;
     final state = session.real;
-    final targets = _enemyPositions(session).toList()
+    // Nobody marches after what it cannot hit: troops under a parked plane would stand there for good.
+    final targets = _enemyPositions(session, hunter: unit).toList()
       ..sortSame((a, b) => _nearer(unit.position, a, b));
     // The nearest target that can be reached; past a plugged ford the next one is taken.
     List<Position>? path;
@@ -236,15 +238,16 @@ Unit? _unit(AgentSession session, String id) {
   return null;
 }
 
-/// Where the enemies' units and buildings stand (walls are no target of their own).
-Iterable<Position> _enemyPositions(AgentSession session) sync* {
+/// Where the enemies' units and buildings stand (walls are no target of their own); with a [hunter], only the units it
+/// can hit.
+Iterable<Position> _enemyPositions(AgentSession session, {Unit? hunter}) sync* {
   final state = session.real;
   bool enemy(String owner) => owner != session.playerId && DiplomacyRules.atWar(state, session.playerId, owner);
   for (final Building b in state.buildings) {
     if (b is! Wall && enemy(b.ownerID)) yield b.position;
   }
   for (final u in state.units) {
-    if (enemy(u.ownerID) && !state.isEmbarked(u.id)) yield u.position;
+    if (enemy(u.ownerID) && !state.isEmbarked(u.id) && (hunter == null || CombatSystem.canHit(hunter, u))) yield u.position;
   }
 }
 

@@ -39,7 +39,7 @@ final swarms = mission(
         Trigger('out', const InStage('breakout'), [
           Spawn('third', [
             ...wave(UnitType.mainBattleTank, 32, 9, 3, wide: 1), ...wave(UnitType.motorizedInfantry, 33, 9, 4, wide: 1),
-            ...wave(UnitType.howitzer, 34, 11, 2, wide: 1),
+            ...wave(UnitType.howitzer, 34, 11, 2, wide: 1), ...wave(UnitType.mobileFlak, 32, 13, 2),
           ], tag: 'breakout'),
         ]),
       ]),
@@ -49,12 +49,12 @@ final swarms = mission(
         Spawn('ridge', [...wave(UnitType.mainBattleTank, 30, 3, 2, wide: 2), ...wave(UnitType.motorizedInfantry, 30, 5, 4, wide: 2)], tag: 'ridgeColumn'),
       ]),
       Trigger('ford', const RoundReached(6), [
-        Spawn('ford', [...wave(UnitType.mainBattleTank, 30, 18, 2, wide: 2), ...wave(UnitType.motorizedInfantry, 30, 20, 4, wide: 2)], tag: 'fordColumn'),
+        Spawn('ford', [...wave(UnitType.mainBattleTank, 30, 18, 2, wide: 2), ...wave(UnitType.motorizedInfantry, 30, 20, 4, wide: 2), ...wave(UnitType.mobileFlak, 32, 18, 2)], tag: 'fordColumn'),
       ]),
     ],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
-    stars: const [Goal('drones', LostAtMost(8, units: [UnitType.reconDrone, UnitType.combatDrone, UnitType.droneSwarm])), Goal('fast', ByRound(36))],
+    stars: const [Goal('drones', LostAtMost(8, units: [UnitType.reconDrone, UnitType.combatDrone, UnitType.droneSwarm])), Goal('fast', ByRound(40))],
     locks: modernLocks,
     hints: const [Hint('flak', InStage('columns'))],
   ),

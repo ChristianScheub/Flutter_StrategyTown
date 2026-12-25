@@ -31,6 +31,7 @@ final taskForce = mission(
     scripted('militia', 'Harbour militia', SeatRole.guard, [...block(UnitType.motorizedInfantry, 9, 18, 8, wide: 2)], const {}, enemyFood),
     scripted('base', 'League base', SeatRole.guard, [
       Piece.building(BuildingType.harbour, _harbour.$1 - 5, _harbour.$2),
+      for (final y in const [10, 12, 14]) Piece.unit(UnitType.warship, 23, y),
       ...block(UnitType.samLauncher, 28, 9, 3, wide: 1), ...block(UnitType.mobileFlak, 28, 14, 2, wide: 1),
       ...block(UnitType.motorizedInfantry, 27, 9, 8, wide: 1),
     ], const {}, enemyFood),
@@ -43,13 +44,13 @@ final taskForce = mission(
     stages: [
       const Stage('rebuild', [Goal('rebuild', Units(types: {UnitType.jetFighter, UnitType.stealthFighter}, min: 6))]),
       // Taking their harbour counts, and so does wrecking it.
-      Stage('strike', [Goal('strike', Not(HeldPlace(_harbour.$1 - 5, _harbour.$2, side: 'base')))]),
+      Stage('strike', [Goal('strike', AllOf([Not(HeldPlace(_harbour.$1 - 5, _harbour.$2, side: 'base')), const Fired('second')]))]),
     ],
     triggers: [
       Trigger('first', const RoundReached(6), [
-        Spawn('fleet', [...wave(UnitType.warship, 22, 3, 1), ...wave(UnitType.seaDrone, 22, 5, 4)], tag: 'wave1'),
+        Spawn('fleet', [...wave(UnitType.warship, 22, 3, 1), ...wave(UnitType.seaDrone, 21, 5, 4)], tag: 'wave1'),
       ]),
-      Trigger('turncoats', const RoundReached(10), [
+      Trigger('turncoats', const AnyOf([RoundReached(10), InStage('strike')]), [
         const ChangeSide('militia', to: 'base'),
         Spawn('landing', [...wave(UnitType.motorizedInfantry, 1, 19, 6, wide: 3)], tag: 'landers'),
       ]),
@@ -57,7 +58,7 @@ final taskForce = mission(
         Spawn('fleet', [...wave(UnitType.submarine, 22, 20, 1), ...wave(UnitType.seaDrone, 22, 17, 3)], tag: 'wave2'),
       ]),
     ],
-    orders: const [Order('militia', Hold(Area(8, 17, 11, 22)))],
+    orders: const [Order('militia', Assault(), when: Fired('turncoats')), Order('militia', Hold(Area(8, 17, 11, 22)))],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.carrier})), Not(Units(types: {UnitType.commander}))],
     roundLimit: 70,
     stars: const [Goal('destroyers', LostAtMost(1, units: [UnitType.destroyer])), Goal('army', LostAtMost(12, units: [UnitType.marines, UnitType.mainBattleTank, UnitType.samLauncher]))],
