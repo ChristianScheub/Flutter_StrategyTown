@@ -47,9 +47,14 @@ Common: era Antiquity; locks as today's `antiquity` (eras after the second are c
 `archery`, `drill`, `pike_formations`, `tools`, `writing`, `mathematics`. Riders are the Companions. Missions without a city
 carry food for the whole army up to the limit.
 
+All timed movements (from round N, only in act 3, arrivals) are orders with `when` or a `Spawn`: a side's role never
+starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
+fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.
+
 ### 4.1 Chaeronea (338 BC): the king's son
 
 - **Goal**: (1) "Break the Greek wing" (2) "Destroy the Sacred Band" (tag of 6 elite soldiers).
+- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
 - **Twist**: the Greek centre comes forward when your commander advances too far.
 - **Map**: a valley between two ridges, a stream; the Greek line across it, the Sacred Band at the right end.
 - **Troops**: you 6 pikemen, 4 soldier troops, 4 riders, 1 commander (15); allied (your father's) 6 pikemen. Greeks 14
@@ -63,6 +68,7 @@ carry food for the whole army up to the limit.
 ### 4.2 The Granicus (334 BC)
 
 - **Goal**: (1) "Get across the river" (2) "Beat the Persian cavalry" (3) "Take their camp".
+- **Defeat**: your commander falls, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: a Persian lord strikes at your commander when you have crossed; losing the commander loses the mission.
 - **Map**: a river with three fords, a steep far bank (mountains with two cuts), Greek mercenaries on a hill behind.
 - **Troops**: you 10 pikemen, 8 riders, 4 archers, 1 commander (23). Persians 18 riders, 8 archers, 10 mercenaries (36).
@@ -75,6 +81,7 @@ carry food for the whole army up to the limit.
 ### 4.3 Issus (333 BC)
 
 - **Goal**: (1) "Break through the narrows" (2) "Take the royal tent".
+- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist**: Darius flees when his guard is beaten; the war goes on (no chase).
 - **Map**: a narrow plain between sea and mountains with a river across; the Persians behind it, too many for the room.
 - **Troops**: you 14 pikemen, 6 soldier troops, 8 riders, 4 archers, 1 commander (33). Persians 24 soldier troops, 12
@@ -86,6 +93,7 @@ carry food for the whole army up to the limit.
 ### 4.4 Tyre (332 BC)
 
 - **Goal**: (1) "Win the sea" (sink the Tyrian galleys) (2) "Take the island city".
+- **Defeat**: your town is lost, or no galley and no galley can be built any more; the round limit passes.
 - **Twist**: the Tyrians sally against your engines when your ram reaches the causeway.
 - **Map**: your camp and harbour on the coast, the walled island opposite, a narrow strip of land (the mole) to it.
 - **Troops**: you 6 pikemen, 4 soldier troops, 2 catapults, 2 rams, 4 galleys, 1 commander, 2 architects (13 fighters).
@@ -100,6 +108,7 @@ carry food for the whole army up to the limit.
 ### 4.5 The Pass of the Persians (330 BC)
 
 - **Goal**: (1) "Find the mountain path" (2) "Attack the defenders from both sides" (3) "Reach Persepolis".
+- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
 - **Twist and decision**: storm the gate directly (many losses) or send a column over the hidden path; the fog keeps the
   path secret until scouted.
 - **Map**: a narrow gorge with a wall across it; a winding side path through forest and mountains behind it; a city behind.
@@ -114,6 +123,7 @@ carry food for the whole army up to the limit.
 See the three acts in section 5.
 
 - **Goal**: (1) "Hold your wings" (2) "Break through to the Great King" (area goal at the tent) (3) "Take the tent".
+- **Defeat**: your commander falls, the allied wing is wiped out before the gap opens, or fewer than 15 fighters are left; the round limit passes.
 - **Twist**: chariots (riders) charge at round 3; a gap opens in the Persian centre at round 8.
 - **Map**: a wide flat plain, two low ridges as landmarks, the royal tent (fortress) behind the Persian centre.
 - **Troops**: you 18 pikemen, 10 soldier troops, 8 riders (Companions), 6 archers, 1 commander (43); allies (Parmenion's
@@ -128,6 +138,7 @@ See the three acts in section 5.
 ### 4.7 The Jaxartes (329 BC)
 
 - **Goal**: (1) "Get artillery to the river" (2) "Clear the other bank" (3) "Beat the Scythian riders".
+- **Defeat**: no catapult is left before the far bank is cleared, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: the Scythians pretend to flee and turn back (second wave from the side).
 - **Map**: a broad river with one ford, open steppe on the far side.
 - **Troops**: you 8 pikemen, 6 riders, 6 archers, 4 catapults, 1 commander (25). Scythians 20 riders, 10 archers.
@@ -139,6 +150,7 @@ See the three acts in section 5.
 ### 4.8 The Sogdian Rock (327 BC)
 
 - **Goal**: (1) "Find the climbing path" (2) "Put 6 fighters on the heights" (3) "Take the fort".
+- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
 - **Twist and decision**: the defenders offer surrender if you arrive unseen (no fight needed once the units stand above);
   storm instead and the garrison fights.
 - **Map**: a rock with a single gate road and a hidden second way through the mountains.
@@ -150,6 +162,7 @@ See the three acts in section 5.
 ### 4.9 The Cophen Valley (327 BC): the road into India
 
 - **Goal**: (1) "Take the two hill forts" (2) "Reach the river Hydaspes camp".
+- **Defeat**: both carts are lost, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: a second fort's garrison sallies against your baggage.
 - **Map**: two valleys with a fort each, a long mountain spur between them, a ford at the end.
 - **Troops**: you 10 pikemen, 6 soldier troops, 4 riders, 4 archers, 1 ram, 1 commander, 2 farmers (26 fighters).
@@ -163,6 +176,7 @@ See the three acts in section 5.
 See section 5.
 
 - **Goal**: (1) "Cross the river unseen" (2) "Break the elephants" (3) "Capture King Porus's standard" (area + building).
+- **Defeat**: your commander falls, Craterus's camp is lost, or fewer than 15 fighters are left; the round limit passes.
 - **Twist**: at round 4 Porus's son strikes the landing; the crossing only works if a force stays at the camp as bait.
 - **Map**: a wide river, your camp opposite the Indian camp, a wooded bend upstream with a ford, an island in the middle,
   wet ground on the far bank.
