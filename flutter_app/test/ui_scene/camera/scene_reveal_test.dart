@@ -180,7 +180,8 @@ void main() {
         target = const Position(x: 21, y: 20);
         // (also while the map still glides after a swipe)
         final before = cam.center;
-        cam.fling(const Offset(0.001, 0));
+        cam.fling(const Offset(900, 0));
+        expect(cam.gliding, isTrue);
         reveal.attackChanged();
         await settle(tester);
         if (size.height >= 560) {
