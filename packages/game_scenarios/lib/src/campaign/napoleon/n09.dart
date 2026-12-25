@@ -12,7 +12,8 @@ final napoleonLeipzig = mission(
   title: 'Leipzig',
   rows: (Sketch(40, 30)
         ..water(1, 22, 38, 24)
-        ..grass(19, 22, 20, 24))
+        ..grass(19, 22, 20, 24)
+        ..food(16, 17, 17, 17))
       .rows,
   sides: [
     player([

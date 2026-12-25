@@ -2374,6 +2374,58 @@
         "zieten": "Zieten",
         "driesen": "Driesen",
         "austria": "Austrians"
+      },
+      "napoleon_01": {
+        "fort": "Fort Mulgrave",
+        "landing": "British landing"
+      },
+      "napoleon_02": {
+        "rearguard": "Austrian rearguard",
+        "horse": "Austrian horse",
+        "returning": "Returning horse"
+      },
+      "napoleon_03": {
+        "charge": "Mamluk horse",
+        "camp": "Mamluk camp"
+      },
+      "napoleon_04": {
+        "desaix": "Desaix",
+        "austria": "Austrians",
+        "flank": "Flank column"
+      },
+      "napoleon_05": {
+        "davout": "Davout",
+        "allies": "Russians and Austrians",
+        "russian": "Russian Guard"
+      },
+      "napoleon_06": {
+        "first": "First Prussian corps",
+        "second": "Second Prussian corps",
+        "ruechel": "Ruechel's corps"
+      },
+      "napoleon_07": {
+        "redoubts": "Russian redoubts",
+        "reserve": "Russian reserve",
+        "platov": "Platov and Uvarov"
+      },
+      "napoleon_08": {
+        "wittgenstein": "Wittgenstein",
+        "chichagov": "Chichagov",
+        "cossacks": "Cossacks"
+      },
+      "napoleon_09": {
+        "saxons": "Saxons",
+        "austrians": "Austrians",
+        "prussians": "Prussians",
+        "russians": "Russians",
+        "raiders": "Raiders at the bridge"
+      },
+      "napoleon_10": {
+        "ney": "Centre corps",
+        "guard": "Imperial Guard",
+        "oldguard": "Old Guard",
+        "wellington": "Wellington's army",
+        "prussians": "Prussians"
       }
     },
     "actionPanel": {
@@ -6082,6 +6134,11 @@
           "title": "Frederick the Great",
           "card": "Berlin, 1740. The new king loves music. His father left him eighty thousand soldiers.",
           "epilogue": "Leuthen makes him a legend. Five more years of war follow. Silesia stays his, and the dead are past counting."
+        },
+        "napoleon": {
+          "title": "Napoleon",
+          "card": "Toulon, 1793. A thin young gunner looks at the harbour: whoever holds that hill holds the city.",
+          "epilogue": "He gives up the throne again and dies in 1821 on Saint Helena. His wars cost countless lives."
         }
       },
       "foundations_01": {
@@ -6670,6 +6727,11 @@
           "word": "Army saved",
           "sub": "The battle was lost, the army is not.",
           "why": "You brought the Emperor away in round {{turn}}."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Plancenoit falls before the Guard goes",
+          "3": "Fewer than 17 units are left"
         }
       },
       "hannibal_01": {
@@ -7192,6 +7254,164 @@
         "act": {
           "march": "The feint works. Now march behind the hills.",
           "village": "You are on their flank. Take Leuthen."
+        }
+      },
+      "napoleon_01": {
+        "title": "Toulon",
+        "brief": "The British fleet lies in the harbour. Take the fort on the hill, drag your guns up, and the ships must leave.",
+        "goal": {
+          "fort": "Take the fort on the hill",
+          "guns": "Place 2 cannons on the hill",
+          "landing": "Throw the landing back into the sea",
+          "keepGuns": "Keep all 3 cannons",
+          "fast": "Win by round 38"
+        },
+        "hint": {
+          "fort": "Cannons break walls; only your grenadiers can take the fort."
+        },
+        "lose": {
+          "1": "Fewer than 2 cannons are left"
+        }
+      },
+      "napoleon_02": {
+        "title": "The Bridge at Lodi",
+        "brief": "One bridge, their guns at the far end. Send the grenadiers, or find the ford the Austrians forgot.",
+        "goal": {
+          "cross": "Bring 6 units across the river",
+          "guns": "Destroy the Austrian guns",
+          "few": "Lose at most 9 units",
+          "fast": "Win by round 18"
+        },
+        "hint": {
+          "guns": "Guns first, then the bridge."
+        },
+        "lose": {
+          "1": "Fewer than 6 units are left"
+        }
+      },
+      "napoleon_03": {
+        "title": "The Pyramids",
+        "brief": "\"Forty centuries look down on you.\" The Mamluk horse is magnificent. Form squares and let them break against them.",
+        "goal": {
+          "charges": "Break all three Mamluk charges",
+          "camp": "Catch the Mamluk baggage train before the Nile",
+          "few": "Lose at most 17 units",
+          "fast": "Win by round 32"
+        },
+        "hint": {
+          "square": "Stay in the square; a unit alone is lost."
+        },
+        "lose": {
+          "1": "5 of their train reach the Nile",
+          "2": "Fewer than 12 units are left"
+        }
+      },
+      "napoleon_04": {
+        "title": "Marengo",
+        "brief": "The battle is going badly and Desaix is far. Give ground slowly. When his drums are heard, attack.",
+        "goal": {
+          "back": "Bring your line back to the second village",
+          "turn": "Break the Austrian army",
+          "line": "Still have 7 units when you win",
+          "fast": "Win by round 28"
+        },
+        "hint": {
+          "back": "Fall back from village to village."
+        },
+        "lose": {
+          "1": "The city is lost",
+          "2": "Your commander falls"
+        }
+      },
+      "napoleon_05": {
+        "title": "Austerlitz",
+        "brief": "Give up the heights and let them think your right wing is weak. When they come down, take the heights behind them.",
+        "goal": {
+          "leave": "Give up the Pratzen heights: fall back over the stream",
+          "heights": "Take the heights back",
+          "army": "Break their army",
+          "fast": "Win by round 33",
+          "keepArmy": "Keep at least 9 units"
+        },
+        "hint": {
+          "leave": "Give ground on the right, then strike the middle.",
+          "bait": "They come when fewer than 16 units hold your right.",
+          "heights": "They have left the heights. Go up now."
+        },
+        "lose": {
+          "1": "Your right wing falls too early",
+          "2": "Your commander falls"
+        },
+        "act": {
+          "heights": "They are coming down. Take the heights.",
+          "army": "The heights are yours. Break their army."
+        }
+      },
+      "napoleon_06": {
+        "title": "Jena",
+        "brief": "The Prussians march in two halves. Beat the first before the second hears the guns. Far away, Davout fights another Prussian army alone.",
+        "goal": {
+          "first": "Beat the first Prussian corps",
+          "second": "Beat the second before it joins",
+          "fast": "Win by round 30",
+          "few": "Lose at most 24 units"
+        },
+        "hint": {
+          "first": "Fast troops to block, slow ones to kill."
+        },
+        "lose": {
+          "1": "The two corps join on the marked road",
+          "2": "Your commander falls"
+        }
+      },
+      "napoleon_07": {
+        "title": "Borodino",
+        "brief": "The road to Moscow. You will not go round their redoubts. Take the small ones, then the Great Redoubt.",
+        "goal": {
+          "fleches": "Take the small redoubts",
+          "redoubt": "Take the Great Redoubt and keep your camp",
+          "guard": "Keep all your grenadiers (the Guard)",
+          "army": "Keep at least 18 units"
+        },
+        "hint": {
+          "redoubts": "Cannons on the redoubts, then the columns."
+        },
+        "lose": {
+          "1": "Your camp is lost",
+          "2": "Fewer than 12 units are left"
+        }
+      },
+      "napoleon_08": {
+        "title": "The Berezina",
+        "brief": "The army that marched in does not march out. Eblé's men have built two bridges in the icy water. Get the carts and the wounded over; those left behind are lost. Eblé will then set the bridges on fire.",
+        "goal": {
+          "carts": "Bring 5 carts across the river",
+          "moreCarts": "Lose no cart",
+          "army": "Keep 10 fighting units"
+        },
+        "hint": {
+          "clear": "Clear the far bank first, then send the carts."
+        },
+        "lose": {
+          "1": "Fewer than 5 carts are left",
+          "2": "Your commander falls"
+        }
+      },
+      "napoleon_09": {
+        "title": "Leipzig",
+        "brief": "The allied armies close round Leipzig and your Saxons are wavering. Hold the city, then get what you can over the one bridge.",
+        "goal": {
+          "storm": "Throw back the first storm at all three gates",
+          "out": "Bring 10 units over the bridge",
+          "army": "Still have 20 units when you win",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "gates": "Hold the gates; send the reserve to the bridge in time."
+        },
+        "lose": {
+          "1": "Leipzig falls before the storms end",
+          "2": "Fewer than 10 units are left"
         }
       }
     },
@@ -10037,6 +10257,58 @@
         "zieten": "Zieten",
         "driesen": "Driesen",
         "austria": "Österreicher"
+      },
+      "napoleon_01": {
+        "fort": "Fort Mulgrave",
+        "landing": "Britische Landung"
+      },
+      "napoleon_02": {
+        "rearguard": "Österreichs Nachhut",
+        "horse": "Österreichs Reiter",
+        "returning": "Rückkehrende Reiter"
+      },
+      "napoleon_03": {
+        "charge": "Mamlukenreiter",
+        "camp": "Mamlukenlager"
+      },
+      "napoleon_04": {
+        "desaix": "Desaix",
+        "austria": "Österreicher",
+        "flank": "Flankenkolonne"
+      },
+      "napoleon_05": {
+        "davout": "Davout",
+        "allies": "Russen, Österreicher",
+        "russian": "Russische Garde"
+      },
+      "napoleon_06": {
+        "first": "Erstes Korps Preußen",
+        "second": "Zweites Korps Preußen",
+        "ruechel": "Rüchels Korps"
+      },
+      "napoleon_07": {
+        "redoubts": "Russische Schanzen",
+        "reserve": "Russische Reserve",
+        "platov": "Platow und Uwarow"
+      },
+      "napoleon_08": {
+        "wittgenstein": "Wittgenstein",
+        "chichagov": "Tschitschagow",
+        "cossacks": "Kosaken"
+      },
+      "napoleon_09": {
+        "saxons": "Sachsen",
+        "austrians": "Österreicher",
+        "prussians": "Preußen",
+        "russians": "Russen",
+        "raiders": "Streifschar am Fluss"
+      },
+      "napoleon_10": {
+        "ney": "Korps der Mitte",
+        "guard": "Kaisergarde",
+        "oldguard": "Alte Garde",
+        "wellington": "Wellingtons Heer",
+        "prussians": "Preußen"
       }
     },
     "actionPanel": {
@@ -13745,6 +14017,11 @@
           "title": "Friedrich der Große",
           "card": "Berlin 1740. Der neue König liebt Musik. Sein Vater hinterließ ihm achtzigtausend Soldaten.",
           "epilogue": "Leuthen macht ihn zur Legende. Fünf weitere Kriegsjahre folgen. Schlesien bleibt sein, und die Toten sind nicht zu zählen."
+        },
+        "napoleon": {
+          "title": "Napoleon",
+          "card": "Toulon 1793. Ein junger Artillerist blickt auf den Hafen: Wer den Hügel hat, hat die Stadt.",
+          "epilogue": "Er dankt erneut ab und stirbt 1821 auf St. Helena. Seine Kriege kosteten ungezählte Leben."
         }
       },
       "foundations_01": {
@@ -14333,6 +14610,11 @@
           "word": "Armee gerettet",
           "sub": "Die Schlacht ging verloren, das Heer nicht.",
           "why": "Du hast den Kaiser in Runde {{turn}} fortgebracht."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Plancenoit vor dem Gang der Garde fällt",
+          "3": "Weniger als 17 Einheiten übrig sind"
         }
       },
       "hannibal_01": {
@@ -14855,6 +15137,164 @@
         "act": {
           "march": "Die Finte wirkt. Jetzt marschiere hinter den Hügeln.",
           "village": "Du stehst in ihrer Flanke. Nimm Leuthen."
+        }
+      },
+      "napoleon_01": {
+        "title": "Toulon",
+        "brief": "Die britische Flotte liegt im Hafen. Nimm das Fort auf dem Hügel, schaff deine Geschütze hinauf, und die Schiffe müssen fort.",
+        "goal": {
+          "fort": "Nimm das Fort auf dem Hügel ein",
+          "guns": "Stell 2 Geschütze auf den Hügel",
+          "landing": "Wirf die Gelandeten ins Meer zurück",
+          "keepGuns": "Behalte alle 3 Geschütze",
+          "fast": "Siege bis Runde 38"
+        },
+        "hint": {
+          "fort": "Geschütze brechen Mauern; nur deine Grenadiere nehmen das Fort ein."
+        },
+        "lose": {
+          "1": "Weniger als 2 Geschütze übrig sind"
+        }
+      },
+      "napoleon_02": {
+        "title": "Die Brücke von Lodi",
+        "brief": "Eine Brücke, am anderen Ende ihre Geschütze. Schick die Grenadiere oder finde die Furt, die die Österreicher vergessen haben.",
+        "goal": {
+          "cross": "Bring 6 Einheiten über den Fluss",
+          "guns": "Zerstöre die österreichischen Geschütze",
+          "few": "Verliere höchstens 9 Einheiten",
+          "fast": "Siege bis Runde 18"
+        },
+        "hint": {
+          "guns": "Erst die Geschütze, dann die Brücke."
+        },
+        "lose": {
+          "1": "Weniger als 6 Einheiten übrig sind"
+        }
+      },
+      "napoleon_03": {
+        "title": "Die Pyramiden",
+        "brief": "„Vierzig Jahrhunderte blicken auf euch herab.“ Die Mamlukenreiter sind prächtig. Bilde Karrees und lass sie daran zerschellen.",
+        "goal": {
+          "charges": "Zerschlage alle drei Mamlukenangriffe",
+          "camp": "Fang den Mamlukentross vor dem Nil ab",
+          "few": "Verliere höchstens 17 Einheiten",
+          "fast": "Siege bis Runde 32"
+        },
+        "hint": {
+          "square": "Bleib im Karree; wer allein steht, ist verloren."
+        },
+        "lose": {
+          "1": "5 aus dem Tross den Nil erreichen",
+          "2": "Weniger als 12 Einheiten übrig sind"
+        }
+      },
+      "napoleon_04": {
+        "title": "Marengo",
+        "brief": "Die Schlacht läuft schlecht, und Desaix ist weit. Weich langsam zurück. Wenn seine Trommeln zu hören sind, greif an.",
+        "goal": {
+          "back": "Führ deine Linie zum zweiten Dorf zurück",
+          "turn": "Zerschlage das österreichische Heer",
+          "line": "Habe beim Sieg noch 7 Einheiten",
+          "fast": "Siege bis Runde 28"
+        },
+        "hint": {
+          "back": "Zieh dich von Dorf zu Dorf zurück."
+        },
+        "lose": {
+          "1": "Die Stadt fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "napoleon_05": {
+        "title": "Austerlitz",
+        "brief": "Räume die Höhe und lass sie deinen rechten Flügel für schwach halten. Kommen sie herab, nimm die Höhe hinter ihnen.",
+        "goal": {
+          "leave": "Räume die Pratzenhöhe: zurück hinter den Bach",
+          "heights": "Nimm die Höhe zurück",
+          "army": "Zerschlage ihr Heer",
+          "fast": "Siege bis Runde 33",
+          "keepArmy": "Behalte mindestens 9 Einheiten"
+        },
+        "hint": {
+          "leave": "Weich rechts zurück, dann schlag in der Mitte zu.",
+          "bait": "Sie kommen, wenn rechts weniger als 16 Einheiten stehen.",
+          "heights": "Sie haben die Höhe verlassen. Geh jetzt hinauf."
+        },
+        "lose": {
+          "1": "Dein rechter Flügel zu früh fällt",
+          "2": "Dein Feldherr fällt"
+        },
+        "act": {
+          "heights": "Sie kommen herab. Nimm die Höhe.",
+          "army": "Die Höhe ist dein. Zerschlage ihr Heer."
+        }
+      },
+      "napoleon_06": {
+        "title": "Jena",
+        "brief": "Die Preußen marschieren in zwei Teilen. Schlage den ersten, bevor der zweite die Kanonen hört. Weit entfernt kämpft Davout allein gegen ein zweites preußisches Heer.",
+        "goal": {
+          "first": "Schlage das erste preußische Korps",
+          "second": "Schlage das zweite, bevor es sich vereint",
+          "fast": "Siege bis Runde 30",
+          "few": "Verliere höchstens 24 Einheiten"
+        },
+        "hint": {
+          "first": "Schnelle Truppen blockieren, langsame schlagen zu."
+        },
+        "lose": {
+          "1": "Die Korps sich an der Straße vereinen",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "napoleon_07": {
+        "title": "Borodino",
+        "brief": "Die Straße nach Moskau. Du willst ihre Schanzen nicht umgehen. Nimm die kleinen Schanzen, dann die Große Schanze.",
+        "goal": {
+          "fleches": "Nimm die kleinen Schanzen",
+          "redoubt": "Nimm die Große Schanze und halte dein Lager",
+          "guard": "Behalte alle Grenadiere (die Garde)",
+          "army": "Behalte mindestens 18 Einheiten"
+        },
+        "hint": {
+          "redoubts": "Geschütze auf die Schanzen, dann die Kolonnen."
+        },
+        "lose": {
+          "1": "Dein Lager fällt",
+          "2": "Weniger als 12 Einheiten übrig sind"
+        }
+      },
+      "napoleon_08": {
+        "title": "Die Beresina",
+        "brief": "Das Heer, das einmarschiert ist, kommt nicht zurück. Eblés Männer haben zwei Brücken ins eisige Wasser gebaut. Bring Wagen und Verwundete hinüber; wer zurückbleibt, ist verloren. Danach zündet Eblé die Brücken an.",
+        "goal": {
+          "carts": "Bring 5 Wagen über den Fluss",
+          "moreCarts": "Verliere keinen Wagen",
+          "army": "Behalte 10 kämpfende Einheiten"
+        },
+        "hint": {
+          "clear": "Räum erst das andere Ufer, dann die Wagen."
+        },
+        "lose": {
+          "1": "Weniger als 5 Wagen übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "napoleon_09": {
+        "title": "Leipzig",
+        "brief": "Die verbündeten Heere schließen sich um Leipzig, und deine Sachsen wanken. Halte die Stadt, dann bring über die einzige Brücke, was du kannst.",
+        "goal": {
+          "storm": "Wirf den ersten Sturm an allen drei Toren zurück",
+          "out": "Bring 10 Einheiten über die Brücke",
+          "army": "Habe beim Sieg noch 20 Einheiten",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "gates": "Halte die Tore; schick die Reserve rechtzeitig zur Brücke."
+        },
+        "lose": {
+          "1": "Leipzig vor Ende der Stürme fällt",
+          "2": "Weniger als 10 Einheiten übrig sind"
         }
       }
     },
