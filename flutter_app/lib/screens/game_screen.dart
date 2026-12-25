@@ -1282,7 +1282,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// A tap on the mark of units on their way brings their card back.
   bool _arrivalTapped(Position at) {
-    final triggers = [for (final c in Coming.of(ref.read(gameStateProvider))) if (c.place == at) c.trigger];
+    final state = ref.read(gameStateProvider);
+    final side = state.scenario?.objectives?.side;
+    // What stands there is what the tap is for.
+    if (state.units.any((u) => u.position == at && u.ownerID == side) ||
+        state.buildings.any((b) => b.position == at && b.ownerID == side)) {
+      return false;
+    }
+    final triggers = [for (final c in Coming.of(state)) if (c.place == at) c.trigger];
     if (triggers.isEmpty || !_toldArrivals.any(triggers.contains)) return false;
     setState(() => _toldArrivals.removeAll(triggers));
     return true;

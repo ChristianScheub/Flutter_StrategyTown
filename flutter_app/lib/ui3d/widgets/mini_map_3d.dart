@@ -296,7 +296,7 @@ class _MiniMap3DPainter extends CustomPainter {
     dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
     // What is on its way, in the same forms as on the map.
     for (final coming in arrivals) {
-      paintArrivalMark(canvas, fit.toBox(coming.place.x + 0.5, coming.place.y + 0.5), coming.kind, coming.rounds, 14);
+      paintArrivalMark(canvas, fit.toBox(coming.place.x + 0.5, coming.place.y + 0.5), coming.kind, coming.rounds, 14, number: false);
     }
     // What the main view shows.
     var outline = view.corners;

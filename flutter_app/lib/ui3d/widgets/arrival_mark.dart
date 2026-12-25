@@ -5,7 +5,7 @@ import '../hud/arrival_news.dart';
 
 /// The mark of units on their way, at [at], [size] wide: enemies a red diamond, the player's own a blue circle, allies a
 /// circle with a double rim, and in all of them the rounds until they come. Told apart by their form, not by colour alone.
-void paintArrivalMark(Canvas canvas, Offset at, ArrivalKind kind, int rounds, double size) {
+void paintArrivalMark(Canvas canvas, Offset at, ArrivalKind kind, int rounds, double size, {bool number = true}) {
   final r = size / 2;
   final fill = Paint()
     ..color = switch (kind) {
@@ -28,12 +28,14 @@ void paintArrivalMark(Canvas canvas, Offset at, ArrivalKind kind, int rounds, do
       canvas.drawCircle(at, r + size * .12, rim..color = const Color(0xFF1AA39A));
     }
   }
-  final number = TextPainter(
+  // (too small to read on the mini map: the form is enough there)
+  if (!number) return;
+  final label = TextPainter(
     text: TextSpan(
         text: '$rounds',
         style: TextStyle(fontFamily: 'Roboto', fontSize: size * .55, fontWeight: FontWeight.w800, color: const Color(0xFFFFFFFF))),
     textDirection: TextDirection.ltr,
   )..layout();
-  number.paint(canvas, at - Offset(number.width / 2, number.height / 2));
-  number.dispose();
+  label.paint(canvas, at - Offset(label.width / 2, label.height / 2));
+  label.dispose();
 }

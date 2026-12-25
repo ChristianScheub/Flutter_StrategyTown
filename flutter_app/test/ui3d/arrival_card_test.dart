@@ -18,7 +18,7 @@ Objectives _with(Objectives base) => Objectives(
       roundLimit: base.roundLimit,
       triggers: const [
         Trigger('foes', RoundReached(1), [Spawn('hunt', [(UnitType.rider, 1, 7)], tag: 'foes')], warning: 2),
-        Trigger('mine', RoundReached(1), [Spawn('you', [(UnitType.rider, 2, 7)], tag: 'mine')], warning: 1),
+        Trigger('mine', RoundReached(1), [Spawn('you', [(UnitType.rider, 4, 16)], tag: 'mine')], warning: 1),
         Trigger('friends', RoundReached(1), [Spawn('toghrul', [(UnitType.rider, 3, 7)], tag: 'friends')], warning: 3),
       ],
     );
@@ -43,7 +43,7 @@ void main() {
   test('what is coming is told by whose it is, the soonest first', () {
     final coming = Coming.of(noticed());
     expect([for (final c in coming) (c.kind, c.rounds)], [(ArrivalKind.own, 1), (ArrivalKind.enemy, 2), (ArrivalKind.ally, 3)]);
-    expect(coming.first.place, const Position(x: 2, y: 7));
+    expect(coming.first.place, const Position(x: 4, y: 16));
   });
 
   testWidgets('one card for all of them, gone once closed and back with a tap on a mark', (tester) async {
@@ -80,13 +80,18 @@ void main() {
     final own = c.read(gameStateProvider).units.firstWhere((u) => u.type == UnitType.commander);
     c.read(gameControllerProvider).selectUnit(own.id);
     await tester.pump(const Duration(milliseconds: 300));
-    await tapTile(const Position(x: 2, y: 7));
+    await tapTile(const Position(x: 1, y: 7));
     expect(find.text('Reinforcements on the way'), findsNothing);
     c.read(gameControllerProvider).clearSelection();
     await tester.pump(const Duration(milliseconds: 300));
-    await tapTile(const Position(x: 2, y: 7));
+    // Nor where something of the player's stands.
+    await tapTile(own.position);
+    expect(find.text('Reinforcements on the way'), findsNothing);
+    c.read(gameControllerProvider).clearSelection();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tapTile(const Position(x: 1, y: 7));
     expect(find.text('Reinforcements on the way'), findsOneWidget);
-    expect(find.textContaining('Your reinforcements arrive'), findsOneWidget);
+    expect(find.textContaining('Enemies arrive'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('noticeBannerShow')));
     await tester.pump(const Duration(seconds: 1));
