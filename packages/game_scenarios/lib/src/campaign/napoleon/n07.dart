@@ -29,6 +29,8 @@ final napoleonBorodino = mission(
     ], const {}, hostFood),
     scripted('reserve', 'Russian reserve', SeatRole.guard, [
       ...block(UnitType.musketeer, 35, 7, 15, width: 2, tag: 'reserve'), ...block(UnitType.dragoon, 37, 8, 7, width: 1, tag: 'reserve'),
+      // The fresh infantry for a redoubt waits in sight between the two.
+      ...block(UnitType.musketeer, 29, 11, 8, width: 2, tag: 'fresh'),
     ], const {}, hostFood),
     scripted('platov', 'Platov and Uvarov', SeatRole.assault, const [], const {}, hostFood),
   ],
@@ -45,18 +47,8 @@ final napoleonBorodino = mission(
     ],
     triggers: const [
       // A small redoubt that was taken and left empty gets fresh infantry, once.
-      Trigger('freshNorth', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(Units(area: Area(22, 6, 26, 10)))]), [
-        Spawn('reserve', [
-          (UnitType.musketeer, 24, 7), (UnitType.musketeer, 24, 8), (UnitType.musketeer, 24, 9), (UnitType.musketeer, 25, 7),
-          (UnitType.musketeer, 25, 8), (UnitType.musketeer, 25, 9), (UnitType.musketeer, 23, 8), (UnitType.musketeer, 23, 9),
-        ], tag: 'fresh'),
-      ]),
-      Trigger('freshSouth', AllOf([Not(Fired('freshNorth')), Not(HeldPlace(24, 17, side: 'redoubts')), Not(Units(area: Area(22, 15, 26, 19)))]), [
-        Spawn('reserve', [
-          (UnitType.musketeer, 24, 16), (UnitType.musketeer, 24, 17), (UnitType.musketeer, 24, 18), (UnitType.musketeer, 25, 16),
-          (UnitType.musketeer, 25, 17), (UnitType.musketeer, 25, 18), (UnitType.musketeer, 23, 17), (UnitType.musketeer, 23, 18),
-        ], tag: 'fresh'),
-      ]),
+      Trigger('freshNorth', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(Units(area: Area(22, 6, 26, 10)))]), []),
+      Trigger('freshSouth', AllOf([Not(Fired('freshNorth')), Not(HeldPlace(24, 17, side: 'redoubts')), Not(Units(area: Area(22, 15, 26, 19)))]), []),
       Trigger('counter', AnyOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]), []),
     ],
     orders: const [

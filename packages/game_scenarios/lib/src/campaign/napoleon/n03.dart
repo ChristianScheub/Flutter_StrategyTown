@@ -18,8 +18,11 @@ final napoleonPyramids = mission(
       ...block(UnitType.musketeer, 14, 8, 14, width: 3), ...block(UnitType.musketeer, 14, 14, 14, width: 3),
       ...block(UnitType.cannon, 17, 10, 4, width: 2), ...block(UnitType.dragoon, 11, 9, 8),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 6600)),
-    scripted('charge', 'Mamluk horse', SeatRole.assault, [
+    // All three bodies of horse are in sight from the start; they charge one after the other.
+    scripted('charge', 'Mamluk horse', SeatRole.guard, [
       ...block(UnitType.knight, 29, 8, 5, tag: 'charge1'), ...block(UnitType.rider, 30, 8, 5, tag: 'charge1'),
+      ...block(UnitType.knight, 14, 1, 4, width: 4, tag: 'charge2'), ...block(UnitType.rider, 14, 2, 5, width: 5, tag: 'charge2'),
+      ...block(UnitType.knight, 14, 22, 5, width: 5, tag: 'charge3'), ...block(UnitType.rider, 14, 21, 4, width: 4, tag: 'charge3'),
     ], const {}, hostFood),
     scripted('camp', 'Mamluk camp', SeatRole.guard, [
       ...block(UnitType.soldierTroop, 30, 17, 6, width: 3, tag: 'camp'), ...block(UnitType.cannon, 31, 19, 2, width: 2, tag: 'camp'),
@@ -33,20 +36,13 @@ final napoleonPyramids = mission(
       Stage('camp', [Goal('camp', GroupBroken({'camp'}, fewerThan: 5))]),
     ],
     triggers: const [
-      Trigger('second', AnyOf([GroupBroken({'charge1'}, fewerThan: 5), RoundReached(7)]), [
-        Spawn('charge', [
-          (UnitType.knight, 14, 1), (UnitType.knight, 15, 1), (UnitType.knight, 16, 1), (UnitType.knight, 17, 1),
-          (UnitType.rider, 14, 2), (UnitType.rider, 15, 2), (UnitType.rider, 16, 2), (UnitType.rider, 17, 2), (UnitType.rider, 18, 2),
-        ], tag: 'charge2'),
-      ]),
-      Trigger('third', AnyOf([GroupBroken({'charge1', 'charge2'}, fewerThan: 6), RoundReached(14)]), [
-        Spawn('charge', [
-          (UnitType.knight, 14, 22), (UnitType.knight, 15, 22), (UnitType.knight, 16, 22), (UnitType.knight, 17, 22), (UnitType.knight, 18, 22),
-          (UnitType.rider, 14, 21), (UnitType.rider, 15, 21), (UnitType.rider, 16, 21), (UnitType.rider, 17, 21),
-        ], tag: 'charge3'),
-      ]),
+      Trigger('second', AnyOf([GroupBroken({'charge1'}, fewerThan: 5), RoundReached(7)]), []),
+      Trigger('third', AnyOf([GroupBroken({'charge1', 'charge2'}, fewerThan: 6), RoundReached(14)]), []),
     ],
     orders: const [
+      Order('charge', Assault(), groups: {'charge1'}),
+      Order('charge', Assault(), groups: {'charge2'}, when: Fired('second')),
+      Order('charge', Assault(), groups: {'charge3'}, when: Fired('third')),
       Order('camp', Advance(Area(3, 10, 4, 14)), when: AnyOf([InStage('camp'), RoundReached(14)])),
     ],
     defeat: const [GroupIn({'camp'}, Area(3, 8, 5, 16), min: 5), Not(Units(min: 12))],

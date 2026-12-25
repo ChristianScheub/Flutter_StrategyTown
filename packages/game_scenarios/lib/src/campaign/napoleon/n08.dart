@@ -29,7 +29,7 @@ final napoleonBerezina = mission(
     ], const {}, hostFood),
     scripted('chichagov', 'Chichagov', SeatRole.guard, [
       ...block(UnitType.musketeer, 33, 6, 10, tag: 'far'), ...block(UnitType.dragoon, 35, 8, 4, tag: 'far'),
-      ...block(UnitType.cannon, 27, 10, 3),
+      ...block(UnitType.cannon, 27, 10, 3), unit(UnitType.cannon, 25, 4, 'more'), unit(UnitType.cannon, 25, 19, 'more'),
     ], const {}, hostFood),
     scripted('cossacks', 'Cossacks', SeatRole.assault, const [], const {}, hostFood),
   ],
@@ -47,7 +47,6 @@ final napoleonBerezina = mission(
           (UnitType.rider, 3, 21), (UnitType.rider, 1, 22), (UnitType.rider, 2, 22), (UnitType.rider, 3, 22), (UnitType.rider, 4, 22),
         ], tag: 'cossacks'),
       ]),
-      Trigger('guns', RoundReached(30), [Spawn('chichagov', [(UnitType.cannon, 25, 4), (UnitType.cannon, 25, 19)], tag: 'more')]),
     ],
     orders: const [
       Order('chichagov', Assault(), groups: {'far'}, when: Fired('wakes')),
