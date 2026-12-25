@@ -6109,7 +6109,7 @@
       },
       "caesar_07": {
         "title": "Pharsalus",
-        "brief": "Pompey has far more men and horse, and his riders will go round your open wing. Bring 8 legionaries to the watch tower on your right, then advance.",
+        "brief": "Pompey has far more men and horse, and Labienus, once your friend, leads his riders round your open wing. Bring 8 legionaries to the watch tower on your right, then advance.",
         "goal": {
           "wing": "Bring 8 legionaries to the watch tower",
           "horse": "Stop the enemy cavalry",
@@ -6157,9 +6157,8 @@
         },
         "lose": {
           "1": "One of your forts falls",
-          "2": "Your other fort falls",
-          "3": "Your commander falls",
-          "4": "Fewer than 10 fighters are left"
+          "2": "Your commander falls",
+          "3": "Fewer than 10 fighters are left"
         }
       },
       "caesar_10": {
@@ -6404,7 +6403,7 @@
       },
       "caesar_03": {
         "title": "The White Cliffs",
-        "brief": "Some in Rome say the island does not exist. Land on the flat beach and hold it. The sea here is not like ours: watch your ships. Keep your town safe.",
+        "brief": "Some in Rome say the island does not exist. Storm and tide keep most of your riders away. Land on the flat beach, hold it and keep your town safe.",
         "goal": {
           "land": "Land at least 6 fighters",
           "hold": "Hold the beach for 6 rounds",
@@ -6437,6 +6436,10 @@
         "act": {
           "relief": "The ring is closed. The relief army attacks.",
           "town": "The relief army is beaten. Vercingetorix makes a last sally."
+        },
+        "lose": {
+          "1": "Your town falls",
+          "2": "Your commander falls"
         }
       },
       "act": {
@@ -13020,7 +13023,7 @@
       },
       "caesar_07": {
         "title": "Pharsalos",
-        "brief": "Pompeius hat weit mehr Männer und Reiter, und seine Reiter werden um deinen offenen Flügel reiten. Bring 8 Legionäre an den Wachturm rechts, dann rück vor.",
+        "brief": "Pompeius hat weit mehr Männer und Reiter, und Labienus, einst dein Freund, führt seine Reiter um deinen offenen Flügel. Bring 8 Legionäre an den Wachturm rechts, dann rück vor.",
         "goal": {
           "wing": "Bring 8 Legionäre zum alten Wachturm",
           "horse": "Halte die feindliche Reiterei auf",
@@ -13068,9 +13071,8 @@
         },
         "lose": {
           "1": "Eine deiner Festungen fällt",
-          "2": "Deine andere Festung fällt",
-          "3": "Dein Feldherr fällt",
-          "4": "Weniger als 10 Kämpfer sind übrig"
+          "2": "Dein Feldherr fällt",
+          "3": "Weniger als 10 Kämpfer sind übrig"
         }
       },
       "caesar_10": {
@@ -13315,7 +13317,7 @@
       },
       "caesar_03": {
         "title": "Die weißen Klippen",
-        "brief": "Manche in Rom sagen, die Insel gebe es nicht. Lande am flachen Strand und halte ihn. Das Meer hier ist nicht wie unseres: Gib auf deine Schiffe acht. Halte deine Stadt sicher.",
+        "brief": "Manche in Rom sagen, die Insel gebe es nicht. Sturm und Flut halten die meisten deiner Reiter fern. Lande am flachen Strand, halte ihn und schütze deine Stadt.",
         "goal": {
           "land": "Lande mindestens 6 Kämpfer",
           "hold": "Halte den Strand 6 Runden",
@@ -13348,6 +13350,10 @@
         "act": {
           "relief": "Der Ring ist geschlossen. Das Entsatzheer greift an.",
           "town": "Das Entsatzheer ist geschlagen. Vercingetorix wagt einen letzten Ausfall."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt"
         }
       },
       "act": {

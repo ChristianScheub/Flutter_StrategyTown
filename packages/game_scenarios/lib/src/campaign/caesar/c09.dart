@@ -46,7 +46,7 @@ final caesarThapsus = mission(
     orders: const [
       Order('scipio', Assault(), groups: {'elephants'}, when: RoundReached(3)),
     ],
-    defeat: const [Not(HeldPlace(12, 7)), Not(HeldPlace(12, 17)), commanderLost, Not(Units(min: 10))],
+    defeat: const [AnyOf([Not(HeldPlace(12, 7)), Not(HeldPlace(12, 17))]), commanderLost, Not(Units(min: 10))],
     roundLimit: 60,
     stars: const [Goal('legions', LostAtMost(4, units: {UnitType.legionary})), Goal('fast', ByRound(19))],
     locks: antiquity,
