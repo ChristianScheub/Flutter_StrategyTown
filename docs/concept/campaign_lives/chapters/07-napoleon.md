@@ -28,7 +28,7 @@ A lieutenant from Corsica with a talent for artillery rises through the Revoluti
 | chapter card | Toulon, 1793. A thin young gunner looks at the harbour: whoever holds that hill holds the city. | Toulon 1793. Ein junger Artillerist blickt auf den Hafen: Wer den Hügel hat, hat die Stadt. |
 | epilogue | He gives up the throne again and dies in 1821 on Saint Helena. His wars cost countless lives. | Er dankt erneut ab und stirbt 1821 auf St. Helena. Seine Kriege kosteten ungezählte Leben. |
 
-Faction names stay English, as in the existing missions. Mission ids: `napoleon_01` to `napoleon_10`, texts under `campaign:<id>`.
+Faction names are translated under `faction:<mission id>.<side>`. Mission ids: `napoleon_01` to `napoleon_10`, texts under `campaign:<id>`.
 
 ## Era, research and rules for all ten missions
 
@@ -76,7 +76,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Keep all 3 cannons | Behalte alle 3 Geschütze |
-| Win by round 14 | Siege bis Runde 14 |
+| Win by round 25 | Siege bis Runde 25 |
 
 **Hint**: EN: Cannons break walls; only your grenadiers can take the fort. / DE: Geschütze brechen Mauern; nur deine Grenadiere nehmen das Fort ein.
 
@@ -122,7 +122,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose at most 4 units | Verliere höchstens 4 Einheiten |
+| Lose at most 9 units | Verliere höchstens 9 Einheiten |
 | Win by round 16 | Siege bis Runde 16 |
 
 **Hint**: EN: Guns first, then the bridge. / DE: Erst die Geschütze, dann die Brücke.
@@ -168,8 +168,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose at most 3 units | Verliere höchstens 3 Einheiten |
-| Win by round 18 | Siege bis Runde 18 |
+| Lose at most 17 units | Verliere höchstens 17 Einheiten |
+| Win by round 32 | Siege bis Runde 32 |
 
 **Hint**: EN: Stay in the squares; a unit alone is lost. / DE: Bleibt in den Karrees; wer allein steht, ist verloren.
 
@@ -212,7 +212,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Keep 12 units alive until Desaix arrives | Halte 12 Einheiten am Leben, bis Desaix da ist |
+| Still have 7 units when you win | Habe beim Sieg noch 7 Einheiten |
 | Win by round 22 | Siege bis Runde 22 |
 
 **Hint**: EN: Fall back from village to village. / DE: Zieh dich von Dorf zu Dorf zurück.
@@ -242,7 +242,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Mid-battle turn:** You begin on the Pratzen heights and have to give them up. When the enemy has come down to chase your weak wing, you go back up into their middle, and the Russian Guard strikes you from behind.
 
-**Countdown:** The enemy comes down when your centre has left the heights; if you have not left by round 8, the attack columns go for your right wing anyway.
+**Countdown:** If you have not left the heights by round 8, they attack you there.
 
 **Map:** The Pratzen plateau in the middle, where your army starts; the stream behind it; frozen ponds on the right (water).
 
@@ -250,8 +250,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (37) | — | 1 commander, 24 musketeers, 8 dragoons, 4 cannons |
 | Ally: Davout (16) | guard: Spawn on the right wing when that wing is half gone, `Hold` there | 12 musketeers, 4 dragoons |
-| Attack columns (35) | guard: `Hold` beyond the plateau, then `Advance(right wing)` once your centre has left the heights (one-time trigger) or at round 8 | 26 musketeers, 6 dragoons, 3 cannons |
-| Enemy centre (17) | guard: `Hold` beyond the plateau, then `Advance(heights)` once your centre has left them | 14 musketeers, 3 cannons |
+| Attack columns (35) | guard: `Assault` once your centre has left the heights and fewer than 16 of your units stand on the right wing (one-time trigger), or at round 8 if you never leave | 26 musketeers, 6 dragoons, 3 cannons |
+| Enemy centre (17) | guard: `Advance(heights)` on the same trigger | 14 musketeers, 3 cannons |
 | Russian Guard (14) | guard: Spawn behind your line when you have taken the heights back (stage `army`), then `Assault` | 8 dragoons, 6 musketeers |
 
 **Round limit:** 50 · **Food:** 6900
@@ -260,8 +260,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Win by round 24 | Siege bis Runde 24 |
-| Keep at least 25 units | Behalte mindestens 25 Einheiten |
+| Win by round 33 | Siege bis Runde 33 |
+| Keep at least 9 units | Behalte mindestens 9 Einheiten |
 
 **Hint**: EN: Give ground on the right, then strike the middle. / DE: Weich rechts zurück, dann schlag in der Mitte zu.
 
@@ -306,8 +306,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Beat the first corps by round 10 | Schlage das erste Korps bis Runde 10 |
-| Lose at most 8 units | Verliere höchstens 8 Einheiten |
+| Win by round 30 | Siege bis Runde 30 |
+| Lose at most 24 units | Verliere höchstens 24 Einheiten |
 
 **Hint**: EN: Fast troops to block, slow ones to kill. / DE: Schnelle Truppen blockieren, langsame schlagen zu.
 
@@ -319,21 +319,21 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The road to Moscow. The Emperor will not go round their redoubts. Take the two small ones, then the Great Redoubt.
-- DE: Die Straße nach Moskau. Der Kaiser will ihre Schanzen nicht umgehen. Nimm die zwei kleinen, dann die Große Schanze.
+- EN: The road to Moscow. The Emperor will not go round their redoubts. Take the small ones, then the Great Redoubt.
+- DE: Die Straße nach Moskau. Der Kaiser will ihre Schanzen nicht umgehen. Nimm die kleinen Schanzen, dann die Große Schanze.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| fleches | Take the two small redoubts | Nimm die beiden kleinen Schanzen |
+| fleches | Take the small redoubts | Nimm die kleinen Schanzen |
 | redoubt | Take the Great Redoubt and keep your camp | Nimm die Große Schanze und halte dein Lager |
 
 **Defeat:** Your camp is lost, or fewer than 12 units of yours are left. Also lost when round 55 ends without a win.
 
 **Twist and decision:** Your eight grenadiers are the Guard, the only soldier troops in the army: send them for the last redoubt or save them.
 
-**Mid-battle turn:** When the two small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed. A redoubt you leave empty is retaken by fresh Russian infantry (Spawn).
+**Mid-battle turn:** When the small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed. A redoubt you leave empty is retaken by fresh Russian infantry (Spawn).
 
 **Countdown:** The horsemen reach your camp three rounds after they appear.
 
@@ -344,7 +344,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (45) | — | 1 commander, 24 musketeers, 8 soldier troops, 6 dragoons, 6 cannons |
 | Russian redoubts (24) | guard: hold | 18 musketeers, 6 cannons |
 | Russian reserve (24) | guard: one group `Assault` when a redoubt has fallen | 16 musketeers, 8 dragoons |
-| Platov and Uvarov (18) | guard: Spawn on the flank when both small redoubts have fallen, `Advance(your camp)` | 12 riders, 6 dragoons |
+| Platov and Uvarov (18) | guard: Spawn on the flank when the small redoubts have fallen, `Advance(your camp)` | 12 riders, 6 dragoons |
 | Fresh infantry (8) | guard: Spawn into a small redoubt that has been taken and left empty (one-time trigger), `Hold` | 8 musketeers |
 
 **Round limit:** 55 · **Food:** 8800
@@ -354,7 +354,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Keep all your grenadiers (the Guard) | Behalte alle Grenadiere (die Garde) |
-| Keep at least 20 units | Behalte mindestens 20 Einheiten |
+| Keep at least 18 units | Behalte mindestens 18 Einheiten |
 
 **Hint**: EN: Cannons on the redoubts, then the columns. / DE: Geschütze auf die Schanzen, dann die Kolonnen.
 
@@ -413,8 +413,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Three armies close round Leipzig and your Saxons are wavering. Hold the city, then get what you can over the one bridge.
-- DE: Drei Heere schließen sich um Leipzig, und deine Sachsen wanken. Halte die Stadt, dann bring über die einzige Brücke, was du kannst.
+- EN: The allied armies close round Leipzig and your Saxons are wavering. Hold the city, then get what you can over the one bridge.
+- DE: Die verbündeten Heere schließen sich um Leipzig, und deine Sachsen wanken. Halte die Stadt, dann bring über die einzige Brücke, was du kannst.
 
 **Goals** (stage by stage)
 
@@ -449,7 +449,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Still have 20 units when you win | Habe beim Sieg noch 20 Einheiten |
-| Win by round 22 | Siege bis Runde 22 |
+| Win by round 29 | Siege bis Runde 29 |
 
 **Hint**: EN: Hold the gates; send the reserve to the bridge in time. / DE: Halte die Tore; schick die Reserve rechtzeitig zur Brücke.
 
@@ -527,7 +527,7 @@ The success message is "Army saved" / "Armee gerettet", never a victory at Water
 | 6 | beat a split army one half at a time | 43 | 69 | interior lines | medium |
 | 7 | frontal assault on redoubts | 45 | 74 | attrition: what a victory costs | hard |
 | 8 | escort across a river under attack | 31 | 51 | protect the carts with a shrinking army | hard |
-| 9 | holding battle against three armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
+| 9 | holding battle against the allied armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
 | 10 | great battle in three acts: attack, then get out | 51 + 24 allied | 82 | everything; knowing when it is lost | very hard |
 
 ## Building blocks this chapter needs
@@ -555,6 +555,7 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 
 - Waterloo stays a defeat; the winnable goal is the rescue (coordinator's decision, the owner may change it).
 - Strengths at Waterloo: about 72,000 French, 68,000 under Wellington, up to 50,000 Prussians; game numbers are scaled.
+- As built (PR 779): army sizes, positions, round limits and star thresholds differ.
 
 ## Sources
 
