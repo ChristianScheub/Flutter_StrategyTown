@@ -63,9 +63,15 @@ class TileMap extends Equatable {
 
   /// The map a player made (see [DrawnMap]); the seed only shapes what no tile of the map says. It is saved whole with
   /// the game, so it needs no file and no registry.
-  TileMap.drawn(DrawnMap drawn, {int? seed})
-      : this._(seed ?? GameRng.nextWorldSeed(), _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null,
-            DrawnWorld(drawn), drawn.id);
+  /// With [endless] the world goes on beyond the map as a generated one of the seed (see [DrawnWorld]).
+  TileMap.drawn(DrawnMap drawn, {int? seed, bool endless = false}) : this._drawn(drawn, seed ?? GameRng.nextWorldSeed(), endless);
+
+  TileMap._drawn(DrawnMap drawn, int seed, bool endless)
+      : this._(seed, _Overrides(const {}), <String, Tile>{}, null, null, null, null, null, null,
+            DrawnWorld(drawn, outsideSeed: endless ? seed : null), _drawnId(drawn, endless));
+
+  /// The map id of a drawn map: what is cached by seed and map id must keep the endless world and the closed one apart.
+  static String _drawnId(DrawnMap drawn, bool endless) => endless ? '${drawn.id}:endless' : drawn.id;
 
   /// The drawn map this is, or null for any other world.
   DrawnMap? get drawn => switch (_world) { DrawnWorld w => w.map, _ => null };
@@ -644,6 +650,7 @@ class TileMap extends Equatable {
         'seed': seed,
         if (mapId != null) 'scenario': mapId,
         if (drawn != null) 'drawn': drawn!.toJson(),
+        if (_world case DrawnWorld(endless: true)) 'endless': true,
         'overrides': {
           for (final e in _overrides.entries) e.key: e.value.toJson(),
         },
@@ -666,7 +673,10 @@ class TileMap extends Equatable {
     final mapId = mapIdOfJson(json);
     // A drawn map is in the save itself and is never looked up by its id (an id without the map fails in [Maps.worldOf]).
     final drawn = json.containsKey('drawn') ? DrawnMap.fromJson(json['drawn']) : null;
-    if (drawn != null && mapId != drawn.id) throw MapFormatError('the save names the map $mapId but holds the map ${drawn.id}');
+    final endless = json['endless'] == true;
+    if (drawn != null && mapId != _drawnId(drawn, endless)) {
+      throw MapFormatError('the save names the map $mapId but holds the map ${_drawnId(drawn, endless)}');
+    }
     return TileMap._(
       seed,
       _Overrides(Map.unmodifiable({
@@ -679,7 +689,7 @@ class TileMap extends Equatable {
       null,
       null,
       null,
-      drawn != null ? DrawnWorld(drawn) : (mapId == null ? null : Maps.worldOf(mapId)),
+      drawn != null ? DrawnWorld(drawn, outsideSeed: endless ? seed : null) : (mapId == null ? null : Maps.worldOf(mapId)),
       mapId,
     );
   }

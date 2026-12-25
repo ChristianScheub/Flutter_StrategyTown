@@ -9,6 +9,7 @@ import '../../services/save_game_service.dart';
 import '../../ui3d/codex/codex_window.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/scroll_hint.dart';
+import '../about/about_window.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
 
@@ -135,8 +136,27 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         body: LayoutBuilder(builder: (context, c) {
           final sideBySide = c.maxWidth > c.maxHeight && c.maxHeight < 640;
           final wide = sideBySide || c.maxWidth >= 700;
+          // The way to "About & legal": in the line of the crest (top right), in a low window under the title, so that it
+          // is never over the title or the menu and scrolls with what it stands by.
+          final about = Semantics(
+            button: true,
+            label: context.t('about:tooltip'),
+            child: HudButton(
+              key: const ValueKey('about'),
+              icon: Icons.info_outline,
+              tooltip: context.t('about:tooltip'),
+              size: 48,
+              onPressed: () => AboutWindow.open(context),
+            ),
+          );
           final title = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const _Crest(),
+            if (sideBySide)
+              const _Crest()
+            else
+              Padding(
+                padding: EdgeInsets.only(right: wide ? 24 : 0),
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const _Crest(), about]),
+              ),
             const SizedBox(height: 10),
             // The name keeps its two lines: it gets smaller where they are too wide (a narrow column, large text).
             FittedBox(
@@ -165,7 +185,12 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                   ? Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: Row(children: [
-                        Expanded(child: Align(alignment: Alignment.centerLeft, child: title)),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Expanded(child: Align(alignment: Alignment.centerLeft, child: SingleChildScrollView(child: title))),
+                            Padding(padding: const EdgeInsets.only(bottom: 8), child: about),
+                          ]),
+                        ),
                         const SizedBox(width: 24),
                         SizedBox(
                           width: math.min(320, c.maxWidth * .45),

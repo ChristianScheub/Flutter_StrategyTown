@@ -13,6 +13,7 @@ void main() {
   // A screen and what its notch and home bar take away.
   const landscape = [
     (Size(640, 360), EdgeInsets.fromLTRB(32, 0, 0, 0)),
+    (Size(800, 330), EdgeInsets.fromLTRB(32, 0, 32, 0)),
     (Size(640, 360), EdgeInsets.fromLTRB(44, 0, 44, 21)),
     (Size(844, 390), EdgeInsets.fromLTRB(47, 0, 47, 21)),
     (Size(932, 430), EdgeInsets.fromLTRB(59, 0, 59, 21)),
@@ -60,6 +61,19 @@ void main() {
           expect(tester.takeException(), isNull);
           // The way on needs no scrolling.
           expectVisible(tester, saved ? 'continue' : 'campaign', size, safe);
+
+          // "About & legal" is there at once, large enough, and over nothing.
+          expectVisible(tester, 'about', size, safe);
+          final about = tester.getRect(find.byKey(const ValueKey('about')));
+          expect(about.shortestSide, greaterThanOrEqualTo(48));
+          for (final other in [
+            find.text('STRATEGY\nTOWN'),
+            find.text('Found cities. Shape a world.'),
+            for (final key in ['continue', 'new-here', 'campaign', 'new-game', 'scenario-game', 'load-game', 'how-to-play'])
+              find.byKey(ValueKey(key)),
+          ]) {
+            if (other.evaluate().isNotEmpty) expect(about.overlaps(tester.getRect(other)), isFalse, reason: '$other');
+          }
 
           // The menu keeps off the tagline.
           if (size.height > size.width) {

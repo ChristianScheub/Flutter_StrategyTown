@@ -153,6 +153,9 @@ void main() {
     }
     expect(find.byKey(tiles), findsOneWidget);
     final units = c.read(gameStateProvider).units.length;
+    // (the test font draws wide letters: the tile before it grows with its name, and the row has to be swiped)
+    await tester.ensureVisible(find.byKey(const ValueKey('action:train:farmer')));
+    await frames(tester);
     await tester.tap(find.byKey(const ValueKey('action:train:farmer')));
     await frames(tester);
     tester.takeException();

@@ -206,13 +206,14 @@ final class CirclePlan extends StartPlan {
     this.options = const StartOptions(),
     this.currentId,
     this.drawn,
+    this.endless = false,
   });
 
   /// A human player ("Player") and the opponents of [setup] (`ai_player_1` ...), the human to play first.
   /// With [drawn] the game is played on that map and the seats start on its places, in order (see `MapCheck`); the distance
   /// of the set-up means nothing there.
   factory CirclePlan.free(GameSetup setup,
-          {String humanName = 'Player', String aiName = 'Computer', required AiProfile defaultProfile, DrawnMap? drawn}) =>
+          {String humanName = 'Player', String aiName = 'Computer', required AiProfile defaultProfile, DrawnMap? drawn, bool endless = false}) =>
       CirclePlan(
         defaultProfile: defaultProfile,
         seats: [
@@ -224,6 +225,7 @@ final class CirclePlan extends StartPlan {
         options: StartOptions.of(setup),
         currentId: PlayerIds.human,
         drawn: drawn,
+        endless: endless,
       );
 
   /// A game of [count] computer players only, as the tools and the trainer start it.
@@ -267,4 +269,7 @@ final class CirclePlan extends StartPlan {
 
   /// The map the player made, or null for a generated world with the seats on a circle.
   final DrawnMap? drawn;
+
+  /// Whether the world goes on beyond [drawn]; without a drawn map it means nothing.
+  final bool endless;
 }
