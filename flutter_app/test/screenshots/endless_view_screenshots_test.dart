@@ -11,7 +11,6 @@ import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_city_frontend/ui3d/hud/world_overview.dart';
-import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
