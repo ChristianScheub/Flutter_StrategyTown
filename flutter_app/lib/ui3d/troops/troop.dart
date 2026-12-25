@@ -330,21 +330,75 @@ class TroopAttack {
 }
 
 /// A troop's move: every chosen unit that can reach [to] goes there, through
-/// the game's own move command, one after the other.
+/// the game's own commands, one after the other: onto a ship (or transport
+/// plane) of its owner next to it it boards, else it walks.
 abstract final class TroopMove {
-  /// Which of [units] can go to [to] now.
-  static List<Unit> movers(GameState state, List<Unit> units, Position to) =>
-      [for (final u in units) if (u.position != to && MovementRules.isValidMove(state, u, to)) u];
+  /// Which of [units] can go to [to] now: of those that would board, as many
+  /// as there is room for.
+  static List<Unit> movers(GameState state, List<Unit> units, Position to) {
+    var s = state;
+    final out = <Unit>[];
+    // Where they board, those there is no room for stay where they are.
+    final carrier = carrierAt(state, units, to);
+    final boarding = carrier != null && units.first.position.manhattanDistance(to) == 1;
+    for (final unit in units) {
+      final now = GameState.unitById(s.units, unit.id);
+      if (now == null || now.position == to) continue;
+      final boat = MovementRules.boardableBoat(s, now, to);
+      if (boat != null) {
+        final r = NavalRules.embark(s, now.ownerID, now.id, boat.id);
+        if (!r.ok) continue;
+        s = r.state;
+        out.add(unit);
+      } else if (!boarding && MovementRules.isValidMove(s, now, to)) {
+        out.add(unit);
+      }
+    }
+    return out;
+  }
 
-  /// Moves [units] to [to]; returns how many arrived.
+  /// The ship or transport of the units' owner on [to] that such a unit can be
+  /// carried by, or null. A ship counts full or not and from anywhere (on the
+  /// water there is nothing else to do with it); a transport plane only with a
+  /// free place next to the units (else it does not count, and the tap is an
+  /// ordinary move).
+  static Unit? carrierAt(GameState state, List<Unit> units, Position to) {
+    final unit = units.firstOrNull;
+    if (unit == null || unit.isNaval || unit.isAir || unit.spec.stealth != null) return null;
+    Unit? full;
+    for (final i in CombatRules.unitPlacesAt(state.units, to.x, to.y) ?? const <int>[]) {
+      final u = state.units[i];
+      if (u.ownerID != unit.ownerID || NavalRules.capacity(u.type) == 0) continue;
+      // (nobody boards a plane without its runway)
+      if (!u.isNaval && (room(state, u) <= 0 || unit.position.manhattanDistance(to) != 1 || NavalRules.runwayMissing(state, u))) continue;
+      if (room(state, u) > 0) return u;
+      full = u;
+    }
+    return full;
+  }
+
+  /// The free places on [carrier].
+  static int room(GameState state, Unit carrier) =>
+      NavalRules.capacity(carrier.type) - (state.cargo[carrier.id]?.length ?? 0);
+
+  /// Moves [units] to [to]; returns how many arrived (or boarded).
   static int execute(GameState state, List<Unit> units, Position to,
       ActionResult Function(GameCommand command) dispatch) {
     var s = state;
     var moved = 0;
     for (final unit in units) {
       final now = GameState.unitById(s.units, unit.id);
-      if (now == null || now.position == to || !MovementRules.isValidMove(s, now, to)) continue;
-      final r = dispatch(MoveUnit(s.currentPlayerId, now.id, to, covert: MovementRules.continuesCovertly(s, now)));
+      if (now == null || now.position == to) continue;
+      final boat = MovementRules.boardableBoat(s, now, to);
+      final GameCommand command;
+      if (boat != null) {
+        command = Embark(s.currentPlayerId, now.id, boat.id);
+      } else if (MovementRules.isValidMove(s, now, to)) {
+        command = MoveUnit(s.currentPlayerId, now.id, to, covert: MovementRules.continuesCovertly(s, now));
+      } else {
+        continue;
+      }
+      final r = dispatch(command);
       if (!r.ok) continue;
       s = r.state;
       moved++;

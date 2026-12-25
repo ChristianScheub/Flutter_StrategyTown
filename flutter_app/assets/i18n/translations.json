@@ -2476,6 +2476,18 @@
       "areasOn": "{{mode}} · {{count}} on"
     },
     "gameScreen": {
+      "boarded": "{{count}} {{troops}} aboard.",
+      "boarded_plural": "{{count}} {{troops}} aboard.",
+      "stayAshore": "{{count}} stays ashore: ship full.",
+      "stayAshore_plural": "{{count}} stay ashore: ship full.",
+      "stayBehind": "{{count}} stays behind: {{carrier}} full.",
+      "stayBehind_plural": "{{count}} stay behind: {{carrier}} full.",
+      "shipFull": "Ship full: nobody boards.",
+      "shipOutOfReach": "Ship out of reach: nobody boards.",
+      "headingAboard": "{{count}} {{troops}} is on the way to the ship: {{turns}}.",
+      "headingAboard_plural": "{{count}} {{troops}} are on the way to the ship: {{turns}}.",
+      "turns": "{{count}} round",
+      "turns_plural": "{{count}} rounds",
       "autosaved": "Autosaved",
       "realisticFallback": "The realistic map cannot run here. Showing the classic map.",
       "leaveTitle": "Back to the main menu?",
@@ -2755,6 +2767,20 @@
       "thisList": "This list"
     },
     "troopPanel": {
+      "wayShip": "Way to the ship: {{count}} round.",
+      "wayShip_plural": "Way to the ship: {{count}} rounds.",
+      "boardHere": "Board {{movers}} {{troop}}?",
+      "boardButton": "Board ({{movers}})",
+      "boardPlaneHere": "Board {{movers}} {{troop}}?",
+      "boardPlaneButton": "Board ({{movers}})",
+      "fitShip": "{{count}} of {{chosen}} fits on the ship.",
+      "fitShip_plural": "{{count}} of {{chosen}} fit on the ship.",
+      "staysAshore": "{{count}} stays ashore.",
+      "staysAshore_plural": "{{count}} stay ashore.",
+      "fitPlane": "{{count}} of {{chosen}} fits in.",
+      "fitPlane_plural": "{{count}} of {{chosen}} fit in.",
+      "staysBehind": "{{count}} stays behind.",
+      "staysBehind_plural": "{{count}} stay behind.",
       "readyOf": "{{ready}} of {{size}} ready",
       "healthPercent": "  ·  health {{health}}/{{max}} ({{percent}} %)",
       "ranks": "Ranks of the troop",
@@ -5025,6 +5051,10 @@
       "placeFood": "field"
     },
     "autoTravel": {
+      "aboard": "{{name}} is aboard.",
+      "shipFull": "{{name}}: ship full, order ended.",
+      "shipGone": "{{name}}: the ship is gone, order ended.",
+      "shipOutOfReach": "{{name}}: ship out of reach, order ended.",
       "stoppedBorder": "{{name}} stopped at the border: {{why}}",
       "unreachable": "{{name}}: ({{x}}, {{y}}) cannot be reached any more",
       "wayBlockedAt": "{{name}}: the way to ({{x}}, {{y}}) is blocked, waiting",
@@ -5434,6 +5464,10 @@
       "alliance": "Alliance"
     },
     "travelOrders": {
+      "refusalShipFull": "Ship full: nobody boards.",
+      "aboard": "{{name}} is aboard.",
+      "toShip": "{{name}} is on the way to the ship: {{count}} round.",
+      "toShip_plural": "{{name}} is on the way to the ship: {{count}} rounds.",
       "refusalNotYours": "Only your own units can be sent",
       "refusalNotSupported": "{{name}} cannot be sent this way",
       "refusalCannotEnter": "{{name}} cannot go onto that tile",
@@ -10199,6 +10233,18 @@
       "areasOn": "{{mode}} · {{count}} an"
     },
     "gameScreen": {
+      "boarded": "{{count}} {{troops}} an Bord.",
+      "boarded_plural": "{{count}} {{troops}} an Bord.",
+      "stayAshore": "{{count}} bleibt an Land: Schiff voll.",
+      "stayAshore_plural": "{{count}} bleiben an Land: Schiff voll.",
+      "stayBehind": "{{count}} bleibt am Boden: {{carrier}} voll.",
+      "stayBehind_plural": "{{count}} bleiben am Boden: {{carrier}} voll.",
+      "shipFull": "Schiff voll: niemand steigt ein.",
+      "shipOutOfReach": "Schiff nicht erreichbar: niemand steigt ein.",
+      "headingAboard": "{{count}} {{troops}} ist unterwegs zum Schiff: {{turns}}.",
+      "headingAboard_plural": "{{count}} {{troops}} sind unterwegs zum Schiff: {{turns}}.",
+      "turns": "{{count}} Runde",
+      "turns_plural": "{{count}} Runden",
       "autosaved": "Automatisch gespeichert",
       "realisticFallback": "Die realistische Karte läuft hier nicht. Die klassische Karte wird gezeigt.",
       "leaveTitle": "Zurück zum Hauptmenü?",
@@ -10478,6 +10524,20 @@
       "thisList": "Diese Liste"
     },
     "troopPanel": {
+      "wayShip": "Weg zum Schiff: {{count}} Runde.",
+      "wayShip_plural": "Weg zum Schiff: {{count}} Runden.",
+      "boardHere": "{{movers}} {{troop}} einschiffen?",
+      "boardButton": "Einschiffen ({{movers}})",
+      "boardPlaneHere": "{{movers}} {{troop}} einsteigen lassen?",
+      "boardPlaneButton": "Einsteigen ({{movers}})",
+      "fitShip": "{{count}} von {{chosen}} passt aufs Schiff.",
+      "fitShip_plural": "{{count}} von {{chosen}} passen aufs Schiff.",
+      "staysAshore": "{{count}} bleibt an Land.",
+      "staysAshore_plural": "{{count}} bleiben an Land.",
+      "fitPlane": "{{count}} von {{chosen}} passt hinein.",
+      "fitPlane_plural": "{{count}} von {{chosen}} passen hinein.",
+      "staysBehind": "{{count}} bleibt am Boden.",
+      "staysBehind_plural": "{{count}} bleiben am Boden.",
       "readyOf": "{{ready}} von {{size}} bereit",
       "healthPercent": "  ·  LP {{health}}/{{max}} ({{percent}} %)",
       "ranks": "Ränge im Trupp",
@@ -12748,6 +12808,10 @@
       "placeFood": "Feld"
     },
     "autoTravel": {
+      "aboard": "{{name}} ist an Bord.",
+      "shipFull": "{{name}}: Schiff voll, Auftrag beendet.",
+      "shipGone": "{{name}}: Schiff nicht mehr da, Auftrag beendet.",
+      "shipOutOfReach": "{{name}}: Schiff nicht erreichbar, Auftrag beendet.",
       "stoppedBorder": "{{name}} hielt an der Grenze: {{why}}",
       "unreachable": "{{name}}: ({{x}}, {{y}}) ist nicht mehr erreichbar",
       "wayBlockedAt": "{{name}}: Weg nach ({{x}}, {{y}}) versperrt, wartet",
@@ -13157,6 +13221,10 @@
       "alliance": "Bündnis"
     },
     "travelOrders": {
+      "refusalShipFull": "Schiff voll: niemand steigt ein.",
+      "aboard": "{{name}} ist an Bord.",
+      "toShip": "{{name}} ist unterwegs zum Schiff: {{count}} Runde.",
+      "toShip_plural": "{{name}} ist unterwegs zum Schiff: {{count}} Runden.",
       "refusalNotYours": "Nur eigene Einheiten können geschickt werden",
       "refusalNotSupported": "{{name}} kann so nicht geschickt werden",
       "refusalCannotEnter": "{{name}} kann dieses Feld nicht betreten",
