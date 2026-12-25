@@ -64,6 +64,8 @@ for (const [device, [width, height, dpr]] of Object.entries(devices)) {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, locale: lang });
     await context.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, { ...saves[save], ...settings });
     page = await context.newPage();
+    // Under software rendering a frame of the realistic map takes seconds: give taps and pictures time.
+    page.setDefaultTimeout(400000);
     try {
       await page.goto(url);
       await wait(10);
