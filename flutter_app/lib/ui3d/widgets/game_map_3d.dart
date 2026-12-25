@@ -2010,6 +2010,21 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               // Nothing known yet (before the first game starts): no mini map,
               // else only its view frame would stand there, like a broken sign.
               // While a plan is drawn on the map, the mini map and its buttons give it their room.
+              // Far out in an endless world the player's own are too small to see: marks of a fixed size show them.
+              if (explored?.limit != null && coarseAmount > 0)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      key: const ValueKey('own-marks'),
+                      painter: OwnMarksPainter(
+                        camera: _camera.copy(),
+                        cities: [for (final b in widget.buildings) if (b.type == BuildingType.cityCenter) b.position],
+                        troops: [for (final u in widget.units) u.position],
+                        strength: coarseAmount,
+                      ),
+                    ),
+                  ),
+                ),
               if (explored != null && explored.count > 0 && !widget.ending && widget.planInput == null) _miniMap(explored),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
             ],

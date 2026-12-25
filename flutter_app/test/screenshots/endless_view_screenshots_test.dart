@@ -50,7 +50,10 @@ void main() {
           // One of the player's own far from home.
           final now = c.read(gameStateProvider);
           final settler = now.units.firstWhere((u) => u.ownerID == now.currentPlayerId);
-          c.read(gameStateProvider.notifier).loadGameState(now.copyWith(units: [
+          c.read(gameStateProvider.notifier).loadGameState(now.copyWith(buildings: [
+            ...now.buildings,
+            Building.create(BuildingType.cityCenter, const Position(x: -120, y: 90), ownerID: settler.ownerID),
+          ], units: [
             ...now.units,
             UnitFactory.createUnit(UnitType.rider, const Position(x: 620, y: -430), ownerID: settler.ownerID),
           ]));

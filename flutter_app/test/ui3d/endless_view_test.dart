@@ -227,6 +227,9 @@ void main() {
     debugPrint('longest frame zoomed out: $longest ms, frames: $times, squares ${tester.state<GameMap3DState>(find.byType(GameMap3D)).debugCoarse.built}');
     final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
     expect(state.debugCoarse.pending, 0, reason: 'the land is all there after a while');
+    final marks = tester.widget<CustomPaint>(find.byKey(const ValueKey('own-marks'))).painter! as OwnMarksPainter;
+    expect(marks.troops, contains(const Position(x: 700, y: -500)));
+    expect((Offset.zero & view).contains(marks.camera.worldToScreen(700.5, -499.5)), isTrue, reason: 'the far one is on the screen');
     expect(tester.takeException(), isNull);
 
     final mini = tester.state<State<MiniMap3D>>(find.byType(MiniMap3D));

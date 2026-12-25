@@ -66,6 +66,45 @@ class MiniMapView {
   }
 }
 
+/// The player's cities (squares) and troops (discs) on the main map seen from far out, each of a fixed size on the screen
+/// in the player's colour with a light rim; [strength] fades them in as the far view takes over.
+class OwnMarksPainter extends CustomPainter {
+  const OwnMarksPainter({required this.camera, required this.cities, required this.troops, required this.strength});
+
+  final IsoCamera camera;
+  final List<Position> cities, troops;
+  final double strength;
+
+  /// The side of a city's square and the width of a troop's disc.
+  static const double citySide = 11, troopWidth = 9;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = const Color(0xFF5B9BE6).withValues(alpha: strength);
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = const Color(0xFFF4F1E8).withValues(alpha: strength);
+    final seen = (Offset.zero & size).inflate(citySide);
+    for (final p in troops) {
+      final at = camera.worldToScreen(p.x + 0.5, p.y + 0.5);
+      if (!seen.contains(at)) continue;
+      canvas.drawCircle(at, troopWidth / 2, fill);
+      canvas.drawCircle(at, troopWidth / 2, rim);
+    }
+    for (final p in cities) {
+      final at = camera.worldToScreen(p.x + 0.5, p.y + 0.5);
+      if (!seen.contains(at)) continue;
+      final square = RRect.fromRectAndRadius(Rect.fromCenter(center: at, width: citySide, height: citySide), const Radius.circular(2));
+      canvas.drawRRect(square, fill);
+      canvas.drawRRect(square, rim);
+    }
+  }
+
+  @override
+  bool shouldRepaint(OwnMarksPainter old) => true;
+}
+
 /// The place of [marks] whose point on the screen is nearest to [tap], within [reach] (null: none).
 Position? nearestMark(List<Position> marks, Offset tap, Offset Function(Position) onScreen, double reach) {
   Position? best;
