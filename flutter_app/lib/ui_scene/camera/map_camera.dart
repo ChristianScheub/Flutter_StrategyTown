@@ -7,6 +7,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'camera_motion.dart';
 import 'view_geometry.dart';
+import 'view_volume.dart';
 
 /// The view of the realistic map as other parts (minimap, zoom buttons) see it.
 abstract interface class MapCamera {
@@ -145,6 +146,9 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
   vm.Vector3 get lookAt => vm.Vector3(aim.dx, 0, aim.dy);
 
   vm.Vector3 get eye => ViewGeometry.eye(aim.dx, aim.dy, _zoom);
+
+  /// What is on the screen now; null before the view has a size.
+  ViewVolume? get viewVolume => hasView ? ViewVolume(eye: eye, aspect: _size.width / _size.height) : null;
 
   @override
   List<Offset> get groundCorners {

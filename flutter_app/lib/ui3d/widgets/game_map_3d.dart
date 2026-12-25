@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show ValueListenable, defaultTargetPlatform, listEquals, setEquals;
 import 'package:flutter/gestures.dart';
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
@@ -1197,6 +1197,25 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     return true;
   }
 
+  /// The units, buildings and the land of the layout's inputs: the very same ones, in the same order.
+  static bool _sameThings(List<Object?> a, List<Object?> b) {
+    for (var i = 0; i < 4; i++) {
+      final x = a[i] as List<Object>?, y = b[i] as List<Object>?;
+      if (identical(x, y)) continue;
+      if (x == null || y == null || x.length != y.length) return false;
+      for (var k = 0; k < x.length; k++) {
+        if (!identical(x[k], y[k])) return false;
+      }
+    }
+    return identical(a[5], b[5]);
+  }
+
+  /// The rest of the layout's inputs: mines, the selected unit and who is on board.
+  static bool _sameChoices(List<Object?> a, List<Object?> b) =>
+      listEquals(a[4] as List<Position>, b[4] as List<Position>) &&
+      a[6] == b[6] &&
+      setEquals(a[7] as Set<String>, b[7] as Set<String>);
+
   // Visible water, kept while the view stays on the same tiles.
   (TileRect, int, int)? _waterKey;
   List<WaterTile> _water = const [];
@@ -1685,7 +1704,10 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         widget.passengers,
       ];
       final changed = _layoutInputs == null || !_sameAll(inputs, _layoutInputs!);
-      if (changed) {
+      // The screen makes its lists anew with every change of its own (a selection, a window): what is in them says
+      // whether the units, buildings and land are still those of the last look.
+      final sameThings = _layoutInputs != null && (!changed || _sameThings(inputs, _layoutInputs!));
+      if (!sameThings) {
         final mine = {for (final u in widget.units) u.ownerID, for (final b in widget.buildings) b.ownerID};
         _motion.update(
           units: [...widget.units, ...?widget.enemyUnits],
@@ -1694,6 +1716,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           own: mine.contains,
           tileAt: _tileAt,
         );
+      }
+      if (!sameThings || (changed && !_sameChoices(inputs, _layoutInputs!))) {
         _layout = SceneLayout.layout(
           field: field,
           units: widget.units,
@@ -1706,8 +1730,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           cache: _sceneCache,
           terrain: farStamp,
         );
-        _layoutInputs = inputs;
       }
+      if (changed) _layoutInputs = inputs;
       // While rounds run on their own the map stands still (see [MapStill]): each new state is shown as it ends up.
       final still = MapStill.of(context);
       if (still) {

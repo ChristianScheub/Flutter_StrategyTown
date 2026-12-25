@@ -196,7 +196,7 @@ class TerrainLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   bool _busy = false;
 
   @override
-  bool get busy => _busy;
+  bool get busy => _busy || _water.building;
 
   /// Water in view moves with the time.
   @override
