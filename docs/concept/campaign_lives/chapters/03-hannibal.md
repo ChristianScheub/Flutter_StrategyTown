@@ -191,7 +191,7 @@ See section 5.
 
 ## 7. Building blocks used
 
-Names as in `../building_blocks.md`: conditional orders (7, 8, and the guards who leave their post in 9), `Not(GroupBroken)` for
+Names as in `../building_blocks.md`: conditional orders (7, 8, and the guards who leave their post in 9), `GroupLeft` for
 the centre at Cannae, `GroupIn` for arrivals, orders by section and army break (10). The oxen are farmers as decoys and
 existing triggers; the snow in mission 5 is the existing plague event (`StartEvent`). No new block is asked for. No goal
 relies on a terrain bonus; enemy sides never carry troops by ship.
