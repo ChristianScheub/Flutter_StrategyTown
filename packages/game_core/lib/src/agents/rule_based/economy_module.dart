@@ -8,6 +8,9 @@ import '../../rules/build_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
+import '../../models/resource/resources_collection.dart';
+import '../../models/units/unit_abilities.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'event_response.dart';
@@ -36,6 +39,22 @@ class EconomyModule {
         BuildingType.lumberCamp => plan.lumberTarget,
         _ => plan.minesTarget,
       };
+
+  /// A worker of a player that plays to win leaves a resource alone once the
+  /// buildings bring this many times what it could harvest this turn: by hand it
+  /// would add under 1 %, and every walk and harvest is work for the game.
+  static const handShare = 100;
+
+  /// What the buildings bring a round, looked up once a turn when first asked.
+  late final ResourcesCollection _income =
+      s.state.collectResourcesForPlayer(s.playerId, ResourcesCollection.empty());
+
+  bool _notWorthIt(Unit unit, ResourceType resource) =>
+      plan.playsToWin &&
+      AiExperiment.on('leaveHarvest') &&
+      unit is HarvesterUnit &&
+      _income.getAmount(resource) >=
+          handShare * (unit as HarvesterUnit).getHarvestAmount(resource) * unit.actionsLeft;
 
   void run() {
     final ids = AiView(s.state, s.playerId)
@@ -161,6 +180,8 @@ class EconomyModule {
       UnitType.lumberjack => ResourceType.wood,
       _ => v.scarceMineral,
     };
+    // Nothing to do, and nothing to build beside it either: it stays where it is.
+    if (_notWorthIt(unit, resource)) return true;
     final scan = MapScan(s.state);
     final target = scan.nearestReachable(
         unit,
