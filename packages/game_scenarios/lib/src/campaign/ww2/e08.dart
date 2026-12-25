@@ -52,8 +52,10 @@ final decision = mission(
       ]),
       Trigger('late', const AllOf([InStage('lane'), RoundReached(12), Not(Fired('early'))]), [
         const Spawn('you', [
-          (UnitType.galleon, 11, 9), (UnitType.galleon, 11, 14), (UnitType.bomber, 6, 6), (UnitType.bomber, 5, 6), (UnitType.bomber, 7, 6),
+          (UnitType.galleon, 11, 9), (UnitType.galleon, 11, 14),
         ], tag: 'fleet'),
+        // Bombers are no ships: they do not count for the fleet.
+        const Spawn('you', [(UnitType.bomber, 6, 6), (UnitType.bomber, 5, 6), (UnitType.bomber, 7, 6)], tag: 'wing'),
         Spawn('boats', wave(UnitType.warship, 27, 4, 6, wide: 2), tag: 'wave1'),
         Spawn('boats', wave(UnitType.submarine, 27, 16, 4, wide: 2), tag: 'wave1'),
       ]),
