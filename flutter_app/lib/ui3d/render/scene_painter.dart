@@ -27,6 +27,7 @@ import 'defense_view.dart';
 import 'event_marks.dart';
 import 'motion.dart';
 import 'profile.dart';
+import 'general_badge.dart';
 import 'models.dart';
 import 'sprite_cache.dart';
 import 'scene.dart';
@@ -1553,13 +1554,7 @@ class ScenePainter extends CustomPainter {
     // Beside his head: within what the map brings into view for a tile.
     canvas.translate(ground.dx + 20 * inv, ground.dy - 34 * inv);
     canvas.scale(inv);
-    canvas.drawCircle(Offset.zero, 11, Paint()..color = const Color(0xF2131A24));
-    canvas.drawCircle(Offset.zero, 11, line..color = Ui3dTheme.selection..strokeWidth = 2);
-    final crown = Path()
-      ..addPolygon(const [
-        Offset(-7, 4), Offset(-8, -4), Offset(-3, 0), Offset(0, -6), Offset(3, 0), Offset(8, -4), Offset(7, 4), //
-      ], true);
-    canvas.drawPath(crown, Paint()..color = Ui3dTheme.selection);
+    GeneralBadge.paint(canvas);
     canvas.restore();
   }
 

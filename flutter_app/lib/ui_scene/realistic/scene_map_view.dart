@@ -600,7 +600,8 @@ class _SceneMapViewState extends State<SceneMapView> {
                 child: RepaintBoundary(
                   child: CustomPaint(
                       key: const ValueKey('unit-badges'),
-                      painter: UnitBadgesPainter(camera: _camera, badges: _badges)),
+                      painter: UnitBadgesPainter(
+                          camera: _camera, badges: _badges, general: widget.input.map.eventMarks?.general)),
                 ),
               ),
               if (!widget.input.ending)

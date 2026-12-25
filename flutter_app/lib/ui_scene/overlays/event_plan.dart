@@ -111,13 +111,8 @@ class EventPlan extends OverlayPlan {
     _fill(out, h, aura, 0xFF7EC8F0, 0.15, inset: 0.08, edge: 0xFF7EC8F0, edgeAlpha: 0.55);
     yield null;
     if (bearer != null) _fill(out, h, [bearer!], 0xFF000000, 0, inset: 0.02, edge: 0xFFBFE8FF, edgeAlpha: 1, width: 0.09);
-    // The enemy general: a gold rim and a small crown of three points behind him.
-    if (general case final g?) {
-      _fill(out, h, [g], 0xFF000000, 0, inset: 0.02, edge: 0xFFE3C27E, edgeAlpha: 1, width: 0.09);
-      for (final (dx, tall) in const [(-0.18, 0.2), (0.0, 0.32), (0.18, 0.2)]) {
-        GroundShapes.box(out, h, g.x + dx, g.y - 0.3, 0.12, tall, 0.1, OverlayStyle.c(0xFFE3C27E, 1), up: 1.1);
-      }
-    }
+    // The enemy general: a gold rim (his crown is a badge over the picture, see [UnitBadgesPainter]).
+    if (general case final g?) _fill(out, h, [g], 0xFF000000, 0, inset: 0.02, edge: 0xFFE3C27E, edgeAlpha: 1, width: 0.09);
     if (spot case final s?) _fill(out, h, [s], 0xFFE3C27E, 0.3, inset: 0.0, edge: 0xFFE3C27E, edgeAlpha: 1, width: 0.14);
     for (final (at, sword) in ruins) {
       final c = sword ? 0xFF7EC8F0 : 0xFFE3C27E;

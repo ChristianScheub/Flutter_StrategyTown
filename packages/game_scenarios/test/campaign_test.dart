@@ -9,6 +9,34 @@ import 'support/solutions_caesar.dart';
 /// Everybody who fights, the commander left at home.
 List<String> _soldiers(Bot bot) => [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u.id];
 
+/// Ways to the relief's general (west of its army): straight at him, or round it to the north or the south.
+const _toTheGeneral = <String, List<(int, int)>>{
+  'straight': [],
+  'round the north': [(8, 9), (3, 9)],
+  'round the south': [(8, 20), (3, 20)],
+  'far round the north': [(8, 5), (2, 5), (2, 10)],
+  'far round the south': [(8, 24), (2, 24), (2, 19)],
+};
+
+/// Sends [ids] along [route] and on to the general, striking on the way; [reached] keeps how far each got.
+void _hunt(Bot bot, Iterable<String> ids, List<(int, int)> route, Map<String, int> reached) {
+  final tag = bot.state.scenario!.objectives!.tags['relief.general']!;
+  final general = bot.state.units.where((u) => tag.contains(u.id)).firstOrNull?.position;
+  if (general == null) return;
+  bot.strike();
+  for (final id in ids) {
+    final unit = bot.unit(id);
+    if (unit == null) continue;
+    var i = reached[id] ?? 0;
+    while (i < route.length && Bot.distance(unit.position, Position(x: route[i].$1, y: route[i].$2)) <= 2) {
+      i++;
+    }
+    reached[id] = i;
+    bot.march(id, i < route.length ? Position(x: route[i].$1, y: route[i].$2) : general);
+  }
+  bot.strike();
+}
+
 GameState startOf(Scenario m) => ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
 
 void main() {
@@ -141,27 +169,33 @@ void main() {
       expect(fallen * 4, greaterThanOrEqualTo(start));
     });
 
-    // The general has a guard and stays behind his army: he is not to be had before the battle.
+    // The general stays behind his army with his guard: no ride round it reaches him, whenever it sets out.
     for (final closing in [true, false]) {
-      test('keeps its general from riders sent at him from round 1, the ring ${closing ? 'closed' : 'left open'}', () {
-        final bot = Bot('caesar_05');
-        if (closing) bot.state = closed();
-        bot.play((b) {
-          final progress = b.state.scenario!.objectives!;
-          final general = b.state.units.where((u) => progress.tags['relief.general']!.contains(u.id)).firstOrNull;
-          if (general == null) return;
-          b.strike();
-          for (final rider in b.mine(UnitType.rider)) {
-            b.march(rider.id, rider.position.x > 7 ? at(7, 9) : general.position);
-          }
-          b.strike();
-          // Broken at the earliest once the relief has come on: the outer wall has been hit.
-          if (b.state.scenario!.objectives!.fired.contains('break')) {
-            expect(b.state.buildings.whereType<Wall>().where((w) => w.position.x == 10 && w.currentHealth == w.maxHealth).length,
-                lessThan(18));
-          }
-        }, rounds: 12);
-        expect(bot.state.scenario!.objectives!.fired, isNot(contains('break')));
+      for (final after in [0, 3, 6, 9]) {
+        for (final MapEntry(key: way, value: route) in _toTheGeneral.entries) {
+          test('keeps its general from riders leaving after round $after, $way, the ring ${closing ? 'closed' : 'left open'}', () {
+            final bot = Bot('caesar_05');
+            if (closing) bot.state = closed();
+            final reached = <String, int>{};
+            bot.play((b) {
+              if (b.state.turn > after) _hunt(b, [for (final u in b.mine(UnitType.rider)) u.id], route, reached);
+            }, rounds: 28);
+            expect(bot.state.scenario!.objectives!.fired, isNot(contains('break')));
+          });
+        }
+      }
+    }
+
+    // Everybody who stands outside the town sent at the general as soon as the ring is closed: it costs the game.
+    for (final MapEntry(key: way, value: route) in _toTheGeneral.entries) {
+      test('is lost by sending the whole field army at the general, $way', () {
+        final bot = Bot('caesar_05')..state = closed();
+        final reached = <String, int>{};
+        final verdict = bot.play((b) {
+          b.train(UnitType.legionary);
+          _hunt(b, [for (final id in _soldiers(b)) if ((b.unit(id)?.position.x ?? 99) < 22) id], route, reached);
+        }, rounds: 90);
+        expect(verdict?.won, isFalse);
       });
     }
 

@@ -142,7 +142,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Map and troops**: built by the engine session's Alesia prototype; this chapter takes it over. Target size: you
   24 legionaries, 6 archers, 4 riders, 2 architects, 1 commander; allied German riders 6; relief 46 soldier troops (6 of them
   the general's guard), 8 archers, 6 riders, 2 rams; town 10 soldier troops, 4 archers and two towers. The relief breaks when
-  its general falls or with fewer than 31 of its 62 fighters (half of them). The general stays behind his army; the wings and
+  its general falls or with fewer than 31 of its 62 fighters (half of them). The general stays at the back with his guard, where his army was drawn up; the wings and
   the sally come one round after the alarm.
 - **Last act**: when the relief has fled, Vercingetorix comes out with 10 more soldier troops and 2 riders, the whole town
   attacks, and the German riders follow into its back.

@@ -231,8 +231,9 @@ void alesiaPolicy(Bot bot) {
   bot.strike();
 }
 
-/// Alesia for all three stars: the whole field army goes for the general once the relief storms, the men at home meet
-/// the town's sally in front of the inner wall, and the last sally is met before the town is taken.
+/// Alesia for all three stars: the field army meets the relief outside its walls and presses round the north towards
+/// the general, the men at home hold the town's sally off the inner wall, and in the last act each goes for whoever
+/// comes nearest before the town is taken.
 void alesiaBoldPolicy(Bot bot) {
   final architects = bot.mine(UnitType.architect);
   for (final (i, gap) in [at(29, 11), at(29, 18)].indexed) {
@@ -246,19 +247,19 @@ void alesiaBoldPolicy(Bot bot) {
   final general = bot.state.units.where((u) => generals.contains(u.id)).firstOrNull?.position;
   bot.train(UnitType.legionary);
   bot.strike();
+  var post = 0;
   for (final u in [...bot.mine()]) {
     if (!u.isCombatUnit || u.type == UnitType.commander || bot.unit(u.id) == null) continue;
     final Position goal;
     if (progress.stage == 'town') {
-      goal = nearestFoe(bot, at(20, 15), where: (f) => f.position.x < 38) ?? at(36, 14);
+      goal = nearestFoe(bot, u.position, where: (f) => f.position.x < 33) ?? at(36, 14);
     } else if (u.position.x > 18) {
       goal = nearestFoe(bot, u.position, where: (f) => f.position.x >= 29 && f.position.x <= 33) ??
-          at(30, u.position.y < 15 ? 11 : 18);
-    } else if (general != null) {
-      // Out round the northern end of the front.
-      goal = u.position.x > 7 ? at(7, 9) : general;
+          at(30, const [11, 18, 17, 12, 10, 19][post++ % 6]);
     } else {
-      goal = at(20, 15);
+      final near = nearestFoe(bot, u.position, where: (f) => f.position.x < 29 && Bot.distance(f.position, u.position) <= 3);
+      final onward = bot.state.turn >= 3 && general != null;
+      goal = near ?? (onward ? (u.position.x > 7 ? at(7, 9) : general) : at(8, 14));
     }
     bot.march(u.id, goal);
   }

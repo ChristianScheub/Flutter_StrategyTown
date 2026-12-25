@@ -135,9 +135,9 @@ final alesia = mission(
       Trigger('lastSally', const InStage('town'), [Spawn('alesia', _lastSally, tag: 'last')]),
     ],
     orders: const [
-      // The general follows his front at a distance; his guard stays with him.
+      // The general stays at the back, where his army was drawn up, and his guard with him: an order to follow the
+      // front would walk him out of it.
       Order('relief', Protect(_general), groups: {_guard}),
-      Order('relief', Advance(Area(5, 13, 6, 15)), groups: {_general}, when: Fired('alarm')),
       Order('relief', Assault(), groups: {_front}, when: Fired('alarm')),
       Order('relief', Assault(), groups: {_upper, _lower}, when: Fired('wings')),
       Order('alesia', Assault(), groups: {'sally'}, when: Fired('sally')),
