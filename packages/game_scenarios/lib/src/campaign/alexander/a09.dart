@@ -21,6 +21,8 @@ final alexanderForts = mission(
       unit(UnitType.commander, 6, 8), ...block(UnitType.pikeman, 9, 4, 10), ...block(UnitType.soldierTroop, 8, 6, 6),
       ...block(UnitType.rider, 7, 6, 4), ...block(UnitType.archer, 6, 12, 4), unit(UnitType.ram, 8, 13),
       unit(UnitType.farmer, 4, 14), unit(UnitType.farmer, 4, 15),
+      // The camp on the Hydaspes, where the march ends: it stands there to be seen.
+      house(35, 9), house(37, 9), house(35, 13), house(37, 13),
     ], techs: {...macedonTechs, 'siege_engineering'}, stock: stock(wood: 500, stone: 200, iron: 200, food: 4800)),
     scripted('hills', 'Hill peoples', SeatRole.guard, [
       fortress(20, 5), ...block(UnitType.soldierTroop, 19, 3, 4, width: 1), ...block(UnitType.soldierTroop, 21, 3, 4), ...block(UnitType.archer, 22, 4, 4),

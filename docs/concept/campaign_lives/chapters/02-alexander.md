@@ -256,7 +256,8 @@ soldier troops, 3 archers and 4 in the Sacred Band; mission 5 takes the gate tow
 Persepolis; mission 6 opens the gap when your riders swing far out to the side; in mission 7 riders who crossed lower
 down go for the catapults on their way to the river; in mission 8 the three raids come in the first rounds. At the
 Hydaspes the king stands behind his fortress in a corner walled by mountains, the way in held by six men, so that no
-ride round his army reaches him (`hydaspes_test.dart`).
+ride round his army reaches him (`hydaspes_test.dart`). The camp on the Hydaspes, where mission 9 ends, is marked by four
+houses of yours.
 
 ## 10. After the history review
 
