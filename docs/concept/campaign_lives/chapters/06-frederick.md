@@ -18,8 +18,8 @@ A young king who would rather play the flute inherits the best drilled army of E
 | Before Leuthen the Prussians seized the Austrian field bakery at Neumarkt and the king spoke to his officers at Parchwitz. | Mission 9; the speech is a briefing. |
 | Leuthen, 5 December 1757: a feint on one wing, a march behind low hills, an attack in echelon on the other; the Austrians had roughly twice the men. | Finale in three acts; the odds are softened to about 60 against 82. |
 | The war goes on until 1763 (Kunersdorf, Torgau); Silesia stays Prussian. | Epilogue. |
-| Schwerin was killed at Prague. | His survival is only a bonus star; a card says what really happened. |
-| Rossbach was a collapse of the allied army. | The column's turn on your guns is a game addition, and the mission's end text says so. |
+| Schwerin was killed at Prague. | His survival is only a bonus star; the star text says what really happened. |
+| Rossbach was a collapse of the allied army. | The column's turn on your guns is a game addition, and no text presents it as history. |
 | Other mid-battle turns are mostly invented (the cavalry fleeing at Mollwitz, the Austrians in Chotusitz and the plundered camp at Soor are recorded). | Game additions; no player text tells them as what happened. |
 
 ## Chapter card, epilogue and names
@@ -102,9 +102,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Chotusitz is lost, or fewer than 6 units of yours are left. Also lost when round 35 ends without a win.
 
-**Twist and decision:** The king arrives at round 6 on one of two roads: you pick by where your dragoons wait (trigger).
+**Twist and decision:** Hold in the houses until the vanguard can strike from behind.
 
-**Mid-battle turn:** The Austrians break into the houses around Chotusitz (never the town centre itself); the king's vanguard then arrives behind them, not beside you.
+**Mid-battle turn:** The Austrians break into the houses around Chotusitz (never the town centre itself); the king's vanguard arrives at round 6 behind them, not beside you.
 
 **Map:** A village of houses with a pond in the centre left; a hill with a road from the right for the reinforcements.
 
@@ -144,9 +144,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Round 9 ends with the Saxons still standing, or fewer than 8 units of yours are left.
 
-**Twist and decision:** The Austrians stand still until round 9 (conditional `Hold`). Every round saved in the first fight is a round to reform.
+**Twist and decision:** The Austrians stand still until the Saxons are broken. Every unit saved in the first fight counts in the second.
 
-**Mid-battle turn:** The Austrians wake as soon as the Saxons break, or at the latest at round 9, and come across the stream on two crossings.
+**Mid-battle turn:** The Austrians wake as soon as the Saxons are broken and come across the stream on two crossings.
 
 **Map:** Two camps in one valley, separated by a stream with two crossings; you come over a ridge.
 
@@ -154,7 +154,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (21) | — | 1 commander, 10 musketeers, 5 dragoons, 3 riders, 2 cannons |
 | Saxons (12) | guard: hold their camp | 9 musketeers, 2 dragoons, 1 cannon |
-| Austrians (20) | guard: `Hold`, then `Advance(your line)` when `RoundReached(9)` | 12 musketeers, 6 dragoons, 2 cannons |
+| Austrians (20) | guard: `Hold`, then `Advance(your line)` when the Saxons are broken (`GroupBroken`) | 12 musketeers, 6 dragoons, 2 cannons |
 
 **Round limit:** 30 · **Food:** 2400
 
@@ -231,7 +231,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** A column unit reaches the Saxon camp. Also lost when round 45 ends without a win.
 
-**Twist and decision:** The column marches by the river road or the hill road; your scouts see which one only late. Lobosch hill looks over both.
+**Twist and decision:** Lobosch hill looks over the column's way; guns up there meet it first.
 
 **Mid-battle turn:** When your guns engage the column, the Saxons break out of their camp: two fronts with your back to the river.
 
@@ -240,7 +240,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (24) | — | 1 commander, 12 musketeers, 4 dragoons, 4 riders, 3 cannons |
-| Saxons (11) | guard: hold the camp; `Assault` when `RoundReached(10)` | 10 musketeers, 1 cannon |
+| Saxons (11) | guard: hold the camp; `Assault` once your guns engage the column (one-time trigger) | 10 musketeers, 1 cannon |
 | Relief column (22) | guard: `Advance(Saxon camp)` | 14 musketeers, 6 dragoons, 2 cannons |
 
 **Round limit:** 45 · **Food:** 4000 · **Start:** one city of level 2 with barracks, library and farms (the ring's depot)
@@ -276,7 +276,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** Break the wing over the narrow ways first, then the army behind it (it breaks and flees at half strength). Schwerin's survival is a star.
 
-**Mid-battle turn:** Breaking the wing opens a gap, and the Austrian reserve pours into it against your flank. Card after the mission: "In truth Schwerin fell before Prague." / "In Wirklichkeit fiel Schwerin vor Prag."
+**Mid-battle turn:** Breaking the wing opens a gap, and the Austrian reserve pours into it against your flank.
 
 **Map:** Drained fish ponds (strips of water with narrow ways) before the Austrian wing; Prague's walls behind.
 
@@ -294,7 +294,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Schwerin survives | Schwerin überlebt |
+| Keep Schwerin alive (in truth he fell here) | Schwerin überlebt (in Wahrheit fiel er hier) |
 | Lose at most 10 units | Verliere höchstens 10 Einheiten |
 
 **Hint**: EN: The passages are narrow: break them with cannons first. / DE: Die Durchgänge sind eng: Brich sie erst mit Geschützen auf.
@@ -319,7 +319,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Fewer than 12 units of yours are left. Also lost when round 30 ends without a win.
 
-**Twist and decision:** How long you attack is your choice: every destroyed Austrian unit lowers the pursuit (stars), every round costs lives.
+**Twist and decision:** Once the battery falls, the longer you linger, the closer their horse.
 
 **Mid-battle turn:** The first battery falls and it looks won; then the Austrian cavalry comes down both ends of the ridge and the road home is the fight.
 
@@ -329,7 +329,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (31) | — | 1 commander, 18 musketeers, 6 dragoons, 3 riders, 3 cannons |
 | Austrians on the heights (27) | guard: hold | 22 musketeers, 5 cannons |
-| Austrian cavalry (10) | guard: `Assault` when `RoundReached(6)` | 10 dragoons |
+| Austrian cavalry (10) | guard: `Assault` when the first battery is destroyed | 10 dragoons |
 
 **Round limit:** 30 · **Food:** 3500
 
@@ -337,7 +337,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Get 20 units off the field | Bring 20 Einheiten vom Feld |
+| Still have 20 units when you win | Habe beim Sieg noch 20 Einheiten |
 | Destroy 8 enemy units | Vernichte 8 feindliche Einheiten |
 
 **Hint**: EN: Leave a rearguard in the defile. / DE: Lass eine Nachhut in der Schlucht.
@@ -370,7 +370,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (30) | — | 1 commander, 8 musketeers, 12 dragoons, 6 riders, 3 cannons |
-| French and Imperial column (38) | guard: `Advance(far road)`; `Assault` once your units stand near the column | 26 musketeers, 8 dragoons, 4 cannons |
+| French and Imperial column (38) | guard: `Advance(far farm)`; its rear group `Advance`s on your guns once the head is engaged; all `Assault` once your units stand near | 26 musketeers, 8 dragoons, 4 cannons |
 
 **Round limit:** 30 · **Food:** 3400
 
@@ -422,7 +422,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Arrive with 28 units | Komm mit 28 Einheiten an |
+| Still have 28 units when you arrive | Habe bei der Ankunft noch 28 Einheiten |
 | Arrive by round 16 | Komm bis Runde 16 an |
 
 **Hint**: EN: Draw the outposts away before you go for the town. / DE: Lock die Vorposten weg, bevor du die Stadt angreifst.
@@ -450,7 +450,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** While your units stand before Nippern, the Austrians move towards it (orders with a condition); they turn back when your main force reaches Sagschütz.
 
-**Mid-battle turn:** When Leuthen falls, Lucchesi's horse comes at your flank in full strength; if Driesen is already spent, the day turns.
+**Mid-battle turn:** In act 3, as you storm Leuthen, Lucchesi's horse comes at your flank in full strength; if Driesen is already spent, the day turns.
 
 **Map:** A long Austrian line from the village of Nippern to the village of Sagschütz, with Leuthen (walls and houses) between; a row of low hills in front as a barrier you march behind; frozen fields.
 

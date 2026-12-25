@@ -121,7 +121,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Get 11 units beyond the gorge | Bring 11 Einheiten hinter die Schlucht |
+| Still have 11 units when you win | Habe beim Sieg noch 11 Einheiten |
 | Keep your commander and both soldier troops | Behalte deinen Anführer und beide Soldatentrupps |
 
 **Hint**: EN: A unit in the gorge holds off many; fire past it with archers. / DE: Eine Einheit in der Schlucht hält viele auf; schieß mit Schützen an ihr vorbei.
@@ -198,8 +198,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (17) | — | 1 commander, 6 riders, 6 archers, 4 knights |
-| Kereit guard (11) | guard: ring round the tent | 4 knights, 4 soldier troops, 3 archers |
-| Kereit camps (12) | assault: each camp `Assault`s once your units come near it (a one-time trigger) | 8 riders, 4 soldier troops |
+| Kereit guard (11) | guard: ring round the tent; `Assault` once your units are halfway (trigger) | 4 knights, 4 soldier troops, 3 archers |
+| Kereit camps (12) | guard: each camp `Assault`s once your units come near it or a neighbouring camp wakes (one-time trigger) | 8 riders, 4 soldier troops |
 
 **Round limit:** 20 · **Food:** 1100
 
@@ -243,7 +243,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Ally: Jebe (6) | assault: take the river flank | 4 riders, 2 archers |
 | Ally: Subutai (6) | assault: take the forest flank | 4 riders, 2 archers |
 | Naimans (22) | guard: `Advance(plain)` when `RoundReached(3)` | 6 knights, 10 soldier troops, 6 archers |
-| Tayang Khan (4) | guard: hold the hilltop | 1 commander, 3 knights |
+| Tayang Khan (4) | guard: hold the hilltop; his guard `Advance`s to the right flank once Jamukha has fled | 1 commander, 3 knights |
 | Jamukha (8) | guard: `Flee(forest edge)` when the Naimans' front is broken (`GroupBroken`) | 8 riders |
 
 **Round limit:** 45 · **Food:** 2700
@@ -276,7 +276,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Your camp city is lost. Also lost when round 60 ends without a win.
 
-**Twist and decision:** A relief army arrives in round 20. Storm early with what you have, or wait and fight it in the open first.
+**Twist and decision:** The relief army comes when the first wall falls: keep something back that can turn round.
 
 **Mid-battle turn:** When the first wall falls, the relief army appears behind your camp city, not in front of the fortress.
 
@@ -318,7 +318,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Your commander falls, or fewer than 10 units of yours are left. Also lost when round 45 ends without a win.
 
-**Twist and decision:** The Jin wings need rounds to turn inward (conditional `Hold`). Who breaks the centre fast fights one third of the army.
+**Twist and decision:** Who breaks the centre fast reaches the general before the wings have closed.
 
 **Mid-battle turn:** Breaking the centre makes both Jin wings close like doors behind you; the path detachment must hold them while you go for the general.
 
@@ -329,7 +329,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (27) | — | 1 commander, 10 riders, 10 archers, 6 knights |
 | Ally: Jebe (7) | assault: take the goat path | 5 riders, 2 knights |
 | Jin centre (18) | assault: press forward | 10 soldier troops, 8 pikemen |
-| Jin wings (20) | guard: `Hold`, then `Advance(centre)` when `RoundReached(6)` | 12 archers, 8 knights |
+| Jin wings (20) | guard: `Hold`, then `Advance(behind you)` when the centre is broken (`GroupBroken`) | 12 archers, 8 knights |
 | Jin general (4) | guard: behind the centre | 1 commander, 3 knights |
 
 **Round limit:** 45 · **Food:** 3800
@@ -362,7 +362,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** A grain cart reaches the city gate. Also lost when round 50 ends without a win.
 
-**Twist and decision:** Three convoys on three roads, announced one after the other; the garrison makes a sally when the second appears.
+**Twist and decision:** Three convoys on three roads, announced one after the other.
 
 **Mid-battle turn:** When the second column burns, the garrison sallies and a Jin army appears on the far road: blockade and battle at once.
 
@@ -372,7 +372,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (23) | — | 1 commander, 10 riders, 8 archers, 4 knights |
 | Grain convoys, three groups of 3 carts, 2 soldier troops, 1 archer (9) | guard: convoy 1 placed, convoys 2 and 3 Spawn at rounds 8 and 16; each with `Advance(gate)`; escorts `Protect(carts)` | 9 carts, 6 soldier troops, 3 archers |
-| Zhongdu garrison (16) | guard: hold the walls; one group `Assault` when `RoundReached(12)` | 8 soldier troops, 8 archers |
+| Zhongdu garrison (16) | guard: hold the walls; one group `Assault` when the second column is destroyed | 8 soldier troops, 8 archers |
 | Jin relief (14) | guard: Spawn when the second column is destroyed, then `Assault` | 6 knights, 8 soldier troops |
 
 **Round limit:** 50 · **Food:** 3600
@@ -408,7 +408,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** The elephants leave the gate when your units come near it. The reed beds (forest) are narrow ways where few of them can reach you at once.
 
-**Mid-battle turn:** Once the elephants are out, the city guard shuts the gate behind them and horsemen ride out of a second gate into your ambush from behind.
+**Mid-battle turn:** When the elephants are beaten, horsemen ride out of a second gate into your ambush from behind.
 
 **Map:** Desert edge on the left with one oasis, forest strips on both sides of the road, the walled city on the right.
 
