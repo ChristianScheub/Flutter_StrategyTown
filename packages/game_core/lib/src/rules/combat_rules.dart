@@ -92,6 +92,9 @@ class CombatRules {
     return candidates.first;
   }
 
+  /// The places of the buildings on ([x], [y]) in [buildings] (read only), or null when none stands there.
+  static List<int>? buildingPlacesAt(List<Building> buildings, int x, int y) => _buildingsAt(buildings).at(x, y);
+
   /// The places of the units standing on ([x], [y]) in [units], in no order
   /// (read only), or null when none stands there.
   static List<int>? unitPlacesAt(List<Unit> units, int x, int y) =>
