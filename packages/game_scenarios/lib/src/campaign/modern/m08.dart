@@ -33,8 +33,8 @@ final rescue = mission(
       for (final y in const [8, 14]) Piece.unit(UnitType.samLauncher, 27, y),
       for (final y in const [9, 13]) Piece.unit(UnitType.mobileFlak, 26, y),
       ...block(UnitType.motorizedInfantry, 25, 10, 4, wide: 1, tag: 'guards'),
-    ], const {}, enemyFood),
-    scripted('pursuit', 'Pursuit', SeatRole.assault, const [], const {}, enemyFood),
+    ], modernTechs, enemyFood),
+    scripted('pursuit', 'Pursuit', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['screen', 'pursuit']),
   objectives: Objectives(

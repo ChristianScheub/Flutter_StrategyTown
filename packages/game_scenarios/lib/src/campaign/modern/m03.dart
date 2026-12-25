@@ -27,9 +27,9 @@ final swarms = mission(
       ...army(UnitType.mainBattleTank, 9, 12, 4, wide: 1),
       ...army(UnitType.antiTankGun, 12, 10, 4, wide: 1),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 6000)),
-    scripted('ridge', 'Column Ridge', SeatRole.assault, const [], const {}, enemyFood),
-    scripted('ford', 'Column Ford', SeatRole.assault, const [], const {}, enemyFood),
-    scripted('third', 'Third column', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('ridge', 'Column Ridge', SeatRole.assault, const [], modernTechs, enemyFood),
+    scripted('ford', 'Column Ford', SeatRole.assault, const [], modernTechs, enemyFood),
+    scripted('third', 'Third column', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['ridge', 'ford', 'third']),
   objectives: Objectives(

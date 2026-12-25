@@ -32,8 +32,8 @@ final radarIsland = mission(
       ...block(UnitType.motorizedInfantry, 25, 8, 9, wide: 3), ...block(UnitType.motorizedInfantry, 25, 14, 3, wide: 3),
       for (final y in const [10, 12]) Piece.unit(UnitType.samLauncher, 29, y),
       Piece.unit(UnitType.mobileFlak, 27, 11), Piece.unit(UnitType.mobileFlak, 29, 9),
-    ], const {}, enemyFood),
-    scripted('korr', "Korr's fleet", SeatRole.assault, const [], const {}, enemyFood),
+    ], modernTechs, enemyFood),
+    scripted('korr', "Korr's fleet", SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['garrison', 'korr']),
   objectives: Objectives(

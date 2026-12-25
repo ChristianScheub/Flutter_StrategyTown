@@ -25,9 +25,9 @@ final depths = mission(
       Piece.unit(UnitType.cruiser, 6, 11),
       for (final y in const [8, 10, 12, 14]) Piece.unit(UnitType.fishingBoat, 5, y, tag: 'supply'),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
-    scripted('pack', 'Submarine pack', SeatRole.assault, const [], const {}, enemyFood),
-    scripted('boomer', 'Missile boat', SeatRole.guard, const [], const {}, enemyFood),
-    scripted('boats', 'Drone boats', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('pack', 'Submarine pack', SeatRole.assault, const [], modernTechs, enemyFood),
+    scripted('boomer', 'Missile boat', SeatRole.guard, const [], modernTechs, enemyFood),
+    scripted('boats', 'Drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['pack', 'boomer', 'boats']),
   objectives: Objectives(
@@ -36,7 +36,7 @@ final depths = mission(
       Stage('missile', [Goal('missile', GroupBeaten('boomer'))]),
     ],
     triggers: [
-      Trigger('first', const RoundReached(1), [Spawn('pack', wave(UnitType.submarine, 28, 4, 5, wide: 2), tag: 'pack')]),
+      Trigger('first', const RoundReached(1), [Spawn('pack', wave(UnitType.submarine, 28, 4, 7, wide: 2), tag: 'pack')]),
       Trigger('second', const RoundReached(8), [
         Spawn('pack', [...wave(UnitType.submarine, 28, 14, 3, wide: 2), ...wave(UnitType.unmannedSubmarine, 28, 17, 4, wide: 3)], tag: 'pack'),
       ]),

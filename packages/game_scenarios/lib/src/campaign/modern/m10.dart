@@ -44,23 +44,23 @@ final portAmbry = mission(
     ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 30000)),
     scripted('ambry', 'Ambry Coast Defence', SeatRole.guard, [
       ...block(UnitType.motorizedInfantry, 39, 9, 12, wide: 3), ...block(UnitType.samLauncher, 41, 14, 3, wide: 1),
-    ], const {}, enemyFood),
+    ], modernTechs, enemyFood),
     scripted('radar', 'Radar stations', SeatRole.guard, [
       for (final y in const [5, 13, 22]) Piece.unit(UnitType.mobileRadar, 19, y, tag: 'radar'),
       for (final y in const [4, 12, 21]) Piece.unit(UnitType.samLauncher, 21, y),
       for (final y in const [6, 14, 23]) Piece.unit(UnitType.mobileFlak, 21, y),
-    ], const {}, enemyFood),
-    scripted('navy', "Korr's fleet", SeatRole.assault, const [], const {}, enemyFood),
+    ], modernTechs, enemyFood),
+    scripted('navy', "Korr's fleet", SeatRole.assault, const [], modernTechs, enemyFood),
     scripted('siege', 'Siege army', SeatRole.guard, [
       ...block(UnitType.motorizedInfantry, 30, 7, 16, wide: 2, tag: 'ring'),
       ...block(UnitType.mainBattleTank, 33, 5, 6, wide: 2, tag: 'ring'),
       ...block(UnitType.howitzer, 34, 20, 2, wide: 2, tag: 'ring'),
-    ], const {}, enemyFood),
+    ], modernTechs, enemyFood),
     scripted('battery', 'Rocket battery', SeatRole.guard, [
       for (final y in const [3, 4, 5]) Piece.unit(UnitType.rocketLauncher, 38, y, tag: 'rockets'),
       ...block(UnitType.motorizedInfantry, 37, 2, 3, wide: 1),
-    ], const {}, enemyFood),
-    scripted('convoy', 'Convoy leaving', SeatRole.guard, [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], const {}, enemyFood),
+    ], modernTechs, enemyFood),
+    scripted('convoy', 'Convoy leaving', SeatRole.guard, [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], modernTechs, enemyFood),
   ],
   wars: const [
     War([you, 'radar']), War([you, 'navy']), War([you, 'siege']), War([you, 'battery']), War([you, 'convoy']),

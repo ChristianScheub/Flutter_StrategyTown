@@ -3,8 +3,9 @@ import 'package:game_core/game_core.dart';
 import '../ww2/kit.dart';
 
 /// What Elin Varga's forces know at the start of the chapter.
-const modernTechs = {
+final modernTechs = {
   ...ww2Techs,
+  ...EraPresets.techsFor(6),
   'jet_engines', 'stealth_technology', 'special_forces', 'aesa_radar', 'sonar_networks', 'drone_warfare',
   'autonomous_vessels', 'drone_swarms', 'rocketry', 'integrated_air_defence', 'composite_hulls', 'naval_guidance',
   'main_battle_tank', 'combined_arms',

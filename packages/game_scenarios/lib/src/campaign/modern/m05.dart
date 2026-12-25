@@ -30,12 +30,12 @@ final wrongStrike = mission(
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 7000)),
     scripted('town', 'Market town', SeatRole.guard, [
       house(16, 11), Piece.unit(UnitType.farmer, 15, 10), Piece.unit(UnitType.farmer, 17, 12),
-    ], const {}, enemyFood),
-    scripted('launchers', 'Launcher group', SeatRole.guard, const [], const {}, enemyFood),
+    ], modernTechs, enemyFood),
+    scripted('launchers', 'Launcher group', SeatRole.guard, const [], modernTechs, enemyFood),
     scripted('screen', 'Screen', SeatRole.guard, [
       ...block(UnitType.mainBattleTank, 25, 9, 3, wide: 1), ...block(UnitType.motorizedInfantry, 26, 9, 3, wide: 1),
-    ], const {}, enemyFood),
-    scripted('flank', 'Flank column', SeatRole.assault, const [], const {}, enemyFood),
+    ], modernTechs, enemyFood),
+    scripted('flank', 'Flank column', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: const [War([you, 'launchers']), War([you, 'screen']), War([you, 'flank'])],
   objectives: Objectives(
@@ -47,7 +47,7 @@ final wrongStrike = mission(
             (UnitType.rocketLauncher, 18, 3), (UnitType.rocketLauncher, 18, 20), (UnitType.rocketLauncher, 20, 6), (UnitType.rocketLauncher, 20, 17),
           ], tag: 'launchers'),
           const Spawn('launchers', [(UnitType.samLauncher, 19, 4), (UnitType.samLauncher, 19, 19), (UnitType.mobileFlak, 20, 11)], tag: 'airdefence'),
-          Spawn('flank', [...wave(UnitType.motorizedInfantry, 30, 9, 6, wide: 2), ...wave(UnitType.mainBattleTank, 32, 14, 1, wide: 2)], tag: 'column'),
+          Spawn('flank', [...wave(UnitType.motorizedInfantry, 30, 9, 5, wide: 2), ...wave(UnitType.mainBattleTank, 32, 14, 1, wide: 2)], tag: 'column'),
         ]),
       ]),
     ],

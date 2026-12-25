@@ -29,14 +29,14 @@ final strait = mission(
       Piece.unit(UnitType.attackHelicopter, 3, 16), Piece.unit(UnitType.attackHelicopter, 4, 16), Piece.unit(UnitType.attackHelicopter, 3, 17),
       for (final y in const [10, 11, 13, 14]) Piece.unit(UnitType.fishingBoat, 7, y, tag: 'supply'),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6000)),
-    scripted('boats', 'Drone boats', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('boats', 'Drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
     scripted('batteries', 'Coastal batteries', SeatRole.guard, [
       for (final (x, y) in const [(13, 2), (14, 2), (15, 3), (14, 3)]) Piece.unit(UnitType.howitzer, x, y, tag: 'north'),
       Piece.unit(UnitType.mobileFlak, 12, 2, tag: 'north'), Piece.unit(UnitType.mobileFlak, 16, 3, tag: 'north'),
       for (final (x, y) in const [(16, 21), (17, 21), (18, 20), (17, 20)]) Piece.unit(UnitType.howitzer, x, y, tag: 'south'),
       Piece.unit(UnitType.mobileFlak, 15, 21, tag: 'south'), Piece.unit(UnitType.mobileFlak, 19, 20, tag: 'south'),
-    ], const {}, enemyFood),
-    scripted('second', 'Second fleet', SeatRole.assault, const [], const {}, enemyFood),
+    ], modernTechs, enemyFood),
+    scripted('second', 'Second fleet', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['boats', 'batteries', 'second']),
   objectives: Objectives(

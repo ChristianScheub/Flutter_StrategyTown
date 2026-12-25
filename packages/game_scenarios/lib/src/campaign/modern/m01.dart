@@ -25,7 +25,7 @@ final nightRaid = mission(
       ...army(UnitType.marines, 6, 6, 8, wide: 2),
       Piece.unit(UnitType.samLauncher, 8, 9), Piece.building(BuildingType.harbour, 9, 16), Piece.unit(UnitType.samLauncher, 7, 11),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 0, iron: 600, food: 5000)),
-    scripted('league', 'Sovren drone boats', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('league', 'Sovren drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['league']),
   objectives: Objectives(
@@ -39,7 +39,7 @@ final nightRaid = mission(
       ]),
     ],
     triggers: [
-      Trigger('wave1', const RoundReached(1), [Spawn('league', wave(UnitType.seaDrone, 20, 6, 4, wide: 2), tag: 'boats')]),
+      Trigger('wave1', const RoundReached(1), [Spawn('league', wave(UnitType.seaDrone, 20, 6, 5, wide: 2), tag: 'boats')]),
       Trigger('wave2', const RoundReached(4), [Spawn('league', wave(UnitType.seaDrone, 20, 12, 4, wide: 2), tag: 'boats')]),
     ],
     defeat: const [Not(HeldPlace(8, 10)), Not(Units(types: {UnitType.commander}))],

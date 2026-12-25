@@ -32,13 +32,13 @@ final blindSky = mission(
       ...block(UnitType.motorizedInfantry, 17, 4, 5, wide: 1, tag: 'ambushers'),
       ...block(UnitType.motorizedInfantry, 17, 15, 5, wide: 1, tag: 'ambushers'),
       ...block(UnitType.antiTankGun, 21, 5, 4, wide: 2, tag: 'ambushers'),
-    ], const {}, enemyFood),
+    ], modernTechs, enemyFood),
     scripted('jammer', 'Jamming post', SeatRole.guard, [
       ...block(UnitType.motorizedInfantry, 33, 10, 6, wide: 2, tag: 'post'),
       ...block(UnitType.samLauncher, 34, 13, 2, wide: 1, tag: 'post'),
       ...block(UnitType.mobileRadar, 35, 11, 2, wide: 1, tag: 'post'),
-    ], const {}, enemyFood),
-    scripted('brigade', 'Armoured brigade', SeatRole.assault, const [], const {}, enemyFood),
+    ], modernTechs, enemyFood),
+    scripted('brigade', 'Armoured brigade', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['ambush', 'jammer', 'brigade']),
   objectives: Objectives(

@@ -19,6 +19,19 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  test('every side of every mission starts in its era', () {
+    for (final m in modernMissions) {
+      final state = Bot.of(m).state;
+      for (final player in state.playerManager.players.keys) {
+        expect(EraRules.eraOf(state, player), 6, reason: '${m.id} $player');
+        final known = state.researchOf(player).completed;
+        for (final id in known) {
+          expect(known, containsAll(TechTree.standard.byId(id)!.requires), reason: '${m.id} $player $id');
+        }
+      }
+    }
+  });
+
   for (final m in modernMissions) {
     test('${m.id} can be won', () {
       final bot = Bot.of(m);
