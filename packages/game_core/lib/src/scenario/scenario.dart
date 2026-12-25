@@ -218,7 +218,7 @@ final class CirclePlan extends StartPlan {
   /// With [drawn] the game is played on that map and the seats start on its places, in order (see `MapCheck`); the distance
   /// of the set-up means nothing there.
   factory CirclePlan.free(GameSetup setup,
-          {String humanName = 'Player',
+          {String humanName = PlayerNames.player,
           String? aiName,
           String Function(Leader)? leaderName,
           required AiProfile defaultProfile,

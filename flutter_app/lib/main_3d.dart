@@ -24,7 +24,7 @@ class StrategyTown3DApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Strategy Town 3D',
+      title: 'Rivalburg 3D',
       localizationsDelegates: AppTexts.delegates,
       supportedLocales: AppTexts.locales,
       theme: AppTheme.lightTheme,

@@ -24,7 +24,7 @@ class InitGameForGuiService {
   /// Starts the free game of [setup]: a human player and the opponents of the set-up, each with its level and play style.
   /// False when the game could not be started.
   bool initSinglePlayerGame({
-    String humanPlayerName = "Player",
+    String humanPlayerName = PlayerNames.player,
     String? aiPlayerName,
     String Function(Leader)? leaderName,
     GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),

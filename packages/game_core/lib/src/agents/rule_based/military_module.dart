@@ -1022,8 +1022,10 @@ class MilitaryModule {
   bool _firesOnTower(Unit unit, AiView v) {
     if (CombatRules.isMeleeCapturer(unit)) return false;
     final range = unit.combatCapability?.attackRange ?? 1;
-    for (final t in v.knownEnemyTowers) {
-      if (!CombatRules.inBreach(t) && _canBreak(t) && _inStrikeReach(unit, t.position, range)) return true;
+    for (final t in v.enemyTowers) {
+      if (_inStrikeReach(unit, t.position, range) && v.knowsTower(t) && !CombatRules.inBreach(t) && _canBreak(t)) {
+        return true;
+      }
     }
     return false;
   }
@@ -1042,9 +1044,9 @@ class MilitaryModule {
   /// about to open (the tower can be broken, and by the siege units alone):
   /// a melee unit does not walk in before it is in breach.
   bool _holdForSiege(AiView v, Position step) {
-    for (final t in v.knownEnemyTowers) {
+    for (final t in v.enemyTowers) {
       if (t.position.manhattanDistance(step) > v.towerRangeOf(t)) continue;
-      if (CombatRules.inBreach(t)) continue;
+      if (!v.knowsTower(t) || CombatRules.inBreach(t)) continue;
       if (_canBreak(t) && v.siegeOpens(t)) return true;
     }
     return false;
@@ -1058,11 +1060,12 @@ class MilitaryModule {
     final melee = CombatRules.isMeleeCapturer(unit);
     Building? best;
     var bestD = 1 << 30;
-    void look(List<Building> list) {
+    void look(List<Building> list, {bool towers = false}) {
       for (var i = 0; i < list.length; i++) {
         final t = list[i];
         final d = t.position.manhattanDistance(unit.position);
         if (d > towerGoalRadius || d >= bestD) continue;
+        if (towers && !v.knowsTower(t)) continue;
         if (CombatRules.inBreach(t)) {
           if (!melee) continue;
         } else if (melee || !_canBreak(t)) {
@@ -1073,7 +1076,7 @@ class MilitaryModule {
       }
     }
 
-    if (_breachFirst) look(v.knownEnemyTowers);
+    if (_breachFirst) look(v.enemyTowers, towers: true);
     look(v.enemyCities);
     return best;
   }
