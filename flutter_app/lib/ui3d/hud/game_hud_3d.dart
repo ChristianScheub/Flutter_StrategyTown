@@ -393,6 +393,7 @@ class _GameHud3DState extends State<GameHud3D> {
 
   @override
   void dispose() {
+    HudBar.topDrop = 0;
     HudNavHost.instance.detach(this);
     _verdictAt.removeListener(_verdictChanged);
     _ownVerdictAt?.dispose();
@@ -568,6 +569,7 @@ class _GameHud3DState extends State<GameHud3D> {
     final compact = size.width < _compactWidth;
     final rail = HudBar.useRail(context);
     final drop = GameHud3D.topDrop(context, _state);
+    HudBar.topDrop = drop;
     return MapKeys(
       onPan: widget.onPanMap,
       onZoom: widget.onZoomMap,
