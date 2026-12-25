@@ -11,6 +11,6 @@ void main() {
     expect(data.word, 'Army saved');
     expect(data.why, 'You brought the Emperor away in round 31.');
     expect(data.festive, isFalse);
-    expect(data.stars, 2);
+    expect(data.stars, 3);
   });
 }

@@ -123,7 +123,8 @@ class _ActPanelState extends State<ActPanel> {
     final state = battle.state;
     final view = ObjectiveView(state, battle.progress, state.turn);
     final objectives = battle.mission;
-    final hint = objectives.hints.where((h) => h.when.holds(view)).firstOrNull;
+    final holding = objectives.hints.where((h) => h.when.holds(view)).toList();
+    final hint = holding.where((h) => h.done == null).firstOrNull;
     const small = TextStyle(color: HudStyle.muted, fontSize: 12);
     return Container(
       key: const ValueKey('mission-goals'),
@@ -199,6 +200,7 @@ class _ActPanelState extends State<ActPanel> {
                     Expanded(child: Text(context.t('campaign:${battle.id}.goal.${g.id}'), style: small)),
                   ]),
                 ),
+              for (final h in holding.where((h) => h.done != null)) _task(context, battle, h, h.done!.holds(view)),
               if (hint != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -209,6 +211,31 @@ class _ActPanelState extends State<ActPanel> {
           ),
         ),
       ]),
+    );
+  }
+
+  /// A hint that asks for something: tapping it shows the place; done, it says so.
+  Widget _task(BuildContext context, BattleView battle, Hint h, bool done) {
+    final text = context.t('campaign:${battle.id}.${done ? 'hintDone' : 'hint'}.${h.id}');
+    final place = done ? null : h.at;
+    return Semantics(
+      button: place != null,
+      label: text,
+      onTap: place == null ? null : () => widget.onLookAt?.call(place),
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('act-hint-${h.id}'),
+        onTap: place == null ? null : () => widget.onLookAt?.call(place),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(children: [
+            Icon(done ? Icons.check_circle : Icons.lightbulb_outline, size: 18, color: done ? HudStyle.good : HudStyle.muted),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 12))),
+            if (place != null) const Icon(Icons.my_location, size: 16, color: HudStyle.gold),
+          ]),
+        ),
+      ),
     );
   }
 

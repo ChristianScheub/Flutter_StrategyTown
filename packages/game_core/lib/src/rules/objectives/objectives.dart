@@ -53,10 +53,15 @@ final class Stage {
 
 /// A tip the app shows while [when] holds; [at] is a place on the map.
 final class Hint {
-  const Hint(this.id, this.when, {this.at});
+  const Hint(this.id, this.when, {this.at, this.done});
+
   final String id;
   final Condition when;
   final Position? at;
+
+  /// Set for a hint that asks for something: once it holds the hint shows as done
+  /// (`campaign:<id>.hintDone.<hint id>`) until [when] ends; until then tapping it shows the place [at].
+  final Condition? done;
 }
 
 /// What the app shows of a great battle, a mission played in acts (its stages) against an army that breaks.

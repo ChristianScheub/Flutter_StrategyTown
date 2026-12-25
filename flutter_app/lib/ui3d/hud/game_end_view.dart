@@ -446,7 +446,10 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _word(72)),
         ),
         const SizedBox(height: 10),
-        _line(widget.data.wordSub.toUpperCase(), size: 20, weight: FontWeight.w800),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _line(widget.data.wordSub.toUpperCase(), size: 20, weight: FontWeight.w800),
+        ),
         const Spacer(flex: 3),
         _skipHint(),
       ]);

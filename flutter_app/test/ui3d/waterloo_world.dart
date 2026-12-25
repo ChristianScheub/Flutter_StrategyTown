@@ -22,5 +22,5 @@ GameState waterlooSaved() {
           if (army.contains(u.id)) u.copyWith(position: Position(x: 1 + i % 6, y: 13 + i++ ~/ 6)) else u,
       ],
       turn: 31,
-      scenario: s.scenario!.withObjectives(progress.copyWith(stage: 'home', verdict: const Verdict(won: true, stars: 2, round: 31))));
+      scenario: s.scenario!.withObjectives(progress.copyWith(stage: 'home', verdict: const Verdict(won: true, stars: 3, round: 31))));
 }

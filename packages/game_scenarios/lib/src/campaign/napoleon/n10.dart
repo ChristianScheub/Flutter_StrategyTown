@@ -22,7 +22,7 @@ final napoleonWaterloo = mission(
   sides: [
     player([
       city(14, 25, level: 3), library(13, 25), barracks(14, 27), farm(3, 24), farm(4, 24), farm(5, 24), farm(3, 25),
-      house(3, 16), house(3, 17), house(45, 17),
+      house(3, 16), house(3, 17), Piece.building(BuildingType.mill, 45, 17),
       unit(UnitType.commander, 14, 16, 'emperor'),
       ...block(UnitType.musketeer, 20, 6, 10, width: 2, tag: 'army'), ...block(UnitType.musketeer, 20, 13, 10, width: 2, tag: 'army'),
       ...block(UnitType.musketeer, 18, 22, 8, width: 2, tag: 'army'), ...block(UnitType.dragoon, 17, 12, 10, tag: 'army'),
@@ -96,6 +96,9 @@ final napoleonWaterloo = mission(
     locks: powderAge,
     hints: const [
       Hint('home', InStage('home')),
+      // Only while the ride still counts: until the second wave is there.
+      Hint('grouchy', AllOf([AnyOf([InStage('centre'), InStage('home')]), Not(Fired('second')), Not(Fired('secondSmall'))]),
+          at: Position(x: 45, y: 17), done: Fired('grouchy')),
     ],
     battle: Battle(
       side: 'wellington',
