@@ -49,6 +49,9 @@ aviation, amphibious warfare, rotorcraft, sonar networks, missile defence, integ
 naval guidance, main battle tank. Nothing is locked: era VI is the last. Nuclear weapons stay out of reach by their price
 (research, project building, 4000 food a warhead against these stocks); the player starts without that research.
 
+One-off signals (someone is across, a tower falls) are triggers that later orders read with `Fired`. A `Spawn` near the player's city lands farther than one turn's march from it.
+One-off signals (someone is across, a tower falls) are triggers that later orders read with `Fired`. A `Spawn` near the player's city lands farther than one turn's march from it.
+One-off signals (someone is across, a tower falls) are triggers that later orders read with `Fired`. A `Spawn` near the player's city lands farther than one turn's march from it.
 Every mission places a library for the player. Every mission with aircraft or drones places an airfield (or a carrier),
 or they are damaged each round out of fuel. Computer sides get no technologies unless a mission says so; their planes
 are not used. Ships of the computer come by `Spawn`. There are no bridge or road tiles. Food is the player's start stock
@@ -119,7 +122,7 @@ Sizes are fighting units (allies counted on their side).
 
 **Defeat:** Fewer than 8 units of yours are left, or your commander falls.
 
-**The turn:** With the station taken your AWACS sees everything, and Korr's fleet turns for the island (`Spawn`); your stealth fighters arrive at the carrier (`Spawn`).
+**The turn:** With the station taken you see the whole sea, and Korr's fleet turns for the island (`Spawn`); your stealth fighters arrive at the carrier (`Spawn`).
 
 **Map:** An island with flak and a fortress-like radar station, a carrier at sea behind you, a strait to the fleet's side.
 
@@ -364,8 +367,8 @@ Civilians: 4 fishing boats (supply ships).
 
 **Briefing**
 
-- EN: Korr holds four aid workers in a compound behind his air defences. Raid it, free them and get back to the coast. You have thirty rounds before his reserve seals the valley.
-- DE: Korr hält vier Helfer in einem Lager hinter seiner Luftabwehr fest. Stürme es, befreie sie und komm zurück zur Küste. Du hast dreißig Runden, bevor seine Reserve das Tal abriegelt.
+- EN: Korr holds four aid workers in a compound behind his air defences. Your special forces go in on foot and the marines storm the tower. Free them and get back to the coast. You have thirty rounds before his reserve seals the valley.
+- DE: Korr hält vier Helfer in einem Lager hinter seiner Luftabwehr fest. Deine Spezialkräfte gehen zu Fuß hinein, die Marineinfanterie stürmt den Turm. Befreie sie und komm zurück zur Küste. Du hast dreißig Runden, bevor seine Reserve das Tal abriegelt.
 
 **Goals** (stage by stage)
 
@@ -378,7 +381,7 @@ Civilians: 4 fishing boats (supply ships).
 
 **The turn:** Taking the compound frees the workers (`Spawn`) and sets off the alarm: armour from two sides makes for the valley (`Spawn`).
 
-**Map:** A wooded coast with valleys, the compound (a tower in walls) on a hill, flak along the valley, a landing place at the shore.
+**Map:** Special forces cannot board or take buildings: they walk in, marines capture; the workers and marines can be flown out. A wooded coast with valleys, the compound (a tower in walls) on a hill, flak along the valley, a landing place at the shore.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -500,9 +503,10 @@ Civilians: 8 fishing boats (townspeople leaving by sea).
 | 2 Hold the corridor | Destroyers, submarines and AWACS around the carrier; fishing boats out. | Drone boat swarms and Korr's fleet attack in waves. | Keeps the city alive. | Guard the boats or hunt the fleet. |
 | 3 Land and end | Marines by boat and helicopter, tanks ashore, stop the launchers. | The siege army holds, then counter-attacks; rocket launchers count down; a convoy leaves. | Advances to the landing. | Spare the retreating convoy. |
 
-Army break: when fewer than 12 of the siege army are left, the siege is lifted (`Rout`). Every goal also holds once it has
-fired (`AnyOf([goal, Fired('break')])`), and spawns only happen while it has not. This finale is by far the largest:
-a round must be measured on a phone (N-01) and the armies shrink if it is too slow.
+Army break: when fewer than 12 of the siege army are left, the siege is lifted (`Rout`). The break does not fulfil the goals about the townspeople
+or the port: they are always earned, and the convoy leaves when act 3 begins. Spawns only happen while it has not fired. This finale is by far the largest:
+round time and the length of the whole game (80 rounds) must be measured on a phone (N-01); the armies shrink if it is
+too slow.
 
 The idea no other chapter has: the sensor picture is the battlefield (act 1 takes the enemy's sight), and winning is what
 was protected, with a choice to spare.
