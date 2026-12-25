@@ -197,11 +197,13 @@ class UnitMotion {
 
   /// Tells where a unit is; call every frame with the frame time. A new unit
   /// stands where it is; a unit whose tile changed glides from where it was
-  /// drawn to the new tile.
-  void observe(String id, int x, int y, double time) {
+  /// drawn to the new tile. [step] is how far it stands from the tile's centre
+  /// along x and y (in front of a building); a change of it glides as well.
+  void observe(String id, int tileX, int tileY, double time, [double step = 0]) {
+    final x = tileX + step, y = tileY + step;
     final g = _units[id];
     if (g == null) {
-      _units[id] = _Glide(x.toDouble(), y.toDouble(), x, y, double.negativeInfinity);
+      _units[id] = _Glide(x, y, x, y, double.negativeInfinity);
       return;
     }
     if (g.toX == x && g.toY == y) return;
@@ -253,7 +255,7 @@ class UnitMotion {
 
 class _Glide {
   double fromX, fromY;
-  int toX, toY;
+  double toX, toY;
   double start;
   _Glide(this.fromX, this.fromY, this.toX, this.toY, this.start);
 }

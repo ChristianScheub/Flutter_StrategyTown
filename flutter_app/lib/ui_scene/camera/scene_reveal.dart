@@ -7,7 +7,9 @@ import 'package:game_core/game_core.dart';
 import '../../ui3d/widgets/free_view.dart';
 import '../../ui3d/widgets/game_map_3d.dart' show GameMap3DState;
 import '../../ui3d/widgets/reveal_queue.dart';
+import '../../widgets/map_description.dart';
 import '../map_render_input.dart';
+import '../models/objects/sight_plan.dart';
 import '../models/objects_layer.dart' show ObjectsLayer;
 import 'map_camera.dart';
 
@@ -103,7 +105,8 @@ class SceneReveal {
         map.buildings.where((b) => b.id == map.selectedBuildingId && b.type == BuildingType.cityCenter).firstOrNull;
     final at = jump ?? focus ?? unit?.position ?? city?.position;
     if (at == null) return;
-    final tile = Offset(at.x.toDouble(), at.y.toDouble());
+    // (a selected city is revealed around its tile, also with units on it)
+    final tile = jump == null && focus == null && unit == null ? Offset(at.x.toDouble(), at.y.toDouble()) : _drawnAt(map, at);
     if (!camera.hasView) {
       if (jump != null) _go(tile);
       return;
@@ -149,7 +152,7 @@ class SceneReveal {
       Offset? from;
       var ground = 0.0;
       for (final p in [unit, target]) {
-        final tile = Offset(p.x.toDouble(), p.y.toDouble());
+        final tile = _drawnAt(input().map, p);
         final height = camera.heightAt?.call(tile.dx, tile.dy) ?? 0;
         final stands = camera.screenOf(tile, height, at: centre);
         if (stands == null) return;
@@ -167,6 +170,13 @@ class SceneReveal {
       centre = camera.movedBy(centre, from, -shift, ground);
     }
     _go(centre);
+  }
+
+  /// Where the unit on [p] is drawn: in front of a building on its tile.
+  static Offset _drawnAt(MapDescription map, Position p) {
+    final hasUnit = [...map.units, ...?map.enemyUnits].any((u) => u.position == p && !u.isAir && !u.isNaval);
+    final step = hasUnit ? unitSteps([...map.buildings, ...?map.enemyBuildings])[p] ?? 0 : 0;
+    return Offset(p.x + step.toDouble(), p.y + step.toDouble());
   }
 
   /// The room the figure on [tile] takes on the screen: from its foot up to its badge (a city with its houses).

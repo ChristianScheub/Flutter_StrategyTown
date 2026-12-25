@@ -9,6 +9,7 @@ import '../../ui3d/hud/model_icon.dart';
 import '../../ui3d/input/tap_resolver.dart';
 import '../camera/map_camera.dart';
 import '../map_render_input.dart';
+import '../models/objects/sight_plan.dart';
 import 'object_picker.dart';
 import 'tap_logic.dart';
 import '../../l10n/engine_texts.dart';
@@ -30,17 +31,18 @@ class TapDispatcher {
     final m = input.map;
     final ray = camera.rayAt(screen);
     final height = camera.heightAt ?? (double _, double _) => 0.0;
-    final object = ObjectPicker.pick(
-      ray,
-      pickCandidates(
-        units: m.units,
-        buildings: m.buildings,
-        enemyUnits: m.enemyUnits ?? const [],
-        enemyBuildings: m.enemyBuildings ?? const [],
-        inSight: m.inSight,
-      ),
-      height,
+    final steps = unitSteps([...m.buildings, ...?m.enemyBuildings]);
+    final candidates = pickCandidates(
+      units: m.units,
+      buildings: m.buildings,
+      enemyUnits: m.enemyUnits ?? const [],
+      enemyBuildings: m.enemyBuildings ?? const [],
+      inSight: m.inSight,
     );
+    // A tap on a drawn figure means that unit and its tile, also where a building (see-through then) is in front of
+    // it or its feet reach over the tile in front.
+    final figure = ObjectPicker.pick(ray, onFloors(figureCandidates(candidates), steps, height), height);
+    final object = figure ?? ObjectPicker.pick(ray, onFloors(candidates, steps, height), height);
     return resolverFor(
       units: m.units,
       buildings: m.buildings,
@@ -48,7 +50,7 @@ class TapDispatcher {
       enemyBuildings: m.enemyBuildings,
       selectedUnitId: m.selectedUnitId,
       validMoves: m.validMovePositions,
-    ).resolve(object: object, tile: tile);
+    ).resolve(object: object, tile: figure?.position ?? tile);
   }
 
   /// Sends [tap] to the game. [onTile] sees every tile tap first (the founding note).

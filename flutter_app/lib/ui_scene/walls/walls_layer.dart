@@ -1,13 +1,16 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../ui3d/render/scene_painter.dart' show OwnerColors;
+import '../models/building_fade.dart';
 import '../models/instance_batches.dart';
 import '../models/model_library.dart';
 import '../models/model_manifest.dart';
+import '../models/objects/sight_plan.dart';
 import '../models/objects/objects_plan.dart' show reconcile;
 import '../models/objects_layer.dart' show ModelLookup, instantiateWithBase;
 import '../models/owner_tint.dart';
@@ -20,7 +23,7 @@ import 'walls_plan.dart';
 /// of 90 degrees and standing on the terrain. The pure decisions are in
 /// `walls_plan.dart`; the models come from the [ModelLibrary] through the model
 /// table (kinds `wall`, `wallArm`, `wallPost`, `wallEnd`).
-class WallsLayer implements SceneLayer {
+class WallsLayer implements SceneLayer, AnimatedLayer {
   final ModelLibrary library;
   final ModelLookup table;
 
@@ -41,6 +44,22 @@ class WallsLayer implements SceneLayer {
   // Wall pieces are still models: they are drawn through shared instanced meshes.
   final InstanceBatches _batches = InstanceBatches();
   final Map<String, List<BatchedPart>> _batched = {};
+
+  // A wall piece under a unit the player sees turns see-through (it stays a wall to the eye, unlike a house).
+  static const double _seeThrough = 0.35;
+  final Map<String, Node> _models = {};
+  late final FadeSet _fades = FadeSet(
+      seeThrough: _seeThrough,
+      batches: _batches,
+      batched: _batched,
+      modelOf: (id) => _models[id],
+      nodeOf: (id) => _nodes[id]);
+  Set<String> _hiding = const {};
+  double _fadeTime = 0;
+  bool _animating = false;
+
+  @override
+  bool get animating => _animating;
 
   /// Number of drawn parts of all wall pieces now in the scene (for the readout).
   int get partCount => _batches.drawCalls + _nodes.values.fold(0, (n, node) => n + node.meshNodes.fold(0, (m, x) => m + (x.mesh?.primitives.length ?? 0)));
@@ -88,6 +107,8 @@ class WallsLayer implements SceneLayer {
     );
     for (final id in r.remove) {
       _keys.remove(id);
+      _models.remove(id);
+      _fades.forget(id);
       _batches.remove(scene, _batched.remove(id));
       final n = _nodes.remove(id);
       if (n != null) scene.remove(n);
@@ -95,6 +116,11 @@ class WallsLayer implements SceneLayer {
     for (final id in r.create) {
       _create(scene, map.map, id);
     }
+    // "Reduce motion": no fading.
+    final calm = frame.still || SemanticsBinding.instance.disableAnimations;
+    final dt = calm ? BuildingFade.seconds : (frame.time - _fadeTime).clamp(0.0, 0.2);
+    _fadeTime = frame.time;
+    _animating = _fades.advance(scene, _hiding, dt);
   }
 
   void _select(SceneFrame frame) {
@@ -120,6 +146,16 @@ class WallsLayer implements SceneLayer {
       _wanted[t.id] = '${t.mask}|${t.towers}|${t.era}|${color.toArgb32()}|${t.dimmed}';
     }
     _pos = {for (final t in tiles) t.id: math.Point(t.x, t.y)};
+    final manned = wallUnitTiles(
+      units: map.units,
+      enemyUnits: map.enemyUnits ?? const [],
+      inSight: map.inSight,
+      explored: map.explored == null ? null : (p) => map.explored!.shows(p),
+    );
+    _hiding = {
+      for (final t in tiles)
+        if (manned.contains(Position(x: t.x, y: t.y))) t.id,
+    };
   }
 
   ModelEntry? _entry(WallPieceKind kind, int? era) =>
@@ -153,6 +189,7 @@ class WallsLayer implements SceneLayer {
       // The pieces (with their turns) join the shared instanced meshes; the node
       // that stays only marks the place.
       _batched[id] = _batches.add(scene, id, root, position);
+      _models[id] = root;
       shown = Node();
     } else {
       shown = root..add(_blockNode(color));
@@ -230,6 +267,9 @@ class WallsLayer implements SceneLayer {
     _batches.clear(scene);
     _batched.clear();
     _nodes.clear();
+    _models.clear();
+    _fades.clear();
+    _hiding = const {};
     _keys.clear();
     _pending.clear();
     _lookups.clear();
