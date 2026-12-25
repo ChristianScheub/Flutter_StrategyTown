@@ -94,9 +94,14 @@ def epaulettes(colour, fringe=True):
                 rod((x, y, 1.85), (x * 1.02, y * 1.05, 1.71), .018, mat)
 
 
-def stars(count, at, step=.09):
-    for i in range(count):
-        ball((at[0] + i * step, at[1], at[2]), .033, paint(0xC9CED2, .3, .9), sub=1)
+def rank(colour, count):
+    """Shoulder straps that lie on the shoulders, with [count] stars on each."""
+    for side in (-1, 1):
+        inner, outer = Vector((side * .27, -.13, 2.0)), Vector((side * .74, -.12, 1.9))
+        rod(inner, outer, .07, paint(colour), seg=8)
+        for i in range(count):
+            p = inner.lerp(outer, .9 - i * (.62 / max(count, 4)))
+            ball(p + Vector((0, -.066, .018)), (.033, .016, .033), paint(0xC9CED2, .3, .9), sub=1)
 
 
 def legs_of_coat(colour, to=0, rx=.6):
@@ -172,8 +177,8 @@ def alexander():
         box((side * .33, -.3, 1.78), (.17, .14, .4), paint(linen), rot=(-22, side * 14, 0))
         ball((side * .3, -.42, 1.66), .045, gold)
     arms(paint(SKIN), hand_right=(.82, -.45, 1.3), elbow_right=(.98, -.05, 1.24), cuff=0x9A7B45)
-    rod((.86, -.53, .2), (.78, -.53, 3.0), .032, paint(0x75573A))
-    rod((.78, -.53, 3.0), (.772, -.53, 3.24), .075, paint(0x9AA0A3, .3, .9), .0, seg=6)
+    rod((.86, -.53, .2), (.782, -.53, 2.92), .032, paint(0x75573A))
+    rod((.782, -.53, 2.92), (.774, -.53, 3.15), .075, paint(0x9AA0A3, .3, .9), .0, seg=6)
     head(hair=0xA87C3F)
     hair = paint(0xA87C3F)
     hair_cap(0xA87C3F, -.02)
@@ -234,9 +239,8 @@ def genghis():
     arms(paint(deel), hand_right=(.7, -.5, 1.22), elbow_right=(.96, -.05, 1.24), cuff=0xB0873F)
     # a horn bow, held upright
     wood, string = paint(0x75573A), paint(0xD9D0BC)
-    pts = [(.62, .55), (.82, .72), (.74, 1.0), (.7, 1.22), (.74, 1.45), (.83, 1.75), (.63, 1.95)]
-    for i in range(len(pts) - 1):
-        rod((pts[i][0], -.6, pts[i][1]), (pts[i + 1][0], -.6, pts[i + 1][1]), .045, wood)
+    limb([(x, -.6, z) for x, z in ((.62, .55), (.8, .72), (.77, 1.0), (.71, 1.22), (.77, 1.45), (.82, 1.75), (.63, 1.95))],
+         (.025, .04, .05, .058, .05, .04, .025), wood)
     rod((.62, -.6, .55), (.63, -.6, 1.95), .008, string)
     head(skin=0xBD8D66, hair=0x2B211B)
     moustache(0x4A4038, .2, .16)
@@ -334,8 +338,7 @@ def ww1():
         box((-.37 + i * .075, -.405, 1.68), (.07, .02, .07), paint(c))
     collar(blue)
     arms(paint(blue), hand_right=(.46, -.55, 1.2), elbow_right=(.93, -.08, 1.28))
-    for side, x in ((-1, -.74), (1, .66)):
-        stars(3, (x - .09, -.38 if side < 0 else -.43, 1.19 if side < 0 else 1.29))
+    rank(0x61737F, 3)
     # the marshal's baton
     rod((.24, -.64, 1.06), (.68, -.6, 1.36), .055, paint(0x25355A))
     for a, b in (((.24, -.64, 1.06), (.31, -.633, 1.108)), ((.61, -.607, 1.312), (.68, -.6, 1.36))):
@@ -363,12 +366,12 @@ def ww2():
         rod((side * .2, -.34, 1.95), (0, -.42, 1.48), .045, paint(0x555A41))
         box((side * .29, -.375, 1.42), (.22, .05, .2), paint(0x555A41))
         box((side * .29, -.39, 1.54), (.24, .05, .06), paint(olive))
-        stars(5, (side * .72 - .12, -.2, 1.9 + .02), .06)
     buttons(gold, (0,), (1.15, 1.32), y=-.4)
     for row, colours in enumerate(((0x9E3A32, 0x2F4A8A, 0xD9D3C4, 0x9E3A32), (0x2F4A8A, 0xB0873F, 0x4F6638, 0x9E3A32))):
         for i, c in enumerate(colours):
             box((-.4 + i * .08, -.41, 1.67 - row * .055), (.075, .02, .05), paint(c))
     collar(khaki)
+    rank(0x555A41, 5)
     arms(paint(olive), hand_right=(.34, -.57, 1.22), elbow_right=(.93, -.12, 1.28), hand_left=(-.34, -.57, 1.22),
          elbow_left=(-.93, -.12, 1.28), cuff=0x555A41)
     # field glasses in both hands
@@ -400,7 +403,7 @@ def modern():
     rod((-.32, -.45, 1.73), (-.34, -.45, 1.98), .016, dark)
     collar(green)
     arms(paint(green), hand_right=(.33, -.6, 1.2), elbow_right=(.9, -.14, 1.26), cuff=0x3F4A43)
-    stars(2, (.62, -.2, 1.9))
+    rank(0x3F4A43, 2)
     # tablet with a map
     box((.36, -.69, 1.33), (.52, .05, .38), dark, rot=(-14, -10, 0))
     box((.36, -.72, 1.335), (.44, .02, .3), paint(0x3E6E86, .3), rot=(-14, -10, 0))

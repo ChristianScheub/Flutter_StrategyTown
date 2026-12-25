@@ -9,7 +9,7 @@ import chapters
 W, H = 600, 750
 
 
-def studio(target=(0, 0, 1.8), height=2.85, elevation=8, turn=7):
+def studio(target=(0, 0, 1.8), height=2.85, elevation=2, turn=7):
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 64

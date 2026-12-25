@@ -42,7 +42,7 @@ void main() {
 
   final portrait = find.byKey(const ValueKey('portrait-caesar'));
   final button = find.byKey(const ValueKey('open-caesar'));
-  final description = find.textContaining('Caesar', findRichText: true);
+  final description = find.textContaining('pirates');
 
   testWidgets('upright: between the state and the text, which stands at the foot', (tester) async {
     await card(tester, const Size(390, 844), 1);
@@ -57,6 +57,28 @@ void main() {
     await card(tester, const Size(844, 390), 1);
     expect(tester.getRect(portrait).bottom, lessThanOrEqualTo(tester.getRect(button).top));
     expect(tester.getRect(portrait).left, greaterThan(tester.getRect(find.byType(LinearProgressIndicator)).right));
+  });
+
+  testWidgets('sideways the figure is never wider than the button, so the text keeps its width', (tester) async {
+    for (final (size, scale) in [(const Size(740, 360), 1.3), (const Size(932, 430), 1.0), (const Size(844, 390), 1.0)]) {
+      await card(tester, size, scale);
+      if (portrait.evaluate().isNotEmpty) {
+        expect(tester.getSize(portrait).width, lessThanOrEqualTo(tester.getSize(button).width + 16), reason: '$size $scale');
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a large phone held sideways shows it at normal text size', (tester) async {
+    await card(tester, const Size(932, 430), 1);
+    expect(portrait, findsOneWidget);
+  });
+
+  testWidgets('a swipe over the figure turns the page', (tester) async {
+    await card(tester, const Size(390, 844), 1);
+    await tester.fling(portrait, const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(button, findsNothing);
   });
 
   testWidgets('a small screen with large text: no picture, nothing cut', (tester) async {

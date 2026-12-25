@@ -12,8 +12,7 @@ def head(skin=SKIN, hair=0x4A3426, brows=True, ears=True):
     dark, white = paint(0x2A211C), paint(0xD8CFC2)
     for x in (-.115, .115):
         ball((x, -.305, HEAD + .025), (.052, .02, .028), white)
-        ball((x + .008, -.325, HEAD + .02), (.026, .012, .026), dark)
-        box((x, -.322, HEAD + .055), (.11, .022, .016), paint(0xA87C62), bevel=.004)
+        ball((x + .006, -.327, HEAD + .033), (.027, .012, .027), dark)
         if brows:
             box((x, -.325, HEAD + .085), (.13, .03, .03), paint(hair), rot=(0, x * -45, 0), bevel=.008)
         if ears:

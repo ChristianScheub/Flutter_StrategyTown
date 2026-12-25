@@ -385,23 +385,15 @@ class _ChapterCard extends StatelessWidget {
       child: LayoutBuilder(builder: (context, box) {
         // Low and wide (a phone held sideways): the figure and the button move beside the text, so that the text keeps
         // the height.
-        if (box.maxHeight < 300 && box.maxWidth >= 480) {
-          final side = box.maxWidth * .4;
+        if (box.maxHeight < 420 && box.maxWidth >= 480) {
           final action = Padding(
             padding: const EdgeInsets.all(8),
-            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: side), child: button),
+            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * .4), child: button),
           );
-          // Room for a figure above the button, whatever the size of its label.
-          final figure = box.maxHeight >= ChapterPortrait.minHeight + 24 + MediaQuery.textScalerOf(context).scale(48);
           return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(child: Align(alignment: Alignment.topLeft, child: text([...head, const SizedBox(height: 4), ...tail]))),
-            if (figure)
-              SizedBox(
-                width: side,
-                child: Column(children: [Expanded(child: ChapterPortrait(chapter.id)), action]),
-              )
-            else
-              Center(child: action),
+            // As wide as the button and no wider: the figure takes nothing from the text.
+            IntrinsicWidth(child: Column(children: [Expanded(child: ChapterPortrait(chapter.id)), action])),
           ]);
         }
         return Column(children: [
