@@ -55,6 +55,7 @@ final normandy = mission(
       ...block(UnitType.antiTankGun, 24, 12, 3, wide: 1, tag: 'hedge'),
       ...block(UnitType.howitzer, 26, 14, 2, wide: 1, tag: 'hedge'),
       fortress(_port.$1, _port.$2),
+      Piece.unit(UnitType.commander, 27, 16, tag: 'general'),
       ...block(UnitType.soldierTroop, 28, 3, 6, wide: 3, tag: 'garrison'), ...block(UnitType.antiTankGun, 24, 4, 2, wide: 1, tag: 'garrison'),
     ], const {}, enemyFood),
     scripted('columns', 'Retreating columns', SeatRole.guard, [
@@ -90,7 +91,7 @@ final normandy = mission(
       ]),
     ],
     triggers: const [
-      Trigger('break', AllOf([InStage('pocket'), GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow)]), [Rout({'hedge', 'armour'})]),
+      Trigger('break', AllOf([InStage('pocket'), AnyOf([GroupBeaten('general'), GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow)])]), [Rout({'hedge', 'armour', 'general'})]),
     ],
     orders: const [
       Order('british', Advance(Area(24, 20, 30, 26))),
@@ -107,5 +108,17 @@ final normandy = mission(
     ],
     locks: ww2Locks,
     hints: const [Hint('ships', InStage('beaches'))],
+    battle: Battle(
+      side: 'seventh',
+      army: {'hedge', 'armour'},
+      general: 'general',
+      fleesBelow: _fleesBelow,
+      breaks: 'break',
+      places: {
+        'beaches': [for (final (x, y) in _bunkers) Position(x: x, y: y)],
+        'port': const [Position(x: 26, y: 4)],
+        'pocket': const [Position(x: 38, y: 23)],
+      },
+    ),
   ),
 );
