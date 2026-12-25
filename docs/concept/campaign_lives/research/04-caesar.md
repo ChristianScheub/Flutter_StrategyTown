@@ -2,7 +2,8 @@
 
 History, tone and game comparison for the chapter draft (`chapters/04-caesar.md`).
 
-**How to read this.** A linked page without a tag was read (December 2026). `[S]` = seen only as a search summary of the
+**How to read this.** A linked page without a tag was checked in December 2026 by searching its text for the points here
+(not read from end to end). `[S]` = seen only as a search summary of the
 linked page. `[M]` = general knowledge of the ancient text named, not checked. Most first drafts of this note were written
 while Wikipedia was blocked; the points were checked later against the English Wikipedia, Livius and History of War.
 Caesar's own books (except the Pharsalus passage quoted on Livius), Suetonius and the *Spanish War* were not read.
