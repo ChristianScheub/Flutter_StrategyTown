@@ -5935,7 +5935,8 @@
         },
         "caesar": {
           "title": "Caesar",
-          "card": "A young Roman, taken by pirates, laughs at the ransom they ask. It is too low."
+          "card": "A young Roman, taken by pirates, laughs at the ransom they ask. It is too low.",
+          "epilogue": "Rome is his, at the price of countless dead. A year later, on the Ides of March, friends and pardoned enemies surround him with daggers."
         }
       },
       "foundations_01": {
@@ -12849,7 +12850,8 @@
         },
         "caesar": {
           "title": "Caesar",
-          "card": "Ein junger Römer, von Piraten entführt, lacht über das Lösegeld. Es ist ihm zu niedrig."
+          "card": "Ein junger Römer, von Piraten entführt, lacht über das Lösegeld. Es ist ihm zu niedrig.",
+          "epilogue": "Rom gehört ihm, um den Preis unzähliger Toter. Ein Jahr später umringen ihn an den Iden des März Freunde und Begnadigte mit Dolchen."
         }
       },
       "foundations_01": {
