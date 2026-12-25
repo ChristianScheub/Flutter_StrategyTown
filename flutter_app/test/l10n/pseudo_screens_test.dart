@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_city_frontend/screens/about/about_window.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
@@ -75,6 +76,7 @@ final _pages = <String, Widget Function()>{
 /// Windows, dialogs and sheets, opened over an empty screen.
 final _windows = <String, void Function(BuildContext)>{
   'encyclopedia': CodexWindow.open,
+  'about': AboutWindow.open,
   'more': (context) => MoreWindow.show(context,
       onEras: () {},
       data: MoreMenuData(
