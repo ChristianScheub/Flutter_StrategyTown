@@ -7,6 +7,7 @@ import '../sketch.dart';
 
 /// Borodino, 1812: the redoubts, and their horse round your flank while you storm the last.
 final napoleonBorodino = mission(
+  age: 3,
   id: 'napoleon_07',
   title: 'Borodino',
   rows: (Sketch(40, 26)
@@ -27,7 +28,7 @@ final napoleonBorodino = mission(
       ...block(UnitType.musketeer, 32, 9, 6), ...block(UnitType.cannon, 33, 14, 2),
     ], const {}, hostFood),
     scripted('reserve', 'Russian reserve', SeatRole.guard, [
-      ...block(UnitType.musketeer, 35, 7, 16, width: 2, tag: 'reserve'), ...block(UnitType.dragoon, 37, 8, 8, width: 1, tag: 'reserve'),
+      ...block(UnitType.musketeer, 35, 7, 15, width: 2, tag: 'reserve'), ...block(UnitType.dragoon, 37, 8, 7, width: 1, tag: 'reserve'),
     ], const {}, hostFood),
     scripted('platov', 'Platov and Uvarov', SeatRole.assault, const [], const {}, hostFood),
   ],
@@ -38,11 +39,7 @@ final napoleonBorodino = mission(
       Stage('fleches', [Goal('fleches', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]))]),
       Stage('redoubt', [Goal('redoubt', AllOf([StageAge(3), Not(HeldPlace(31, 12, side: 'redoubts'))]))], triggers: [
         Trigger('cossacks', StageAge(0), [
-          Spawn('platov', [
-          (UnitType.rider, 18, 1), (UnitType.rider, 19, 1), (UnitType.rider, 20, 1), (UnitType.rider, 21, 1), (UnitType.rider, 22, 1), (UnitType.rider, 23, 1),
-          (UnitType.rider, 18, 2), (UnitType.rider, 19, 2), (UnitType.rider, 20, 2), (UnitType.rider, 21, 2),
-          (UnitType.dragoon, 22, 2), (UnitType.dragoon, 23, 2), (UnitType.dragoon, 24, 2), (UnitType.dragoon, 25, 2),
-        ], tag: 'platov'),
+          Spawn('platov', [(UnitType.rider, 19, 1), (UnitType.rider, 20, 1), (UnitType.rider, 21, 1), (UnitType.rider, 22, 1), (UnitType.rider, 23, 1), (UnitType.rider, 18, 2), (UnitType.rider, 19, 2), (UnitType.rider, 20, 2), (UnitType.rider, 21, 2), (UnitType.dragoon, 22, 2), (UnitType.dragoon, 23, 2), (UnitType.dragoon, 25, 2)], tag: 'platov'),
         ]),
       ]),
     ],

@@ -7,31 +7,33 @@ import 'solutions_caesar.dart';
 
 final Map<String, Policy Function()> napoleonSolutions = {
   'napoleon_01': () => (bot) {
+        skirmish(bot);
         if (stageOf(bot) == 'fort') {
           against(bot, ['fort'], at(19, 6));
           for (final u in bot.mine(UnitType.soldierTroop)) {
             bot.march(u.id, at(19, 6));
             bot.run(Attack(bot.me, u.id, at(19, 5)));
           }
-        } else if (stageOf(bot) == 'guns') {
-          for (final u in bot.mine(UnitType.cannon)) {
-            bot.march(u.id, at(19, 6));
-          }
-          stand(bot, at(17, 9));
-        } else {
-          // Back into the mouth of the fort, the guns behind the infantry: let them come to it.
-          skirmish(bot);
-          for (final u in bot.mine()) {
-            if (u.isCombatUnit && u.type != UnitType.commander) bot.march(u.id, u.type == UnitType.cannon ? at(19, 4) : at(19, 6));
-          }
-          skirmish(bot);
+          return;
         }
+        // Everybody into the mouth of the fort: let them come to it.
+        for (final u in bot.mine()) {
+          if (u.isCombatUnit && u.type != UnitType.commander) bot.march(u.id, at(19, 6));
+        }
+        skirmish(bot);
       },
   'napoleon_02': () => (bot) => stageOf(bot) == 'cross' ? walk(bot, at(22, 9)) : against(bot, ['guns', 'returning'], at(22, 9)),
-  'napoleon_03': () => (bot) => stageOf(bot) == 'charges'
-      ? stand(bot, at(13, 12))
-      // Bar the road to the river before going for them.
-      : (group(bot, 'camp').any((p) => p.x < 13) ? against(bot, ['camp'], at(7, 12)) : stand(bot, at(7, 12))),
+  'napoleon_03': () => (bot) {
+        final camp = group(bot, 'camp');
+        if (stageOf(bot) == 'charges' && !camp.any((p) => p.x < 11)) {
+          stand(bot, at(13, 12));
+        } else if (camp.any((p) => p.x < 13)) {
+          // Bar the road to the river.
+          against(bot, ['camp'], at(7, 12));
+        } else {
+          stand(bot, at(7, 12));
+        }
+      },
   'napoleon_04': () => (bot) => stageOf(bot) == 'back' ? walk(bot, at(14, 10)) : against(bot, ['austrians', 'flank'], at(20, 10)),
   'napoleon_05': () => (bot) {
         switch (stageOf(bot)) {

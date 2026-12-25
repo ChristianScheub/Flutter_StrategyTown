@@ -7,6 +7,7 @@ import '../sketch.dart';
 
 /// Jena, 1806: beat the first corps before the second joins it.
 final napoleonJena = mission(
+  age: 3,
   id: 'napoleon_06',
   title: 'Jena',
   rows: (Sketch(58, 26)

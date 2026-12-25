@@ -7,6 +7,7 @@ import '../sketch.dart';
 
 /// The Pyramids, 1798: break three charges, then catch their camp before it reaches the Nile.
 final napoleonPyramids = mission(
+  age: 3,
   id: 'napoleon_03',
   title: 'The Pyramids',
   rows: (Sketch(36, 24)..water(1, 1, 2, 22)..food(5, 20, 7, 21)).rows,
@@ -14,8 +15,8 @@ final napoleonPyramids = mission(
     player([
       library(8, 12), house(8, 14),
       unit(UnitType.commander, 12, 12),
-      ...block(UnitType.musketeer, 14, 8, 12, width: 3), ...block(UnitType.musketeer, 14, 14, 12, width: 3),
-      ...block(UnitType.cannon, 17, 10, 4, width: 2), ...block(UnitType.dragoon, 11, 9, 6),
+      ...block(UnitType.musketeer, 14, 8, 14, width: 3), ...block(UnitType.musketeer, 14, 14, 14, width: 3),
+      ...block(UnitType.cannon, 17, 10, 4, width: 2), ...block(UnitType.dragoon, 11, 9, 8),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 6600)),
     scripted('charge', 'Mamluk horse', SeatRole.assault, [
       ...block(UnitType.knight, 29, 8, 5, tag: 'charge1'), ...block(UnitType.rider, 30, 8, 5, tag: 'charge1'),

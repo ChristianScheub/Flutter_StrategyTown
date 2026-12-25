@@ -8,8 +8,9 @@ import 'package:game_core/game_core.dart';
 /// balances it.
 Set<String> knowledgeOf(int age, Set<String> own, {TechTree tree = TechTree.standard}) {
   final known = {...own};
-  bool fights(Technology t) =>
-      t.attackBonus.isNotEmpty || t.defenceBonus.isNotEmpty || t.healthBonus.isNotEmpty || t.towerRange > 0;
+  // How much a technology changes a fight: the units it strengthens (and longer towers), before the units it opens.
+  int weight(Technology t) =>
+      10 * (t.attackBonus.length + t.defenceBonus.length + t.healthBonus.length + t.towerRange) + t.unlocksUnits.length;
 
   void learn(String id) {
     final t = tree.byId(id)!;
@@ -17,15 +18,13 @@ Set<String> knowledgeOf(int age, Set<String> own, {TechTree tree = TechTree.stan
     known.add(id);
   }
 
-  bool arms(Technology t) => t.unlocksUnits.isNotEmpty;
-
   for (var era = 1; era < age; era++) {
     final all = [for (final t in tree.technologies) if (t.era == era) t];
     final enough = (all.length * TechTree.eraProgress).ceil();
     final key = TechTree.eraKeys[era];
     if (key != null) learn(key);
-    // What opens no unit and changes no fight first.
-    for (final t in [...all]..sort((a, b) => (arms(a) ? 2 : 0) + (fights(a) ? 1 : 0) - (arms(b) ? 2 : 0) - (fights(b) ? 1 : 0))) {
+    // What changes a fight least first.
+    for (final t in [...all]..sort((a, b) => weight(a) - weight(b))) {
       if (all.where((t) => known.contains(t.id)).length >= enough) break;
       learn(t.id);
     }

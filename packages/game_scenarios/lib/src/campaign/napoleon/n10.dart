@@ -13,6 +13,7 @@ const _mill = Area(43, 15, 46, 19);
 
 /// 10. Waterloo, 1815: it cannot be won. Attack, hold your flank, and bring the Emperor and the army away.
 final napoleonWaterloo = mission(
+  age: 3,
   id: 'napoleon_10',
   title: 'Waterloo',
   rows: (Sketch(48, 32)

@@ -7,6 +7,7 @@ import '../sketch.dart';
 
 /// The Berezina, 1812: get the carts over while the far bank fills.
 final napoleonBerezina = mission(
+  age: 3,
   id: 'napoleon_08',
   title: 'The Berezina',
   rows: (Sketch(40, 24)

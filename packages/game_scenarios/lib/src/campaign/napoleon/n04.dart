@@ -7,6 +7,7 @@ import '../sketch.dart';
 
 /// Marengo, 1800: give ground until Desaix arrives, then turn.
 final napoleonMarengo = mission(
+  age: 3,
   id: 'napoleon_04',
   title: 'Marengo',
   rows: (Sketch(44, 22)
@@ -23,7 +24,7 @@ final napoleonMarengo = mission(
     ], techs: powderTechs, stock: stock(wood: 300, stone: 100, iron: 100, food: 5200)),
     scripted('desaix', 'Desaix', SeatRole.assault, const [], const {}, hostFood),
     scripted('austria', 'Austrians', SeatRole.assault, [
-      ...block(UnitType.musketeer, 35, 5, 24, width: 2, tag: 'austrians'), ...block(UnitType.dragoon, 38, 8, 8, width: 1, tag: 'austrians'),
+      ...block(UnitType.musketeer, 35, 5, 22, width: 2, tag: 'austrians'), ...block(UnitType.dragoon, 38, 8, 7, width: 1, tag: 'austrians'),
       ...block(UnitType.cannon, 39, 8, 4, width: 1, tag: 'austrians'),
     ], const {}, hostFood),
     scripted('flank', 'Flank column', SeatRole.assault, const [], const {}, hostFood),
@@ -37,18 +38,10 @@ final napoleonMarengo = mission(
     ],
     triggers: const [
       Trigger('flank', AllOf([InStage('turn'), ByRound(5)]), [
-        Spawn('flank', [
-          (UnitType.musketeer, 30, 18), (UnitType.musketeer, 31, 18), (UnitType.musketeer, 32, 18), (UnitType.musketeer, 33, 18), (UnitType.musketeer, 34, 18),
-          (UnitType.musketeer, 30, 19), (UnitType.musketeer, 31, 19), (UnitType.musketeer, 32, 19),
-          (UnitType.dragoon, 33, 19), (UnitType.dragoon, 34, 19), (UnitType.dragoon, 35, 19), (UnitType.dragoon, 36, 19),
-        ], tag: 'flank'),
+        Spawn('flank', [(UnitType.musketeer, 31, 18), (UnitType.musketeer, 32, 18), (UnitType.musketeer, 33, 18), (UnitType.musketeer, 34, 18), (UnitType.musketeer, 30, 19), (UnitType.musketeer, 31, 19), (UnitType.musketeer, 32, 19), (UnitType.dragoon, 33, 19), (UnitType.dragoon, 34, 19), (UnitType.dragoon, 35, 19), (UnitType.dragoon, 36, 19)], tag: 'flank'),
       ]),
       Trigger('desaix', InStage('turn'), [
-        Spawn('desaix', [
-          (UnitType.commander, 8, 10), (UnitType.musketeer, 8, 7), (UnitType.musketeer, 8, 8), (UnitType.musketeer, 8, 9), (UnitType.musketeer, 8, 11),
-          (UnitType.musketeer, 9, 7), (UnitType.musketeer, 9, 8), (UnitType.musketeer, 9, 9), (UnitType.musketeer, 9, 10),
-          (UnitType.musketeer, 9, 11), (UnitType.musketeer, 9, 12), (UnitType.musketeer, 8, 12), (UnitType.musketeer, 8, 13),
-        ], tag: 'desaix'),
+        Spawn('desaix', [(UnitType.musketeer, 8, 7), (UnitType.musketeer, 8, 8), (UnitType.musketeer, 8, 9), (UnitType.musketeer, 8, 11), (UnitType.musketeer, 9, 7), (UnitType.musketeer, 9, 8), (UnitType.musketeer, 9, 9), (UnitType.musketeer, 9, 10), (UnitType.musketeer, 9, 11), (UnitType.musketeer, 9, 12), (UnitType.musketeer, 8, 12)], tag: 'desaix'),
         Spawn('you', [
           (UnitType.dragoon, 7, 7), (UnitType.dragoon, 7, 8), (UnitType.dragoon, 7, 9), (UnitType.dragoon, 7, 10),
           (UnitType.dragoon, 7, 11), (UnitType.dragoon, 7, 12), (UnitType.dragoon, 6, 7), (UnitType.dragoon, 6, 8),

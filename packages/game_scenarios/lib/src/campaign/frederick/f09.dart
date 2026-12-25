@@ -52,7 +52,7 @@ final frederickNeumarkt = mission(
     ],
     defeat: const [Not(Units(min: 18))],
     roundLimit: 40,
-    stars: const [Goal('strong', Units(min: 27)), Goal('fast', ByRound(36))],
+    stars: const [Goal('strong', Units(min: 24)), Goal('fast', ByRound(36))],
     locks: powderAge,
     hints: const [Hint('bakery', InStage('bakery'))],
   ),

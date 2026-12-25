@@ -7,6 +7,7 @@ import '../sketch.dart';
 
 /// Leipzig, 1813: throw back the storm on three gates while an ally turns, then out over the one bridge.
 final napoleonLeipzig = mission(
+  age: 3,
   id: 'napoleon_09',
   title: 'Leipzig',
   rows: (Sketch(40, 30)
@@ -56,7 +57,7 @@ final napoleonLeipzig = mission(
     ],
     defeat: const [AllOf([Not(HeldPlace(19, 13)), InStage('storm')]), Not(Units(min: 10))],
     roundLimit: 50,
-    stars: const [Goal('army', Units(min: 20)), Goal('fast', ByRound(29))],
+    stars: const [Goal('army', Units(min: 20)), Goal('fast', ByRound(34))],
     locks: powderAge,
     hints: const [Hint('gates', InStage('storm'))],
   ),

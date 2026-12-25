@@ -20,6 +20,7 @@ const _tooStrong = 16;
 
 /// 5. Austerlitz, 1805: give up the Pratzen heights, let them come down on your right, and take the heights back.
 final napoleonAusterlitz = mission(
+  age: 3,
   id: 'napoleon_05',
   title: 'Austerlitz',
   rows: (Sketch(46, 30)

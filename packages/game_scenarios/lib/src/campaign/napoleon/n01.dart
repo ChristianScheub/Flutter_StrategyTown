@@ -7,6 +7,7 @@ import '../sketch.dart';
 
 /// Toulon, 1793: take the fort, bring the guns up, then turn them on the landing behind you.
 final napoleonToulon = mission(
+  age: 3,
   id: 'napoleon_01',
   title: 'Toulon',
   rows: (Sketch(30, 20)
@@ -19,7 +20,7 @@ final napoleonToulon = mission(
     player([
       library(3, 10), house(3, 12),
       unit(UnitType.commander, 5, 10),
-      ...block(UnitType.musketeer, 8, 7, 7), ...block(UnitType.soldierTroop, 10, 8, 4),
+      ...block(UnitType.musketeer, 8, 7, 7), ...block(UnitType.soldierTroop, 10, 8, 7),
       ...block(UnitType.cannon, 7, 8, 3),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 2700)),
     scripted('fort', 'Fort Mulgrave', SeatRole.guard, [
@@ -40,7 +41,7 @@ final napoleonToulon = mission(
       Trigger('ashore', Not(HeldPlace(19, 5, side: 'fort')), [
         Spawn('landing', [
           (UnitType.musketeer, 15, 14), (UnitType.musketeer, 16, 14), (UnitType.musketeer, 17, 14), (UnitType.musketeer, 15, 15),
-          (UnitType.musketeer, 16, 15), (UnitType.musketeer, 17, 15), (UnitType.dragoon, 14, 14), (UnitType.dragoon, 14, 15),
+          (UnitType.musketeer, 16, 15), (UnitType.musketeer, 17, 15), (UnitType.dragoon, 14, 14), (UnitType.dragoon, 14, 15), (UnitType.musketeer, 13, 16), (UnitType.musketeer, 14, 16),
           (UnitType.musketeer, 10, 17), (UnitType.musketeer, 11, 17), (UnitType.musketeer, 12, 17), (UnitType.dragoon, 10, 15), (UnitType.dragoon, 11, 15), (UnitType.dragoon, 12, 15), (UnitType.dragoon, 13, 15),
         ], tag: 'landing'),
       ]),

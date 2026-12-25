@@ -7,6 +7,7 @@ import '../sketch.dart';
 
 /// Lodi, 1796: one bridge, and the Austrian horse back on your own bank once you are over.
 final napoleonLodi = mission(
+  age: 3,
   id: 'napoleon_02',
   title: 'The Bridge at Lodi',
   rows: (Sketch(34, 20)
