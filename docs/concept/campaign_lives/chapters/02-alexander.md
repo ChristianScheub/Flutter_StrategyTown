@@ -1,0 +1,211 @@
+# Chapter 2: Alexander
+
+One life, ten missions, a great battle at the end. Status: proposal; numbers are tuned with the test player.
+
+## 1. Life and story arc
+
+Alexander III of Macedon (356 to 323 BC). The question of the chapter: **how far is far enough?** At first he has to prove
+himself (1), then he crosses into Asia and keeps winning (2 to 6), goes past the point where the war was about revenge
+(7, 8), goes into India (9, 10), and afterwards his own army stops him (epilogue).
+
+Thread: **Darius III** is the face of the enemy from mission 3 to 6; the quiet figure is **Parmenion** (the old general who
+advises caution) and, after him, the men who want to go home. Bucephalus, his horse, is mentioned in 1 and 10.
+
+Tone: bright at the start, more tired at the end. The enemies are not villains; Porus is treated with respect, as the
+sources say Alexander did.
+
+## 2. History and simplifications
+
+| Documented | Simplified for the game |
+|---|---|
+| Sacred Band destroyed at Chaeronea 338 BC, Alexander leading the left (Plutarch) | a small opening battle |
+| Granicus 334 BC: fought across a river, he nearly died (Cleitus saved him) | river with fords, "protect the commander" |
+| Issus 333 BC: narrow coastal plain, Darius fled | two shores make the narrows |
+| Siege of Tyre 332 BC: a causeway (mole) to the island city, the fleet helped | the player crosses with galleys, or along a narrow strip of land |
+| Gaugamela 331 BC: chariots, a gap in the Persian line, charge against Darius | great numbers, a gap opens on a set round |
+| Persian Gates 330 BC: pass defended, turned by a mountain path | a second, hidden path |
+| Jaxartes 329 BC: Scythians beaten with artillery covering the river crossing | catapults on the bank |
+| Sogdian Rock 327 BC: climbers took the heights | a narrow hidden way up |
+| Hydaspes 326 BC: crossing upstream at night in a storm while Craterus held the camp, Porus's elephants, about 80 to 200 by different sources | two-bank battle, 14 elephants |
+| The army refused to go beyond the Hyphasis | epilogue |
+
+The Macedonian phalanx is not added: **pikemen** stand for it (owner). Numbers are game-sized.
+
+## 3. Card and epilogue
+
+| | en | de |
+|---|---|---|
+| title | Alexander | Alexander |
+| card | A king of twenty, a horse nobody else could ride, and a map that stops too early. | Ein König mit zwanzig Jahren, ein Pferd, das sonst keiner reiten konnte, und eine Karte, die zu früh aufhört. |
+| epilogue | He wanted to march on. His army would not. Three years later he died in Babylon, and his generals divided what he had built. | Er wollte weiterziehen. Sein Heer wollte nicht. Drei Jahre später starb er in Babylon, und seine Generäle teilten auf, was er gebaut hatte. |
+
+## 4. The missions
+
+Common: era Antiquity, later eras locked, nothing else. Base techs ("Macedon"): `bronze_weapons`, `horseback_riding`,
+`archery`, `drill`, `pike_formations`, `tools`, `writing`, `mathematics`. Riders are the Companions. Missions without a city
+carry food for the whole army up to the limit.
+
+### 4.1 Chaeronea (338 BC): the king's son
+
+- **Goal**: (1) "Break the Greek wing" (2) "Destroy the Sacred Band" (tag of 6 elite soldiers).
+- **Twist**: the Greek centre comes forward when your commander advances too far.
+- **Map**: a valley between two ridges, a stream; the Greek line across it, the Sacred Band at the right end.
+- **Troops**: you 6 pikemen, 4 soldier troops, 4 riders, 1 commander (15); allied (your father's) 6 pikemen. Greeks 14
+  soldier troops, 4 archers, 6 Sacred Band (24).
+- **Limit**: 50. **Food**: 2400. **Stars**: "Lose no commander"; "Win by round 25".
+- **Briefing** en: "Your father holds the centre and watches you. The other wing is yours. There stands the Sacred Band,
+  who have never run." / de: "Dein Vater hält die Mitte und beobachtet dich. Der andere Flügel gehört dir. Dort steht die
+  Heilige Schar, die noch nie geflohen ist."
+- **Hint** en: "Riders beat archers; pikes beat riders." / de: "Reiter schlagen Bogenschützen, Piken schlagen Reiter."
+
+### 4.2 The Granicus (334 BC)
+
+- **Goal**: (1) "Get across the river" (2) "Beat the Persian cavalry" (3) "Take their camp".
+- **Twist**: a Persian lord strikes at your commander when you have crossed; losing the commander loses the mission.
+- **Map**: a river with three fords, a steep far bank (mountains with two cuts), Greek mercenaries on a hill behind.
+- **Troops**: you 10 pikemen, 8 riders, 4 archers, 1 commander (23). Persians 18 riders, 8 archers, 10 mercenaries (36).
+- **Limit**: 60. **Food**: 3800. **Stars**: "Lose at most 4 riders"; "Win by round 25".
+- **Briefing** en: "Asia begins at this water. They hold the other bank with horse, and they are looking for your helmet." /
+  de: "Asien beginnt an diesem Wasser. Sie halten das andere Ufer mit Reitern, und sie suchen deinen Helm."
+- **Hint** en: "Cross where the bank is flat. Keep your commander covered." / de: "Überquere, wo das Ufer flach ist. Halte
+  deinen Feldherrn gedeckt."
+
+### 4.3 Issus (333 BC)
+
+- **Goal**: (1) "Break through the narrows" (2) "Take the royal tent".
+- **Twist**: Darius flees when his guard is beaten; the war goes on (no chase).
+- **Map**: a narrow plain between sea and mountains with a river across; the Persians behind it, too many for the room.
+- **Troops**: you 14 pikemen, 6 soldier troops, 8 riders, 4 archers, 1 commander (33). Persians 24 soldier troops, 12
+  riders, 12 archers, royal guard 6 mercenaries (54); only a part can reach at once.
+- **Limit**: 60. **Food**: 5000. **Stars**: "Lose at most 5 pikemen"; "Win by round 25".
+- **Briefing** en: "Darius has come behind you. But the valley is narrow, and there his numbers stand in each other's way."
+  / de: "Darius ist dir in den Rücken gekommen. Doch das Tal ist eng, und dort stehen sich seine Massen selbst im Weg."
+
+### 4.4 Tyre (332 BC)
+
+- **Goal**: (1) "Win the sea" (sink the Tyrian galleys) (2) "Take the island city".
+- **Twist**: the Tyrians sally against your engines when your ram reaches the causeway.
+- **Map**: your camp and harbour on the coast, the walled island opposite, a narrow strip of land (the mole) to it.
+- **Troops**: you 6 pikemen, 4 soldier troops, 2 catapults, 2 rams, 4 galleys, 1 commander, 2 architects (13 fighters).
+  Tyre 4 galleys, 8 soldier troops, 4 archers, walls and 2 towers.
+- **Tech**: plus `sawmilling`, `seafaring`, `siege_engineering`, `siege_crews`. **Limit**: 80. **Food**: town with 3
+  farms and a harbour. **Stars**: "Lose no galley"; "Win by round 45".
+- **Briefing** en: "The city says it cannot be taken, because it stands in the sea. Then you will bring the land to it." /
+  de: "Die Stadt sagt, sie könne nicht genommen werden, weil sie im Meer steht. Dann bringst du das Land zu ihr."
+- **Hint** en: "Engines hit walls from three tiles away. Keep a guard by them." / de: "Belagerungsgeräte treffen Mauern aus
+  drei Feldern. Gib ihnen Schutz."
+
+### 4.5 The Pass of the Persians (330 BC)
+
+- **Goal**: (1) "Find the mountain path" (2) "Attack the defenders from both sides" (3) "Reach Persepolis".
+- **Twist and decision**: storm the gate directly (many losses) or send a column over the hidden path; the fog keeps the
+  path secret until scouted.
+- **Map**: a narrow gorge with a wall across it; a winding side path through forest and mountains behind it; a city behind.
+- **Troops**: you 10 pikemen, 4 soldier troops, 4 riders, 3 archers, 1 commander (22). Defenders 10 soldier troops, 8
+  archers, 1 tower; guard at Persepolis 6 (24).
+- **Limit**: 60. **Food**: 3800. **Stars**: "Lose at most 4 units"; "Win by round 30". **Fog**: on.
+- **Briefing** en: "The gate will cost you a lot of men if you knock. A shepherd says there is another way." / de: "Das
+  Tor kostet dich viele Männer, wenn du anklopfst. Ein Hirte sagt, es gebe noch einen anderen Weg."
+
+### 4.6 Gaugamela (331 BC): first great battle
+
+See the three acts in section 5.
+
+- **Goal**: (1) "Hold your wings" (2) "Break through to the Great King" (area goal at the tent) (3) "Take the tent".
+- **Twist**: chariots (riders) charge at round 3; a gap opens in the Persian centre at round 8.
+- **Map**: a wide flat plain, two low ridges as landmarks, the royal tent (fortress) behind the Persian centre.
+- **Troops**: you 18 pikemen, 10 soldier troops, 8 riders (Companions), 6 archers, 1 commander (43); allies (Parmenion's
+  wing) 8 soldier troops, 6 riders. Persians 36 soldier troops, 28 riders, 16 archers, guard 8 mercenaries (88).
+- **Limit**: 80. **Food**: 10500. **Stars**: "Lose no commander and at most 4 Companions"; "Win by round 30".
+- **Briefing** en: "His army is wider than yours. Do not try to be as wide. Wait for the gap, then ride straight at him." /
+  de: "Sein Heer ist breiter als deines. Versuch nicht, so breit zu sein. Warte auf die Lücke und reite dann direkt auf ihn
+  zu."
+- **Hint** en: "Your allies hold one side. Do not ride before the gap." / de: "Deine Verbündeten halten eine Seite. Reite
+  nicht vor der Lücke."
+
+### 4.7 The Jaxartes (329 BC)
+
+- **Goal**: (1) "Get artillery to the river" (2) "Clear the other bank" (3) "Beat the Scythian riders".
+- **Twist**: the Scythians pretend to flee and turn back (second wave from the side).
+- **Map**: a broad river with one ford, open steppe on the far side.
+- **Troops**: you 8 pikemen, 6 riders, 6 archers, 4 catapults, 1 commander (25). Scythians 20 riders, 10 archers.
+- **Tech**: plus `siege_engineering`, `siege_crews`. **Limit**: 60. **Food**: 4200. **Stars**: "Lose no catapult"; "Win by
+  round 30".
+- **Briefing** en: "They laugh from the other bank that you do not dare to cross. Let your engines answer first." / de:
+  "Vom anderen Ufer spotten sie, du traust dich nicht hinüber. Lass zuerst deine Geschütze antworten."
+
+### 4.8 The Sogdian Rock (327 BC)
+
+- **Goal**: (1) "Find the climbing path" (2) "Put 6 fighters on the heights" (3) "Take the fort".
+- **Twist and decision**: the defenders offer surrender if you arrive unseen (no fight needed once the units stand above);
+  storm instead and the garrison fights.
+- **Map**: a rock with a single gate road and a hidden second way through the mountains.
+- **Troops**: you 8 soldier troops, 6 archers, 1 commander, 1 ram (15). Garrison 12 soldier troops, 4 archers.
+- **Limit**: 60. **Food**: 2500. **Stars**: "Lose no fighter on the way up"; "Win by round 25". **Fog**: on.
+- **Briefing** en: "They say only soldiers with wings could take this rock. Find your winged men." / de: "Sie sagen, nur
+  Soldaten mit Flügeln könnten diesen Fels nehmen. Finde deine geflügelten Männer."
+
+### 4.9 The Cophen Valley (327 BC): the road into India
+
+- **Goal**: (1) "Take the two hill forts" (2) "Reach the river Hydaspes camp".
+- **Twist**: a second fort's garrison sallies against your baggage.
+- **Map**: two valleys with a fort each, a long mountain spur between them, a ford at the end.
+- **Troops**: you 10 pikemen, 6 soldier troops, 4 riders, 4 archers, 1 ram, 1 commander, 2 farmers (26 fighters).
+  Hill people 2 forts with 8 soldier troops and 4 archers each, sally 6.
+- **Limit**: 70. **Food**: 4800. **Stars**: "Lose no cart"; "Win by round 40".
+- **Briefing** en: "Beyond these hills lies the river, and beyond the river a king who will not bow. First the forts." /
+  de: "Hinter diesen Hügeln liegt der Fluss, und hinter dem Fluss ein König, der sich nicht beugt. Erst die Festungen."
+
+### 4.10 The Hydaspes (326 BC): the last battle
+
+See section 5.
+
+- **Goal**: (1) "Cross the river unseen" (2) "Break the elephants" (3) "Capture King Porus's standard" (area + building).
+- **Twist**: at round 4 Porus's son strikes the landing; the crossing only works if a force stays at the camp as bait.
+- **Map**: a wide river, your camp opposite the Indian camp, a wooded bend upstream with a ford, an island in the middle,
+  wet ground on the far bank.
+- **Troops**: you (crossing force) 18 pikemen, 8 riders, 8 horse archers (riders), 6 archers, 1 commander (41); Craterus
+  (allied, holds the camp) 12 pikemen, 6 soldier troops, 4 riders (22). Porus 40 soldier troops, 16 riders, 14 war
+  elephants, 12 archers, 4 knights (chariots) (86).
+- **Limit**: 90. **Food**: 12000. **Stars**: "Lose no commander"; "Win by round 40".
+- **Briefing** en: "The king waits on the other bank with elephants. Your horses will not stand in front of them. Go where
+  he does not expect you, and let your camp make a lot of noise." / de: "Der König wartet am anderen Ufer mit Elefanten.
+  Deine Pferde halten nicht vor ihnen stand. Geh dorthin, wo er dich nicht erwartet, und lass dein Lager viel Lärm machen."
+- **Hint** en: "Archers thin out elephants. Pikes are the wall they run into." / de: "Bogenschützen dünnen Elefanten aus.
+  Piken sind die Wand, in die sie laufen."
+
+## 5. The great battles in three acts
+
+| Act | Gaugamela | Hydaspes |
+|---|---|---|
+| 1 Set up | wings (you and Parmenion), centre, the Companions in reserve | camp holds with Craterus; the main force crosses at the upper ford |
+| 2 Battle | chariots, then the Persian left pushes round; hold the wing and save the baggage | the son's vanguard at the landing; then the main line with elephants: pikes hold, archers wear them down |
+| 3 Decision | the gap: ride through to the tent; the army breaks when the king's guard is gone | Craterus crosses when you engage and strikes the back (allied spawn); army breaks when half is gone or Porus's tent falls |
+
+## 6. Variety and difficulty
+
+| # | Task | Terrain | Size (you : enemy) | Difficulty |
+|---|---|---|---|---|
+| 1 | wing attack | valley | 15+6 : 24 | easy |
+| 2 | river crossing, protect the commander | river | 23 : 36 | easy-medium |
+| 3 | narrows | coast | 33 : 54 | medium |
+| 4 | siege with fleet | island | 13 : 16 + walls | medium-hard |
+| 5 | pass turned | mountains, fog | 22 : 24 | medium |
+| 6 | great battle | plain | 43 + 14 : 88 | hard |
+| 7 | artillery across a river | steppe | 25 : 30 | medium (breather) |
+| 8 | climb | rock, fog | 15 : 16 | medium |
+| 9 | two forts | hills | 26 : 30 | medium-hard |
+| 10 | greatest battle | river and plain | 41 + 22 : 86 | hardest |
+
+## 7. New building blocks
+
+Section attack orders, army break, allied army on a plan (S4). Elephants and pikemen exist. A ford-crossing "unseen" goal is
+an area goal plus a trigger on a set round; no new block.
+
+## 8. Sources
+
+- Arrian, *Anabasis*; Plutarch, *Alexander*; Diodorus 17; Curtius Rufus.
+- Web: [Battle of the Hydaspes](https://en.wikipedia.org/wiki/Battle_of_the_Hydaspes),
+  [Hydaspes (Livius)](https://www.livius.org/battle/hydaspes/),
+  [Chronology (Livius)](https://www.livius.org/articles/person/alexander-the-great/alexander-the-great-5/). Sources differ on
+  army sizes (elephants 85 or 200); the game does not use literal numbers. To be confirmed by the history review.
