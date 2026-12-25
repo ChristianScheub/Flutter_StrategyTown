@@ -160,6 +160,14 @@ void main() {
     expect(state.diplomacy.relation(friend, foe).status, DiplomaticStatus.alliance);
   });
 
+  test('assault sends one group of a guard at the enemy, the rest stays', () {
+    var state = _start(_objectives(orders: const [Order('foe', Assault(), groups: {'left'})]));
+    final from = _of(state, 'left').position, right = _of(state, 'right').position;
+    state = _round(state);
+    expect(_of(state, 'left').position.x, lessThan(from.x));
+    expect(_of(state, 'right').position, right);
+  });
+
   test('an allied computer side fights the common enemy', () {
     var state = _start(_objectives(orders: const [Order('friend', Advance(Area(13, 5, 15, 5)))]),
         role: SeatRole.guard);

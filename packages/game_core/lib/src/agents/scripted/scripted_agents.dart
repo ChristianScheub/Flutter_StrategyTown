@@ -44,13 +44,23 @@ final class ScriptedAgent implements PlayerAgent {
   }
 
   void _byRole(AgentSession session, String id) {
-    if (_attackInReach(session, id) || role == SeatRole.guard) return;
+    if (role == SeatRole.guard) {
+      _attackInReach(session, id);
+    } else {
+      _storm(session, id);
+    }
+  }
+
+  void _storm(AgentSession session, String id) {
+    if (_attackInReach(session, id)) return;
     _march(session, id);
     _attackInReach(session, id);
   }
 
   void _byOrder(AgentSession session, String id, Behaviour behaviour) {
     switch (behaviour) {
+      case Assault():
+        _storm(session, id);
       case Hold(:final area):
         if (_attackInReach(session, id)) return;
         final unit = _unit(session, id);

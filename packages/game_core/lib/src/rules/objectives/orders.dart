@@ -33,6 +33,12 @@ final class Flee extends Behaviour {
   final Area area;
 }
 
+/// Storm the nearest enemy, breaking the wall in the way, as the `assault` role does: for one group of a side whose
+/// role is another.
+final class Assault extends Behaviour {
+  const Assault();
+}
+
 /// An order for the units of the side [side] (its faction id), of one of [groups] (the whole side when null), while
 /// [when] holds (always when null). For each unit the first order that applies counts; without one the side's role does.
 final class Order {
