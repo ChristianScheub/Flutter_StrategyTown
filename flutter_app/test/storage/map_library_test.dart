@@ -159,6 +159,37 @@ void main() {
     expect(maps.values, {'map.5': fresh});
     expect(full.values, isEmpty);
   });
+
+  test('an imported text becomes a new map and overwrites none', () async {
+    final one = (await MapLibrary.save(map(), recipe: recipe)).key!;
+    final text = MapLibrary.exportText(map())!;
+
+    final done = await MapLibrary.importText(text, fallback: 'Imported');
+    expect(done.key, isNot(one));
+    final got = (await MapLibrary.read(done.key!))!;
+    expect((got.map.id, got.map.name, got.recipe), (map().id, 'Mine 2', null));
+    expect((await MapLibrary.list()), hasLength(2));
+
+    final unnamed = DrawnMap(name: ' \u202e ', rows: map().rows, starts: map().starts);
+    final other = await MapLibrary.importText(MapText.write(unnamed), fallback: 'Imported');
+    expect((await MapLibrary.read(other.key!))!.map.name, 'Imported');
+  });
+
+  test('a draft is not passed on, but a text of one is taken in as a draft', () async {
+    final draft = DrawnMap(name: 'Draft', rows: map().rows);
+    expect(MapLibrary.exportText(draft), isNull);
+    final done = await MapLibrary.importText(MapText.write(draft), fallback: 'Imported');
+    expect((await MapLibrary.read(done.key!))!.map.starts, isEmpty);
+  });
+
+  test('an import that cannot be read or kept says why', () async {
+    final bad = await MapLibrary.importText('hello', fallback: 'Imported');
+    expect((bad.key, bad.unreadable, bad.problem), (null, MapTextProblem.notAMap, null));
+    store.room = 0;
+    final full = await MapLibrary.importText(MapText.write(map()), fallback: 'Imported');
+    expect((full.key, full.problem), (null, MapStoreProblem.full));
+    expect(await MapLibrary.list(), isEmpty);
+  });
 }
 
 /// A store that cannot read one of its keys, as a damaged file.

@@ -40,6 +40,23 @@ class MapWrite {
   final MapStoreProblem? problem;
 }
 
+/// What an import did: the key of the new map, or why the text is none, or why it was not stored.
+class MapImport {
+  const MapImport.stored(String this.key)
+      : unreadable = null,
+        problem = null;
+  const MapImport.unreadable(MapTextProblem this.unreadable)
+      : key = null,
+        problem = null;
+  const MapImport.refused(MapStoreProblem this.problem)
+      : key = null,
+        unreadable = null;
+
+  final String? key;
+  final MapTextProblem? unreadable;
+  final MapStoreProblem? problem;
+}
+
 /// The maps on this device, one entry each in the [SaveStore]; the list is made from the keys, so there is no second list
 /// to keep in step. Writes run one after the other.
 class MapLibrary {
@@ -210,6 +227,26 @@ class MapLibrary {
       });
 
   static DrawnMap _named(DrawnMap map, String name) => DrawnMap(name: name, rows: map.rows, starts: map.starts);
+
+  /// The text [map] is sent as, null for a draft: a map no game can be played on is not passed on.
+  static String? exportText(DrawnMap map) => MapCheck.isPlayable(map) ? MapText.write(map) : null;
+
+  /// Keeps the map a text holds (see [MapText]) as a new one: its name cleaned and made free, [fallback] when it has
+  /// none. No map is ever overwritten. A map no game can be played on is kept too, as a draft.
+  static Future<MapImport> importText(String text, {required String fallback}) => _inTurn(() async {
+        final read = MapText.read(text);
+        final map = read.map;
+        if (map == null) return MapImport.unreadable(read.problem!);
+        try {
+          final clean = cleanName(map.name);
+          final name = await freeName(clean.isEmpty ? cleanName(fallback) : clean);
+          final write = await _save(_named(map, name), null, null, DateTime.now());
+          return write.key == null ? MapImport.refused(write.problem!) : MapImport.stored(write.key!);
+        } catch (e) {
+          debugPrint('The map could not be imported: $e');
+          return const MapImport.refused(MapStoreProblem.failed);
+        }
+      });
 
   /// Removes the map at [key]; games saved on it keep their own copy.
   static Future<void> delete(String key) => _inTurn(() async => (await SaveStore.instance()).remove(key));

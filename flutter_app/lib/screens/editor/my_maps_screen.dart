@@ -8,10 +8,11 @@ import '../../ui3d/hud/hud_style.dart';
 import 'editor_widgets.dart';
 import 'map_draft.dart';
 import 'map_paint.dart';
+import 'map_text_dialogs.dart';
 import 'shape_screen.dart';
 import 'starts_screen.dart';
 
-/// The player's maps: choose one for the game, make a new one, edit, rename, copy or delete. Pops with the key of the
+/// The player's maps: choose one for the game, make a new one or import one, edit, rename, copy, export or delete. Pops with the key of the
 /// chosen map (or of the one just made), null when the player went back.
 class MyMapsScreen extends StatefulWidget {
   const MyMapsScreen({super.key});
@@ -28,6 +29,14 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
 
   /// A new map or an editor is being opened: a second tap must not open another.
   bool _busy = false;
+
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -94,6 +103,23 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
     await _load();
   }
 
+  Future<void> _export(SavedMap saved) async {
+    final text = MapLibrary.exportText(saved.map);
+    if (text == null) return;
+    await showDialog<void>(context: context, builder: (_) => HudStyle.themed(context, MapExportDialog(name: saved.map.name, text: text)));
+  }
+
+  Future<void> _import() => _once(() async {
+        final key = await showDialog<String>(
+            context: context, builder: (_) => HudStyle.themed(context, MapImportDialog(fallbackName: context.t('editor:defaultName'))));
+        if (key == null || !mounted) return;
+        await _load();
+        if (!mounted) return;
+        // The new map is the one changed last: the first card.
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('editor:imported'))));
+      });
+
   Future<void> _delete(SavedMap saved) async {
     final yes = await confirm(context,
         title: context.t('editor:deleteTitle', args: {'name': saved.map.name}),
@@ -151,10 +177,22 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
           PopupMenuButton<String>(
             key: ValueKey('more-${saved.key}'),
             tooltip: context.t('common:more'),
-            onSelected: (what) => switch (what) { 'rename' => _rename(saved), 'copy' => _copy(saved), _ => _delete(saved) },
+            onSelected: (what) => switch (what) { 'rename' => _rename(saved), 'copy' => _copy(saved), 'export' => _export(saved), _ => _delete(saved) },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'rename', height: editorTouch, child: Text(context.t('editor:rename'))),
               PopupMenuItem(value: 'copy', height: editorTouch, child: Text(context.t('editor:copy'))),
+              PopupMenuItem(
+                value: 'export',
+                height: editorTouch,
+                enabled: problems == 0,
+                // A draft is not passed on, and the line says why.
+                child: problems == 0
+                    ? Text(context.t('editor:export'))
+                    : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        Text(context.t('editor:export')),
+                        Text(context.t('editor:exportDraft'), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
+                      ]),
+              ),
               const PopupMenuDivider(),
               PopupMenuItem(value: 'delete', height: editorTouch, child: Text(context.t('common:delete'), style: const TextStyle(color: HudStyle.bad))),
             ],
@@ -170,6 +208,26 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
     );
   }
 
+  /// Side by side; one under the other with very large text.
+  Widget _newAndImport() {
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >= 1.35;
+    final make = FilledButton.icon(
+        key: const ValueKey('new-map'),
+        style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),
+        onPressed: _busy ? null : _new,
+        icon: const Icon(Icons.add),
+        label: Text(context.t('editor:newMap'), textAlign: TextAlign.center));
+    final take = OutlinedButton.icon(
+        key: const ValueKey('import-map'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, editorTouch)),
+        onPressed: _busy ? null : _import,
+        icon: const Icon(Icons.download),
+        label: Text(context.t('editor:import'), textAlign: TextAlign.center));
+    return stacked
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [make, const SizedBox(height: 8), take])
+        : Row(children: [Expanded(child: make), const SizedBox(width: 8), Expanded(child: take)]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final maps = _maps;
@@ -183,17 +241,13 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
                     child: ListView.builder(
+                      controller: _scroll,
                       padding: const EdgeInsets.all(12),
                       itemCount: maps.length + 1,
                       itemBuilder: (context, i) => i > 0
                           ? _card(maps[i - 1])
                           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              FilledButton.icon(
-                          key: const ValueKey('new-map'),
-                          style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),
-                          onPressed: _busy ? null : _new,
-                          icon: const Icon(Icons.add),
-                          label: Text(context.t('editor:newMap'))),
+                              _newAndImport(),
                       const SizedBox(height: 12),
                       if (maps.isEmpty) Text(context.t('editor:noMaps'), textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.muted)),
                             ]),
