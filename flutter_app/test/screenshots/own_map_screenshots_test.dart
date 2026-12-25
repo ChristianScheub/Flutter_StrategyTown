@@ -76,7 +76,7 @@ void main() {
 
     for (final (size, o) in [(_portrait, 'p'), (_landscape, 'l')]) {
       await show(tester, const GameSetupScreen(initial: GameSetup(levels: ['easy', 'easy', 'easy'])), size, 'setup-random-$o');
-      await show(tester, GameSetupScreen(initial: const GameSetup(), initialMine: const GameSetup(), initialMap: saved, initialEndless: true), size, 'setup-mine-$o');
+      await show(tester, GameSetupScreen(initial: const GameSetup(), initialMine: const GameSetup(), openOnMine: true, initialMap: saved, initialEndless: true), size, 'setup-mine-$o');
       await show(tester, const MyMapsScreen(), size, 'mymaps-$o');
       await show(tester, const MyMapsScreen(), size, 'more-$o', before: () async {
         await tester.tap(find.text('More').first);
@@ -94,7 +94,7 @@ void main() {
         key: 'map.close',
         map: DrawnMap(name: 'Close', rows: [for (var y = 0; y < 48; y++) '.' * 48], starts: const [(-5, 0), (5, 0)]),
         changed: DateTime(2026));
-    await show(tester, GameSetupScreen(initial: const GameSetup(), initialMine: const GameSetup(), initialMap: close), _portrait, 'spacing-p', before: () async {
+    await show(tester, GameSetupScreen(initial: const GameSetup(), initialMine: const GameSetup(), openOnMine: true, initialMap: close), _portrait, 'spacing-p', before: () async {
       await Scrollable.ensureVisible(tester.element(find.byKey(const ValueKey('spacing-hidden'))), alignment: .7);
       await settle(tester, frames: 4, realMs: 10);
     });

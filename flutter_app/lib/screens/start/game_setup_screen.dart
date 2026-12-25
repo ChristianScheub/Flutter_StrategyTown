@@ -52,12 +52,14 @@ class GameSetupScreen extends StatefulWidget {
       this.hasLast = true,
       this.initialMap,
       this.initialMine,
+      this.openOnMine = false,
       this.initialEndless = false});
 
-  /// The player's map of the last game on one, the set-up of that game (non-null: the screen opens on "My map"), and
-  /// whether the world went on beyond it.
+  /// The player's map of the last game on one, the set-up of that game, whether that was the last game at all (the screen
+  /// then opens on "My map"), and whether the world went on beyond it.
   final SavedMap? initialMap;
   final GameSetup? initialMine;
+  final bool openOnMine;
   final bool initialEndless;
 
   /// The set-up of the last visit made fit for [scenario]: what it fixes has the preset's value, and a scenario with
@@ -89,7 +91,8 @@ class GameSetupScreen extends StatefulWidget {
     final choice = await Navigator.of(context).push<SetupChoice>(MaterialPageRoute(
         builder: (_) => GameSetupScreen(
             initialMap: usable ? map : null,
-            initialMine: drawn != null && drawn.mine && usable ? drawn.setup : null,
+            initialMine: usable ? drawn?.setup : null,
+            openOnMine: usable && (drawn?.mine ?? false),
             initialEndless: drawn?.endless ?? false,
             scenario: scenario,
             initial: saved.setup,
@@ -155,7 +158,10 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       _preset = 'first';
       _draft(_setup.copyWith(levels: _first.levels, styles: _first.styles));
     }
-    if (widget.initialMine != null && _map != null) _switchWorld(true);
+    if (widget.openOnMine && _map != null) {
+      _switchWorld(true);
+      _preset = 'last';
+    }
   }
 
   /// The smallest distance between two start places of the own map: cities may not be asked to stand farther apart.
@@ -449,7 +455,8 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       Wrap(spacing: 8, runSpacing: 4, children: [
         _presetChip('first', context.t('setup:presetFirst'), _first),
         _presetChip('mixed', context.t('setup:presetMixed'), _mixed),
-        _presetChip('last', context.t('setup:presetLast'), widget.hasLast ? widget.initial : null),
+        // Each world has its own last set-up.
+        _presetChip('last', context.t('setup:presetLast'), _mine ? widget.initialMine : (widget.hasLast ? widget.initial : null)),
         ChoiceChip(key: const ValueKey('preset-custom'), label: Text(context.t('setup:presetCustom')), selected: _preset == 'custom', onSelected: null),
       ]),
       const SizedBox(height: 10),

@@ -669,7 +669,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (choice == null || !mounted) return;
     final setup = choice.setup;
     if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('editor:notStarted'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));
       // Without a game there is nothing to go back to: ask again.
       if (!cancellable) return _newGame(cancellable: false);
       return;

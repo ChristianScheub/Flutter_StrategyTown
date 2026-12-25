@@ -23,6 +23,9 @@ class _StartsScreenState extends State<StartsScreen> {
   MapDraft get _draft => widget.draft;
   bool _saving = false;
 
+  bool _warnings = false;
+
+  /// While the map is written nothing changes and nothing is left.
   Future<void> _use() async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -40,6 +43,7 @@ class _StartsScreenState extends State<StartsScreen> {
 
   /// A map that came without a recipe has no step before this one: leaving it asks first.
   Future<void> _back() async {
+    if (_saving) return;
     if (_draft.recipe == null &&
         _draft.unsaved &&
         !await confirm(context,
@@ -98,6 +102,7 @@ class _StartsScreenState extends State<StartsScreen> {
             final selected = _draft.selected;
             final limit = _limit(context);
             final count = _draft.map.starts.length;
+            final warnings = [for (final i in _draft.issues) if (!i.kind.blocking) i];
             return EditorLayout(
               header: EditorHeader(
                 title: context.t('editor:startsTitle'),
@@ -108,28 +113,51 @@ class _StartsScreenState extends State<StartsScreen> {
                       key: const ValueKey('undo'),
                       tooltip: context.t('editor:undo'),
                       style: IconButton.styleFrom(minimumSize: const Size.square(editorTouch)),
-                      onPressed: _draft.canUndo ? _draft.undo : null,
+                      onPressed: _draft.canUndo && !_saving ? _draft.undo : null,
                       icon: const Icon(Icons.undo)),
                 ],
               ),
               picture: Padding(
                 padding: const EdgeInsets.all(8),
                 child: MapPicture(_draft.map,
-                    selected: selected, bad: {for (final i in _draft.issues) if (i.kind.blocking && i.start != null) i.start!}, onTile: _draft.tap),
+                    selected: selected,
+                    bad: {for (final i in _draft.issues) if (i.kind.blocking && i.start != null) i.start!},
+                    onTile: _saving ? null : _draft.tap,
+                    onStart: _saving ? null : _draft.select,
+                    startLabel: (i) => [
+                          context.t('editor:startLabel', args: {'n': i + 1}),
+                          if (i == 0) context.t('editor:you'),
+                          for (final issue in _draft.issues)
+                            if (issue.start == i) issueText(context, issue),
+                        ].join(', ')),
               ),
+              // The number of places stays on top: the problems come and go below it, not under the finger.
               controls: [
-                for (final issue in _draft.issues) _issue(context, issue),
                 Text(selected == null ? context.t('editor:tapStart') : context.t('editor:startSelected', args: {'n': selected + 1}),
                     style: const TextStyle(fontSize: 14)),
                 const SizedBox(height: 4),
                 Row(children: [
                   Expanded(child: Text(context.t('editor:startPlaces'))),
-                  _count(const ValueKey('fewer-places'), Icons.remove, context.t('editor:fewer'), _draft.canRemovePlace ? _draft.removePlace : null),
+                  _count(const ValueKey('fewer-places'), Icons.remove, context.t('editor:fewer'), _draft.canRemovePlace && !_saving ? _draft.removePlace : null),
                   SizedBox(width: 36, child: Text('$count', key: const ValueKey('place-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
-                  _count(const ValueKey('more-places'), Icons.add, context.t('editor:more'), _draft.canAddPlace ? _draft.addPlace : null),
+                  _count(const ValueKey('more-places'), Icons.add, context.t('editor:more'), _draft.canAddPlace && !_saving ? _draft.addPlace : null),
                 ]),
                 if (limit != null)
                   Padding(padding: const EdgeInsets.only(top: 4), child: Text(limit, key: const ValueKey('place-limit'), style: const TextStyle(fontSize: 13, color: HudStyle.muted))),
+                const SizedBox(height: 6),
+                for (final issue in _draft.issues)
+                  if (issue.kind.blocking) _issue(context, issue),
+                // Many places bring many warnings: more than two are folded into one line.
+                if (warnings.length > 2 && !_warnings)
+                  OutlinedButton.icon(
+                    key: const ValueKey('show-warnings'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, editorTouch)),
+                    onPressed: () => setState(() => _warnings = true),
+                    icon: const Icon(Icons.warning_amber, color: HudStyle.gold),
+                    label: Text(context.t('editor:warnings', count: warnings.length)),
+                  )
+                else
+                  for (final issue in warnings) _issue(context, issue),
               ],
               buttons: SizedBox(
                 width: double.infinity,

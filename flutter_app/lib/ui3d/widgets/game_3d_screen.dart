@@ -108,7 +108,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
     if (choice == null || !mounted) return;
     final setup = choice.setup;
     if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('editor:notStarted'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));
       if (!cancellable) return _newGame(cancellable: false);
       return;
     }

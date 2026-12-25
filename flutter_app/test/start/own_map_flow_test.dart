@@ -1,5 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/screens/editor/map_draft.dart';
+import 'package:flutter_city_frontend/screens/editor/map_paint.dart';
 import 'package:flutter_city_frontend/screens/editor/my_maps_screen.dart';
 import 'package:flutter_city_frontend/screens/editor/shape_screen.dart';
 import 'package:flutter_city_frontend/screens/editor/starts_screen.dart';
@@ -149,4 +151,91 @@ void main() {
     await _tap(tester, 'confirm');
     expect((await tester.runAsync(MapLibrary.list))!.map((m) => m.map.name), ['Two 2']);
   });
+
+  testWidgets('on a large map a finger finds the start it aims at', (tester) async {
+    final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.plains, seed: 2, size: 96), name: 'Big');
+    await _screen(tester, StartsScreen(draft: draft));
+    final before = draft.map.starts;
+    final picture = tester.getRect(find.byKey(const ValueKey('map-picture')));
+    final (:cell, :origin) = mapFit(draft.map, picture.size);
+    Offset at(int i) => picture.topLeft + origin + Offset((before[i].$1 + 48.5) * cell, (before[i].$2 + 48.5) * cell);
+    // Ten pixels off the middle of start 2 chooses it; a tap on it again lets it go; nothing moved.
+    await tester.tapAt(at(1) + const Offset(10, 0));
+    await tester.pump();
+    expect(draft.selected, 1);
+    await tester.tapAt(at(1));
+    await tester.pump();
+    expect(draft.selected, isNull);
+    await tester.tapAt(at(0));
+    await tester.pump();
+    await tester.tapAt(at(1) + const Offset(6, 0));
+    await tester.pump();
+    expect(draft.selected, 1, reason: 'another marker is chosen, the first is not moved beside it');
+    expect(draft.map.starts, before);
+  });
+
+  testWidgets('the number of places stays where it is while places are added', (tester) async {
+    final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.lakes, seed: 4), name: 'Many');
+    await _screen(tester, StartsScreen(draft: draft), size: const Size(360, 640));
+    final top = tester.getTopLeft(find.byKey(const ValueKey('more-places'))).dy;
+    while (draft.canAddPlace) {
+      await tester.tap(find.byKey(const ValueKey('more-places')));
+      await tester.pump();
+    }
+    expect(draft.map.starts.length, 9);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('more-places'))).dy, top);
+    expect(tester.getBottomLeft(find.byKey(const ValueKey('more-places'))).dy, lessThan(640));
+  });
+
+  test('tapping what is chosen already keeps the moved starts and adds no step to undo', () {
+    final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.island, seed: 5), name: 'Same');
+    draft.addPlace();
+    final places = draft.map.starts;
+    var steps = 0;
+    draft.reshape(draft.recipe!.copyWith(size: draft.recipe!.size));
+    draft.reshape(draft.recipe!.copyWith(shape: MapShape.island));
+    expect(draft.map.starts, places);
+    while (draft.canUndo) {
+      draft.undo();
+      steps++;
+    }
+    expect(steps, 1);
+  });
+
+  testWidgets('the own map remembers its set-up across a random game', (tester) async {
+    const mine = GameSetup(levels: ['hard'], fogOfWar: true);
+    await tester.runAsync(() async {
+      final map = MapShapes.generate(const MapRecipe(shape: MapShape.island, seed: 3), name: 'Duel');
+      final key = (await MapLibrary.save(map)).key!;
+      await SettingsService.saveDrawnSetup(mine, mapKey: key, endless: false);
+      await SettingsService.leaveDrawnSetup();
+      await SettingsService.saveSetup(Scenario.free, const SetupChoice(GameSetup(levels: ['easy', 'easy', 'easy'])));
+    });
+    await _open(tester);
+    await _tap(tester, 'world-mine');
+    await _tap(tester, 'start-game');
+    expect(_choice!.setup.levels, ['hard']);
+    expect(_choice!.setup.fogOfWar, isTrue);
+  });
+
+  testWidgets('a second tap on "New map" opens nothing more', (tester) async {
+    await _screen(tester, const MyMapsScreen());
+    final button = tester.widget<FilledButton>(find.byKey(const ValueKey('new-map')));
+    button.onPressed!();
+    button.onPressed!();
+    await tester.pumpAndSettle();
+    await _tap(tester, 'back');
+    await _tap(tester, 'confirm');
+    expect(find.byType(MyMapsScreen), findsOneWidget);
+    expect(find.byType(ShapeScreen), findsNothing);
+  });
+}
+
+/// One screen of the editor on a phone of [size].
+Future<void> _screen(WidgetTester tester, Widget screen, {Size size = const Size(390, 844)}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(home: screen));
+  await tester.pumpAndSettle();
 }

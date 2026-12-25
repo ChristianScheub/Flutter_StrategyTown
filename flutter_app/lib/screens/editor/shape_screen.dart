@@ -118,8 +118,13 @@ class _ShapeScreenState extends State<ShapeScreen> {
                 _slider('forest', context.t('editor:forest'), recipe.forest, (v) => recipe.copyWith(forest: v)),
                 _slider('mountains', context.t('editor:mountains'), recipe.mountains, (v) => recipe.copyWith(mountains: v)),
               ],
-              buttons: Row(children: [
-                Expanded(
+              // Side by side; one under the other with very large text.
+              buttons: Flex(
+                direction: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? Axis.vertical : Axis.horizontal,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                Flexible(
+                  fit: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? FlexFit.loose : FlexFit.tight,
                   child: OutlinedButton.icon(
                     key: const ValueKey('shuffle'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, editorTouch)),
@@ -128,8 +133,9 @@ class _ShapeScreenState extends State<ShapeScreen> {
                     label: Text(context.t('editor:shuffle'), textAlign: TextAlign.center),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
+                const SizedBox(width: 8, height: 8),
+                Flexible(
+                  fit: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? FlexFit.loose : FlexFit.tight,
                   child: FilledButton(
                     key: const ValueKey('next-starts'),
                     style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),

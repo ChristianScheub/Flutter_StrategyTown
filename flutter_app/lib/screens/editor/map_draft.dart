@@ -66,26 +66,41 @@ class MapDraft extends ChangeNotifier {
   }
 
   /// Shapes the map again from [recipe], with as many start places as it has; where they are changes with the ground.
-  void reshape(MapRecipe recipe) => _change(MapShapes.generate(recipe, places: _map.starts.length, name: _map.name), recipe);
+  void reshape(MapRecipe recipe) {
+    // What is chosen already is no new shape: the starts that were moved stay.
+    if (recipe == _recipe) return;
+    _change(MapShapes.generate(recipe, places: _map.starts.length, name: _map.name), recipe);
+  }
 
   void shuffle() {
     final recipe = _recipe;
     if (recipe != null) reshape(recipe.copyWith(seed: (recipe.seed * 48271 + 1) % 2147483647));
   }
 
-  /// Chooses the start at or next to the tile, or moves the chosen one there.
-  void tap(int x, int y) {
+  /// A tap on the tile ([x], [y]). Without a chosen start the nearest one within [reach] tiles is chosen; with one, a tap on
+  /// its own marker ([marker] tiles round it) lets it go, on another marker chooses that one, anywhere else moves it there.
+  void tap(int x, int y, {int reach = 2, int marker = 1}) {
     final starts = _map.starts;
+    var nearest = -1, far = 1 << 20;
     for (var i = 0; i < starts.length; i++) {
       final (sx, sy) = starts[i];
-      // A finger is wider than a tile: a few tiles round a start choose it.
-      if ((sx - x).abs() <= 2 && (sy - y).abs() <= 2 && i != _selected) {
-        select(i);
-        return;
+      final dx = (sx - x).abs(), dy = (sy - y).abs();
+      final d = dx > dy ? dx : dy;
+      if (d < far) {
+        far = d;
+        nearest = i;
       }
     }
     final chosen = _selected;
-    if (chosen == null || starts.contains((x, y))) return;
+    if (chosen == null) {
+      if (nearest >= 0 && far <= reach) select(nearest);
+      return;
+    }
+    if (nearest >= 0 && far <= marker) {
+      select(nearest == chosen ? null : nearest);
+      return;
+    }
+    if (starts.contains((x, y))) return;
     _change(DrawnMap(name: _map.name, rows: _map.rows, starts: [for (var i = 0; i < starts.length; i++) i == chosen ? (x, y) : starts[i]]), _recipe);
   }
 
@@ -113,11 +128,9 @@ class MapDraft extends ChangeNotifier {
 
   bool get canRemovePlace => _map.starts.length > 2;
 
-  /// Takes the chosen start away, or the last one.
+  /// Takes the last start away.
   void removePlace() {
     if (!canRemovePlace) return;
-    final gone = _selected ?? _map.starts.length - 1;
-    _selected = null;
-    _change(DrawnMap(name: _map.name, rows: _map.rows, starts: [..._map.starts]..removeAt(gone)), _recipe);
+    _change(DrawnMap(name: _map.name, rows: _map.rows, starts: [..._map.starts]..removeLast()), _recipe);
   }
 }

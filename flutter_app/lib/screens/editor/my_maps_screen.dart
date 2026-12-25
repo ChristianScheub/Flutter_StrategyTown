@@ -23,6 +23,12 @@ class MyMapsScreen extends StatefulWidget {
 class _MyMapsScreenState extends State<MyMapsScreen> {
   List<SavedMap>? _maps;
 
+  /// How many things stop a game on each map, worked out once when the list is read.
+  Map<String, int> _problems = const {};
+
+  /// A new map or an editor is being opened: a second tap must not open another.
+  bool _busy = false;
+
   @override
   void initState() {
     super.initState();
@@ -31,14 +37,32 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
 
   Future<void> _load() async {
     final maps = await MapLibrary.list();
-    if (mounted) setState(() => _maps = maps);
+    if (!mounted) return;
+    setState(() {
+      _maps = maps;
+      _problems = {for (final m in maps) m.key: MapCheck.check(m.map).where((i) => i.kind.blocking).length};
+    });
   }
 
-  Future<void> _new() async {
-    final name = await MapLibrary.freeName(context.t('editor:defaultName'));
-    if (!mounted) return;
-    final seed = DateTime.now().microsecondsSinceEpoch % 2147483647;
-    await _make(MapDraft.shaped(MapRecipe(shape: MapShape.island, seed: seed), name: name));
+  Future<void> _new() => _once(() async {
+        final base = context.t('editor:defaultName');
+        final taken = {for (final m in _maps ?? const <SavedMap>[]) m.map.name};
+        var n = 1;
+        while (taken.contains('$base $n')) {
+          n++;
+        }
+        final seed = DateTime.now().microsecondsSinceEpoch % 2147483647;
+        await _make(MapDraft.shaped(MapRecipe(shape: MapShape.island, seed: seed), name: '$base $n'));
+      });
+
+  Future<void> _once(Future<void> Function() open) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await open();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// A map with a recipe opens on its shape, one without on its starts.
@@ -83,7 +107,7 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
 
   Widget _card(SavedMap saved) {
     final map = saved.map;
-    final problems = MapCheck.check(map).where((i) => i.kind.blocking).length;
+    final problems = _problems[saved.key] ?? 0;
     return Container(
       key: ValueKey('card-${saved.key}'),
       margin: const EdgeInsets.only(bottom: 10),
@@ -95,10 +119,17 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(map.name, style: const TextStyle(fontSize: 18, color: HudStyle.gold, fontWeight: FontWeight.w600)),
+              InkWell(
+                key: ValueKey('name-${saved.key}'),
+                onTap: () => _rename(saved),
+                child: Text(map.name, style: const TextStyle(fontSize: 18, color: HudStyle.gold, fontWeight: FontWeight.w600)),
+              ),
               Text(
                   context.t('editor:mapInfo',
                       args: {'width': map.width, 'height': map.height, 'places': context.t('editor:places', count: map.starts.length)}),
+                  style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+              Text(
+                  context.t('load:date', args: {'day': saved.changed.day, 'month': saved.changed.month, 'time': '${saved.changed.hour.toString().padLeft(2, '0')}:${saved.changed.minute.toString().padLeft(2, '0')}'}),
                   style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
               if (problems > 0) Text(context.t('editor:draft', count: problems), style: const TextStyle(fontSize: 13, color: HudStyle.bad)),
             ]),
@@ -114,7 +145,7 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
           OutlinedButton.icon(
               key: ValueKey('edit-${saved.key}'),
               style: OutlinedButton.styleFrom(minimumSize: const Size(editorTouch, editorTouch)),
-              onPressed: () => _make(MapDraft(map: map, recipe: saved.recipe, key: saved.key)),
+              onPressed: _busy ? null : () => _once(() => _make(MapDraft(map: map, recipe: saved.recipe, key: saved.key))),
               icon: const Icon(Icons.edit),
               label: Text(context.t('editor:edit'))),
           PopupMenuButton<String>(
@@ -151,17 +182,22 @@ class _MyMapsScreenState extends State<MyMapsScreen> {
               : Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
-                    child: ListView(padding: const EdgeInsets.all(12), children: [
-                      FilledButton.icon(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: maps.length + 1,
+                      itemBuilder: (context, i) => i > 0
+                          ? _card(maps[i - 1])
+                          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              FilledButton.icon(
                           key: const ValueKey('new-map'),
                           style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),
-                          onPressed: _new,
+                          onPressed: _busy ? null : _new,
                           icon: const Icon(Icons.add),
                           label: Text(context.t('editor:newMap'))),
                       const SizedBox(height: 12),
                       if (maps.isEmpty) Text(context.t('editor:noMaps'), textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.muted)),
-                      for (final saved in maps) _card(saved),
-                    ]),
+                            ]),
+                    ),
                   ),
                 ),
         ),
@@ -190,6 +226,7 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
         title: Text(context.t('editor:rename')),
         content: TextField(
           key: const ValueKey('map-name'),

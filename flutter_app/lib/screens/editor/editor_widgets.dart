@@ -86,7 +86,7 @@ class EditorLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EditorFrame(
         child: LayoutBuilder(builder: (context, c) {
-          final sideways = c.maxWidth > c.maxHeight;
+          final sideways = c.maxWidth > c.maxHeight && MediaQuery.textScalerOf(context).scale(1) <= 1.4;
           final scroll = ScrollHint(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: controls));
@@ -98,6 +98,22 @@ class EditorLayout extends StatelessWidget {
                 width: (c.maxWidth * .45).clamp(280, 380),
                 child: ColoredBox(color: HudStyle.panelSolid, child: Column(children: [header, Expanded(child: scroll), foot])),
               ),
+            ]);
+          }
+          // Very large text leaves no room for both: then the picture scrolls with the controls.
+          final large = MediaQuery.textScalerOf(context).scale(1) > 1.4 && c.maxHeight < 700;
+          if (large) {
+            return Column(children: [
+              header,
+              Expanded(
+                child: ColoredBox(
+                  color: HudStyle.panelSolid,
+                  child: ScrollHint(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [SizedBox(height: 240, child: picture), ...controls])),
+                ),
+              ),
+              foot,
             ]);
           }
           return Column(children: [

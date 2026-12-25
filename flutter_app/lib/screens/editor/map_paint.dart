@@ -85,6 +85,9 @@ void _paintTile(Canvas canvas, Rect r, GroundKind kind) {
   return (cell: cell, origin: Offset((size.width - cell * map.width) / 2, (size.height - cell * map.height) / 2));
 }
 
+/// How large the marker of a start is drawn, for tiles of [cell] in a picture of [size].
+double markerRadius(double cell, Size size) => math.max(cell * .9, math.min(11.0, size.shortestSide / 9));
+
 /// The whole map with its start places.
 class MapPainter extends CustomPainter {
   MapPainter(this.map, {this.selected, this.bad = const {}, this.you});
@@ -106,7 +109,7 @@ class MapPainter extends CustomPainter {
         _paintTile(canvas, Rect.fromLTWH(origin.dx + x * cell, origin.dy + y * cell, cell + .5, cell + .5), DrawnMap.legend[map.rows[y][x]]!);
       }
     }
-    final radius = math.max(cell * .9, math.min(11.0, size.shortestSide / 9));
+    final radius = markerRadius(cell, size);
     final frame = map.frame;
     for (var i = 0; i < map.starts.length; i++) {
       final (sx, sy) = map.starts[i];
@@ -157,34 +160,61 @@ class MapThumb extends StatelessWidget {
 
 /// The map as large as there is room, with [onTile] for a tap on one of its tiles.
 class MapPicture extends StatelessWidget {
-  const MapPicture(this.map, {super.key, this.selected, this.bad = const {}, this.onTile});
+  const MapPicture(this.map, {super.key, this.selected, this.bad = const {}, this.onTile, this.onStart, this.startLabel});
 
   final DrawnMap map;
   final int? selected;
   final Set<int> bad;
 
-  /// A tap on the tile of the frame's coordinates.
-  final void Function(int x, int y)? onTile;
+  /// A tap on the tile of the frame's coordinates; [reach] is how many tiles a finger covers, [marker] how many the drawn
+  /// marker of a start does.
+  final void Function(int x, int y, {required int reach, required int marker})? onTile;
+
+  /// For a screen reader: what each start is called, and choosing it.
+  final String Function(int start)? startLabel;
+  final void Function(int start)? onStart;
+
+  /// Half the size of a target a finger hits.
+  static const double _finger = 24;
 
   @override
   Widget build(BuildContext context) => Semantics(
         label: context.t('editor:mapPicture'),
-        image: true,
+        container: true,
+        explicitChildNodes: true,
         child: LayoutBuilder(builder: (context, c) {
           final size = c.biggest;
-          return GestureDetector(
-            key: const ValueKey('map-picture'),
-            behavior: HitTestBehavior.opaque,
-            onTapUp: onTile == null
-                ? null
-                : (tap) {
-                    final (:cell, :origin) = mapFit(map, size);
-                    final p = tap.localPosition - origin;
-                    final x = (p.dx / cell).floor(), y = (p.dy / cell).floor();
-                    if (x >= 0 && y >= 0 && x < map.width && y < map.height) onTile!(x + map.frame.originX, y + map.frame.originY);
-                  },
-            child: RepaintBoundary(child: CustomPaint(size: size, painter: MapPainter(map, selected: selected, bad: bad, you: context.t('editor:you')))),
-          );
+          final (:cell, :origin) = mapFit(map, size);
+          final frame = map.frame;
+          return Stack(children: [
+            GestureDetector(
+              key: const ValueKey('map-picture'),
+              behavior: HitTestBehavior.opaque,
+              onTapUp: onTile == null
+                  ? null
+                  : (tap) {
+                      final p = tap.localPosition - origin;
+                      final x = (p.dx / cell).floor(), y = (p.dy / cell).floor();
+                      if (x < 0 || y < 0 || x >= map.width || y >= map.height) return;
+                      onTile!(x + frame.originX, y + frame.originY,
+                          reach: math.max(2, (_finger / cell).ceil()), marker: math.max(1, (markerRadius(cell, size) / cell).ceil()));
+                    },
+              child: RepaintBoundary(child: CustomPaint(size: size, painter: MapPainter(map, selected: selected, bad: bad, you: context.t('editor:you')))),
+            ),
+            // Nothing is drawn here: each start as a thing a screen reader finds and chooses.
+            if (startLabel != null)
+              for (var i = 0; i < map.starts.length; i++)
+                Positioned(
+                  left: origin.dx + (map.starts[i].$1 - frame.originX + .5) * cell - _finger,
+                  top: origin.dy + (map.starts[i].$2 - frame.originY + .5) * cell - _finger,
+                  width: _finger * 2,
+                  height: _finger * 2,
+                  child: IgnorePointer(
+                    child: Semantics(
+                        key: ValueKey('start-$i'), button: true, selected: i == selected, label: startLabel!(i), onTap: onStart == null ? null : () => onStart!(i)),
+                  ),
+                ),
+          ]);
         }),
       );
 }
