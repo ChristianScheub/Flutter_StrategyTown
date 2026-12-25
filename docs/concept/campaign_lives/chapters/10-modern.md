@@ -504,7 +504,8 @@ Civilians: 8 fishing boats (townspeople leaving by sea).
 | 3 Land and end | Marines by boat and helicopter, tanks ashore, stop the launchers. | The siege army holds, then counter-attacks; rocket launchers count down; a convoy leaves. | Advances to the landing. | Spare the retreating convoy. |
 
 Army break: when fewer than 12 of the siege army are left, the siege is lifted (`Rout`). The break does not fulfil the goals about the townspeople
-or the port: they are always earned, and the convoy leaves when act 3 begins. Spawns only happen while it has not fired. This finale is by far the largest:
+or the port: they are always earned, and the convoy leaves when act 3 begins. Spawns only happen while it has not fired. The break trigger holds only in the last stage (`InStage`), and no stage goal asks for a group whose `Spawn` the break
+can suppress. This finale is by far the largest:
 round time and the length of the whole game (80 rounds) must be measured on a phone (N-01); the armies shrink if it is
 too slow.
 
