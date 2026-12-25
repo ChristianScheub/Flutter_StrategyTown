@@ -2040,7 +2040,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           myBuildings: widget.buildings,
           myUnits: widget.units,
           enemyBuildings: widget.enemyBuildings ?? const [],
-          view: MiniMapView.iso(_camera),
+          view: MiniMapView.iso(_camera, held: explored.limit != null),
           size: size,
           onJump: (p) {
             _queue.playerMoved();

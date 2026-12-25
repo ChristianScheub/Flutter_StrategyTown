@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredArea;
 import 'package:flutter_city_frontend/widgets/map_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +114,15 @@ void main() {
         expect(camera.centerX, lessThanOrEqualTo(e.limit!.maxX + 1.0));
         expect(camera.centerY, lessThanOrEqualTo(e.limit!.maxY + 1.0));
       }
+      // Where the camera looks is on the mini map: far off with fog of war, and at the limit without.
+      controller.jumpToPosition!(const Position(x: 120, y: -90));
+      await frames();
+      final mini = tester.widget<MiniMap3D>(find.byType(MiniMap3D));
+      expect(mini.view.held, !fog);
+      final box = tester.getSize(find.byType(MiniMap3D));
+      final fit = tester.state<State<MiniMap3D>>(find.byType(MiniMap3D));
+      final at = (fit as dynamic).debugFit().toBox(mini.view.centre.dx, mini.view.centre.dy) as Offset;
+      expect((Offset.zero & box).contains(at), isTrue, reason: 'fog $fog: $at in $box');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     }

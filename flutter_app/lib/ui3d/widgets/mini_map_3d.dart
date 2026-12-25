@@ -22,7 +22,10 @@ class MiniMapView {
   /// Whether the outline is cut to the shown world (a perspective view reaches
   /// far beyond it and would run out of the box).
   final bool bounded;
-  const MiniMapView(this.centre, this.corners, {this.bounded = false});
+
+  /// Whether the mini map stays on the shown world wherever the camera looks (else it reaches to where it looks).
+  final bool held;
+  const MiniMapView(this.centre, this.corners, {this.bounded = false, this.held = false});
 
   /// [polygon] cut to the rectangle [to] (Sutherland-Hodgman, one side after the other).
   static List<Offset> cut(List<Offset> polygon, Rect to) {
@@ -48,7 +51,8 @@ class MiniMapView {
   }
 
   /// The view of the classic map.
-  factory MiniMapView.iso(IsoCamera camera) {
+  /// With [held] (an endless world whose shown part grows with looking around) the outline is cut to the shown world.
+  factory MiniMapView.iso(IsoCamera camera, {bool held = false}) {
     final v = camera.viewport;
     Offset corner(double sx, double sy) {
       final (x, y) = IsoProjection.toWorld(camera.screenToBase(Offset(sx, sy)));
@@ -57,7 +61,8 @@ class MiniMapView {
 
     return MiniMapView(Offset(camera.centerX, camera.centerY),
         v.width > 0 ? [corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)] : const [],
-        bounded: true);
+        bounded: held,
+        held: held);
   }
 }
 
@@ -171,12 +176,15 @@ class _MiniMap3DState extends State<MiniMap3D> {
     _picture.ensure(widget.map, e, land: widget.land, borders: false, markOwn: false, background: !first || large);
   }
 
+  /// How the world is laid into the box (for tests).
+  @visibleForTesting
+  MiniMapFit debugFit() => _fit();
+
   MiniMapFit _fit() {
     final e = widget.explored;
     final c = widget.view.centre;
     var x0 = c.dx - 12, x1 = c.dx + 12, y0 = c.dy - 12, y1 = c.dy + 12;
-    // Where the outline is cut to the shown world, the map stays that world wherever the camera looks.
-    if (widget.view.bounded && (e.count > 0 || e.showAll)) {
+    if (widget.view.held && (e.count > 0 || e.showAll)) {
       x0 = e.frameMinX.toDouble();
       y0 = e.frameMinY.toDouble();
       x1 = e.frameMaxX + 1.0;

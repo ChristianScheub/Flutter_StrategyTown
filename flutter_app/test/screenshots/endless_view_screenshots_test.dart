@@ -68,6 +68,10 @@ void main() {
           await shot('1-start');
           controller.jumpToPosition?.call(const Position(x: 75, y: -40));
           await shot('2-far');
+          // With fog of war far off: the mini map still shows where.
+          if (fog) {
+            controller.jumpToPosition?.call(const Position(x: 120, y: -90));
+          }
           controller.setZoom?.call(0.0001);
           await shot('3-out');
           controller.setZoom?.call(0.0001);
