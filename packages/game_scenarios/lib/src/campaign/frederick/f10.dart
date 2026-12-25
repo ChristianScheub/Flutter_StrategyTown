@@ -56,22 +56,15 @@ final frederickLeuthen = mission(
     triggers: const [
       // The general's fall counts once the last act has begun: no ride past the army ends the battle.
       Trigger('break', AnyOf([AllOf([InStage('village'), GroupBeaten(_general)]), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
-        Rout({..._sections, _general, 'reserve'}),
+        Rout({..._sections, _general}),
       ]),
-      // Head-on, without the march behind the hills: their reserve is at once in the flank.
-      Trigger('headOn', AllOf([Not(InStage('village')), GroupIn({'army'}, Area(31, 9, 40, 24), min: 6)]), [
-        Spawn('austria', [
-          (UnitType.musketeer, 27, 14), (UnitType.musketeer, 28, 14), (UnitType.musketeer, 29, 14), (UnitType.musketeer, 30, 14),
-          (UnitType.musketeer, 27, 15), (UnitType.musketeer, 28, 15), (UnitType.musketeer, 29, 15), (UnitType.musketeer, 30, 15),
-          (UnitType.musketeer, 27, 19), (UnitType.musketeer, 28, 19), (UnitType.musketeer, 29, 19), (UnitType.musketeer, 30, 19),
-          (UnitType.dragoon, 27, 20), (UnitType.dragoon, 28, 20), (UnitType.dragoon, 29, 20), (UnitType.dragoon, 30, 20),
-        ], tag: 'reserve'),
-      ]),
+      // Head-on, without the march behind the hills: their whole line falls on you.
+      Trigger('headOn', AllOf([Not(InStage('village')), GroupIn({'army'}, Area(31, 9, 40, 24), min: 6)]), []),
       Trigger('strike', AnyOf([InStage('village'), RoundReached(30), Fired('headOn')]), []),
     ],
     orders: const [
       Order('austria', Protect(_general), groups: {_guard}),
-      Order('austria', Assault(), groups: {'reserve', _left, _centre, _right}, when: Fired('headOn')),
+      Order('austria', Assault(), groups: {_left, _centre, _right}, when: Fired('headOn')),
       Order('austria', Assault(), groups: {_horse}, when: Fired('strike')),
       Order('austria', Advance(Area(33, 15, 36, 20)), groups: {_right, _centre}, when: Fired('strike')),
       Order('austria', Advance(Area(29, 3, 32, 9)), groups: {_right}, when: InStage('march')),
