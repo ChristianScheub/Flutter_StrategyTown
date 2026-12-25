@@ -73,26 +73,32 @@ void main() {
     });
   }
 
-  // Nor is waiting for the Romans to walk up and then charging them: they do not flee before the ring is closed.
-  for (final wait in const [3, 5, 6, 7, 10]) {
+  // Waiting for the Romans to walk up and then charging them may win, but the ring is never closed: no star for it,
+  // and so never all three.
+  for (final wait in const [0, 3, 5, 6, 7, 10]) {
     for (final shootFirst in const [false, true]) {
-      test('is lost by standing $wait rounds and then marching as one at the nearest'
-          '${shootFirst ? ', shooting first' : ''}', () {
-        final verdict = Bot(id).play((bot) {
-          final army = men(bot);
-          if (bot.state.turn <= wait || army.isEmpty) return bot.strike();
-          final middle = Position(
-              x: army.map((u) => u.position.x).reduce((a, b) => a + b) ~/ army.length,
-              y: army.map((u) => u.position.y).reduce((a, b) => a + b) ~/ army.length);
-          final foes = [
-            for (final u in bot.state.units)
-              if (u.ownerID != bot.me && DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position,
-          ]..sort((a, b) => Bot.distance(a, middle).compareTo(Bot.distance(b, middle)));
-          if (shootFirst) bot.strike();
-          marchAll(bot, (_) => foes.firstOrNull ?? rome);
-        }, rounds: 100);
-        expect(verdict?.won, isNot(true));
-      });
+      for (final recruit in const [null, UnitType.archer, UnitType.soldierTroop]) {
+        test('gives no ring star for standing $wait rounds and then marching at the nearest'
+            '${shootFirst ? ', shooting first' : ''}${recruit == null ? '' : ', training ${recruit.name}'}', () {
+          final bot = Bot(id);
+          final verdict = bot.play((b) {
+            if (recruit != null) b.train(recruit);
+            final army = men(b);
+            if (b.state.turn <= wait || army.isEmpty) return b.strike();
+            final middle = Position(
+                x: army.map((u) => u.position.x).reduce((a, c) => a + c) ~/ army.length,
+                y: army.map((u) => u.position.y).reduce((a, c) => a + c) ~/ army.length);
+            final foes = [
+              for (final u in b.state.units)
+                if (u.ownerID != b.me && DiplomacyRules.atWar(b.state, b.me, u.ownerID)) u.position,
+            ]..sort((a, c) => Bot.distance(a, middle).compareTo(Bot.distance(c, middle)));
+            if (shootFirst) b.strike();
+            marchAll(b, (_) => foes.firstOrNull ?? rome);
+          }, rounds: 100);
+          expect(bot.state.scenario!.objectives!.fired, isNot(contains('closed')));
+          expect((verdict?.won ?? false) && verdict!.stars == 3, isFalse);
+        });
+      }
     }
   }
 

@@ -241,9 +241,9 @@ See section 5.
 - **Tech**: Roman plus `ironworking`, `drill`. **Limit**: 90. **Food**: 14500 (start stock; the camp town adds farms).
 - **Stars**: see Texts.
 - **Briefing** en: "Cross the stream and climb to their line. Gnaeus, son of Pompey, holds the heights, and Labienus, once your best man, is with him. Here you fight for your life." / de: „Überquere den Bach und steig zu ihrer Linie. Gnaeus, Sohn des Pompeius, hält die Höhe, und Labienus, einst dein bester Mann, ist bei ihm. Hier kämpfst du um dein Leben.“
-- **Hint** en: "Hold your line until Bogud attacks the camp; then push." / de: „Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor.“
+- **Hint** en: "Hold your line until round 10, then push; Bogud attacks their camp." / de: „Halte deine Linie bis Runde 10, dann stoß vor; Bogud greift ihr Lager an.“
 - **New blocks**: all finale blocks (section orders, army break, decision).
-- **Texts**: Ziele de: (1) „Überquere den Bach“ (2) „Brich die Linie auf der Höhe“ (3) „Nimm das Lager der Pompejaner“. Sterne en: "Lose at most 8 legionaries"; "Win by round 40". Sterne de: „Verliere höchstens 8 Legionäre“; „Siege bis Runde 40“.
+- **Texts**: Ziele de: (1) „Überquere den Bach“ (2) „Brich die Linie auf der Höhe“ (3) „Nimm das Lager der Pompejaner“. Sterne en: "Lose at most 8 legionaries"; "Do not rush their line before round 10". Sterne de: „Verliere höchstens 8 Legionäre“; „Stürm ihre Linie nicht vor Runde 10“.
 
 ## 5. The great battle in three acts (Pharsalus and Munda, Alesia alike)
 

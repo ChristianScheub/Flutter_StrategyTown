@@ -6115,7 +6115,7 @@
           "hold": "Let the centre give way to the stones",
           "ring": "Get their army down to 48, then 6 riders behind",
           "break": "Destroy the Roman army",
-          "riders": "Lose at most 10 riders",
+          "closed": "Close the ring before Rome flees",
           "centre": "Keep 10 soldier troops"
         },
         "hint": {
@@ -6420,10 +6420,10 @@
           "line": "Break the line on the heights",
           "camp": "Take the Pompeian camp",
           "legions": "Lose at most 8 legionaries",
-          "fast": "Win by round 40"
+          "patient": "Do not rush their line before round 10"
         },
         "hint": {
-          "bogud": "Hold your line until Bogud attacks the camp; then push."
+          "bogud": "Hold your line until round 10, then push; Bogud attacks their camp."
         },
         "act": {
           "line": "You are across the stream. Their line waits on the heights.",
@@ -6713,7 +6713,6 @@
       "fleeRule": "The enemy flees below {{count}} units or if its general falls",
       "fleeRuleFog": "The enemy flees if its general falls",
       "fleeRuleLater": "The enemy flees below {{count}} units. If its general falls, it flees only from act {{act}}.",
-      "fleeRuleFrom": "Only from act {{act}} does the enemy flee: below {{count}} units or without its general.",
       "fleeRuleFogLater": "If its general falls, the enemy flees only from act {{act}}.",
       "fled": "The enemy army flees!",
       "fledGeneral": "The enemy general has fallen. The rest flees.",
@@ -13308,7 +13307,7 @@
           "hold": "Lass die Mitte bis zu den Steinen weichen",
           "ring": "Bring ihr Heer auf 48, dann 6 Reiter dahinter",
           "break": "Vernichte das römische Heer",
-          "riders": "Verliere höchstens 10 Reiter",
+          "closed": "Schließ den Ring, ehe Rom flieht",
           "centre": "Halte 10 Soldatentrupps am Leben"
         },
         "hint": {
@@ -13613,10 +13612,10 @@
           "line": "Brich die Linie auf der Höhe",
           "camp": "Nimm das Lager der Pompejaner",
           "legions": "Verliere höchstens 8 Legionäre",
-          "fast": "Siege bis Runde 40"
+          "patient": "Stürm ihre Linie nicht vor Runde 10"
         },
         "hint": {
-          "bogud": "Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor."
+          "bogud": "Halte deine Linie bis Runde 10, dann stoß vor; Bogud greift ihr Lager an."
         },
         "act": {
           "line": "Du bist über den Bach. Ihre Linie wartet auf der Höhe.",
@@ -13906,7 +13905,6 @@
       "fleeRule": "Der Feind flieht unter {{count}} Einheiten oder wenn sein Feldherr fällt",
       "fleeRuleFog": "Der Feind flieht, wenn sein Feldherr fällt",
       "fleeRuleLater": "Der Feind flieht unter {{count}} Einheiten. Fällt sein Feldherr, flieht er erst ab Akt {{act}}.",
-      "fleeRuleFrom": "Erst ab Akt {{act}} flieht der Feind: unter {{count}} Einheiten oder ohne Feldherrn.",
       "fleeRuleFogLater": "Fällt sein Feldherr, flieht der Feind erst ab Akt {{act}}.",
       "fled": "Das feindliche Heer flieht!",
       "fledGeneral": "Der feindliche Feldherr ist gefallen. Der Rest flieht.",
