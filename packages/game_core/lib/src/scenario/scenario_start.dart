@@ -1,5 +1,6 @@
 import 'package:game_world/game_world.dart' show Maps;
 
+import 'leaders.dart';
 import '../agents/rule_based/ai_profile.dart';
 import '../models/game_rng.dart';
 import '../rules/era_rules.dart';
@@ -70,10 +71,12 @@ abstract final class ScenarioStart {
     // The players in order, each computer player with the profile of its level and play style.
     var players = state.playerManager;
     final profiles = <String, AiProfile>{};
+    final leaders = _leaderNames(plan, worldSeed).iterator;
     for (var i = 0; i < plan.seats.length; i++) {
       final seat = plan.seats[i];
       final id = seat.id ?? PlayerIds.defaultFor(isAi: seat.isAi, index: i);
-      players = seat.isAi ? players.addAIPlayer(name: seat.name, id: id) : players.addHumanPlayer(name: seat.name, id: id);
+      final name = seat.isAi && leaders.moveNext() ? leaders.current : seat.name;
+      players = seat.isAi ? players.addAIPlayer(name: name, id: id) : players.addHumanPlayer(name: name, id: id);
       final profile = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
       if (profile != null) profiles[id] = profile;
     }
@@ -105,6 +108,18 @@ abstract final class ScenarioStart {
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, p.id, handicap);
     }
     return StartedGame(state: SetupOptions.applyTo(state, options), profiles: profiles, focus: focus);
+  }
+
+  /// The names of the computer seats of [plan], in order; none if the plan keeps the names of its seats.
+  static List<String> _leaderNames(CirclePlan plan, int worldSeed) {
+    if (!plan.namesLeaders) return const [];
+    final picked = Leaders.pick(
+      [for (final s in plan.seats) if (s.isAi) (level: s.level, style: s.style)],
+      seed: worldSeed,
+      taken: {for (final s in plan.seats) if (!s.isAi) s.name},
+      nameOf: plan.leaderName,
+    );
+    return [for (final l in picked) plan.leaderName?.call(l) ?? l.name];
   }
 
   /// The smallest distance along the grid between two of [places].
