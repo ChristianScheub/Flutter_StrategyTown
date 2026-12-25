@@ -33,7 +33,8 @@ final genghisTatars = mission(
     ]),
     scripted('band', 'Returning band', SeatRole.assault),
   ],
-  wars: warWith(['tatars', 'tents', 'band']),
+  // The camp stands at peace until the army is broken: it cannot be taken first.
+  wars: warWith(['tatars', 'band']),
   alliances: const [Alliance(['tatars', 'tents', 'band'])],
   objectives: Objectives(
     stages: const [
@@ -48,8 +49,9 @@ final genghisTatars = mission(
       ]),
     ],
     triggers: const [
-      Trigger('looted', AllOf([InStage('army'), Units(area: Area(24, 19, 28, 21))]), []),
-      Trigger('broken', GroupBroken({'army'}, fewerThan: 5), [Rout({'army'})]),
+      // The herds feed whoever goes for them before the battle is won, and cost the discipline star.
+      Trigger('looted', AllOf([InStage('army'), Units(area: Area(24, 19, 28, 21))]), [Give({ResourceType.food: 400})]),
+      Trigger('broken', GroupBroken({'army'}, fewerThan: 5), [Rout({'army'}), SetRelation('tents', DiplomaticStatus.war)]),
     ],
     defeat: const [Not(Units())],
     roundLimit: 45,

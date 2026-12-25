@@ -35,17 +35,16 @@ final frederickSoor = mission(
   objectives: Objectives(
     stages: const [
       Stage('guns', [Goal('guns', GroupBeaten('battery'))]),
-      Stage('field', [Goal('field', GroupBroken({'field'}, fewerThan: 4))], triggers: [
+      Stage('field', [Goal('field', AllOf([StageAge(2), GroupBroken({'field'}, fewerThan: 4)]))], triggers: [
         Trigger('hussars', StageAge(0), [
           Spawn('hussars', [
-            (UnitType.rider, 1, 18), (UnitType.rider, 2, 18), (UnitType.rider, 1, 19), (UnitType.rider, 2, 19),
-            (UnitType.rider, 3, 19), (UnitType.rider, 1, 20), (UnitType.rider, 2, 20), (UnitType.rider, 3, 20),
+            (UnitType.rider, 27, 19), (UnitType.rider, 28, 19), (UnitType.rider, 29, 19), (UnitType.rider, 30, 19), (UnitType.rider, 27, 20), (UnitType.rider, 28, 20), (UnitType.rider, 29, 20), (UnitType.rider, 30, 20),
           ], tag: 'hussars'),
         ]),
       ]),
     ],
     orders: const [
-      Order('austria', Assault(), when: RoundReached(7)),
+      Order('austria', Assault(), when: RoundReached(12)),
     ],
     defeat: const [Not(Units(min: 6))],
     roundLimit: 45,

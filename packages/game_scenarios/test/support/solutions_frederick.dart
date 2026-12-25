@@ -7,10 +7,22 @@ final Map<String, Policy Function()> frederickSolutions = {
   'frederick_01': () => (bot) => stageOf(bot) == 'charge' ? stand(bot, at(12, 9)) : against(bot, ['foot'], at(20, 9)),
   'frederick_02': () => (bot) => stageOf(bot) == 'village' ? stand(bot, at(11, 9)) : against(bot, ['line', 'first'], at(22, 9)),
   'frederick_03': () => (bot) => stageOf(bot) == 'saxons' ? against(bot, ['saxons'], at(18, 6)) : against(bot, ['austrians'], at(20, 9)),
-  'frederick_04': () => (bot) => stageOf(bot) == 'guns' ? against(bot, ['battery'], at(20, 7)) : against(bot, ['hussars', 'field'], at(10, 12)),
+  'frederick_04': () => (bot) => stageOf(bot) == 'guns' && group(bot, 'field').length >= 4
+      // The field army first, before it reaches the camp.
+      ? against(bot, ['field'], at(24, 12))
+      : against(bot, ['battery', 'hussars', 'field'], at(20, 7)),
   'frederick_05': () => (bot) => stageOf(bot) == 'relief' ? against(bot, ['column'], at(21, 9)) : against(bot, ['saxons'], at(8, 9)),
   'frederick_06': () => (bot) => stageOf(bot) == 'wing' ? against(bot, ['wing'], at(22, 12)) : against(bot, ['reserve', 'army'], at(24, 12)),
-  'frederick_07': () => (bot) => stageOf(bot) == 'try' ? against(bot, ['battery'], at(20, 11)) : walk(bot, at(3, 12)),
+  'frederick_07': () => (bot) {
+        if (stageOf(bot) == 'try') {
+          against(bot, ['battery'], at(20, 11));
+        } else if (group(bot, 'horse').length > 7 && bot.mine().any((u) => group(bot, 'horse').any((h) => Bot.distance(h, u.position) <= 5))) {
+          // Their horse comes on: turn and make it pay before going on.
+          against(bot, ['horse'], at(3, 12));
+        } else {
+          walk(bot, at(3, 12));
+        }
+      },
   'frederick_08': () => (bot) => bot.state.turn < 7 ? walk(bot, at(34, 13)) : against(bot, ['column'], at(34, 14)),
   'frederick_09': () => (bot) => stageOf(bot) == 'bakery' ? against(bot, ['garrison'], at(21, 11)) : walk(bot, at(35, 11)),
   'frederick_10': () => (bot) {
