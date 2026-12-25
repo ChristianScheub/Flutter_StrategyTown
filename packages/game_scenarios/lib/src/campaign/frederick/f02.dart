@@ -28,7 +28,7 @@ final frederickChotusitz = mission(
       Stage('flank', [Goal('flank', GroupBroken({'line'}, fewerThan: 4))]),
     ],
     triggers: const [
-      Trigger('vanguard', RoundReached(4), [
+      Trigger('vanguard', RoundReached(5), [
         Spawn('you', [
           (UnitType.commander, 29, 17), (UnitType.musketeer, 28, 17), (UnitType.musketeer, 28, 18), (UnitType.musketeer, 29, 18),
           (UnitType.dragoon, 27, 17), (UnitType.dragoon, 27, 18), (UnitType.dragoon, 26, 18),
