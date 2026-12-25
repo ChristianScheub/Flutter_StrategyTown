@@ -31,15 +31,15 @@ history.
 
 - **when en:** Early summer · Lantern Sea
 - **when de:** Frühsommer · Laternenmeer
-- **story en:** Your city held, and Korr has turned back to the sea. The people of your coast depend on what ships bring: food, medicine and fuel. You now command an escort group, and merchant crews will only sail if they trust you to bring them through.
-- **story de:** Deine Stadt hat standgehalten, und Korr wendet sich wieder der See zu. Die Menschen an deiner Küste leben von dem, was Schiffe bringen: Essen, Arznei und Treibstoff. Du führst jetzt einen Geleitverband, und die Frachter fahren nur aus, wenn ihre Leute dir vertrauen.
+- **story en:** Your city held, and Korr has turned back to the sea. The people of your coast depend on what ships bring: food, medicine and fuel. You now command an escort group, and the supply ships will only sail if they trust you to bring them through.
+- **story de:** Deine Stadt hat standgehalten, und Korr wendet sich wieder der See zu. Die Menschen an deiner Küste leben von dem, was Schiffe bringen: Essen, Arznei und Treibstoff. Du führst jetzt einen Geleitverband, und die Versorgungsschiffe fahren nur, wenn die Crews dir vertrauen.
 
 ## 5. The Wrong Strike / Der falsche Angriff (`varga_05`)
 
 - **when en:** Midsummer · Market town
 - **when de:** Hochsommer · Marktflecken
-- **story en:** Rockets have hit your harbours, and people who were unloading bread are dead. The harbour towns are angry and afraid. Your superiors want an answer today, and they are counting on you and your drones.
-- **story de:** Raketen haben eure Häfen getroffen, Menschen starben beim Entladen von Brot. Die Hafenorte sind voller Zorn und Angst. Deine Vorgesetzten wollen noch heute eine Antwort, und sie zählen auf dich und deine Drohnen.
+- **story en:** Rockets have hit your harbours, and people who were unloading food are dead. The harbour towns are angry and afraid. Called back to your drones, you are expected to answer today.
+- **story de:** Raketen haben eure Häfen getroffen, Menschen starben beim Entladen von Essen. Die Hafenorte sind voller Zorn und Angst. Zurück bei deinen Drohnen sollst du noch heute antworten.
 
 ## 6. Blind Sky / Blinder Himmel (`varga_06`)
 
@@ -67,11 +67,11 @@ history.
 - **when en:** Winter · Your home harbour
 - **when de:** Winter · Dein Heimathafen
 - **story en:** The commodore led the whole task force, your carrier group included, and taught you much of what you know. He did not survive the League's latest attack. There is nobody else to take his place. The crews are tired, and they are looking at you.
-- **story de:** Der Kommodore führte den ganzen Verband samt deinem Trägerverband und hat dir viel beigebracht. Den jüngsten Angriff der Liga hat er nicht überlebt. Niemand sonst kann seinen Platz einnehmen. Die Besatzungen sind müde, und sie schauen auf dich.
+- **story de:** Der Kommodore führte den ganzen Einsatzverband, auch deine Trägergruppe, und hat dir viel beigebracht. Den jüngsten Angriff der Liga hat er nicht überlebt. Niemand sonst kann seinen Platz einnehmen. Die Besatzungen sind müde, und sie schauen auf dich.
 
 ## 10. Port Ambry / Hafen Ambry (`varga_10`)
 
 - **when en:** Late winter · Port Ambry
 - **when de:** Spätwinter · Hafen Ambry
 - **story en:** Korr has held Port Ambry in his grip all winter, true to his belief that the master of the sea may let a city starve. You have struck back at his own harbour, and your force can now reach the city. Its people have waited a long time for this.
-- **story de:** Den ganzen Winter hielt Korr Hafen Ambry im Griff, getreu seinem Glauben, der Herr der See dürfe eine Stadt hungern lassen. Du hast seinen eigenen Hafen getroffen, und dein Verband kann die Stadt nun erreichen. Die Menschen dort warten lange darauf.
+- **story de:** Den ganzen Winter hielt Korr Hafen Ambry im Griff, getreu seinem Glauben, der Herr der See dürfe eine Stadt hungern lassen. Du hast seinen eigenen Hafen getroffen, und dein Verband kann die Stadt nun erreichen. Die Menschen dort warten schon lange darauf.
