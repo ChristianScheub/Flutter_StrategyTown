@@ -74,6 +74,20 @@ void main() {
     expect(runner.orderOf('s1')?.boat, 'boat');
   });
 
+  testWidgets('a stack without a move left taps the ship: it is selected at once, with no word about boarding', (tester) async {
+    final scene = _scene(2, x: 9, archers: 0);
+    final state = scene.state.copyWith(
+        units: [for (final u in scene.state.units) u.id.startsWith('s') && u.position == scene.unit ? u.copyWith(actionsLeft: 0) : u]);
+    // Two tiles off, and then next to it.
+    for (final at in const [Position(x: 9, y: 12), Position(x: 11, y: 12)]) {
+      final moved = state.copyWith(units: [for (final u in state.units) u.id == 's0' || u.id == 's1' ? u.copyWith(position: at) : u]);
+      final c = await _stack(tester, VideoScene(moved, at, scene.enemy, scene.goal));
+      await _tap(tester, _sea);
+      expect(c.read(resolvedSelectionProvider).selectedUnit?.id, 'boat', reason: '$at');
+      expect(find.byType(SnackBar), findsNothing, reason: '$at');
+    }
+  });
+
   testWidgets('a stack taps a full ship: the choice as before, and why nobody boards', (tester) async {
     final c = await _stack(tester, _scene(2, x: 9, archers: 3));
     await _tap(tester, _sea);

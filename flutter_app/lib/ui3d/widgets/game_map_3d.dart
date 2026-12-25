@@ -83,7 +83,7 @@ class GameMap3D extends StatefulWidget {
 
   /// "Send to…" waits for its destination (see [TapResolver.picksTile]).
   final bool picksTile;
-  final Set<Position> boardTiles;
+  final bool Function(Position at)? boards;
   final void Function(Position at)? onTapAt;
 
   /// My and others' units on board a ship: the ship stands for them on the
@@ -209,7 +209,7 @@ class GameMap3D extends StatefulWidget {
     required this.onBuildingTap,
     this.onTroopTap,
     this.picksTile = false,
-    this.boardTiles = const {},
+    this.boards,
     this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
@@ -289,7 +289,7 @@ class GameMap3D extends StatefulWidget {
         cameraPosition: map.cameraPosition,
         selectedUnitId: map.selectedUnitId,
         picksTile: map.picksTile,
-        boardTiles: map.boardTiles,
+        boards: map.boards,
         onTapAt: map.onTapAt,
         selectedBuildingId: map.selectedBuildingId,
         selectedTilePosition: map.selectedTilePosition,
@@ -1259,7 +1259,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         selectedUnitId: widget.selectedUnitId,
         validMoves: widget.validMovePositions,
         picksTile: widget.picksTile,
-        boardTiles: widget.boardTiles,
+        boards: widget.boards,
       );
 
   /// What a tap at [screen] (local pixels) asks for.

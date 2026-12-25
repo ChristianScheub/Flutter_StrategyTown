@@ -59,7 +59,7 @@ class TapDispatcher {
       selectedUnitId: m.selectedUnitId,
       validMoves: m.validMovePositions,
       picksTile: m.picksTile,
-      boardTiles: m.boardTiles,
+      boards: m.boards,
     ).resolve(object: object, tile: figure?.position ?? tile);
   }
 

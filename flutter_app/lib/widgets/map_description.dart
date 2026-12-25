@@ -21,8 +21,8 @@ class MapDescription {
   /// "Send to…" waits for its destination: every tap means its tile.
   final bool picksTile;
 
-  /// Own ships the selected troop can be sent to board (see [TapResolver.boardTiles]).
-  final Set<Position> boardTiles;
+  /// Whether the selected troop can be sent to board an own ship there (see [TapResolver.boards]).
+  final bool Function(Position at)? boards;
 
   /// Every tap on a thing or tile of the map, before what it does.
   final void Function(Position at)? onTapAt;
@@ -90,7 +90,7 @@ class MapDescription {
     required this.cameraPosition,
     this.selectedUnitId,
     this.picksTile = false,
-    this.boardTiles = const {},
+    this.boards,
     this.onTapAt,
     this.selectedBuildingId,
     this.selectedTilePosition,

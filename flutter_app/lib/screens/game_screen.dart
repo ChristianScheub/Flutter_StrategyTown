@@ -2095,7 +2095,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ],
       selectedUnitId: selection.selectedUnitId,
       picksTile: ref.watch(travelPickProvider) != null || ref.watch(sendBuildDraftProvider) != null,
-      boardTiles: _boardTiles(gameState),
+      boards: _boards,
       onTapAt: _noteBlockedShip,
       selectedBuildingId: selection.selectedBuildingId,
       // A selected troop's tile is outlined: the whole troop, not one figure.
@@ -2369,7 +2369,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final carrier = TroopMove.carrierAt(state, chosen, position);
     // A ship farther off: they walk there and board (those there is room for), and the card says how long that takes.
     int? rounds;
-    if (carrier != null && carrier.isNaval && movers.isEmpty && focus.at.manhattanDistance(position) > 1 && _boardTiles(state).contains(position)) {
+    if (carrier != null && carrier.isNaval && movers.isEmpty && _boards(position)) {
       movers = chosen.take(TroopMove.room(state, carrier)).toList();
       final known = _known(state);
       rounds = 1;
@@ -2399,37 +2399,31 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return true;
   }
 
-  /// The own ships the selected troop can be sent to board: with a free place, and land beside them it has a way to.
-  Set<Position> _boardTiles(GameState state) {
-    final focus = _troop;
-    final lead = focus == null ? null : GameState.unitById(state.units, focus.leadId);
-    if (focus == null || lead == null || lead.isNaval || lead.isAir || lead.spec.stealth != null) return const {};
-    final cached = _boardable;
-    if (cached != null && identical(cached.$1, state) && cached.$2 == focus.leadId) return cached.$3;
-    final out = {
-      for (final u in state.units)
-        if (u.ownerID == lead.ownerID &&
-            u.isNaval &&
-            TroopMove.room(state, u) > 0 &&
-            AutoTravelService.boardingTile(_known(state), lead, u) != null)
-          u.position,
-    };
-    _boardable = (state, focus.leadId, out);
-    return out;
+  /// Whether the selected troop can be sent to board an own ship on [at] farther off than it moves: with a free place, and land
+  /// beside it the troop has a way to. A troop with no move left is sent nowhere. Asked at a tap, so the way is searched only then.
+  bool _boards(Position at) {
+    final state = ref.read(gameStateProvider);
+    final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
+    final lead = troop?.walkers(_troop?.count).firstOrNull;
+    if (lead == null || lead.position.manhattanDistance(at) <= 1) return false;
+    final ship = AutoTravelService.shipAt(state, lead, at);
+    return ship != null && TroopMove.room(state, ship) > 0 && AutoTravelService.boardingTile(_known(state), lead, ship) != null;
   }
 
-  (GameState, String, Set<Position>)? _boardable;
-
-  /// A tap, with a troop selected, on an own ship it cannot be sent to: the tap selects as always, and the player hears why
-  /// nobody boards.
+  /// A tap, with a troop that could move selected, on an own ship it cannot board: the tap selects as always, and the player hears
+  /// why nobody boards.
   void _noteBlockedShip(Position at) {
     final state = ref.read(gameStateProvider);
     final troop = _activeTroop(state, ref.read(resolvedSelectionProvider));
-    final lead = troop?.lead;
-    if (lead == null || _boardTiles(state).contains(at)) return;
+    final lead = troop?.walkers(_troop?.count).firstOrNull;
+    if (lead == null) return;
     final ship = AutoTravelService.shipAt(state, lead, at);
     if (ship == null) return;
-    _troopNotice(context.t(TroopMove.room(state, ship) <= 0 ? 'gameScreen:shipFull' : 'gameScreen:shipOutOfReach'));
+    if (TroopMove.room(state, ship) <= 0) {
+      _troopNotice(context.t('gameScreen:shipFull'));
+    } else if (AutoTravelService.boardingTile(_known(state), lead, ship) == null) {
+      _troopNotice(context.t('gameScreen:shipOutOfReach'));
+    }
   }
 
   /// Whether an opponent at war with me stands on a tile next to [p].

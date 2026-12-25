@@ -60,7 +60,7 @@ TapResolver resolverFor({
   String? selectedUnitId,
   List<Position> validMoves = const [],
   bool picksTile = false,
-  Set<Position> boardTiles = const {},
+  bool Function(Position at)? boards,
 }) =>
     TapResolver(
       units: units,
@@ -70,5 +70,5 @@ TapResolver resolverFor({
       selectedUnitId: selectedUnitId,
       validMoves: validMoves,
       picksTile: picksTile,
-      boardTiles: boardTiles,
+      boards: boards,
     );

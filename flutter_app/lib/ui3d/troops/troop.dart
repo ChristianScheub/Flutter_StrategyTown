@@ -360,7 +360,8 @@ abstract final class TroopMove {
   /// The ship or transport of the units' owner on [to] that such a unit can be
   /// carried by, or null. A ship counts full or not and from anywhere (on the
   /// water there is nothing else to do with it); a transport plane only with a
-  /// free place next to the units (else they just walk there).
+  /// free place next to the units (else it does not count, and the tap is an
+  /// ordinary move).
   static Unit? carrierAt(GameState state, List<Unit> units, Position to) {
     final unit = units.firstOrNull;
     if (unit == null || unit.isNaval || unit.isAir || unit.spec.stealth != null) return null;
@@ -368,7 +369,7 @@ abstract final class TroopMove {
     for (final i in CombatRules.unitPlacesAt(state.units, to.x, to.y) ?? const <int>[]) {
       final u = state.units[i];
       if (u.ownerID != unit.ownerID || NavalRules.capacity(u.type) == 0) continue;
-      // (without its runway nobody boards a plane: the units just walk there)
+      // (nobody boards a plane without its runway)
       if (!u.isNaval && (room(state, u) <= 0 || unit.position.manhattanDistance(to) != 1 || NavalRules.runwayMissing(state, u))) continue;
       if (room(state, u) > 0) return u;
       full = u;
