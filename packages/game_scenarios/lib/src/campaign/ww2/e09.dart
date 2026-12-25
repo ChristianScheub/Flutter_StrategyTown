@@ -68,7 +68,7 @@ final nightDrop = mission(
     orders: const [Order('sea', Advance(_atTowers))],
     defeat: [
       const Not(Units(types: {UnitType.paratrooper}, min: 6)),
-      _wrecked(_towers[0]), _wrecked(_towers[1]),
+      AnyOf([_wrecked(_towers[0]), _wrecked(_towers[1])]),
       const AllOf([Fired('sea'), Not(GroupLeft({'sea'}, min: 2))]),
     ],
     roundLimit: 50,
