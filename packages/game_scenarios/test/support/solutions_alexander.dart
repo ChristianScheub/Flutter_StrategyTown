@@ -110,20 +110,21 @@ final Map<String, Policy Function()> alexanderSolutions = {
         }
       },
   'alexander_10': () => (bot) {
+        // Over the ford, then hold just beyond it and only strike what comes close; after the elephants, whoever is
+        // nearest.
+        const spot = Position(x: 24, y: 5);
         final stage = _stage(bot);
-        if (stage == 'cross') {
-          bot.strike();
-          for (final id in fighters(bot)) {
-            bot.march(id, at(24, 5));
+        bot.strike();
+        for (final id in fighters(bot)) {
+          var goal = at(24, 5);
+          if (stage == 'surrender') {
+            goal = nearestFoe(bot, bot.unit(id)!.position) ?? spot;
+          } else if (stage == 'elephants') {
+            final foe = nearestFoe(bot, spot);
+            if (foe != null && Bot.distance(foe, spot) <= 3) goal = foe;
           }
-          bot.strike();
-          return;
+          bot.march(id, goal);
         }
-        final foe = nearestFoe(bot, at(24, 5));
-        if (stage == 'elephants' && foe != null && Bot.distance(foe, at(24, 5)) > 7) {
-          stand(bot, at(24, 5));
-        } else {
-          army(bot, foe ?? at(37, 14));
-        }
+        bot.strike();
       },
 };

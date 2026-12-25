@@ -66,8 +66,11 @@ final alexanderHydaspes = mission(
       ]),
       // Porus moves only once men stand on his bank.
       Trigger('landed', Units(min: 4, area: _bank), []),
+      // Whoever pushes into his lines while the elephants still stand is met by all of them.
+      Trigger('rush', AllOf([Not(GroupBroken({_elephants}, fewerThan: 8)), Units(min: 4, area: Area(27, 1, 33, 20))]), []),
     ],
     orders: [
+      Order('porus', Assault(), groups: {_front, _wings, _elephants}, when: Fired('rush')),
       Order('porus', Assault(), groups: {_elephants}, when: Fired('landed')),
       Order('porus', Assault(), groups: {_front, _wings}, when: InStage('surrender')),
       Order('porus', Assault(), groups: {_wings}, when: Fired('landed')),
