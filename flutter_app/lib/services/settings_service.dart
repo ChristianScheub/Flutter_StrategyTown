@@ -64,6 +64,33 @@ class SettingsService {
         _setupKey(scenario), jsonEncode({...choice.setup.toJson(), if (choice.faction != null) 'faction': choice.faction}));
   }
 
+  /// The set-up of a free game on the player's own map, kept apart from that of a random world (a map with two places
+  /// must not leave the random world with one rival). `mine` says which of the two was started last.
+  static const _drawnKey = 'setting_drawn_setup';
+
+  static Future<({GameSetup setup, String mapKey, bool endless, bool mine})?> savedDrawnSetup() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final json = jsonDecode(prefs.getString(_drawnKey)!) as Map<String, dynamic>;
+      return (setup: GameSetup.fromJson(json), mapKey: json['map'] as String, endless: json['endless'] == true, mine: json['mine'] == true);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> saveDrawnSetup(GameSetup setup, {required String mapKey, required bool endless}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_drawnKey, jsonEncode({...setup.toJson(), 'map': mapKey, 'endless': endless, 'mine': true}));
+  }
+
+  /// A game in a random world was started: the next set-up opens on it, the own map stays remembered.
+  static Future<void> leaveDrawnSetup() async {
+    final last = await savedDrawnSetup();
+    if (last == null || !last.mine) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_drawnKey, jsonEncode({...last.setup.toJson(), 'map': last.mapKey, 'endless': last.endless, 'mine': false}));
+  }
+
   static const _campaignKey = 'setting_campaign_stars';
 
   /// The best stars of every mission that was won (mission id to 1..3).

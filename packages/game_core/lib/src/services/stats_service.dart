@@ -137,6 +137,8 @@ abstract final class StatsService {
   /// are grouped by owner once (each group in the order of the list, so every
   /// sum is added up as [of] does), instead of being gone through per player.
   static List<PlayerStats> ofEach(GameState state, List<String> playerIds) {
+    final kept = _kept[state] ??= {};
+    if (playerIds.every(kept.containsKey)) return [for (final id in playerIds) kept[id]!];
     final buildings = <String, List<Building>>{};
     for (final b in state.buildings) {
       (buildings[b.ownerID] ??= []).add(b);
@@ -145,12 +147,15 @@ abstract final class StatsService {
     for (final u in state.units) {
       (units[u.ownerID] ??= []).add(u);
     }
-    final kept = _kept[state] ??= {};
     return [
       for (final id in playerIds)
         kept[id] ??= _compute(state, id, buildings[id] ?? const [], units[id] ?? const []),
     ];
   }
+
+  /// [to] is [from] but for what no statistic reads (the history of rounds): what is counted for one holds for the
+  /// other, so the screen does not count every country again after the end of a round.
+  static void carryOver(GameState from, GameState to) => _kept[to] = _kept[from];
 
   /// Every player still in the game, best score first (ties: by id, so the
   /// order is stable).

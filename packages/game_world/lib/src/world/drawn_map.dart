@@ -90,7 +90,8 @@ final class DrawnMap {
     }
     final map = DrawnMap(name: name, rows: rows.cast<String>(), starts: [
       for (final s in starts)
-        if (s case [final int x, final int y]) (x, y) else throw MapFormatError('a start is a pair of whole numbers, not $s')
+        // A zero of its own: on the web a written -0 stays -0 and would be written back as a number with a point.
+        if (s case [final int x, final int y]) (x == 0 ? 0 : x, y == 0 ? 0 : y) else throw MapFormatError('a start is a pair of whole numbers, not $s')
     ]);
     if (json['w'] != map.width || json['h'] != map.height) {
       throw MapFormatError('the map says ${json['w']} x ${json['h']}, its rows are ${map.width} x ${map.height}');

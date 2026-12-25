@@ -8,6 +8,7 @@ import '../ui3d/widgets/free_view.dart';
 import '../widgets/map_pick_bar.dart';
 import '../widgets/rally_ui.dart';
 import '../services/settings_service.dart';
+import '../ui3d/hud/research_tree_model.dart';
 import '../ui3d/hud/mission_panel.dart';
 import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
@@ -668,7 +669,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         cancellable: cancellable);
     if (choice == null || !mounted) return;
     final setup = choice.setup;
-    ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));
+      // Without a game there is nothing to go back to: ask again.
+      if (!cancellable) return _newGame(cancellable: false);
+      return;
+    }
     final state = ref.read(gameStateProvider);
     final mine = state.units.where((u) => u.ownerID == state.currentPlayerId).firstOrNull;
     _gameMapController.setZoom?.call(1.0); // the close view, as a game opened from the start screen has it
@@ -1680,7 +1686,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final settlers = ref.watch(settlerAutopilotProvider);
     return [
       for (final u in state.units)
-        if (u.ownerID == state.currentPlayerId && u.type == UnitType.settler)
+        // (the kind first: most units are no settlers, and telling owners apart takes longer)
+        if (u.type == UnitType.settler && u.ownerID == state.currentPlayerId)
           if (settlers.goalOf(u) case final goal?)
             SettlerSite(
                 goal,
@@ -1701,6 +1708,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (!state.isCurrentPlayerHuman) return const [];
     final names = <Position, List<String>>{};
     final points = ref.read(rallyProvider).points;
+    // (no flag without a point or one being picked, and there are thousands of buildings)
+    if (points.isEmpty && ref.read(rallyPickProvider) == null) return const [];
     for (final b in state.buildings) {
       if (b.ownerID != state.currentPlayerId) continue;
       final at = points[b.id];
@@ -1885,6 +1894,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   /// What the map shows and where its taps go.
+  /// The units and buildings the map shows, mine and the others'.
+  final _ownUnits = _Filtered<Unit>((u, me) => u.ownerID == me);
+  final _ownBuildings = _Filtered<Building>((b, me) => b.ownerID == me);
+  final _enemyUnits = _Filtered<Unit>((u, me) => u.ownerID != me);
+  final _enemyBuildings = _Filtered<Building>((b, me) => b.ownerID != me);
+
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
@@ -1894,8 +1909,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       eras: BuildingEras.current = BuildingEras.of(gameState),
       controller: _gameMapController,
       map: gameState.map,
-      units: gameState.units.where((u) => u.ownerID == gameState.currentPlayerId).toList(),
-      buildings: gameState.buildings.where((b) => b.ownerID == gameState.currentPlayerId).toList(),
+      units: _ownUnits.of(gameState.units, gameState.currentPlayerId),
+      buildings: _ownBuildings.of(gameState.buildings, gameState.currentPlayerId),
       cameraPosition: gameState.cameraPosition,
       explored: _explored,
       rallyFlags: _rallyFlags(gameState),
@@ -1968,8 +1983,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       // Everything that belongs to another player is drawn as an opponent
       // With fog of war: only what the player sees now, and the buildings it
       // remembers (faded where it does not see now).
-      enemyUnits: _known(gameState).units.where((u) => u.ownerID != gameState.currentPlayerId).toList(),
-      enemyBuildings: _known(gameState).buildings.where((b) => b.ownerID != gameState.currentPlayerId).toList(),
+      enemyUnits: _enemyUnits.of(_known(gameState).units, gameState.currentPlayerId),
+      enemyBuildings: _enemyBuildings.of(_known(gameState).buildings, gameState.currentPlayerId),
       inSight: _inSight(gameState),
     );
   }
@@ -2402,6 +2417,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ref.read(gameControllerProvider).clearSelection();
       },
       mastery: _masteryOf(state, troop.type),
+      lacksBoth: ResearchTree.lacksBoth(state, state.currentPlayerId),
       onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
     );
     return chips.isEmpty ? card : PanelWithStrip(strip: TileStrip3D(items: chips), panel: card);
@@ -2881,6 +2897,30 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       }
     });
     return _build3d(gameState, selection);
+  }
+}
+
+/// The entries of a list that pass [test] for a player, kept while the list and the player are the same: a selection
+/// or a window changes neither, and there are thousands of units and buildings. Every call gives a list of its own, as
+/// a filter would.
+class _Filtered<T> {
+  final bool Function(T entry, String player) test;
+  List<T>? _from;
+  String? _player;
+  List<T> _kept = const [];
+
+  _Filtered(this.test);
+
+  List<T> of(List<T> all, String player) {
+    if (!identical(all, _from) || player != _player) {
+      _from = all;
+      _player = player;
+      _kept = [
+        for (final e in all)
+          if (test(e, player)) e,
+      ];
+    }
+    return _kept.toList();
   }
 }
 

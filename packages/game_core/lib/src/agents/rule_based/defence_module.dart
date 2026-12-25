@@ -2,6 +2,7 @@ import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/research_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
@@ -163,7 +164,9 @@ class DefenceModule {
     final scan = MapScan(s.state);
     final free = [
       for (final p in scan.ring(library.position, 1))
-        if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true) && !s.state.units.any((u) => u.position == p && u.id != architect.id)) p,
+        if (scan.canPlace(s.playerId, BuildingType.wall, p, spareCityRoom: true) &&
+            !(CombatRules.unitPlacesAt(s.state.units, p.x, p.y)?.any((i) => s.state.units[i].id != architect.id) ?? false))
+          p,
     ];
     if (free.isEmpty) return false;
     free.sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));

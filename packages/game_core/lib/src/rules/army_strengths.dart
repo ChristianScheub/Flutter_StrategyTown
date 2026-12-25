@@ -32,12 +32,27 @@ class ArmyStrengths {
   /// Adds up the fighters of [owners] (null: of everybody) into [into].
   static Map<String, double> _sum(GameState state, Set<String>? owners, Map<String, double> into) {
     final units = state.units;
+    // The units of one player mostly stand together in the list: its sum is kept at hand and written back when another
+    // player's unit comes (the same additions in the same order).
+    String? owner;
+    var sum = 0.0;
+    var wanted = false, any = false;
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
-      if ((owners == null || owners.contains(u.ownerID)) && _counts(u)) {
-        into[u.ownerID] = (into[u.ownerID] ?? 0.0) + AiView.powerOf(state, u);
+      if (!identical(u.ownerID, owner)) {
+        if (any) into[owner!] = sum;
+        final next = owner = u.ownerID;
+        wanted = owners == null || owners.contains(next);
+        final before = wanted ? into[next] : null;
+        any = before != null;
+        sum = before ?? 0.0;
+      }
+      if (wanted && _counts(u)) {
+        sum = sum + AiView.powerOf(state, u);
+        any = true;
       }
     }
+    if (any) into[owner!] = sum;
     return into;
   }
 
