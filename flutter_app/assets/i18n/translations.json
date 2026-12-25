@@ -5979,7 +5979,7 @@
           "fast": "Win by round 45"
         },
         "hint": {
-          "engines": "The town will come out twice. Guard your engines."
+          "engines": "The defenders will sally twice. Guard your engines."
         },
         "lose": {
           "1": "Your commander falls",
@@ -6014,7 +6014,7 @@
           "fast": "Win by round 25"
         },
         "hint": {
-          "ford": "Send riders over the upper ford first: their rear turns."
+          "ford": "Send riders over the upper ford first: part of the Gauls will turn to face them."
         },
         "lose": {
           "1": "Your commander falls",
@@ -13161,7 +13161,7 @@
           "fast": "Siege bis Runde 45"
         },
         "hint": {
-          "engines": "Die Stadt fällt zweimal aus. Schütze deine Geräte."
+          "engines": "Die Verteidiger wagen zwei Ausfälle. Schütze deine Geräte."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
@@ -13196,7 +13196,7 @@
           "fast": "Siege bis Runde 25"
         },
         "hint": {
-          "ford": "Schick zuerst Reiter über die obere Furt: Ihr Rücken dreht um."
+          "ford": "Schick zuerst Reiter über die obere Furt: Dann wendet sich ein Teil der Gallier ab."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
