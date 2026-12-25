@@ -2689,6 +2689,7 @@
       "selectToAct": "Select a unit, building, or tile to perform actions.",
       "knowledge": "📚 Knowledge: {{n}} technologies researched",
       "libraryKeeps": "The library keeps everything that was researched. If it falls, the research tree starts from the beginning.",
+      "libraryKeepsMission": "The library keeps everything that was researched. If the last one falls, what you know stays, but there is no new research.",
       "university": "🎓 University",
       "noLibrary": "No library: build one to research (it stores the knowledge).",
       "researching": "Researching: {{name}} ({{count}} round left)",
@@ -6737,6 +6738,8 @@
       "hannibal_01": {
         "title": "The Oath",
         "brief": "At nine you swore never to be Rome's friend. Now, in Iberia, your father shows you how an army is paid: win two villages and bring the silver home.",
+        "when": "229 BC · Iberia",
+        "story": "You are Hannibal. Your city, Carthage in North Africa, lost a long war against Rome and had to pay dearly. Your father Hamilcar is building new strength in Iberia, today's Spain. As a boy you came there with him.",
         "goal": {
           "near": "Win the village on the near hill",
           "far": "Win the village beyond the river",
@@ -6756,6 +6759,8 @@
       "hannibal_02": {
         "title": "Saguntum",
         "brief": "The town is Rome's ally. When it falls, there is war: that is why you are here. Breach the wall first, then take the citadel.",
+        "when": "219 BC · East coast of Iberia",
+        "story": "Your father is dead, his successor was murdered, and in 221 BC the army chose you. Rome and Carthage had agreed on the river Ebro as a border. Saguntum lies on your side of it, yet Rome claims to protect it. You mean to attack it all the same.",
         "goal": {
           "gate": "Break through the outer wall",
           "citadel": "Take the citadel",
@@ -6774,6 +6779,8 @@
       "hannibal_03": {
         "title": "Through Gaul",
         "brief": "An army on the march does not fight everyone on the way. Some you can talk to. Get through to the Rhône.",
+        "when": "Summer 218 BC · Southern Gaul",
+        "story": "Saguntum has fallen, and Rome has declared war. Rome rules the sea, so you choose the land route to Italy with foot, riders and elephants. The Pyrenees lie behind you. Ahead is Gaul, today's France, whose peoples owe neither side anything.",
         "goal": {
           "tribe": "Beat the tribe that bars the way",
           "rhone": "Reach the Rhône with 10 fighters",
@@ -6791,6 +6798,8 @@
       "hannibal_04": {
         "title": "The Rhône",
         "brief": "The Gauls wait across the Rhône, and elephants do not like rafts. Send riders round by the upper ford, then strike and bring the elephants over.",
+        "when": "September 218 BC · On the Rhône",
+        "story": "You have reached the broad river, and time presses. The consul Scipio, one of Rome's two leaders for the year, set out to stop you and has landed near its mouth. If he catches you here, you may never reach the Alps.",
         "goal": {
           "elephants": "Bring the elephants across",
           "volcae": "Beat the Volcae on the far bank",
@@ -6808,6 +6817,8 @@
       "hannibal_05": {
         "title": "The Alps",
         "brief": "No army crosses at this time of year, the guides say. You do not need the whole army, only the part that arrives. Over the pass and down into Italy.",
+        "when": "Autumn 218 BC · The Alps",
+        "story": "You have slipped past Scipio, but the march has taken months and the year is late. Between you and Italy stand the Alps. Beyond them live Gauls whom Rome has only lately subdued. They may join you, if you reach them with an army worth joining.",
         "goal": {
           "pass": "Reach the pass",
           "italy": "Get 10 fighters down into Italy",
@@ -6825,6 +6836,8 @@
       "hannibal_06": {
         "title": "Ticinus",
         "brief": "Consul Scipio comes to meet you and expects a tired army. Draw his riders onto your line, beat them and take the crossing.",
+        "when": "November 218 BC · River Ticinus",
+        "story": "You are in Italy. The mountains have cost you many men and animals, and the rest are worn out. Scipio has hurried back to stop you before the Gauls of the plain take your side. For the first time you face each other on Italian soil.",
         "goal": {
           "draw": "Draw their riders back to the stones",
           "horse": "Beat the Roman riders",
@@ -6843,6 +6856,8 @@
       "hannibal_07": {
         "title": "The Trebia",
         "brief": "Sempronius wants a battle before his year ends. Give it to him on your ground: your brother Mago lies in wait beyond the river.",
+        "when": "December 218 BC · River Trebia",
+        "story": "Your riders won at the Ticinus, and Scipio was wounded. Now the other consul, Sempronius, has joined him with a second army. Scipio advises waiting, but Sempronius is sure of victory. Winter is here.",
         "goal": {
           "lure": "Lure the Romans over the river",
           "army": "Destroy their army",
@@ -6861,6 +6876,8 @@
       "hannibal_08": {
         "title": "Lake Trasimene",
         "brief": "The consul hurries through the fog and looks only ahead. Take the three towers above the road, then close it behind him.",
+        "when": "June 217 BC · Lake Trasimene",
+        "story": "In spring you led the army through swamps deeper into Italy and lost the sight of one eye on the way. The new consul Flaminius is following you, angry at the burning farms and eager to strike before his colleague arrives to share the victory.",
         "goal": {
           "posts": "Take the three towers above the road",
           "road": "Close the road behind them",
@@ -6879,6 +6896,8 @@
       "hannibal_09": {
         "title": "Fabius and the Oxen",
         "brief": "Fabius will not fight, and his men hold the pass. Send the oxen with torches along the mountains, away from the pass, and make him look the wrong way.",
+        "when": "Late summer 217 BC · Campania",
+        "story": "After two disasters Rome has made one man dictator, with all power: Quintus Fabius Maximus. He follows you along the heights and waits. You have plundered the rich plain of Campania, but you cannot spend the winter here.",
         "goal": {
           "out": "Get 16 fighters beyond the pass",
           "few": "Lose at most 3 fighters",
@@ -6895,6 +6914,8 @@
       "hannibal_10": {
         "title": "Cannae",
         "brief": "More men than you have ever seen, pressing straight ahead. Let your centre give way, then close the ring behind them with your riders. Their consul's fall counts only once the ring is closed.",
+        "when": "2 August 216 BC · Cannae",
+        "story": "Rome has lost patience with waiting. Two new consuls, Paullus and Varro, have raised the greatest army the city has ever sent out, to end the war in one day. You seized the grain store at Cannae, and they have followed you there.",
         "goal": {
           "hold": "Let the centre give way to the stones",
           "ring": "Get their army down to 48, then 6 riders behind",
@@ -7112,7 +7133,7 @@
           "fast": "Win by round 28"
         },
         "hint": {
-          "hold": "Hide behind the houses until the main army is here."
+          "hold": "Stay by the houses until the vanguard is here."
         },
         "lose": {
           "1": "Chotusitz is lost",
@@ -7154,7 +7175,7 @@
       },
       "frederick_05": {
         "title": "Lobositz",
-        "brief": "The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column before 4 of them reach the camp; the Saxons will yield and be pressed into your army.",
+        "brief": "The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column before 4 of them reach the camp, then throw back the Saxon sortie.",
         "goal": {
           "relief": "Stop the relief column",
           "camp": "Throw the Saxon sortie back into the camp",
@@ -7162,7 +7183,7 @@
           "few": "Lose at most 6 units"
         },
         "hint": {
-          "column": "Put cannons on the hill above the road."
+          "column": "Meet the column with your cannons before it crosses the river."
         },
         "lose": {
           "1": "4 of the column reach the Saxon camp",
@@ -7179,7 +7200,7 @@
           "few": "Lose at most 12 units"
         },
         "hint": {
-          "ponds": "The passages are narrow: break them with cannons first."
+          "ponds": "Put cannons in the middle of the passages: you reach the wing, it cannot reach you."
         },
         "lose": {
           "1": "Fewer than 10 units are left"
@@ -7187,15 +7208,15 @@
       },
       "frederick_07": {
         "title": "Kolin",
-        "brief": "The Austrians hold the heights with far more men. Try to take them. When it fails, bring the army home.",
+        "brief": "The Austrians hold Kolin with far more men. Destroy their first battery. You cannot beat the rest: then bring the army home.",
         "goal": {
-          "try": "Destroy the first battery on the heights",
-          "home": "Get 12 units off the field",
+          "try": "Destroy the first battery",
+          "home": "Get 12 units home over the stream",
           "army": "Still have 20 units when you win",
           "toll": "Destroy 11 enemy units"
         },
         "hint": {
-          "home": "Leave a rearguard in the defile."
+          "home": "Leave a rearguard at the ford; the rest goes home over the stream."
         },
         "lose": {
           "1": "Fewer than 12 units are left"
@@ -7205,12 +7226,12 @@
         "title": "Rossbach",
         "brief": "They march past you in a long column, sure of themselves. Seydlitz waits behind the hill. Break them before they reach the far farm.",
         "goal": {
-          "column": "Break the column before it turns",
+          "column": "Break the column before it reaches the farm",
           "few": "Lose at most 7 units",
           "fast": "Win by round 26"
         },
         "hint": {
-          "head": "Dragoons at the head, cannons from the hill."
+          "head": "Dragoons to the head of their column, the cannons up close."
         },
         "lose": {
           "1": "14 of the column reach the far farm",
@@ -7227,7 +7248,7 @@
           "fast": "Arrive by round 36"
         },
         "hint": {
-          "bakery": "Draw the outposts away before you go for the town."
+          "bakery": "Let the outposts come to you and beat them. Then go for the town."
         },
         "lose": {
           "1": "Fewer than 18 units are left"
@@ -10572,6 +10593,7 @@
       "selectToAct": "Wähle eine Einheit, ein Gebäude oder ein Feld.",
       "knowledge": "📚 Wissen: {{n}} Technologien erforscht",
       "libraryKeeps": "Die Bibliothek bewahrt alles Erforschte. Fällt sie, beginnt der Forschungsbaum von vorn.",
+      "libraryKeepsMission": "Die Bibliothek bewahrt alles Erforschte. Fällt die letzte, bleibt es dir, aber du forschst nicht weiter.",
       "university": "🎓 Universität",
       "noLibrary": "Keine Bibliothek: Baue eine, um zu forschen (sie bewahrt das Wissen).",
       "researching": "Forschung: {{name}} (noch {{count}} Runde)",
@@ -14620,6 +14642,8 @@
       "hannibal_01": {
         "title": "Der Schwur",
         "brief": "Mit neun schworst du, Rom nie Freund zu sein. Nun zeigt dir dein Vater in Iberien, wie man ein Heer bezahlt: Gewinne zwei Dörfer und bring das Silber heim.",
+        "when": "229 v. Chr. · Iberien",
+        "story": "Du bist Hannibal. Deine Stadt Karthago in Nordafrika hat einen langen Krieg gegen Rom verloren und musste teuer zahlen. Dein Vater Hamilkar baut in Iberien, dem heutigen Spanien, neue Macht auf. Als Junge bist du mit ihm dorthin gekommen.",
         "goal": {
           "near": "Gewinne das Dorf auf dem nahen Hügel",
           "far": "Gewinne das Dorf jenseits des Flusses",
@@ -14639,6 +14663,8 @@
       "hannibal_02": {
         "title": "Sagunt",
         "brief": "Die Stadt ist mit Rom verbündet. Fällt sie, gibt es Krieg: Darum bist du hier. Brich zuerst durch die Mauer, dann nimm die Burg.",
+        "when": "219 v. Chr. · Ostküste Iberiens",
+        "story": "Dein Vater ist tot, sein Nachfolger wurde ermordet, und 221 hat das Heer dich gewählt. Rom und Karthago hatten den Ebro als Grenze vereinbart. Sagunt liegt auf deiner Seite, doch Rom will es schützen. Du willst es trotzdem angreifen.",
         "goal": {
           "gate": "Brich durch die äußere Mauer",
           "citadel": "Nimm die Burg",
@@ -14657,6 +14683,8 @@
       "hannibal_03": {
         "title": "Durch Gallien",
         "brief": "Ein Heer auf dem Marsch kämpft nicht mit jedem am Weg. Mit manchen kann man reden. Komm bis zur Rhône durch.",
+        "when": "Sommer 218 v. Chr. · Südgallien",
+        "story": "Sagunt ist gefallen, und Rom hat den Krieg erklärt. Weil Rom das Meer beherrscht, wählst du den Landweg nach Italien, mit Fußvolk, Reitern und Elefanten. Die Pyrenäen liegen hinter dir. Vor dir liegt Gallien, das heutige Frankreich. Seine Völker stehen auf keiner Seite.",
         "goal": {
           "tribe": "Schlage den Stamm, der den Weg sperrt",
           "rhone": "Erreiche die Rhône mit 10 Kämpfern",
@@ -14674,6 +14702,8 @@
       "hannibal_04": {
         "title": "Die Rhône",
         "brief": "Die Gallier warten jenseits der Rhône, und Elefanten mögen keine Flöße. Schick Reiter über die obere Furt, greif an und hol die Elefanten hinüber.",
+        "when": "September 218 v. Chr. · An der Rhône",
+        "story": "Du hast den breiten Strom erreicht, und die Zeit drängt. Der Konsul Scipio, einer der zwei Jahresführer Roms, will dich aufhalten und ist nahe der Mündung gelandet. Holt er dich hier ein, erreichst du die Alpen vielleicht nie.",
         "goal": {
           "elephants": "Bring die Elefanten hinüber",
           "volcae": "Schlage die Volcae am anderen Ufer",
@@ -14691,6 +14721,8 @@
       "hannibal_05": {
         "title": "Die Alpen",
         "brief": "In dieser Jahreszeit zieht kein Heer hinüber, sagen die Bergführer. Du brauchst nicht das ganze Heer, nur den Teil, der ankommt. Über den Pass nach Italien.",
+        "when": "Herbst 218 v. Chr. · Die Alpen",
+        "story": "Du bist Scipio entkommen, doch der Marsch hat Monate gedauert, und das Jahr ist spät. Zwischen dir und Italien stehen die Alpen. Jenseits leben Gallier, die Rom erst vor Kurzem unterworfen hat. Sie könnten zu dir stoßen, wenn du mit einem Heer ankommst.",
         "goal": {
           "pass": "Erreiche den Pass",
           "italy": "Bring 10 Kämpfer hinab nach Italien",
@@ -14708,6 +14740,8 @@
       "hannibal_06": {
         "title": "Ticinus",
         "brief": "Konsul Scipio kommt dir entgegen und erwartet ein müdes Heer. Zieh seine Reiter an deine Linie, schlag sie und nimm den Übergang.",
+        "when": "November 218 v. Chr. · Am Ticinus",
+        "story": "Du bist in Italien. Die Berge haben viele Männer und Tiere gekostet, und wer übrig ist, ist erschöpft. Scipio ist zurückgeeilt, um dich zu stellen, ehe sich die Gallier der Ebene dir anschließen. Zum ersten Mal trefft ihr euch auf italischem Boden.",
         "goal": {
           "draw": "Locke ihre Reiter bis zu den Steinen",
           "horse": "Schlage die römischen Reiter",
@@ -14726,6 +14760,8 @@
       "hannibal_07": {
         "title": "Die Trebia",
         "brief": "Sempronius will eine Schlacht, bevor sein Amtsjahr endet. Gib sie ihm auf deinem Gelände: Dein Bruder Mago lauert jenseits des Flusses.",
+        "when": "Dezember 218 v. Chr. · An der Trebia",
+        "story": "Deine Reiter haben am Ticinus gesiegt, und Scipio wurde verwundet. Nun ist der zweite Konsul, Sempronius, mit einem weiteren Heer zu ihm gestoßen. Scipio rät abzuwarten, doch Sempronius ist siegessicher. Es ist Winter.",
         "goal": {
           "lure": "Lock die Römer über den Fluss",
           "army": "Vernichte ihr Heer",
@@ -14744,6 +14780,8 @@
       "hannibal_08": {
         "title": "Trasimenischer See",
         "brief": "Der Konsul eilt durch den Nebel und schaut nur nach vorn. Nimm die drei Türme über der Straße und sperr sie dann hinter ihm.",
+        "when": "Juni 217 v. Chr. · Trasimenischer See",
+        "story": "Im Frühjahr hast du das Heer durch Sümpfe weiter nach Italien geführt und dabei ein Auge verloren. Der neue Konsul Flaminius folgt dir, zornig über die brennenden Höfe und begierig zuzuschlagen, bevor sein Amtsgenosse kommt und den Sieg mit ihm teilt.",
         "goal": {
           "posts": "Nimm die drei Türme über der Straße",
           "road": "Sperr die Straße hinter ihnen",
@@ -14762,6 +14800,8 @@
       "hannibal_09": {
         "title": "Fabius und die Ochsen",
         "brief": "Fabius kämpft nicht, und seine Männer halten den Pass. Schick die Ochsen mit Fackeln an den Bergen entlang, weg vom Pass, und lass ihn falsch hinsehen.",
+        "when": "Spätsommer 217 v. Chr. · Kampanien",
+        "story": "Nach zwei Niederlagen hat Rom einen Diktator mit aller Macht ernannt: Quintus Fabius Maximus. Er folgt dir auf den Höhen und wartet. Du hast die reiche Ebene Kampaniens geplündert, doch den Winter kannst du hier nicht verbringen.",
         "goal": {
           "out": "Bring 16 Kämpfer hinter den Pass",
           "few": "Verliere höchstens 3 Kämpfer",
@@ -14778,6 +14818,8 @@
       "hannibal_10": {
         "title": "Cannae",
         "brief": "Mehr Männer, als du je gesehen hast, und sie drängen geradeaus. Lass deine Mitte zurückweichen, dann schließ mit den Reitern den Ring hinter ihnen. Der Fall ihres Konsuls zählt erst, wenn der Ring zu ist.",
+        "when": "2. August 216 v. Chr. · Cannae",
+        "story": "Rom hat das Warten satt. Zwei neue Konsuln, Paullus und Varro, führen das größte Heer, das die Stadt je ausgesandt hat, um den Krieg an einem Tag zu beenden. Du hast das Getreidelager von Cannae besetzt, und sie sind dir dorthin gefolgt.",
         "goal": {
           "hold": "Lass die Mitte bis zu den Steinen weichen",
           "ring": "Bring ihr Heer auf 48, dann 6 Reiter dahinter",
@@ -14995,7 +15037,7 @@
           "fast": "Siege bis Runde 28"
         },
         "hint": {
-          "hold": "Bleib bei den Häusern, bis das Hauptheer da ist."
+          "hold": "Bleib bei den Häusern, bis die Vorhut da ist."
         },
         "lose": {
           "1": "Chotusitz fällt",
@@ -15037,7 +15079,7 @@
       },
       "frederick_05": {
         "title": "Lobositz",
-        "brief": "Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Stoppe die Kolonne, ehe 4 davon das Lager erreichen; die Sachsen werden aufgeben und in dein Heer gepresst.",
+        "brief": "Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Stoppe die Kolonne, ehe 4 davon das Lager erreichen, dann wirf den Ausfall der Sachsen zurück.",
         "goal": {
           "relief": "Halte die Entsatzkolonne auf",
           "camp": "Wirf den sächsischen Ausfall ins Lager zurück",
@@ -15045,7 +15087,7 @@
           "few": "Verliere höchstens 6 Einheiten"
         },
         "hint": {
-          "column": "Stell Geschütze auf den Hügel über der Straße."
+          "column": "Fang die Kolonne mit Geschützen ab, ehe sie über den Fluss kommt."
         },
         "lose": {
           "1": "4 aus der Kolonne das Sachsenlager erreichen",
@@ -15062,7 +15104,7 @@
           "few": "Verliere höchstens 12 Einheiten"
         },
         "hint": {
-          "ponds": "Die Durchgänge sind eng: Brich sie erst mit Geschützen auf."
+          "ponds": "Stell Geschütze mitten in die Durchgänge: Du triffst den Flügel, er dich nicht."
         },
         "lose": {
           "1": "Weniger als 10 Einheiten übrig sind"
@@ -15070,15 +15112,15 @@
       },
       "frederick_07": {
         "title": "Kolin",
-        "brief": "Die Österreicher halten die Höhen mit weit mehr Leuten. Versuch sie zu nehmen. Wenn es scheitert, bring das Heer heim.",
+        "brief": "Die Österreicher halten Kolin mit weit mehr Leuten. Zerstöre ihre erste Batterie. Den Rest schlägst du nicht: Bring dann das Heer heim.",
         "goal": {
-          "try": "Zerstöre die erste Batterie auf der Höhe",
-          "home": "Bring 12 Einheiten vom Feld",
+          "try": "Zerstöre die erste Batterie",
+          "home": "Bring 12 Einheiten über den Bach heim",
           "army": "Habe beim Sieg noch 20 Einheiten",
           "toll": "Vernichte 11 feindliche Einheiten"
         },
         "hint": {
-          "home": "Lass eine Nachhut in der Schlucht."
+          "home": "Lass eine Nachhut an der Furt; der Rest zieht über den Bach heim."
         },
         "lose": {
           "1": "Weniger als 12 Einheiten übrig sind"
@@ -15088,12 +15130,12 @@
         "title": "Roßbach",
         "brief": "Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel. Zerschlage sie, bevor sie den Gutshof drüben erreichen.",
         "goal": {
-          "column": "Zerschlage die Kolonne, bevor sie schwenkt",
+          "column": "Zerschlage die Kolonne, ehe sie den Gutshof erreicht",
           "few": "Verliere höchstens 7 Einheiten",
           "fast": "Siege bis Runde 26"
         },
         "hint": {
-          "head": "Die Dragoner an die Spitze, die Geschütze auf den Hügel."
+          "head": "Dragoner an die Spitze ihrer Kolonne, die Geschütze nah heran."
         },
         "lose": {
           "1": "14 aus der Kolonne den Gutshof erreichen",
@@ -15110,7 +15152,7 @@
           "fast": "Komm bis Runde 36 an"
         },
         "hint": {
-          "bakery": "Lock die Vorposten weg, bevor du die Stadt angreifst."
+          "bakery": "Lass die Vorposten kommen und schlag sie. Dann greif die Stadt an."
         },
         "lose": {
           "1": "Weniger als 18 Einheiten übrig sind"

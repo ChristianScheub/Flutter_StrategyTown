@@ -103,6 +103,18 @@ class MissionBriefingScreen extends StatelessWidget {
         ]),
       );
 
+  /// An optional text of the mission ('' where it has none).
+  String _text(BuildContext context, String key) => context.t('campaign:${mission.id}.$key', fallback: '');
+
+  /// When and where the mission takes place; nothing for a mission without it.
+  List<Widget> _when(BuildContext context) => [
+        if (_text(context, 'when') case final line when line.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(line, style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+      ];
+
   /// How the mission is won and lost.
   List<Widget> _goals(BuildContext context) => [
         if (mission.objectives!.battle != null) ...[const GreatBattleLine(), const SizedBox(height: 8)],
@@ -127,6 +139,10 @@ class MissionBriefingScreen extends StatelessWidget {
         for (final goal in stars) _bullet(const Icon(Icons.star, size: 14, color: HudStyle.gold), context.t('campaign:${mission.id}.goal.${goal.id}')),
         const SizedBox(height: 12),
       ],
+      // What led to the mission, above the order; when and where stands here again, beside it.
+      ..._when(context),
+      if (_text(context, 'story') case final story when story.isNotEmpty)
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(story, style: _body)),
       Text(context.t('campaign:${mission.id}.brief'), style: const TextStyle(color: HudStyle.text, fontSize: 16, fontStyle: FontStyle.italic)),
     ];
   }
@@ -157,13 +173,15 @@ class MissionBriefingScreen extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 900),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Expanded(child: _scrolling('briefing-goals', const EdgeInsets.fromLTRB(16, 4, 8, 4), 560, _goals(context))),
+                      Expanded(
+                          child: _scrolling('briefing-goals', const EdgeInsets.fromLTRB(16, 4, 8, 4), 560,
+                              [..._when(context), ..._goals(context)])),
                       Expanded(child: _scrolling('briefing-more', const EdgeInsets.fromLTRB(8, 4, 16, 4), 560, _more(context))),
                     ]),
                   ),
                 )
               : _scrolling('briefing-page', const EdgeInsets.fromLTRB(16, 4, 16, 4), 560,
-                  [..._goals(context), const SizedBox(height: 10), ..._more(context)]),
+                  [..._when(context), ..._goals(context), const SizedBox(height: 10), ..._more(context)]),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),

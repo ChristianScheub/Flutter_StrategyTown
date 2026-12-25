@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
+import 'package:flutter_city_frontend/screens/start/mission_briefing_screen.dart';
 import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_city_frontend/ui3d/hud/mission_stars.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,5 +82,28 @@ void main() {
     expect((await SettingsService.loadCampaignStars())['caesar_05'], 2);
     SharedPreferences.setMockInitialValues({});
     expect(await SettingsService.loadCampaignStars(), isEmpty);
+  });
+
+  testWidgets('the briefing says when and where, on top and above the order; without the texts it is as before', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> show(String id) async {
+      await tester.pumpWidget(MaterialApp(
+          key: ValueKey(id),
+          localizationsDelegates: AppTexts.delegates,
+          supportedLocales: AppTexts.locales,
+          home: MissionBriefingScreen(mission: Campaign.byId(id)!)));
+      await tester.pumpAndSettle();
+    }
+
+    await show('hannibal_05');
+    final when = find.text('Autumn 218 BC · The Alps');
+    expect(when, findsNWidgets(2));
+    expect(tester.getRect(when.first).bottom, lessThan(844 / 2));
+    expect(find.textContaining('You have slipped past Scipio'), findsOneWidget);
+
+    await show('caesar_01');
+    expect(find.textContaining(' BC · '), findsNothing);
   });
 }
