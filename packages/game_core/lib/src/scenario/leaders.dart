@@ -36,10 +36,10 @@ abstract final class Leaders {
     Leader('harald', 'Harald Hardrada', Doctrine.rusher, LeaderTier.mild), // the quick strike at England, 1066
     Leader('tomyris', 'Tomyris', Doctrine.rusher, LeaderTier.middle), // beat Cyrus in open battle (Herodotus)
     Leader('trungTrac', 'Trưng Trắc', Doctrine.rusher, LeaderTier.middle), // led the quick rising against the Han, AD 40
-    Leader('alexander', 'Alexander', Doctrine.rusher, LeaderTier.strong), // the fastest conquest of antiquity
+    Leader('alexander', 'Alexander', Doctrine.rusher, LeaderTier.strong), // a vast empire in little more than a decade
     Leader('thutmose', 'Thutmose III', Doctrine.rusher, LeaderTier.strong), // the surprise advance on Megiddo
     // Turtle: holds and fortifies.
-    Leader('hadrian', 'Hadrian', Doctrine.turtle, LeaderTier.mild), // a border wall instead of more conquest
+    Leader('antoninus', 'Antoninus Pius', Doctrine.turtle, LeaderTier.mild), // built the Antonine Wall; a largely peaceful reign
     Leader('chandBibi', 'Chand Bibi', Doctrine.turtle, LeaderTier.mild), // defended Ahmednagar
     Leader('matilda', 'Matilda', Doctrine.turtle, LeaderTier.middle), // of Tuscany: her castles held against Henry IV
     Leader('fabius', 'Fabius', Doctrine.turtle, LeaderTier.middle), // wore Hannibal down by waiting
@@ -55,22 +55,22 @@ abstract final class Leaders {
     // Sky and sea: ships.
     Leader('zhengHe', 'Zheng He', Doctrine.skyAndSea, LeaderTier.mild), // the treasure fleets
     Leader('sayyida', 'Sayyida al-Hurra', Doctrine.skyAndSea, LeaderTier.mild), // ruled Tétouan and its corsairs
-    Leader('artemisia', 'Artemisia', Doctrine.skyAndSea, LeaderTier.middle), // commanded ships at Salamis
+    Leader('artemisia', 'Artemisia', Doctrine.skyAndSea, LeaderTier.middle), // led her own ships for Persia at Salamis
     Leader('rajendra', 'Rajendra Chola', Doctrine.skyAndSea, LeaderTier.middle), // sent a fleet to Southeast Asia
     Leader('themistocles', 'Themistocles', Doctrine.skyAndSea, LeaderTier.strong), // built the fleet of Athens
     Leader('yiSunSin', 'Yi Sun-sin', Doctrine.skyAndSea, LeaderTier.strong), // undefeated at sea
     // Raider: quick strikes.
     Leader('grace', "Grace O'Malley", Doctrine.raider, LeaderTier.mild), // the Irish sea raider
-    Leader('boudica', 'Boudica', Doctrine.raider, LeaderTier.mild), // fell upon the Roman towns in Britain
+    Leader('boudica', 'Boudica', Doctrine.raider, LeaderTier.mild), // her revolt burned the Roman towns in Britain
     Leader('viriathus', 'Viriathus', Doctrine.raider, LeaderTier.middle), // guerrilla war against Rome
-    Leader('amanirenas', 'Amanirenas', Doctrine.raider, LeaderTier.middle), // queen of Kush, struck into Roman Egypt
+    Leader('amanirenas', 'Amanirenas', Doctrine.raider, LeaderTier.middle), // queen of Kush, raided Roman Egypt and stood up to Rome
     Leader('hannibal', 'Hannibal', Doctrine.raider, LeaderTier.strong), // over the Alps into Italy
     Leader('zhengYiSao', 'Zheng Yi Sao', Doctrine.raider, LeaderTier.strong), // led the largest pirate fleet
     // Balanced.
-    Leader('elizabeth', 'Elizabeth I', Doctrine.balanced, LeaderTier.mild), // careful, weighed both sides
+    Leader('seondeok', 'Seondeok', Doctrine.balanced, LeaderTier.mild), // queen of Silla, held her own between stronger neighbours
     Leader('marcus', 'Marcus Aurelius', Doctrine.balanced, LeaderTier.mild), // a level-headed ruler
     Leader('zenobia', 'Zenobia', Doctrine.balanced, LeaderTier.middle), // ruler of Palmyra
-    Leader('belisarius', 'Belisarius', Doctrine.balanced, LeaderTier.middle), // a general for every kind of war
+    Leader('hammurabi', 'Hammurabi', Doctrine.balanced, LeaderTier.middle), // law code, alliances and war
     Leader('scipio', 'Scipio', Doctrine.balanced, LeaderTier.strong), // beat Hannibal
     Leader('saladin', 'Saladin', Doctrine.balanced, LeaderTier.strong), // general and statesman
   ];

@@ -6,7 +6,6 @@ import '../../models/game/game_setup.dart';
 import '../../models/game_rng.dart';
 import '../../rules/start/settler_circle.dart';
 import '../../scenario/kit.dart';
-import '../../scenario/leaders.dart';
 import '../game/game_state_notifier.dart';
 import 'game_starter.dart';
 import 'package:game_core/src/models/engine_log.dart';
