@@ -16,7 +16,7 @@ Web version: <https://christianscheub.github.io/Flutter_StrategyTown/>
 
 Deutsche Kurzbeschreibung: Rivalburg ist ein rundenbasiertes Aufbau-Strategiespiel fürs Handy. Gründe Städte,
 versorge dein Volk, forsche dich durch sechs Zeitalter und behaupte dich gegen Computergegner, in der Kampagne, in
-Europa-Szenarien, auf eigenen oder zufälligen Karten. Die Spieloberfläche ist derzeit englisch.
+Europa-Szenarien, auf eigenen oder zufälligen Karten. Die Spieloberfläche gibt es in Deutsch und Englisch.
 
 ## Screens
 

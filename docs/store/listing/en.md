@@ -41,10 +41,11 @@ PLAY YOUR WAY
 • Campaign with 20 missions in two chapters: Foundations and Caesar in Gaul.
 • Europe scenarios: today, or around 1300.
 • Map editor: shape your own maps, place the starts, export and import them.
-• Free games on random maps with up to eight computer players, six difficulty levels and different playstyles.
+• Free games on random maps against up to eight rivals named after figures of history and legend, six difficulty levels and different playstyles.
 • Fog of war and random events such as drought or plague: your choice.
 • Classic map or realistic 3D map (beta), portrait and landscape.
 • Autopilots take over routine work as your empire grows.
+• English and German.
 • A built-in encyclopedia explains units, buildings, research and rules.
 
 FAIR

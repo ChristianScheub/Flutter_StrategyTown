@@ -18,5 +18,5 @@ cp "$src/export_save_test.dart" "$test_copy"
 python3 -m http.server 8799 -d "$root/flutter_app/build/web" >/dev/null 2>&1 &
 server=$!
 sleep 2
-node "$src/shoot.mjs" http://localhost:8799/ "$work" "$raw" en
+for lang in de en; do node "$src/shoot.mjs" http://localhost:8799/ "$work" "$raw/$lang" "$lang"; done
 node "$src/compose.mjs" "$raw"

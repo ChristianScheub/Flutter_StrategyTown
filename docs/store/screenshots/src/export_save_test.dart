@@ -15,7 +15,15 @@ import 'scenario.dart';
 
 const me = 'ai_player_1';
 
-GameState named(GameState s) {
+/// The names the free game gives its computer players (leaders of history), as the app writes them in [lang].
+List<String> computerNames(String lang) {
+  final all = jsonDecode(File('assets/i18n/translations.json').readAsStringSync()) as Map<String, dynamic>;
+  final names = (all[lang] as Map<String, dynamic>)['leader'] as Map<String, dynamic>;
+  return [for (final id in ['richard', 'leonidas', 'ramses']) names[id] as String];
+}
+
+GameState named(GameState s, String lang) {
+  final names = computerNames(lang);
   final players = Map<String, Player>.of(withHuman(s, me).playerManager.players);
   var computer = 0;
   for (final p in players.values.toList()) {
@@ -23,7 +31,7 @@ GameState named(GameState s) {
       players[p.id] = p.copyWith(name: 'Player');
     } else {
       computer++;
-      players[p.id] = p.copyWith(name: computer == 1 ? 'Computer' : 'Computer $computer');
+      players[p.id] = p.copyWith(name: names[computer - 1]);
     }
   }
   return s.copyWith(playerManager: PlayerManager(players: players));
@@ -66,13 +74,15 @@ Future<void> write(GameState state, String file) async {
 void main() {
   test('export', () async {
     const out = String.fromEnvironment('OUT');
-    final played = named(diplomacyGame(seed: 5, rounds: 100));
+    final played = diplomacyGame(seed: 5, rounds: 100);
     // The camera on the player's densest town: most buildings within three tiles.
     final own = played.buildings.where((b) => b.ownerID == me).toList();
     int around(Position p) => own.where((b) => gap(b.position, p) <= 3).length;
     final town = own.where((b) => b.type == BuildingType.cityCenter).reduce((a, b) => around(a.position) >= around(b.position) ? a : b);
     final realm = played.copyWith(cameraPosition: town.position);
-    await write(realm, '$out/realm.json');
+    for (final lang in ['de', 'en']) {
+      await write(named(realm, lang), '$out/realm_$lang.json');
+    }
 
     // Of a few seeded games, the one with the most promising attack.
     (GameState, Unit, double)? war;
@@ -85,7 +95,9 @@ void main() {
       }
     }
     final (state, unit, score) = war!;
-    await write(named(state).copyWith(cameraPosition: unit.position), '$out/front.json');
+    for (final lang in ['de', 'en']) {
+      await write(named(state, lang).copyWith(cameraPosition: unit.position), '$out/front_$lang.json');
+    }
     // ignore: avoid_print
     print('front: ${unit.runtimeType} at ${unit.position} score $score, round ${state.turn}');
   }, timeout: const Timeout(Duration(minutes: 20)));

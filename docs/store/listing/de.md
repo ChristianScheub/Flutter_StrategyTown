@@ -2,8 +2,7 @@
 
 Name: Rivalburg (Wahl des Besitzers). Grenzen prüfen: `python3 docs/store/listing/check.py`.
 
-Die Spieloberfläche ist auf `main` bisher nur englisch. Vor dem Veröffentlichen dieser Texte muss die deutsche
-Übersetzung im Spiel sein, sonst zum Schluss der Beschreibung „Spielsprache: Englisch“ ergänzen.
+Die Spieloberfläche gibt es auf `main` in Deutsch und Englisch.
 
 ## Google Play
 
@@ -44,10 +43,11 @@ SPIELEN, WIE DU WILLST
 • Kampagne mit 20 Missionen in zwei Kapiteln: Gründerjahre und Caesar in Gallien.
 • Europa-Szenarien: heute oder im Mittelalter um 1300.
 • Karteneditor: forme eigene Karten, setze Startplätze, exportiere und importiere sie.
-• Freies Spiel auf zufälligen Karten mit bis zu acht Computergegnern, sechs Schwierigkeitsstufen und verschiedenen Spielweisen.
+• Freies Spiel auf zufälligen Karten gegen bis zu acht Gegner mit Namen aus Geschichte und Sage, sechs Schwierigkeitsstufen und verschiedenen Spielweisen.
 • Nebel des Krieges, Zufallsereignisse wie Dürre oder Pest: alles einstellbar.
 • Klassische Karte oder realistische 3D-Karte (Beta), im Hoch- und Querformat.
 • Autopiloten nehmen dir Routinearbeit ab, wenn dein Reich groß wird.
+• Deutsch und Englisch.
 • Eingebaute Enzyklopädie erklärt Einheiten, Gebäude, Forschung und Regeln.
 
 FAIR
