@@ -31,7 +31,7 @@ An outcast boy of the steppe becomes the lord of everything between the Chinese 
 |---|---|---|
 | chapter title | Genghis Khan | Dschingis Khan |
 | chapter card | A boy with no herd and no clan, only a few horses. In the steppe that is nothing. Or a beginning. | Ein Junge ohne Herde und ohne Sippe, nur ein paar Pferde. In der Steppe ist das nichts. Oder ein Anfang. |
-| epilogue | The khan lets Jalal al-Din swim away. Six years later he is dead. Behind his riders lie burnt cities and countless dead. | Der Khan lässt Dschalal ziehen. Sechs Jahre später ist er tot. Hinter seinen Reitern liegen verbrannte Städte und unzählige Tote. |
+| epilogue | The khan lets Jalal al-Din swim away. Six years later Genghis Khan is dead. Behind his riders lie burnt cities and countless dead. | Der Khan lässt Dschalal ziehen. Sechs Jahre später ist Dschingis Khan tot. Hinter seinen Reitern liegen verbrannte Städte und unzählige Tote. |
 
 Faction names stay English, as in the existing missions. Mission ids: `genghis_01` to `genghis_10`, texts under `campaign:<id>`.
 
