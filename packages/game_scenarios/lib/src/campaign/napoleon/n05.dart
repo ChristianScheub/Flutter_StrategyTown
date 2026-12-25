@@ -66,7 +66,8 @@ final napoleonAusterlitz = mission(
       ]),
     ],
     triggers: const [
-      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
+      // The general's fall counts once the heights are yours again: no ride past the army ends the battle.
+      Trigger('break', AnyOf([AllOf([InStage('army'), GroupBeaten(_general)]), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _general, 'russian'}),
       ]),
       // The bait: they come down once your centre has left the heights and your right wing looks weak. Whoever never

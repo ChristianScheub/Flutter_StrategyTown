@@ -12,6 +12,7 @@ import 'package:game_scenarios/src/campaign/napoleon/n10.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'support/ride_past.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_napoleon.dart';
 
@@ -190,5 +191,11 @@ void main() {
       expect(secondWave(rider: false), 12);
       expect(secondWave(rider: true), 6);
     });
+  });
+
+  noRidePast(napoleonAusterlitz, 'allies.general', const {
+    'straight ahead': [],
+    'above': [Position(x: 24, y: 3), Position(x: 40, y: 3)],
+    'below': [Position(x: 17, y: 24), Position(x: 40, y: 23)],
   });
 }
