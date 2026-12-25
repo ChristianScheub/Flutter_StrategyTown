@@ -28,7 +28,10 @@ class SceneMapControls extends StatelessWidget {
   static const double zoomInFactor = 1.25;
   static const double zoomOutFactor = 0.8;
 
-  const SceneMapControls({super.key, required this.input, required this.camera});
+  /// The player moves the view with one of these controls.
+  final VoidCallback? onMoved;
+
+  const SceneMapControls({super.key, required this.input, required this.camera, this.onMoved});
 
   /// Phones and tablets zoom with two fingers; the buttons are for mouse and
   /// trackpad, as on the classic map.
@@ -91,14 +94,20 @@ class SceneMapControls extends StatelessWidget {
                         key: const ValueKey('zoomIn'),
                         icon: Icons.add,
                         tooltip: context.t('sceneMapControls:zoomIn'),
-                        onPressed: () => camera.zoomBy(zoomInFactor),
+                        onPressed: () {
+                          onMoved?.call();
+                          camera.zoomBy(zoomInFactor);
+                        },
                       ),
                       const SizedBox(height: 8),
                       HudButton(
                         key: const ValueKey('zoomOut'),
                         icon: Icons.remove,
                         tooltip: context.t('sceneMapControls:zoomOut'),
-                        onPressed: () => camera.zoomBy(zoomOutFactor),
+                        onPressed: () {
+                          onMoved?.call();
+                          camera.zoomBy(zoomOutFactor);
+                        },
                       ),
                     ],
                   ),
@@ -121,7 +130,10 @@ class SceneMapControls extends StatelessWidget {
                       myUnits: input.map.units,
                       enemyBuildings: input.map.enemyBuildings ?? const [],
                       view: MiniMapView(Offset(centre.x + 0.5, centre.y + 0.5), camera.groundCorners, bounded: true),
-                      onJump: camera.flyTo,
+                      onJump: (p) {
+                        onMoved?.call();
+                        camera.flyTo(p);
+                      },
                       size: miniSize,
                       land: land,
                     ),
