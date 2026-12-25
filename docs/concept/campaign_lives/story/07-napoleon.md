@@ -23,8 +23,8 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** July 1798 · Egypt
 - **when de:** Juli 1798 · Ägypten
-- **story en:** Italy made you famous. Britain fights on, and its fleet rules the seas. So you have taken an army to Egypt, to strike at British trade and the way to India. The land is ruled by the Mamluks, a caste of mounted warriors. You have landed and now march on Cairo.
-- **story de:** Italien hat dich berühmt gemacht. Großbritannien kämpft weiter, und seine Flotte beherrscht die Meere. So hast du ein Heer nach Ägypten geführt, gegen Britanniens Handel und Weg nach Indien. Dort herrschen die Mamluken, eine Kaste von Reiterkriegern. Du ziehst auf Kairo.
+- **story en:** Italy made you famous. Britain fights on, and its fleet rules the seas. So you have taken an army to Egypt, to strike at British trade and the way to India. The land is ruled by the Mamluks, mounted warriors. You have landed and now march on Cairo.
+- **story de:** Italien hat dich berühmt gemacht. Großbritannien kämpft weiter, und seine Flotte beherrscht die Meere. So führtest du ein Heer nach Ägypten, gegen Britanniens Handel und Weg nach Indien. Dort herrschen die Mamluken, Reiterkrieger. Du bist gelandet und ziehst nun auf Kairo.
 
 ## 4. Marengo (`napoleon_04`)
 
@@ -72,5 +72,5 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** 18 June 1815 · Waterloo
 - **when de:** 18. Juni 1815 · Waterloo
-- **story en:** Paris fell to your enemies in 1814. Now you rule again, and Europe's great powers have declared you an outlaw. To beat their armies one by one, you have marched into today's Belgium, beaten Blücher's Prussians at Ligny and sent Marshal Grouchy after them.
-- **story de:** 1814 fiel Paris an deine Feinde. Nun herrschst du wieder, und Europas Großmächte haben dich für geächtet erklärt. Um ihre Heere einzeln zu schlagen, bist du ins heutige Belgien marschiert, hast Blüchers Preußen bei Ligny besiegt und ihnen Marschall Grouchy nachgeschickt.
+- **story en:** In 1814 you had to give up the throne. Now you rule again, and Europe's great powers have declared you an outlaw. To beat their armies one by one, you have marched into today's Belgium, beaten Blücher's Prussians at Ligny and sent Marshal Grouchy after them.
+- **story de:** 1814 musstest du abdanken. Nun herrschst du wieder, und Europas Großmächte haben dich für geächtet erklärt. Um ihre Heere einzeln zu schlagen, bist du ins heutige Belgien marschiert, hast Blüchers Preußen bei Ligny besiegt und ihnen Marschall Grouchy nachgeschickt.
