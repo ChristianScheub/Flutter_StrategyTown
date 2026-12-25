@@ -7,16 +7,13 @@ import '../sketch.dart';
 /// The army of Porus by section: what is counted, and what leaves with him when it breaks.
 const _front = 'porus.front', _elephants = 'porus.elephants', _wings = 'porus.wings', _general = 'porus.king';
 const _guard = 'porus.guard';
-
-/// Comes only against a rush; not counted with the army, but it flees with it.
-const _reserve = 'porus.reserve';
 const _sections = {_front, _elephants, _wings, _guard};
 
 /// The army breaks below this many of the 60 fighters of its sections: half of them.
 const _fleesBelow = 30;
 
 /// The far bank beyond the upper ford.
-const _bank = Area(22, 1, 27, 9);
+const _bank = Area(22, 1, 26, 9);
 
 /// The Hydaspes, 326 BC: cross upriver, break the elephants, beat the king until he yields.
 final alexanderHydaspes = mission(
@@ -65,24 +62,14 @@ final alexanderHydaspes = mission(
     triggers: [
       // The army breaks: its king is beaten, or half of its fighters are gone.
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
-        Rout({..._sections, _general, _reserve}),
+        Rout({..._sections, _general}),
       ]),
       // Porus moves only once men stand on his bank.
       Trigger('landed', Units(min: 4, area: _bank), []),
-      // Whoever pushes into his lines while the elephants still stand is met by all of them, and by his reserve on the
-      // king's bank. It only marches up where no unit of the player is anywhere near.
-      Trigger('rush', AllOf([Not(GroupBroken({_elephants}, fewerThan: 8)), Units(min: 4, area: Area(26, 1, 33, 20))]), []),
-      Trigger('reserve', AllOf([Fired('rush'), Not(Units(area: Area(22, 12, 29, 19)))]), [
-        Spawn('porus', [
-          (UnitType.soldierTroop, 24, 14), (UnitType.soldierTroop, 24, 15), (UnitType.soldierTroop, 24, 16),
-          (UnitType.soldierTroop, 24, 17), (UnitType.soldierTroop, 25, 14), (UnitType.soldierTroop, 25, 15),
-          (UnitType.soldierTroop, 25, 16), (UnitType.soldierTroop, 25, 17),
-        ], tag: _reserve),
-      ]),
+      // Pushing on past the bank into his lines while his elephants stand: it costs a star, nothing else.
+      Trigger('forward', AllOf([Not(GroupBroken({_elephants}, fewerThan: 3)), Units(min: 4, area: Area(27, 1, 44, 28))]), []),
     ],
     orders: [
-      Order('porus', Assault(), groups: {_front, _wings, _elephants}, when: Fired('rush')),
-      Order('porus', Assault(), groups: {_reserve}),
       Order('porus', Assault(), groups: {_elephants}, when: Fired('landed')),
       Order('porus', Assault(), groups: {_front, _wings}, when: InStage('surrender')),
       Order('porus', Assault(), groups: {_wings}, when: Fired('landed')),
@@ -90,7 +77,7 @@ final alexanderHydaspes = mission(
     ],
     defeat: [Not(HeldPlace(6, 16)), commanderLost, Not(Units(min: 10))],
     roundLimit: 90,
-    stars: [Goal('riders', LostAtMost(8, units: {UnitType.rider})), Goal('fast', ByRound(40))],
+    stars: [Goal('riders', LostAtMost(8, units: {UnitType.rider})), Goal('ford', Not(Fired('forward')))],
     locks: antiquity,
     hints: [Hint('bows', InStage('elephants'))],
     battle: Battle(

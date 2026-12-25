@@ -6603,7 +6603,7 @@
           "elephants": "Break the elephants",
           "surrender": "Beat Porus until he surrenders",
           "riders": "Lose at most 8 riders",
-          "fast": "Win by round 40"
+          "ford": "Stay at the ford until the elephants break"
         },
         "hint": {
           "bows": "Archers weaken elephants. Pikes are the wall they run into."
@@ -13795,7 +13795,7 @@
           "elephants": "Brich die Elefanten",
           "surrender": "Schlag Poros, bis er sich ergibt",
           "riders": "Verliere höchstens 8 Reiter",
-          "fast": "Siege bis Runde 40"
+          "ford": "Bleib an der Furt, bis die Elefanten brechen"
         },
         "hint": {
           "bows": "Bogenschützen schwächen Elefanten. Piken sind die Wand, in die sie laufen."

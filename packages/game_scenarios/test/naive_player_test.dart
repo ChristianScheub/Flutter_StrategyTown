@@ -3,8 +3,9 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'support/solutions.dart';
 
-/// The great battle at the end of a life must not fall to a player without a plan: every round the whole army marches,
+/// The great battle at the end of a life must not be taken in full by a player without a plan: every round the whole army marches,
 /// side by side, at whoever of the enemy is nearest to its middle. The commander stays at home; nothing is trained.
 void main() {
   setUpAll(() {
@@ -48,19 +49,29 @@ void main() {
     bot.strike(ids);
   }
 
+  // The Hydaspes may be won that way, but it costs the star for waiting at the ford; the other great battles are lost.
   for (final id in ['alexander_10', 'caesar_05', 'caesar_07', 'caesar_10']) {
     for (final MapEntry(key: name, value: aim) in <String, Position Function(Bot, List<Unit>)?>{...from, 'each man': null}.entries) {
       for (final shootFirst in [true, false]) {
         for (final nearestFirst in [false, true]) {
           if (aim == null && nearestFirst) continue;
-          test('$id: no win by marching at the enemy nearest to $name'
+          test('$id: ${id == 'alexander_10' ? 'not all stars' : 'no win'} by marching at the enemy nearest to $name'
               '${shootFirst ? ', shooting first' : ''}${nearestFirst ? ', the near ones first' : ''}', () {
             final verdict = Bot(id).play(
                 (bot) => march(bot, aim: aim, shootFirst: shootFirst, nearestFirst: nearestFirst), rounds: 100);
-            expect(verdict?.won, isNot(true));
+            if (id == 'alexander_10') {
+              expect((verdict?.won ?? false) && verdict!.stars == 3, isFalse);
+            } else {
+              expect(verdict?.won, isNot(true));
+            }
           });
         }
       }
     }
   }
+
+  test('alexander_10: a player who waits at the ford earns all three stars', () {
+    final verdict = Bot('alexander_10').play(solutions['alexander_10']!(), rounds: 90);
+    expect((verdict?.won, verdict?.stars), (true, 3));
+  });
 }
