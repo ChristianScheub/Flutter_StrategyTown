@@ -7121,6 +7121,8 @@
       },
       "foch_01": {
         "title": "Lorraine",
+        "when": "August 1914 · Lorraine",
+        "story": "You are Ferdinand Foch, a French general. Germany and France are at war, and France wants to win back land lost in 1871. You lead the XX Corps, a large body of troops, from Nancy into Lorraine. Crown Prince Rupprecht of Bavaria commands the German armies there.",
         "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops hide in the wood on your flank. Silence them, then lead your army back over the river.",
         "goal": {
           "guns": "Destroy the 4 machine-gun teams behind the wall",
@@ -7138,6 +7140,8 @@
       },
       "foch_02": {
         "title": "Nancy",
+        "when": "Late August 1914 · Nancy",
+        "story": "The advance into Lorraine failed with heavy losses, and the French fell back. Your corps covered the retreat to Nancy, the city where it is stationed, close to the German border. Now Rupprecht's armies are pressing after you and want to break through.",
         "brief": "Their heavy howitzers are rolling toward Nancy. Reach them before they reach your city, then hold against the assault that follows.",
         "goal": {
           "guns": "Destroy the 4 siege howitzers",
@@ -7155,6 +7159,8 @@
       },
       "foch_03": {
         "title": "The Saint-Gond Marshes",
+        "when": "September 1914 · Champagne",
+        "story": "Germany has marched through neutral Belgium deep into France, and the French have retreated for days. Now your commander-in-chief Joffre orders them to turn and fight along the river Marne, before Paris. You lead the newly formed Ninth Army against General von Bülow.",
         "brief": "In August your son was killed. Now your army is the centre of the line. Three causeways cross the marsh: stop them there. Their guard will come round your flank: beat it. Guard your commander against raiders.",
         "goal": {
           "guard": "Destroy their guard division",
@@ -7172,6 +7178,8 @@
       },
       "foch_04": {
         "title": "The Yser",
+        "when": "October 1914 · Flanders",
+        "story": "After the Marne, each side tried again and again to get round the other's open flank, until the fighting neared the sea. Joffre sent you to coordinate with the Belgians and British. The Belgian army has retreated from Antwerp to the little river Yser. A new German army is coming.",
         "brief": "Belgians, British and French hold the last corner of Belgium. British ships shell the coast, and the sea can drown the plain. Get the lock keepers to the sluice house before the line breaks.",
         "goal": {
           "water": "Bring both lock keepers to the sluice house",
@@ -7189,6 +7197,8 @@
       },
       "foch_05": {
         "title": "Vimy Ridge",
+        "when": "May 1915 · Artois",
+        "story": "The war of movement is over: trenches run from the sea to Switzerland, and part of France is occupied. You command several French armies. While Germany sends troops against Russia, Joffre wants to break through. In the region of Artois the Germans hold Vimy Ridge.",
         "brief": "Small gains, great losses. An airship shows you their battery behind the ridge. Silence it, take the pillboxes, and watch your flank: their reserves come by train. Guard your commander against raiders. In reality there was no breakthrough.",
         "goal": {
           "guns": "Destroy the battery behind the ridge",
@@ -7207,6 +7217,8 @@
       },
       "foch_06": {
         "title": "The Somme",
+        "when": "September 1916 · River Somme",
+        "story": "Since 1 July French and British have been attacking on the Somme. As Germany assaulted the French fortress city of Verdun, the British carry the main load. You lead the French here. Since August, Hindenburg and Ludendorff have headed the German army.",
         "brief": "Since July this battle has drawn their troops away from Verdun. Your British ally is pinned between two lines; new tanks will follow. Break through to them. Guard your commander against raiders. In reality there was no breakthrough.",
         "goal": {
           "reach": "Reach the British with 6 units",
@@ -7224,6 +7236,8 @@
       },
       "foch_07": {
         "title": "Amiens in Danger",
+        "when": "March 1918 · Before Amiens",
+        "story": "After the Somme you lost your command, later you returned as chief of the general staff. Now Russia has left the war, and Ludendorff has moved many troops to your front. On 21 March he struck the British before more Americans arrive. On 26 March the Allied leaders turn to you.",
         "brief": "The Allied line is splitting and the armies are yours to coordinate. Take back the two villages before Amiens, while their waves press on the town.",
         "goal": {
           "villages": "Take back the two villages before Amiens",
@@ -7241,6 +7255,8 @@
       },
       "foch_08": {
         "title": "The Chemin des Dames",
+        "when": "May 1918 · River Aisne",
+        "story": "You are now commander-in-chief of the Allied armies. In March and April Ludendorff struck mainly the British, and you expect him to do so again. The Chemin des Dames, a ridge above the river Aisne, is held by few divisions, some of them tired British ones sent to rest.",
         "brief": "You were taken by surprise and the line is gone. Fall back over the river, then silence the gas guns that follow. Do not stand close together near them.",
         "goal": {
           "back": "Bring 14 units across the river",
@@ -7258,6 +7274,8 @@
       },
       "foch_09": {
         "title": "Out of the Forest",
+        "when": "July 1918 · River Marne",
+        "story": "Since spring Ludendorff has attacked again and again, and one thrust has driven a deep bulge toward Paris. On 15 July he struck once more, on both sides of the city of Reims. Meanwhile American troops keep arriving, and you have been gathering forces for an answer.",
         "brief": "Their spearhead has crossed the Marne. Your tanks wait in the forest. Strike into their flank, take their airfield and cut the crossing behind them.",
         "goal": {
           "flank": "Take their airfield",
@@ -7277,6 +7295,8 @@
       },
       "foch_10": {
         "title": "The Last Offensive",
+        "when": "August 1918 · Western Front",
+        "story": "Since July the Allies have been attacking. You are now a Marshal of France, the highest rank. Germany's army is worn out, while American soldiers pour in by the hundred thousand. You mean to give Ludendorff no time to recover: one blow is to follow another.",
         "brief": "Amiens first, then the Argonne, then the Hindenburg Line. Visit the British and American headquarters to bring their armies in. Every round costs lives.",
         "goal": {
           "deploy": "Bring 6 tanks to the start line before Amiens",
@@ -14892,6 +14912,8 @@
       },
       "foch_01": {
         "title": "Lothringen",
+        "when": "August 1914 · Lothringen",
+        "story": "Du bist Ferdinand Foch, ein französischer General. Frankreich ist im Krieg mit Deutschland und will 1871 verlorenes Land zurück. Du führst das XX. Korps, einen großen Truppenverband, von Nancy nach Lothringen. Die deutschen Armeen dort führt Kronprinz Rupprecht von Bayern.",
         "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und im Wald an deiner Flanke liegen weitere Truppen. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
         "goal": {
           "guns": "Vernichte die 4 MG-Trupps hinter der Mauer",
@@ -14909,6 +14931,8 @@
       },
       "foch_02": {
         "title": "Nancy",
+        "when": "Ende August 1914 · Nancy",
+        "story": "Der Vorstoß nach Lothringen ist unter schweren Verlusten gescheitert, die Franzosen sind zurückgewichen. Dein Korps hat den Rückzug gedeckt bis Nancy, wo es stationiert ist, nahe der deutschen Grenze. Nun drängen Rupprechts Armeen nach und wollen durchbrechen.",
         "brief": "Ihre schweren Haubitzen rollen auf Nancy zu. Erreiche sie, ehe sie deine Stadt erreichen, und halte dann dem Sturm stand, der folgt.",
         "goal": {
           "guns": "Zerstöre die 4 Belagerungshaubitzen",
@@ -14926,6 +14950,8 @@
       },
       "foch_03": {
         "title": "Die Sümpfe von Saint-Gond",
+        "when": "September 1914 · Champagne",
+        "story": "Deutschland ist durch das neutrale Belgien tief nach Frankreich vorgerückt, tagelang wichen die Franzosen zurück. Nun befiehlt Oberbefehlshaber Joffre die Wende an der Marne, vor Paris. Du führst die neu gebildete 9. Armee, dir gegenüber steht General von Bülow.",
         "brief": "Im August ist dein Sohn gefallen. Nun ist deine Armee die Mitte der Front. Drei Dämme führen durch den Sumpf: Halte sie auf. Ihre Garde kommt um deine Flanke herum: Schlag sie. Schütze deinen Feldherrn vor Überfällen.",
         "goal": {
           "guard": "Vernichte ihre Gardedivision",
@@ -14943,6 +14969,8 @@
       },
       "foch_04": {
         "title": "Die Yser",
+        "when": "Oktober 1914 · Flandern",
+        "story": "Nach der Marne suchte jede Seite immer wieder die offene Flanke der anderen, bis die Kämpfe fast ans Meer reichten. Joffre schickte dich zu Belgiern und Briten, um das Vorgehen abzustimmen. Belgiens Heer wich von Antwerpen an den kleinen Fluss Yser. Eine neue deutsche Armee naht.",
         "brief": "Belgier, Briten und Franzosen halten den letzten Zipfel Belgiens. Britische Schiffe beschießen die Küste, und das Meer kann die Ebene fluten. Bring die Schleusenwärter zum Schleusenhaus, bevor die Front bricht.",
         "goal": {
           "water": "Bring beide Schleusenwärter zum Schleusenhaus",
@@ -14960,6 +14988,8 @@
       },
       "foch_05": {
         "title": "Die Höhe von Vimy",
+        "when": "Mai 1915 · Artois",
+        "story": "Der Bewegungskrieg ist vorbei: Gräben reichen vom Meer bis zur Schweiz, Frankreich ist teils besetzt. Du befehligst mehrere französische Armeen. Während Deutschland gegen Russland kämpft, will Joffre durchbrechen. In Artois halten die Deutschen die Höhe von Vimy.",
         "brief": "Kleine Gewinne, große Verluste. Ein Luftschiff zeigt dir ihre Batterie hinter dem Rücken. Bring sie zum Schweigen, nimm die Bunker und achte auf die Flanke: Ihre Reserven kommen mit dem Zug. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
         "goal": {
           "guns": "Zerstöre die Batterie hinter dem Höhenzug",
@@ -14978,6 +15008,8 @@
       },
       "foch_06": {
         "title": "Die Somme",
+        "when": "September 1916 · An der Somme",
+        "story": "Seit dem 1. Juli greifen Franzosen und Briten an der Somme an. Weil Deutschland die Festungsstadt Verdun bestürmt, tragen die Briten die Hauptlast. Du führst hier die Franzosen. Seit August leiten Hindenburg und Ludendorff das deutsche Heer.",
         "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt zwischen zwei Linien fest; neue Panzer folgen. Brich zu ihm durch. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
         "goal": {
           "reach": "Erreiche die Briten mit 6 Einheiten",
@@ -14995,6 +15027,8 @@
       },
       "foch_07": {
         "title": "Amiens in Gefahr",
+        "when": "März 1918 · Vor Amiens",
+        "story": "Nach der Somme verlorst du dein Kommando, später kamst du als Generalstabschef zurück. Russland ist aus dem Krieg, und Ludendorff hat viele Truppen an deine Front geholt. Am 21. März traf er die Briten, ehe mehr Amerikaner kommen. Am 26. März wenden sich die Verbündeten an dich.",
         "brief": "Die alliierte Front reißt, und du koordinierst die Armeen. Erobere die beiden Dörfer vor Amiens zurück, während ihre Wellen auf die Stadt drängen.",
         "goal": {
           "villages": "Erobere die beiden Dörfer vor Amiens zurück",
@@ -15012,6 +15046,8 @@
       },
       "foch_08": {
         "title": "Der Chemin des Dames",
+        "when": "Mai 1918 · An der Aisne",
+        "story": "Du führst jetzt alle alliierten Armeen. Im März und April traf Ludendorff vor allem die Briten, und du erwartest dort den nächsten Schlag. Der Chemin des Dames, ein Höhenrücken an der Aisne, ist nur von wenigen Divisionen besetzt, auch von müden Briten, die ruhen sollten.",
         "brief": "Du wurdest überrumpelt, die Linie ist weg. Geh über den Fluss zurück und bring dann die nachrückenden Gasgeschütze zum Schweigen. Stell deine Einheiten in ihrer Nähe nicht dicht zusammen.",
         "goal": {
           "back": "Bring 14 Einheiten über den Fluss",
@@ -15029,6 +15065,8 @@
       },
       "foch_09": {
         "title": "Aus dem Wald",
+        "when": "Juli 1918 · An der Marne",
+        "story": "Seit dem Frühjahr greift Ludendorff immer wieder an, und ein Stoß hat eine tiefe Ausbuchtung Richtung Paris getrieben. Am 15. Juli schlug er erneut zu, beiderseits der Stadt Reims. Indessen kommen immer mehr Amerikaner an, und du hast Kräfte für eine Antwort gesammelt.",
         "brief": "Ihre Spitze steht jenseits der Marne. Deine Panzer warten im Wald. Stoß in ihre Flanke, nimm ihren Flugplatz und schneide ihnen die Furt ab.",
         "goal": {
           "flank": "Nimm ihren Flugplatz ein",
@@ -15048,6 +15086,8 @@
       },
       "foch_10": {
         "title": "Die letzte Offensive",
+        "when": "August 1918 · Westfront",
+        "story": "Seit Juli greifen die Alliierten an. Du bist nun Marschall von Frankreich, das ist der höchste Rang. Das deutsche Heer ist erschöpft, während amerikanische Soldaten zu Hunderttausenden eintreffen. Ludendorff soll sich nicht erholen: Schlag soll auf Schlag folgen.",
         "brief": "Erst Amiens, dann die Argonnen, dann die Hindenburglinie. Besuche das britische und das amerikanische Hauptquartier, um ihre Armeen dazuzuholen. Jede Runde kostet Leben.",
         "goal": {
           "deploy": "Bring 6 Panzer an die Sturmlinie vor Amiens",
