@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [url, saveDir, out, lang = 'en', ...only] = process.argv.slice(2);
-const saves = Object.fromEntries(['realm', 'front'].map((n) => [n, JSON.parse(readFileSync(`${saveDir}/${n}_${lang}.json`, 'utf8'))]));
+const saves = Object.fromEntries(['realm', 'front', 'europe'].map((n) => [n, JSON.parse(readFileSync(`${saveDir}/${n}_${lang}.json`, 'utf8'))]));
 // The buttons are found by their words, taken from the app's own translations.
 const words = JSON.parse(readFileSync(new URL('../../../../flutter_app/assets/i18n/translations.json', import.meta.url), 'utf8'))[lang];
 const t = (key) => key.split(/[:.]/).reduce((o, k) => o[k], words);
@@ -14,9 +14,9 @@ const starts = (key) => new RegExp('^' + t(key).replace(/[.*+?^${}()|[\]\\]/g, '
 // width, height in logical pixels and the pixel ratio: the product is the store's size.
 const devices = {
   iphone69: [440, 956, 3],   // 1320 x 2868
-  ipad13: [1032, 1376, 2],   // 2064 x 2752
+  ipad13: [645, 860, 3.2],   // 2064 x 2752
   phone: [432, 768, 2.5],    // 1080 x 1920
-  tablet: [800, 1280, 2],    // 1600 x 2560
+  tablet: [640, 1024, 2.5],  // 1600 x 2560
 };
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -35,8 +35,8 @@ async function clearTips() {
 const resume = async () => { await press(starts('start:continue'), 28); await clearTips(); await wait(3); };
 const realistic = { 'flutter.setting_map_style': JSON.stringify('realistic'), 'flutter.setting_map_quality': JSON.stringify('high') };
 
-// name: [the save it starts from, what it does, settings]. The first three carry the store page; three use the
-// realistic map (in the game marked beta), the others the classic one, where details read better.
+// name: [the save it starts from, what it does, settings]. The first three carry the store page: two of them use the
+// realistic map (in the game marked beta); the attack uses the classic one, where the figures read better. Menus follow.
 const scenes = {
   '1-realm': ['realm', async () => { await resume(); await wait(60); }, realistic],
   '2-attack': ['front', async () => {
@@ -47,24 +47,18 @@ const scenes = {
     await press(lang === 'de' ? /Ziele?/ : /targets?/, 4);
     await maybe(starts('common:close'));
   }],
-  '3-front': ['front', async () => { await resume(); await wait(60); }, realistic],
-  '4-research': ['realm', async () => { await resume(); await press(starts('hudNav:research'), 5); }],
-  '5-diplomacy': ['realm', async () => { await resume(); await press(starts('hudNav:diplomacy'), 5); }],
-  '6-europe': ['realm', async () => {
-    await press(starts('start:scenarioGame')); await press(t('scenario:europe_medieval.title'), 4); await press(starts('setup:startGame'), 30);
-    await clearTips();
-    for (let i = 0; i < 2; i++) await maybe(starts('sceneMapControls:zoomOut'));
-    await maybe(starts('common:close')); await wait(60);
-  }, realistic],
-  '7-editor': ['realm', async () => { await press(starts('start:newFreeGame'), 3); await press(t('editor:worldMine'), 3); await press(t('editor:newMap'), 4); }],
-  '8-campaign': ['realm', async () => { await press(starts('start:campaign'), 3); }],
+  '3-europe': ['europe', async () => { await resume(); await wait(60); }, realistic],
+  '4-diplomacy': ['realm', async () => { await resume(); await press(starts('hudNav:diplomacy'), 5); }],
+  '5-editor': ['realm', async () => { await press(starts('start:newFreeGame'), 3); await press(t('editor:worldMine'), 3); await press(t('editor:newMap'), 4); }],
 };
 
-for (const [device, [width, height, dpr]] of Object.entries(devices)) {
+for (const [device, size] of Object.entries(devices)) {
   if (only.length && !only.includes(device)) continue;
   mkdirSync(`${out}/${device}`, { recursive: true });
   for (const [name, [save, run, settings]] of Object.entries(scenes)) {
     if (process.env.SCENES && !process.env.SCENES.split(',').includes(name)) continue;
+    // The attack window is tall: on the small phone size its buttons would be cut off.
+    const [width, height, dpr] = device === 'phone' && name === '2-attack' ? [540, 960, 2] : size;
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, locale: lang });
     await context.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, { ...saves[save], ...settings });
     page = await context.newPage();

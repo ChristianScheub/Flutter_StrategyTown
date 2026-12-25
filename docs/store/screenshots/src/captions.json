@@ -16,34 +16,19 @@
       "en": "See every attack first"
     },
     {
-      "file": "3-front",
-      "de": "Armeen an der Grenze",
-      "en": "Armies at the border"
-    },
-    {
-      "file": "4-research",
-      "de": "Sechs Zeitalter erforschen",
-      "en": "Research six eras"
-    },
-    {
-      "file": "5-diplomacy",
-      "de": "Verbünden oder kämpfen",
-      "en": "Ally or fight"
-    },
-    {
-      "file": "6-europe",
+      "file": "3-europe",
       "de": "Europa um 1300",
       "en": "Europe around 1300"
     },
     {
-      "file": "7-editor",
-      "de": "Eigene Karten gestalten",
-      "en": "Shape your own maps"
+      "file": "4-diplomacy",
+      "de": "Verbünden oder kämpfen",
+      "en": "Ally or fight"
     },
     {
-      "file": "8-campaign",
-      "de": "Kampagne mit 20 Missionen",
-      "en": "A campaign of 20 missions"
+      "file": "5-editor",
+      "de": "Eigene Karten gestalten",
+      "en": "Shape your own maps"
     }
   ]
 }

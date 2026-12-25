@@ -20,13 +20,13 @@ Europa-Szenarien, auf eigenen oder zufälligen Karten. Die Spieloberfläche gibt
 
 ## Screens
 
-| Your realm | An attack | The front |
+| Your realm | An attack | Europe around 1300 |
 |---|---|---|
-| <img src="docs/store/screenshots/play/phone/en/1-realm.jpg" alt="The map of a grown realm" width="240"> | <img src="docs/store/screenshots/play/phone/en/2-attack.jpg" alt="Preview of an attack" width="240"> | <img src="docs/store/screenshots/play/phone/en/3-front.jpg" alt="Two armies at a border" width="240"> |
+| <img src="docs/store/screenshots/play/phone/en/1-realm.jpg" alt="A grown town on the realistic map" width="240"> | <img src="docs/store/screenshots/play/phone/en/2-attack.jpg" alt="Preview of an attack" width="240"> | <img src="docs/store/screenshots/play/phone/en/3-europe.jpg" alt="A coast with a town in medieval Europe" width="240"> |
 
-| Research | Diplomacy | Map editor |
-|---|---|---|
-| <img src="docs/store/screenshots/play/phone/en/4-research.jpg" alt="Research window" width="240"> | <img src="docs/store/screenshots/play/phone/en/5-diplomacy.jpg" alt="Diplomacy window" width="240"> | <img src="docs/store/screenshots/play/phone/en/7-editor.jpg" alt="Shaping an own map" width="240"> |
+| Diplomacy | Map editor |
+|---|---|
+| <img src="docs/store/screenshots/play/phone/en/4-diplomacy.jpg" alt="Diplomacy window" width="240"> | <img src="docs/store/screenshots/play/phone/en/5-editor.jpg" alt="Shaping an own map" width="240"> |
 
 Store texts, name proposals, icon drafts and all store pictures: [docs/store/](docs/store/README.md).
 

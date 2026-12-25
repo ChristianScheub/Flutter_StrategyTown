@@ -23,9 +23,9 @@ Texturen stammen aus den eigenen Skripten in `tools/models/`.
 
 ## Screenshots
 
-Echte Bilder aus dem Web-Build mit Bildzeile, als JPEG ohne Transparenz, je Ordner `de/` und `en/`. Reich,
-Front und Europa zeigen die realistische 3D-Karte (im Spiel „Beta“), die übrigen die klassische. Die Spielbilder
-sind je Sprache aufgenommen.
+Echte Bilder aus dem Web-Build mit Bildzeile, als JPEG ohne Transparenz, je Ordner `de/` und `en/` mit der
+Oberfläche in dieser Sprache. Fünf Motive: Reich, Angriff, Europa um 1300, Diplomatie, Karteneditor. Reich und Europa
+zeigen die realistische 3D-Karte (im Spiel „Beta“).
 
 | Ordner | Größe | wofür |
 |---|---|---|
