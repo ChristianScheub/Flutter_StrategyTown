@@ -33,11 +33,14 @@ class ResearchAutopilotSheet extends ConsumerWidget {
     final next = ResearchPlanner.ranked(state, me, s).take(3).toList();
     final techs = [
       for (final t in TechTree.standard.technologies)
-        if (t.implemented && !r.completed.contains(t.id)) t,
+        // (what the mission closes cannot be a goal)
+        if (t.implemented && !r.completed.contains(t.id) && !ResearchRules.closedByMission(state, me, t)) t,
     ];
     void set(ResearchSettings v) => runner.update(v);
     // A goal for an era the mission does not reach counts as the recommended one.
-    final shown = s.goal == ResearchGoal.era && ResearchRules.eraCap(state) <= 1 ? ResearchGoal.recommended : s.goal;
+    final shown = s.goal == ResearchGoal.era && (ResearchRules.eraCap(state) <= 1 || s.era > ResearchRules.eraCap(state))
+        ? ResearchGoal.recommended
+        : s.goal;
 
     Widget heading(String t) => Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 6),
@@ -88,7 +91,7 @@ class ResearchAutopilotSheet extends ConsumerWidget {
           ]),
           const SizedBox(height: 4),
           Text(shown.help, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-          if (s.goal == ResearchGoal.era && ResearchRules.eraCap(state) > 1) ...[
+          if (shown == ResearchGoal.era) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               for (var e = 2; e <= ResearchRules.eraCap(state); e++)
