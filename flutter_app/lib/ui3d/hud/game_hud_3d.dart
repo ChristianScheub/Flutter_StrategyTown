@@ -307,7 +307,7 @@ class _GameHud3DState extends State<GameHud3D> {
               ? context.t('combatVerdict:outcomeLeft',
                   args: {'name': ordered.name, 'health': shortAmount(health), 'max': shortAmount(max)})
               : context.t('combatVerdict:outcomeGone', args: {'name': ordered.name}),
-      if (!unit.canAct) context.t('combatVerdict:noActions'),
+      if (!unit.canAct) context.t(unit.halfPoint ? 'actionCards:halfActionLeft' : 'combatVerdict:noActions'),
     ].join(' ');
     _outcome = (unitId: unit.id, text: text);
   }

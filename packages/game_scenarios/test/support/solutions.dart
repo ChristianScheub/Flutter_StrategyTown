@@ -163,7 +163,7 @@ final Map<String, Policy Function()> solutions = {
         hitTown();
       } else {
         for (final id in army) {
-          bot.march(id, at(9, 11));
+          bot.march(id, at(13, 11));
         }
         bot.strike();
       }

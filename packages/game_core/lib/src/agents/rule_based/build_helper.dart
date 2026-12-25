@@ -21,7 +21,7 @@ class BuildHelper {
     final route = PathFinder.path(session.state, unit, site);
     if (route == null) return false;
     if (route.isEmpty) return session.build(unit.id, type);
-    if (MovementRules.walkCost(session.state, unit, route.length) + cost <= unit.actionsLeft) {
+    if (MovementRules.walkCost(session.state, unit, route) + cost <= unit.actionsLeft) {
       return session.move(unit.id, site) && session.build(unit.id, type);
     }
     final end = MovementRules.legEnd(session.state, unit, route);

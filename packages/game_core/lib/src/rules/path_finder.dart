@@ -17,13 +17,16 @@ import 'diplomacy_rules.dart';
 import 'fog_of_war.dart';
 import 'movement_rules.dart';
 import 'stealth_rules.dart';
+import 'territory.dart';
 import 'territory_rules.dart';
 import 'territory_source.dart';
 import 'tile_area.dart';
 import '../models/same_sort.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
-/// right), with the action cost determined by the unit's stride.
+/// right), with the action cost determined by the unit's stride. A step onto
+/// land of the unit's owner costs half of any other step: costs are counted in
+/// half tiles (own land 1, everything else 2).
 ///
 /// A tile can be entered if it is walkable terrain and holds no hostile unit
 /// and no hostile wall. A hostile non-wall building can only be entered as the
@@ -62,59 +65,91 @@ class PathFinder {
   static bool blocked(GameState state, Unit unit, Position target) =>
       _Context.of(state, unit).hostileUnits.contains(_key(target.x, target.y));
 
-  /// The tiles [unit] reaches within [budget] actions with their action costs. [covert] asks for the covert variant of the closed land
+  /// The tiles [unit] reaches within [budget] whole actions (and the half one it may hold) with the whole actions each costs: what
+  /// `actionsLeft` goes down by, so 0 for a tile that the half point pays. [covert] asks for the covert variant of the closed land
   /// (6.2.3 rule 1): it has an effect only for a unit with a stealth (the effective flag, [_covertOf]), and a caller sets it only when it will
   /// issue a covert move.
   static Map<Position, int> reachable(GameState state, Unit unit, int budget, {bool covert = false}) {
     final stride = MovementRules.strideOf(state, unit);
-    return _reach(state, unit, budget * stride, stride, covert);
+    return _reach(state, unit, (budget * 2 + (unit.halfPoint ? 1 : 0)) * stride, stride, covert, _Cost.points);
   }
 
-  /// A search bounded by tile distance, returning costs in steps.
+  /// A search bounded by tile distance, returning costs in steps (own land counts like any other).
   static Map<Position, int> reachableSteps(GameState state, Unit unit, int steps, {bool covert = false}) =>
-      _reach(state, unit, steps, 1, covert);
+      _reach(state, unit, steps, 1, covert, _Cost.steps);
 
-  static Map<Position, int> _reach(GameState state, Unit unit, int budget, int stride, bool covert) {
+  /// The tiles [unit] can move to now, with their costs in half tiles (own land 1 a step, other land 2).
+  static Map<Position, int> moveCosts(GameState state, Unit unit, {bool covert = false}) {
+    final stride = MovementRules.strideOf(state, unit);
+    return _reach(state, unit, unit.moveHalves * stride, stride, covert, _Cost.halfTiles);
+  }
+
+  /// The cheapest route to [target], a tile of [costs] (the answer of [moveCosts] for the same unit).
+  static List<Position> cheapestRoute(GameState state, Unit unit, Map<Position, int> costs, Position target, {bool covert = false}) {
+    final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
+    final route = <Position>[];
+    var at = target;
+    while (at != unit.position) {
+      route.add(at);
+      final before = costs[at]! - ctx.stepCost(at.x, at.y);
+      for (final (dx, dy) in _dirs) {
+        final p = Position(x: at.x + dx, y: at.y + dy);
+        if (costs[p] == before && (p == unit.position || ctx.enterAt(p.x, p.y) == _Enter.yes)) {
+          at = p;
+          break;
+        }
+      }
+    }
+    return route.reversed.toList();
+  }
+
+  static Map<Position, int> _reach(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost) {
     // A boat on the seabed of a drought goes nowhere.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return <Position, int>{};
     final cov = _covertOf(unit, covert);
+    // The whole actions are worked out from the half tiles, so a walk is made once for both.
+    if (cost == _Cost.points) {
+      final halves = _reach(state, unit, budget, stride, covert, _Cost.halfTiles);
+      if (halves is! _ReachMap) return halves;
+      return halves.points(stride, unit.halfPoint ? 1 : 0);
+    }
     if (memoize) {
       // Exact: the answer only depends on what the context holds (it is
       // carried to a new context only when that holds the same), on the
       // start, the budget, the kind of unit and the covert flag.
       final ctx = _Context.of(state, unit, covert: cov);
       final key = _ReachKey(_key(unit.position.x, unit.position.y), budget, stride,
-          (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (cov ? 4 : 0));
-      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget, stride, cov);
+          (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (cov ? 4 : 0) + cost.index * 8);
+      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget, stride, cov, cost);
     }
-    return _reachableMeasured(state, unit, budget, stride, cov);
+    return _reachableMeasured(state, unit, budget, stride, cov, cost);
   }
 
   /// The covert flag that counts: only a unit with a stealth can go covert (the flag is ignored for every other unit).
   static bool _covertOf(Unit unit, bool covert) => covert && unit.spec.stealth != null;
 
-  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget, int stride, bool covert) {
+  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost) {
     if (measure) {
       final w = Stopwatch()..start();
-      final r = _reachable(state, unit, budget, stride, covert);
+      final r = _reachable(state, unit, budget, stride, covert, cost);
       reachCalls++;
       reachNodes += r.length; // the start tile and the tiles reached
       reachMicros += w.elapsedMicroseconds;
       return r;
     }
-    return _reachable(state, unit, budget, stride, covert);
+    return _reachable(state, unit, budget, stride, covert, cost);
   }
 
-  static Map<Position, int> _reachable(GameState state, Unit unit, int budget, int stride, bool covert) {
+  static Map<Position, int> _reachable(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost) {
     // The queue's buffers are used again from walk to walk; a walk started
     // while another runs gets its own.
     if (_queueBusy) {
-      return _reachableWith(state, unit, budget, stride, covert, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
-          Int32List(256), Int32List(256));
+      return _reachableWith(state, unit, budget, stride, covert, cost, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
+          Int32List(256), Int32List(256), _Fifo());
     }
     _queueBusy = true;
     try {
-      return _reachableWith(state, unit, budget, stride, covert, _qx, _qy, _qc, _rx, _ry, _rc);
+      return _reachableWith(state, unit, budget, stride, covert, cost, _qx, _qy, _qc, _rx, _ry, _rc, _ownQueue);
     } finally {
       _queueBusy = false;
     }
@@ -127,8 +162,11 @@ class PathFinder {
   static Int32List _rx = Int32List(1024), _ry = Int32List(1024), _rc = Int32List(1024);
   static bool _queueBusy = false;
 
-  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, int stride, bool covert, Int32List xs, Int32List ys,
-      Int32List cs, Int32List rx, Int32List ry, Int32List rc) {
+  /// The tiles of own land reached, which are cheaper to walk on from.
+  static final _Fifo _ownQueue = _Fifo();
+
+  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost, Int32List xs,
+      Int32List ys, Int32List cs, Int32List rx, Int32List ry, Int32List rc, _Fifo own) {
     final ctx = _Context.of(state, unit, covert: covert);
     final start = unit.position;
     // The tiles reached in order with their costs (the answer); tiles outside
@@ -151,8 +189,28 @@ class PathFinder {
     ys[0] = start.y;
     cs[0] = 0;
     var n = 1;
-    for (var q = 0; q < n; q++) {
-      final px = xs[q], py = ys[q], c = cs[q];
+    // Tiles are walked on from in the order of their cost, so the first way
+    // found to a tile is the cheapest: a step costs what the tile entered
+    // costs. A step of 2 goes to the queue above, a step of 1 (own land) to
+    // [own]; both fill in rising order, and the cheaper head is taken. With no
+    // own land at hand the second stays empty.
+    own.clear();
+    final halved = cost != _Cost.steps;
+    final unitCost = halved ? 2 : 1;
+    var q = 0;
+    while (q < n || own.isNotEmpty) {
+      final int px, py, c;
+      if (own.isNotEmpty && (q >= n || own.cost < cs[q])) {
+        px = own.x;
+        py = own.y;
+        c = own.cost;
+        own.pop();
+      } else {
+        px = xs[q];
+        py = ys[q];
+        c = cs[q];
+        q++;
+      }
       if (c >= budget) continue;
       for (var di = 0; di < 4; di++) {
         final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
@@ -166,6 +224,9 @@ class PathFinder {
         }
         final enter = ctx.enterAt(nx, ny);
         if (enter == _Enter.no) continue;
+        final step = halved ? ctx.stepCost(nx, ny) : 1;
+        final nc = c + step;
+        if (nc > budget) continue;
         if (inside) {
           _reachStamp[ix * _window + iy] = gen;
         } else {
@@ -186,8 +247,10 @@ class PathFinder {
         }
         rx[found] = nx;
         ry[found] = ny;
-        rc[found++] = (c + stride) ~/ stride;
-        if (enter == _Enter.yes) {
+        rc[found++] = nc;
+        if (enter == _Enter.yes && step != unitCost) {
+          own.add(nx, ny, nc);
+        } else if (enter == _Enter.yes) {
           // goal-only tiles are not walked through
           if (n == xs.length) {
             final bx = Int32List(n * 2)..setRange(0, n, xs);
@@ -204,7 +267,7 @@ class PathFinder {
           }
           xs[n] = nx;
           ys[n] = ny;
-          cs[n++] = c + 1;
+          cs[n++] = nc;
         }
       }
     }
@@ -856,6 +919,32 @@ class PathFinder {
 
 enum _Enter { yes, goalOnly, no }
 
+/// What a reach answer counts: whole actions, plain steps, or half tiles.
+enum _Cost { points, steps, halfTiles }
+
+/// A first-in, first-out queue of tiles with their costs.
+final class _Fifo {
+  final List<int> _x = [], _y = [], _c = [];
+  int _head = 0;
+  bool get isNotEmpty => _head < _c.length;
+  int get x => _x[_head];
+  int get y => _y[_head];
+  int get cost => _c[_head];
+  void pop() => _head++;
+  void add(int x, int y, int cost) {
+    _x.add(x);
+    _y.add(y);
+    _c.add(cost);
+  }
+
+  void clear() {
+    _x.clear();
+    _y.clear();
+    _c.clear();
+    _head = 0;
+  }
+}
+
 /// The indices of [_Enter.goalOnly] and [_Enter.no] (in the order above).
 const _goalOnlyIndex = 1, _noIndex = 2;
 
@@ -920,6 +1009,12 @@ class _Context {
   /// The land that is closed to the owner of the unit (the land of players it is at peace or in a pact with).
   ClosedLand _closed = ClosedLand.none;
   Set<int> hostileUnits = {};
+
+  /// Whose land is whose, when the owner of the unit holds any (else null).
+  Territory? _land;
+
+  /// What a step onto ([x], [y]) costs in half tiles.
+  int stepCost(int x, int y) => _land?.ownerIdAt(x, y) == _unit.ownerID ? 1 : 2;
 
   /// What stands on each tile with a building (see [_BuildingTiles]).
   _BuildingTiles buildingTiles = _BuildingTiles.none;
@@ -1001,6 +1096,7 @@ class _Context {
         identical(hit.state.diplomacy, state.diplomacy) &&
         identical(hit.state.map, state.map) &&
         identical(hit._closed.territory, ctx._closed.territory) &&
+        identical(hit._land, ctx._land) &&
         (identical(hit.hostileUnits, ctx.hostileUnits) ||
             hit.hostileUnits.length == ctx.hostileUnits.length &&
                 hit.hostileUnits.containsAll(ctx.hostileUnits))) {
@@ -1025,6 +1121,8 @@ class _Context {
   _Context(this.state, Unit unit, [_Context? previous, this.covert = false]) : _unit = unit {
     this.unit = unit;
     _closed = TerritoryRules.closedLand(state, unit.ownerID, covert: covert);
+    final land = Territory.of(state);
+    _land = land.owners.contains(unit.ownerID) ? land : null;
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     // The units of one owner stand together in the list: the last answer first.
@@ -1397,6 +1495,17 @@ final class _ReachMap extends MapBase<Position, int> {
   Int32List _slots = _noSlots;
 
   static final _noSlots = Int32List(0);
+
+  _ReachMap._(this._tiles, this._costs, this._slots);
+
+  /// This answer in half tiles as whole actions of a unit with [stride] that holds [held] half points: a held one pays first.
+  _ReachMap points(int stride, int held) {
+    final costs = Int32List(_costs.length);
+    for (var i = 1; i < costs.length; i++) {
+      costs[i] = ((_costs[i] + stride - 1) ~/ stride - held + 1) ~/ 2;
+    }
+    return _ReachMap._(_tiles, costs, _slots);
+  }
 
   /// The start (cost 0), then the [count] tiles ([xs], [ys], with [cs]) in the
   /// order they were reached; the lists are made at their size once.

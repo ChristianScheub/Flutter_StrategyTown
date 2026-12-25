@@ -1591,7 +1591,7 @@
         "flow6": "Borders and events",
         "flow6Text": "Deals are settled and new events start.",
         "actionsTitle": "Actions",
-        "actions1": "A unit spends action points to move, one for each tile. One technology of the last era lets land units walk two tiles for a point.",
+        "actions1": "A unit spends action points to move: one for a tile, or one for two tiles of your own land. Half a point left over stays for the round. One technology of the last era also lets land units walk twice as far.",
         "actions2": "An attack uses up all the action points the unit has left.",
         "actions3": "Land units cannot cross water or bare mountains. Ships sail on water, aircraft fly over everything.",
         "resourcesTitle": "Resources",
@@ -2166,7 +2166,8 @@
         "forest": "Forest"
       },
       "enemy": "Enemy",
-      "walks": "Walks {{tiles}} tiles",
+      "moves": "Moves {{count}} tile, {{own}} on your land",
+      "moves_plural": "Moves {{count}} tiles, {{own}} on your land",
       "needsAirfield": "Needs an airfield. Only paratroopers can jump here.",
       "runwayReady": "Runway ready for boarding and unloading.",
       "helicopterLoads": "Can load and unload without a runway.",
@@ -2870,6 +2871,7 @@
       "dealsEnded": "Deals ended"
     },
     "foreign": {
+      "ownLandRule": "Twice as far on their own land",
       "atWar": "At war",
       "atWarTip": "At war: your units can attack theirs, and theirs yours.",
       "atPeace": "At peace",
@@ -4172,6 +4174,7 @@
       "noWebgl": "This device cannot show the 3D map."
     },
     "actionCards": {
+      "halfActionLeft": "Only half an action left",
       "buildSoon": "{{name}} need {{needed}} actions. It can build next round.",
       "farmsNeed": "Farms need a wheat field.",
       "lumberCampsNeed": "Lumber camps need a forest.",
