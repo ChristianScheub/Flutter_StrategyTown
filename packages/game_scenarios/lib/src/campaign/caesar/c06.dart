@@ -45,7 +45,10 @@ final caesarRubicon = mission(
     defeat: const [commanderLost, Not(Units(min: 6))],
     roundLimit: 50,
     stars: const [
-      Goal('loss', LostAtMost(0, units: {UnitType.legionary, UnitType.rider, UnitType.commander})),
+      Goal('loss', LostAtMost(0, units: {
+        UnitType.commander, UnitType.legionary, UnitType.rider, UnitType.soldierTroop, UnitType.archer, UnitType.pikeman,
+        UnitType.mercenary, UnitType.ram, UnitType.catapult,
+      })),
       Goal('fast', ByRound(24)),
     ],
     locks: antiquity,

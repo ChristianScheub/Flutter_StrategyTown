@@ -43,7 +43,7 @@ final caesarPharsalus = mission(
       Trigger('break', GroupBroken({'foot', 'horse'}, fewerThan: 30), [Rout({'foot', 'horse'})]),
     ],
     orders: const [
-      Order('pompey', Advance(Area(8, 16, 14, 22)), groups: {'horse'}, when: RoundReached(5)),
+      Order('pompey', Assault(), groups: {'horse'}, when: RoundReached(5)),
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],
     roundLimit: 80,

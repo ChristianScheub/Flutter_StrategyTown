@@ -31,9 +31,11 @@ Scenario mission({
 Side player(List<Piece> pieces, {Set<String> techs = const {}, Map<ResourceType, int>? stock}) =>
     Side(const Seat.human('You', id: you), pieces, techs: techs, stock: stock);
 
-/// A side that follows a script; it never runs out of food.
-Side scripted(String id, String name, SeatRole role, [List<Piece> pieces = const []]) =>
-    Side(Seat.ai(name, id: id), pieces, role: role, stock: const {ResourceType.food: 9999});
+/// A side that follows a script; it never runs out of food ([food] must cover its army up to the round limit). One with
+/// [techs] needs a library among its [pieces].
+Side scripted(String id, String name, SeatRole role,
+        [List<Piece> pieces = const [], Set<String> techs = const {}, int food = 99999]) =>
+    Side(Seat.ai(name, id: id), pieces, role: role, techs: techs, stock: {ResourceType.food: food});
 
 /// A side played by the computer player, with its level and play style (names of `AiDifficulty` and `Doctrine`).
 Side rival(String id, String name, String level, List<Piece> pieces,
