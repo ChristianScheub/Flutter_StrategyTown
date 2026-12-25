@@ -8,6 +8,7 @@ import '../../ui3d/hud/hud_style.dart';
 import 'editor_widgets.dart';
 import 'map_draft.dart';
 import 'map_paint.dart';
+import 'map_zoom.dart';
 
 /// Step 2: where the players start, and how many there are. "Use map" keeps the map and pops true; Back keeps the draft.
 class StartsScreen extends StatefulWidget {
@@ -24,6 +25,21 @@ class _StartsScreenState extends State<StartsScreen> {
   bool _saving = false;
 
   bool _warnings = false;
+
+  /// How near the map is looked at; it stays while starts are set and the screen is turned.
+  final MapZoom _zoom = MapZoom();
+
+  @override
+  void dispose() {
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  /// A start chosen from a message or by a screen reader is brought into view.
+  void _choose(int? start) {
+    _draft.select(start);
+    if (start != null) _zoom.show(_draft.map, _draft.map.starts[start]);
+  }
 
   /// While the map is written nothing changes and nothing is left.
   Future<void> _use() async {
@@ -72,7 +88,7 @@ class _StartsScreenState extends State<StartsScreen> {
       child: InkWell(
         key: ValueKey('issue-${issue.kind.name}-${issue.start}'),
         borderRadius: BorderRadius.circular(8),
-        onTap: issue.start == null ? null : () => _draft.select(issue.start),
+        onTap: issue.start == null ? null : () => _choose(issue.start),
         child: Container(
           constraints: const BoxConstraints(minHeight: editorTouch),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -141,9 +157,10 @@ class _StartsScreenState extends State<StartsScreen> {
                 padding: const EdgeInsets.all(8),
                 child: MapPicture(_draft.map,
                     selected: selected,
+                    zoom: _zoom,
                     bad: {for (final i in _draft.issues) if (i.kind.blocking && i.start != null) i.start!},
                     onTile: _saving ? null : _draft.tap,
-                    onStart: _saving ? null : _draft.select,
+                    onStart: _saving ? null : _choose,
                     startLabel: (i) => [
                           context.t('editor:startLabel', args: {'n': i + 1}),
                           if (i == 0) context.t('editor:you'),

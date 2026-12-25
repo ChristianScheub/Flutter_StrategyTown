@@ -49,4 +49,20 @@ void main() {
       }
     }
   });
+
+  test('when and where is at most 40 characters and the story at most 280, in every language or in none', () {
+    final languages = jsonDecode(File('assets/i18n/translations.json').readAsStringSync()) as Map;
+    for (final m in Campaign.missions) {
+      final en = (languages['en']['campaign'] as Map)[m.id] as Map;
+      for (final language in languages.keys) {
+        final t = (languages[language]['campaign'] as Map)[m.id] as Map;
+        for (final (key, longest) in [('when', 40), ('story', 280)]) {
+          expect(t.containsKey(key), en.containsKey(key), reason: '$language ${m.id}.$key');
+          if (t[key] case final String text) {
+            expect(text.length, inInclusiveRange(1, longest), reason: '$language ${m.id}.$key: $text');
+          }
+        }
+      }
+    }
+  });
 }
