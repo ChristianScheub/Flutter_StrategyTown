@@ -2364,7 +2364,8 @@ class AiView {
   Building? nearestCity(Position p) {
     Building? best;
     var bestD = 1 << 30;
-    for (final c in myCities) {
+    // The part itself, not the copy [myCities] hands out: asked for every unit and tower.
+    for (final c in _part(myBuildings, 'cities', _isCity)) {
       final d = c.position.manhattanDistance(p);
       if (d < bestD) {
         bestD = d;
