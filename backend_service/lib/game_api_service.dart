@@ -1,3 +1,4 @@
+import 'dart:io' show stdout;
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
 import 'package:shelf_router/shelf_router.dart';
@@ -29,9 +30,9 @@ class GameApiService {
       final gameController = container.read(gameControllerProvider);
       gameController.startNewGame();
       
-      print('Game initialized successfully');
+      stdout.writeln('Game initialized successfully');
     } catch (e) {
-      print('Error in game initialization: $e');
+      stdout.writeln('Error in game initialization: $e');
       rethrow;
     }
   }

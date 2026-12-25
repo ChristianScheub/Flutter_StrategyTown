@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/hunt_module.dart';
 import 'package:test/test.dart';
 
@@ -118,5 +117,18 @@ void main() {
     final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 0), ownerID: me);
     final s = world(units: [architect], island: false);
     expect(identical(hunt(s, AiMemory()), s), isTrue);
+  });
+
+  test('a player that plays to win asks research for the steps to a transport boat', () {
+    final s = world().copyWith(research: {me: PlayerResearch(completed: const {'tools'})});
+    Set<String> asked(AiDifficulty level) {
+      final mem = AiMemory();
+      final session = AgentSession(s, me);
+      HuntModule(session, AiPlan.decide(AiView(s, me), AiMemory(), level.profile), mem).run();
+      return mem.urgentTechs;
+    }
+
+    expect(asked(AiDifficulty.hardRules), containsAll(['sawmilling', 'seafaring', 'forestry', 'shipbuilding']));
+    expect(asked(AiDifficulty.medium), isNot(contains('shipbuilding')), reason: 'Medium plays as before');
   });
 }

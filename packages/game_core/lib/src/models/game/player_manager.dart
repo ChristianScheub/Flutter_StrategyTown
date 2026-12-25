@@ -72,8 +72,8 @@ class PlayerManager {
   /// Ist Mehrspieler-Spiel - immer true, da wir nun stets im Mehrspielermodus sind
   bool get isMultiplayer => true;
 
-  /// Whether [other] holds the same players in the same order, each human or
-  /// not as here (their resources may differ).
+  /// Whether [other] holds the same players in the same order, each human and
+  /// still in or not as here (their resources may differ).
   bool sameRoster(PlayerManager other) {
     if (identical(this, other)) return true;
     final mine = _rosters[this];
@@ -83,7 +83,8 @@ class PlayerManager {
     while (a.moveNext() && b.moveNext()) {
       if (a.current.key != b.current.key ||
           a.current.value.id != b.current.value.id ||
-          a.current.value.isHuman != b.current.value.isHuman) {
+          a.current.value.isHuman != b.current.value.isHuman ||
+          a.current.value.isActive != b.current.value.isActive) {
         return false;
       }
     }
@@ -152,9 +153,9 @@ class PlayerManager {
     final old = newPlayers[updatedPlayer.id]!;
     newPlayers[updatedPlayer.id] = updatedPlayer;
     final updated = PlayerManager(players: newPlayers);
-    // The same players in the same order, the same ids and kinds: the
-    // roster carries over.
-    if (old.id == updatedPlayer.id && old.isHuman == updatedPlayer.isHuman) {
+    // The same players in the same order, the same ids and kinds, nobody
+    // gone: the roster carries over.
+    if (old.id == updatedPlayer.id && old.isHuman == updatedPlayer.isHuman && old.isActive == updatedPlayer.isActive) {
       _rosters[updated] = _rosterOf(this);
     }
     return updated;

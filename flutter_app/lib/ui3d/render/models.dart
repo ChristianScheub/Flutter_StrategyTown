@@ -499,8 +499,9 @@ class ModelPainter {
   /// A new frame of the map: drops the models not drawn for a while. With
   /// [sprites] (where the scene lies on the screen), standing models are
   /// drawn from images once the zoom has settled.
-  void beginFrame({SpriteGrid? sprites}) {
-    _frame++;
+  /// [ages]: counts as a frame for dropping what was not drawn lately.
+  void beginFrame({SpriteGrid? sprites, bool ages = true}) {
+    if (ages) _frame++;
     _grid = null;
     _warmed = 0;
     if (sprites != null) _far = sprites.zoom < SceneDetail.unitDetailsFrom;
@@ -533,7 +534,7 @@ class ModelPainter {
         _bakedPixels = 0;
       }
     }
-    if (_frame % 30 != 0) return;
+    if (!ages || _frame % 30 != 0) return;
     if (_cache.isNotEmpty) {
       _cache.removeWhere((_, m) {
         if (_frame - m.used <= _keepFrames) return false;
@@ -825,6 +826,30 @@ class ModelPainter {
         final _Drawn d => d.model != null && !d.model!.disposed,
         _ => false,
       };
+
+  /// Whether the model of [o] has parts that move (a flag, sails, a rotor) or moves as a whole (aircraft, ships, mines).
+  bool movesItself(SceneObject o) {
+    if (o.kind == SceneKind.mine) return true;
+    final b = o.building, u = o.unit;
+    if (u != null && (u.isAir || u.isNaval)) return true;
+    // What moves depends on the kind of the thing, not on where it stands or whose it is.
+    final Object key = b != null ? (b.type, b.level, eras.styleOf(b), _fine, o.links.isNotEmpty) : (u!.type, _far);
+    return _movers[key] ??= () {
+      final recorder = ModelRecorder();
+      if (b != null) {
+        building(recorder, b, Offset.zero, const Color(0xFF000000), 0, links: o.links);
+      } else {
+        unit(recorder, u!, Offset.zero, 0, const Color(0xFF000000), 0);
+      }
+      final parts = recorder.finish();
+      final model = CachedModel(parts, 0);
+      final moves = parts.any((p) => p is ModelPart);
+      model.dispose();
+      return moves;
+    }();
+  }
+
+  final Map<Object, bool> _movers = {};
 
   /// [unit] the same way; aircraft and ships, which move all the time, are
   /// drawn anew.

@@ -337,7 +337,7 @@ void main() {
     test('in which carrierSeats is called (as the unit card does) before an UpgradeBuilding of an airfield has the same checksums as one that never calls it', () {
       final quiet = play(peek: false);
       final peeking = play(peek: true);
-      final checks = (String t) => [for (final l in t.split('\n')) if (l.contains('"e":"round"')) l];
+      List<String> checks(String t) => [for (final l in t.split('\n')) if (l.contains('"e":"round"')) l];
       expect(checks(peeking), checks(quiet), reason: 'the round checksums are the same');
       expect(peeking, quiet, reason: 'so is the whole recording');
       final r = GameRecorder.replay(quiet);

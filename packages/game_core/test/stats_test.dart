@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -43,6 +42,23 @@ void main() {
       expect(s.total, s.score.values.reduce((a, b) => a + b));
     });
 
+    test('what was counted at the end of a round is what a fresh count of the new state gives', () {
+      final state = world(units: [unit(UnitType.soldierTroop, pos(2, 0), 'p1')], buildings: [
+        Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'p1'),
+        Building.create(BuildingType.farm, pos(1, 0), ownerID: 'p1'),
+      ]);
+      final ended = TurnService.withRoundStats(state, 1);
+      final ids = ended.playerManager.playerIds;
+      // A copy is another state, so it is counted anew.
+      final fresh = ended.copyWith();
+      for (final id in ids) {
+        final kept = StatsService.of(ended, id), again = StatsService.of(fresh, id);
+        expect(identical(kept, StatsService.of(state, id)), isTrue);
+        expect((kept.total, kept.armyStrength, kept.totalProduction, kept.cities),
+            (again.total, again.armyStrength, again.totalProduction, again.cities));
+      }
+    });
+
     test('a lost city takes its points with it', () {
       final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'p1');
       final before = StatsService.of(world(buildings: [city]), 'p1').total;
@@ -55,12 +71,12 @@ void main() {
       final dead = unit(UnitType.soldierTroop, pos(1, 0), 'p2');
       final s = ScoreService.handleUnitKill(world(units: [dead]), dead, 'p1');
       expect(s.playerManager.getPlayer('p1')!.kills, 1);
-      expect(s.playerManager.getPlayer('p1')!.glory, ScoreService.UNIT_KILL_POINTS);
+      expect(s.playerManager.getPlayer('p1')!.glory, ScoreService.unitKillPoints);
       expect(s.playerManager.getPlayer('p2')!.losses, 1);
       expect(s.playerManager.getPlayer('p2')!.glory, 0, reason: 'a loss costs points through the snapshot only');
       final back = Player.fromJson(jsonDecode(jsonEncode(s.playerManager.getPlayer('p1')!.toJson())));
       expect(back.kills, 1);
-      expect(back.glory, ScoreService.UNIT_KILL_POINTS);
+      expect(back.glory, ScoreService.unitKillPoints);
     });
 
     test('points of the old event score in a save do not count', () {

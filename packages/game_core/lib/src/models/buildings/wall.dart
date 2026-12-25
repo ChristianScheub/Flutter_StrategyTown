@@ -5,22 +5,22 @@ import '../map/position.dart';
 class Wall extends Building {
   static const int baseHealth = 200;
   
+  @override
+  // ignore: overridden_fields
   final int currentHealth;
+  @override
+  // ignore: overridden_fields
   final int maxHealth;
 
   Wall({
-    required String id,
-    required Position position,
-    required int level,
+    required super.id,
+    required super.position,
+    required super.level,
     this.currentHealth = baseHealth,
     this.maxHealth = baseHealth,
-    required String ownerID,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.wall,
-          position: position,
-          level: level,
-          ownerID: ownerID,
         );
 
   factory Wall.create(Position position, {required String ownerID}) {

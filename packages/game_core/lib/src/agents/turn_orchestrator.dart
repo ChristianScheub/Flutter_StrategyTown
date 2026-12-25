@@ -12,6 +12,7 @@ import 'rule_based/ai_difficulty.dart';
 import 'rule_based/ai_profile.dart';
 import 'neural/neural_agent.dart';
 import 'rule_based/rule_based_agent.dart';
+import 'package:game_core/src/models/engine_log.dart';
 
 /// Lets every AI player take its turn. All AI players act in the same round
 /// with the same action points as a human; the order rotates each round so
@@ -144,7 +145,7 @@ class TurnOrchestrator {
       } catch (e, st) {
         // A broken agent must never block the round for everyone else.
         agentErrors++;
-        print('AI player $id failed: $e\n$st');
+        engineLog('AI player $id failed: $e\n$st');
       }
       if (verbose) _log(session, _agents[id]);
       current = session.real;
@@ -170,7 +171,7 @@ class TurnOrchestrator {
       _agents.putIfAbsent(playerId, () => _agentFactory(playerId)).playTurn(session);
     } catch (e, st) {
       agentErrors++;
-      print('Side $playerId failed: $e\n$st');
+      engineLog('Side $playerId failed: $e\n$st');
     }
     if (verbose) _log(session, _agents[playerId]);
     return session.real;
@@ -209,7 +210,7 @@ class TurnOrchestrator {
         ? ''
         : 'posture=${plan.posture.name} threat=${plan.threat.level.toStringAsFixed(2)} '
             'gate=${plan.economyGate} (${plan.threat.reasons}) ';
-    print('[AI] turn ${st.turn} $id phase=$phase $mood' 'units=$units army=$army '
+    engineLog('[AI] turn ${st.turn} $id phase=$phase $mood' 'units=$units army=$army '
         'cities=$cities barracks=$barracks '
         'res(w/s/i/f)=${r.getAmount(ResourceType.wood)}/${r.getAmount(ResourceType.stone)}/'
         '${r.getAmount(ResourceType.iron)}/${r.getAmount(ResourceType.food)} '

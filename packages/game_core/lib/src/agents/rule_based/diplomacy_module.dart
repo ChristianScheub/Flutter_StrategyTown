@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../rules/capital_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/deal.dart';
@@ -26,6 +27,7 @@ import 'ai_plan.dart';
 import 'ai_levels.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// What the AI says to the other players. One module for every level; the
 /// profile's [DiplomacyLevel] decides which rules are on:
@@ -93,10 +95,12 @@ class DiplomacyModule {
   /// The players still in that [id] is at war with, worked out once per state and player (to be read only).
   Set<String> _warWith(String id) {
     final state = _sync();
-    return _wars[id] ??= {
-      for (final other in state.playerManager.playerIds)
-        if (other != id && !state.isEliminated(other) && DiplomacyRules.atWar(state, id, other)) other,
-    };
+    return _wars[id] ??= state.diplomacy.hasNoWar(id)
+        ? const {}
+        : {
+            for (final other in state.playerManager.playerIds)
+              if (other != id && !state.isEliminated(other) && DiplomacyRules.atWar(state, id, other)) other,
+          };
   }
 
   /// The game as the player knows it now; what was worked out for an earlier state is dropped.
@@ -217,6 +221,7 @@ class DiplomacyModule {
         return;
       }
     }
+    _fightForCapital();
     _makePeace();
     _freeTheArmy();
     if (_smart) _betrayIfWinning();
@@ -224,6 +229,17 @@ class DiplomacyModule {
     _declareWar();
     if (_full) _offerPactsAndAlliances();
     _offerDeals();
+  }
+
+  /// Whether [id] holds the captured capital of this player (see `CapitalRules`).
+  bool _holdsMyCapital(String id) => CapitalRules.claimOf(s.state, me)?.holder == id;
+
+  /// The holder of the captured capital is fought when a new one cannot be paid for: a peace does not stop the countdown.
+  void _fightForCapital() {
+    final claim = CapitalRules.claimOf(s.state, me);
+    if (claim == null || DiplomacyRules.atWar(s.state, me, claim.holder)) return;
+    if (s.state.getPlayerResources(me).hasEnoughMultiple(CapitalRules.moveCost(s.state, me))) return;
+    s.issue(DeclareWar(me, claim.holder));
   }
 
   // ---- answering --------------------------------------------------------------------
@@ -333,6 +349,7 @@ class DiplomacyModule {
 
     switch (kind) {
       case ProposalKind.peace:
+        if (_holdsMyCapital(other)) return veto('you hold their capital', const TextRef('diplomacyWhy:holdCapital'));
         // Those against the same leader stop fighting each other at once, unless one of them is nearly beaten.
         if (_standsWithMe(other) && !_hardlyCounts(other)) {
           factors.add(const DiplomacyFactor('Coalition', coalitionWeight, 'you stand against the same leader',
@@ -386,6 +403,7 @@ class DiplomacyModule {
         return conclude('they are not winning', const TextRef('diplomacyWhy:notWinning'), 'they are winning',
             const TextRef('diplomacyWhy:winning'));
       case ProposalKind.pact:
+        if (_holdsMyCapital(other)) return veto('you hold their capital', const TextRef('diplomacyWhy:holdCapital'));
         if (!_full) return veto('this AI makes no pacts', const TextRef('diplomacyWhy:noPacts'));
         if (_traitor(other)) return veto('you left an alliance', const TextRef('diplomacyWhy:leftAlliance'));
         if (other == _rallied) {
@@ -662,11 +680,10 @@ class DiplomacyModule {
     final need =
         ResourceType.values.where((t) => t != give).reduce((a, b) => (stock[a] ?? 0) <= (stock[b] ?? 0) ? a : b);
     final surplus = stock[give] ?? 0, short = stock[need] ?? 0;
-    final atWar = _warWith(me).isNotEmpty;
     final others = [
       for (final id in state.activePlayerIds)
         if (id != me && state.diplomacy.status(me, id) != DiplomaticStatus.war && !_traitor(id)) id,
-    ]..sort((a, b) {
+    ]..sortSame((a, b) {
         final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
         return byOpinion != 0 ? byOpinion : a.compareTo(b);
       });
@@ -725,7 +742,7 @@ class DiplomacyModule {
             !_traitor(id) &&
             _opinion(id).value >= DealWeights.techFriendOpinion)
           id,
-    ]..sort((a, b) {
+    ]..sortSame((a, b) {
         final byOpinion = _opinion(b).value.round().compareTo(_opinion(a).value.round());
         return byOpinion != 0 ? byOpinion : a.compareTo(b);
       });
@@ -759,7 +776,7 @@ class DiplomacyModule {
   Map<ResourceType, int>? _techPayment(int total, String other) {
     final stock = _stock();
     final order = ResourceType.values.toList()
-      ..sort((a, b) {
+      ..sortSame((a, b) {
         final c = (stock[b] ?? 0).compareTo(stock[a] ?? 0);
         return c != 0 ? c : a.index.compareTo(b.index);
       });
@@ -803,14 +820,14 @@ class DiplomacyModule {
       // The opinions once per player, like the distances (nothing is issued while sorting).
       final liked = <String, int>{};
       int liking(String id) => liked[id] ??= _opinion(id).value.round();
-      others.sort((a, b) {
+      others.sortSame((a, b) {
         final byOpinion = liking(b).compareTo(liking(a));
         if (byOpinion != 0) return byOpinion;
         final byDistance = distance(a).compareTo(distance(b));
         return byDistance != 0 ? byDistance : a.compareTo(b);
       });
     } else {
-      others.sort((a, b) => distance(a).compareTo(distance(b)));
+      others.sortSame((a, b) => distance(a).compareTo(distance(b)));
     }
 
     // Alliance with someone who fights my enemy too.
@@ -1345,6 +1362,8 @@ class DiplomacyModule {
     final key = '${kind.name}|$id';
     final last = mem.proposedAt[key];
     final status = s.state.diplomacy.status(me, id);
+    // No peace and no pact with the one who holds the own capital.
+    if ((kind == ProposalKind.peace || kind == ProposalKind.pact) && _holdsMyCapital(id)) return false;
     // A losing side keeps offering peace as the war goes on: that is no
     // pestering, and a war it cannot win is the last thing to give up on.
     if (_remembers && kind != ProposalKind.peace) {
@@ -1406,6 +1425,7 @@ class _OpinionFacts {
       identical(now.playerManager, _state.playerManager) &&
       identical(now.playersIn, _state.playersIn) &&
       identical(now.homeless, _state.homeless) &&
+      identical(now.capitalClaims, _state.capitalClaims) &&
       identical(now.diplomacy.incidents, _state.diplomacy.incidents) &&
       identical(now.diplomacy.relations, _state.diplomacy.relations) &&
       now.diplomacy.defaultStatus == _state.diplomacy.defaultStatus;

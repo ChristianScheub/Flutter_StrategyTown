@@ -5,6 +5,7 @@ import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'diplomacy_window.dart';
 
 void main() {
   GameState start({
@@ -75,6 +76,7 @@ void main() {
 
   testWidgets('the builder shows their answer with the numbers, and sends the deal', (tester) async {
     final c = await open(tester, start());
+    await unfold(tester, 'ai_player');
     await tap(tester, 'make-deal-ai_player');
     expect(find.byKey(const ValueKey('deal-builder')), findsOneWidget);
     // Nothing chosen yet.
@@ -103,6 +105,7 @@ void main() {
 
   testWidgets('a right of passage stands alone: ten rounds, the other lasting terms go off, and it is sent', (tester) async {
     final c = await open(tester, start(), level: AiDifficulty.medium);
+    await unfold(tester, 'ai_player');
     await tap(tester, 'make-deal-ai_player');
     await tap(tester, 'deal-chip-sight');
     await tap(tester, 'deal-chip-passage');
@@ -123,6 +126,7 @@ void main() {
 
   testWidgets('between allies there is nothing to open: the chip is off', (tester) async {
     await open(tester, start(status: DiplomaticStatus.alliance), level: AiDifficulty.medium);
+    await unfold(tester, 'ai_player');
     await tap(tester, 'make-deal-ai_player');
     expect(tester.widget<FilterChip>(find.byKey(const ValueKey('deal-chip-passage'))).onSelected, isNull);
   });
@@ -175,7 +179,9 @@ void main() {
 
   testWidgets('"What would help?" offers a payment when they would say no, capped to what you hold', (tester) async {
     await open(tester, start(status: DiplomaticStatus.war));
+    await unfold(tester, 'ai_player');
     expect(find.text('Peace with payment'), findsOneWidget);
+    await unfold(tester, 'ai_player');
     await tap(tester, 'make-deal-ai_player');
     await tap(tester, 'give-plus');
     expect(find.byKey(const ValueKey('deal-help')), findsOneWidget);
@@ -207,12 +213,14 @@ void main() {
     await tester.pumpAndSettle();
     final deals = c.read(gameStateProvider).diplomacy.deals;
     expect(deals.single.terms.sight, isTrue);
+    await about(tester, 'ai_player', 'deals');
     expect(find.byKey(const ValueKey('running-deals-ai_player')), findsOneWidget);
   });
 
   testWidgets('running deals show the time left and can be ended', (tester) async {
     final deal = Deal('player', 'ai_player', const DealTerms(rounds: 12).withTrade(ResourceType.wood, 5, ResourceType.food, 5), 28, 40);
     final c = await open(tester, start(deals: [deal]));
+    await about(tester, 'ai_player', 'deals');
     expect(find.byKey(const ValueKey('running-deals-ai_player')), findsOneWidget);
     expect(find.textContaining('10 rounds left'), findsOneWidget);
     await tap(tester, 'end-deal-ai_player');

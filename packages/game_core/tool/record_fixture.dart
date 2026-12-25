@@ -42,7 +42,7 @@ void main(List<String> args) {
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, worldStyle: WorldStyle.realistic);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
   final notifier = c.read(gameStateProvider.notifier);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
   final names = <String>[];

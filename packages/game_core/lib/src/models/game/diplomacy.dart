@@ -284,12 +284,14 @@ class Diplomacy extends Equatable {
   /// each time was a noticeable part of the AI's work.
   static final Map<String, Map<String, String>> _keys = {};
 
-  /// The relations asked for, by both ids (a diplomacy never changes): asked at every war check, so no key is put
-  /// together or looked up again. Kept per diplomacy; the one asked last is found by identity.
+  /// The relations asked for, by both ids: asked at every war check, so no key is put together or looked up again.
+  /// Kept per map of relations (never changed in place), so what leaves the relations as they are (an offer, an
+  /// incident, a deal) keeps them; the one asked last is found by identity.
   Relation relation(String a, String b) {
-    if (!identical(this, _askedLast)) {
-      _askedPairs = _pairsKept[this] ??= {};
-      _askedLast = this;
+    if (!identical(relations, _askedLast) || defaultStatus != _askedDefault) {
+      _askedPairs = (_pairsKept[relations] ??= {})[defaultStatus] ??= {};
+      _askedLast = relations;
+      _askedDefault = defaultStatus;
       _askedFirst = null;
     }
     // Most questions come in a row for one player: its row is at hand.
@@ -300,11 +302,24 @@ class Diplomacy extends Equatable {
     return _askedRow[b] ??= relations[key(a, b)] ?? Relation(defaultStatus);
   }
 
-  static final Expando<Map<String, Map<String, Relation>>> _pairsKept = Expando();
-  static Diplomacy? _askedLast;
+  static final Expando<Map<DiplomaticStatus, Map<String, Map<String, Relation>>>> _pairsKept = Expando();
+  static Map<String, Relation>? _askedLast;
+  static DiplomaticStatus? _askedDefault;
   static Map<String, Map<String, Relation>> _askedPairs = {};
   static String? _askedFirst;
   static Map<String, Relation> _askedRow = {};
+
+  /// Whether [id] is at war with nobody, known without asking about each of the others (where a pair without an entry
+  /// is at war, that cannot be told from the entries: false).
+  bool hasNoWar(String id) =>
+      defaultStatus != DiplomaticStatus.war &&
+      !(_warringKept[relations] ??= {
+        for (final e in relations.entries)
+          if (e.value.status == DiplomaticStatus.war) ...e.key.split('|'),
+      })
+          .contains(id);
+
+  static final Expando<Set<String>> _warringKept = Expando();
 
   DiplomaticStatus status(String a, String b) => relation(a, b).status;
 

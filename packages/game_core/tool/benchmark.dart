@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// Runs a saved game forward with a passive human and reports how the rule AI
 /// does against the human's defences.
-/// Usage: dart run tool/benchmark.dart <save.json> [turns] [seeds]
+/// Usage: `dart run tool/benchmark.dart <save.json> [turns] [seeds]`
 void main(List<String> args) {
   TurnOrchestrator.verbose = false;
   final file = args.isNotEmpty ? args[0] : 'tool/saves/benchmark_unbesiegbar.json';
@@ -61,7 +60,7 @@ void main(List<String> args) {
     }
     final top = (kinds.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).take(5).map((e) => '${e.key}x${e.value}').join(' ');
     print('  where the AI loses units: $top');
-    print('seed $seed: turns ${start}->${g.turn} humanCity=${alive ? 'held' : 'FELL at turn $cityFell'} '
+    print('seed $seed: turns $start->${g.turn} humanCity=${alive ? 'held' : 'FELL at turn $cityFell'} '
         'aiLostToTowers=$lost humanBuildingsCaptured=$captured aiArmy=$army aiUnits=${aiUnits.length} '
         'aiFood=${r.getAmount(ResourceType.food)} gameOver=${g.isGameOver}');
     if (Platform.environment['DEBUG_AI'] == '1') {

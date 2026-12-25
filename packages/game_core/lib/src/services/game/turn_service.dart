@@ -2,6 +2,7 @@ import '../../rules/objectives/objective_rules.dart';
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
+import 'package:game_core/src/rules/capital_rules.dart';
 import 'package:game_core/src/rules/research_rules.dart';
 import 'package:game_core/src/rules/fog_of_war.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
@@ -12,14 +13,13 @@ import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/round_stats.dart';
 import 'package:game_core/src/services/stats_service.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
-import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/services/game/selection.dart';
 
 /// Ends a round: AI players act, towers fire, then the round advances
 /// (resources are collected once for everyone and all units get their action
 /// points back).
 class TurnService extends BaseGameService {
-  TurnService(GameStateNotifier notifier) : super(notifier);
+  TurnService(super.notifier);
 
   final TurnOrchestrator _orchestrator = TurnOrchestrator();
 
@@ -106,7 +106,9 @@ class TurnService extends BaseGameService {
     final deserters = GameEventLog.enabled || mission ? <String>{} : null;
     UpkeepRules.deserterLog = deserters;
     try {
-      next = next.nextTurn().withoutEliminatedAssets();
+      // Countdowns that are over hand their realm on before the players who
+      // are out are removed (see [CapitalRules]).
+      next = CapitalRules.endOfRound(next, next.nextTurn()).withoutEliminatedAssets();
     } finally {
       UpkeepRules.deserterLog = null;
     }
@@ -128,7 +130,9 @@ class TurnService extends BaseGameService {
       players[s.playerId] = PlayerRoundStats(
           score: s.total, production: s.totalProduction, army: s.armyStrength, cities: s.cities);
     }
-    return state.copyWith(history: [...state.history, RoundStats(round: round, players: players)]);
+    final next = state.copyWith(history: [...state.history, RoundStats(round: round, players: players)]);
+    StatsService.carryOver(state, next);
+    return next;
   }
 
   static GameState _processTowerAttacks(GameState current) {

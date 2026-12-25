@@ -1,11 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/hazard_module.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
-import 'package:game_core/src/models/units/civilian/unit_base_classes.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -365,7 +361,7 @@ void main() {
       s = flood(s);
       for (var i = 0; i < 2 * plan.peak; i++) {
         for (final p in protectedTiles) {
-          expect(s.map.getTile(p), s0.map.getTile(p), reason: '${p} round ${s.turn}');
+          expect(s.map.getTile(p), s0.map.getTile(p), reason: '$p round ${s.turn}');
         }
         s = s.nextTurn();
       }
@@ -985,34 +981,47 @@ void main() {
   });
 
   group('an AI game with every event', () {
-    test('plays 150 rounds in both worlds without a fault', () {
+    test('plays 150 rounds without a fault', () {
       TurnOrchestrator.verbose = false;
-      for (final style in WorldStyle.values) {
-        GameRng.seed(21);
-        final c = ProviderContainer();
-        addTearDown(c.dispose);
-        c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, worldStyle: style);
-        final notifier = c.read(gameStateProvider.notifier);
-        notifier.setEventFrequency(EventFrequency.wild);
-        notifier.setSkyFrequency(EventFrequency.wild);
-        notifier.setFogOfWar(true);
-        for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
-          notifier.setAiPlayerProfile(id, AiDifficulty.medium.profile);
-        }
-        final ctl = c.read(gameControllerProvider);
-        for (var i = 0; i < 150 && !c.read(gameStateProvider).isGameOver; i++) {
-          ctl.endTurn();
-        }
-        final end = c.read(gameStateProvider);
-        final kinds = {for (final e in end.events.log) e.kind};
-        expect(end.turn, greaterThan(100), reason: style.name);
-        expect(kinds, isNotEmpty);
-        for (final u in end.units) {
-          expect(u.currentHealth, greaterThanOrEqualTo(0));
-        }
+      GameRng.seed(21);
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3);
+      final notifier = c.read(gameStateProvider.notifier);
+      notifier.setEventFrequency(EventFrequency.wild);
+      notifier.setSkyFrequency(EventFrequency.wild);
+      notifier.setFogOfWar(true);
+      for (final id in c.read(gameStateProvider).playerManager.playerIds.toList()) {
+        notifier.setAiPlayerProfile(id, AiDifficulty.medium.profile);
+      }
+      final ctl = c.read(gameControllerProvider);
+      for (var i = 0; i < 150 && !c.read(gameStateProvider).isGameOver; i++) {
+        ctl.endTurn();
+      }
+      final end = c.read(gameStateProvider);
+      final kinds = {for (final e in end.events.log) e.kind};
+      expect(end.turn, greaterThan(100));
+      expect(kinds, isNotEmpty);
+      for (final u in end.units) {
+        expect(u.currentHealth, greaterThanOrEqualTo(0));
       }
     }, timeout: const Timeout(Duration(minutes: 8)));
   });
+
+  test('two drawn maps with the same seed and city do not share a flood', () {
+    // A coast east of the city on one, nothing but grass within the flood's reach on the other.
+    DrawnMap drawn(String name, bool coast) =>
+        DrawnMap(name: name, rows: [for (var y = 0; y < 128; y++) coast ? '.' * 70 + '~' * 58 : '.' * 128]);
+    FloodPlan plan(DrawnMap map) {
+      var s = GameState.empty().copyWith(map: TileMap.drawn(map, seed: 9));
+      s = s.copyWith(buildings: [s.createBuilding(BuildingType.cityCenter, Position(x: 0, y: 0), ownerID: 'h')]);
+      return TerrainEvents.planFor(s, 'h', 3);
+    }
+
+    expect(plan(drawn('coast', true)).tiles, isNotEmpty);
+    expect(plan(drawn('dry', false)).tiles, isEmpty);
+  });
+
 }
 
 GameState run(GameState s, GameCommand c) {

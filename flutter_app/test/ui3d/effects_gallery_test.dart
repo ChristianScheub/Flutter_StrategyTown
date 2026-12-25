@@ -10,7 +10,7 @@ import 'package:game_core/game_core.dart';
 
 import 'fake_map.dart';
 
-/// The effects at a few moments, one row each. Set UI3D_EFFECTS=<file.png>
+/// The effects at a few moments, one row each. Set `UI3D_EFFECTS=<file.png>`
 /// to look at them.
 void main() {
   test('every effect can be drawn at any moment', () async {

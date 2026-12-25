@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:test/test.dart';
 
 import 'modernisation_test.dart' show at, field, me, other, unit;
@@ -11,6 +10,27 @@ void main() {
         me, other, const Relation(DiplomaticStatus.alliance, since: 1)));
     expect(Vision.agiSight(shared, me), isTrue);
     expect(Vision.agiSight(s, me), isFalse);
+  });
+
+  test('the tracker follows a change of diplomacy that leaves those who share sight, and starts anew otherwise', () {
+    final far = unit(UnitType.knight, x: 70, owner: other);
+    final s = field(units: [
+      unit(UnitType.knight, x: 0, owner: me),
+      far,
+    ]).copyWith(fogOfWar: true, turn: 37);
+    addTearDown(() => PerceptionTracker.check = false);
+    PerceptionTracker.check = true; // every answer is compared with a fresh look
+    final tracker = PerceptionTracker(me);
+    final first = tracker.of(s);
+    expect(first.units, hasLength(1));
+
+    final war = s.copyWith(diplomacy: s.diplomacy.withRelation(me, other, const Relation(DiplomaticStatus.war, since: 37)));
+    final atWar = tracker.of(war);
+    expect(atWar.diplomacy, same(war.diplomacy));
+    expect(atWar.buildings, same(first.buildings), reason: 'followed, not made anew');
+
+    final allied = war.copyWith(diplomacy: war.diplomacy.withRelation(me, other, const Relation(DiplomaticStatus.alliance, since: 37)));
+    expect(tracker.of(allied).units, contains(far));
   });
 
   for (final fog in [true, false]) {

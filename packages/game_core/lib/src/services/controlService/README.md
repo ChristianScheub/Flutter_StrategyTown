@@ -312,7 +312,7 @@ lib/services/controlService/
 ├── game_state_service.dart           # Spielzustand (119 Zeilen)
 ├── init_game_for_gui_service.dart    # Spiel-Initialisierung (117 Zeilen)
 ├── terminal_game_interface.dart      # Terminal/KI API (400+ Zeilen)
-├── terminal_game_example.dart        # Beispiel für KI-Integration
+├── (terminal_game_example.dart liegt in tool/: Beispiel für KI-Integration)
 ├── game_screen_migration_helper.dart # UI-Migration Helper
 └── README.md                         # Diese Dokumentation
 ```

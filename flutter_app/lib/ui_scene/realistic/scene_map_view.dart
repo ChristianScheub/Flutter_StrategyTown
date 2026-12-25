@@ -12,7 +12,9 @@ import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../widgets/founding_view.dart' show FoundingNote;
+import '../../ui3d/widgets/free_view.dart' show paintedRects;
 import '../camera/camera_handover.dart';
+import '../camera/scene_reveal.dart';
 import '../camera/map_camera.dart';
 import '../controls/scene_map_controls.dart';
 import '../camera/view_geometry.dart';
@@ -84,13 +86,25 @@ class _SceneMapViewState extends State<SceneMapView> {
       start: widget.input.map.cameraPosition,
       // Water is drawn at level 0, a tap on it is a tap on the surface.
       heightAt: (x, z) => math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, x, z)),
-    );
+    )
+      // As close as the classic map starts.
+      ..setControllerZoom(1);
     // The badges follow the camera at once: a map at a low frame rate draws the 3D picture along.
     _camera.addListener(() {
       if (_frameCap != null) _viewController.requestFrame(settleFrames: 1);
     });
     final controller = widget.input.map.controller;
-    if (controller != null) _handover = CameraHandover(controller, _camera, onMove: _moved);
+    // A map that takes over the view of another one (the style was switched) stays where the player looked.
+    // (on a change of the quality level the new map is built while the old one still holds the controller)
+    final takesOver = controller?.leftView != null || controller?.jumpToPosition != null;
+    if (controller != null) _handover = CameraHandover(controller, _camera, onMove: _moved, reveal: _reveal);
+    // What is selected already (the settler of a new game, chosen before this map was built) is brought into view; on a
+    // switch of the style only out from under the panels, not from where the player has taken the view.
+    final map = widget.input.map;
+    if (map.selectedUnitId != null || map.selectedBuildingId != null) {
+      takesOver ? _reveal.queue.ask() : _reveal.selectionChanged();
+    }
+    widget.input.covered?.addListener(_reveal.coveredChanged);
     // A big plane far below the terrain: what shows at the edge of the world.
     _scene.add(Node(
       mesh: Mesh(PlaneGeometry(width: 4000, depth: 4000, segmentsX: 1, segmentsZ: 1), _ground()),
@@ -150,7 +164,7 @@ class _SceneMapViewState extends State<SceneMapView> {
         }).catchError((Object e, StackTrace st) {
           debugPrint('Realistic map layer ${layer.name} failed: $e');
         });
-    final first = layers.where((l) => l is TerrainLayer).toList();
+    final first = layers.whereType<TerrainLayer>().toList();
     await Future.wait([for (final l in first) attach(l)]);
     if (_disposed) return;
     await Future.wait([for (final l in layers) if (!first.contains(l)) attach(l)]);
@@ -159,11 +173,36 @@ class _SceneMapViewState extends State<SceneMapView> {
   /// Layers whose models and resources are loaded.
   final Set<SceneLayer> _ready = {};
 
+  /// Moves the view so that what is selected stands free of the panels.
+  late final SceneReveal _reveal = SceneReveal(
+      camera: _camera,
+      input: () => widget.input,
+      wake: _wake,
+      controls: () => paintedRects(_controlsKey.currentContext?.findRenderObject()));
+  final GlobalKey _controlsKey = GlobalKey(debugLabel: 'sceneControls');
+
+  /// A touch that stopped a move of the map's own does nothing else.
+  bool _swallowTap = false;
+
   @override
   void didUpdateWidget(SceneMapView old) {
     super.didUpdateWidget(old);
+    if (old.input.covered != widget.input.covered) {
+      old.input.covered?.removeListener(_reveal.coveredChanged);
+      widget.input.covered?.addListener(_reveal.coveredChanged);
+    }
     final was = old.input.map.cameraPosition, now = widget.input.map.cameraPosition;
-    if (was != now) _camera.flyTo(now);
+    if (was != now && !_reveal.queue.waitsFor(now)) {
+      _reveal.sentAway();
+      _camera.flyTo(now);
+    }
+    // The card of an attack opens or looks at another target: unit and target come out from under it.
+    if (widget.input.focusTarget != null && widget.input.focusTarget != old.input.focusTarget) _reveal.attackChanged();
+    final before = old.input.map, after = widget.input.map;
+    if ((after.selectedUnitId != null && after.selectedUnitId != before.selectedUnitId) ||
+        (after.selectedBuildingId != null && after.selectedBuildingId != before.selectedBuildingId)) {
+      _reveal.selectionChanged();
+    }
     if (!identical(old.input.map, widget.input.map)) {
       _pacer.noteChange(_now);
       _gameChangedAt = _now;
@@ -269,7 +308,10 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   void _updatePace() {
     final busy = _layers.any((l) => !_ready.contains(l) || (l is BusyLayer && (l as BusyLayer).busy));
-    final animating = !_still && _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating);
+    // Fast rounds keep at least the idle rate (as far as `FramePacer` allows): a change there does not wake the map, so
+    // the next frame of the rate is when a unit that set off is seen.
+    final animating = !_still &&
+        (_pacer.fastRounds(_now) || _layers.any((l) => l is AnimatedLayer && (l as AnimatedLayer).animating));
     final cap = _pacer.capAt(_now, moving: _camera.moving, busy: busy, animating: animating, frameSeconds: _fullFrameSeconds);
     final factor = _motionScale.factorAt(_now, flying: _camera.moving);
     if ((cap != _frameCap || factor != _motionFactor) && mounted) {
@@ -350,7 +392,8 @@ class _SceneMapViewState extends State<SceneMapView> {
     // A frame that took long (the graphics card was waited for) delays the input that came in meanwhile: a movement that was
     // going on is not over just because the clock moved on.
     if (steady && dt > MotionScale.stallSeconds) _motionScale.stalled(_now, dt);
-    _camera.tick(dt);
+    // A flight goes on in small steps also after a long frame (a map at rest draws few), or the view would jump.
+    _camera.tick(_camera.moving ? math.min(dt, 0.05) : dt);
     _look.updateFocus(_scene, (_camera.eye - _camera.lookAt).length);
     if (!_attached) return;
     final frame = SceneFrame(
@@ -360,7 +403,8 @@ class _SceneMapViewState extends State<SceneMapView> {
         time: _time,
         zoom: _camera.zoom,
         motionTime: _still ? _stillAt ??= _time : _time,
-        still: _still);
+        still: _still,
+        view: _camera.viewVolume);
     for (final layer in _layers) {
       if (_ready.contains(layer)) layer.update(frame);
     }
@@ -376,6 +420,8 @@ class _SceneMapViewState extends State<SceneMapView> {
     _paceTimer?.cancel();
     _fps.dispose();
     _handover?.release();
+    widget.input.covered?.removeListener(_reveal.coveredChanged);
+    _reveal.dispose();
     for (final layer in _layers) {
       layer.dispose();
     }
@@ -397,6 +443,8 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   void _onScaleStart(ScaleStartDetails d) {
     _wake();
+    _reveal.gesturing = true;
+    _reveal.playerMoved();
     _camera.stopMotion();
     _lastFocal = d.localFocalPoint;
     _lastScale = 1;
@@ -435,6 +483,7 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   void _onScaleEnd(ScaleEndDetails d) {
     _wake();
+    _reveal.gesturing = false;
     if (_drawing) {
       _drawing = false;
       widget.input.planInput?.onDragEnd?.call();
@@ -451,6 +500,7 @@ class _SceneMapViewState extends State<SceneMapView> {
     _wake();
     if (e is! PointerScrollEvent && e is! PointerScaleEvent) return;
     GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+      _reveal.playerMoved();
       _moved();
       _camera.stopMotion();
       if (event is PointerScaleEvent) {
@@ -473,6 +523,10 @@ class _SceneMapViewState extends State<SceneMapView> {
 
   void _onTapUp(TapUpDetails d) {
     _wake();
+    if (_swallowTap) {
+      _swallowTap = false;
+      return;
+    }
     final plan = widget.input.planInput;
     if (plan != null) {
       final tile = _camera.tileAt(d.localPosition);
@@ -506,13 +560,23 @@ class _SceneMapViewState extends State<SceneMapView> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         _camera.setView(box.biggest, widget.input.controlsInsets);
-        _viewSize = box.biggest;
+        if (box.biggest != _viewSize) {
+          // A turned device or a resized window shows other things: at the full rate until the layers have looked.
+          _viewSize = box.biggest;
+          _pacer.wake(_now);
+          _frameCap = null;
+          _syncPaceTimer();
+        }
         return Listener(
           onPointerSignal: _onPointerSignal,
-          onPointerDown: (_) {
+          onPointerDown: (e) {
             _wake();
+            _swallowTap = _reveal.autoFlying;
+            _reveal.queue.pointerDown(e.pointer);
             _camera.stopMotion();
           },
+          onPointerUp: (e) => _reveal.queue.pointerGone(e.pointer),
+          onPointerCancel: (e) => _reveal.queue.pointerGone(e.pointer),
           onPointerMove: (_) => _wake(),
           onPointerHover: (_) => _wake(),
           child: GestureDetector(
@@ -539,7 +603,10 @@ class _SceneMapViewState extends State<SceneMapView> {
                       painter: UnitBadgesPainter(camera: _camera, badges: _badges)),
                 ),
               ),
-              SceneMapControls(input: widget.input, camera: _camera),
+              if (!widget.input.ending)
+                KeyedSubtree(
+                    key: _controlsKey,
+                    child: SceneMapControls(input: widget.input, camera: _camera, onMoved: _reveal.playerMoved)),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
               if (SceneDebug.showFps)
                 Positioned(
@@ -548,7 +615,7 @@ class _SceneMapViewState extends State<SceneMapView> {
                   child: IgnorePointer(
                     child: ValueListenableBuilder<String>(
                       valueListenable: _fps,
-                      builder: (_, text, __) => DecoratedBox(
+                      builder: (_, text, _) => DecoratedBox(
                         decoration: BoxDecoration(color: const Color(0xAA000000), borderRadius: BorderRadius.circular(4)),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),

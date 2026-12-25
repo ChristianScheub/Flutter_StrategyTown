@@ -9,6 +9,7 @@ import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// Spend the surplus after recruitment. A galley keeps its ferry role.
 class UnitUpgradeModule {
@@ -28,7 +29,7 @@ class UnitUpgradeModule {
     final candidates = state.units.where((u) => u.ownerID == me && u.spec.successor != null &&
         u.spec.capacity <= UnitSpecs.of(u.spec.successor!).capacity &&
         UnitUpgradeRules.canUpgrade(state, me, u.id)).toList()
-      ..sort((a, b) {
+      ..sortSame((a, b) {
         final rank = VeteranRules.rankOf(b).index.compareTo(VeteranRules.rankOf(a).index);
         if (rank != 0) return rank;
         final gain = _gain(b).compareTo(_gain(a));
@@ -42,7 +43,9 @@ class UnitUpgradeModule {
       final cost = UnitUpgradeRules.price(u.type, next);
       int left(ResourceType r) => v.amount(r) - (cost[r] ?? 0);
       if (!plan.canSpend(v, cost) || left(ResourceType.food) < 150 || left(ResourceType.wood) < 120 ||
-          left(ResourceType.iron) < 80 || left(ResourceType.iron) < reserveIron) continue;
+          left(ResourceType.iron) < 80 || left(ResourceType.iron) < reserveIron) {
+        continue;
+      }
       final factor = ResearchRules.upkeepFactor(current, me);
       final net = UpkeepRules.netFood(current, me) + (u.spec.upkeep * factor).ceil() -
           (UnitSpecs.of(next).upkeep * factor).ceil();

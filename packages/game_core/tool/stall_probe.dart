@@ -101,7 +101,7 @@ void main(List<String> args) {
       warRounds++;
     }
     if (state.turn % every == 0 || state.isGameOver) {
-      stdout.writeln('round ${state.turn}: war ${warRounds} of the last $every, cities taken $captures, '
+      stdout.writeln('round ${state.turn}: war $warRounds of the last $every, cities taken $captures, '
           '${clock.elapsed.inSeconds}s');
       captures = 0;
       for (var p = 0; p < ids.length; p++) {
@@ -145,7 +145,9 @@ Position _water(GameState state, Position home, List<Unit> units) {
       for (final x in [-dx, dx]) {
         final p = Position(x: home.x + x, y: home.y + y);
         if (state.map.isValidPosition(p) && state.map.getTile(p).type == TileType.water &&
-            state.getBuildingAt(p) == null && !units.any((u) => u.position == p)) return p;
+            state.getBuildingAt(p) == null && !units.any((u) => u.position == p)) {
+          return p;
+        }
       }
     }
   }

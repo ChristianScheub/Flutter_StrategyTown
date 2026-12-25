@@ -65,7 +65,8 @@ void main() {
     // setUnitMode already dispatched the first turn.
     for (var turn = 1; turn <= 4; turn++) {
       if (turn > 1) rig.round();
-      expect(rig.state.units.firstWhere((u) => u.id == 'l').position, Position(x: 3 + 4 * turn, y: 10));
+      expect(rig.state.units.firstWhere((u) => u.id == 'l').position, // The first tile is own land, which goes twice as far.
+          Position(x: turn < 4 ? 4 + 4 * turn : 19, y: 10));
     }
     rig.round();
     expect(rig.state.getBuildingAt(goal)?.type, BuildingType.lumberCamp);

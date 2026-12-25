@@ -10,6 +10,7 @@ import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import '../player_agent.dart';
 import '../rule_based/ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// The one place that turns a seat role of a mission into its behaviour. Scripted agents keep no memory, so a loaded
 /// game plays on exactly as it would have.
@@ -34,6 +35,9 @@ final class GuardAgent implements PlayerAgent {
 final class AssaultAgent implements PlayerAgent {
   const AssaultAgent();
 
+  /// How many targets, nearest first, a unit looks for a way to.
+  static const int _tries = 4;
+
   @override
   void playTurn(AgentSession session) {
     for (final id in _fighters(session)) {
@@ -48,17 +52,20 @@ final class AssaultAgent implements PlayerAgent {
     if (unit == null || !unit.canAct) return;
     final state = session.real;
     final targets = _enemyPositions(session).toList()
-      ..sort((a, b) {
+      ..sortSame((a, b) {
         final d = unit.position.manhattanDistance(a).compareTo(unit.position.manhattanDistance(b));
         if (d != 0) return d;
         return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
       });
-    if (targets.isEmpty) return;
-    final goal = targets.first;
-    var path = _wayTo(state, unit, goal);
-    if (path == null) {
-      final wall = AiView(state, session.playerId).findBreach(unit, goal);
-      if (wall != null) path = _wayTo(state, unit, wall.position);
+    // The nearest target that can be reached; past a plugged ford the next one is taken.
+    List<Position>? path;
+    for (final goal in targets.take(_tries)) {
+      path = _wayTo(state, unit, goal);
+      if (path == null) {
+        final wall = AiView(state, session.playerId).findBreach(unit, goal);
+        if (wall != null) path = _wayTo(state, unit, wall.position);
+      }
+      if (path != null) break;
     }
     if (path == null) return;
     // As far along the way as this turn reaches.

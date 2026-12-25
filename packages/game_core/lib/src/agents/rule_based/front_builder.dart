@@ -11,6 +11,7 @@ import '../../models/units/unit_factory.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/territory.dart';
 import '../../rules/territory_rules.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
@@ -19,6 +20,7 @@ import 'ai_view.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// Commanders and architects: build barracks, towers and walls where they are
 /// needed. Barracks go to the front city (short way for the soldiers, but not
@@ -76,7 +78,7 @@ class FrontBuilder {
     final front = v.frontCity;
     if (front == null) return v.nearestCity(unit.position) ?? v.myCities.first;
     if (v.citySafety(front) >= 6) return front;
-    final byDistance = [...v.myCities]..sort((a, b) => v.citySafety(b).compareTo(v.citySafety(a)));
+    final byDistance = [...v.myCities]..sortSame((a, b) => v.citySafety(b).compareTo(v.citySafety(a)));
     return byDistance.first;
   }
 
@@ -170,6 +172,7 @@ class FrontBuilder {
           map: world.map.withTile(tile.copyWith(hasBuilding: true)),
           buildings: [...world.buildings, wall],
         );
+        Territory.keepForWhatIf(hypo, world);
         PathFinder.sideHint = hint;
         return PathFinder.path(hypo, probe, front.position, maxNodes: 8000)?.length;
       });
@@ -284,7 +287,7 @@ class FrontBuilder {
         candidates.add((toward == null ? d : p.manhattanDistance(toward), p));
       }
     }
-    candidates.sort((a, b) {
+    candidates.sortSame((a, b) {
       final distance = a.$1.compareTo(b.$1);
       if (!expand) return distance;
       final gain = gains[b.$2]!.compareTo(gains[a.$2]!);

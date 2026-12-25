@@ -70,7 +70,6 @@ flowchart LR
 | Opponents | `agents/player_agent.dart`, `agents/turn_orchestrator.dart` | `PlayerAgent.playTurn(AgentSession)`; rule based, neural, erratic |
 | Round end | `services/game/turn_service.dart` (`finishRound`), also used by replays | upkeep, research, events, fog, stats |
 | Commands | `commands/command_executor.dart` | every move of a player or an AI |
-| First steps | `flutter_app/lib/services/first_steps/` | a checklist with its own conditions |
 | Texts | `flutter_app/assets/i18n/translations.json` | all player texts, one file |
 
 ### 2.2 Problem
@@ -231,11 +230,13 @@ Stars: the first is for winning; the two named ones are extras. "AI x/y" means l
 Story: a wandering clan settles in the valley of the Aar, learns to feed itself, survives its first raid, grows up and
 meets its rival, the house of Varn.
 
+Round limits in these tables are the first draft; the missions now allow about twice as long (the code counts).
+
 | # | Title | Teaches | Start | Opponents | Goals by stage | Defeat | Extra stars |
 |---|---|---|---|---|---|---|---|
 | 1 | The First Houses | found, end turn, workers | one settler, green valley | none | city; farm and lumber camp | none | by round 10; harvest at least once |
 | 2 | Full Stores | upkeep, mine, city level, housing | village, little food | none | city level 3; food balance not negative | round 40 | nobody starved; 12 people (proposal) |
-| 3 | Smoke in the East | wall, tower, soldiers | town without army, a pass to the east | assault | hold to round 18 | city lost | no building lost; Marshal Ida survives (a commander) |
+| 3 | Smoke in the East | wall, tower, soldiers | town without army, a pass to the east | assault | hold to round 18 | city lost | no building lost; a defensive tower standing |
 | 4 | The Right Weapon | counters: pike, horse, bow | barracks, fixed stock | guards in three camps | beat camp 1; camp 2; camp 3 | no army and cannot train | lose at most 2 units; by round 15 |
 | 5 | The Scholars | library, university, research | grown town | assault (small) | research 8 technologies (4 were done within 7 rounds when built) | last library lost | by round 35; two universities busy at the same time once |
 | 6 | The Robbers' Keep | attack, ram, taking a tower | town with barracks | guards in a walled camp | the robbers no longer hold the keep | home city lost; round 40 | capture the keep instead of razing it; the ram survives |
@@ -250,13 +251,13 @@ Briefing and first hint (the full texts live in `translations.json`):
 |---|---|---|
 | 1 | "Your people are tired of walking. Find good ground and stay." | Found the city with the settler. |
 | 2 | "They keep coming. Feed them and give them a roof." | Every city level needs people; housing brings them. |
-| 3 | "Scouts report smoke in the east. You have a few rounds." | A wall in the pass buys time, a tower hurts them. |
+| 3 | "Scouts report smoke in the east. You have a few rounds." | A wall in the pass buys time; an Architect builds a tower next to your land. |
 | 4 | "Old Marshal Ida: pikemen stop riders, riders run down archers, archers thin out pikemen." | Look at the enemy before you choose. |
-| 5 | "What is not written is lost," says the scribe Oren. | Without a library the research is forgotten. |
+| 5 | "What is not written is lost," says the scribe Oren. | Research with the flask button; without a library it is forgotten. |
 | 6 | "The robbers have a house. Take it." | Only a ram or a long siege opens a wall quickly. |
-| 7 | "Three banners, one of them yours. Words first." | Gifts and trade calm a neighbour. |
+| 7 | "Three banners, one of them yours. Words first." | Open Diplomacy: offer an alliance and peace, and look at their offers. |
 | 8 | "Beyond the water the old tales speak of a house full of knowledge." | A harbour needs sawmilling and seafaring. |
-| 9 | "Your cousin ruled. Now clean up." | Feed before you build; dismiss what you cannot feed. |
+| 9 | "Your cousin ruled. Now clean up." | Rounds 1 to 3: the Autopilot takes over routine. Then: feed before you build. |
 | 10 | "Varn says the valley is his. Ida says otherwise." | Choose your own way; all of it is yours now. |
 
 Epilogue of chapter 1: "Varn lowers the banner. The valley of the Aar is yours."
@@ -298,6 +299,27 @@ Caesar crossed on a bridge; the game has no bridge building, so mission 15 uses 
 
 Chapter 2 is Era I and II content: missions preset the needed technologies (legions, horseback riding, seafaring,
 siege engineering) and close everything later.
+
+### 6.3a Missions after the redesign (supersedes the Caesar rows of the mission tables)
+
+Every map is its own drawing (rivers with fords, ridges, coves, a plateau) and every Caesar mission has its own task.
+Training and building are never locked (only what comes after antiquity, `antiquity`): the player may
+buy their way through. New in the engine: the condition `Lasting` (holds N rounds
+in a row, counter in the mission state and on the mission panel), `Spawn` on the nearest free tile of the unit's
+domain, and the assault script taking the next target when the nearest has no way to it.
+
+| # | Title | Task |
+|---|---|---|
+| 11 | The Grain Road | escort carts over a ford and round a ridge |
+| 12 | Into the Unknown | scout three valleys in the fog, then strike |
+| 13 | The Sabis | gather a scattered army against two fords |
+| 14 | Sails of the Veneti | hunt squadrons in the inlets |
+| 15 | Across the Rhine | raid three watch posts and get back |
+| 16 | The White Cliffs | land through a gap and win a tribe over |
+| 17 | Cicero's Camp | relieve a besieged camp by the short or the safe road |
+| 18 | The Granaries | hold three grain fields ten rounds in a row |
+| 19 | Gergovia | take the outwork and get down while the ally turns |
+| 20 | Alesia | close the ring, then beat the relief army |
 
 ### 6.4 User interface and interaction
 
@@ -346,7 +368,7 @@ war with the player (missions 16 and 19).
 ### 6.8 Future scope
 
 More chapters (Napoleon, the wars of Wilhelm I.); a map view for chapter choice; daily challenge built from
-conditions; objectives for free scenarios ("Europe without nuclear weapons"); first steps rebuilt on conditions.
+conditions; objectives for free scenarios ("Europe without nuclear weapons").
 
 ### 6.9 How to extend it later
 
@@ -715,3 +737,35 @@ this concept after the reviews of section 18.
 
 Genre notes behind the choices: standalone missions with preset starts and special goals are the common pattern
 (for example Age of Empires II campaigns and Wargroove). Stars for extra goals are a design choice of this concept.
+
+## Checklist for new chapters
+
+Learned from playing and reviewing the first two chapters. Go through it for every new mission.
+
+**The player knows what to do**
+- A place to reach is visible on the map: a building that fits the story (fortress, camp, town, harbour), not an
+  invisible area.
+- Briefing or hint say where it is and why one has to go there.
+- No compass words (north, east ...): the map lies at an angle on the screen. Name what one sees ("beyond the
+  mountains", "over the ford", "the right post": map north is up right on screen, map east down right).
+- The goal area sits tightly around its building, so arriving means arriving there.
+- The text names things as the player sees them ("carts, your four farmers"), and says what loses the mission.
+- A hidden goal is fine only where searching is the task, and the text says so.
+
+**Every mission is its own**
+- Its own drawn map and its own task; no run of "beat the enemy".
+- A small twist or decision (ambush, ally changing sides, second front).
+
+**No shortcuts, no traps**
+- Do not lock training, research or buildings to force a solution: the player may buy their way through. Plan the
+  enemy strength with that in mind.
+- Without a city nobody can bring food in: the start stock must feed the army to the round limit.
+- Round limits are generous: they end a stalled game, they do not push a careful player. Speed is what stars are for.
+- "Get back" goals also require that nobody is left behind.
+- A briefing that promises pressure has it: a player who only waits loses before the round limit.
+- Every bonus star can really be earned (goals are checked after every command).
+- Rings and barriers are closed: test that no path leads through.
+
+**Proof**
+- A scripted player wins every mission, waiting wins none.
+- Play each mission once in the app: can a newcomer tell where to go from the first screen?

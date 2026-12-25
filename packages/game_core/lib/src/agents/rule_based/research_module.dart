@@ -25,6 +25,7 @@ import 'strike_module.dart';
 import 'event_response.dart';
 import 'build_helper.dart';
 import 'map_scan.dart';
+import '../../models/same_sort.dart';
 
 /// The research side of the AI: an architect builds the library, universities
 /// and the bonus buildings in a safe city, and idle universities get a
@@ -184,11 +185,11 @@ class ResearchModule {
   /// capital).
   void _wantGrowth(AiView v) {
     if (mem.growCity != null || v.turn < mem.growRetryTurn) return;
-    final cities = [...v.myCities]..sort((a, b) => b.level.compareTo(a.level));
+    final cities = [...v.myCities]..sortSame((a, b) => b.level.compareTo(a.level));
     for (final c in cities) {
       if (c is! CityCenter) continue;
       final why = BuildRules.cityUpgradeError(s.state, s.playerId, c);
-      if (why == ActionError.capitalTaken) continue;
+      if (why == ActionError.capitalTaken || why == ActionError.capitalClaim) continue;
       // The upgrades of the big cities cost a fortune (see CityGrowth): a city
       // is only picked when the stores are in reach of the price, else the
       // others (and the land around them) come first.
@@ -222,7 +223,8 @@ class ResearchModule {
     if (!_richStores.entries.every((e) => v.amount(e.key) >= e.value)) return;
     final capital = v.myCities.first;
     if (capital is! CityCenter || capital.level >= 5) return;
-    if (BuildRules.cityUpgradeError(s.state, s.playerId, capital) == ActionError.capitalTaken) return;
+    final why = BuildRules.cityUpgradeError(s.state, s.playerId, capital);
+    if (why == ActionError.capitalTaken || why == ActionError.capitalClaim) return;
     mem.growCity = capital.id;
   }
 
@@ -288,7 +290,9 @@ class ResearchModule {
     List<Building>? big;
     for (final t in _landmarks) {
       if (t == BuildingType.manhattanProject &&
-          !plan.profile.arsenal.usesStrategicStrikes) continue;
+          !plan.profile.arsenal.usesStrategicStrikes) {
+        continue;
+      }
       // Only out of plenty: twice this landmark's price in the stores.
       final cost = baseBuildingCosts[t]!;
       if (!cost.entries.every((e) => v.amount(e.key) >= 2 * e.value + (_reserve[e.key] ?? 0))) continue;
@@ -326,7 +330,7 @@ class ResearchModule {
       final score = {
         for (final p in sites) p: 10 * _likedAround(near, p) - p.manhattanDistance(builder.position),
       };
-      sites.sort((a, b) => score[b]!.compareTo(score[a]!));
+      sites.sortSame((a, b) => score[b]!.compareTo(score[a]!));
       for (final p in sites.take(5)) {
         if (p == builder.position || PathFinder.path(s.state, builder, p, maxNodes: 1500) != null) return p;
       }
@@ -387,7 +391,7 @@ class ResearchModule {
       return scan.nearestReachable(builder, origin.position, 8,
           (t) => scan.canPlace(s.playerId, BuildingType.airfield, t.position), minRadius: 2);
     }
-    cities.sort((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
+    cities.sortSame((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
     final city = cities.first.position;
     final tiles = <Position>[];
     for (var d = 2; d <= 8; d++) {
@@ -395,7 +399,7 @@ class ResearchModule {
         if (scan.canPlace(s.playerId, BuildingType.airfield, p) && !v.underTowerFire(p)) tiles.add(p);
       }
     }
-    tiles.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+    tiles.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
     for (final p in tiles.take(6)) {
       if (p == builder.position || PathFinder.path(s.state, builder, p, maxNodes: 1500) != null) return p;
     }
@@ -566,6 +570,16 @@ class ResearchModule {
   bool _buyMastery(AiView v) {
     final r = s.state.researchOf(s.playerId);
     if (EraRules.eraOf(s.state, s.playerId) < _masteryEra) return false;
+    // In the last era a player that plays to win keeps every university on the tree while a technology is open
+    // (even if it cannot be paid yet): the first to finish the victory research wins, and a level of mastery only
+    // postpones it.
+    if (plan.playsToWin &&
+        v.state.researchVictory &&
+        AiExperiment.onFor('raceFocus', s.playerId) &&
+        EraRules.eraOf(s.state, s.playerId) >= 6 &&
+        ResearchRules.available(s.state, s.playerId).isNotEmpty) {
+      return false;
+    }
     final universities = v.buildingCount(BuildingType.university);
     if (r.masteryActive.length >= universities ~/ 2 && ResearchRules.available(s.state, s.playerId).isNotEmpty) {
       return false;

@@ -98,10 +98,7 @@ class DiplomacyOpinion {
     if (a == b) return DiplomacyOpinion(a, b, factors);
     final turn = state.turn;
     // The incidents between the two, in the order of the list (the sums below add up in that order).
-    final incidents = [
-      for (final i in state.diplomacy.incidents)
-        if ((i.actor == b && i.victim == a) || (i.actor == a && i.victim == b)) i,
-    ];
+    final incidents = _Incidents.of(state.diplomacy.incidents).between(a, b);
 
     // What the incidents between them still weigh, one line per kind.
     for (final kind in IncidentKind.values) {
@@ -236,21 +233,26 @@ class DiplomacyOpinion {
       {DiplomacyMemory? memory, String? except}) {
     final m = memory ?? DiplomacyMemory.all;
     var sum = 0.0;
-    for (final i in state.diplomacy.incidents) {
-      if (i.actor != player) continue;
+    for (final i in _Incidents.of(state.diplomacy.incidents).by(player)) {
       if (i.kind != IncidentKind.nuclearStrike &&
-          (i.victim == except || !m.kinds.contains(i.kind))) continue;
+          (i.victim == except || !m.kinds.contains(i.kind))) {
+        continue;
+      }
       if (i.kind == IncidentKind.chemicalAttack && except != null &&
-          state.diplomacy.status(except, player) == DiplomaticStatus.alliance) continue;
+          state.diplomacy.status(except, player) == DiplomaticStatus.alliance) {
+        continue;
+      }
       sum += i.reputation(state.turn);
     }
     return sum;
   }
 
-  static Set<String> _wars(GameState state, String id) => {
-        for (final other in state.playerManager.playerIds)
-          if (other != id && DiplomacyRules.atWar(state, id, other) && !state.isEliminated(other)) other,
-      };
+  static Set<String> _wars(GameState state, String id) => state.diplomacy.hasNoWar(id)
+      ? const {}
+      : {
+          for (final other in state.playerManager.playerIds)
+            if (other != id && DiplomacyRules.atWar(state, id, other) && !state.isEliminated(other)) other,
+        };
 
   /// [_wars] of the one whose opinions are asked for, kept for the last state: the same for its view of every other.
   static Set<String> _warsOfHolder(GameState state, String id) {
@@ -342,4 +344,37 @@ class OutlookOpinion {
   const OutlookOpinion(this.player, this.before, this.after);
 
   double get change => after - before;
+}
+
+/// The incidents of one list by who did it, each in the order of the list: every opinion of every player about every
+/// other one asks, and a long game holds many incidents.
+class _Incidents {
+  _Incidents(this._all) {
+    for (var i = 0; i < _all.length; i++) {
+      (_byActor[_all[i].actor] ??= []).add(i);
+    }
+  }
+
+  final List<Incident> _all;
+  final Map<String, List<int>> _byActor = {};
+
+  static _Incidents of(List<Incident> all) => _kept[all] ??= _Incidents(all);
+  static final Expando<_Incidents> _kept = Expando();
+
+  /// What [actor] did.
+  List<Incident> by(String actor) => _done[actor] ??= [for (final i in _byActor[actor] ?? const <int>[]) _all[i]];
+  final Map<String, List<Incident>> _done = {};
+
+  /// What [a] did to [b] and [b] to [a], in the order of the list ([a] is not [b]).
+  List<Incident> between(String a, String b) {
+    final first = _byActor[a] ?? const <int>[], second = _byActor[b] ?? const <int>[];
+    final out = <Incident>[];
+    var i = 0, j = 0;
+    while (i < first.length || j < second.length) {
+      final fromFirst = j >= second.length || i < first.length && first[i] < second[j];
+      final incident = _all[fromFirst ? first[i++] : second[j++]];
+      if (incident.victim == (fromFirst ? b : a)) out.add(incident);
+    }
+    return out;
+  }
 }

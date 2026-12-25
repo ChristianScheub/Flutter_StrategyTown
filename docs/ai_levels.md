@@ -69,7 +69,7 @@ In two packages that come on whole:
 
 - **Growth:** settles past ten cities, two settlers at a time when very rich.
 - **Towers and walls:** more of them (at the library, at rich works, when rich, at threatened cities).
-- **Army:** keeps up with the largest rival army, turns a hoard of food into extra soldiers.
+- **Army:** keeps up with the largest rival army, turns a hoard of food into extra soldiers, and when rich trains the strongest units instead of the cheapest for their strength.
 - **War aims:** no peace while winning or against the last rival, keeps a truce to build up.
 - **War when it sees its chance:** after a long peace or when a city of a rival lies open; it attacks a city without a
   covering tower however long the breach takes.
@@ -182,6 +182,8 @@ Not columns of the table; they are set on a copy of the `hard` row.
 - `aggressiveness` follows from `ambition`; `caution` is 0.6 on every level (`AiLevels.caution`).
 - `noise` and `fixedDoctrine` on `AiProfile` are for test opponents and the player's style choice.
 - `AiExperiment` switches single parts of the logic off in tournaments, to measure them. In play all are on.
+- Units of one kind on one tile march as one (`stackMarch`): what the first of a stack decided to do with its order
+  (go there, or stay) the others do without deciding again; a strike, or a weak unit, is decided one by one.
 
 ## Changing a level
 

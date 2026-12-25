@@ -1,3 +1,4 @@
+import 'capital_rules.dart';
 import 'strike_rules.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
@@ -114,6 +115,7 @@ class CityFall {
     }
     next = next.updatePlayerResources(p.victim, from).updatePlayerResources(taker, to);
     next = DiplomacyRules.recordCityTaken(next, taker, p.victim);
+    next = CapitalRules.onCityTaken(state, next, cityId: cityId, taker: taker, victim: p.victim, gained: gainedIds);
     return next.copyWith(
       events: next.events.withCapture(CityCapture(
         round: state.turn,

@@ -19,6 +19,8 @@ import '../../services/autopilot/training_provider.dart';
 import '../../services/autopilot/repair_provider.dart';
 import '../../services/autopilot/rotation_provider.dart';
 import '../../services/autopilot/combat_provider.dart';
+import '../../services/autopilot/settler_provider.dart';
+import '../../widgets/settler_autopilot_sheet.dart';
 import '../../widgets/repair_autopilot_sheet.dart';
 import '../../widgets/rotation_autopilot_sheet.dart';
 import '../../widgets/combat_autopilot_sheet.dart';
@@ -56,6 +58,7 @@ class AutopilotHub extends ConsumerStatefulWidget {
     AutopilotArea.repair: Icons.build_circle_outlined,
     AutopilotArea.rotation: Icons.healing_outlined,
     AutopilotArea.combat: Icons.shield_outlined,
+    AutopilotArea.settlers: Icons.add_location_alt_outlined,
   };
 
   /// Whether the area can be opened (all of them now).
@@ -90,6 +93,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
     final combatOn = combat.enabledFor(ref.watch(gameStateProvider.select((s) => s.currentPlayerId)));
     final rotation = ref.watch(rotationAutopilotProvider).settings;
     final s = hub.settings;
+    final settlers = ref.watch(settlerAutopilotProvider);
+    final settlersOn = settlers.enabledFor(ref.watch(gameStateProvider.select((s) => s.currentPlayerId)));
     bool isOn(AutopilotArea a) => switch (a) {
           AutopilotArea.workers => workers.isOn,
           AutopilotArea.upgrades => upgrades.isOn,
@@ -99,6 +104,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           AutopilotArea.repair => repair.enabled,
           AutopilotArea.rotation => rotation.enabled,
           AutopilotArea.combat => combatOn,
+          AutopilotArea.settlers => settlersOn,
         };
     // The status word and whether it is "On" (the area works now), kept apart so that no text is compared.
     ({String text, bool on}) status(AutopilotArea a) {
@@ -109,6 +115,9 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
 
     String summary(AutopilotArea a) {
       switch (a) {
+        case AutopilotArea.settlers:
+          if (!settlersOn) return context.t('autopilotHub:settlersOff');
+          return context.t('autopilotHub:settlersOn');
         case AutopilotArea.workers:
           final parts = [
             for (final e in {
@@ -168,6 +177,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           RotationAutopilotSheet.show(context);
         case AutopilotArea.combat:
           CombatAutopilotSheet.show(context);
+        case AutopilotArea.settlers:
+          SettlerAutopilotSheet.show(context);
       }
     }
 

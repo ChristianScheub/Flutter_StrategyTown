@@ -34,14 +34,14 @@ void main() {
   const chunk = ChunkKey(3, -2);
 
   // Checksums of the baked pixels (rgba, then normal). The colour sums were taken before the baker was sped up (noise lattice
-  // cache, local variables): a speed-up must not change the picture. Taken again for the calmer palette. The normal sums were taken when the normal map was
+  // cache, local variables): a speed-up must not change the picture. Taken again for the calmer palette and for the rock showing through the snow. The normal sums were taken when the normal map was
   // computed straight from the relief instead of from the colour bake's coarse grid.
   test('the baked pixels do not change', () {
     const expected = {
-      '0,0': (12994393, 6623507),
+      '0,0': (10800203, 6623507),
       '3,-2': (11622718, 10124645),
       '-5,4': (9354246, 673652),
-      '10,10': (10633147, 2657554),
+      '10,10': (15666268, 2657554),
     };
     final seen = <String, (int, int)>{};
     for (final key in const [ChunkKey(0, 0), ChunkKey(3, -2), ChunkKey(-5, 4), ChunkKey(10, 10)]) {
@@ -114,14 +114,14 @@ void main() {
   test('snow is brighter than grass', () {
     const size = 65;
     final grass = _bake(baker, map, chunk, size: size);
-    final snowy = RecipeGroundBaker(height: (_, __, ___) => 4.0);
+    final snowy = RecipeGroundBaker(height: (_, _, _) => 4.0);
     final snow = _bake(snowy, map, chunk, size: size);
     expect(_meanLuma(snow.rgba), greaterThan(_meanLuma(grass.rgba)));
   });
 
   test('flat ground has a flat normal map', () {
     // A constant height has no slope anywhere, so every normal points up.
-    final flat = RecipeGroundBaker(height: (_, __, ___) => 0.35);
+    final flat = RecipeGroundBaker(height: (_, _, _) => 0.35);
     final job = _bake(flat, map, chunk, size: 33);
     for (var p = 0; p < job.normalRgba.length; p += 4) {
       expect(job.normalRgba.sublist(p, p + 4), [128, 128, 255, 255]);

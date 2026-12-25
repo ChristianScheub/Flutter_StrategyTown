@@ -31,7 +31,7 @@ extension _ArmyCommand on _GameScreenState {
   ArmyOverview _armyOverview(GameState state) {
     if (_roundKey == null) _trackRound(null, state);
     final runner = ref.read(autoHarvestProvider);
-    final plans = ref.read(wallPlanProvider).plans;
+    final plans = ref.read(blueprintProvider).plans;
     final reminders = ref.read(armyRemindersProvider);
     final orders = runner.orders;
     final stops = runner.stops;
@@ -39,6 +39,7 @@ extension _ArmyCommand on _GameScreenState {
       identityHashCode(state),
       Object.hashAll([for (final e in orders.entries) Object.hash(e.key, e.value)]),
       Object.hashAll(plans.keys),
+      Object.hashAllUnordered(runner.waitingAtRally),
       Object.hashAll(stops.keys),
       reminders,
       identityHashCode(_roundStart),
@@ -53,6 +54,7 @@ extension _ArmyCommand on _GameScreenState {
       _known(state),
       orders: orders,
       builders: plans.keys.toSet(),
+      waiting: runner.waitingAtRally,
       marches: runner.marches,
       stops: stops,
       known: known,
@@ -98,7 +100,7 @@ extension _ArmyCommand on _GameScreenState {
             child: Consumer(builder: (context, ref, _) {
               final state = ref.watch(gameStateProvider);
               final runner = ref.watch(autoHarvestProvider);
-              final plans = ref.watch(wallPlanProvider);
+              final plans = ref.watch(blueprintProvider);
               final reminders = ref.watch(armyRemindersProvider);
               final overview = _armyOverview(state);
               void close() => Navigator.of(sheetContext).pop();
@@ -124,7 +126,7 @@ extension _ArmyCommand on _GameScreenState {
                 walls: [
                   for (final p in plans.plans.values)
                     if (GameState.unitById(state.units, p.unitId) case final u?)
-                      WallRow(p.unitId, p.built, p.total, p.tiles.isEmpty ? u.position : p.tiles.first, dam: p.isDam),
+                      BlueprintRow(p.unitId, plans.numberOf(u), p.steps.length, p.steps.first.site),
                 ],
                 sentToBuild: runner.orders.values.where((o) => o.isTravel && o.build != null).length,
                 reminders: reminders,
@@ -149,14 +151,14 @@ extension _ArmyCommand on _GameScreenState {
                   final members = runner.marches[m.group] ?? const <String>[];
                   final units = [
                     for (final id in members)
-                      if (GameState.unitById(state.units, id) case final u?) u,
+                      ?GameState.unitById(state.units, id),
                   ];
                   if (units.isNotEmpty) _lookAtUnits(units.first.position, units);
                 },
                 onCancelMarch: runner.cancelMarch,
                 onCancelAllMarches: runner.cancelAllMarches,
                 onStopHarvest: runner.clearHarvest,
-                onStopWall: (id) => plans.stop(id),
+                onStopWall: (id) => plans.clear(id),
                 onGarrison: overview.garrison.isEmpty
                     ? null
                     : () {
@@ -215,11 +217,11 @@ extension _ArmyCommand on _GameScreenState {
                   } else {
                     // Walk as far as it can now, the rest as a march.
                     final route = PathFinder.path(now, unit, need.focus, maxNodes: 3000);
-                    final budget = MovementRules.reachBudget(now, unit);
-                    if (route != null && budget > 0 && route.length > budget) {
-                      ref
-                          .read(gameControllerProvider)
-                          .dispatch(MoveUnit(now.currentPlayerId, unit.id, route[budget - 1]));
+                    final end = route == null || MovementRules.fitsNow(now, unit, route)
+                        ? null
+                        : MovementRules.legEnd(now, unit, route);
+                    if (end != null) {
+                      ref.read(gameControllerProvider).dispatch(MoveUnit(now.currentPlayerId, unit.id, end));
                     }
                     final text =
                         TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), unit.id, need.focus);
@@ -240,7 +242,7 @@ extension _ArmyCommand on _GameScreenState {
     for (final e in runner.marches.entries) {
       final units = [
         for (final id in e.value)
-          if (GameState.unitById(state.units, id) case final u?) u,
+          ?GameState.unitById(state.units, id),
       ];
       final goal = runner.marchGoal(e.key);
       if (units.isEmpty || goal == null) continue;
@@ -254,7 +256,7 @@ extension _ArmyCommand on _GameScreenState {
 
   /// Moves the view to [at] and selects the largest troop of [units] there.
   void _lookAtUnits(Position at, List<Unit> units) {
-    _gameMapController.jumpToPosition?.call(at);
+    _lookAtSelected(at);
     final here = [for (final u in units) if (u.position == at) u];
     final kinds = <UnitType, int>{};
     for (final u in here.isEmpty ? units : here) {
@@ -284,7 +286,7 @@ extension _ArmyCommand on _GameScreenState {
       _needIndex = index;
       _needKey = _keyOf(need);
     });
-    _gameMapController.jumpToPosition?.call(need.focus);
+    _lookAtSelected(need.focus);
     _selectTroop(need.focus, need.focusType);
   }
 
@@ -311,42 +313,8 @@ extension _ArmyCommand on _GameScreenState {
     _focusNeed(at >= 0 ? at + 1 : _needIndex);
   }
 
-  /// Over the map: where the player chooses a march target, or the thing
-  /// that needs the player being looked at.
+  /// Over the map: the thing that needs the player being looked at.
   Widget? _armyBanner(GameState state) {
-    final water = _waterPick;
-    if (water != null) {
-      return HudPanel(
-        key: const Key('waterPick'),
-        padding: const EdgeInsets.fromLTRB(12, 2, 2, 2),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.water_rounded, size: 18, color: HudStyle.gold),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(context.t('gameScreenArmy:tapWaterTile', args: {
-                  'what': water.$2 == BuildingType.dam ? context.t('gameScreenArmy:dam') : context.t('gameScreenArmy:seaBarrier')}),
-                style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
-          ),
-          TextButton(onPressed: () => _update(() => _waterPick = null), child: Text(context.t('common:cancel'))),
-        ]),
-      );
-    }
-    final pick = _marchPick;
-    if (pick != null) {
-      return HudPanel(
-        key: const Key('marchPick'),
-        padding: const EdgeInsets.fromLTRB(12, 2, 2, 2),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.east, size: 18, color: HudStyle.gold),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(context.t('gameScreenArmy:tapWhere', count: pick.length),
-                style: const TextStyle(color: HudStyle.text, fontSize: 13.5)),
-          ),
-          TextButton(onPressed: () => _update(() => _marchPick = null), child: Text(context.t('common:cancel'))),
-        ]),
-      );
-    }
     if (_needIndex < 0 || !state.isCurrentPlayerHuman) return null;
     final needs = _armyOverview(state).needs;
     if (needs.isEmpty) return null;
@@ -381,7 +349,7 @@ extension _ArmyCommand on _GameScreenState {
     if (refused != null && AutoTravelService.warOwnersAfter(refused, state, marching, goal).isEmpty) return false;
     // Only idle fighters go along: workers and units with an order stay.
     final runner = ref.read(autoHarvestProvider);
-    final plans = ref.read(wallPlanProvider).plans;
+    final plans = ref.read(blueprintProvider).plans;
     final others = [
       for (final t in Troop.allAt(state, troop.at, state.currentPlayerId))
         if (t.type != troop.type)
@@ -625,7 +593,7 @@ extension _ArmyCommand on _GameScreenState {
     final turns = route?.turns;
     final others = [
       for (final id in draft.others)
-        if (GameState.unitById(state.units, id) case final u?) u,
+        ?GameState.unitById(state.units, id),
     ];
     final kinds = <UnitType, int>{};
     for (final u in units) {
@@ -640,7 +608,7 @@ extension _ArmyCommand on _GameScreenState {
       goal: goal,
       staging: goal != draft.target,
       turns: turns,
-      arrives: turns == null ? null : state.turn + turns - (lead.actionsLeft > 0 ? 1 : 0),
+      arrives: turns == null ? null : state.turn + turns - (lead.canAct ? 1 : 0),
       others: others.isEmpty ? null : armyName(others),
       together: draft.together,
       onTogether: (on) => _update(() {
@@ -763,7 +731,7 @@ extension _ArmyCommand on _GameScreenState {
     if (goal == null) return null;
     final members = [
       for (final id in runner.marches[group] ?? const <String>[])
-        if (GameState.unitById(state.units, id) case final u?) u,
+        ?GameState.unitById(state.units, id),
     ];
     final kinds = {for (final u in members) u.type};
     final pacer = MarchService.pacer(members, state: state);

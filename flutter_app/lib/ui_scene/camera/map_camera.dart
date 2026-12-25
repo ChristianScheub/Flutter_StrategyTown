@@ -7,6 +7,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'camera_motion.dart';
 import 'view_geometry.dart';
+import 'view_volume.dart';
 
 /// The view of the realistic map as other parts (minimap, zoom buttons) see it.
 abstract interface class MapCamera {
@@ -62,10 +63,61 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
     final moved = _size != Size.zero;
     _size = size;
     _insets = insets;
+    final wanted = _wantedControllerZoom;
+    if (wanted != null && hasView) {
+      _wantedControllerZoom = null;
+      _zoom = ViewGeometry.clampZoom(ViewGeometry.zoomForController(wanted, size.height));
+    }
     if (moved) notifyListeners();
   }
 
+  double? _wantedControllerZoom;
+
+  /// The zoom as the controller counts it (see [ViewGeometry.zoomForController]).
+  double get controllerZoom => hasView ? ViewGeometry.controllerZoomFor(_zoom, _size.height) : _wantedControllerZoom ?? _zoom;
+
+  /// Sets the controller's zoom; before the view has a size it is kept until it has one.
+  void setControllerZoom(double zoom) {
+    if (hasView) {
+      setZoom(ViewGeometry.zoomForController(zoom, _size.height));
+    } else {
+      _wantedControllerZoom = zoom;
+    }
+  }
+
   Size get viewSize => _size;
+
+  /// Where the view will stand: the end of the flight under way, else where it is.
+  Offset get destination => _flight?.to ?? _center;
+
+  /// Where the world point over tile place [tile] at height [y] is on the screen with the view standing at [at] (null
+  /// behind the camera or before the view has a size).
+  Offset? screenOf(Offset tile, double y, {required Offset at}) {
+    if (!hasView) return null;
+    final look = at + ViewGeometry.aimOffset(_size, _insets, _zoom);
+    return ViewGeometry.project(vm.Vector3(tile.dx, y, tile.dy), _size, look.dx, look.dy, _zoom);
+  }
+
+  /// The place the view must stand at so that what is at [screen] (a point at height [y]) with the view at [at] moves
+  /// by [move] on the screen.
+  Offset movedBy(Offset at, Offset screen, Offset move, [double y = 0]) {
+    final a = ViewGeometry.onPlane(screen, _size, 0, 0, _zoom, y);
+    final b = ViewGeometry.onPlane(screen + move, _size, 0, 0, _zoom, y);
+    return a == null || b == null ? at : at - (b - a);
+  }
+
+  /// Gives the flight under way another end without starting it anew; false when there is none to bend.
+  bool bendTo(Offset to) {
+    final bent = _flight?.bentTo(_center, to);
+    if (bent == null) return false;
+    _flight = bent;
+    return true;
+  }
+
+  bool get gliding => _glide != null;
+
+  void stopGlide() => _glide = null;
+  EdgeInsets get insets => _insets;
   bool get hasView => _size.width > 1 && _size.height > 1;
 
   /// The exact centre (world x, z), not rounded to a tile.
@@ -95,6 +147,9 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
 
   vm.Vector3 get eye => ViewGeometry.eye(aim.dx, aim.dy, _zoom);
 
+  /// What is on the screen now; null before the view has a size.
+  ViewVolume? get viewVolume => hasView ? ViewVolume(eye: eye, aspect: _size.width / _size.height) : null;
+
   @override
   List<Offset> get groundCorners {
     if (!hasView) return const [];
@@ -112,8 +167,10 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
   double get viewRadius => ViewGeometry.viewRadius(_zoom);
 
   @override
-  void flyTo(Position tile) {
-    final to = Offset(tile.x.toDouble(), tile.y.toDouble());
+  void flyTo(Position tile) => flyToPoint(Offset(tile.x.toDouble(), tile.y.toDouble()));
+
+  /// As [flyTo], to a place between tiles.
+  void flyToPoint(Offset to) {
     _glide = null;
     if (!hasView || Flight.isFar(_center, to)) {
       _flight = null;
@@ -196,7 +253,7 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
     if (!hasView) return null;
     final ray = ViewGeometry.ray(screenPoint, _size, aim.dx, aim.dy, _zoom);
     final h = heightAt;
-    final hit = ViewGeometry.hitTerrain(ray, h == null ? (_, __) => 0.0 : h);
+    final hit = ViewGeometry.hitTerrain(ray, h ?? (_, _) => 0.0);
     if (hit == null) return null;
     return Position(x: hit.x.round(), y: hit.z.round());
   }

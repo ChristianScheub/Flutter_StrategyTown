@@ -66,8 +66,9 @@ void main() {
         ..huntWalker = walker.id;
       final end = hunt.hunt(hidden, memory);
       expect(memory.drafted, contains(walker.id));
+      // Its own land goes twice as far.
       expect(GameState.unitById(end.units, walker.id)!.position,
-          pos(-10 + stride, 0));
+          pos(-10 + 2 * stride, 0));
     });
 
     for (final portCity in [true, false]) {
@@ -103,7 +104,8 @@ void main() {
             GameState.unitById(end.units, worker.id)!
                 .position
                 .manhattanDistance(worker.position),
-            stride);
+            // Partly over own land, which costs half.
+            stride == 2 ? 3 : (portCity ? 1 : 2));
       });
     }
 
@@ -126,7 +128,7 @@ void main() {
       expect(
           end.units.single.position
               .manhattanDistance(start.units.single.position),
-          lessThanOrEqualTo(start.units.single.maxActions * stride));
+          lessThanOrEqualTo(2 * start.units.single.maxActions * stride));
     });
 
     for (final library in [false, true]) {
@@ -157,8 +159,9 @@ void main() {
         MilitaryModule(session, memory,
                 home.planOf(state, AiDifficulty.hardRules, memory))
             .run();
+        // Over own land the guard gets farther: all the way to the city.
         expect(GameState.unitById(session.real.units, guard.id)!.position,
-            pos(x - stride, y));
+            pos(library && stride == 2 ? x - 1 : x, y));
       });
     }
 
@@ -207,19 +210,19 @@ void main() {
           'c');
       final session = AgentSession(state, 'c');
       EventResponseModule(session, AiMemory()).run();
-      expect(session.real.units.single.position, pos(-7 - stride, 9));
+      expect(session.real.units.single.position, pos(-7 - 2 * stride, 9));
 
       final target = events.unit(UnitType.soldierTroop, -11, 9, owner: 'h');
       final occupied = state.copyWith(units: [weak, target]);
       expect(MapScan(occupied).stepToAttack(weak, target.position, 1),
-          pos(-7 - stride, 9));
+          pos(-7 - 2 * stride, 9));
       final offshore = occupied.copyWith(
           map: clear
               .withTile(Tile(position: target.position, type: TileType.water)));
       expect(PathFinder.path(offshore, weak, target.position), isNull,
           reason: 'exercise the fallback to an adjacent firing position');
       expect(MapScan(offshore).stepToAttack(weak, target.position, 1),
-          pos(-7 - stride, 9));
+          pos(stride == 2 ? -10 : -9, 9));
     });
 
     test('event and ruin seekers follow a known route at stride $stride', () {
@@ -249,7 +252,8 @@ void main() {
           RuinModule(session, AiMemory()).run();
         }
         expect(session.real.units.single.position,
-            pos(-10 + seeker.actionsLeft * stride, 9),
+            // The first tiles are own land.
+            pos(-10 + seeker.actionsLeft * stride + 1, 9),
             reason: 'event=$event');
       }
     });

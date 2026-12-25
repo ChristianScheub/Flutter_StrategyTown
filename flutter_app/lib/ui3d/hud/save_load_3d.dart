@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/first_steps/first_steps.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
@@ -77,8 +76,8 @@ class SaveLoad3D extends ConsumerStatefulWidget {
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: SaveLoad3D(saving: saving)),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(
+      pageBuilder: (_, _, _) => Theme(data: theme, child: SaveLoad3D(saving: saving)),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
       ),
@@ -142,11 +141,10 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (state == null) {
-      _tell(context.t('saveLoad:couldNotLoad', args: {'name': save.name}));
+      _tell(SaveGameService.loadMessage(context.t('saveLoad:couldNotLoad', args: {'name': save.name})));
       return;
     }
     ref.read(gameStateProvider.notifier).loadGameState(state);
-    ref.read(firstStepsProvider).loadedGame();
     _tell(context.t('saveLoad:loaded', args: {'name': save.name}));
     _done();
   }

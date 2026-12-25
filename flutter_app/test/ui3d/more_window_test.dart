@@ -3,6 +3,8 @@ import 'dart:io';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_city_frontend/ui_scene/quality/device_hints.dart';
+import 'package:flutter_city_frontend/ui_scene/quality/map_quality.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
@@ -10,8 +12,8 @@ import 'package:flutter_city_frontend/ui3d/hud/hud_window.dart';
 import 'package:flutter_city_frontend/ui_scene/map_style.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_core/game_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:game_core/game_core.dart';
 
 import 'era_world.dart';
 
@@ -145,7 +147,7 @@ void main() {
     expect(find.byKey(const ValueKey('quick-rival')), findsNothing);
   });
 
-  testWidgets('Save & load: quick save, last autosave, new game and main menu (set apart)', (tester) async {
+  testWidgets('Game: quick save, last autosave, new game and main menu (set apart)', (tester) async {
     await open(tester);
     for (final k in ['autosave', 'load_autosave', 'new_game', 'main_menu']) {
       await openMore(tester);
@@ -161,7 +163,7 @@ void main() {
     final groups = {
       'players': ['switch_player'],
       'settings': ['map_style'],
-      'help': ['first_steps', 'how_to_play'],
+      'help': ['how_to_play'],
     };
     final expected = <String>[];
     for (final g in groups.entries) {
@@ -314,9 +316,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('found-more-recording')));
     await tester.pumpAndSettle();
     expect(title(tester), 'Recording');
-    // "‹" goes up a level (Save & load), then to the start, where the search still stands.
+    // "‹" goes up a level (Game), then to the start, where the search still stands.
     await tapKey(tester, 'morePageBack');
-    expect(title(tester), 'Save & load');
+    expect(title(tester), 'Game');
     await tapKey(tester, 'morePageBack');
     expect(find.text('record'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('moreSearch')), 'zzzz');
@@ -352,6 +354,21 @@ void main() {
     expectAllClosed('new game');
   });
 
+  testWidgets('Map detail shows its choices and marks the one in use', (tester) async {
+    final before = MapQualityControl.instance;
+    addTearDown(() => MapQualityControl.instance = before);
+    SharedPreferences.setMockInitialValues({});
+    MapQualityControl.instance = MapQualityControl(probe: () => const DeviceHints());
+    await open(tester, realistic: true);
+    await openMore(tester);
+    await tapKey(tester, 'more-settings');
+    ChoiceChip chip(MapQuality q) => tester.widget<ChoiceChip>(find.byKey(ValueKey('map-detail:${q.name}')));
+    expect([for (final q in MapQuality.values) chip(q).selected], [true, false, false, false]);
+    await tapKey(tester, 'map-detail:medium');
+    expect(MapQualityControl.instance.setting, MapQuality.medium);
+    expect(chip(MapQuality.medium).selected, isTrue, reason: 'the page stays open and shows the choice');
+  });
+
   testWidgets('every key the game screen\'s menu runs is reachable in More (read from the source)', (tester) async {
     final src = File('lib/screens/game_screen.dart').readAsStringSync();
     final start = src.indexOf('Future<void> _menuAction(String value) async {');
@@ -362,14 +379,13 @@ void main() {
     final keys = {for (final m in RegExp(r"case '([a-z_0-9]+)'").allMatches(body)) m.group(1)!}
       ..removeAll({'statistics', 'diplomacy', 'research'});
     expect(keys, isNotEmpty);
-    // "Map detail" is only there with the realistic map.
     await open(tester, realistic: true);
     final reached = <String>{};
     final pages = {
       'saveload': ['autosave', 'load_autosave', 'new_game', 'main_menu'],
       'players': ['switch_player'],
-      'settings': ['map_style', 'map_quality'],
-      'help': ['first_steps', 'how_to_play'],
+      'settings': ['map_style'],
+      'help': ['how_to_play'],
     };
     for (final p in pages.entries) {
       await openMore(tester);

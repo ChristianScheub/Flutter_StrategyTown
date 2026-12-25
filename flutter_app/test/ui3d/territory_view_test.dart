@@ -117,7 +117,7 @@ void main() {
     final strait = {for (var x = 3; x <= 5; x++) for (var y = -12; y <= 12; y++) pos(x, y)};
     final v = TerritoryView.of(world(water: strait), 'player')!;
     for (final e in v.edges.where((e) => e.other != null)) {
-      final wet = (int x, int y) => strait.contains(pos(x, y));
+      bool wet(int x, int y) => strait.contains(pos(x, y));
       expect(wet(e.x, e.y), wet(e.x + e.dx, e.y + e.dy), reason: 'the shore between land and sea has no line (${e.x},${e.y})');
     }
   });
@@ -191,6 +191,9 @@ void main() {
       expect(TerritoryPlan.of(v, OwnerColors.of({'ai_player', 'aaa'})), isNot(plan), reason: 'another palette is another plan');
       expect(plan.colors.keys.toSet(), {'player', 'ai_player'});
       expect(TerritoryPlan.of(null, OwnerColors.of(const {})), isNull);
+      expect(TerritoryPlan.of(v, OwnerColors.of({'ai_player'}), far: true), isNot(plan), reason: 'zoomed far out: wider lines');
+      expect(TerritoryPlan.farAt(0.8, was: false), isFalse);
+      expect(TerritoryPlan.farAt(0.8, was: true), isTrue, reason: 'a margin, so that the lines do not flip');
     });
   });
 }

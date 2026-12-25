@@ -14,33 +14,29 @@ import '../capabilities/combat_capability.dart';
 /// Bergarbeiter - eine spezialisierte Zivileinheit, die Minen bauen und
 /// Stein und Eisen sammeln kann
 class Miner extends CivilianUnit implements BuilderUnit, HarvesterUnit {
+  @override
+  // ignore: overridden_fields
   final BuildingCapability? buildingCapability;
+  @override
+  // ignore: overridden_fields
   final HarvestingCapability? harvestingCapability;
 
   const Miner({
-    required String id,
-    required Position position,
-    int actionsLeft = 2,
-    bool isSelected = false,
-    int maxHealth = 50,
-    int? currentHealth,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 2,
+    super.halfPoint,
+    super.isSelected,
+    super.maxHealth,
+    super.currentHealth,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
     this.buildingCapability,
     this.harvestingCapability,
   }) : super(
-          id: id,
           type: UnitType.miner,
-          position: position,
           maxActions: 2,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
           buildingCapability: buildingCapability,
           harvestingCapability: harvestingCapability,
         );
@@ -115,6 +111,7 @@ class Miner extends CivilianUnit implements BuilderUnit, HarvesterUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     BuildingCapability? buildingCapability,
     HarvestingCapability? harvestingCapability,
@@ -129,6 +126,7 @@ class Miner extends CivilianUnit implements BuilderUnit, HarvesterUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       buildingCapability: buildingCapability ?? this.buildingCapability,
       harvestingCapability: harvestingCapability ?? this.harvestingCapability,
@@ -145,6 +143,7 @@ class Miner extends CivilianUnit implements BuilderUnit, HarvesterUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     int? maxHealth,
     int? currentHealth,
@@ -158,6 +157,7 @@ class Miner extends CivilianUnit implements BuilderUnit, HarvesterUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       maxHealth: maxHealth ?? this.maxHealth,
       currentHealth: currentHealth ?? this.currentHealth,

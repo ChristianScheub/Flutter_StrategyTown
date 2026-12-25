@@ -1,13 +1,31 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
 /// 9. The Broken Realm: too large an army, a drought, raiders at the border.
 final brokenRealm = mission(
   id: 'foundations_09',
   title: 'The Broken Realm',
-  rows: (Sketch(30, 18)..forest(3, 2, 6, 3)..stone(14, 2, 15, 3)..iron(23, 2, 24, 2)..food(10, 14, 12, 15)..mountain(26, 1, 26, 6)).rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~.......~~..ss.......II^^..~~',
+    '~..ffff..~~..ss.......II^^...~',
+    '~..ffff..~~~..............^^.~',
+    '~..ff.....~~..............^^.~',
+    '~.........~~.....~~.......^..~',
+    '~................~~.......^..~',
+    '~...............~~...........~',
+    '~........~~.....~~...........~',
+    '~........~~.....~~...........~',
+    '~~.......~~~.................~',
+    '~~........~~.................~',
+    '~.........~~.....~~..........~',
+    '~...........................~~',
+    '~.........www....~~.........~~',
+    '~~........www.....~~.......~~~',
+    '~~~.......~~......~~.....~~~~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
       city(6, 7, level: 2), farm(4, 7), city(14, 10, level: 2), farm(12, 10), city(21, 8, level: 2), farm(19, 8),
@@ -22,7 +40,7 @@ final brokenRealm = mission(
   objectives: const Objectives(
     stages: [
       Stage('drought', [Goal('drought', RoundReached(21))], triggers: [
-        Trigger('raid', RoundReached(10), [Spawn('raiders', [(UnitType.soldierTroop, 28, 8), (UnitType.soldierTroop, 28, 9)], tag: 'raid')]),
+        Trigger('raid', RoundReached(10), [Spawn('raiders', [(UnitType.soldierTroop, 28, 8), (UnitType.soldierTroop, 28, 9), (UnitType.soldierTroop, 1, 12)], tag: 'raid')]),
         Trigger('dry', RoundReached(17), [StartEvent(EventKind.drought)]),
       ]),
       Stage('border', [Goal('time', RoundReached(25)), Goal('clear', LandClear())]),
@@ -31,8 +49,8 @@ final brokenRealm = mission(
       Not(Buildings(BuildingType.cityCenter, min: 3)),
       AllOf([RoundReached(11), Not(FoodAtLeast(1))]),
     ],
-    roundLimit: 40,
+    roundLimit: 80,
     stars: [Goal('fed', Not(Happened(Counter.unitStarved))), Goal('fast', ByRound(35))],
-    hints: [Hint('food', Not(FoodBalanced()))],
+    hints: [Hint('autopilot', Not(RoundReached(4))), Hint('food', Not(FoodBalanced()))],
   ),
 );

@@ -1,13 +1,27 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
-/// 5. The Scholars: research four technologies while small raids come.
+/// 5. The Scholars: research eight technologies while small raids come.
 final scholars = mission(
   id: 'foundations_05',
   title: 'The Scholars',
-  rows: (Sketch(24, 14)..forest(3, 2, 6, 4)..stone(3, 10, 5, 11)..iron(8, 2, 9, 2)..mountain(17, 1, 17, 4)..food(2, 6, 2, 8)).rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~^^^^^^^......^^^^^~~~~',
+    '~^^^^^^^^^..^^^^^^^^..~~',
+    '~^^ffffII^..^^^^^^.....~',
+    '~^.ffff........^^......~',
+    '~^.www.........^^^.....~',
+    '~^.www.................~',
+    '~^.www.................~',
+    '~^.www.................~',
+    '~^.www.........^^^.....~',
+    '~^.sss.........^^......~',
+    '~^^sss.......^^^^^....~~',
+    '~~^^^^^^^^^^^^^^^^^..~~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
       city(7, 7, level: 5), library(6, 6), const Piece.building(BuildingType.university, 8, 6),
@@ -22,12 +36,13 @@ final scholars = mission(
     stages: [
       Stage('learn', [Goal('research', Researched(8))], triggers: [
         Trigger('raid1', RoundReached(8), [Spawn('raiders', [(UnitType.soldierTroop, 22, 7)], tag: 'raid1')]),
-        Trigger('raid2', RoundReached(16), [Spawn('raiders', [(UnitType.soldierTroop, 22, 6), (UnitType.soldierTroop, 22, 8)], tag: 'raid2')]),
+        Trigger('raid2', RoundReached(16), [Spawn('raiders', [(UnitType.soldierTroop, 10, 1), (UnitType.soldierTroop, 12, 1)], tag: 'raid2')]),
       ]),
     ],
     defeat: [Not(Buildings(BuildingType.library))],
-    roundLimit: 60,
+    roundLimit: 120,
     stars: [Goal('fast', ByRound(35)), Goal('busy', Happened(Counter.twoUniversitiesBusy))],
-    hints: [Hint('library', Researched(0))],
+    // The first hint that holds is shown: the warning comes before the lesson.
+    hints: [Hint('north', AllOf([RoundReached(9), Not(RoundReached(16))])), Hint('library', Researched(0))],
   ),
 );

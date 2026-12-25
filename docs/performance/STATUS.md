@@ -433,4 +433,142 @@ accepted commands were logged and replayed without any computer logic (checksums
   conflict with main in a test, and the owner asked about towers, so losses to tower fire and towers and cities taken are
   counted old against new first. Analysis session finished and archived. New session: the non-military modules of the
   computer players (diplomacy, upgrade, training, economy), same or better play only.
+- **03:55** PR 621 merged: computer armies march as stacks (behaviour change) and a stack is moved with one copy of the
+  unit list (same games). Rounds 81-130, both sides Hard: each step about 9 % less time on its own measurement (the two
+  were not timed together); the second step does not apply with fog of war or random events. Old against new over 48
+  games: wins equal (38:37 before the last merge of main, 20:21 after), losses to tower fire +3 % (noise), cities taken
+  394/326, lost 333/387. Fewer-commands work is finished; its third idea (hold surplus units) was left out (at most about
+  4 %, risk of weaker defence). Still working: non-military modules (training 1.5 %, identical games, in test).
+- **04:55** Owner: keep optimizing and send out finder sessions regularly. Merged, same games: PR 643 (a loaded game
+  shares equal strings, so it plays its computer turns as fast as a fresh one: 2.79/3.15 -> 2.31/2.34 s per round in the
+  app build at round 101) and PR 644 (harbour search reads the tile byte, about 1-3 %, within noise). Waiting for checks:
+  PR 636 (training reads the enemy once a turn; upgrades of a turn with one list copy, about 5-15 % of late rounds by
+  the session's runs). Three sessions at work: computer modules, app side during autoplay, new costs on current main.
+  Today's rule changes on main were measured and added no large cost.
+- **05:10** Merged, same results: PR 646 (explored tracking no longer walks all buildings after each Combat AI order;
+  that human turn 140 -> 79 ms per round) and PR 647 (recorder lines of moves, attacks and upgrades written directly,
+  about 0.7 %). App-side session finished and archived (no other app item of real size; drawing 2-4 % spread out; not
+  measured on a phone, on the realistic map or with fog). New finder session: release build settings, end of round,
+  the autosave stall. PR 636 still waits for main to be merged into its branch.
+- **05:50** Merged, same results: PR 636 (training reads the enemy army and towers once a turn; upgrades of a step share
+  one copy of the building list, upgrade step under half, totals -5 to -15 % on late rounds). Planning wars less often
+  was tried and dropped (about 12 % less army after 400 rounds); asking for a war plan only when needed dropped as well
+  (about 1 % gain for a behaviour change). Release build settings: nothing to gain. Fog of war makes rounds 81-130
+  about 3 times slower (232 s against 74 s); it is off by default and was not measured before. Sessions at work: hunt
+  and economy, autosave stall then fog, allocations and garbage collection.
+- **06:50** Merged, same results: PR 652 (list comparisons without the VM's number check, 0.9 % fewer instructions);
+  the hunt/economy session is finished (nothing else there above 0.3 %). Measured: garbage collection is about 9 % of
+  late rounds, 55 % of the allocated bytes are copies of the unit and building lists; military turns are 39-51 % of
+  late rounds, applying the moves and attacks alone 14-17 %. No change of behaviour was found that gives 10 % in the
+  military turns, so none was built. In review: PR 651 (autosave written in slices; rounds 81-100 with fog of war
+  about 15 % faster). The 7 s goal for late rounds is not reached.
+- **07:50** Merged: PR 651 (autosave written in slices, longest freeze about 150 -> 26 ms on the VM; with fog of war
+  rounds 81-100 about 11 % faster), PR 655 (upgrades batched with fog as well, about 8 % more), same results. In review:
+  PR 656 (trial walls and long marches cheaper, same results). Running: list copies per move; a study of computing
+  the countries on several cores (measure first). The 7 s goal for late rounds is not reached.
+- **08:55** Computing the countries on several cores was studied and prototyped: 4 isolates are slower than one
+  (`parallel-study.md`), not built. Finding used further: carrying out the ~6,300 commands of a late round costs 0.84 s
+  of 2.26 s without any deciding. A new session works on that; another on non-military modules running less often
+  (no single one reaches 5 %). PR 656 (trial walls, long marches) still being compared.
+- **09:50** Merged, same results: PR 656 (trial walls keep the city areas, long marches without a way are answered at
+  once; about 3 % of late rounds in timed parts, not visible in whole runs). Non-military modules running less often:
+  nothing to gain, dropped. At work: the cost of carrying out commands (list copies 44 %, borders 16 %; removable about
+  2 % of a late round) and a new table of today's totals with app waits and memory. A first table was measured on a
+  stale build (9195bdd) and is being redone.
 
+- **11:30** Merged, same games: PR 661 (territory patch copies its sources once; about 1 % fewer instructions, no timed
+  gain), PR 663 (diplomacy keeps the pair relations across offers; rounds 21-40 about 5 % faster), PR 662 (land
+  searches nobody asks for again are dropped; a little less memory late). Computing only, on the VM, main before 663,
+  hard computers, seeds 1 / 3, seconds: rounds 1-20 4.2 / 3.7, rounds 1-40 12.6 / 11.8, rounds 81-100 32.8 / 30.3,
+  rounds 101-120 26.9 / 41.7. The app adds about 0.6 s of fixed pauses and 1.3 s (early) to 2.8 s (late) of drawing
+  per 20 rounds (measured on an older main, not on a phone), so 40 rounds are about 16-17 s in the app against 14.
+  The late goal is far off. At work: pauses and drawing during autoplay; further small items of rounds 1-40; late
+  units that never do anything.
+- **12:45** Merged, same games: PR 665 (a long list is copied with its new entry already in it), PR 666 (one of the two
+  frame pauses of a round in a run removed, 0.32 s per 20 rounds), PR 669 (hunt module, 2.4 % fewer instructions in
+  rounds 1-40), PR 670 (visible: during a run the map is redrawn at most once a second, about 0.7 s per 40 rounds).
+  With it 40 rounds are about 13.8-14.2 s, at the 14 s goal without margin (VM; a sum of separate measurements: compute
+  11.3-11.7 s, pauses 0.64 s, UI thread 1.9 s; raster and phones not measured). Late rounds remain several times over.
+  Measured and not built: holding the rest of the screen during a run too (0.2-0.3 s per 40 rounds). Units that never do
+  anything are 15-48 % of the late units but 5-10 % of a late round, and training less does not lower the late number.
+  At work: cost by kind of low-level Dart work; work that the computer players compute and then throw away.
+- **14:45** Merged, same games: PR 679 (units looked up by id without text compares, stealth note over the stealth units
+  only; 0.6 % fewer instructions, no timed gain). Looking by kind of low-level Dart work found nothing larger. The owner
+  asked for more: three sessions on speed (work computed and thrown away; what grows too fast late and the slowest
+  turns; the whole flow a player waits for) and one on the computer players as opponents (all levels, use of every
+  mechanic, proven better before a merge).
+- **15:50** Merged: PR 687 (map borders on the hills are kept between frames; scrolling and zooming far out late in a
+  game, UI thread per frame about 32 -> 19 ms on the VM, same pixels). In review: PR 688 (new game and load shorter).
+  Waits by hand, late Europe game, VM, one run: end of turn 1.6-2.3 s, save 1.3-2.3 s, new game 1.15 s, load 0.85 s.
+  Growth: from rounds 31-50 to 111-130 the military turns grow far faster than the number of units (about 8 times at
+  twice the units, one seed). Computer players: several mechanics are used by no level in the first trial games
+  (upgrades, hacking, mines, submarines, carriers among them); work on it has begun.
+- **16:50** Merged: PR 688 (a new game and a load wait less: set-up about 550 -> 375 ms, first picture 150-300 ms
+  sooner; VM). In review: PR 691 (saves in files instead of the preferences: saving a late game with its recording
+  about 2 s instead of 8-15 s on the Linux VM; it moves the saved games, so it is checked for data loss first). Computer
+  players: PR 690 (a rich hard computer trains its strongest units) shows more cities and larger armies but not more
+  wins (61 against 63 in 62 paired games); it waits for a clean measurement and the step very hard against hard.
+- **17:46** Merged: PR 693 (computer players skip searches whose result was thrown away, about 2 % in rounds 81-130,
+  games identical), PR 694 (index of the buildings regrouped less often; one outlier turn about 400 -> 150 ms, whole
+  run unchanged), PR 695 (a save no longer re-packs the packed pieces of the recording: 1.4 s -> 85 ms at 61 MB of
+  recording; VM). In review: PR 691 (the four data-loss gaps of the first review are closed; one rare case where
+  "main menu" would do nothing is being fixed). Now looked at: what the app does around the computer turns in auto
+  pilot, fog of war on and other maps, the rest of the flow, and the computer players (PR 690 still being measured).
+- **18:46** Merged: PR 690 (computers on hard and very hard with full stores field stronger armies, about +33 %; wins
+  not clearly more), PR 691 (saves in files on phones: saving a late game about 2 s instead of 8-15 s on the Linux VM;
+  Android and iOS builds on main green), PR 698 (fog of war: Europe 2020 computer turns 20-30 % less time on the VM; a
+  web-only bug found in review was fixed first). In review: PR 699 (late load about half; a damaged recording must not
+  swallow later turns). Found: the web build sorts equal entries differently from the phones, so the computers play
+  another game there (fix being tried). Result-identical gains in the app itself are used up; now tried: fewer
+  decisions per computer turn without playing weaker, and less garbage from the list copies.
+- **20:12** Merged: PR 699 (a late game loads in about 0.5 s instead of 0.8-1.3 s; VM), PR 701 (the web build now
+  sorts equal entries as the phones do, so the computers play the same game there). The list copies per command
+  cannot be removed with identical results (measured: 6-11 % at most, no safe way; items 22, 48, 95). In work: fewer
+  diplomacy and military computations per computer turn without playing weaker, app start, and the computer players
+  (PR 706: hard and very hard race for the research victory in era VI, in review).
+- **21:46** Merged since the last entry: PR 710 (a marching stack no longer rebuilds the owner sets, about 1 % late,
+  same games), PR 715 (a large map opens about 0.1 s sooner; the mini map's land appears a moment later, agreed by the
+  UX session), PR 706 (hard and very hard race for the research victory in era VI: wins 88 against 69), PR 717 (notes
+  on computer-player levers measured and dropped). Military: no behaviour change found that is faster and as strong.
+  In work: fewer diplomacy computations (no fog only), harvesting when the stores are full, the cost of one attack or
+  move command, and the computer players' early game.
+- **23:46** Merged since the last entry: PR 728 (the unit-by-tile index is cheaper to follow after a death, about 1.3 %
+  of a late round, same games), PR 725 (hard and very hard reach a rival over water sooner without fog, about 30
+  rounds in the island scenario; with fog no change yet). First measurement of waits by hand late in a game (round 100,
+  VM): selecting a stack of 123 units 95 ms, a stack move about 80 ms, selecting anything 40-56 ms, mostly the map
+  layout of all units redone on every change; a session works on it.
+
+## Taps between the computer turns (branch `claude/perf-taps`)
+
+Europe 2020, round 100 (8601 units), 390x844, AOT Linux profile build on the VM (a phone is slower; raster not measured).
+Command plus first frame before > after: select a stack of 123: 79 > 39 ms; select a farm 43 > 23; a change under an
+open window about 37 > 20; move a unit (63) and the frames of opening and closing windows unchanged. 50 frames of the
+game screen (select, stack move, unit move, deselect) are pixel-identical before and after (PR 736).
+Second step, the stack move command itself (before > after): 123 units 149 > 27 ms, 77 units 105 > 20 ms. The boat to
+step on was looked for among all units for every tile of every unit of the stack, and every single move looked at all
+units for what was seen. Same games (determinism check). Open: the map's layout is still made anew when the selected
+unit changes.
+Third step (same pixels): the map's painter worked out the visible part of the screen anew for every tile it asked
+about (a city's zones alone are thousands of tiles), and the screen filtered all units and buildings by owner at every
+change. Before > after, command plus first frame: move one unit 75 > 54 ms, select a unit 56 > 40 (worst frame 47 > 28),
+a tap on a tile 30 > 14. These wall times include waiting for the next screen refresh; the work itself for a selection is
+about 4-17 ms on the VM. Left, each about 1-4 ms: the map's layout and motion after a move or a new selected unit, the
+rank badge after a move; the camera's glide to a selection is drawing of the map.
+
+- **01:46** Merged since the last entry: PR 736 (selecting a stack late in a game about half the time) and PR 740 (the
+  move of a large stack 149 -> 27 ms; both VM, same pixels and games). PR 734 (computer players reconsider slow things
+  less often) is being closed: review found that a shut-in army could stop asking for passage, and only 1.8 % was shown.
+  Build settings stay as they are (the owner wants the game itself faster). In work: harvesting only while it matters
+  against the buildings' income (about 9 % of late rounds, being checked for strength), garbage and repeated walks,
+  diplomacy with identical results (about 1 %).
+- **02:45** Merged since the last entry: PR 744 (diplomacy and planning about 9 % cheaper with identical decisions,
+  under 2 % of a late round). Held back: PR 743 (harvest only while it matters; review found that surplus workers also
+  stopped building, rich players ended with far fewer mines; being fixed and measured again). In work: garbage and
+  repeated walks, smooth scrolling and zooming late in a game, the wait after "End turn", computer players searching
+  across water under fog.
+- **03:46** Merged since the last entry: PR 746 (late game: selecting a unit 56 -> 40 ms, moving it 75 -> 54 ms,
+  tapping a tile 30 -> 14 ms; VM) and PR 750 (about 10 ms less after "End turn"). Scrolling and zooming: nothing worth a
+  few ms left in the Dart code (medians under 16 ms on the VM; raster needs a real phone). The wait after "End turn" is
+  about 93 % computer turns. In work: less garbage and fewer full walks (PR 755, about 1-3 % of late rounds),
+  harvesting only while it matters (PR 743, fixed after review, being measured), the cost of fog of war, computer
+  players finding rivals across water under fog (PR 753, in review).

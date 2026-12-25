@@ -180,10 +180,10 @@ void main() {
       expect(result!.faction, 'OTT');
     });
 
-    testWidgets('has what a free game has not: no rivals, no start distance, no world style', (tester) async {
+    testWidgets('has what a free game has not: no rivals, no start distance', (tester) async {
       useSize(tester, wide);
       await openSetup(tester, const GameSetup(), (_) {})();
-      for (final k in ['fewer', 'more', 'distance-Near', 'world-Realistic', 'rival-count']) {
+      for (final k in ['fewer', 'more', 'distance-Near', 'rival-count']) {
         expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
       }
       expect(find.byKey(const ValueKey('fog-Off')), findsOneWidget);

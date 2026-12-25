@@ -7,6 +7,7 @@ import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/rules/era_rules.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
+import '../models/same_sort.dart';
 
 /// The five parts of the score, in the order the game shows them.
 enum ScoreCategory { economy, military, cities, buildings, research }
@@ -136,6 +137,8 @@ abstract final class StatsService {
   /// are grouped by owner once (each group in the order of the list, so every
   /// sum is added up as [of] does), instead of being gone through per player.
   static List<PlayerStats> ofEach(GameState state, List<String> playerIds) {
+    final kept = _kept[state] ??= {};
+    if (playerIds.every(kept.containsKey)) return [for (final id in playerIds) kept[id]!];
     final buildings = <String, List<Building>>{};
     for (final b in state.buildings) {
       (buildings[b.ownerID] ??= []).add(b);
@@ -144,12 +147,15 @@ abstract final class StatsService {
     for (final u in state.units) {
       (units[u.ownerID] ??= []).add(u);
     }
-    final kept = _kept[state] ??= {};
     return [
       for (final id in playerIds)
         kept[id] ??= _compute(state, id, buildings[id] ?? const [], units[id] ?? const []),
     ];
   }
+
+  /// [to] is [from] but for what no statistic reads (the history of rounds): what is counted for one holds for the
+  /// other, so the screen does not count every country again after the end of a round.
+  static void carryOver(GameState from, GameState to) => _kept[to] = _kept[from];
 
   /// Every player still in the game, best score first (ties: by id, so the
   /// order is stable).
@@ -158,7 +164,7 @@ abstract final class StatsService {
       for (final id in state.playerManager.playerIds)
         if (!state.isEliminated(id)) of(state, id),
     ];
-    all.sort((a, b) {
+    all.sortSame((a, b) {
       final byTotal = b.total.compareTo(a.total);
       return byTotal != 0 ? byTotal : a.playerId.compareTo(b.playerId);
     });

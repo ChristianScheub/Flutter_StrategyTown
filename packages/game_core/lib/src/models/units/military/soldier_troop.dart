@@ -10,25 +10,18 @@ import '../capabilities/harvesting_capability.dart';
 /// Soldatentrupp - eine defensive Kampfeinheit mit hohem Verteidigungswert
 class SoldierTroop extends MilitaryUnit {
   const SoldierTroop({
-    required String id,
-    required Position position,
-    int actionsLeft = 2,
-    bool isSelected = false,
-    required CombatCapability combatCapability,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 2,
+    super.halfPoint,
+    super.isSelected,
+    required super.combatCapability,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: UnitType.soldierTroop,
-          position: position,
-          maxActions: 2, // 4 fields movement range per turn
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          combatCapability: combatCapability,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
+          maxActions: 2,
         );
 
   factory SoldierTroop.create(Position position, {int creationTurn = 0, required String ownerID}) {
@@ -50,6 +43,7 @@ class SoldierTroop extends MilitaryUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     BuildingCapability? buildingCapability,
     HarvestingCapability? harvestingCapability,
@@ -62,6 +56,7 @@ class SoldierTroop extends MilitaryUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       combatCapability: (combatCapability ?? this.combatCapability) as CombatCapability,
       ownerID: ownerID ?? this.ownerID,

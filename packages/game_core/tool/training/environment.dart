@@ -6,7 +6,6 @@ import 'dart:math';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/mlp.dart';
 import 'package:game_core/src/agents/neural/neural_agent.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../early_call.dart';

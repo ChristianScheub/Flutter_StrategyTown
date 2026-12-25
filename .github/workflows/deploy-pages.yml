@@ -2,8 +2,8 @@ name: Deploy to GitHub Pages
 
 # Builds the web version of flutter_app and publishes it on GitHub Pages
 # (https://<owner>.github.io/<repo>/) on every push to main and on tags vX.Y.Z.
-# Pull requests only build it, to catch errors early. CanvasKit is bundled
-# (--no-web-resources-cdn), so the page does not depend on gstatic.com.
+# Pull requests build it in tests.yml (job web-build), so that ci-ok covers it. CanvasKit is
+# bundled (--no-web-resources-cdn), so the page does not depend on gstatic.com.
 
 on:
   push:
@@ -15,21 +15,15 @@ on:
       - 'packages/game_world/**'
       - 'packages/game_scenarios/**'
       - '.github/workflows/deploy-pages.yml'
-  pull_request:
-    paths:
-      - 'flutter_app/**'
-      - 'packages/game_core/**'
-      - 'packages/game_world/**'
-      - 'packages/game_scenarios/**'
-      - '.github/workflows/deploy-pages.yml'
+      - 'tool/sdk_versions.env'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: pages-deploy
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -39,10 +33,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
+          flutter-version: ${{ steps.sdk.outputs.FLUTTER_VERSION }}
           cache: true
 
       - name: Install dependencies
@@ -54,13 +53,11 @@ jobs:
         run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
 
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: flutter_app/build/web
 
   deploy:
-    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:

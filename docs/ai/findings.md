@@ -7,6 +7,9 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Change | Evidence |
 |---|---|
+| The hunt over water makes the research steps to a transport boat urgent (seaChain: sawmilling, seafaring, forestry, shipbuilding; the last two once era III opens them; before only `fishing`, so the boats waited for the ordinary order). Helps without fog only | `overseas_sim --scenario sea --level hardRules --peace --modes off`, 600 rounds, 40 paired seeds: first landing 33 +/- 11 rounds earlier (median 174 to 144), city taken 49 +/- 17 rounds earlier (27 to 30 of 40). At war from the start, fog off: 10 +/- 12 and 24 +/- 17 earlier. **With fog, 40 paired seeds: no measurable change** (landing +0.1 +/- 0.1, city -0.8 +/- 0.9; the island is first seen around round 218). 4 player ring map with one island, fog on, 40 paired seeds: wins 41 : 41 |
+| In the last era a player that plays to win starts technologies instead of mastery (raceFocus): it wins more | old against new in the same game (`acceptance_sim --without slots --parts raceFocus`), Hard, 4 players, fog, 1000 rounds, 40 paired seeds: wins 88 : 69 (+0.47 +/- 0.13 per pair), city share 50.3 +/- 0.4 %, army share 49.0 +/- 0.7 %, out 35 : 34 |
+| Rich players that play to win pick the strongest unit, not the cheapest for its strength (richArmy): late armies larger; wins, cities and players out not measurably different | old against new in the same game (`acceptance_sim --price-ranked`), Hard, 4 players, fog, 1000 rounds, 40 paired seeds: army share 55.3 +/- 1.5 % (mean 41205 against 31088), city share 49.1 +/- 0.8 %, wins 66 : 57 (+0.23 +/- 0.15 per pair), out 36 : 36. Very hard against Hard with it on, 40 paired seeds: Very hard leads, wins 73 : 44, city share 56.6 +/- 1.7 %, out 15 : 45 |
 | Coast tools, event cost tool, airborne fixes (reach campaign), deals with deep diplomacy | airborne PR first hurt against the network (fog 9.9 % vs 53.9 %) until the step was kept on a failed path; fixed |
 | Pickets and garrison at war | +1.7 +/- 2.0 points at 1000 rounds, no degradation |
 | Mastery by line strength | measured with the research work |
@@ -23,6 +26,17 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Idea | Result |
 |---|---|
+| Speed: a shut-in army looks for its way out only every 4th round, the wall to break is kept 8 rounds (no fog) | not weaker in wins (Hard 99 : 96, Very hard 102 : 104), but only 1.8 % of a late round shows directly, and a shut-in army can lose its request for passage altogether: the request and the own trade offers share one cooldown, so a trade offer takes the slot in the other rounds |
+| Speed: the war target of the diplomacy only every 4th round | saved most (diplomacy and planning -22 %), not wanted: the computer is to keep considering a war; under fog of war it also played worse |
+| A rich Hard builds a university in every city (up to 14) | 40 paired seeds: wins 87 : 74 (+0.33 +/- 0.17), not clear, and in 3 player games conquests come later (two tests that expect a winner in 250 rounds fail) |
+| Hack the player whose victory research is running, also at peace | 24 paired seeds: every game identical, it never fired |
+| Spare libraries (2 to 3) in other cities, built right after the first (losing the last library wipes all research, which happens to some player in most 4 player games) | 40 paired seeds: wins 59 : 72 (-0.33 +/- 0.21), players out 40 : 26 |
+| The same, built last and only from 20000 food | 40 paired seeds: wins 63 : 60 (+0.07 +/- 0.17) |
+| A racing player buys mastery again when it can pay no open technology and saves for no victory research | 40 paired seeds: wins 77 : 73 (+0.10 +/- 0.15) |
+| Great library before the granary in the research race | 40 paired seeds: wins 65 : 63 (+0.05 +/- 0.16) |
+| Guarding the university that runs the victory research: not tried, it is rarely lost | 32 games: about 5 of 60 started victory researches lost, 3 of them in one game |
+| A rich Hard grows further cities to level 5 for more landmarks, great library first | 16 games, 6 players: wins 8 : 9, city share 51.1 +/- 1.9 % |
+| Two or three settlers at once from 600 food in store | 16 games, 6 players: wins 9 : 8, city share 50.5 +/- 2.7 % |
 | Focus bundle in combat | -1.1 +/- 1.9, fog -1.4 |
 | "compact" army | clearly worse |
 | net caution, bigger net army | neutral or worse |

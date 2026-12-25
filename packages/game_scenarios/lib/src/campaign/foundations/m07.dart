@@ -1,13 +1,37 @@
 import 'package:game_core/game_core.dart';
 
 import '../mission_kit.dart';
-import '../sketch.dart';
 
 /// 7. Three Neighbours: words first.
 final threeNeighbours = mission(
   id: 'foundations_07',
   title: 'Three Neighbours',
-  rows: (Sketch(34, 24)..forest(8, 3, 11, 5)..forest(22, 18, 25, 20)..mountain(17, 1, 17, 6)..stone(6, 11, 7, 12)..stone(27, 11, 28, 12)..iron(16, 20, 17, 21)..food(22, 11, 22, 13)..food(4, 2, 6, 2)..food(27, 2, 29, 2)..food(4, 18, 4, 20)).rows,
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~~~.........^^^^^^^^^^.........~~~',
+    '~~..www.......^^^^^^.......www..~~',
+    '~...www.fff...^^^^^^.......www...~',
+    '~.......ffff...^^^^..............~',
+    '~........fff...^^^^..............~',
+    '~..............^^^^..............~',
+    '~...............^^...............~',
+    '~~..............................~~',
+    '~~~............................~~~',
+    '~^^^^^^..................ss....~~~',
+    '~^^^^^^^^^...........www.ss.....~~',
+    '~^^^^^^^^^^..........www.........~',
+    '~^^^^^^^.............www.........~',
+    '~^^^^.................^^^^.......~',
+    '~~.................^^^^^^^^^.....~',
+    '~~................^^^^^^^^^^^^^..~',
+    '~.................^^^^^^^^^^^^^^~~',
+    '~..www............^^^^fff^^^^^^^~~',
+    '~..www.............^^^ffff^^^^^~~~',
+    '~..www.........II...^^^fff^^^^^~~~',
+    '~~.............II....^^^^^^^^^~~~~',
+    '~~~~.................^^^^^^^~~~~~~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
   sides: [
     player([
       city(17, 12, level: 5), house(16, 12), house(18, 12), farm(14, 12), farm(14, 13), farm(20, 12), farm(20, 13),
@@ -29,7 +53,7 @@ final threeNeighbours = mission(
       ]),
     ],
     defeat: [Not(Buildings(BuildingType.cityCenter))],
-    roundLimit: 60,
+    roundLimit: 120,
     stars: [Goal('soon', ByRound(20)), Goal('peaceful', Not(Happened(Counter.warDeclared)))],
     hints: [Hint('talk', Not(AnyOf([RelationIs('millers', DiplomaticStatus.alliance), RelationIs('traders', DiplomaticStatus.alliance)])))],
   ),

@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, visibleForTesting;
+import 'package:flutter/scheduler.dart' show AppLifecycleState, SchedulerBinding;
 import 'package:game_core/game_core.dart';
 
 import '../l10n/app_texts.dart';
@@ -9,6 +13,7 @@ import 'recording/recording_save.dart';
 import 'storage/move_saves.dart' show saveListKey;
 import 'storage/save_codec.dart';
 import 'storage/save_store.dart';
+import 'storage/sliced_json.dart';
 
 /// What went wrong with the last save, if anything did.
 enum SaveProblem {
@@ -20,6 +25,12 @@ enum SaveProblem {
 
   /// The game was saved, but its recording could not be kept.
   noRecording,
+}
+
+/// Why the last load failed, where the player can be told more than that it failed.
+enum LoadProblem {
+  /// The save was played on the "Classic" world, which is no longer part of the game.
+  removedWorld,
 }
 
 /// Handles saving and loading game states (see [SaveStore] for where they are kept).
@@ -36,6 +47,15 @@ class SaveGameService {
         SaveProblem.noRecording => tr('saveGame:noRecording', args: {'done': done}),
         SaveProblem.full => tr('saveGame:storageFull'),
         _ => saved ? done : tr('saveGame:couldNotSave'),
+      };
+
+  /// Why the last [loadGame] gave nothing, if it is known.
+  static LoadProblem? lastLoadProblem;
+
+  /// What to tell the player when [loadGame] gave nothing: [failed], unless the reason is known.
+  static String loadMessage(String failed) => switch (lastLoadProblem) {
+        LoadProblem.removedWorld => tr('saveGame:removedWorld'),
+        null => failed,
       };
 
   /// What the player has seen (for the mini map): saved with the game, and
@@ -67,34 +87,73 @@ class SaveGameService {
           ? tr('saveGame:kindAutosave')
           : tr('saveGame:kindSaved');
 
+  /// How long the game is written at a stretch before the screen gets a turn (see [encodeGameInSlices]).
+  @visibleForTesting
+  static Duration slice = const Duration(milliseconds: 8);
+
+  /// Whether the player has left the app: it may be stopped at any moment, so a save must not take its time.
+  static bool _appIsLeft() {
+    try {
+      final state = SchedulerBinding.instance.lifecycleState;
+      return state != null && state != AppLifecycleState.resumed;
+    } catch (_) {
+      return false; // no app around (a plain test): nothing to leave
+    }
+  }
+
+  static int _lastStamp = 0;
+
+  /// The change to the save list that is being made, if any. (Nothing is held while none is: a future kept here
+  /// would belong to the zone it was made in.)
+  static Completer<void>? _listChange;
+
+  /// Changes to the save list are made one after the other: two saves written at the same time both keep their entry.
+  static Future<void> _changeSaveList(SaveStore store, List<String> Function(List<String>) change) async {
+    while (_listChange != null) {
+      await _listChange!.future;
+    }
+    final done = _listChange = Completer<void>();
+    try {
+      await store.writeList(_saveListKey, change(await store.readList(_saveListKey)));
+    } finally {
+      _listChange = null;
+      done.complete();
+    }
+  }
+
   /// Saves the current game state
   /// Returns true if successful, false otherwise ([lastProblem] says why)
   static Future<bool> saveGame(GameState gameState, {String? name}) async {
     lastProblem = null;
     SaveStore? store;
     String? saveKey;
+    // When and under which number: fixed now, with the game, so a save that is written for longer than a later one
+    // stays the older of the two.
+    final timestamp = DateTime.now();
+    var stamp = timestamp.millisecondsSinceEpoch;
+    if (stamp <= _lastStamp) stamp = _lastStamp + 1;
+    _lastStamp = stamp;
     try {
       // The game and its recording are taken now, before the first wait: packing them takes a while and the game goes on.
-      final gameStateJson = gameState.toJson();
-      if (exploredToSave != null) gameStateJson['explored'] = exploredToSave!.toJson();
-      final text = jsonEncode(gameStateJson);
+      // The text is written in slices: see [encodeGameInSlices] for why it is still this moment's game.
+      final encoding = encodeGameInSlices(gameState,
+          extra: {if (exploredToSave != null) 'explored': exploredToSave!.toJson()}, slice: slice, atOnce: _appIsLeft)
+        ..ignore(); // an error is thrown by the await below
       final recording = RecordingSave.snapshot();
 
       store = await SaveStore.instance();
 
       // Generate unique key and default name if none provided
-      final timestamp = DateTime.now();
-      var stamp = timestamp.millisecondsSinceEpoch;
       final taken = (await store.keys()).toSet();
       while (taken.contains('$_saveKeyPrefix$stamp')) {
-        stamp++; // two saves in the same millisecond keep their own keys
+        stamp++; // a key already in the store is not written over
       }
       saveKey = '$_saveKeyPrefix$stamp';
       // The list shows the round and when, so the name needs no date.
       final saveName = name ?? defaultName;
 
       // Save the game state, packed; what goes with it is taken while it is packed.
-      final packing = SaveCodec.packInBackground(text)..ignore(); // an error is thrown by the await below
+      final packing = encoding.then(SaveCodec.packInBackground)..ignore(); // an error is thrown by the await below
       await AutoHarvestSave.saveFor(store, saveKey);
       await store.write(saveKey, await packing);
       // The recording goes with it; if it does not fit, the game is saved all the same.
@@ -110,15 +169,15 @@ class SaveGameService {
         'players': gameState.playerManager.playerIds.length,
         if ((levelSummary?.call() ?? '').isNotEmpty) 'level': levelSummary!.call(),
         if (gameState.fogOfWar) 'fog': true,
+        if (gameState.map.drawn case final drawn?) 'map': drawn.name,
       };
 
       // Update save list
-      final saveList = await store.readList(_saveListKey);
-      await store.writeList(_saveListKey, [...saveList, jsonEncode(saveMetadata)]);
+      await _changeSaveList(store, (list) => [...list, jsonEncode(saveMetadata)]);
 
       return true;
     } catch (e) {
-      print('Error saving game: $e');
+      debugPrint('Error saving game: $e');
       lastProblem = e is SaveStoreFull ? SaveProblem.full : SaveProblem.failed;
       // A half-written save must not take up room.
       if (store != null && saveKey != null) await _removeData(store, saveKey);
@@ -135,13 +194,14 @@ class SaveGameService {
   /// Loads a game state by its key
   /// Returns the loaded GameState if successful, null otherwise
   static Future<GameState?> loadGame(String saveKey) async {
+    lastLoadProblem = null;
     try {
       final store = await SaveStore.instance();
       final stored = await store.read(saveKey);
 
       if (stored == null) return null;
 
-      final Map<String, dynamic> gameStateJson = jsonDecode(SaveCodec.unpack(stored));
+      final Map<String, dynamic> gameStateJson = decodeSharingStrings(SaveCodec.unpack(stored));
       final explored = (gameStateJson['explored'] as List?)?.cast<int>();
       final loaded = GameState.fromJson(gameStateJson);
       await AutoHarvestSave.loadFor(store, saveKey);
@@ -150,11 +210,22 @@ class SaveGameService {
       pendingExplored = explored;
       return loaded;
     } catch (e) {
-      print('Error loading game: $e');
+      if (e is UnsupportedWorldException) lastLoadProblem = LoadProblem.removedWorld;
+      debugPrint('Error loading game: $e');
       return null;
     }
   }
   
+  /// [jsonDecode], with one `String` for all equal values. The decoder makes a new one for every occurrence, so the
+  /// owner of each unit and building was a string of its own, and telling two owners apart meant reading them letter
+  /// by letter: a loaded Europe 2020 game played its computer turns about a fifth slower than the same game never
+  /// saved. In a browser the values are JavaScript strings, which this would not change.
+  static dynamic decodeSharingStrings(String text) {
+    if (kIsWeb) return jsonDecode(text);
+    final seen = <String, String>{};
+    return jsonDecode(text, reviver: (_, value) => value is String ? seen[value] ??= value : value);
+  }
+
   /// Deletes a saved game by its key
   /// Returns true if successful, false otherwise
   static Future<bool> deleteSave(String saveKey) async {
@@ -165,15 +236,13 @@ class SaveGameService {
       await _removeData(store, saveKey);
 
       // Remove from save list
-      final saveList = (await store.readList(_saveListKey)).where((item) {
-        final data = jsonDecode(item) as Map<String, dynamic>;
-        return data['key'] != saveKey;
-      }).toList();
-
-      await store.writeList(_saveListKey, saveList);
+      await _changeSaveList(store, (list) => [
+            for (final item in list)
+              if ((jsonDecode(item) as Map<String, dynamic>)['key'] != saveKey) item,
+          ]);
       return true;
     } catch (e) {
-      print('Error deleting save: $e');
+      debugPrint('Error deleting save: $e');
       return false;
     }
   }
@@ -190,12 +259,18 @@ class SaveGameService {
   /// tried once more. True if the game was saved.
   static Future<bool> autoSave(GameState gameState) async {
     const name = autoSaveName;
-    var ok = await saveGame(gameState, name: name);
-    if (!ok) {
-      await _pruneAutoSaves(keep: 1);
+    var ok = false;
+    try {
       ok = await saveGame(gameState, name: name);
+      if (!ok) {
+        await _pruneAutoSaves(keep: 1);
+        ok = await saveGame(gameState, name: name);
+      }
+      if (ok) await _pruneAutoSaves(keep: autoSavesKept);
+    } catch (e) {
+      // The list of saves cannot be read or written. Whoever saves on the way out must get an answer, not an error.
+      debugPrint('Error autosaving: $e');
     }
-    if (ok) await _pruneAutoSaves(keep: autoSavesKept);
     return ok;
   }
 
@@ -205,7 +280,22 @@ class SaveGameService {
     final autos = (await getSaveList()).where(_isAutoSave).toList()
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
     for (final old in autos.take(autos.length > keep ? autos.length - keep : 0)) {
-      await deleteSave(old['key'] as String);
+      final key = old['key'] as String;
+      // A save that can no longer be loaded is not thrown away behind the player's back.
+      if (await _isRemovedWorld(key)) continue;
+      await deleteSave(key);
+    }
+  }
+
+  /// Whether the save [saveKey] is one of the removed "Classic" world. A save that cannot be read says no.
+  static Future<bool> _isRemovedWorld(String saveKey) async {
+    try {
+      final stored = await (await SaveStore.instance()).read(saveKey);
+      if (stored == null) return false;
+      final json = jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
+      return TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
+    } catch (_) {
+      return false;
     }
   }
 
@@ -232,7 +322,7 @@ class SaveGameService {
       await store.write('$_recordingPrefix${DateTime.now().millisecondsSinceEpoch}', RecordingCodec.encode(text));
       return true;
     } catch (e) {
-      print('Error saving recording: $e');
+      debugPrint('Error saving recording: $e');
       return false;
     }
   }

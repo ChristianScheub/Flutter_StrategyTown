@@ -1,5 +1,68 @@
 {
   "en": {
+    "rally": {
+      "title": "Rally point",
+      "short": "Rally",
+      "tiles": "{{count}} tile",
+      "tiles_plural": "{{count}} tiles",
+      "none": "None: new units stay here",
+      "set": "Set",
+      "move": "Move",
+      "remove": "Remove rally point",
+      "how": "How the rally point works",
+      "atDistance": "Rally point: {{count}} tile away",
+      "atDistance_plural": "Rally point: {{count}} tiles away",
+      "walkThere": "New units walk there and wait",
+      "sailThere": "New boats sail there and wait",
+      "resting": "Rests while the computer player plays your side",
+      "differ": "Other buildings of {{city}} have another point",
+      "useForAll": "Use for all",
+      "pickTitle": "Rally point for {{name}}",
+      "pickHint": "Tap a tile on the map.",
+      "pickChosen": "Chosen: {{count}} tile away, about {{turns}}.",
+      "pickChosen_plural": "Chosen: {{count}} tiles away, about {{turns}}.",
+      "turns": "{{count}} turn",
+      "turns_plural": "{{count}} turns",
+      "wholeCity": "Whole city",
+      "cancel": "Cancel",
+      "setHere": "Set here",
+      "needsWater": "Boats need water. That tile is land.",
+      "needsLand": "Land units need a tile they can stand on.",
+      "closedLand": "That land belongs to a player you are at peace with.",
+      "tooFar": "That is too far.",
+      "noWay": "No way leads there from here.",
+      "here": "That is the building itself.",
+      "setDone": "Rally point set.",
+      "removed": "Rally point of {{name}} removed.",
+      "undo": "Undo",
+      "removeTitle": "Remove rally point?",
+      "stillWalking": "{{count}} unit is still walking there.",
+      "stillWalking_plural": "{{count}} units are still walking there.",
+      "letArrive": "Let them arrive",
+      "stopThere": "Stop them where they are",
+      "keep": "Keep rally point",
+      "trainedOne": "{{name}} trained. Walking to the rally point{{when}}.",
+      "trainedMany": "{{count}} new units walk to their rally points.",
+      "when": " (~{{turns}})",
+      "keepHere": "Keep here",
+      "arrived": "{{count}} unit reached the rally point and waits there",
+      "arrived_plural": "{{count}} units reached the rally point and wait there",
+      "cannotGo": "{{name}} stays: the rally point cannot be reached",
+      "waiting": "Waiting at the rally point",
+      "waitingSub": "Stays until you move or release it",
+      "release": "Release",
+      "releaseAll": "Release all ({{count}})",
+      "helpNewTitle": "Every new unit",
+      "helpNew": "Trained by you or by the Training autopilot.",
+      "helpManualTitle": "Also in Manual",
+      "helpManual": "It is a \"Send to…\" order. \"Stop all\" pauses the autopilots, not this.",
+      "helpFlagTitle": "At the flag",
+      "helpFlag": "Units wait until you move or release them. Autopilots leave them alone.",
+      "helpOwnTitle": "Own autopilot",
+      "helpOwn": "Settlers, workers and architects follow theirs while it is on.",
+      "helpBaseTitle": "Stay at base",
+      "helpBase": "Planes and missiles."
+    },
     "common": {
       "back": "‹ Back",
       "cancel": "Cancel",
@@ -23,13 +86,12 @@
       "tagline": "Found cities. Shape a world.",
       "continue": "Continue",
       "newFreeGame": "New free game",
-      "takesAboutAMinute": "Takes about a minute",
+      "learnStepByStep": "Learn the game step by step",
       "scenarioGame": "Scenario Game",
       "loadGame": "Load game",
       "howToPlay": "How to play",
-      "options": "Options",
       "newHere": "New here? ",
-      "newHereText": "Start a game: pick your rivals and go.",
+      "newHereText": "The campaign shows you how to play.",
       "savedJustNow": "saved just now",
       "savedMinutesAgo": "saved {{count}} min ago",
       "savedHoursAgo": "saved {{count}} h ago",
@@ -38,11 +100,6 @@
       "scenarioNotLoaded": "The scenario could not be loaded.",
       "scenarioNotStarted": "The scenario could not be started.",
       "campaign": "Campaign"
-    },
-    "options": {
-      "title": "Options",
-      "firstSteps": "Show first steps in new games",
-      "firstStepsHelp": "The list of goals for a new player. Without it, only the first game has it."
     },
     "unit": {
       "settler": {
@@ -1184,7 +1241,6 @@
     "codexStart": {
       "tab": "Basics",
       "next": "Next: {{page}}",
-      "firstSteps": "First steps",
       "readMore": "Read more",
       "welcome": {
         "title": "How to play",
@@ -1326,6 +1382,10 @@
         "homeless": {
           "title": "Never lose your home",
           "text": "Without a city and without a settler you have {{rounds}} rounds to take a city, or you are out."
+        },
+        "capital": {
+          "title": "Guard your capital",
+          "text": "If it is taken you have {{rounds}} rounds to take it back or to name a new one, or your realm goes to whoever holds it."
         },
         "science": {
           "title": "Win by research",
@@ -1531,7 +1591,7 @@
         "flow6": "Borders and events",
         "flow6Text": "Deals are settled and new events start.",
         "actionsTitle": "Actions",
-        "actions1": "A unit spends action points to move, one for each tile. One technology of the last era lets land units walk two tiles for a point.",
+        "actions1": "A unit spends action points to move: one for a tile, or one for two tiles of your own land. Half a point left over stays for the round. One technology of the last era also lets land units walk twice as far.",
         "actions2": "An attack uses up all the action points the unit has left.",
         "actions3": "Land units cannot cross water or bare mountains. Ships sail on water, aircraft fly over everything.",
         "resourcesTitle": "Resources",
@@ -1565,10 +1625,33 @@
         "grow4": "One university per city, two from level {{universityLevel}}. A city of level {{landmarkLevel}} has room for a landmark, the capital for two.",
         "capitalTitle": "Capital",
         "capital1": "Only your capital can reach level {{capital}}.",
-        "capital2": "Moving it costs {{wood}} wood, {{stone}} stone and {{food}} food, at most once in {{pause}} rounds. The old capital drops below level {{capital}}.",
+        "capital2": "Making another city the capital costs resources that grow with the era (see Capital). The old capital drops below level {{capital}}.",
         "fallTitle": "When a city falls",
         "fall1": "It keeps half its levels (level {{capturedFrom}} becomes {{captured}}) and half its health.",
         "fall2": "The former owner's buildings inside the smaller area go to the winner, who also takes a share of every store: 1 divided by the number of cities the loser had."
+      },
+      "capital": {
+        "title": "Capital",
+        "subtitle": "Losing it, winning it back, the price",
+        "intro": "Every player has a capital. Whoever takes yours and holds it takes your whole realm.",
+        "yoursTitle": "Your capital",
+        "yours1": "The first city you own is your capital. In a scenario that is the real capital of your country.",
+        "yours2": "Only the capital can reach level {{level}}.",
+        "yours3": "You can make another city the capital, at most once in {{pause}} rounds. A capital cannot be demolished.",
+        "takenTitle": "When your capital is taken",
+        "taken1": "A countdown of {{rounds}} rounds starts.",
+        "taken2": "Take the city back, or make another of your cities the capital (no waiting time after a capture). A peace does not stop the countdown.",
+        "taken3": "If the countdown runs out, the holder gets all your cities, buildings and stores, and your soldiers disband.",
+        "taken4": "If the old capital passes to another player, they need at least {{hold}} rounds with it. The countdown never gets shorter.",
+        "taken5": "If an ally of yours takes it, it is yours again.",
+        "taken6": "While the countdown runs you cannot demolish or give resources away, and you cannot ally with the holder.",
+        "taken7": "A lost capital is not replaced for free: founding or growing a city does not make it the capital.",
+        "priceTitle": "Price of a new capital",
+        "priceValue": "{{amount}} wood, stone and iron",
+        "price1": "Each of the three. The price follows the highest era you ever reached.",
+        "price2": "From the second capital you lose, it doubles each time.",
+        "campaignTitle": "Campaign",
+        "campaign1": "In campaign missions this rule does not apply: the goals of the mission count."
       },
       "borders": {
         "title": "Borders and land",
@@ -1787,7 +1870,9 @@
         "loseTitle": "Being out",
         "lose1": "You are out when you have no city, no barracks, no settler and no fighting unit left.",
         "lose2": "Without a city and without a settler you have {{homeless}} rounds to take a city.",
-        "lose3": "The game also ends when no human player is left."
+        "lose4": "Lose your capital, and whoever holds it for {{rounds}} rounds gets your realm (see Capital).",
+        "lose3": "The game also ends when no human player is left.",
+        "lose5": "From round {{first}} on you can give up: More, Game, Give up, or the button in the box of a capital countdown. The last person at the game loses it. With more people only you leave: a running countdown ends at once for whoever holds your capital, else the computer plays your country on. A mission counts as failed."
       }
     },
     "setup": {
@@ -1825,7 +1910,6 @@
       "distanceWorld": "{{distance}} distance · random world",
       "summaryCitySpacing": "{{spacing}} city spacing",
       "summaryFog": "fog of war",
-      "summaryClassicWorld": "classic world",
       "summaryEvents": "{{frequency}} events",
       "summarySkyEvents": "{{frequency}} sky events",
       "toughTable": "A tough table. Easy is a good first game.",
@@ -1844,9 +1928,6 @@
       "fogOfWar": "Fog of war",
       "fogOn": "You see {{rivals}} only where your units and buildings see. The computer players see you the same way.",
       "fogOff": "Off: you see every {{rival}}, and the computer players know where your cities are.",
-      "world": "World",
-      "worldRealistic": "Seas with coasts, bays and islands, and long rivers with fords. Mountains and forests lie in clusters.",
-      "worldClassic": "Classic: many small lakes and ponds, no seas and no rivers. Mountains and forests lie in clusters.",
       "randomEvents": "Random events",
       "eventsOn": "{{frequency}} Drought, rich harvest, plague, flood, fog, ruins with a find and a magic sword. Every player gets the same lot, and a weather report warns you three rounds ahead. Floods and the receding water of a drought begin at round 60 or in era III.",
       "eventsOff": "Off: no random events. The game plays as it always did.",
@@ -1857,7 +1938,7 @@
     "rivalSheet": {
       "difficulty": "Difficulty",
       "playstyle": "Playstyle",
-      "challengeNote": "The bars show the relative challenge, from easiest to hardest. The order is a proposal until a tournament confirms it. Bonus start: a second settler, double start resources, one tile more sight.",
+      "challengeNote": "The bars show the relative challenge, from easiest to hardest. Bonus start: a second settler and double start resources. {{level}} also gets one tile more sight.",
       "adaptiveOwnStyle": "The Adaptive AI adapts its playstyle as the game goes.",
       "levelOwnStyle": "{{level}} plays its own way.",
       "playstyleLocked": "{{why}} Playstyles are for every level but the Adaptive AI. Pick another level to choose a playstyle.",
@@ -1944,10 +2025,6 @@
       "medium": "Medium",
       "far": "Far",
       "huge": "Huge"
-    },
-    "worldStyle": {
-      "realistic": "Realistic",
-      "classic": "Classic"
     },
     "eventFrequency": {
       "off": {
@@ -2066,6 +2143,9 @@
     },
     "actionPanel": {
       "towerReach": "In reach of an enemy tower: up to −{{hit}} hp at the end of the round (striped tiles)",
+      "info": "Info",
+      "fold": "Fold",
+      "unfold": "Actions",
       "showActions": "Show actions",
       "hideActions": "Hide actions",
       "amountLeft": "{{amount}} left",
@@ -2086,7 +2166,8 @@
         "forest": "Forest"
       },
       "enemy": "Enemy",
-      "walks": "Walks {{tiles}} tiles",
+      "moves": "Moves {{count}} tile, {{own}} on your land",
+      "moves_plural": "Moves {{count}} tiles, {{own}} on your land",
       "needsAirfield": "Needs an airfield. Only paratroopers can jump here.",
       "runwayReady": "Runway ready for boarding and unloading.",
       "helicopterLoads": "Can load and unload without a runway.",
@@ -2125,8 +2206,6 @@
       "map": "Map",
       "mapDetail": "Map detail",
       "autoDetail": "Auto ({{level}})",
-      "firstSteps": "First steps",
-      "stepsOf": "{{done}} of {{total}}",
       "howToPlay": "How to play",
       "autopilot": "Autopilot",
       "defenceView": "Defence view",
@@ -2141,14 +2220,15 @@
       "roundReport": "Round report",
       "entries": "{{count}} entries",
       "quiet": "quiet",
-      "saveLoad": "Save & load",
+      "saveLoad": "Game",
       "saveLoadStatus": "save, load, new game",
+      "saveLoadStatusGiveUp": "save, load, give up",
       "players": "Players",
       "multiplayerSwitch": "multiplayer · switch",
       "settings": "Settings",
       "settingsStatus": "AI · map",
       "help": "Help",
-      "helpStatus": "First steps {{done}} of {{total}}",
+      "helpStatus": "How to play",
       "goToCity": "Go to city",
       "findSettler": "Find settler",
       "goToRival": "Go to rival capital",
@@ -2391,13 +2471,12 @@
       "buildsNextTurn": "Builds {{name}} next turn",
       "atDestination": "At the destination: builds it with its next actions",
       "stop": "Stop",
+      "send": "Send to",
       "waits": "Waits: enemy {{name}} in reach",
       "goAnyway": "Go anyway",
-      "pickingLabel": "Tap the destination… (cancel)",
       "sendTo": "Send to…",
-      "pickingTip": "Tap a tile on the map; tap here to cancel",
       "sendTip": "Choose a far tile: the unit walks there by itself, turn by turn",
-      "tapDestination": "Tap the destination on the map (up to {{max}} tiles away)"
+      "tapDestination": "Tap where the {{name}} should go"
     },
     "modeChip": {
       "manual": "Manual",
@@ -2445,6 +2524,11 @@
       "tapRedGreen": "Tap a red target to attack, a green tile to move.",
       "tapGreen": "Tap a green tile to move.",
       "unitActions": "Unit actions",
+      "single": "One unit",
+      "less": "One less",
+      "more": "One more",
+      "readyShort": "{{ready}} ready · {{percent}} %",
+      "noneReady": "All have acted",
       "attackWithNamed": "Attack with {{name}}",
       "attackWith": "Attack with {{used}} {{troop}}",
       "none": "none",
@@ -2486,79 +2570,6 @@
       "masteryLevel": "{{name}} mastery {{level}}",
       "masteryLevelReason": "{{name}} mastery {{level}} · {{reason}}",
       "masteryBuy": "{{name}} {{level}} → level {{next}}: buy"
-    },
-    "wallPlan": {
-      "changeDamPlan": "Change dam plan",
-      "planADam": "Plan a dam",
-      "changeWallPlan": "Change wall plan",
-      "planWalls": "Plan walls",
-      "planDam": "Plan dam",
-      "legendTip": "Numbers: build order\n~  water or mountain closes the ring\nGate: left open\n×  a building is in the way",
-      "ringNoteTap": "{{note}} Tap a planned wall to leave a gate.",
-      "hintLineDam": "Drag across the water from the bank; lift and drag again for a corner. The architect builds it stretch by stretch.",
-      "hintTapDam": "Tap the water tiles of the dam, starting at the bank. Tap again to take one out.",
-      "hintRingShort": "Tap a planned wall to leave a gate; tap again to close it.",
-      "hintRing": "The architect walks the plan by himself, one wall per round. Tap a planned wall to leave it open as a gate (again to close it), or another city to wall that one.",
-      "hintLineShort": "Drag with one finger; drag again for a corner. Two fingers move the map.",
-      "hintLine": "Drag along the map with one finger; lift and drag again for a corner. Two fingers still move the map.",
-      "hintTapShort": "Tap tiles in build order. Tap again to take one out.",
-      "hintTap": "Tap the tiles that should get a wall, in the order to build them. Tap again to take one out.",
-      "modeTap": "Tap tiles",
-      "modeRing": "Around city",
-      "modeLine": "Draw a line",
-      "wallsAt": "{{count}} wall",
-      "wallsAt_plural": "{{count}} walls",
-      "undoCorner": "Undo corner",
-      "undoTile": "Undo tile",
-      "clear": "Clear",
-      "goOn": "Go on with this plan",
-      "startDam": "Start dam plan",
-      "startWall": "Start wall plan",
-      "legendOrder": "Build order",
-      "legendWater": "Water/mountain",
-      "legendGateMark": "Gate",
-      "legendOpen": "Left open",
-      "legendBlocked": "In the way",
-      "aroundFarmland": "Around the farmland too.",
-      "rightOutside": "Right outside your city tiles.",
-      "roomOutside": "{{count}} tile of room outside your city tiles.",
-      "roomOutside_plural": "{{count}} tiles of room outside your city tiles.",
-      "levels3and5": "level 3 and 5",
-      "level5": "level 5",
-      "growsAt": "{{where}} The city grows at {{grows}}: its new city tiles reach a close ring.",
-      "noWater": "No water tiles yet",
-      "noWalls": "No walls yet",
-      "stretchCount": "{{count}} stretch",
-      "stretchCount_plural": "{{count}} stretches",
-      "wallCount": "{{count}} wall",
-      "wallCount_plural": "{{count}} walls",
-      "roundsCount": "  ·  ~{{count}} round",
-      "roundsCount_plural": "  ·  ~{{count}} rounds",
-      "damsNotResearched": "Dams are not researched yet.",
-      "wallsNotResearched": "Walls are not researched yet.",
-      "notEnoughDam": "Not enough for a dam yet. The architect starts once you have it.",
-      "notEnoughWall": "Not enough for a wall yet. The architect starts once you have it.",
-      "canPayNow": "You can pay for {{n}} now. The architect builds the rest when you have more.",
-      "notClosed": "Not closed: {{count}} tile is in the way",
-      "notClosed_plural": "Not closed: {{count}} tiles are in the way",
-      "ringClosedGates": "Ring closed, {{count}} gate left open",
-      "ringClosedGates_plural": "Ring closed, {{count}} gates left open",
-      "ringClosed": "Ring closed",
-      "paused": "Paused. The architect does not work on the plan.",
-      "waitsResourcesDam": "Waits for more stone and wood ({{cost}} a dam), then goes on.",
-      "waitsResourcesWall": "Waits for more stone and wood ({{cost}} a wall), then goes on.",
-      "noWayDam": "Waits: no way to the next stretch right now.",
-      "noWayWall": "Waits: no way to the next wall right now.",
-      "notResearchedDam": "Waits: dams are not researched yet.",
-      "notResearchedWall": "Waits: walls are not researched yet.",
-      "builtDam": "Builds by himself: next is stretch {{n}} of {{total}}.",
-      "builtWall": "Builds by himself each round: next is wall {{n}} of {{total}}.",
-      "progressDam": "Dam plan {{built}}/{{total}}",
-      "progressWall": "Wall plan {{built}}/{{total}}",
-      "resume": "Resume",
-      "pause": "Pause",
-      "change": "Change",
-      "stop": "Stop"
     },
     "planPanel": {
       "statusQueued": "Queued",
@@ -2644,6 +2655,7 @@
       "subtitle": "Statistics · Round {{round}}",
       "humanPlayer": "Human player",
       "you": "{{name}} (you)",
+      "tabVictory": "Victory",
       "tabOverview": "Overview",
       "tabEconomy": "Economy",
       "tabMilitary": "Military",
@@ -2764,8 +2776,44 @@
       "notPossible": "Not possible: {{reason}}",
       "noCitySettler": "No city and no settler: {{count}} round left to take a city.",
       "noCitySettler_plural": "No city and no settler: {{count}} rounds left to take a city.",
-      "offersToYou": "Offers to you",
-      "youAndOthers": "You and the others",
+      "tabOffers": "Offers",
+      "tabOffersCount": "Offers · {{number}}",
+      "tabCountries": "Countries",
+      "tabWorld": "World",
+      "searchCountry": "Search country",
+      "clearSearch": "Clear search",
+      "found": "{{found}} of {{total}}",
+      "noMatch": "No country matches “{{query}}”",
+      "searchedAll": "Searched all {{count}} country, in every group.",
+      "searchedAll_plural": "Searched all {{count}} countries, in every group.",
+      "groupWar": "At war",
+      "groupAlly": "Allies",
+      "groupPact": "Pacts",
+      "groupPeace": "Peace",
+      "groupTitle": "{{group}} · {{number}}",
+      "rowWarSince": "war since round {{round}}",
+      "rowAllied": "the alliance can be left",
+      "rowBinding": "binding {{count}} more round",
+      "rowBinding_plural": "binding {{count}} more rounds",
+      "rowPactLeft": "{{count}} round left",
+      "rowPactLeft_plural": "{{count}} rounds left",
+      "rowOffersYou": "offers {{kind}}",
+      "rowYouOffered": "you offered {{kind}}",
+      "moreAbout": "More about {{name}}",
+      "lessAbout": "Less about {{name}}",
+      "tabEra": "Era",
+      "tabDeals": "Deals",
+      "noDeals": "No deals are running between you.",
+      "noOffersToYou": "No offers to you",
+      "noOffersHint": "New ones show up here and on the Diplomacy button.",
+      "waitsOneRound": "An offer waits one round.",
+      "sentByYou": "Sent by you · {{number}}",
+      "youOffered": "You offered: {{kind}}",
+      "answerEnd": "Answer at the end of your round",
+      "mustAgree": "{{names}} must agree too",
+      "betweenCount": "Between the others · {{number}}",
+      "showAll": "Show all {{number}}",
+      "howItWorks": "How diplomacy works",
       "nobodyLeft": "Nobody else is left.",
       "betweenOthers": "Between the others",
       "allAtPeace": "All the others are at peace with each other.",
@@ -2823,6 +2871,7 @@
       "dealsEnded": "Deals ended"
     },
     "foreign": {
+      "ownLandRule": "Twice as far on their own land",
       "atWar": "At war",
       "atWarTip": "At war: your units can attack theirs, and theirs yours.",
       "atPeace": "At peace",
@@ -3017,6 +3066,105 @@
       "traitorYou": "You left an alliance and are remembered for it.",
       "nothingYet": "Nothing has happened yet."
     },
+    "researchPhone": {
+      "shortMore": " +{{count}} more",
+      "notInMission": "not available in this mission",
+      "researched": "{{count}} researched",
+      "researchedNew": "{{count}} researched · {{name}} new",
+      "research": "Research",
+      "newTag": "new",
+      "goalNext": "goal: next",
+      "instead": "{{now}} R instead of {{base}}",
+      "eraKey": "era key",
+      "alsoNeeds": "also needs {{names}}",
+      "needsOther": "needs {{names}}",
+      "possibleAfter": "possible after {{name}}",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left",
+      "near": "near {{city}}",
+      "short": "{{amount}} {{resource}} short",
+      "freeIn": "free university in {{count}} R",
+      "needLibrary": "build a library first",
+      "needLibraryUniversity": "build a library and a university first",
+      "needUniversity": "build a university first",
+      "uniNone": "No university",
+      "uniFreeOne": "1 university free",
+      "uniFree": "{{free}} of {{total}} free",
+      "uniBusyOne": "University busy",
+      "uniBusy": "All {{total}} busy",
+      "nextIn": "next in {{count}} R",
+      "allBranches": "All branches",
+      "setGoal": "Set a goal",
+      "goalLine": "{{name}} · {{done}} of {{total}}",
+      "goalNextLine": "next: {{name}}",
+      "goalEra": "Goal: era {{era}}",
+      "search": "Find a technology or unit",
+      "nothingFound": "Nothing found",
+      "autoOn": "Auto: on",
+      "autoOff": "Auto: off",
+      "started": "{{name}} started · {{count}} round",
+      "started_plural": "{{name}} started · {{count}} rounds",
+      "opensAfter": "Opens after {{era}}: {{needed}} of {{total}} and {{key}}",
+      "gateLine": "{{have}} of {{needed}} to open {{next}} · key: {{key}}",
+      "gateOpen": "{{have}} of {{total}} done · era {{next}} is open",
+      "gateLocked": "{{count}} technologies · locked",
+      "gateLast": "{{done}} of {{total}} researched",
+      "openLeft": "{{count}} open",
+      "previousEra": "Previous era",
+      "nextEra": "Next era",
+      "chooseEra": "Choose era",
+      "allDone": "all done",
+      "ofTotal": "{{done}} of {{total}}",
+      "lockedCount": "locked · {{count}}",
+      "branchOpen": "{{left}} of {{total}} open",
+      "back": "Back",
+      "backTo": "Back to {{name}}",
+      "leadsTo": "LEADS TO",
+      "wayCount": "THE WAY THERE · {{count}} TECHNOLOGIES",
+      "way": "THE WAY THERE",
+      "catchUpAlly": "Catch-up: your ally {{names}} already knows it.",
+      "catchUpRival": "Catch-up: {{names}} already knows it.",
+      "at": "At",
+      "fastest": "fastest",
+      "where": "Where to research",
+      "free": "free",
+      "freeFastest": "free · fastest",
+      "busyWith": "busy: {{name}}",
+      "leftShort": "{{count}} R left",
+      "university": "University near {{city}}",
+      "universityNumbered": "University {{n}} near {{city}}",
+      "universities": "Your universities",
+      "mastery": "{{name}} mastery {{level}}",
+      "setAsGoal": "Set as goal",
+      "removeGoal": "Remove goal",
+      "changeGoal": "Change goal",
+      "goTo": "Go to {{name}}",
+      "goalHint": "Marks the next step. With Auto on, research follows it.",
+      "yourGoal": "Your goal: {{name}}",
+      "goalDone": "{{done}} of {{total}} done",
+      "wayMore": "{{name}} + {{count}} more · opens era {{era}}",
+      "wayThen": "{{first}}, then {{last}}",
+      "wayAnd": "{{names}} + {{count}} more",
+      "wayRounds": "{{count}} round of research, shared by your universities",
+      "wayRounds_plural": "{{count}} rounds of research, shared by your universities",
+      "cost": "Cost",
+      "benefitOutput": "+{{percent}}% output",
+      "benefitYield": "+{{percent}}% {{kind}}",
+      "yield_food": "food",
+      "yield_wood": "wood",
+      "yield_minerals": "stone and iron",
+      "benefitUnits": "units",
+      "benefitAttack": "{{unit}} +{{percent}}%",
+      "benefitDefence": "{{unit}} +{{percent}}% defence",
+      "benefitHealth": "{{unit}} +{{percent}}% health",
+      "benefitFaster": "research {{count}} R faster",
+      "benefitTower": "tower range +{{count}}",
+      "benefitUpkeep": "{{percent}}% less upkeep",
+      "benefitUpgrades": "cheaper upgrades",
+      "benefitTraining": "cheaper training",
+      "benefitHealing": "units heal faster",
+      "benefitWalls": "stronger walls"
+    },
     "techTree": {
       "branchEconomy": "Economy",
       "branchScience": "Science",
@@ -3031,6 +3179,7 @@
       "filterTooltip": "Filter: {{name}}",
       "showDetails": "Show the details",
       "noLibraryBold": "Build a Library",
+      "noLibraryUniversityBold": "Build a Library and a University",
       "noLibraryRest": " with an architect to start research",
       "autopilotOn": "Autopilot · {{goal}}",
       "autopilotOff": "Research autopilot is off",
@@ -3066,6 +3215,8 @@
       "nodeShortened": "{{base}} → {{now}} R",
       "nodeRounds": "{{now}} R",
       "nodeNeedsLibrary": "Needs a library",
+      "nodeNeedsLibraryUniversity": "Needs library + university",
+      "nodeNeedsLibraryUniversityShort": "Needs library & uni",
       "nodeNotBuilt": "Not built yet",
       "details": "Details",
       "foldDetails": "Fold the details away",
@@ -3078,6 +3229,7 @@
       "blockerRequirements": "Research the requirements first.",
       "blockerEra": "Era {{era}} opens when 60% of the previous era is researched, including its key technology ({{key}}).",
       "blockerLibrary": "Build a library first.",
+      "blockerLibraryUniversity": "Build a library and a university first.",
       "blockerUniversitiesBusy": "All universities are busy.",
       "blockerUniversity": "Build a university first.",
       "blockerResources": "Not enough resources.",
@@ -3113,6 +3265,7 @@
       "slotFreeIn": "Slot free in {{rounds}} R",
       "slotBusy": "Slot busy",
       "needsLibrary": "Needs a library",
+      "needsLibraryUniversity": "Needs library + university",
       "needsUniversity": "Needs a university",
       "highestLevel": "Highest level",
       "needsLevel": "Needs level {{level}}",
@@ -3441,6 +3594,7 @@
       "nothingHappened": "Nothing has happened yet."
     },
     "roundReport": {
+      "chooseResearch": "Choose next research",
       "quietRound": "Quiet round",
       "quietRoundDone": "Quiet round · {{done}} done",
       "weatherChip": "{{weather}} weather",
@@ -3469,6 +3623,12 @@
       "capture": "Capture",
       "attackAnyway": "Attack anyway",
       "attack": "Attack",
+      "targets": "{{count}} target",
+      "targets_plural": "{{count}} targets",
+      "outcomeLeft": "Attacked: {{name}} has {{health}} of {{max}} left.",
+      "outcomeCaptured": "Attacked: {{name}} is yours now.",
+      "outcomeGone": "{{name}} is gone.",
+      "noActions": "No actions left.",
       "why": "Why?",
       "chooseTarget": "Choose the target",
       "whyTitle": "{{headline}}: {{name}}",
@@ -3512,6 +3672,8 @@
       "upgradesBack": "{{types}}, back in {{count}} round",
       "upgradesBack_plural": "{{types}}, back in {{count}} rounds",
       "upgradesOff": "Raise farms, mines and camps",
+      "settlersOff": "Settlers wait for your orders",
+      "settlersOn": "Free settlers look for new land",
       "pausedAll": "Everything is paused.",
       "actsForYou": "The autopilot acts for you on your turn.",
       "resumeAll": "Resume all",
@@ -3599,12 +3761,6 @@
       "harvestUnits_plural": "{{count}} units",
       "stopHarvesting": "Stop harvesting {{resource}}",
       "building": "Building · {{count}}",
-      "damPlan": "Dam plan near {{tile}}",
-      "wallPlan": "Wall plan near {{tile}}",
-      "damBuilt": "{{built}} of {{total}} stretches built",
-      "wallBuilt": "{{built}} of {{total}} walls built",
-      "stopDamPlan": "Stop this dam plan",
-      "stopWallPlan": "Stop this wall plan",
       "onTheWay": "On the way to build",
       "onTheWayDetail": "{{count}} unit · change them in their panel",
       "onTheWayDetail_plural": "{{count}} units · change them in their panel",
@@ -3618,7 +3774,11 @@
       "remindReadyField": "Ready units in the field",
       "remindUpgradeable": "Upgradeable units",
       "alwaysOn": "Always on: a stopped march waits for you",
-      "remindStoppedMarches": "Stopped marches"
+      "remindStoppedMarches": "Stopped marches",
+      "blueprint": "Blueprint of Architect {{n}} near {{tile}}",
+      "blueprintSteps": "{{count}} step to build",
+      "blueprintSteps_plural": "{{count}} steps to build",
+      "stopBlueprint": "Clear this blueprint"
     },
     "sendBuildSheet": {
       "sendName": "Send {{name}}",
@@ -3712,6 +3872,7 @@
       "nothingResearched": "Nothing is being researched.",
       "researching": "Researching: {{list}}",
       "needLibrary": "You need a library before anything can be researched.",
+      "needLibraryUniversity": "You need a library and a university before anything can be researched.",
       "nothingLeft": "Nothing left for this goal.",
       "nextUp": "Next up (preview, can change):"
     },
@@ -3821,20 +3982,9 @@
       "openAttack": "Land open, you may attack",
       "openUntil": "Open until the deal ends"
     },
-    "firstStepsView": {
-      "title": "First steps",
-      "callout": "New: your first steps",
-      "progress": "{{done}} of {{total}}",
-      "allDone": "All done. You know the basics.",
-      "howToPlay": "How to play",
-      "hideGoals": "Hide goals",
-      "go": "Go ›",
-      "hideTitle": "Hide the goals?",
-      "hideBody": "They leave the map in this and every new game. You find them again under Menu → First steps, or switch them back on in the Options.",
-      "keep": "Keep",
-      "hide": "Hide"
-    },
     "eraMoment": {
+      "andMore": "and {{count}} more",
+      "seeNew": "See what's new",
       "newEra": "NEW ERA REACHED",
       "roundStanding": "Round {{round}} · {{standing}}",
       "tapToSkip": "Tap to skip",
@@ -3913,6 +4063,9 @@
       "canMove": "The capital can move again after {{rounds}} rounds.",
       "title": "Make {{name}} the capital?",
       "costs": "Costs {{cost}}.",
+      "costsDoubled": "Costs {{cost}}: doubled once for a capital lost before.",
+      "costsDoubled_plural": "Costs {{cost}}: doubled {{count}} times for capitals lost before.",
+      "endsCountdown": "The countdown for your lost capital ends.",
       "makeCapital": "Make capital"
     },
     "nuclearLaunchDialog": {
@@ -3947,6 +4100,32 @@
       "strong": "Strong against",
       "weak": "Weak against",
       "entry": "{{role}} x{{factor}}"
+    },
+    "gameEnd": {
+      "youWon": "You won",
+      "youWonTogether": "You won together",
+      "youLost": "You lost",
+      "missionWon": "Mission won",
+      "missionFailed": "Mission failed",
+      "tapToSkip": "Tap to skip",
+      "realm": "Your realm · 1 city",
+      "realm_plural": "Your realm · {{count}} cities",
+      "fightOn": "1 country fights on without you",
+      "fightOn_plural": "{{count}} countries fight on without you",
+      "outInRound": "You are out in round {{turn}}.",
+      "loaded": "Loaded game · ended in round {{turn}}",
+      "rounds": "Rounds",
+      "cities": "Cities",
+      "mostCities": "Most cities",
+      "destroyed": "Destroyed",
+      "lost": "Units lost",
+      "you": "You",
+      "shares": "Share of score · round {{from}} to {{to}}",
+      "lookAtMap": "Look at the map",
+      "notSavedTitle": "Start a new game?",
+      "notSaved": "This finished game is not saved automatically.",
+      "saveFirst": "Save first",
+      "capitalFell": "{{holder}} kept your capital: your realm passed to them in round {{turn}}."
     },
     "gameOver3d": {
       "statistics": "Statistics",
@@ -4002,6 +4181,7 @@
       "noWebgl": "This device cannot show the 3D map."
     },
     "actionCards": {
+      "halfActionLeft": "Only half an action left",
       "buildSoon": "{{name}} need {{needed}} actions. It can build next round.",
       "farmsNeed": "Farms need a wheat field.",
       "lumberCampsNeed": "Lumber camps need a forest.",
@@ -4025,6 +4205,7 @@
       "needsOpenWater": "Needs open water",
       "limitReached": "Limit reached",
       "researchNeeded": "Research needed",
+      "notInMission": "Not in this mission",
       "noFreeTile": "No free tile",
       "undamaged": "Undamaged",
       "repairedThisRound": "Repaired this round",
@@ -4052,6 +4233,8 @@
       "needsCityLevel5": "Needs a City (level 5)",
       "onlyTheCapital": "Only the capital",
       "yourCapital": "Your capital",
+      "countdownRunning": "Countdown running",
+      "capitalStays": "A capital stays",
       "noGrowthPlague": "Cities do not grow during a plague",
       "notPossible": "Not possible",
       "needsPeopleCount": "Needs {{need}} people ({{have}})",
@@ -4156,6 +4339,8 @@
       "targetTakenOver": "{{name}} is taken over",
       "targetFalls": "Target falls ({{damage}} damage against {{health}} health)",
       "targetSurvives": "Target survives with {{after}} of {{max}} health",
+      "shortSurvives": "Target: {{after}} of {{max}} left",
+      "shortStrike": "Hits back for {{strike}} (you have {{health}})",
       "riskNone": "Risk: none",
       "riskShoots": "Risk: it can shoot at your unit in its turn",
       "riskCannotHit": "Risk: the target cannot hit your unit",
@@ -4181,7 +4366,12 @@
       "buildingGoes_plural": "{{count}} buildings go to you",
       "lastCity": "Their last city: you take all their stores ({{loot}})",
       "lootShare": "Loot: {{loot}} (1/{{cities}} of their stores)",
-      "levelHealthGarrison": "Level {{level}} → {{after}}, health {{hp}}/{{max}}, no garrison"
+      "levelHealthGarrison": "Level {{level}} → {{after}}, health {{hp}}/{{max}}, no garrison",
+      "theirCapital": "Their capital: hold it for {{rounds}} rounds and their realm is yours",
+      "capitalBack": "Your capital: the countdown ends",
+      "capitalReturns": "The capital of {{loser}}, your ally: it goes back to them",
+      "capitalStill": "Old capital of {{loser}}: hold it for {{count}} more round and the realm is yours",
+      "capitalStill_plural": "Old capital of {{loser}}: hold it for {{count}} more rounds and the realm is yours"
     },
     "diplomacyWarFacts": {
       "theirAllies": "Their allies",
@@ -4213,6 +4403,52 @@
       "likelyNo": "likely no",
       "unsure": "unsure"
     },
+    "victoryView": {
+      "conquest": "Conquest",
+      "alliance": "Alliance",
+      "research": "Research",
+      "filter_all": "All {{number}}",
+      "filter_war": "At war {{number}}",
+      "filter_allies": "Allies {{number}}",
+      "rivalsLeft": "{{count}} rival still in · {{out}} out",
+      "rivalsLeft_plural": "{{count}} rivals still in · {{out}} out",
+      "conquestRule": "Win when every rival is out. A country is out when its captured capital is held for {{capital}} rounds, with no city, barracks, settler or fighter left, or after {{rounds}} rounds without a city and a settler. The score does not decide.",
+      "noHome": "You have no city and no settler",
+      "noHomeRounds": "Take a city in {{count}} round, or you are out.",
+      "noHomeRounds_plural": "Take a city in {{count}} rounds, or you are out.",
+      "more": "{{number}} more",
+      "allies": "Allies: {{number}} of {{max}} possible",
+      "allianceRule": "An alliance wins when nobody else is left. Up to {{max}} players.",
+      "noAlliance": "No alliance possible",
+      "noAllianceWhy": "With one rival left, an alliance would end the game, so it cannot be made.",
+      "yourAlliance": "Your alliance",
+      "stillToBeOut": "Still to be out",
+      "countries": "{{count}} country",
+      "countries_plural": "{{count}} countries",
+      "outside": "Everyone outside your alliance.",
+      "openDiplomacy": "Open diplomacy",
+      "pathToAgi": "Your way to AGI II",
+      "eraReached": "Era {{era}} (you are in era {{mine}})",
+      "stepDone": "{{tech}} finished",
+      "stepOpen": "{{tech}} not started",
+      "stepRunning": "{{tech}} · {{count}} round left",
+      "stepRunning_plural": "{{tech}} · {{count}} rounds left",
+      "whoIsAhead": "Who is ahead",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left",
+      "finished": "finished",
+      "notStarted": "not started",
+      "raceRule": "A rival shows up once they finished AGI I or started AGI II. Allies do not share a research victory.",
+      "openResearch": "Open research",
+      "againstYou": "Against you",
+      "hintTitle": "How to win?",
+      "hintOpen": "Open Empire",
+      "capitalMine": "Your capital is taken",
+      "capitalHeld": "You hold the capital of {{loser}}",
+      "capitalOther": "{{holder}} holds the capital of {{loser}}",
+      "capitalOtherRounds": "{{city}}: the realm passes in {{count}} round.",
+      "capitalOtherRounds_plural": "{{city}}: the realm passes in {{count}} rounds."
+    },
     "gameOverText": {
       "missionWon": "Mission accomplished in round {{turn}}.",
       "missionLost": "The mission failed in round {{turn}}.",
@@ -4220,12 +4456,11 @@
       "defeat": "Defeat",
       "researchVictoryFor": "Research victory for {{names}}. AGI II was completed in round {{turn}}. Allies do not share the victory.",
       "victory": "Victory!",
-      "gameOver": "Game over",
       "allianceWon": "Your alliance is the last one standing. You won together in round {{turn}}.",
       "soloWon": "All opponents are eliminated. You won in round {{turn}}.",
       "takenOver": "{{names}} has taken over. You have no city and no settler left.",
       "takenOver_plural": "{{names}} have taken over. You have no city and no settler left.",
-      "noHumanLeft": "No human player is left in the game."
+      "noHumanLeft": "You are out in round {{turn}}."
     },
     "sendBuildText": {
       "grassland": "Grassland",
@@ -4490,36 +4725,6 @@
       "blockedCityTooSmall": "Needs a City (level 5)",
       "blockedOther": "Not possible"
     },
-    "firstSteps": {
-      "foundCity": {
-        "title": "Found your city",
-        "hint": "Tap your settler, then \"Found city\""
-      },
-      "trainFarmer": {
-        "title": "Train a Farmer",
-        "hint": "50 food · in your city panel"
-      },
-      "workField": {
-        "title": "Put the farmer to work",
-        "hint": "tap a field, then Harvest"
-      },
-      "chooseResearch": {
-        "title": "Choose research",
-        "hint": "the flask button"
-      },
-      "trainLumberjack": {
-        "title": "Train a Lumberjack",
-        "hint": "wood for buildings"
-      },
-      "buildTower": {
-        "title": "Build a defensive tower",
-        "hint": "protects the city"
-      },
-      "tryAutopilot": {
-        "title": "Try the Autopilot",
-        "hint": "Manual · Selective · Full"
-      }
-    },
     "autoHarvestNotes": {
       "moreNotices": "… and {{count}} more",
       "unitFallback": "Unit",
@@ -4692,7 +4897,57 @@
       },
       "combat": {
         "title": "Combat AI"
+      },
+      "settlers": {
+        "title": "Settlers"
       }
+    },
+    "settlerRunner": {
+      "founded": "A settler founded {{name}}.",
+      "walking": "A settler heads for a new site near {{city}}, {{count}} tile to go.",
+      "walking_plural": "A settler heads for a new site near {{city}}, {{count}} tiles to go.",
+      "walkingFirst": "A settler heads for the site of your first city, {{count}} tile to go.",
+      "walkingFirst_plural": "A settler heads for the site of your first city, {{count}} tiles to go.",
+      "arrived": "A settler is at its site near {{city}} and founds a city next turn. Take over to stop it.",
+      "arrivedFirst": "A settler is at the site of your first city and founds it next turn. Take over to stop it.",
+      "walkingMany": "{{count}} settlers on the way: {{tiles}} tiles to go.",
+      "and": "{{first}} and {{last}}",
+      "waitsForEnemy": "A settler waits: enemies are in reach.",
+      "noSite": "A settler finds no safe site for a city.",
+      "blocked": "A settler cannot get on: the way is closed.",
+      "siteRefused": "A settler cannot found a city there after all. It looks for another site."
+    },
+    "settlerAutopilot": {
+      "title": "Settlers",
+      "switch": "Settler autopilot",
+      "intro": "Free settlers walk to good land and found cities by themselves.",
+      "paused": "Everything is paused (Autopilot: Resume all).",
+      "yourSettlers": "Your settlers",
+      "none": "You have no settler. Train one in a city, or add a line in Training.",
+      "near": "{{unit}} near {{city}}",
+      "offStatus": "Waits for your orders",
+      "byHandStatus": "You control it",
+      "pausedStatus": "Paused",
+      "waitsStatus": "Waits: enemies in reach",
+      "noSiteStatus": "Finds no safe site",
+      "blockedStatus": "The way is closed",
+      "refusedStatus": "No city there: looks for another site",
+      "nextTurnFound": "Next turn",
+      "nextTurnStatus": "Sets off next turn",
+      "arrivedStatus": "Founds next turn",
+      "headingStatus": "New city site: {{count}} tile away",
+      "headingStatus_plural": "New city site: {{count}} tiles away",
+      "headingFirstStatus": "Site of your first city: {{count}} tile away",
+      "headingFirstStatus_plural": "Site of your first city: {{count}} tiles away",
+      "takeOver": "Take over",
+      "giveBack": "Back to autopilot",
+      "panelNote": "The autopilot is taking it to a good site. It founds there by itself.",
+      "panelNoteArrived": "It is at its site and founds a city next turn. Take over to stop it.",
+      "mapSite": "City site",
+      "mapSiteNumbered": "Settler {{number}} · city site",
+      "show": "Show on map",
+      "numbered": "{{unit}} {{number}} near {{city}}",
+      "help": "Founding costs nothing. A settler you move or send somewhere is yours until you tap Back to autopilot. The autopilot picks sites like the computer players do, never on another player's land, and keeps out of reach of enemies you are at war with."
     },
     "researchPlanner": {
       "recommended": "recommended",
@@ -4746,7 +5001,8 @@
       "paused": "Autopilot paused. Nothing is held.",
       "inCity": "{{name}} in {{city}}",
       "upgrade": "{{name}} to level {{level}}",
-      "waits": "{{name}} waits at {{at}} to build the {{what}}: the resources are being saved up."
+      "waits": "{{name}} waits at {{at}} to build the {{what}}: the resources are being saved up.",
+      "capital": "Kept from autopilot purchases for a new capital: {{cost}}. Repairs still spend."
     },
     "combatRunner": {
       "report": "Round {{turn}} · {{orders}} · {{attacks}}",
@@ -4770,6 +5026,7 @@
       "noRecording": "{{done}}, but there was no room for its recording",
       "storageFull": "Storage is full: delete an old save and try again",
       "couldNotSave": "Could not save the game",
+      "removedWorld": "This save uses the old Classic world, which is no longer part of the game, so it cannot be loaded. The save has been kept.",
       "kindQuick": "Quick save",
       "kindAutosave": "Autosave",
       "kindSaved": "Saved"
@@ -4824,6 +5081,8 @@
     "buildingDemolish": {
       "tearDown": "Tear down {{name}}",
       "cityCentreStays": "The city centre stays",
+      "capitalStays": "The capital cannot be torn down",
+      "countdownRunning": "Nothing is torn down while your capital counts down",
       "noActionsLeft": "No actions left",
       "notPossibleHere": "Not possible here",
       "lastCity": "This is your last city and you have no settler: you have {{rounds}} rounds to take a city, or you lose.",
@@ -4942,27 +5201,8 @@
       "more": "{{count}} more"
     },
     "wallPlanMessages": {
-      "couldNotStart": "The plan could not start",
-      "damChanged": "Dam plan changed: {{total}} stretches",
-      "damStarted": "Dam plan started: the architect builds it by himself, a stretch each round",
-      "wallChanged": "Wall plan changed: {{total}} walls",
-      "wallStarted": "Wall plan started: the architect builds a wall each round by himself",
       "tight": "Tight",
       "farmland": "Farmland"
-    },
-    "wallPlanNotes": {
-      "architectLost": "Architect lost: building plan dropped",
-      "pausedByHand": "Building plan paused: architect commanded by hand",
-      "damFinished": "Dam finished: all {{total}} stretches stand",
-      "wallFinished": "Wall plan finished: all {{total}} walls stand",
-      "builtDam": "Architect built dam {{built}} of {{total}}",
-      "builtWall": "Architect built wall {{built}} of {{total}}",
-      "damWaitsResources": "Dam plan waits: not enough stone or wood",
-      "wallWaitsResources": "Wall plan waits: not enough stone or wood",
-      "damWaitsNoWay": "Dam plan waits: no way to the next stretch",
-      "wallWaitsNoWay": "Wall plan waits: no way to the next wall",
-      "damWaitsResearch": "Dam plan waits: dams are not researched yet",
-      "wallWaitsResearch": "Wall plan waits: walls are not researched yet"
     },
     "incidentKind": {
       "cityTaken": "City conquered",
@@ -5067,7 +5307,8 @@
       "techPriceTooLow": "price too low: the technology is worth more to them",
       "dealNotWorthIt": "the deal is not worth it to them",
       "sideAgainst": "you are too far ahead: they side against you",
-      "sameLeader": "you stand against the same leader"
+      "sameLeader": "you stand against the same leader",
+      "holdCapital": "you hold their capital"
     },
     "dealFactor": {
       "techToThem": "Technology to them",
@@ -5390,6 +5631,8 @@
       "capitalTaken": "Only the capital can reach this level",
       "isCapital": "This city is the capital already",
       "capitalPause": "The capital moved a short while ago",
+      "capitalClaim": "Not while a captured capital is counting down",
+      "capitalStands": "A capital cannot be demolished",
       "repairedThisRound": "Already repaired this round",
       "noSuchEvent": "This event cannot be decided now",
       "noMarket": "Needs a market",
@@ -5584,14 +5827,15 @@
       },
       "foundations_03": {
         "title": "Smoke in the East",
-        "brief": "Scouts report smoke in the east. You have a few rounds.",
+        "brief": "Scouts report smoke beyond the pass. You have a few rounds.",
         "goal": {
           "hold": "Hold the town until round 18",
           "walls": "Lose no building",
-          "ida": "Marshal Ida, your commander, survives"
+          "tower": "Have a defensive tower standing"
         },
         "hint": {
-          "pass": "A wall in the pass buys time, a tower hurts them."
+          "pass": "A wall in the pass buys time. Let an Architect build a defensive tower next to your land: it fires at enemies by itself.",
+          "south": "Scouts found another narrow path through the mountains. The second wave is coming that way."
         }
       },
       "foundations_04": {
@@ -5617,7 +5861,8 @@
           "busy": "Two universities work at the same time"
         },
         "hint": {
-          "library": "Without a library the research is forgotten."
+          "library": "Choose what to research with the flask button. Without a library the research is forgotten.",
+          "north": "The next raiders are coming over the other pass, not through the valley entrance."
         }
       },
       "foundations_06": {
@@ -5643,7 +5888,7 @@
           "peaceful": "Never declare war"
         },
         "hint": {
-          "talk": "Gifts and trade calm a neighbour."
+          "talk": "Open Diplomacy: offer the Millers or the Traders an alliance and the Wolves peace, and look at their offers. An offer waits one round."
         }
       },
       "foundations_08": {
@@ -5670,7 +5915,8 @@
           "fast": "Win by round 35"
         },
         "hint": {
-          "food": "Feed before you build; dismiss what you cannot feed."
+          "food": "Feed before you build; dismiss what you cannot feed.",
+          "autopilot": "Three cities are a lot of work. The Autopilot can take over the harvest and other routine."
         }
       },
       "foundations_10": {
@@ -5686,140 +5932,550 @@
         }
       },
       "caesar_11": {
-        "title": "Bibracte",
-        "brief": "A whole people is on the road with its carts. They must not reach the plain.",
+        "title": "The Grain Road",
+        "brief": "The legions are hungry. Escort the carts, your four farmers, to the fortress beyond the mountains: only there is the grain safe.",
         "goal": {
-          "hold": "Hold the hill until round 14",
-          "north": "Break the northern column",
-          "south": "Break the southern column",
-          "legions": "Lose no legion",
-          "fast": "Win by round 20"
+          "camp": "Bring 3 carts to the fortress",
+          "all": "Lose no cart",
+          "fast": "Arrive by round 26"
         },
         "hint": {
-          "hill": "Fight from the hill."
+          "road": "The mountains bar the straight way. Go round them and cross the ford to reach the fortress."
         }
       },
       "caesar_12": {
-        "title": "Ariovistus",
-        "brief": "The legions whisper about the German giants. Lead the tenth yourself.",
+        "title": "Into the Unknown",
+        "brief": "Three valleys, and Ariovistus camps in one of them. Nobody knows which. Send the riders ahead.",
         "goal": {
-          "take": "Take the camp of the Suebi",
-          "fast": "Win by round 30",
-          "horse": "Lose no rider and no knight"
+          "find": "Find the camp of the Suebi, then destroy it",
+          "camp": "Beat the warriors of the camp",
+          "riders": "Lose no rider",
+          "few": "Lose at most 3 other fighters"
         },
         "hint": {
-          "giants": "Riders run down archers."
+          "valleys": "Fog hides the valleys. Riders are fast: search before the legions march."
         }
       },
       "caesar_13": {
         "title": "The Sabis",
-        "brief": "We were still digging when the woods began to shout.",
+        "brief": "The army is out foraging when the woods across the river begin to shout. Gather and stand.",
         "goal": {
-          "north": "Close the wall: north gap",
-          "mid": "Close the wall: middle gap",
-          "south": "Close the wall: south gap",
-          "alarm": "Stand ready when the woods stir (round 4)",
-          "off": "Drive the Nervii off",
-          "baggage": "Keep the baggage camp",
-          "commander": "Your commander survives"
+          "north": "Beat the Nervii at the right ford",
+          "south": "Beat the Nervii at the left ford",
+          "few": "Lose at most 3 fighters",
+          "baggage": "Keep the baggage"
         },
         "hint": {
-          "wall": "Close the wall first."
+          "gather": "They come over the right ford now, over the left ford from round 5. Gather your men."
         }
       },
       "caesar_14": {
-        "title": "The Veneti",
-        "brief": "No legion can catch a sail. Build your own.",
+        "title": "Sails of the Veneti",
+        "brief": "No legion can catch a sail. Hunt their ships down in every inlet.",
         "goal": {
-          "ships": "Have 2 galleys at sea",
-          "town": "Take the harbour town of the Veneti",
-          "sink": "Sink two of their ships",
-          "fast": "Win by round 35"
+          "north": "Sink the squadron in the right inlet",
+          "south": "Sink the squadron in the left inlet",
+          "rear": "Sink the raiders at your back",
+          "ships": "Lose at most 1 galley",
+          "fast": "Win by round 32"
         },
         "hint": {
-          "sail": "Galleys carry three units."
+          "inlets": "Take one inlet after the other, and keep a ship near your harbour."
         }
       },
       "caesar_15": {
-        "title": "The Rhine Crossing",
-        "brief": "Boats are for merchants. Rome walks across.",
+        "title": "Across the Rhine",
+        "brief": "Boats are for merchants. Rome walks across the river, burns their watch posts and walks back to your town.",
         "goal": {
-          "hold": "Hold the bridgehead for 6 rounds",
-          "back": "Bring all your units back",
-          "raze": "Raze their outpost",
-          "fast": "Win by round 25"
+          "north": "Take the right post",
+          "east": "Take the middle post",
+          "south": "Take the left post",
+          "home": "Bring everyone back over the river, at least 6 fighters",
+          "legions": "Lose no legion",
+          "fast": "Win by round 22"
         },
         "hint": {
-          "guard": "Leave a guard at the near end."
+          "posts": "The rams break the posts. When the middle post falls, their war band comes."
         }
       },
       "caesar_16": {
-        "title": "Across the Ocean",
-        "brief": "The chalk cliffs are full of spears.",
+        "title": "The White Cliffs",
+        "brief": "The chalk cliffs have two gaps. Behind them one tribe fights and one might listen.",
         "goal": {
-          "ashore": "Land 4 units",
-          "hold": "Hold the beach for 6 rounds",
+          "village": "Take the village of the coast",
+          "hills": "Win over the hill tribe or take its village",
           "ships": "Lose no galley",
-          "village": "Take their village"
+          "friend": "Make the hill tribe your ally"
         },
         "hint": {
-          "coast": "Land where the coast is flat."
+          "envoy": "Lead your commander to the hill village on the far right to make an ally; losing your last commander loses the mission. British boats come in round 8."
         }
       },
       "caesar_17": {
-        "title": "The Winter Camp",
-        "brief": "Ambiorix promises safe conduct. Do not trust him. And the Arverni, they say, have a young new chief.",
+        "title": "Cicero's Camp",
+        "brief": "Cicero is besieged in his camp beyond the mountain and will not hold for long. A mountain splits the way to the camp.",
         "goal": {
-          "hold": "Hold the camp until round 24",
-          "wall": "The wall is never breached",
-          "commander": "Your commander survives"
+          "siege": "Break the siege",
+          "second": "Beat the second wave",
+          "walls": "Cicero loses at most 3 walls",
+          "fast": "Win by round 20"
         },
         "hint": {
-          "repair": "Repair walls between the waves."
+          "paths": "The road to the right of the mountain is watched. A second wave comes from the left in round 7."
         }
       },
       "caesar_18": {
-        "title": "Avaricum",
-        "brief": "Vercingetorix wanted Avaricum burned. The townspeople begged, and he gave way.",
+        "title": "The Granaries",
+        "brief": "Vercingetorix wants us starved. Take the three grain fields around Avaricum and do not give them back.",
         "goal": {
-          "town": "Take the town",
-          "fast": "Win by round 40",
-          "granaries": "Lose no farm"
+          "hold": "Hold all three fields, 10 rounds in a row",
+          "few": "Lose at most 4 fighters",
+          "gate": "Destroy a gate tower"
         },
         "hint": {
-          "engines": "Fill the gap with a ram or catapult."
+          "grain": "Keep a fighter on every field. An empty field starts the count again; an enemy on one pauses it. A fallen gate sends no more sallies."
         }
       },
       "caesar_19": {
         "title": "Gergovia",
-        "brief": "Vercingetorix holds the heights and our allies waver. Know when to turn back.",
+        "brief": "The outwork up on the heights must fall, then we go back down to your town. The Aedui stand along the short way. For now they are friends.",
         "goal": {
           "take": "Take the outwork",
-          "home": "Bring 6 units back to camp",
-          "army": "Keep 10 units",
+          "home": "Bring everyone down, at least 6 fighters",
+          "army": "Keep 10 fighters",
           "commander": "Lose no commander"
         },
         "hint": {
-          "return": "The goal is to return, not to storm."
+          "ways": "There is a second way down, away from the Aedui. Remember it."
         }
       },
       "caesar_20": {
         "title": "Alesia",
-        "brief": "He is inside. All Gaul is coming to free him.",
+        "brief": "He is inside, and all Gaul is coming to free him. Close the ring first.",
         "goal": {
-          "hold": "Hold both rings until round 20",
-          "take": "Take Alesia",
-          "walls": "No wall of your rings is breached",
-          "fast": "Win by round 35"
+          "north": "Close the ring: first gap",
+          "south": "Close the ring: second gap",
+          "relief": "Beat the relief army",
+          "walls": "Lose no wall",
+          "fast": "Win by round 28"
         },
         "hint": {
-          "outward": "Look outward as well as inward."
+          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from outside the ring."
         }
       }
     },
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
       "catchUpAlly": "ally: −{{percent}}%"
+    },
+    "capital": {
+      "title": "Capital countdown",
+      "chip": "Capital · {{count}}",
+      "lost": "{{holder}} holds {{city}}, your capital. This is the last round to take it back or to name a new one.",
+      "lost_plural": "{{holder}} holds {{city}}, your capital. {{count}} rounds to take it back or to name a new one.",
+      "holding": "You hold {{city}}: the realm of {{loser}} is yours at the end of this round.",
+      "holding_plural": "You hold {{city}}: the realm of {{loser}} is yours in {{count}} rounds.",
+      "price": "A new capital costs {{cost}}.",
+      "show": "Show {{city}}",
+      "standing": "capital lost, {{count}} round left",
+      "standing_plural": "capital lost, {{count}} rounds left",
+      "oldCapital": "Old capital of {{loser}}: {{count}} round left",
+      "oldCapital_plural": "Old capital of {{loser}}: {{count}} rounds left",
+      "takenMine": "{{holder}} took your capital {{city}}: {{count}} round to take it back or to name a new one.",
+      "takenMine_plural": "{{holder}} took your capital {{city}}: {{count}} rounds to take it back or to name a new one.",
+      "takenByMe": "You took {{city}}, the capital of {{loser}}. Hold it for {{count}} round and the realm is yours.",
+      "takenByMe_plural": "You took {{city}}, the capital of {{loser}}. Hold it for {{count}} rounds and the realm is yours.",
+      "takenOther": "{{holder}} took {{city}}, the capital of {{loser}}.",
+      "passedMine": "{{holder}} now holds your old capital {{city}}: {{count}} round left.",
+      "passedMine_plural": "{{holder}} now holds your old capital {{city}}: {{count}} rounds left.",
+      "passedToMe": "{{city}}, the old capital of {{loser}}, is yours now. Hold it for {{count}} round.",
+      "passedToMe_plural": "{{city}}, the old capital of {{loser}}, is yours now. Hold it for {{count}} rounds.",
+      "regainedMine": "{{city}} is your capital again.",
+      "regainedOther": "{{loser}} has its capital {{city}} back.",
+      "movedMine": "{{city}} is your new capital. The countdown is over.",
+      "movedOther": "{{loser}} made {{city}} its capital: the countdown is over.",
+      "fellMine": "Your realm passed to {{holder}}.",
+      "fellToMe": "The realm of {{loser}} is yours: {{count}} city joins you.",
+      "fellToMe_plural": "The realm of {{loser}} is yours: {{count}} cities join you.",
+      "fellOther": "{{loser}} fell: the realm passed to {{holder}}.",
+      "regainedFromMe": "{{loser}} has its capital {{city}} back: your countdown is over.",
+      "passedFromMe": "{{holder}} took {{city}}: the realm of {{loser}} is no longer yours to win."
+    },
+    "blueprint": {
+      "open": "Blueprint",
+      "title": "A{{n}} · Blueprint",
+      "architectName": "Architect {{n}}",
+      "tag": "A{{n}}",
+      "done": "Done",
+      "undo": "Undo",
+      "earlier": "Earlier",
+      "later": "Later",
+      "move": "Move",
+      "change": "Change",
+      "remove": "Remove",
+      "pause": "Pause",
+      "resume": "Resume",
+      "resumeAll": "Resume",
+      "edit": "Edit",
+      "clear": "Clear",
+      "discard": "Discard",
+      "tap": "Tap",
+      "draw": "Draw",
+      "ring": "Ring",
+      "gate": "Gate",
+      "empty": "The steps appear here, in build order",
+      "pickBrush": "Pick a brush below, then tap the map.",
+      "tapStep": "Tap a step to reorder, move or remove it.",
+      "tapToPlace": "Tap the map to place: {{name}}",
+      "tapNewTile": "Tap the new tile",
+      "hintTap": "Tap tiles in build order; tap again to take one out.",
+      "hintDraw": "One finger draws, two fingers move the map.",
+      "hintRing": "Tap a planned wall to leave a gate, another city to wall that one.",
+      "hintGate": "Tap a planned wall to open a gate, again to close it.",
+      "hintTapDam": "Tap water tiles from the bank; tap again to take one out.",
+      "hintDrawDam": "Drag from the bank across the water; two fingers move the map.",
+      "wallRow": "{{count}} wall",
+      "wallRow_plural": "{{count}} walls",
+      "damRow": "{{count}} dam",
+      "damRow_plural": "{{count}} dams",
+      "notClosed": "Not closed: {{count}} tile is in the way",
+      "notClosed_plural": "Not closed: {{count}} tiles are in the way",
+      "gates": "{{count}} gate left open",
+      "gates_plural": "{{count}} gates left open",
+      "roundsCount": "About {{count}} round",
+      "roundsCount_plural": "About {{count}} rounds",
+      "ready": "Ready",
+      "building": "Now: {{name}}",
+      "paused": "Paused",
+      "stopped": "Paused by \"Stop all\"",
+      "onTrip": "Waits: the architect is on another trip",
+      "waitsMoney": "Waits: {{short}} short",
+      "waitsResearch": "Not researched yet: skipped until then",
+      "waitsTile": "Cannot be built on this tile now: skipped",
+      "noWay": "No way there right now: skipped",
+      "moneyKept": "Money is kept for it.",
+      "cityJob": "City plan: {{name}}",
+      "takeOver": "Take over",
+      "commanderOnly": "Only a Commander builds barracks.",
+      "notThere": "{{name}} cannot go there.",
+      "tileTaken": "A building stands there.",
+      "tilePlanned": "Another step is planned there.",
+      "limit": "You cannot have more of these: {{name}}.",
+      "notYetThere": "{{name}} planned. It cannot be built there yet.",
+      "clearTitle": "Clear this blueprint?",
+      "discardTitle": "Discard this blueprint?",
+      "clearText": "{{count}} step will be removed. What already stands stays.",
+      "clearText_plural": "{{count}} steps will be removed. What already stands stays.",
+      "orphanTitle": "Blueprint of Architect {{n}}",
+      "needsYou": "Needs you: blueprint of Architect {{n}} · {{count}} step",
+      "needsYou_plural": "Needs you: blueprint of Architect {{n}} · {{count}} steps",
+      "giveTo": "Give to Architect {{n}}",
+      "keepForNew": "Keep for a new architect",
+      "keptText": "Kept for the next architect you train.",
+      "discardChangesTitle": "Discard changes?",
+      "discardChangesText": "What already stands stays.",
+      "discardChanges": "Discard changes",
+      "keepEditing": "Keep editing",
+      "back": "Back",
+      "starts": "Architect {{n}} starts the blueprint",
+      "architectLost": "Architect {{n}} is gone: the blueprint needs you",
+      "pausedByHand": "Blueprint paused: Architect {{n}} was commanded by hand",
+      "finished": "Architect {{n}} finished the blueprint",
+      "takenUp": "Architect {{n}} takes up the kept blueprint",
+      "built": "Architect {{n}} built: {{name}}",
+      "sentFirst": "{{name}} is the first step of Architect {{n}}",
+      "switchTo": "Switch to A{{n}}",
+      "start": "Start building",
+      "close": "Close",
+      "walls": "Walls",
+      "dam": "Dam",
+      "brushes": "Brushes",
+      "tools": "Tools",
+      "startShort": "Start",
+      "steps": "Steps",
+      "gap": "{{count}}\u00a0gap",
+      "gap_plural": "{{count}}\u00a0gaps"
+    },
+    "giveUp": {
+      "title": "Give up this game?",
+      "titleMission": "Give up this mission?",
+      "titleAs": "Give up as {{name}}?",
+      "body": "Your game ends as a defeat. You'll see the final numbers and the map. You can undo this on the next screen.",
+      "bodyMission": "The mission counts as failed. You can undo this on the next screen.",
+      "bodyHeir": "{{name}} is out. {{holder}} gets the cities and buildings, and the others play on. This can't be undone.",
+      "bodyComputer": "{{name}} is out. The computer takes over the country, and the others play on. This can't be undone.",
+      "keep": "Keep playing",
+      "confirm": "Give up",
+      "menu": "Give up…",
+      "menuStatus": "counts as defeat",
+      "searchWords": "give up, surrender, resign, quit",
+      "options": "Options · give up",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left",
+      "goesTo": "Then your realm goes to {{holder}}. Until then:",
+      "takeBack": "Take {{city}} back",
+      "theirs": "You can see {{count}} fighter there.",
+      "theirs_plural": "You can see {{count}} fighters there.",
+      "yours": "You have {{count}}.",
+      "showOnMap": "Show on map",
+      "newCapital": "Or name a new capital",
+      "payable": "Your stores pay for it.",
+      "inReach": "Your income brings the rest in time.",
+      "outOfReach": "Out of reach at your income.",
+      "noCity": "You have no city and no settler to name one with.",
+      "foundFirst": "Found a city first, then name it.",
+      "chooseCity": "Choose the city",
+      "chooseTitle": "Which city becomes your capital?",
+      "cityLevel": "Level {{level}}",
+      "ended": "Your reign ends here, in round {{turn}}.",
+      "undo": "Undo giving up",
+      "goneComputer": "{{name}} gave up. The computer plays that country now.",
+      "goneHeir": "{{name}} gave up. The realm passed to {{holder}}."
+    },
+    "about": {
+      "tooltip": "About & legal",
+      "title": "About",
+      "version": "Version {{version}}",
+      "privacy": "Privacy policy",
+      "imprint": "Legal notice",
+      "credits": "Map data and credits",
+      "licences": "Open-source licences",
+      "german": "Deutsch",
+      "english": "English",
+      "licenceCount": "{{count}} licence",
+      "licenceCount_plural": "{{count}} licences",
+      "licencesFailed": "The licences could not be loaded.",
+      "materialIcons": "Material Icons",
+      "roboto": "Roboto"
+    },
+    "privacy": {
+      "de": {
+        "title": "Datenschutzerklärung",
+        "intro": {
+          "title": "Kurz gesagt",
+          "text": "StrategyTown hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Die App schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
+        },
+        "controller": {
+          "title": "Verantwortlich",
+          "text": "Christian Scheub\nZiegeläcker 56\n71560 Sulzbach an der Murr\nDeutschland\n\nTelefon: +49 176 21674883\nE-Mail: christian.developer.app@gmail.com"
+        },
+        "device": {
+          "title": "Was auf deinem Gerät bleibt",
+          "text": "Spielstände und Einstellungen werden nur auf deinem Gerät gespeichert, in der Web-Version im Speicher deines Browsers. Du löschst sie im Spiel (Spielstände), über die App-Daten oder Browserdaten oder durch Deinstallieren; eine Sicherung in deinem Google-Konto bleibt dabei bestehen. Eine Spielaufzeichnung kommt nur dann in die Zwischenablage, wenn du sie selbst kopierst."
+        },
+        "android": {
+          "title": "Android-App",
+          "text": "Die Android-App hat keine Berechtigung für den Internetzugriff. Wenn du in Android die Sicherung eingeschaltet hast, kann das System Spielstände und Einstellungen in deinem Google-Konto sichern. Das macht Android, nicht die App; es gelten die Bedingungen von Google."
+        },
+        "play": {
+          "title": "Kauf über Google Play",
+          "text": "Kauf und Download wickelt Google nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Google zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte.\n\nhttps://policies.google.com/privacy"
+        },
+        "web": {
+          "title": "Web-Version",
+          "text": "Die Web-Version und diese Seite liegen auf GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technische Daten wie deine IP-Adresse.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nFehlt für ein Symbol oder Emoji die Schrift, lädt das Spiel im Browser sie von Google Fonts (fonts.gstatic.com, Google). Dabei erhält Google deine IP-Adresse und Angaben zum Browser.\nhttps://policies.google.com/privacy\n\nRechtsgrundlage ist unser berechtigtes Interesse, das Spiel im Browser anzubieten (Art. 6 Abs. 1 lit. f DSGVO). Die Daten können in die USA übertragen werden. Wie lange GitHub und Google diese Daten speichern, steht in ihren Erklärungen."
+        },
+        "contact": {
+          "title": "Wenn du uns schreibst",
+          "text": "Deine Angaben nutzen wir nur, um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO), und löschen sie, wenn sie erledigt ist und keine Aufbewahrungspflicht besteht."
+        },
+        "rights": {
+          "title": "Deine Rechte",
+          "text": "Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, für uns beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg."
+        },
+        "objection": {
+          "title": "Widerspruchsrecht",
+          "text": "Du kannst der Verarbeitung in der Web-Version, die auf unserem berechtigten Interesse beruht, jederzeit aus Gründen widersprechen, die sich aus deiner besonderen Situation ergeben."
+        },
+        "changes": {
+          "title": "Stand",
+          "text": "Stand: 24. Dezember 2026. Ändert sich die App, passen wir diese Erklärung an."
+        }
+      },
+      "en": {
+        "title": "Privacy policy",
+        "intro": {
+          "title": "In short",
+          "text": "StrategyTown has no user account, no advertising, no analytics and no tracking. The app sends us no data. This policy covers the app and the web version."
+        },
+        "controller": {
+          "title": "Controller",
+          "text": "Christian Scheub\nZiegeläcker 56\n71560 Sulzbach an der Murr\nGermany\n\nPhone: +49 176 21674883\nEmail: christian.developer.app@gmail.com"
+        },
+        "device": {
+          "title": "What stays on your device",
+          "text": "Saved games and settings are stored only on your device, in the web version in your browser’s storage. You delete them in the game (saved games), through the app data or browser data, or by uninstalling; a backup in your Google account remains. A game recording goes to the clipboard only when you copy it yourself."
+        },
+        "android": {
+          "title": "Android app",
+          "text": "The Android app has no permission to access the internet. If you have turned on backup in Android, the system may back up saved games and settings to your Google account. Android does this, not the app; Google’s terms apply."
+        },
+        "play": {
+          "title": "Buying on Google Play",
+          "text": "Google handles purchase and download under its own privacy policy. We receive no payment data. Google shows us statistics and, if you have allowed sharing of diagnostics, crash reports.\n\nhttps://policies.google.com/privacy"
+        },
+        "web": {
+          "title": "Web version",
+          "text": "The web version and this page are hosted on GitHub Pages (GitHub, Inc., USA). When you open them, GitHub processes technical data such as your IP address.\nhttps://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\n\nWhen the font for a symbol or emoji is missing, the game in the browser loads it from Google Fonts (fonts.gstatic.com, Google). Google then receives your IP address and details of your browser.\nhttps://policies.google.com/privacy\n\nThe legal basis is our legitimate interest in offering the game in the browser (Art. 6(1)(f) GDPR). The data may be transferred to the USA. Their statements say how long GitHub and Google keep these data."
+        },
+        "contact": {
+          "title": "If you write to us",
+          "text": "We use your details only to answer your request (Art. 6(1)(b) or (f) GDPR) and delete them once it is settled and no duty to keep them applies."
+        },
+        "rights": {
+          "title": "Your rights",
+          "text": "You have the right of access, rectification, erasure, restriction of processing, data portability and objection. You can complain to a data protection authority; ours is the State Commissioner for Data Protection and Freedom of Information of Baden-Württemberg."
+        },
+        "objection": {
+          "title": "Right to object",
+          "text": "You can object at any time, on grounds relating to your particular situation, to the processing in the web version that rests on our legitimate interest."
+        },
+        "changes": {
+          "title": "Date",
+          "text": "As of 24 December 2026. When the app changes, we update this policy."
+        }
+      }
+    },
+    "imprint": {
+      "de": {
+        "title": "Impressum",
+        "provider": {
+          "title": "Angaben gemäß § 5 DDG",
+          "text": "Christian Scheub\nZiegeläcker 56\n71560 Sulzbach an der Murr"
+        },
+        "contact": {
+          "title": "Kontakt",
+          "text": "Telefon: +49 176 21674883\nE-Mail: christian.developer.app@gmail.com"
+        }
+      },
+      "en": {
+        "title": "Legal notice",
+        "provider": {
+          "title": "Information according to § 5 DDG",
+          "text": "Christian Scheub\nZiegeläcker 56\n71560 Sulzbach an der Murr\nGermany"
+        },
+        "contact": {
+          "title": "Contact",
+          "text": "Phone: +49 176 21674883\nEmail: christian.developer.app@gmail.com"
+        }
+      }
+    },
+    "credits": {
+      "earth": {
+        "title": "Map data: Natural Earth",
+        "text": "Coasts, borders, cities, rivers and lakes of the scenario map: made with Natural Earth (public domain).\nhttps://www.naturalearthdata.com"
+      },
+      "terrain": {
+        "title": "Elevation data: Terrain Tiles",
+        "text": "Mountains of the scenario map: Terrain Tiles on AWS Open Data.\nhttps://registry.opendata.aws/terrain-tiles/\n\n* Mapzen\n* ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736;\n* Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017;\n* Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich;\n* Canada terrain data contains information licensed under the Open Government Licence – Canada;\n* Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers;\n* Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration\n* Mexico terrain data source: INEGI, Continental relief, 2016;\n* New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved);\n* Norway terrain data © Kartverket;\n* United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved;\n* United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey."
+      },
+      "art": {
+        "title": "3D models and textures",
+        "text": "Made for StrategyTown."
+      },
+      "fonts": {
+        "title": "Fonts and icons",
+        "text": "Roboto by Google (Apache License 2.0) and Material Icons by Google (CC BY 4.0). In the browser, symbols and emoji come from the Noto fonts (SIL Open Font License 1.1)."
+      }
+    },
+    "editor": {
+      "worldTitle": "World",
+      "worldRandom": "Random",
+      "worldMine": "My map",
+      "places": "{{count}} start place",
+      "places_plural": "{{count}} start places",
+      "mapInfo": "{{width}} × {{height}} · {{places}}",
+      "change": "Change",
+      "endless": "Endless world",
+      "endlessHelp": "The land goes on beyond your map.",
+      "placesFromMap": "Start places come from your map.",
+      "summaryEndless": "endless world",
+      "notStarted": "The game could not be started on this map.",
+      "mapGone": "That map is not there any more.",
+      "spacingHidden": "Your map's start places are too close for wider spacing.",
+      "onMap": "Map: {{name}}",
+      "myMaps": "My maps",
+      "newMap": "New map",
+      "choose": "Choose",
+      "edit": "Edit",
+      "rename": "Rename",
+      "copy": "Copy",
+      "deleteTitle": "Delete \"{{name}}\"?",
+      "deleteText": "Saved games keep their own copy of the map.",
+      "draft": "Draft: {{count}} problem",
+      "draft_plural": "Draft: {{count}} problems",
+      "noMaps": "You have no maps yet.",
+      "mapName": "Name",
+      "save": "Save",
+      "defaultName": "My map",
+      "notStoredFull": "Not saved: the storage is full.",
+      "notStoredMany": "Not saved: {{count}} maps are the most. Delete one first.",
+      "notStored": "The map could not be saved.",
+      "shapeTitle": "Shape your map",
+      "startsTitle": "Set the starts",
+      "step": "Step {{number}} of 2",
+      "sizeSmall": "Small {{size}}",
+      "sizeMedium": "Medium {{size}}",
+      "sizeLarge": "Large {{size}}",
+      "shapeIsland": "Island",
+      "shapeLakes": "Lakes",
+      "shapeTwoValleys": "Two valleys",
+      "shapePlains": "Plains",
+      "water": "Water",
+      "forest": "Forest",
+      "mountains": "Mountains",
+      "amountLittle": "little",
+      "amountSome": "some",
+      "amountMuch": "much",
+      "shuffle": "Shuffle",
+      "nextStarts": "Next: starts",
+      "undo": "Undo",
+      "tapStart": "Tap a start, then tap its new place.",
+      "startSelected": "Start {{n}} selected. Tap its new place.",
+      "startPlaces": "Start places",
+      "fewer": "Fewer start places",
+      "more": "More start places",
+      "largerMap": "Use a larger map for more.",
+      "noFreePlace": "No free place is left for more.",
+      "mostPlaces": "{{count}} is the most.",
+      "fewestPlaces": "A game needs {{count}}.",
+      "useMap": "Use map",
+      "you": "You",
+      "mapPicture": "Picture of the map",
+      "export": "Export",
+      "exportTitle": "Export “{{name}}”",
+      "exportHelp": "Send this text to a friend. They paste it under Import.",
+      "exportDraft": "Fix the problems to export",
+      "copyText": "Copy text",
+      "copied": "Copied.",
+      "import": "Import",
+      "importTitle": "Import a map",
+      "importHint": "Paste the map text here",
+      "paste": "Paste",
+      "importNotAMap": "This is not a map text.",
+      "importIncomplete": "The text is incomplete. Copy all of it.",
+      "importNewer": "This map is from a newer version of the game.",
+      "importTooLarge": "This text is too long for a map.",
+      "imported": "Map imported.",
+      "startLabel": "Start {{n}}",
+      "warnings": "{{count}} warning",
+      "warnings_plural": "{{count}} warnings",
+      "discardTitle": "Discard your changes?",
+      "discardText": "The map is not saved yet.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing",
+      "issue_tooFewStarts": "A game needs at least two start places.",
+      "issue_startNotFree": "Start {{n}} is not on free grass.",
+      "issue_startHemmedIn": "Start {{n}} has too little room to walk.",
+      "issue_startNoRoom": "Start {{n}} has no room to build a city.",
+      "issue_startCutOff": "Start {{n}} cannot be reached from start {{m}}.",
+      "issue_startsTooClose": "Start {{n}} is too close to start {{m}}.",
+      "issue_startsNear": "Start {{n}} is close to start {{m}}.",
+      "issue_noWood": "No wood near start {{n}}.",
+      "issue_noStone": "No stone near start {{n}}.",
+      "issue_noFood": "No wheat near start {{n}}.",
+      "issue_noIron": "No iron near start {{n}}.",
+      "issue_littleLand": "There is little land to grow on."
     }
   }
 }

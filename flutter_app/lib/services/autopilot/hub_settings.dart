@@ -83,7 +83,8 @@ enum AutopilotArea {
   upgrades('Upgrades'),
   repair('Repairs'),
   rotation('Rotation'),
-  combat('Combat AI');
+  combat('Combat AI'),
+  settlers('Settlers');
 
   final String _label;
   const AutopilotArea(this._label);
@@ -130,8 +131,8 @@ class HubSettings {
   ];
 
   /// Areas that cost nothing and so take no part in the order of the money
-  /// (healing in the city is free); they always run first.
-  static const Set<AutopilotArea> free = {AutopilotArea.rotation, AutopilotArea.combat};
+  /// (healing in the city is free, so is founding a city); they always run first.
+  static const Set<AutopilotArea> free = {AutopilotArea.rotation, AutopilotArea.combat, AutopilotArea.settlers};
 
   /// The areas that spend money, so the ones that can save up (repairs cost nothing).
   static const Set<AutopilotArea> paying = {

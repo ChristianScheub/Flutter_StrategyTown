@@ -7,6 +7,7 @@ import '../../commands/game_command.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/movement_rules.dart';
 import '../../rules/naval_rules.dart';
 import '../../rules/path_finder.dart';
@@ -23,6 +24,7 @@ import 'counter_picker.dart';
 import 'covert_module.dart';
 import 'map_scan.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// The AI at sea: fishing boats feed it from the water, and a few warships
 /// from the harbour bombard what stands near the coast (the military module
@@ -223,7 +225,7 @@ class FleetModule {
     Position? best;
     var bestD = 1 << 30;
     reach.forEach((p, cost) {
-      if (cost == 0 || !_isFish(s.state.map.getTile(p))) return;
+      if (p == boat.position || !_isFish(s.state.map.getTile(p))) return;
       final d = cost;
       if (d < bestD) {
         bestD = d;
@@ -256,7 +258,7 @@ class FleetModule {
     var closestD = boat.position.manhattanDistance(far);
     reach.forEach((p, cost) {
       final d = p.manhattanDistance(far!);
-      if (cost > 0 && d < closestD) {
+      if (p != boat.position && d < closestD) {
         closestD = d;
         closest = p;
       }
@@ -279,7 +281,7 @@ class FleetModule {
   /// can sail next to: (water tile to sail to, land tile to step onto).
   (Position, Position)? _landingSite(Unit boat, Position target) {
     final scan = MapScan(s.state);
-    final canLand = _landingNear(target, 9);
+    final canLand = _landingCheck();
     final candidates = <Position>[];
     for (var d = 1; d <= 9; d++) {
       for (final p in scan.ring(target, d)) {
@@ -300,32 +302,25 @@ class FleetModule {
     return null;
   }
 
-  /// [NavalRules.landing] for the tiles within [reach] of [target]: the same answers there, from the units and buildings
-  /// there (the whole lists were put into sets for every look).
-  bool Function(Position) _landingNear(Position target, int reach) {
+  /// [NavalRules.landing] for one tile: the same answer, from what stands on it by the indexes by tile (the whole lists of
+  /// units and buildings were gone through, or put into sets, for every look).
+  bool Function(Position) _landingCheck() {
     final state = s.state;
-    int key(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
-    bool near(Position p) => (p.x - target.x).abs() + (p.y - target.y).abs() <= reach;
-    final aboard = {for (final ids in state.cargo.values) ...ids};
-    final standing = <int>{}, foreign = <int>{}, dams = <int>{};
-    final units = state.units;
-    for (var i = 0; i < units.length; i++) {
-      final u = units[i];
-      if (near(u.position) && !aboard.contains(u.id)) standing.add(key(u.position));
-    }
-    final buildings = state.buildings;
-    for (var i = 0; i < buildings.length; i++) {
-      final b = buildings[i];
-      if (!near(b.position)) continue;
-      if (b.ownerID != s.playerId) foreign.add(key(b.position));
-      if (b.type == BuildingType.dam) dams.add(key(b.position));
-    }
+    final units = state.units, buildings = state.buildings;
     final closed = TerritoryRules.closedLand(state, s.playerId);
     return (p) {
       if (closed.closedAt(p.x, p.y)) return false;
-      final k = key(p);
-      if (!state.map.getTile(p).isWalkable && !dams.contains(k)) return false;
-      return !standing.contains(k) && !foreign.contains(k);
+      final here = CombatRules.buildingPlacesAt(buildings, p.x, p.y);
+      var foreign = false, dam = false;
+      if (here != null) {
+        for (final i in here) {
+          if (buildings[i].ownerID != s.playerId) foreign = true;
+          if (buildings[i].type == BuildingType.dam) dam = true;
+        }
+      }
+      if (foreign || !state.map.getTile(p).isWalkable && !dam) return false;
+      final standing = CombatRules.unitPlacesAt(units, p.x, p.y);
+      return standing == null || !standing.any((i) => !state.isEmbarked(units[i].id));
     };
   }
 
@@ -385,7 +380,7 @@ class FleetModule {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
         Position(x: boat.x + d.$1, y: boat.y + d.$2),
     ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandOn(s.state, s.playerId, p)).toList();
-    spots.sort((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
+    spots.sortSame((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
     return spots;
   }
 
@@ -394,7 +389,7 @@ class FleetModule {
     final room = wanted - NavalRules.cargoOf(s.state, boat.id).length;
     if (room <= 0) return;
     var soldiers = v.army.where((u) => !u.isSiege && u.canAct).toList()
-      ..sort((a, b) => a.position
+      ..sortSame((a, b) => a.position
           .manhattanDistance(boat.position)
           .compareTo(b.position.manhattanDistance(boat.position)));
     // Next logic: only as many soldiers as there is room for are drawn to the

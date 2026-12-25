@@ -104,8 +104,9 @@ class CombatRunner extends ChangeNotifier {
         !_enabled.contains(me) ||
         state.currentPlayerId != me ||
         !state.isHumanPlayer(me) ||
-        state.isGameOver)
+        state.isGameOver) {
       return;
+    }
     _running = true;
     try {
       final held = {..._excluded, ...rotating()};

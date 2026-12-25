@@ -8,7 +8,11 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../services/settings_service.dart';
+import '../../services/map_library.dart';
 import '../../services/setup_choice.dart';
+import '../editor/editor_widgets.dart';
+import '../editor/map_paint.dart';
+import '../editor/my_maps_screen.dart';
 import 'game_options_panel.dart';
 import 'playstyles.dart';
 import 'rival_sheet.dart';
@@ -32,11 +36,31 @@ class GameSetupScreen extends StatefulWidget {
   /// the screen says it ends. Null from the start screen.
   final int? runningRound;
 
+  /// False when nothing was remembered yet: there is no "Last setup" to take, and the free game starts on "First game".
+  final bool hasLast;
+
   /// False when the player has no game yet and must answer: no Back, and the system's back does nothing.
   final bool cancellable;
 
   const GameSetupScreen(
-      {super.key, this.scenario = Scenario.free, required this.initial, this.initialFaction, this.runningRound, this.cancellable = true});
+      {super.key,
+      this.scenario = Scenario.free,
+      required this.initial,
+      this.initialFaction,
+      this.runningRound,
+      this.cancellable = true,
+      this.hasLast = true,
+      this.initialMap,
+      this.initialMine,
+      this.openOnMine = false,
+      this.initialEndless = false});
+
+  /// The player's map of the last game on one, the set-up of that game, whether that was the last game at all (the screen
+  /// then opens on "My map"), and whether the world went on beyond it.
+  final SavedMap? initialMap;
+  final GameSetup? initialMine;
+  final bool openOnMine;
+  final bool initialEndless;
 
   /// The set-up of the last visit made fit for [scenario]: what it fixes has the preset's value, and a scenario with
   /// sites has one level that can be played (Easy when the one chosen earlier cannot).
@@ -56,17 +80,33 @@ class GameSetupScreen extends StatefulWidget {
   /// Asks how [scenario] should be played on this screen: what was chosen last time is the start, and what is chosen is
   /// remembered. Null when the player went back (or the context is gone).
   static Future<SetupChoice?> ask(BuildContext context, Scenario scenario, {int? runningRound, bool cancellable = true}) async {
-    final saved = await SettingsService.loadSetup(scenario);
+    final remembered = await SettingsService.savedSetup(scenario);
+    final saved = remembered ?? await SettingsService.loadSetup(scenario);
+    if (!context.mounted) return null;
+    // The own map is offered in the free game only.
+    final drawn = scenario == Scenario.free ? await SettingsService.savedDrawnSetup() : null;
+    final map = drawn == null ? null : await MapLibrary.read(drawn.mapKey);
+    final usable = map != null && MapCheck.isPlayable(map.map);
     if (!context.mounted) return null;
     final choice = await Navigator.of(context).push<SetupChoice>(MaterialPageRoute(
         builder: (_) => GameSetupScreen(
+            initialMap: usable ? map : null,
+            initialMine: usable ? drawn?.setup : null,
+            openOnMine: usable && (drawn?.mine ?? false),
+            initialEndless: drawn?.endless ?? false,
             scenario: scenario,
             initial: saved.setup,
             initialFaction: saved.faction,
             runningRound: runningRound,
-            cancellable: cancellable)));
+            cancellable: cancellable,
+            hasLast: remembered != null)));
     if (choice == null) return null;
-    await SettingsService.saveSetup(scenario, choice);
+    if (choice.drawn != null) {
+      await SettingsService.saveDrawnSetup(choice.setup, mapKey: choice.mapKey!, endless: choice.endless);
+    } else {
+      await SettingsService.saveSetup(scenario, choice);
+      if (scenario == Scenario.free) await SettingsService.leaveDrawnSetup();
+    }
     return choice;
   }
 
@@ -82,6 +122,14 @@ const _rivalColors = [
 class _GameSetupScreenState extends State<GameSetupScreen> {
   late GameSetup _setup = GameSetupScreen.normalize(widget.scenario, widget.initial);
   String _preset = 'last';
+
+  /// The player's map; the world is it while [_mine]. The set-up of the other world is kept in [_other].
+  late SavedMap? _map = widget.initialMap;
+  late bool _mine = false;
+  late GameSetup? _other = widget.initialMine;
+  late bool _endless = widget.initialEndless;
+  bool get _offersMine => widget.scenario == Scenario.free;
+  int get _maxRivals => _mine ? math.min(GameSetup.maxOpponents, _map!.map.starts.length - 1) : GameSetup.maxOpponents;
 
   /// A scenario with sites: the factions of its region layer (empty for the free game).
   late final StartKind _kind = widget.scenario.start;
@@ -103,8 +151,85 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     styles: [null, 'turtle', 'rusher', 'boomer', null, null],
   );
 
-  /// The draft as the start will take it: what the scenario fixes has the preset's value, whatever the controls say.
-  void _draft(GameSetup next) => _setup = GameSetupScreen.normalize(widget.scenario, next);
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.hasLast && widget.scenario == Scenario.free) {
+      _preset = 'first';
+      _draft(_setup.copyWith(levels: _first.levels, styles: _first.styles));
+    }
+    if (widget.openOnMine && _map != null) {
+      _switchWorld(true);
+      _preset = 'last';
+    }
+  }
+
+  /// The smallest distance between two start places of the own map: cities may not be asked to stand farther apart.
+  int? get _placesApart {
+    if (!_mine) return null;
+    final starts = _map!.map.starts;
+    var least = 1 << 20;
+    for (var i = 0; i < starts.length; i++) {
+      for (var j = i + 1; j < starts.length; j++) {
+        least = math.min(least, (starts[i].$1 - starts[j].$1).abs() + (starts[i].$2 - starts[j].$2).abs());
+      }
+    }
+    return least;
+  }
+
+  void _switchWorld(bool mine) {
+    if (mine == _mine) return;
+    final now = _setup;
+    _mine = mine;
+    final next = _other ?? now;
+    _other = now;
+    _preset = 'custom';
+    _draft(next);
+  }
+
+  Future<void> _chooseWorld(bool mine) async {
+    if (!mine) {
+      setState(() => _switchWorld(false));
+    } else if (_map != null) {
+      setState(() => _switchWorld(true));
+    } else {
+      await _openMaps();
+    }
+  }
+
+  /// "My maps": the chosen one becomes the world; without one, the screen stays as it was, or goes back to a random world
+  /// when its map is gone.
+  Future<void> _openMaps() async {
+    final key = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const MyMapsScreen()));
+    final wanted = key ?? _map?.key;
+    final map = wanted == null ? null : await MapLibrary.read(wanted);
+    if (!mounted) return;
+    final usable = map != null && MapCheck.isPlayable(map.map);
+    setState(() {
+      if (usable) {
+        _map = map;
+        if (key != null) _switchWorld(true);
+        _draft(_setup);
+      } else if (_map != null) {
+        _switchWorld(false);
+        _map = null;
+      }
+    });
+    if (!usable && wanted != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('editor:mapGone'))));
+  }
+
+  /// The draft as the start will take it: what the scenario fixes has the preset's value, whatever the controls say, and
+  /// on the own map there are no more rivals than start places and no city spacing wider than they are apart.
+  void _draft(GameSetup next) {
+    var fit = GameSetupScreen.normalize(widget.scenario, next);
+    if (_mine) {
+      if (fit.opponents > _maxRivals) fit = fit.withOpponents(_maxRivals);
+      if (fit.citySpacing.gap > _placesApart!) {
+        fit = fit.copyWith(citySpacing: CitySpacing.values.lastWhere((c) => c.gap <= _placesApart!));
+      }
+    }
+    _setup = fit;
+  }
 
   void _apply(String key, GameSetup rivals) => setState(() {
         _preset = key;
@@ -148,6 +273,63 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
         child: Text(t.toUpperCase(), style: const TextStyle(fontSize: 13, color: HudStyle.muted, letterSpacing: .8)),
       );
 
+  /// Where the game is played: a random world or the player's map. The first thing on the screen.
+  Widget _worldChoice() {
+    final map = _map?.map;
+    return _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _title(context.t('editor:worldTitle')),
+      const SizedBox(height: 8),
+      EditorChoice<bool>(
+        keyPrefix: 'world',
+        values: const [false, true],
+        id: (mine) => mine ? 'mine' : 'random',
+        value: _mine,
+        label: (mine) => Text(context.t(mine ? 'editor:worldMine' : 'editor:worldRandom')),
+        onChanged: _chooseWorld,
+      ),
+      if (_mine && map != null) ...[
+        const SizedBox(height: 8),
+        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            MapThumb(map, side: 64),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(map.name, key: const ValueKey('map-name-shown'), style: const TextStyle(fontSize: 16, color: HudStyle.gold)),
+                Text(
+                    context.t('editor:mapInfo',
+                        args: {'width': map.width, 'height': map.height, 'places': context.t('editor:places', count: map.starts.length)}),
+                    style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+              ]),
+            ),
+          ]),
+          OutlinedButton(
+              key: const ValueKey('change-map'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(editorTouch, editorTouch)),
+              onPressed: _openMaps,
+              child: Text(context.t('editor:change'))),
+        ]),
+        Padding(padding: const EdgeInsets.only(top: 6), child: Text(context.t('editor:placesFromMap'), style: const TextStyle(fontSize: 13, color: HudStyle.muted))),
+        const SizedBox(height: 4),
+        // The whole row is tapped; its own Material, so that the splash shows on the panel.
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+          key: const ValueKey('endless'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.t('editor:endless'), style: const TextStyle(fontSize: 15)),
+          subtitle: Text(context.t('editor:endlessHelp'), style: const TextStyle(fontSize: 13, color: HudStyle.muted)),
+          // Off, the track and the knob still stand out from the panel.
+          inactiveTrackColor: const Color(0xFF3A4559),
+          inactiveThumbColor: const Color(0xFFCBD3E0),
+          value: _endless,
+          onChanged: (on) => setState(() => _endless = on),
+        ),
+        ),
+      ],
+    ]));
+  }
+
   Widget _world() {
     final n = _setup.opponents;
     final options = GameOptionsPanel(
@@ -156,6 +338,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       hidden: {...widget.scenario.hiddenOptions, if (widget.scenario != Scenario.free) SetupOption.researchVictory},
       fixed: widget.scenario.setup.fixed,
       noun: _sites ? widget.scenario.factionNoun : 'rival',
+      maxCityGap: _placesApart,
     );
     if (_sites) return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [_title(context.t('setup:computerPlayers')), _difficulty(), options]));
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -164,10 +347,12 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       Row(children: [
         _RoundButton(key: const ValueKey('fewer'), icon: Icons.remove, onTap: n > GameSetup.minOpponents ? () => _change(_setup.withOpponents(n - 1)) : null),
         SizedBox(width: 44, child: Text('$n', key: const ValueKey('rival-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
-        _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < GameSetup.maxOpponents ? () => _change(_setup.withOpponents(n + 1)) : null),
+        _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < _maxRivals ? () => _change(_setup.withOpponents(n + 1)) : null),
         const SizedBox(width: 8),
-        Text(context.t('setup:maxRivals', args: {'max': GameSetup.maxOpponents}), style: const TextStyle(color: HudStyle.muted)),
+        Text(context.t('setup:maxRivals', args: {'max': _maxRivals}), style: const TextStyle(color: HudStyle.muted)),
       ]),
+      // On the own map the players start on its places.
+      if (!_mine) ...[
       _label(context.t('setup:startDistance')),
       OptionSeg<StartDistance>(
         keyPrefix: 'distance',
@@ -182,9 +367,9 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
         child: Text(context.t('setup:startDistanceHelp', args: {'radius': _setup.distance.radius}),
             style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       ),
+      ],
       options,
-      const SizedBox(height: 14),
-      Center(child: _Ring(rivals: n)),
+      if (!_mine) ...[const SizedBox(height: 14), Center(child: _Ring(rivals: n))],
     ]));
   }
 
@@ -263,14 +448,15 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   Widget _rivals({required bool scrollList}) {
     final rows = [for (var i = 0; i < _setup.opponents; i++) _RivalRow(index: i, setup: _setup, onTap: () => _edit(i))];
     return _panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title(context.t('setup:rivals'), context.t('setup:rivalCount', args: {'number': _setup.opponents, 'max': GameSetup.maxOpponents})),
+      _title(context.t('setup:rivals'), context.t('setup:rivalCount', args: {'number': _setup.opponents, 'max': _maxRivals})),
       const SizedBox(height: 10),
       Text(context.t('setup:startFromSetup'), style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
       const SizedBox(height: 6),
       Wrap(spacing: 8, runSpacing: 4, children: [
         _presetChip('first', context.t('setup:presetFirst'), _first),
         _presetChip('mixed', context.t('setup:presetMixed'), _mixed),
-        _presetChip('last', context.t('setup:presetLast'), widget.initial),
+        // Each world has its own last set-up.
+        _presetChip('last', context.t('setup:presetLast'), _mine ? widget.initialMine : (widget.hasLast ? widget.initial : null)),
         ChoiceChip(key: const ValueKey('preset-custom'), label: Text(context.t('setup:presetCustom')), selected: _preset == 'custom', onSelected: null),
       ]),
       const SizedBox(height: 10),
@@ -331,12 +517,11 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   String _eventsPart(String key, EventFrequency f) =>
       context.t(key, context: f.name, args: {'frequency': f.nameIn(context).toLowerCase()});
 
-  List<InlineSpan> _worldParts({bool classicWorld = false}) {
+  List<InlineSpan> _worldParts() {
     const gold = TextStyle(color: HudStyle.gold);
     return [
       if (_setup.citySpacing != CitySpacing.close) TextSpan(text: ' · ${_spacingPart()}', style: gold),
       if (_setup.fogOfWar) TextSpan(text: ' · ${context.t('setup:summaryFog')}', style: gold),
-      if (classicWorld && _setup.worldStyle == WorldStyle.classic) TextSpan(text: ' · ${context.t('setup:summaryClassicWorld')}', style: gold),
       if (_setup.events.isOn) TextSpan(text: ' · ${_eventsPart('setup:summaryEvents', _setup.events)}', style: gold),
       if (_setup.events.isOn && _setup.sky.isOn) TextSpan(text: ' · ${_eventsPart('setup:summarySkyEvents', _setup.sky)}', style: gold),
     ];
@@ -406,8 +591,11 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       if (_setup.opponents > 1) const SizedBox(height: 4),
       Text.rich(
           TextSpan(children: [
-            TextSpan(text: context.t('setup:distanceWorld', args: {'distance': _setup.distance.nameIn(context)})),
-            ..._worldParts(classicWorld: true),
+            TextSpan(
+                text: _mine
+                    ? [_map!.map.name, if (_endless) context.t('editor:summaryEndless')].join(' · ')
+                    : context.t('setup:distanceWorld', args: {'distance': _setup.distance.nameIn(context)})),
+            ..._worldParts(),
           ]),
           key: const ValueKey('world-summary'),
           style: const TextStyle(fontSize: 14, color: HudStyle.muted)),
@@ -443,7 +631,8 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       height: 56,
       child: FilledButton(
         key: const ValueKey('start-game'),
-        onPressed: () => Navigator.pop(context, SetupChoice(_setup, _faction)),
+        onPressed: () => Navigator.pop(
+            context, _mine ? SetupChoice(_setup, _faction, _map!.map, _map!.key, _endless) : SetupChoice(_setup, _faction)),
         child: Text(context.t(running != null ? 'setup:startNewGame' : 'setup:startGame'), style: const TextStyle(fontSize: 18)),
       ),
     );
@@ -488,7 +677,10 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
             ? Padding(
                 padding: const EdgeInsets.fromLTRB(36, 8, 36, 36),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  SizedBox(width: 330, child: SingleChildScrollView(child: _world())),
+                  SizedBox(
+                      width: 330,
+                      child: SingleChildScrollView(
+                          child: Column(children: [if (_offersMine) ...[_worldChoice(), const SizedBox(height: 10)], _world()]))),
                   const SizedBox(width: 20),
                   Expanded(child: _sites ? _factionList(scroll: true) : _rivals(scrollList: true)),
                   const SizedBox(width: 20),
@@ -500,7 +692,9 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 640),
-                    child: Column(children: [_sites ? _factionList(scroll: false) : _rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
+                    child: Column(children: [
+                      if (_offersMine) ...[_worldChoice(), const SizedBox(height: 10)],
+                      _sites ? _factionList(scroll: false) : _rivals(scrollList: false), const SizedBox(height: 10), _world(), const SizedBox(height: 10), _summary(withStart: false)]),
                   ),
                 ),
               );
@@ -558,7 +752,10 @@ class _RivalRow extends StatelessWidget {
           decoration: BoxDecoration(color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
             _Dot(index + 1, size: 30),
-            if (!narrow) ...[const SizedBox(width: 10), SizedBox(width: 66, child: Text(context.t('setup:rivalNumber', args: {'number': index + 1}), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)))],
+            if (!narrow) ...[const SizedBox(width: 10), SizedBox(
+                width: 66,
+                // A longer word for "Rival" gets smaller, not cut.
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(context.t('setup:rivalNumber', args: {'number': index + 1}), style: const TextStyle(fontSize: 14))))],
             SizedBox(width: narrow ? 6 : 8),
             Container(
               height: 40,

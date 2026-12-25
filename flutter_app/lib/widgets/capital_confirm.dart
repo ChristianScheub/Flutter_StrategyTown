@@ -22,12 +22,17 @@ class CapitalConfirm {
       if (old != null && old.level >= CityArea.capitalLevel)
         context.t('capitalConfirm:fallsBack', args: {'name': area.nameOf(old.id), 'level': CityArea.capitalLevel - 1}),
       context.t('capitalConfirm:canMove', args: {'rounds': CityArea.moveCapitalPause}),
+      if (CapitalRules.claimOf(state, city.ownerID) != null) context.t('capitalConfirm:endsCountdown'),
     ];
   }
 
   /// Asks whether [city] should become the capital; true when confirmed.
   static Future<bool> ask(BuildContext context, GameState state, CityCenter city) async {
-    final cost = CityArea.moveCapitalCost.entries.map((e) => '${shortCost(e.value)} ${e.key.wordIn(context)}').join(', ');
+    final cost = CapitalRules.moveCost(state, city.ownerID)
+        .entries
+        .map((e) => '${shortCost(e.value)} ${e.key.wordIn(context)}')
+        .join(', ');
+    final doubled = CapitalRules.applies(state) ? CapitalRules.doublings(state, city.ownerID) : 0;
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -38,7 +43,11 @@ class CapitalConfirm {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final l in lines(context, state, city)) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l)),
-            Text(context.t('capitalConfirm:costs', args: {'cost': cost}), style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(
+                doubled == 0
+                    ? context.t('capitalConfirm:costs', args: {'cost': cost})
+                    : context.t('capitalConfirm:costsDoubled', args: {'cost': cost}, count: doubled),
+                style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
         ),
         actions: [

@@ -70,7 +70,7 @@ void main() {
     test('a mine upgrades stone and iron alike, and the yield rises with every level', () {
       var m = atLevel(BuildingType.mine, 1) as Mine;
       while (m.level < 40) {
-        final next = m.upgrade() as Mine;
+        final next = m.upgrade();
         expect(next.stonePerTurn, greaterThan(m.stonePerTurn));
         expect(next.ironPerTurn, greaterThan(m.ironPerTurn));
         m = next;

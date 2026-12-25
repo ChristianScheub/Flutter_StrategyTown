@@ -1,6 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 /// Whether computer player 'a' sees a chance against 'b' in [turn] of an

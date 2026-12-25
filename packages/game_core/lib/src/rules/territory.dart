@@ -97,7 +97,8 @@ final class Territory {
   }
 
   /// The players that own a building, and so may own land (worked out once per territory).
-  late final Set<String> owners = _owners();
+  Set<String> get owners => _ownersFound ??= _owners();
+  Set<String>? _ownersFound;
 
   Set<String> _owners() {
     final owners = <String>{};
@@ -139,6 +140,17 @@ final class Territory {
     _ring[_ringLast] = territory;
     _kept[buildings] = territory;
     return territory;
+  }
+
+  /// Keeps the territory of [whatIf], a copy of [from] as for [CityArea.keepForWhatIf] (a trial wall), patched from that of
+  /// [from] and without a place in the ring. Where it cannot be patched, [of] works it out as before.
+  static void keepForWhatIf(GameState whatIf, GameState from) {
+    final base = of(from);
+    CityArea.keepForWhatIf(whatIf, from);
+    final area = CityArea.of(whatIf);
+    if (!CityArea.sameLand(base._area, area)) return;
+    final next = base._patched(whatIf.buildings, area);
+    if (next != null) _kept[whatIf.buildings] = next;
   }
 
   static final Expando<Territory> _kept = Expando();
@@ -213,14 +225,15 @@ final class Territory {
     final added = [for (var k = kept; k < buildings.length; k++) TerritorySource.of(buildings[k])];
     if (added.any((s) => s.tier == SourceTier.city)) return null;
 
-    final next = [...was];
+    // One bulk copy; [next] becomes [sources] as it is, which nothing changes afterwards. The new sources come with the
+    // copy: growing a copy of this size afterwards costs more than ten times the copy.
+    final next = added.isEmpty ? was.sublist(0) : was + added;
     for (var r = removed.length - 1; r >= 0; r--) {
       next.removeAt(removed[r]);
     }
     for (var c = 0; c < changed.length; c++) {
       next[changed[c]] = changedInto[c];
     }
-    next.addAll(added);
 
     final reaching = [...changedInto, ...added];
     final claims = _claims.copy(reaching, removed);
@@ -233,7 +246,16 @@ final class Territory {
     for (var k = kept; k < next.length; k++) {
       claimed += _enter(next, k, claims, tiles);
     }
-    return Territory._(List.unmodifiable(next), tiles, claims, claimed, area, buildings);
+    final territory = Territory._(next, tiles, claims, claimed, area, buildings);
+    // No source gone or in other hands and no new owner (an upgrade): the same owners in the same order.
+    final owners = _ownersFound;
+    if (owners != null &&
+        removed.isEmpty &&
+        changed.every((k) => next[k].ownerId == was[k].ownerId) &&
+        added.every((s) => owners.contains(s.ownerId))) {
+      territory._ownersFound = owners;
+    }
+    return territory;
   }
 
   /// Whether [now] in the place of [was] only adds claims: no city (its land comes from the [CityArea]), the same tile and
@@ -347,7 +369,7 @@ final class Territory {
       final s = sources[i];
       if (tiles.putIfAbsent(s.x, s.y, i) && claims.get(s.x, s.y) < 0) claimed++;
     }
-    return Territory._(List.unmodifiable(sources), tiles, claims, claimed, area, buildings);
+    return Territory._(sources, tiles, claims, claimed, area, buildings);
   }
 
   /// Calls [visit] with the tile and the Manhattan distance of every tile of the diamond of [s].

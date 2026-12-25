@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:riverpod/riverpod.dart';
 
@@ -45,7 +44,7 @@ void main(List<String> args) {
     final c = ProviderContainer();
     try {
       GameRng.seed(seed);
-      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.medium, worldStyle: WorldStyle.realistic);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.medium);
       final notifier = c.read(gameStateProvider.notifier);
       final controller = c.read(gameControllerProvider);
       for (final id in c.read(gameStateProvider).playerManager.playerIds) {
@@ -169,7 +168,9 @@ Map<String, ({int? first, int? second})> referencePayments() {
   final results = <String, ({int? first, int? second})>{};
   for (final id in saved.activePlayerIds) {
     if (!ResearchRules.hasLibrary(saved, id) ||
-        !saved.buildings.any((b) => b.ownerID == id && b.type == BuildingType.university)) continue;
+        !saved.buildings.any((b) => b.ownerID == id && b.type == BuildingType.university)) {
+      continue;
+    }
     GameRng.seed(1);
     final memory = AiMemory();
     var state = saved.copyWith(currentPlayerId: id, researchVictory: true,

@@ -16,17 +16,25 @@ import 'zones_plan.dart';
 /// destinations, exploring), what is being placed (ghost, planned buildings, wall
 /// plan) and the fog of war. Each lies on the ground and follows the terrain.
 /// The integrator adds `...overlayLayers()` to the layer list.
-List<SceneLayer> overlayLayers() => [
+List<SceneLayer> overlayLayers() {
+  var far = false;
+  return [
       PlanLayer<TerritoryPlan>(
         name: 'territory',
         renderOrder: 0.9,
-        watch: (f) => [f.input.territory, f.input.map.enemyBuildings, f.input.map.enemyUnits],
+        watch: (f) => [
+          f.input.territory,
+          f.input.map.enemyBuildings,
+          f.input.map.enemyUnits,
+          far = TerritoryPlan.farAt(f.zoom, was: far),
+        ],
         planOf: (f) => TerritoryPlan.of(
             f.input.territory,
             OwnerColors.of({
               for (final b in f.input.map.enemyBuildings ?? const <Building>[]) b.ownerID,
               for (final u in f.input.map.enemyUnits ?? const <Unit>[]) u.ownerID,
-            })),
+            }),
+            far: far),
       ),
       PlanLayer<ZonesPlan>(
         name: 'zones',
@@ -53,12 +61,15 @@ List<SceneLayer> overlayLayers() => [
           f.input.map.travelDestinations,
           f.input.map.travelRoutes,
           f.input.map.exploreMarks,
+          f.input.map.rallyFlags,
+          f.input.map.rallyPath,
           f.input.map.units,
         ],
         planOf: (f) {
           final m = f.input.map;
           return TravelPlan.from(
-            destinations: m.travelDestinations,
+            destinations: [...m.travelDestinations, for (final flag in m.rallyFlags) flag.position],
+            path: m.rallyPath,
             routes: m.travelRoutes,
             units: m.units,
             exploreMarks: m.exploreMarks,
@@ -73,3 +84,4 @@ List<SceneLayer> overlayLayers() => [
       ),
       FogLayer(),
     ];
+}

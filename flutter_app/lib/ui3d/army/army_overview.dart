@@ -1,7 +1,7 @@
+import '../../services/auto_harvest/auto_travel_service.dart';
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart' show AiView;
 import '../hud/round_report.dart' show nearestCityName;
 import '../render/defense_view.dart';
 
@@ -209,6 +209,7 @@ class ArmyOverview {
     GameState state, {
     Map<String, AutoOrder> orders = const {},
     Set<String> builders = const {},
+    Set<String> waiting = const {},
     Map<String, List<String>> marches = const {},
     Map<String, MarchStop> stops = const {},
     Set<String>? known,
@@ -244,7 +245,7 @@ class ArmyOverview {
     final upgradeable = <Unit>[];
     var garrisonNew = 0, garrisonShips = 0;
     final hitCache = <Position, bool>{};
-    bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p));
+    bool hit(Position p) => hitCache[p] ??= enemies.any((e) => MarchService.canHit(e, p, stride: MarchService.landFactor(state, e)));
 
     for (final u in own) {
       final order = orders[u.id];
@@ -262,6 +263,8 @@ class ArmyOverview {
         danger.add(u);
         continue;
       }
+      // Waits at a rally point as the player wished: nothing to remind of.
+      if (waiting.contains(u.id)) continue;
       if (reminders.idleWorkers && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
         idle.add(u);
         continue;
@@ -292,7 +295,7 @@ class ArmyOverview {
       ..._emptyCities(state, own, enemies),
       ..._fronts(state, danger, enemies),
       for (final e in stops.entries)
-        if (_march(state, e.key, marches[e.key] ?? const [], e.value) case final need?) need,
+        ?_march(state, e.key, marches[e.key] ?? const [], e.value),
       if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle), tr('armyOverview:noOrder', args: {'units': armyName(idle)})),
       if (fresh.isNotEmpty)
         _group(
@@ -336,7 +339,9 @@ class ArmyOverview {
 
   static List<List<Unit>> _upgradeGroups(List<Unit> units) {
     final byType = <UnitType, List<Unit>>{};
-    for (final u in units) (byType[u.type] ??= []).add(u);
+    for (final u in units) {
+      (byType[u.type] ??= []).add(u);
+    }
     return byType.values.toList();
   }
 
@@ -371,7 +376,7 @@ class ArmyOverview {
       if (own.any((u) => u.position == c.position && u.isCombatUnit)) continue;
       Unit? threat;
       for (final e in enemies) {
-        if (!e.canCapture || !MarchService.canHit(e, c.position)) continue;
+        if (!e.canCapture || !MarchService.canHit(e, c.position, stride: MarchService.landFactor(state, e))) continue;
         if (threat == null || e.position.manhattanDistance(c.position) < threat.position.manhattanDistance(c.position)) {
           threat = e;
         }
@@ -390,7 +395,12 @@ class ArmyOverview {
       final route = guard == null ? null : PathFinder.path(state, guard, c.position, maxNodes: 3000);
       final rounds = guard == null || route == null
           ? null
-          : ((route.length - MovementRules.reachBudget(state, guard)) / MovementRules.fullReach(state, guard)).ceil().clamp(0, route.length);
+          // The turns after this one.
+          : (AutoTravelService.estimateFor(guard, route.length,
+                          stride: MovementRules.strideOf(state, guard), costs: AutoTravelService.stepCosts(state, guard, route))
+                      .turns! -
+                  (guard.canAct ? 1 : 0))
+              .clamp(0, route.length);
       out.add(ArmyNeed(
         ArmyNeedKind.cityEmpty,
         tr('armyOverview:cityEmpty', count: d, args: {'city': area.nameOf(c.id), 'threat': threat.type.nameIn(null)}),
@@ -415,7 +425,7 @@ class ArmyOverview {
       final tiles = {for (final u in c) u.position};
       final stacks = {
         for (final e in enemies)
-          if (tiles.any((p) => MarchService.canHit(e, p))) e.position,
+          if (tiles.any((p) => MarchService.canHit(e, p, stride: MarchService.landFactor(state, e)))) e.position,
       };
       final (focus, type) = _focus(c);
       var mine = 0.0, theirs = 0.0;
@@ -448,7 +458,7 @@ class ArmyOverview {
   static ArmyNeed? _march(GameState state, String group, List<String> ids, MarchStop stop) {
     final units = [
       for (final id in ids)
-        if (GameState.unitById(state.units, id) case final u?) u,
+        ?GameState.unitById(state.units, id),
     ];
     if (units.isEmpty) return null;
     final (focus, type) = _focus(units);

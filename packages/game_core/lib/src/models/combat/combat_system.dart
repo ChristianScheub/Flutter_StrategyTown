@@ -15,6 +15,7 @@ import '../../rules/veteran_rules.dart';
 import 'attack_breakdown.dart';
 import 'counter_table.dart';
 import '../../services/score_service.dart';
+import '../same_sort.dart';
 
 /// One unit hit by a shot at a stack: the damage it takes (at most its
 /// health) and whether it falls.
@@ -119,7 +120,7 @@ class CombatSystem {
   /// can), then the first in the list.
   static List<Unit> stackOrder(List<Unit> stack) {
     final indexed = [for (var i = 0; i < stack.length; i++) (i, stack[i])];
-    indexed.sort((a, b) {
+    indexed.sortSame((a, b) {
       final byKind = (b.$2.isCombatUnit ? 1 : 0).compareTo(a.$2.isCombatUnit ? 1 : 0);
       if (byKind != 0) return byKind;
       final byHealth = a.$2.currentHealth.compareTo(b.$2.currentHealth);
@@ -234,7 +235,7 @@ class CombatSystem {
     } else {
       final spent = GameState.placesOf(state.units, spentId);
       for (final i in spent) {
-        units[i] = units[i].copyWith(actionsLeft: 0);
+        units[i] = units[i].spent();
       }
       ListChanges.replaced(units, state.units, ({...replaced, ...spent}.toList()..sort()));
     }
@@ -244,7 +245,7 @@ class CombatSystem {
   /// The units of [id] in [units] (a new list) without actions left.
   static void _spend(List<Unit> units, String id) {
     for (final i in GameState.placesOf(units, id)) {
-      units[i] = units[i].copyWith(actionsLeft: 0);
+      units[i] = units[i].spent();
     }
   }
 

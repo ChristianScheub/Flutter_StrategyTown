@@ -27,14 +27,17 @@ class MarchRow {
   const MarchRow(this.group, this.name, this.goal, {this.turnsLeft, this.stopped});
 }
 
-/// A wall plan as the overview lists it.
-class WallRow {
+/// An architect's blueprint as the overview lists it.
+class BlueprintRow {
   final String unitId;
-  final int built;
-  final int total;
+
+  /// The number of the architect.
+  final int number;
+
+  /// The steps still to build.
+  final int steps;
   final Position at;
-  final bool dam;
-  const WallRow(this.unitId, this.built, this.total, this.at, {this.dam = false});
+  const BlueprintRow(this.unitId, this.number, this.steps, this.at);
 }
 
 /// The army overview: what needs the player and what is fine, with the
@@ -82,7 +85,7 @@ class ArmyOverviewSheet extends StatefulWidget {
 
   /// Units harvesting automatically, by resource.
   final Map<ResourceType, int> harvest;
-  final List<WallRow> walls;
+  final List<BlueprintRow> walls;
 
   /// Units on their way to build something ("Send to…" and build).
   final int sentToBuild;
@@ -400,17 +403,10 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
       for (final w in walls)
         _row(
           key: ValueKey('wall-${w.unitId}'),
-          icon: Icons.fort_outlined,
-          title: w.dam
-              ? context.t('armySheet:damPlan', args: {'tile': tileText(w.at)})
-              : context.t('armySheet:wallPlan', args: {'tile': tileText(w.at)}),
-          detail: w.dam
-              ? context.t('armySheet:damBuilt', args: {'built': w.built, 'total': w.total})
-              : context.t('armySheet:wallBuilt', args: {'built': w.built, 'total': w.total}),
-          action: _cancel(
-              w.dam ? context.t('armySheet:stopDamPlan') : context.t('armySheet:stopWallPlan'),
-              () => widget.onStopWall(w.unitId),
-              ValueKey('stopWall-${w.unitId}')),
+          icon: Icons.edit_location_alt_outlined,
+          title: context.t('armySheet:blueprint', args: {'n': w.number, 'tile': tileText(w.at)}),
+          detail: context.t('armySheet:blueprintSteps', count: w.steps),
+          action: _cancel(context.t('armySheet:stopBlueprint'), () => widget.onStopWall(w.unitId), ValueKey('stopWall-${w.unitId}')),
         ),
       if (widget.sentToBuild > 0)
         _row(
@@ -606,7 +602,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                   Icon(open ? Icons.expand_less : Icons.expand_more, color: HudStyle.muted)
                 else if (onTap != null && action == null)
                   const Icon(Icons.chevron_right, color: HudStyle.muted),
-                if (action != null) action,
+                ?action,
               ]),
             ),
           ),

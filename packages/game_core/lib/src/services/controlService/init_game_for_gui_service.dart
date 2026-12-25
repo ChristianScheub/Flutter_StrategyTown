@@ -1,13 +1,14 @@
+import 'package:game_world/game_world.dart' show DrawnMap;
 import 'package:riverpod/riverpod.dart';
 
 import '../../agents/rule_based/ai_profile.dart' show AiHandicap;
 import '../../models/game/game_setup.dart';
 import '../../models/game_rng.dart';
-import '../../models/map/world_style.dart';
 import '../../rules/start/settler_circle.dart';
 import '../../scenario/kit.dart';
 import '../game/game_state_notifier.dart';
 import 'game_starter.dart';
+import 'package:game_core/src/models/engine_log.dart';
 
 /// The way the tools, the trainer, the tests and the screens start a FREE game (a generated world, one settler per player on a
 /// circle). A thin façade: each method says who plays and how, the one start (`ScenarioStart`) builds the game and
@@ -26,8 +27,10 @@ class InitGameForGuiService {
     String humanPlayerName = "Player",
     String aiPlayerName = "Computer",
     GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
+    DrawnMap? drawn,
+    bool endless = false,
   }) {
-    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, defaultProfile: _notifier.aiProfile));
+    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, defaultProfile: _notifier.aiProfile, drawn: drawn, endless: endless));
   }
 
   /// Starts a game of computer players only (the trainer, the tools, the tests).
@@ -37,7 +40,6 @@ class InitGameForGuiService {
     StartDistance distance = StartDistance.near,
     int? radius,
     int cityGap = 0,
-    WorldStyle worldStyle = WorldStyle.realistic,
   }) =>
       _start(CirclePlan.aiOnly(
         count: aiPlayerCount,
@@ -45,7 +47,6 @@ class InitGameForGuiService {
         distance: distance,
         radius: radius,
         cityGap: cityGap,
-        worldStyle: worldStyle,
         defaultProfile: _notifier.aiProfile,
       ));
 
@@ -71,7 +72,7 @@ class InitGameForGuiService {
 
   bool _start(StartPlan plan) {
     final outcome = _ref.read(gameStarterProvider).startPlan(plan);
-    if (outcome is StartFailed) print('The game could not be started: ${outcome.error}');
+    if (outcome is StartFailed) engineLog('The game could not be started: ${outcome.error}');
     return outcome is GameStarted;
   }
 }

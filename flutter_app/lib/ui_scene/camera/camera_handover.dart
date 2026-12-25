@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../widgets/map_controller.dart';
 import 'map_camera.dart';
+import 'scene_reveal.dart';
 
 /// Connects the camera to the game's [GameMapController] and hands the view over
 /// when the map style is switched in the running game.
@@ -12,14 +13,11 @@ import 'map_camera.dart';
 /// Both renderers share the controller: each sets its `jumpToPosition` and
 /// `setZoom` while it is on screen. A renderer that is replaced passes its place
 /// and zoom to whoever has taken the controller over (the classic map does this
-/// in its own dispose), and so does this link, so the other renderer starts at
-/// the same place and zoom. The zoom is the controller's zoom
-/// (1 = default, 0.1 to 2.5); the camera's zoom uses the same scale, so a
-/// default view stays a default view.
+/// in its own dispose), and so does this link. If the other map is not there yet
+/// (the 3D map waits a frame for its engine) the view waits in
+/// [GameMapController.leftView]. The controller's zoom (1 = default, 0.1 to 2.5)
+/// means the same size on the screen on both maps.
 class CameraHandover {
-  /// The controller zoom for a camera zoom and back.
-  static double toControllerZoom(double cameraZoom) => cameraZoom.clamp(0.1, 2.5).toDouble();
-  static double fromControllerZoom(double controllerZoom) => controllerZoom;
 
   /// For the first moments after the link is made, a jump is a jump (the map
   /// that started takes over the place of the one that left; no flight).
@@ -38,18 +36,34 @@ class CameraHandover {
 
   late final void Function(Offset) _pan = _onPan;
   late final void Function(double) _zoomBy = _onZoomBy;
+  late final void Function(Position, {required double zoom, double lift, Duration? duration}) _view = _onView;
 
-  CameraHandover(this.controller, this.camera, {this.onMove}) {
+  /// Keeps what is selected free of the panels (null: jumps go straight to their tile).
+  final SceneReveal? reveal;
+
+  CameraHandover(this.controller, this.camera, {this.onMove, this.reveal}) {
     controller.panBy = _pan;
     controller.zoomBy = _zoomBy;
     controller.closeOverlay = null;
     controller.jumpToPosition = _jump;
+    controller.show = reveal?.show ?? _jump;
+    controller.reveal = reveal?.reveal;
     controller.setZoom = _zoom;
     // This map has no place for a tile on the screen to tell (the classic map's closure must not outlive it).
     controller.screenOf = null;
+    controller.flyToView = _view;
+    final left = controller.leftView;
+    if (left != null) {
+      controller.leftView = null;
+      camera.setControllerZoom(left.zoom);
+      camera.jumpTo(left.tile);
+    }
   }
 
   void _onJump(Position p) {
+    // (the same place as a jump that waits for its panels: that one flies there)
+    if (reveal?.queue.waitsFor(p) ?? false) return;
+    reveal?.sentAway();
     if (_age.elapsed < settle) {
       camera.jumpTo(p);
     } else {
@@ -57,19 +71,35 @@ class CameraHandover {
     }
   }
 
+  /// Zooms and goes to [p] so that it stands [lift] pixels above the middle; without a [duration] at once.
+  void _onView(Position p, {required double zoom, double lift = 0, Duration? duration}) {
+    reveal?.sentAway();
+    camera.setControllerZoom(zoom);
+    camera.stopMotion();
+    final from = camera.center;
+    camera.jumpTo(p);
+    camera.panByScreen(Offset(0, -lift));
+    if (duration == null) return;
+    final to = camera.center;
+    camera.center = from;
+    camera.flyTo(Position(x: to.dx.round(), y: to.dy.round()));
+  }
+
   void _onPan(Offset delta) {
+    reveal?.playerMoved();
     onMove?.call();
     camera.stopMotion();
     camera.panByScreen(delta);
   }
 
   void _onZoomBy(double factor) {
+    reveal?.playerMoved();
     onMove?.call();
     camera.stopMotion();
     camera.zoomBy(factor);
   }
 
-  void _onZoom(double z) => camera.setZoom(fromControllerZoom(z));
+  void _onZoom(double z) => camera.setControllerZoom(z);
 
   /// True while the controller still holds this link's callbacks.
   bool get owns => identical(controller.jumpToPosition, _jump) && identical(controller.setZoom, _zoom);
@@ -82,11 +112,15 @@ class CameraHandover {
     if (_released) return;
     _released = true;
     final tile = camera.centerTile;
-    final zoom = toControllerZoom(camera.zoom);
+    final zoom = camera.controllerZoom.clamp(0.1, 2.5).toDouble();
     void finish() {
       if (owns) {
+        controller.leftView = (tile: tile, zoom: zoom);
         controller.jumpToPosition = null;
+        controller.show = null;
+        controller.reveal = null;
         controller.setZoom = null;
+        if (identical(controller.flyToView, _view)) controller.flyToView = null;
         if (identical(controller.panBy, _pan)) controller.panBy = null;
         if (identical(controller.zoomBy, _zoomBy)) controller.zoomBy = null;
         return;

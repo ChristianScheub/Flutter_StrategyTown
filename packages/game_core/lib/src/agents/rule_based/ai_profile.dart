@@ -431,6 +431,22 @@ class AiExperiment {
   /// 'noStepBack', to compare both ways in one game. Empty in play.
   static final Set<String> stepBack = {};
 
+  /// Simulations: computer players that decide for every unit on its own, as
+  /// before 'stackMarch', to compare both ways in one game. Empty in play.
+  static final Set<String> eachUnit = {};
+
+  /// Simulations: per part, the computer players that play without it, to
+  /// compare old against new in one game. Empty in play.
+  static final Map<String, Set<String>> offFor = {};
+
+  /// Whether [player] plays with [part].
+  static bool onFor(String part, String player) => on(part) && !(offFor[part]?.contains(player) ?? false);
+
+  /// Simulations: computer players that rank the units they train by price
+  /// also when rich, as before 'richArmy', to compare both ways in one game.
+  /// Empty in play.
+  static final Set<String> priceRanked = {};
+
   /// The most soldiers 'massArmy' adds to a round. A variable so that
   /// simulations can try other numbers.
   static int maxExtraRecruits = 12;

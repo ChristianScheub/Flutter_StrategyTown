@@ -25,9 +25,6 @@ enum MapQuality {
 
   String get label => tr('mapQuality:$name', fallback: _label);
 
-  /// The next one in the settings list (auto, high, medium, low, auto).
-  MapQuality get next => values[(index + 1) % values.length];
-
   static MapQuality byName(String? name) => values.firstWhere((q) => q.name == name, orElse: () => auto);
 }
 

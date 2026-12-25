@@ -74,7 +74,9 @@ class StrikeModule {
       for (final city in view.myCities) {
         if (!threats.any((u) =>
             u.position.manhattanDistance(city.position) <=
-            u.combatCapability!.attackRange)) continue;
+            u.combatCapability!.attackRange)) {
+          continue;
+        }
         final batteries = area.countIn(session.state, city.id,
             (b) => b.type == BuildingType.missileDefence && b.ownerID == me);
         if (batteries == 0) _build(city, BuildingType.missileDefence);
@@ -83,7 +85,7 @@ class StrikeModule {
 
     final state = session.state;
     // Everything below fires a missile or trains one in a silo: without either there is nothing to look for.
-    if (!state.units.any((u) => u.ownerID == me && u.spec.expendable) &&
+    if (!AiView(state, me).myUnits.any((u) => u.spec.expendable) &&
         !BuildingsByOwner.of(state.buildings, me).any((b) => b is MissileSilo)) {
       return;
     }
@@ -117,8 +119,9 @@ class StrikeModule {
         final spec = UnitSpecs.of(type);
         final aim = spec.nuclearBlast ? retaliation : targets;
         if (!aim
-            .any((target) => silo.position.manhattanDistance(target) <= spec.range))
+            .any((target) => silo.position.manhattanDistance(target) <= spec.range)) {
           continue;
+        }
         if (!ResearchRules.canTrain(current, me, type)) continue;
         final cost = ResearchRules.trainingCost(current, me, silo, type);
         final view = AiView(current, me);

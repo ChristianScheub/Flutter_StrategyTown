@@ -29,7 +29,7 @@ class TapDispatcher {
     if (tile == null) return null;
     final m = input.map;
     final ray = camera.rayAt(screen);
-    final height = camera.heightAt ?? (double _, double __) => 0.0;
+    final height = camera.heightAt ?? (double _, double _) => 0.0;
     final object = ObjectPicker.pick(
       ray,
       pickCandidates(

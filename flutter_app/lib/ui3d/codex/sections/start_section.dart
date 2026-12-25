@@ -15,7 +15,7 @@ import '../codex_widgets.dart';
 /// The autosave of a running game, as the game screen sets its timer.
 const autosaveEvery = Duration(minutes: 15);
 
-/// One card of a start page: its words are "codexStart:<page>.<id>.title" and
+/// One card of a start page: its words are `codexStart:<page>.<id>.title` and
 /// ".text".
 class StartStep {
   final String id;
@@ -119,6 +119,10 @@ List<StartStep> startSteps(String id, BuildContext context) {
         const StartStep('conquest', icon: Icons.flag_outlined),
         StartStep('homeless',
             icon: Icons.home_outlined, args: {'rounds': GameState.homelessLimit}),
+        const StartStep('capital',
+            icon: Icons.workspace_premium_rounded,
+            link: CodexRef.rule('capital'),
+            args: {'rounds': CapitalRules.claimRounds}),
         StartStep('science',
             icon: Icons.science_outlined,
             link: const CodexRef.tech(ResearchRules.victoryTech),
@@ -177,24 +181,13 @@ class _StartPage extends StatelessWidget {
     final steps = startSteps(page.id, context);
     final rules = [
       for (final id in page.rules)
-        if (codex.find(CodexRef.rule(id)) case final rule?) rule,
+        ?codex.find(CodexRef.rule(id)),
     ];
     final next = _pages.indexOf(page) + 1;
-    final onFirstSteps = codex.onFirstSteps;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       CodexHero(wide: codex.wide, art: entry.art, title: entry.title, text: entry.text),
       const SizedBox(height: 14),
       for (final (i, step) in steps.indexed) _card(context, step, number: page.numbered ? i + 1 : null),
-      if (onFirstSteps != null && (page.id == 'welcome' || page.id == 'firstRounds'))
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const ValueKey('howToFirstSteps'),
-            onPressed: onFirstSteps,
-            icon: const Icon(Icons.flag_outlined),
-            label: Text(context.t('codexStart:firstSteps')),
-          ),
-        ),
       if (rules.isNotEmpty)
         CodexBlock(
           context.t('codexStart:readMore'),

@@ -13,35 +13,31 @@ import '../unit_abilities.dart';
 /// Holzfäller - eine spezialisierte Zivileinheit, die Holzfällerlager bauen und
 /// Holz sammeln kann
 class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
+  @override
+  // ignore: overridden_fields
   final BuildingCapability? buildingCapability;
+  @override
+  // ignore: overridden_fields
   final HarvestingCapability? harvestingCapability;
 
   const Lumberjack({
-    required String id,
-    required Position position,
-    int actionsLeft = 4,
-    bool isSelected = false,
-    int maxHealth = 50,
-    int? currentHealth,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 4,
+    super.halfPoint,
+    super.isSelected,
+    super.maxHealth,
+    super.currentHealth,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
     this.harvestingCapability,
     this.buildingCapability,
   }) : super(
-          id: id,
           type: UnitType.lumberjack,
-          position: position,
           maxActions: 4,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
           buildingCapability: buildingCapability,
           harvestingCapability: harvestingCapability,
-          ownerID: ownerID,
         );
 
   factory Lumberjack.create(Position position, {int creationTurn = 0, required String ownerID}) {
@@ -61,6 +57,7 @@ class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
     );
   }
 
+  @override
   bool canBuild(BuildingType buildingType, Tile tile) {
     if (buildingCapability == null || !buildingCapability!.canBuild(buildingType, tile)) {
       return false;
@@ -71,10 +68,12 @@ class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
     return actionsLeft >= getBuildActionCost(buildingType);
   }
 
+  @override
   int getBuildActionCost(BuildingType buildingType) {
     return buildingCapability?.getBuildActionCost(buildingType) ?? 999;
   }
 
+  @override
   bool canHarvest(ResourceType resourceType, Tile tile) {
     if (harvestingCapability == null || !harvestingCapability!.canHarvest(resourceType, tile)) {
       return false;
@@ -83,10 +82,12 @@ class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
     return tile.type == TileType.forest && resourceType == ResourceType.wood;
   }
 
+  @override
   int getHarvestAmount(ResourceType resourceType) {
     return harvestingCapability?.getHarvestAmount(resourceType) ?? 0;
   }
 
+  @override
   int getHarvestActionCost(ResourceType resourceType) {
     return harvestingCapability?.getHarvestActionCost(resourceType) ?? 999;
   }
@@ -96,6 +97,7 @@ class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     BuildingCapability? buildingCapability,
     HarvestingCapability? harvestingCapability,
@@ -110,6 +112,7 @@ class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       buildingCapability: buildingCapability ?? this.buildingCapability,
       harvestingCapability: harvestingCapability ?? this.harvestingCapability,
@@ -126,6 +129,7 @@ class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     int? maxHealth,
     int? currentHealth,
@@ -139,6 +143,7 @@ class Lumberjack extends CivilianUnit implements BuilderUnit, HarvesterUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       maxHealth: maxHealth ?? this.maxHealth,
       currentHealth: currentHealth ?? this.currentHealth,

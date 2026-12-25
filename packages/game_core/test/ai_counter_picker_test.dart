@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/air_module.dart';
 import 'package:game_core/src/agents/rule_based/counter_picker.dart';
 import 'package:game_core/src/agents/rule_based/fleet_module.dart';
@@ -51,7 +50,7 @@ GameState world({
       for (var y = -10; y <= 10; y++) Tile(position: pos(x, y), type: x >= 1 ? TileType.water : TileType.grass),
   ];
   var s = GameState.empty().withEveryoneAtWar().copyWith(
-        map: TileMap.generated(seed: 1, style: WorldStyle.classic).withTiles(tiles),
+        map: TileMap.generated(seed: 1).withTiles(tiles),
         units: units,
         buildings: [
           ...buildings,
@@ -287,11 +286,19 @@ void main() {
     }
   });
 
+  // The computer player trains a farmer only when there is a field for one; the rows were recorded before that rule, when
+  // any grass would do, so the fixed states get fields next to the own city (empty ones, nothing to harvest).
+  GameState withFields(GameState s) => s.copyWith(
+      map: s.map.withTiles([
+    for (final p in [pos(-16, 7), pos(-16, 8), pos(-15, 7), pos(-15, 8)])
+      s.map.getTile(p).copyWith(resourceType: ResourceType.food),
+  ]));
+
   group('the golden choices of Very easy and Easy (ArsenalSkill.none)', () {
     for (final entry in states.entries) {
       for (final level in levels.entries) {
         test('${entry.key} | ${level.key}', () {
-          expect(choices(entry.value(), level.value), golden['${entry.key} | ${level.key}'],
+          expect(choices(withFields(entry.value()), level.value), golden['${entry.key} | ${level.key}'],
               reason: 'a frozen rule moved: the golden choices are never regenerated (section 6.5 of the arsenal concept)');
         });
       }
@@ -492,4 +499,24 @@ void main() {
       expect(v.roleCount(CombatRole.none), 0, reason: 'a settler is no fighting unit');
     });
   });
+
+  test('a player that plays to win and is rich takes the strongest units, not the cheapest for their strength', () {
+    GameState at(int resources) => world(
+          units: [unit(UnitType.knight, -2, 0, enemy), ...soldiers(4)],
+          done: {...base, ...landTech},
+          resources: resources,
+        );
+    const candidates = [UnitType.tank, UnitType.pikeman];
+    List<UnitType> picked(AiDifficulty level, int resources) => CounterPicker.rank(
+          AiView(at(resources), me),
+          level.profile,
+          candidates,
+          strengthOf: (t) => t == UnitType.tank ? 100 : 30,
+          costOf: (t) => t == UnitType.tank ? 200 : 40,
+        );
+    expect(picked(AiDifficulty.hardRules, 500).first, UnitType.pikeman, reason: 'a full store buys by price');
+    expect(picked(AiDifficulty.hardRules, 100000).first, UnitType.tank, reason: 'far more than it can spend');
+    expect(picked(AiDifficulty.medium, 100000).first, UnitType.pikeman, reason: 'Medium does not play to win');
+  });
+
 }

@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:test/test.dart';
 
@@ -82,6 +81,30 @@ void main() {
   setUp(() => GameRng.seed(1));
   final tree = TechTree.standard;
   const priority = ResearchModule.priority;
+
+  test('a player that plays to win leaves mastery alone in the last era while technologies are open', () {
+    GameState at() {
+      final s = world(done: {...upToEra(5), 'computers'}, universities: 2);
+      return s.copyWith(researchVictory: true, units: [
+        for (var i = 0; i < 6; i++) UnitFactory.createUnit(UnitType.soldierTroop, pos(-8, i), ownerID: me),
+      ]);
+    }
+
+    int mastery(AiDifficulty level) {
+      final s = at();
+      expect(EraRules.eraOf(s, me), 6);
+      final session = AgentSession(s, me);
+      final mem = AiMemory();
+      ResearchModule(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile)).run();
+      return session.state.researchOf(me).masteryActive.length;
+    }
+
+    expect(mastery(AiDifficulty.hardRules), 0);
+    expect(mastery(AiDifficulty.medium), greaterThan(0), reason: 'Medium does not race');
+    AiExperiment.offFor['raceFocus'] = {me};
+    addTearDown(AiExperiment.offFor.clear);
+    expect(mastery(AiDifficulty.hardRules), greaterThan(0));
+  });
 
   group('the list', () {
     test('every entry is a technology of the tree, once', () {

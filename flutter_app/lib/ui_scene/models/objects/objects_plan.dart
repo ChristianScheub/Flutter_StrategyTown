@@ -326,5 +326,6 @@ Map<String, (int, int)> stackSlots(Iterable<UnitView> units) {
   return (visible: !crowd || slot.$1 == 0, lift: 0.02, scale: crowd ? crowdRadius(slot.$2) / teamRingMid : 1);
 }
 
-/// The middle radius of a ground unit's ring (tiles).
-const double teamRingMid = 0.18;
+/// What a crowd's radius is divided by to size its one ring (tiles): chosen so that the ring with its rim (outer radius
+/// 0.305) ends where the thin ring ended before, inside the selection ring for the usual crowds.
+const double teamRingMid = 0.268;

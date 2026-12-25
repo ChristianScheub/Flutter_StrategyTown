@@ -4,59 +4,8 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
-bool _water(int kind) => kind == WorldKind.sea || kind == WorldKind.river || kind == WorldKind.lake;
-
-/// FNV-1a over type, resource and amount of a window of tiles.
-int _windowHash(TileMap m, int x0, int y0, int n) {
-  var h = 0x811c9dc5;
-  for (var y = y0; y < y0 + n; y++) {
-    for (var x = x0; x < x0 + n; x++) {
-      final t = m.getTileAt(x, y);
-      for (final v in [t.type.index, t.resourceType?.index ?? -1, t.resourceAmount]) {
-        h = ((h ^ (v & 0xff)) * 0x01000193) & 0xffffffff;
-      }
-    }
-  }
-  return h;
-}
-
 void main() {
-  group('the classic world is the one of before', () {
-    // Worked out with the generator of origin/main (before WorldStyle existed).
-    test('a window of tiles has the hash it had on main', () {
-      expect(_windowHash(TileMap(seed: 7, style: WorldStyle.classic), -32, -32, 64), 3836366867);
-      expect(_windowHash(TileMap(seed: 1234, style: WorldStyle.classic), 100, -250, 64), 3363520204);
-    });
-  });
-
   group('realistic world: terrain', () {
-    test('mountains, forests, grass and resources are the classic ones wherever there is no new water', () {
-      var compared = 0;
-      for (final seed in [1, 2, 3, 99, 4711]) {
-        final real = TileMap(seed: seed);
-        final classic = TileMap(seed: seed, style: WorldStyle.classic);
-        final world = WorldGen(seed);
-        for (var y = -110; y < 110; y++) {
-          for (var x = -110; x < 110; x++) {
-            final r = real.getTileAt(x, y), c = classic.getTileAt(x, y);
-            if (r.type == TileType.water || c.type == TileType.water) continue;
-            if (world.kindAt(x, y) == WorldKind.ford) continue;
-            compared++;
-            expect(r.type, c.type, reason: 'seed $seed at $x,$y');
-            expect(r.resourceType, c.resourceType, reason: 'seed $seed at $x,$y');
-            expect(r.resourceAmount, c.resourceAmount, reason: 'seed $seed at $x,$y');
-          }
-        }
-      }
-      expect(compared, greaterThan(100000));
-    });
-
-    test('the realistic style is the default of a map', () {
-      expect(TileMap(seed: 5).style, WorldStyle.realistic);
-      expect(const GameSetup().worldStyle, WorldStyle.realistic);
-      expect(GameState.empty().map.style, WorldStyle.realistic);
-    });
-
     test('the same seed gives the same water, in any order and far from the origin', () {
       for (final seed in [3, 8, 123456789]) {
         final a = WorldGen(seed), b = WorldGen(seed);
@@ -187,51 +136,46 @@ void main() {
       expect(fishy, greaterThan(100));
     });
 
-    test('open water: any water in the classic world, only wide water in the realistic one', () {
-      final classic = TileMap(seed: 3, style: WorldStyle.classic);
-      var any = 0;
-      for (var y = -60; y < 60; y++) {
-        for (var x = -60; x < 60; x++) {
-          if (classic.getTileAt(x, y).type == TileType.water) {
-            any++;
-            expect(classic.isOpenWater(x, y), isTrue);
-          }
-        }
-      }
-      expect(any, greaterThan(100));
-    });
   });
 
-  group('the style is saved', () {
-    test('a realistic map names no style, a classic map does, and a map without one is realistic', () {
-      final real = TileMap(seed: 12).withTile(const Tile(position: Position(x: 1, y: 1), type: TileType.forest));
-      final classic = TileMap(seed: 12, style: WorldStyle.classic);
-      expect(real.toJson().containsKey('style'), isFalse);
-      expect(classic.toJson()['style'], 'classic');
-      expect(TileMap.fromJson(jsonDecode(jsonEncode(classic.toJson())) as Map<String, dynamic>).style, WorldStyle.classic);
-      final back = TileMap.fromJson(jsonDecode(jsonEncode(real.toJson())) as Map<String, dynamic>);
-      expect(back.style, WorldStyle.realistic);
-      expect(back, real);
+  group('the map is saved', () {
+    Map<String, dynamic> roundTrip(Map<String, dynamic> json) => jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
+
+    test('a map names no style and loads back with the changes made to it', () {
+      final map = TileMap(seed: 12).withTile(const Tile(position: Position(x: 1, y: 1), type: TileType.forest));
+      expect(map.toJson().containsKey('style'), isFalse);
+      final back = TileMap.fromJson(roundTrip(map.toJson()));
+      expect(back, map);
       expect(back.getTileAt(1, 1).type, TileType.forest);
-      expect(TileMap.fromJson({'seed': 12, 'overrides': <String, dynamic>{}}).style, WorldStyle.realistic);
-      expect(classic == TileMap(seed: 12), isFalse);
+      expect(TileMap.fromJson({'seed': 12, 'style': 'realistic', 'overrides': <String, dynamic>{}}), TileMap(seed: 12));
     });
 
-    test('a map copy with one more tile keeps its style and its water', () {
-      final classic = TileMap(seed: 4, style: WorldStyle.classic).withTile(const Tile(position: Position(x: 2, y: 2), type: TileType.grass));
-      expect(classic.style, WorldStyle.classic);
-      final real = TileMap(seed: 4).withTile(const Tile(position: Position(x: 2, y: 2), type: TileType.grass));
-      expect(real.style, WorldStyle.realistic);
-      expect(real.getTileAt(700, 700), TileMap(seed: 4).getTileAt(700, 700));
+    test('a map copy with one more tile keeps its water', () {
+      final changed = TileMap(seed: 4).withTile(const Tile(position: Position(x: 2, y: 2), type: TileType.grass));
+      expect(changed.getTileAt(700, 700), TileMap(seed: 4).getTileAt(700, 700));
     });
 
-    test('the game setup names the world style only when it is not the standard', () {
-      expect(const GameSetup().toJson().containsKey('worldStyle'), isFalse);
-      final classic = const GameSetup().copyWith(worldStyle: WorldStyle.classic);
-      expect(classic.toJson()['worldStyle'], 'classic');
-      expect(GameSetup.fromJson(classic.toJson()).worldStyle, WorldStyle.classic);
-      expect(GameSetup.fromJson(const GameSetup().toJson()).worldStyle, WorldStyle.realistic);
-      expect(classic == const GameSetup(), isFalse);
+    // The terrain is made from the seed, and the generator of the "Classic" world is gone: such a save must not load
+    // on the map the seed gives today.
+    test('a saved map of the removed Classic world is refused, not loaded as another map', () {
+      for (final style in ['classic', 'something-newer']) {
+        final json = roundTrip(TileMap(seed: 12).toJson())..['style'] = style;
+        expect(() => TileMap.fromJson(json), throwsA(isA<UnsupportedWorldException>().having((e) => e.style, 'style', style)));
+      }
+    });
+
+    test('a whole saved game of the Classic world is refused too, and so is a recording of one', () {
+      final json = roundTrip(GameState.empty().toJson());
+      (json['map'] as Map<String, dynamic>)['style'] = 'classic';
+      expect(() => GameState.fromJson(json), throwsA(isA<UnsupportedWorldException>()));
+      final recording = jsonEncode({'e': 'start', 'rulesVersion': rulesVersion, 'state': json});
+      expect(() => GameRecorder.replay(recording), throwsA(isA<UnsupportedWorldException>()));
+    });
+
+    test('a remembered set-up that still names the Classic world loads with the rest of its choices', () {
+      final setup = GameSetup.fromJson({'levels': ['medium'], 'fogOfWar': true, 'worldStyle': 'classic'});
+      expect(setup, const GameSetup(levels: ['medium'], fogOfWar: true));
+      expect(setup.toJson().containsKey('worldStyle'), isFalse);
     });
   });
 
@@ -243,14 +187,6 @@ void main() {
       expect(c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup), isTrue);
       return (c, c.read(gameStateProvider));
     }
-
-    test('the style of the setup reaches the map, with the seed of the game', () {
-      final (_, real) = start(const GameSetup(levels: ['easy']), 5);
-      final (_, classic) = start(const GameSetup(levels: ['easy'], worldStyle: WorldStyle.classic), 5);
-      expect(real.map.style, WorldStyle.realistic);
-      expect(classic.map.style, WorldStyle.classic);
-      expect(real.map.seed, classic.map.seed);
-    });
 
     test('ruins of the random events lie on walkable land, never in water or in a river', () {
       var sites = 0;

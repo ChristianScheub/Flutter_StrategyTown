@@ -136,7 +136,8 @@ void main() {
         });
         final need = ArmyOverview.of(s).needs.first;
         expect(need.guardId, guard.id);
-        expect(need.guardRounds, ((4 - stride) / (stride * guard.maxActions)).ceil());
+        // With the longer stride the way over own land is done this turn.
+        expect(need.guardRounds, stride == 1 ? 1 : 0);
         final path = PathFinder.path(s, guard, need.focus)!;
         expect(path[MovementRules.reachBudget(s, guard) - 1], Position(x: 5, y: 9 - stride));
       });

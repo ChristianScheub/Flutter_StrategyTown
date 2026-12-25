@@ -8,7 +8,6 @@ import 'package:flutter_city_frontend/screens/start/game_setup_screen.dart';
 import 'package:flutter_city_frontend/services/setup_choice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
@@ -45,21 +44,21 @@ void main() {
       final s = world(extra: [Building.create(BuildingType.dataCentre, pos(1, 0), ownerID: 'player')])
           .copyWith(research: {'player': const PlayerResearch(completed: {'computers', 'networks', 'artificial_intelligence'})});
       final running = EventRules.forceStart(s, EventKind.rogueAi);
-      await tester.pumpWidget(host(WeatherSection(state: running, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: running, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {})));
       expect(find.textContaining('Rogue AI · now · 3 rounds left · Research savings −2 rounds'), findsOneWidget);
     });
 
     testWidgets('a coming drought: a high chance, then sure; the numbers; nothing for off', (tester) async {
       final far = droughtIn(world(), certain: false);
       final looked = <Position>[];
-      await tester.pumpWidget(host(WeatherSection(state: far, me: 'player', onLookAt: looked.add, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: far, me: 'player', onLookAt: looked.add, onBuild: (_, _) {})));
       expect(find.textContaining('WEATHER ·'), findsOneWidget);
       expect(find.text('Drought'), findsOneWidget);
       expect(find.text('High chance'), findsOneWidget);
       expect(find.textContaining('Food −40% for 6 rounds'), findsOneWidget);
 
       final sure = droughtIn(world(), certain: true);
-      await tester.pumpWidget(host(WeatherSection(state: sure, me: 'player', onLookAt: looked.add, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: sure, me: 'player', onLookAt: looked.add, onBuild: (_, _) {})));
       expect(find.text('It is coming'), findsOneWidget);
       expect(find.byKey(const ValueKey('weather-decide')), findsOneWidget);
 
@@ -71,7 +70,7 @@ void main() {
     testWidgets('"what you can do" lists only what is possible; what is missing only if nothing helps', (tester) async {
       final sure = droughtIn(world(), certain: true);
       // No market, no big city: nothing possible, so the missing things are named.
-      await tester.pumpWidget(host(WeatherSection(state: sure, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: sure, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {})));
       expect(find.textContaining('Needs a city of level 5'), findsOneWidget);
       expect(find.textContaining('Needs the technology Trade'), findsOneWidget);
       expect(find.text('Show me'), findsNothing);
@@ -80,7 +79,7 @@ void main() {
       final market = world(extra: [Building.create(BuildingType.market, pos(1, 1), ownerID: 'player')]);
       final withMarket = droughtIn(market, certain: true);
       final looked = <Position>[];
-      await tester.pumpWidget(host(WeatherSection(state: withMarket, me: 'player', onLookAt: looked.add, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: withMarket, me: 'player', onLookAt: looked.add, onBuild: (_, _) {})));
       expect(find.text('Trade for food at the market'), findsOneWidget);
       expect(find.textContaining('Needs a city'), findsNothing);
       await tester.tap(find.text('Show me'));
@@ -114,7 +113,7 @@ void main() {
               onLookAt: (_) {},
               onClose: () {},
               weatherCount: WeatherSection.count(s, 'player'),
-              weather: WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {}),
+              weather: WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {}),
             ),
           ),
         ),
@@ -213,7 +212,7 @@ void main() {
     testWidgets('a coming flood: the numbers, what is in the way, and the dam that needs Hydraulics', (tester) async {
       // Seed 5 has its first full flood at 514 with the rogue AI in the schedule.
       final s = roundWith(river(), EventKind.flood, certain: false, from: 512);
-      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {})));
       expect(find.text('Flood'), findsOneWidget);
       expect(find.textContaining('The rivers near your capital rise'), findsOneWidget);
       expect(find.textContaining('tiles of land go under water'), findsOneWidget);
@@ -230,7 +229,7 @@ void main() {
           units: [UnitFactory.createUnit(UnitType.soldierTroop, inWay, ownerID: 'player')],
           research: {'player': PlayerResearch(completed: tech)});
       final looked = <Position>[];
-      await tester.pumpWidget(host(WeatherSection(state: ready, me: 'player', onLookAt: looked.add, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: ready, me: 'player', onLookAt: looked.add, onBuild: (_, _) {})));
       expect(find.textContaining('Build a dam on the water'), findsOneWidget);
       expect(find.textContaining('Move your 1 unit off the land that will flood'), findsOneWidget);
       expect(find.textContaining('Needs the technology Hydraulics'), findsNothing);
@@ -244,7 +243,7 @@ void main() {
       final probe = EventRules.forceStart(s, EventKind.meteor).events.effects.first;
       final soldier = UnitFactory.createUnit(UnitType.soldierTroop, pos(probe.x, probe.y), ownerID: 'player');
       s = EventRules.forceStart(s.copyWith(units: [soldier]), EventKind.meteor);
-      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {})));
       expect(find.text('Meteorites'), findsOneWidget);
       expect(find.text('It is coming'), findsOneWidget);
       expect(find.textContaining('4 rings are marked on the map'), findsOneWidget);
@@ -262,19 +261,19 @@ void main() {
 
     testWidgets('fog: sight halved, and a running fog shows as a card', (tester) async {
       final s = roundWith(river(fog: true), EventKind.fog, certain: false);
-      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {})));
       expect(find.text('Fog'), findsOneWidget);
       expect(find.textContaining('sees only 6 tiles instead of 12 for 3 rounds'), findsOneWidget);
       expect(find.textContaining('Keep your army close'), findsOneWidget);
       final running = EventRules.forceStart(river(fog: true), EventKind.fog);
-      await tester.pumpWidget(host(WeatherSection(state: running, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: running, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {})));
       expect(find.byKey(const ValueKey('weather-running-fog')), findsOneWidget);
       expect(find.textContaining('Sight 6 tiles for everybody'), findsOneWidget);
     });
 
     testWidgets('a running flood: the card, the marks of the water and the mud, and the history', (tester) async {
       var s = EventRules.forceStart(river(), EventKind.flood);
-      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {})));
       expect(find.byKey(const ValueKey('weather-running-flood')), findsOneWidget);
       expect(find.textContaining('Water at ring 1 of'), findsOneWidget);
       final marks = EventMarks.of(s, 'player')!;
@@ -294,7 +293,7 @@ void main() {
       final s = EventRules.forceStart(river(), EventKind.drought);
       final marks = EventMarks.of(s, 'player')!;
       expect(marks.seabed, isNotEmpty);
-      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, __) {})));
+      await tester.pumpWidget(host(WeatherSection(state: s, me: 'player', onLookAt: (_) {}, onBuild: (_, _) {})));
       expect(find.byKey(const ValueKey('weather-running-drought')), findsOneWidget);
     });
 

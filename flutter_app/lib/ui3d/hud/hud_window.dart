@@ -18,6 +18,9 @@ class HudWindow extends StatelessWidget {
   /// Set on a page within a window: a "‹" in the title bar (and Escape) goes one level back; "✕" still closes.
   final VoidCallback? onBack;
 
+  /// The size of "‹" and "✕".
+  final double buttonSize;
+
   /// The window's own focus, for a window that changes its content (Escape must keep working).
   final FocusNode? focusNode;
 
@@ -28,6 +31,7 @@ class HudWindow extends StatelessWidget {
       this.icon = Icons.auto_mode,
       this.maxWidth = 560,
       this.onBack,
+      this.buttonSize = HudStyle.touch,
       this.focusNode});
 
   /// Shows [window] over the game in the HUD style.
@@ -38,8 +42,8 @@ class HudWindow extends StatelessWidget {
       barrierColor: const Color(0x66000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: HudPageFrame(active: door, child: window)),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(
+      pageBuilder: (_, _, _) => Theme(data: theme, child: HudPageFrame(active: door, child: window)),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
       ),
@@ -73,7 +77,7 @@ class HudWindow extends StatelessWidget {
                           IconButton(
                             key: const ValueKey('morePageBack'),
                             tooltip: context.t('hudWindow:back'),
-                            constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+                            constraints: BoxConstraints(minWidth: buttonSize, minHeight: buttonSize),
                             icon: const Icon(Icons.chevron_left, color: HudStyle.gold, size: 28),
                             onPressed: onBack,
                           ),
@@ -87,7 +91,7 @@ class HudWindow extends StatelessWidget {
                         IconButton(
                           key: const ValueKey('hudWindowClose'),
                           tooltip: context.t('hudWindow:close'),
-                          constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
+                          constraints: BoxConstraints(minWidth: buttonSize, minHeight: buttonSize),
                           icon: const Icon(Icons.close, color: HudStyle.muted),
                           onPressed: () => Navigator.of(context).pop(),
                         ),

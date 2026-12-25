@@ -1,6 +1,6 @@
 # Architecture checks
 
-The rules of the pure Dart packages (`packages/*`, `backend_service`) as tests. CI runs them in the job `architecture`
+The rules of the pure Dart packages (`packages/*`, `backend_service`), and a few about the whole repository, as tests. CI runs them in the job `architecture`
 of `.github/workflows/tests.yml`.
 
 ```bash
@@ -15,6 +15,8 @@ dart test
 | package boundaries | `game_world` <- `game_core` <- `game_scenarios` (each may use those before it), the backend uses `game_core`; no import of a new external package in the `lib/` of the game packages; no `src/` of another package; scenarios do not import each other. Direction and `src/` are checked in `lib/` and `bin/`, not in tests and tools |
 | engine | no upward imports between `models`, `rules`, `commands` and the layers above (the directions that are clean today); no Riverpod below `services` and `agents`; no `DateTime.now`/`timestamp`, `HashMap` or `HashSet`, and no `Timer`, `Future.delayed`, `Stream.periodic` or `.timeout()` below `services` |
 | nothing unseen | a new package under `packages/`, a new folder in `game_core/lib/src` or a new library in the `lib/` of a game package fails until the tables name it |
+| CI | `ci-ok` needs every job of `tests.yml`, so none can fail without holding up a merge; `tool/check.sh` has every job and command of it |
+| texts | no new text is written into the code of the app (`lib/ui_texts.dart`; `docs/i18n.md`) |
 
 The tables at the top of `lib/rules.dart` and `lib/repo.dart` are the architecture. A red test is fixed in the code; a
 table is changed only when the architecture is meant to change.

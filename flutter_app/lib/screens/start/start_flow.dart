@@ -20,15 +20,20 @@ class StartFlow {
     final choice = await GameSetupScreen.ask(context, Scenario.free);
     if (choice == null || !context.mounted) return;
     final setup = choice.setup;
-    ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    final started = ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless);
     if (!context.mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
+    if (!started) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GameScreen()));
   }
 
   /// The scenario menu, then the set-up of the scenario, then the game. Back
   /// from the set-up returns to the menu, Back from the menu to the start screen.
   static Future<void> scenarioGame(BuildContext context, WidgetRef ref) async {
     while (true) {
+      if (!context.mounted) return;
       final scenario = await Navigator.of(context).push<Scenario>(MaterialPageRoute(builder: (_) => const ScenarioMenuScreen()));
       if (scenario == null || !context.mounted) return;
       // The set-up shows the factions of the scenario: its map and region layer are loaded first.
@@ -56,7 +61,7 @@ class StartFlow {
         return;
       }
       if (!context.mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GameScreen(startSetup: setup)));
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GameScreen()));
       return;
     }
   }
@@ -94,7 +99,7 @@ class StartFlow {
     if (latest == null || !context.mounted) return;
     final ok = await open(context, ref, latest['key'] as String);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:saveNotLoaded'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SaveGameService.loadMessage(context.t('start:saveNotLoaded')))));
     }
   }
 
@@ -103,7 +108,7 @@ class StartFlow {
     if (key == null || !context.mounted) return;
     final ok = await open(context, ref, key);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('start:saveNotLoaded'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(SaveGameService.loadMessage(context.t('start:saveNotLoaded')))));
     }
   }
 }

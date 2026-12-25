@@ -1,3 +1,4 @@
+import '../same_entry.dart';
 import 'dart:typed_data';
 
 import '../buildings/building.dart';
@@ -110,7 +111,7 @@ class TypeCounts {
       for (var k = 0, count = hint?.length ?? n; k < count; k++) {
         final i = hint == null ? k : hint[k];
         final a = before[i], b = list[i];
-        if (identical(a, b)) continue;
+        if (sameEntry(a, b)) continue;
         // A list made another way: counted afresh.
         if (++replaced > 64) return null;
         final ownerA = owner(a), ownerB = owner(b);
@@ -121,17 +122,17 @@ class TypeCounts {
       }
     } else if (length == n + 1) {
       for (var i = 0; i < n; i++) {
-        if (!identical(before[i], list[i])) return null;
+        if (!sameEntry(before[i], list[i])) return null;
       }
       final added = list[n];
       add(owner(added), type(added), 1);
     } else {
       var gone = 0;
-      while (gone < length && identical(before[gone], list[gone])) {
+      while (gone < length && sameEntry(before[gone], list[gone])) {
         gone++;
       }
       for (var i = gone; i < length; i++) {
-        if (!identical(before[i + 1], list[i])) return null;
+        if (!sameEntry(before[i + 1], list[i])) return null;
       }
       add(owner(before[gone]), type(before[gone]), -1);
     }

@@ -1,3 +1,4 @@
+import 'march_service.dart';
 import 'package:game_core/game_core.dart';
 
 import 'auto_order.dart';
@@ -67,6 +68,12 @@ enum AutoNoticeKind {
 
   /// The rotation sent wounded fighters to heal or back to their place.
   rotation,
+
+  /// The settler autopilot walked a settler or founded a city.
+  settling,
+
+  /// A settler of the autopilot waits because enemies are in reach of its way.
+  settlerWaits,
 }
 
 class AutoNotice {
@@ -77,7 +84,10 @@ class AutoNotice {
   /// The unit waits because every field already has its workers (the round report leaves that out).
   final bool everyFieldTaken;
 
-  const AutoNotice(this.unitId, this.kind, this.text, {this.everyFieldTaken = false});
+  /// Where it happened, for a unit that is gone (else the unit's own place).
+  final Position? at;
+
+  const AutoNotice(this.unitId, this.kind, this.text, {this.everyFieldTaken = false, this.at});
 
   @override
   String toString() => text;
@@ -360,7 +370,7 @@ class AutoHarvestService {
     if (candidates.isEmpty) return (position: null, threatened: threatened, full: full);
     // A unit keeps the tile it chose as long as it is still good.
     if (keptOk != null) return (position: keptOk, threatened: false, full: false);
-    candidates.sort((a, b) {
+    candidates.sortSame((a, b) {
       final byScore = a.$1.compareTo(b.$1);
       if (byScore != 0) return byScore;
       final byY = a.$2.compareTo(b.$2);
@@ -389,7 +399,7 @@ class AutoHarvestService {
       final p = route[i];
       final cost = reach[p];
       if (cost == null || cost > unit.actionsLeft) continue;
-      if (unit.position.manhattanDistance(p) > MovementRules.reachBudget(s, unit)) continue;
+      if (unit.position.manhattanDistance(p) > MovementRules.maxReach(s, unit)) continue;
       if (PathFinder.blocked(s, unit, p)) continue;
       if (!s.map.getTile(p).isWalkable && !s.hasDamAt(p)) continue;
       return p;
@@ -417,7 +427,7 @@ class AutoHarvestService {
       final stride = state == null || viewer == null
           ? 1
           : MovementRules.observedStride(state, viewer, e, visibleRivals: visible);
-      final reach = e.maxActions * stride + range;
+      final reach = e.maxActions * stride * (state == null ? 1 : MarchService.landFactor(state, e)) + range;
       final d = e.position.manhattanDistance(p);
       if (d <= dangerRadius || d <= reach) return true;
     }

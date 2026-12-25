@@ -458,9 +458,9 @@ abstract class Building extends Equatable {
     // before (towers 36 %, see [TowerBalance], walls 15 %), starting from the cost of the first
     // upgrade (a tower's is [TowerBalance.costShare] of base x upgrade factor), all
     // resources in the same proportion.
-    final growth = growthPerUpgrade[this.type];
+    final growth = growthPerUpgrade[type];
     if (growth != null) {
-      final share = this.type == BuildingType.defensiveTower ? TowerBalance.costShare : 1.0;
+      final share = type == BuildingType.defensiveTower ? TowerBalance.costShare : 1.0;
       final factor = pow(growth, level - 1);
       return baseCosts.map((r, cost) {
         final v = cost * upgradeFactor * share * factor;

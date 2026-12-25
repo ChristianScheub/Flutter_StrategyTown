@@ -6,42 +6,33 @@ import '../capabilities/harvesting_capability.dart';
 
 /// Basisklasse für alle zivilen Einheiten im Spiel
 abstract class CivilianUnit extends Unit {
+  @override
   final int maxHealth;
+  @override
   final int currentHealth;
 
   const CivilianUnit({
-    required String id,
-    required UnitType type,
-    required Position position,
-    required int maxActions,
-    required int actionsLeft,
+    required super.id,
+    required super.type,
+    required super.position,
+    required super.maxActions,
+    required super.actionsLeft,
+    super.halfPoint,
     this.maxHealth = 50,
     int? currentHealth,
-    bool isSelected = false,
-    BuildingCapability? buildingCapability,
-    HarvestingCapability? harvestingCapability,
-    required String ownerID,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-  }) : currentHealth = currentHealth ?? maxHealth,
-        super(
-          id: id,
-          type: type,
-          position: position,
-          maxActions: maxActions,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          buildingCapability: buildingCapability,
-          harvestingCapability: harvestingCapability,
-          ownerID: ownerID,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-        );
+    super.isSelected,
+    super.buildingCapability,
+    super.harvestingCapability,
+    required super.ownerID,
+    super.creationTurn,
+    super.hasBuiltSomething,
+  }) : currentHealth = currentHealth ?? maxHealth;
 
   CivilianUnit copyWithBase({
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     int? maxHealth,
     int? currentHealth,
@@ -57,6 +48,7 @@ abstract class CivilianUnit extends Unit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     BuildingCapability? buildingCapability,
     HarvestingCapability? harvestingCapability,
@@ -69,6 +61,7 @@ abstract class CivilianUnit extends Unit {
       'id': id ?? this.id,
       'position': position ?? this.position,
       'actionsLeft': actionsLeft ?? this.actionsLeft,
+      'halfPoint': halfPoint ?? this.halfPoint,
       'isSelected': isSelected ?? this.isSelected,
       'buildingCapability': buildingCapability ?? this.buildingCapability,
       'harvestingCapability': harvestingCapability ?? this.harvestingCapability,
@@ -83,38 +76,27 @@ abstract class CivilianUnit extends Unit {
 /// Basisklasse für alle militärischen Einheiten im Spiel
 abstract class MilitaryUnit extends Unit {
   const MilitaryUnit({
-    required String id,
-    required UnitType type,
-    required Position position,
-    required int maxActions,
-    required int actionsLeft,
-    bool isSelected = false,
-    required CombatCapability combatCapability,
-    BuildingCapability? buildingCapability,
-    HarvestingCapability? harvestingCapability,
-    required String ownerID,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-  }) : super(
-          id: id,
-          type: type,
-          position: position,
-          maxActions: maxActions,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          buildingCapability: buildingCapability,
-          harvestingCapability: harvestingCapability,
-          combatCapability: combatCapability,
-          ownerID: ownerID,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-        );
+    required super.id,
+    required super.type,
+    required super.position,
+    required super.maxActions,
+    required super.actionsLeft,
+    super.halfPoint,
+    super.isSelected,
+    required CombatCapability super.combatCapability,
+    super.buildingCapability,
+    super.harvestingCapability,
+    required super.ownerID,
+    super.creationTurn,
+    super.hasBuiltSomething,
+  });
   
   @override
   Map<String, dynamic> copyWithBaseValues({
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     BuildingCapability? buildingCapability,
     HarvestingCapability? harvestingCapability,
@@ -127,6 +109,7 @@ abstract class MilitaryUnit extends Unit {
       'id': id ?? this.id,
       'position': position ?? this.position,
       'actionsLeft': actionsLeft ?? this.actionsLeft,
+      'halfPoint': halfPoint ?? this.halfPoint,
       'isSelected': isSelected ?? this.isSelected,
       'buildingCapability': buildingCapability ?? this.buildingCapability,
       'harvestingCapability': harvestingCapability ?? this.harvestingCapability,

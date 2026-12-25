@@ -1,3 +1,4 @@
+import '../models/same_entry.dart';
 import 'dart:typed_data';
 import 'dart:math' as math;
 
@@ -100,7 +101,7 @@ class StealthRules {
       final was = before[i], now = units[i];
       final had = isStealthType(was.type);
       if (had != isStealthType(now.type)) return null;
-      if (!had || identical(was, now)) continue;
+      if (!had || sameEntry(was, now)) continue;
       final list = out ??= _listedUnits[k].sublist(0);
       var at = 0;
       while (at < list.length && !identical(list[at], was)) {
@@ -328,7 +329,7 @@ class StealthRules {
       var same = true;
       for (var n = 0; same && n < changed.length; n++) {
         final a = before[changed[n]], b = now[changed[n]];
-        if (identical(a, b)) continue;
+        if (sameEntry(a, b)) continue;
         if (a.spec.stealth != null || b.spec.stealth != null) {
           same = false;
         } else if (a.ownerID != b.ownerID || a.type != b.type || a.position != b.position) {
@@ -354,7 +355,7 @@ class StealthRules {
     if (changed == null || changed.length > 64) return false;
     for (final i in changed) {
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (a.type != b.type || a.ownerID != b.ownerID || a.position != b.position) return false;
     }
     return true;
