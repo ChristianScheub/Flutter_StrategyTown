@@ -6121,7 +6121,7 @@
         "title": "The Trebia",
         "brief": "Sempronius wants a battle before his year ends. Give it to him on your ground: your brother Mago lies in wait beyond the river.",
         "when": "December 218 BC · River Trebia",
-        "story": "Your riders won at the Ticinus, and Scipio was wounded. Now the other consul, Sempronius, has joined him with a second army. Scipio advises waiting. Sempronius wants the glory before others take over his office, and winter is here.",
+        "story": "Your riders won at the Ticinus, and Scipio was wounded. Now the other consul, Sempronius, has joined him with a second army. Scipio advises waiting, but Sempronius is sure of victory. Winter is here.",
         "goal": {
           "lure": "Lure the Romans over the river",
           "army": "Destroy their army",
@@ -6161,7 +6161,7 @@
         "title": "Fabius and the Oxen",
         "brief": "Fabius will not fight, and his men hold the pass. Send the oxen with torches along the mountains, away from the pass, and make him look the wrong way.",
         "when": "Late summer 217 BC · Campania",
-        "story": "After two disasters Rome has made one man dictator, with all power: Quintus Fabius Maximus. He refuses battle, follows you along the heights and waits. You have plundered the rich plain of Campania, but you cannot spend the winter here.",
+        "story": "After two disasters Rome has made one man dictator, with all power: Quintus Fabius Maximus. He follows you along the heights and waits. You have plundered the rich plain of Campania, but you cannot spend the winter here.",
         "goal": {
           "out": "Get 16 fighters beyond the pass",
           "few": "Lose at most 3 fighters",
@@ -13478,7 +13478,7 @@
         "title": "Durch Gallien",
         "brief": "Ein Heer auf dem Marsch kämpft nicht mit jedem am Weg. Mit manchen kann man reden. Komm bis zur Rhône durch.",
         "when": "Sommer 218 v. Chr. · Südgallien",
-        "story": "Sagunt ist gefallen, und Rom hat den Krieg erklärt. Weil Rom das Meer beherrscht, wählst du den Landweg nach Italien, mit Fußvolk, Reitern und Elefanten. Die Pyrenäen liegen hinter dir. Vor dir liegt Gallien, das heutige Frankreich.",
+        "story": "Sagunt ist gefallen, und Rom hat den Krieg erklärt. Weil Rom das Meer beherrscht, wählst du den Landweg nach Italien, mit Fußvolk, Reitern und Elefanten. Die Pyrenäen liegen hinter dir. Vor dir liegt Gallien, das heutige Frankreich. Seine Völker stehen auf keiner Seite.",
         "goal": {
           "tribe": "Schlage den Stamm, der den Weg sperrt",
           "rhone": "Erreiche die Rhône mit 10 Kämpfern",
@@ -13555,7 +13555,7 @@
         "title": "Die Trebia",
         "brief": "Sempronius will eine Schlacht, bevor sein Amtsjahr endet. Gib sie ihm auf deinem Gelände: Dein Bruder Mago lauert jenseits des Flusses.",
         "when": "Dezember 218 v. Chr. · An der Trebia",
-        "story": "Deine Reiter haben am Ticinus gesiegt, und Scipio wurde verwundet. Nun ist der zweite Konsul, Sempronius, mit einem weiteren Heer zu ihm gestoßen. Scipio rät abzuwarten. Sempronius will den Ruhm, bevor andere sein Amt übernehmen. Es ist Winter.",
+        "story": "Deine Reiter haben am Ticinus gesiegt, und Scipio wurde verwundet. Nun ist der zweite Konsul, Sempronius, mit einem weiteren Heer zu ihm gestoßen. Scipio rät abzuwarten, doch Sempronius ist siegessicher. Es ist Winter.",
         "goal": {
           "lure": "Lock die Römer über den Fluss",
           "army": "Vernichte ihr Heer",
@@ -13595,7 +13595,7 @@
         "title": "Fabius und die Ochsen",
         "brief": "Fabius kämpft nicht, und seine Männer halten den Pass. Schick die Ochsen mit Fackeln an den Bergen entlang, weg vom Pass, und lass ihn falsch hinsehen.",
         "when": "Spätsommer 217 v. Chr. · Kampanien",
-        "story": "Nach zwei Niederlagen hat Rom einen Diktator mit aller Macht ernannt: Quintus Fabius Maximus. Er stellt sich keiner Schlacht, folgt dir auf den Höhen und wartet. Du hast die reiche Ebene Kampaniens geplündert, doch den Winter kannst du hier nicht verbringen.",
+        "story": "Nach zwei Niederlagen hat Rom einen Diktator mit aller Macht ernannt: Quintus Fabius Maximus. Er folgt dir auf den Höhen und wartet. Du hast die reiche Ebene Kampaniens geplündert, doch den Winter kannst du hier nicht verbringen.",
         "goal": {
           "out": "Bring 16 Kämpfer hinter den Pass",
           "few": "Verliere höchstens 3 Kämpfer",
