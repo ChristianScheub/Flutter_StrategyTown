@@ -366,7 +366,7 @@ class _VictoryViewState extends State<VictoryView> {
         if (hint != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(context.t('campaign:$id.hint.${hint.id}'),
+            child: Text(context.t('campaign:$id.${hint.done?.holds(view) ?? false ? 'hintDone' : 'hint'}.${hint.id}'),
                 style: const TextStyle(color: HudStyle.text, fontSize: 12.5, fontStyle: FontStyle.italic)),
           ),
       ])),

@@ -1,6 +1,8 @@
 import 'package:game_core/game_core.dart';
 
 import 'army_plays.dart';
+import 'army_tactics.dart';
+import 'bot.dart';
 import 'solutions.dart';
 
 final Map<String, Policy Function()> frederickSolutions = {

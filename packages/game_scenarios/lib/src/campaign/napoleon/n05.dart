@@ -51,7 +51,7 @@ final napoleonAusterlitz = mission(
   alliances: const [Alliance([you, 'davout']), Alliance(['allies', 'russian'])],
   objectives: Objectives(
     stages: [
-      const Stage('leave', [Goal('leave', AnyOf([GroupIn({'centre'}, Area(1, 1, 15, 28), min: 12), Fired('break')]))]),
+      const Stage('leave', [Goal('leave', AnyOf([AllOf([GroupIn({'centre'}, Area(1, 1, 15, 28), min: 12), Not(Units(area: _heights, min: 4))]), Fired('break')]))]),
       const Stage('heights', [Goal('heights', AnyOf([Units(area: _heights, min: 10), Fired('break')]))]),
       const Stage('army', [Goal('army', Fired('break'))], triggers: [
         Trigger('behind', AllOf([StageAge(0), Not(Fired('break'))]), [
@@ -98,7 +98,7 @@ final napoleonAusterlitz = mission(
     ],
     defeat: const [AllOf([GroupBeaten('wing'), Not(InStage('army'))]), commanderLost],
     roundLimit: 60,
-    stars: const [Goal('fast', ByRound(33)), Goal('army', Units(min: 9))],
+    stars: const [Goal('fast', ByRound(33)), Goal('keepArmy', Units(min: 9))],
     locks: powderAge,
     hints: const [Hint('leave', InStage('leave')), Hint('bait', Not(Fired('down'))), Hint('heights', InStage('heights'))],
     battle: Battle(

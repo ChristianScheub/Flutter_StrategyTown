@@ -47,7 +47,7 @@ final napoleonToulon = mission(
     ],
     defeat: const [Not(Units(types: {UnitType.cannon}, min: 2))],
     roundLimit: 50,
-    stars: const [Goal('guns', LostAtMost(0, units: {UnitType.cannon})), Goal('fast', ByRound(38))],
+    stars: const [Goal('keepGuns', LostAtMost(0, units: {UnitType.cannon})), Goal('fast', ByRound(38))],
     locks: powderAge,
     hints: const [Hint('fort', InStage('fort'))],
   ),

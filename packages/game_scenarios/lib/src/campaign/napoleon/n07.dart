@@ -36,7 +36,7 @@ final napoleonBorodino = mission(
   objectives: Objectives(
     stages: const [
       Stage('fleches', [Goal('fleches', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]))]),
-      Stage('redoubt', [Goal('redoubt', Not(HeldPlace(31, 12, side: 'redoubts')))], triggers: [
+      Stage('redoubt', [Goal('redoubt', AllOf([StageAge(3), Not(HeldPlace(31, 12, side: 'redoubts'))]))], triggers: [
         Trigger('cossacks', StageAge(0), [
           Spawn('platov', [
           (UnitType.rider, 18, 1), (UnitType.rider, 19, 1), (UnitType.rider, 20, 1), (UnitType.rider, 21, 1), (UnitType.rider, 22, 1), (UnitType.rider, 23, 1),

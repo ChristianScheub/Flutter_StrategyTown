@@ -57,7 +57,8 @@ final napoleonWaterloo = mission(
           ], tag: 'bulow'),
         ]),
       ]),
-      Stage('home', [Goal('home', AllOf([GroupIn({'emperor'}, _inn), GroupIn({'army', 'emperor'}, _inn, min: 17)]))], triggers: [
+      Stage('home', [// The road is not home before the second wave is there. Whoever stands at the inn counts, recruits too.
+        Goal('home', AllOf([StageAge(5), GroupIn({'emperor'}, _inn), Units(area: _inn, min: 17)]))], triggers: [
         // The Guard goes up and is thrown back; then the line breaks and part of the army flees.
         Trigger('thrown', StageAge(2), [Rout({'guard'})]),
         Trigger('flees', StageAge(3), [Rout({'ney'})]),

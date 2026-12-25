@@ -53,7 +53,7 @@ final napoleonBerezina = mission(
     ],
     defeat: const [GroupBroken({'carts'}, fewerThan: 5), commanderLost],
     roundLimit: 45,
-    stars: const [Goal('carts', GroupLeft({'carts'}, min: 8)), Goal('army', Units(min: 10))],
+    stars: const [Goal('moreCarts', GroupLeft({'carts'}, min: 8)), Goal('army', Units(min: 10))],
     locks: powderAge,
     hints: const [Hint('clear', Not(RoundReached(6)))],
   ),

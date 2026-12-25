@@ -31,6 +31,14 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  test('a goal and a bonus goal never share an id: each has its own text', () {
+    for (final m in missions) {
+      final o = m.objectives!;
+      final ids = [for (final stage in o.stages) for (final g in stage.goals) g.id, for (final g in o.stars) g.id];
+      expect(ids.toSet().length, ids.length, reason: m.id);
+    }
+  });
+
   for (final m in missions) {
     test('${m.id} stands on its map: farms on wheat, nothing in water or mountain', () {
       final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;

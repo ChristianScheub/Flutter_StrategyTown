@@ -43,7 +43,7 @@ final napoleonLeipzig = mission(
       Stage('storm', [
         Goal('storm', AllOf([GroupBroken({'a1'}, fewerThan: 6), GroupBroken({'p1'}, fewerThan: 5), GroupBroken({'r1'}, fewerThan: 5)])),
       ]),
-      Stage('out', [Goal('out', GroupIn({'army'}, Area(1, 25, 38, 28), min: 10))]),
+      Stage('out', [Goal('out', AllOf([StageAge(3), Units(area: Area(1, 25, 38, 28), min: 10)]))]),
     ],
     triggers: const [
       Trigger('turn', RoundReached(6), [ChangeSide('saxons', to: 'russians')]),
