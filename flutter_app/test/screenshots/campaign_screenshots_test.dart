@@ -21,7 +21,7 @@ import 'shot_tools.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 const sizes = [Size(390, 844), Size(844, 390), Size(800, 330), Size(360, 640)];
-const states = ['list', 'card', 'road', 'briefing', 'briefing-end', 'briefing-fog'];
+const states = ['list', 'card', 'road', 'briefing', 'briefing-end'];
 
 void main() {
   setUpAll(() async {
@@ -38,7 +38,7 @@ void main() {
           testWidgets(name, skip: !enabled, (tester) async {
             SharedPreferences.setMockInitialValues({
               'setting_campaign_chapter': 'caesar',
-              'setting_campaign_stars': '{"foundations_01":2,"foundations_02":3,"caesar_11":3,"caesar_12":2,"caesar_13":1}',
+              'setting_campaign_stars': '{"foundations_01":2,"foundations_02":3,"caesar_01":3,"caesar_02":2,"caesar_03":1}',
             });
             useSize(tester, size);
             tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -63,10 +63,10 @@ void main() {
             if (state == 'list') await tap('chapter-counter');
             if (state == 'road' || state.startsWith('briefing')) await tap('open-caesar');
             if (state.startsWith('briefing')) {
-              await tap(state == 'briefing-fog' ? 'mission-caesar_12' : 'mission-caesar_05');
+              await tap('mission-caesar_05');
               await tap('briefing');
               if (state != 'briefing') {
-                // The end of the page (under fog: as far as the map).
+                // The end of the page.
                 await tester.ensureVisible(find.byKey(const ValueKey('mission-map')));
                 if (state == 'briefing-end') {
                   await tester.drag(find.byKey(const ValueKey('mission-map')), const Offset(0, -2000));
