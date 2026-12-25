@@ -112,12 +112,11 @@ void main() {
   });
 
   testWidgets('a write in one test does not block the next (first)', (tester) async {
-    await tester.runAsync(() => MapLibrary.save(map()));
+    await MapLibrary.save(map());
   });
 
   testWidgets('a write in one test does not block the next (second)', (tester) async {
-    final written = await tester.runAsync(() => MapLibrary.save(map()));
-    expect(written!.problem, isNull);
+    expect((await MapLibrary.save(map())).problem, isNull);
   });
 
   test('an entry the store cannot give does not hide the others', () async {
