@@ -46,7 +46,7 @@ final napoleonPyramids = mission(
       ]),
     ],
     orders: const [
-      Order('camp', Advance(Area(3, 10, 4, 14)), when: InStage('camp')),
+      Order('camp', Advance(Area(3, 10, 4, 14)), when: AnyOf([InStage('camp'), RoundReached(14)])),
     ],
     defeat: const [GroupIn({'camp'}, Area(3, 8, 5, 16), min: 5), Not(Units(min: 12))],
     roundLimit: 45,

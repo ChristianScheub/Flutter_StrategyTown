@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 
 import 'army_plays.dart';
+import 'army_tactics.dart';
 import 'solutions.dart';
 import 'solutions_caesar.dart';
 
@@ -18,11 +19,19 @@ final Map<String, Policy Function()> napoleonSolutions = {
           }
           stand(bot, at(17, 9));
         } else {
-          against(bot, ['landing'], at(15, 13));
+          // Back into the mouth of the fort, the guns behind the infantry: let them come to it.
+          skirmish(bot);
+          for (final u in bot.mine()) {
+            if (u.isCombatUnit && u.type != UnitType.commander) bot.march(u.id, u.type == UnitType.cannon ? at(19, 4) : at(19, 6));
+          }
+          skirmish(bot);
         }
       },
   'napoleon_02': () => (bot) => stageOf(bot) == 'cross' ? walk(bot, at(22, 9)) : against(bot, ['guns', 'returning'], at(22, 9)),
-  'napoleon_03': () => (bot) => stageOf(bot) == 'charges' ? stand(bot, at(16, 12)) : huntAll(bot, at(12, 12)),
+  'napoleon_03': () => (bot) => stageOf(bot) == 'charges'
+      ? stand(bot, at(13, 12))
+      // Bar the road to the river before going for them.
+      : (group(bot, 'camp').any((p) => p.x < 13) ? against(bot, ['camp'], at(7, 12)) : stand(bot, at(7, 12))),
   'napoleon_04': () => (bot) => stageOf(bot) == 'back' ? walk(bot, at(14, 10)) : against(bot, ['austrians', 'flank'], at(20, 10)),
   'napoleon_05': () => (bot) {
         switch (stageOf(bot)) {
