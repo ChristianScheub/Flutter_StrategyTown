@@ -49,8 +49,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Merkits have taken Börte. Toghrul and Jamukha lend you riders. Break their camp and bring her home. Börte's cart must not be destroyed.
-- DE: Die Merkiten haben Börte verschleppt. Toghrul und Jamukha leihen dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.
+- EN: The Merkits have taken Börte. Toghrul lends you riders. Break their camp and bring her home. Börte's cart must not be destroyed.
+- DE: Die Merkiten haben Börte verschleppt. Toghrul leiht dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.
 
 **Goals** (stage by stage)
 
@@ -298,7 +298,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Win by round 35 | Siege bis Runde 35 |
 | Lose at most 1 catapult | Verliere höchstens 1 Katapult |
 
-**Hint**: EN: Catapults break walls from three tiles away; guard them. / DE: Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie.
+**Hint**: EN: Guard your catapults. When a wall falls, an enemy army arrives behind your town. / DE: Beschütze die Katapulte. Fällt eine Mauer, kommt ein feindliches Heer hinter deiner Stadt.
 
 **New building blocks:** none
 
