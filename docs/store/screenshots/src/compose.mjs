@@ -49,7 +49,7 @@ for (const lang of ['de', 'en']) {
   }
   // Feature graphic 1024 x 500: a piece of the real map, the name and one line.
   await shot(1024, 500, `<div style="width:1024px;height:500px;position:relative;overflow:hidden;background:#131a27">
-      <img src="${data(join(raw, 'ipad13', '1-empire.png'))}" style="position:absolute;width:1360px;left:230px;top:-660px">
+      <img src="${data(join(raw, 'ipad13', '1-realm.png'))}" style="position:absolute;width:1360px;left:230px;top:-660px">
       <div style="position:absolute;inset:0;background:linear-gradient(90deg,#131a27 0%,#131a27 40%,rgba(19,26,39,0) 62%)"></div>
       <div style="position:absolute;left:56px;top:0;height:500px;width:420px;display:flex;flex-direction:column;justify-content:center">
         <div style="color:#e6c47f;font-weight:700;font-size:${text.name.length > 12 ? 50 : 60}px;letter-spacing:1px;white-space:nowrap">${esc(text.name)}</div>

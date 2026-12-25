@@ -1,12 +1,49 @@
 {
-  "name": "StrategyTown",
-  "feature": { "de": "Städte gründen. Zeitalter erforschen.", "en": "Found cities. Research the ages." },
+  "name": "Rivalburg",
+  "feature": {
+    "de": "Städte gründen. Zeitalter erforschen.",
+    "en": "Found cities. Research the ages."
+  },
   "shots": [
-    { "file": "1-empire", "de": "Baue dein Reich auf", "en": "Build your realm" },
-    { "file": "2-europe", "de": "Europa um 1300: führe ein Reich", "en": "Europe around 1300: lead a realm" },
-    { "file": "3-research", "de": "Forsche durch sechs Zeitalter", "en": "Research through six eras" },
-    { "file": "4-diplomacy", "de": "Handle, verbünde dich oder kämpfe", "en": "Trade, ally or fight" },
-    { "file": "5-empire-window", "de": "Bezwinge deine Rivalen", "en": "Outlast your rivals" },
-    { "file": "6-campaign", "de": "Kampagne mit 20 Missionen", "en": "A campaign of 20 missions" }
+    {
+      "file": "1-realm",
+      "de": "Baue dein Reich auf",
+      "en": "Build your realm"
+    },
+    {
+      "file": "2-attack",
+      "de": "Jeden Angriff vorher sehen",
+      "en": "See every attack first"
+    },
+    {
+      "file": "3-front",
+      "de": "Armeen an der Grenze",
+      "en": "Armies at the border"
+    },
+    {
+      "file": "4-research",
+      "de": "Sechs Zeitalter erforschen",
+      "en": "Research six eras"
+    },
+    {
+      "file": "5-diplomacy",
+      "de": "Verbünden oder kämpfen",
+      "en": "Ally or fight"
+    },
+    {
+      "file": "6-europe",
+      "de": "Europa um 1300",
+      "en": "Europe around 1300"
+    },
+    {
+      "file": "7-editor",
+      "de": "Eigene Karten gestalten",
+      "en": "Shape your own maps"
+    },
+    {
+      "file": "8-campaign",
+      "de": "Kampagne mit 20 Missionen",
+      "en": "A campaign of 20 missions"
+    }
   ]
 }

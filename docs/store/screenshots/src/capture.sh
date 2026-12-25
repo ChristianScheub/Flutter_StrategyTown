@@ -14,9 +14,9 @@ trap 'rm -rf "$work" "$test_copy"; [ -z "$server" ] || kill "$server"' EXIT
 
 (cd "$root/flutter_app" && flutter pub get && flutter build web --release --no-web-resources-cdn)
 cp "$src/export_save_test.dart" "$test_copy"
-(cd "$root/flutter_app" && flutter test test/screenshots/zz_store_export_test.dart --dart-define=OUT="$work/save.json")
+(cd "$root/flutter_app" && flutter test test/screenshots/zz_store_export_test.dart --dart-define=OUT="$work")
 python3 -m http.server 8799 -d "$root/flutter_app/build/web" >/dev/null 2>&1 &
 server=$!
 sleep 2
-node "$src/shoot.mjs" http://localhost:8799/ "$work/save.json" "$raw" en
+node "$src/shoot.mjs" http://localhost:8799/ "$work" "$raw" en
 node "$src/compose.mjs" "$raw"

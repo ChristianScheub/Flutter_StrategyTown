@@ -1,6 +1,22 @@
-# Name: Vorschläge
+# Name: Rivalburg
 
-Stand 25.12.2026. **Favoriten aus der zweiten Runde: 1. Claimfield, 2. Hilltop Rivals, 3. Border Rise.**
+**Der Besitzer hat „Rivalburg“ gewählt** (25.12.2026). Die Paketkennung `de.scheub.strategytown` bleibt.
+
+## Prüfung vom 25.12.2026
+
+| Quelle | Ergebnis |
+|---|---|
+| [DPMAregister](https://register.dpma.de/DPMAregister/marke/basis) (DE, EU, IR): rivalburg, rival?burg, rivalberg, rivalburgh | keine Treffer (Gegenprobe „ravensburger“: 44) |
+| [EUIPO eSearch](https://euipo.europa.eu/eSearch/): rivalburg, \*rivalbur\*, rivalberg, rivaburg, rifalburg, rivals\*burg | keine Treffer (Gegenprobe: 11); `rival*burg` und `riva*burg` nur fachfremde „Privat…burg“-Marken |
+| iTunes-Suche DE, GB, CH, US, AT, FR | keine gleichnamige App |
+| Google-Play-Suche (de), Steam-Suche, Websuche | kein gleicher Name |
+
+**Nicht geprüft:** [TMview](https://www.tmdn.org/tmview/) (lud nicht; nationale Register außerhalb DE/EU/IR), USPTO,
+Domains, ähnlich klingende Marken nach Klassen. Keine Rechtsberatung.
+
+# Frühere Vorschläge
+
+
 
 ## Runde 2 (auf Wunsch: andere Richtungen, international)
 
@@ -44,9 +60,3 @@ Domains; diese Seiten sind aus der Sitzung nicht erreichbar. „Frei wirkend“ 
 Verworfen: *Townward* (gleichnamiges Städtebau-Browserspiel), *Tileborn* (Android-Spiel), *Stoneward* (*Stonewards*
 auf Steam), *Townfolk Ages* (*TownsFolk*, Städtebauspiel), *Eravale*, *Erabound*, *Turnstead* (Name anderweitig
 benutzt).
-
-## Vor der Entscheidung für einen Namen
-
-In [DPMAregister](https://register.dpma.de) und [TMview](https://www.tmdn.org/tmview/) nach gleichen und ähnlich
-klingenden Marken (Klassen 9, 28, 41) suchen, in beiden Stores mit deutschem Konto nach dem Namen, und die Domain
-prüfen. Die Paketkennung `de.scheub.strategytown` kann bei jedem Namen bleiben (sie ist für Spieler kaum sichtbar).

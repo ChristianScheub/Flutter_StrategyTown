@@ -1,6 +1,6 @@
 # Store-Texte Deutsch
 
-`{NAME}` durch den gewählten Namen ersetzen. Grenzen prüfen: `python3 docs/store/listing/check.py`.
+Name: Rivalburg (Wahl des Besitzers). Grenzen prüfen: `python3 docs/store/listing/check.py`.
 
 Die Spieloberfläche ist auf `main` bisher nur englisch. Vor dem Veröffentlichen dieser Texte muss die deutsche
 Übersetzung im Spiel sein, sonst zum Schluss der Beschreibung „Spielsprache: Englisch“ ergänzen.
@@ -9,7 +9,7 @@ Die Spieloberfläche ist auf `main` bisher nur englisch. Vor dem Veröffentliche
 
 ### App-Name (30)
 ```text play.title
-{NAME}: Strategie
+Rivalburg: Strategie
 ```
 
 ### Kurzbeschreibung (80)
@@ -19,7 +19,7 @@ Gründe Städte, forsche durch sechs Zeitalter und bezwinge deine Rivalen.
 
 ### Vollständige Beschreibung (4000)
 ```text play.full
-Aus einem Siedler wird ein Reich. In {NAME} gründest du Städte, versorgst dein Volk, forschst dich von der Antike bis ins Digitale Zeitalter und behauptest dich gegen Computergegner. Alles rundenbasiert: Du überlegst in Ruhe, gibst deine Befehle und beendest den Zug.
+Aus einem Siedler wird ein Reich. In Rivalburg gründest du Städte, versorgst dein Volk, forschst dich von der Antike bis ins Digitale Zeitalter und behauptest dich gegen Computergegner. Alles rundenbasiert: Du überlegst in Ruhe, gibst deine Befehle und beendest den Zug.
 
 AUFBAUEN
 • Gründe Städte und lass sie vom Dorf zur Hauptstadt wachsen.
@@ -43,6 +43,7 @@ KÄMPFEN UND VERHANDELN
 SPIELEN, WIE DU WILLST
 • Kampagne mit 20 Missionen in zwei Kapiteln: Gründerjahre und Caesar in Gallien.
 • Europa-Szenarien: heute oder im Mittelalter um 1300.
+• Karteneditor: forme eigene Karten, setze Startplätze, exportiere und importiere sie.
 • Freies Spiel auf zufälligen Karten mit bis zu acht Computergegnern, sechs Schwierigkeitsstufen und verschiedenen Spielweisen.
 • Nebel des Krieges, Zufallsereignisse wie Dürre oder Pest: alles einstellbar.
 • Realistische 3D-Karte oder klassische Ansicht, im Hoch- und Querformat.
@@ -59,7 +60,7 @@ FAIR
 
 ### Name (30)
 ```text apple.name
-{NAME}
+Rivalburg
 ```
 
 ### Untertitel (30)

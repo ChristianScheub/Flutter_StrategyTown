@@ -1,28 +1,31 @@
-# StrategyTown
+# Rivalburg
 
 Language: Dart / Flutter (Android, iOS, web)<br>
 [![tests](https://github.com/ChristianScheub/Flutter_StrategyTown/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ChristianScheub/Flutter_StrategyTown/actions/workflows/tests.yml)
 
 A turn-based strategy game for the phone. Found cities, feed your people, research your way through six eras from
 Antiquity to the Digital Age and hold your own against computer rivals: in a campaign with 20 missions, in two Europe
-scenarios (today and around 1300) or on random maps with up to eight computer players. No ads, no account, playable
+scenarios (today and around 1300), on your own maps or on random maps with up to eight computer players. No ads, no account, playable
 without an internet connection.
+
+The app is becoming Rivalburg; the repository, the package id (`de.scheub.strategytown`) and the web address keep
+the working title StrategyTown.
 
 Web version: <https://christianscheub.github.io/Flutter_StrategyTown/>
 
-Deutsche Kurzbeschreibung: StrategyTown ist ein rundenbasiertes Aufbau-Strategiespiel fürs Handy. Gründe Städte,
+Deutsche Kurzbeschreibung: Rivalburg ist ein rundenbasiertes Aufbau-Strategiespiel fürs Handy. Gründe Städte,
 versorge dein Volk, forsche dich durch sechs Zeitalter und behaupte dich gegen Computergegner, in der Kampagne, in
-Europa-Szenarien oder auf zufälligen Karten. Die Spieloberfläche ist derzeit englisch.
+Europa-Szenarien, auf eigenen oder zufälligen Karten. Die Spieloberfläche ist derzeit englisch.
 
 ## Screens
 
-| Your realm | Europe around 1300 | Research |
+| Your realm | An attack | The front |
 |---|---|---|
-| <img src="docs/store/screenshots/play/phone/en/1-empire.jpg" alt="The map of a grown realm" width="240"> | <img src="docs/store/screenshots/play/phone/en/2-europe.jpg" alt="Scenario map of medieval Europe" width="240"> | <img src="docs/store/screenshots/play/phone/en/3-research.jpg" alt="Research window" width="240"> |
+| <img src="docs/store/screenshots/play/phone/en/1-realm.jpg" alt="The map of a grown realm" width="240"> | <img src="docs/store/screenshots/play/phone/en/2-attack.jpg" alt="Preview of an attack" width="240"> | <img src="docs/store/screenshots/play/phone/en/3-front.jpg" alt="Two armies at a border" width="240"> |
 
-| Diplomacy | Rivals | Campaign |
+| Research | Diplomacy | Map editor |
 |---|---|---|
-| <img src="docs/store/screenshots/play/phone/en/4-diplomacy.jpg" alt="Diplomacy window with two trade offers" width="240"> | <img src="docs/store/screenshots/play/phone/en/5-empire-window.jpg" alt="Ranking of the players" width="240"> | <img src="docs/store/screenshots/play/phone/en/6-campaign.jpg" alt="Campaign missions" width="240"> |
+| <img src="docs/store/screenshots/play/phone/en/4-research.jpg" alt="Research window" width="240"> | <img src="docs/store/screenshots/play/phone/en/5-diplomacy.jpg" alt="Diplomacy window" width="240"> | <img src="docs/store/screenshots/play/phone/en/7-editor.jpg" alt="Shaping an own map" width="240"> |
 
 Store texts, name proposals, icon drafts and all store pictures: [docs/store/](docs/store/README.md).
 

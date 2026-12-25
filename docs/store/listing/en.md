@@ -1,12 +1,12 @@
 # Store texts English
 
-Replace `{NAME}` with the chosen name. Check the limits: `python3 docs/store/listing/check.py`.
+Name: Rivalburg (the owner's choice). Check the limits: `python3 docs/store/listing/check.py`.
 
 ## Google Play
 
 ### App name (30)
 ```text play.title
-{NAME}: Strategy
+Rivalburg: Strategy
 ```
 
 ### Short description (80)
@@ -16,7 +16,7 @@ Found cities, research through six eras and outlast your rivals.
 
 ### Full description (4000)
 ```text play.full
-From one settler to an empire. In {NAME} you found cities, feed your people, research your way from Antiquity to the Digital Age and hold your own against computer rivals. It is all turn-based: take your time, give your orders, end the turn.
+From one settler to an empire. In Rivalburg you found cities, feed your people, research your way from Antiquity to the Digital Age and hold your own against computer rivals. It is all turn-based: take your time, give your orders, end the turn.
 
 BUILD
 • Found cities and grow them from village to capital.
@@ -40,6 +40,7 @@ FIGHT AND NEGOTIATE
 PLAY YOUR WAY
 • Campaign with 20 missions in two chapters: Foundations and Caesar in Gaul.
 • Europe scenarios: today, or around 1300.
+• Map editor: shape your own maps, place the starts, export and import them.
 • Free games on random maps with up to eight computer players, six difficulty levels and different playstyles.
 • Fog of war and random events such as drought or plague: your choice.
 • Realistic 3D map or classic view, portrait and landscape.
@@ -56,7 +57,7 @@ FAIR
 
 ### Name (30)
 ```text apple.name
-{NAME}
+Rivalburg
 ```
 
 ### Subtitle (30)
