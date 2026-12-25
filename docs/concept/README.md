@@ -38,4 +38,5 @@ docs/concept/
 | [Campaign mode](campaign/ConceptCampaign.md): 20 missions in two chapters, objectives on top of the scenario engine | Accepted | 2026-12-23 | 2026-12-24 | Approved, not built yet |
 | [Capital rule: losing the capital](capital/ConceptCapital.md) | Implemented | 2026-12-24 | 2026-12-24 | Built 2026-12-24 (computer-game figures in section 21.3) |
 | [Map editor](map_editor/ConceptMapEditor.md): draw or shape your own map and play a free game on it; three screen flows to choose from | Accepted | 2026-12-24 | 2026-12-24 | Go given 2026-12-24 (flow 2), not built yet |
+| [Local LLM opponent](llm_opponent/ConceptLlmOpponent.md): a small on-device language model as another kind of opponent, set up as an optional model download | Draft | 2026-12-25 | 2026-12-25 | Not planned (no Go yet) |
 | [Storage limit and warehouses](storage/ConceptStorage.md): a limit on wood, stone, iron and food by era, raised by warehouses | Draft | 2026-12-24 | 2026-12-25 | Topic for 2027; not approved (no Go) |
