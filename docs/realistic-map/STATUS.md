@@ -98,5 +98,15 @@ Plants on a visible unit's tile and on a narrow strip toward the camera shrink (
 and in front of the unit (rocks stay at a quarter), a quarter up to 1.9 tiles, about half up to 2.8) and grow back when it leaves, over the time of a step (`PlantClearing`; instance
 transforms are changed in place, no group is rebuilt). Units of others count only in sight. The owner ring under a unit
 is wider, lighter and has a dark rim. Not covered: ground that rises between camera and unit can still cut the flat
-rings, and a tall building can stand in front of a unit.
+rings.
+
+## Units stay in sight at buildings
+
+A unit on a building's tile (not a wall) is drawn on the tile's front corner, in front of the model (`sight_plan.dart`);
+ring, badge, selection, taps and the view's "keep the selection free" go with it. A building on another tile that would
+hide a visible unit turns see-through (`BuildingFade`, over the time of a step; it leaves the shared meshes while it is).
+An aircraft over a building on
+its tile flies above the roof. Opponent things count only in sight. With "reduce motion" nothing glides or fades. A unit on a wall tile does not step
+forward; the wall piece there is lowered to a solid parapet (`WallLowering`) and the unit stands on it. Not covered: ships do not step forward, and the classic map is
+unchanged.
 

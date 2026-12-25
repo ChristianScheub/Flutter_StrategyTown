@@ -48,6 +48,21 @@ void main() {
       expect(onlyUnit?.id, 'u');
     });
 
+    test('a unit in front of a building is picked where it is drawn, as a figure', () {
+      final candidates = pickCandidates(units: [unit('u', 10, 10)], buildings: [farm('f', 10, 10)]);
+      final figures = figureCandidates(candidates);
+      expect(figures.single.id, 'u');
+      expect(figures.single.step, greaterThan(0));
+      final at = cam.screenOf(Offset(10 + figures.single.step, 10 + figures.single.step), 0.2, at: cam.center)!;
+      expect(ObjectPicker.pick(cam.rayAt(at), figures, flat)?.id, 'u');
+    });
+
+    test('an aircraft has no figure to tap: its column must not take the ground behind it', () {
+      final candidates = pickCandidates(units: [unit('p', 10, 10, type: UnitType.fighter)], buildings: const []);
+      expect(candidates.single.lift, greaterThan(0));
+      expect(figureCandidates(candidates), isEmpty);
+    });
+
     test('enemy things in the fog are not pickable', () {
       final cands = pickCandidates(
           units: const [],

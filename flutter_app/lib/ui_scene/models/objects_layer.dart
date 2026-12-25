@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart' show ValueNotifier, listEquals;
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -10,12 +11,14 @@ import '../../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../../ui3d/theme/ui3d_theme.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
+import 'building_fade.dart';
 import 'instance_batches.dart';
 import 'model_library.dart';
 import 'model_manifest.dart';
 import 'objects/animation_rig.dart';
 import 'objects/badge_plan.dart';
 import 'objects/objects_plan.dart';
+import 'objects/sight_plan.dart';
 import '../camera/view_geometry.dart';
 import 'owner_tint.dart';
 
@@ -125,6 +128,29 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   final Map<String, List<BatchedPart>> _bBatched = {};
   final Map<String, List<BatchedPart>> _uBatched = {};
 
+  // Units stand in front of the building on their tile; a building that still hides one turns see-through.
+  Map<Position, double> _steps = const {};
+  // Tiles with a wall under a unit the player sees: it is a low parapet there and the unit stands on it.
+  Set<Position> _parapets = const {};
+  final Map<String, Node> _bModels = {};
+  final Map<String, CoverBox> _bBoxes = {};
+  // The top of the building on a tile, for aircraft flying over it.
+  final Map<Position, double> _roofs = {};
+  /// The opacity of each surface of a building that hides a unit. Roof and walls lie over each other, so the building
+  /// as a whole reads as about a quarter opaque.
+  static const double _seeThrough = 0.18;
+  late final FadeSet _fades = FadeSet(
+      seeThrough: _seeThrough,
+      batches: _batches,
+      batched: _bBatched,
+      modelOf: (id) => _bModels[id],
+      nodeOf: (id) => _bNodes[id],
+      alwaysOwnNode: _bAnim.containsKey);
+  Set<String> _covering = const {};
+  bool _sightDirty = true;
+  double _fadeTime = 0;
+  vm.Vector3? _eye;
+
   // What is wanted (from the last selection).
   Map<String, BuildingView> _bViews = {};
   Map<String, UnitView> _uViews = {};
@@ -194,6 +220,12 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     final map = frame.input.map;
     final time = frame.time;
     _updateUnitShadows(frame.viewRadius / 1.7, _uNodes.values);
+    // What hides what depends on where the camera stands: looked at again after it has moved a tile.
+    final eye = frame.view?.eye;
+    if (eye != null && (_eye == null || eye.distanceToSquared(_eye!) > 1)) {
+      _eye = eye.clone();
+      _sightDirty = true;
+    }
     if (!identical(map, _lastMap) || frame.center != _lastCenter || frame.viewRadius != _lastRadius) {
       _lastMap = map;
       _lastCenter = frame.center;
@@ -201,9 +233,11 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       _select(frame);
     }
     for (final u in _uViews.values) {
-      _motion.observe(u.id, u.x, u.y, time);
+      _motion.observe(u.id, u.x, u.y, time, _stepOf(u));
     }
-    if (frame.still) _motion.settle();
+    // "Reduce motion": no gliding and no fading.
+    final calm = frame.still || SemanticsBinding.instance.disableAnimations;
+    if (calm) _motion.settle();
 
     final center = math.Point(frame.center.x, frame.center.y);
     final tiles = map.map;
@@ -220,6 +254,11 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     for (final id in b.remove) {
       _bKeys.remove(id);
       _bAnim.remove(id);
+      _bModels.remove(id);
+      final gone = _bBoxes.remove(id);
+      if (gone != null) _roofs.remove(Position(x: gone.x.round(), y: gone.z.round()));
+      _fades.forget(id);
+      _sightDirty = true;
       _batches.remove(scene, _bBatched.remove(id));
       final n = _bNodes.remove(id);
       if (n != null) scene.remove(n);
@@ -262,6 +301,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _placeUnits(tiles, time);
     _placeBadges(tiles, time);
     _placeRings(tiles, time, map.selectedUnitId, map.selectedBuildingId);
+    final fading = _fadeBuildings(scene, tiles, time, calm);
     // Only shown objects with moving parts are in these maps; the rest cost nothing.
     for (final r in _bAnim.values) {
       r.apply(frame.motionTime);
@@ -277,7 +317,8 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       return view.sees(p.x, p.y, p.z, _movingRadius);
     }
 
-    _animating = _bAnim.keys.any((id) => seen(_bNodes[id])) ||
+    _animating = fading ||
+        _bAnim.keys.any((id) => seen(_bNodes[id])) ||
         _uAnim.keys.any((id) => seen(_uNodes[id])) ||
         _motion.anyGliding(time);
   }
@@ -326,6 +367,21 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _bPos = {for (final v in sel.buildings) v.id: math.Point(v.x, v.y)};
     _uPos = {for (final v in sel.units) v.id: math.Point(v.x, v.y)};
     _slots = stackSlots(sel.units);
+    final walls = {
+      for (final b in [...map.buildings, ...?map.enemyBuildings])
+        if (b.type == BuildingType.wall) b.position,
+    };
+    _parapets = wallUnitTiles(
+      units: map.units,
+      enemyUnits: map.enemyUnits ?? const [],
+      inSight: map.inSight,
+      explored: map.explored == null ? null : (p) => map.explored!.shows(p),
+    ).intersection(walls);
+    _steps = {
+      for (final v in sel.buildings)
+        if (stepFor(v.kind) > 0) Position(x: v.x, y: v.y): stepFor(v.kind),
+    };
+    _sightDirty = true;
     _motion.retain(_uViews.keys.toSet());
     _selectedUnit = map.selectedUnitId;
     _groups = badges == null
@@ -344,9 +400,9 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final color = _colors[g.lead.id];
       if (v == null || color == null) continue;
       final p = _motion.position(v.id, time);
-      var y = TerrainHeight.at(tiles, p.x, p.y);
+      var y = _stand(tiles, p.x, p.y);
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
-      if (v.isAir) y += airLift(modelled: _uModelled.contains(v.id));
+      if (v.isAir) y = _airHeight(v, p.x, p.y, y);
       next.add(PlacedBadge(
           unit: g.lead,
           own: g.own,
@@ -390,6 +446,15 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     }
     final y = TerrainHeight.at(tiles, view.x.toDouble(), view.y.toDouble());
     root.position = vm.Vector3(view.x.toDouble(), y, view.y.toDouble());
+    if (model != null) {
+      _bModels[id] = model;
+      final box = _boxOf(model, root.position);
+      if (box != null) {
+        _bBoxes[id] = box;
+        _roofs[Position(x: view.x, y: view.y)] = box.top;
+      }
+      _sightDirty = true;
+    }
     if (model != null && root.children.isEmpty) {
       // Still model: its parts join the shared instanced meshes.
       _bBatched[id] = _batches.add(scene, id, model, root.position);
@@ -398,6 +463,67 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     scene.add(root);
     _bNodes[id] = root;
     _bKeys[id] = key;
+  }
+
+  /// The room the placed [model] takes at [at]. Its footprint is taken a little small: roofs and yards have gaps.
+  static CoverBox? _boxOf(Node model, vm.Vector3 at) {
+    final local = model.combinedLocalBounds;
+    if (local == null) return null;
+    final b = vm.Aabb3.copy(local)..transform(model.localTransform);
+    final half = math.max(math.max(-b.min.x, b.max.x), math.max(-b.min.z, b.max.z)) * 0.85;
+    return CoverBox(x: at.x, z: at.z, bottom: at.y + b.min.y, top: at.y + b.max.y, half: half);
+  }
+
+  double _stand(TileMap tiles, double x, double z) =>
+      standHeight(x, z, _steps, (x, z) => TerrainHeight.at(tiles, x, z), parapets: _parapets);
+
+  /// The place of an aircraft drawn at ([x], [z]) over the ground at [y]; it clears the roofs.
+  double _airHeight(UnitView v, double x, double z, double y) =>
+      overRoofs(x, z, y + airLift(modelled: _uModelled.contains(v.id)), _roofs);
+
+  double _stepOf(UnitView u) => u.isAir || u.isNaval ? 0 : _steps[Position(x: u.x, y: u.y)] ?? 0;
+
+  /// Where a unit is drawn around its place [p] (which includes its step): units sharing a tile stand apart.
+  math.Point<double> _spot(UnitView v, math.Point<double> p) {
+    final slot = _slots[v.id] ?? (0, 1);
+    var off = spreadOffsets(slot.$2)[slot.$1];
+    if (_stepOf(v) > 0) off = frontSpread(off);
+    return math.Point(p.x + off.x, p.y + off.y);
+  }
+
+  /// Which buildings hide a unit the player sees, by where the units come to stand (looked up only after a change).
+  void _findCovering(TileMap tiles) {
+    final ids = <Position, String>{
+      for (final e in _bBoxes.keys)
+        if (_bViews[e] case final v?) Position(x: v.x, y: v.y): e,
+    };
+    final units = [
+      for (final v in _uViews.values)
+        // What is only remembered of an opponent does not count: see-through is for what is in sight.
+        if (v.own || !v.dimmed)
+          () {
+            final step = _stepOf(v);
+            final p = _spot(v, math.Point(v.x + step, v.y + step));
+            var y = _stand(tiles, p.x, p.y);
+            if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
+            // (an aircraft model flies a good way above its place)
+            if (v.isAir) y = _airHeight(v, p.x, p.y, y) + 0.3;
+            return SightUnit(p.x, y, p.y, Position(x: v.x, y: v.y));
+          }(),
+    ];
+    final covered = coveringBuildings(units, {for (final e in ids.entries) e.key: _bBoxes[e.value]!}, eye: _eye);
+    _covering = {for (final p in covered) ids[p]!};
+  }
+
+  /// Takes the buildings that hide a unit a step toward see-through and the others back; true while one is on its way.
+  bool _fadeBuildings(Scene scene, TileMap tiles, double time, bool calm) {
+    if (_sightDirty) {
+      _sightDirty = false;
+      _findCovering(tiles);
+    }
+    final dt = calm ? BuildingFade.seconds : (time - _fadeTime).clamp(0.0, 0.2);
+    _fadeTime = time;
+    return _fades.advance(scene, _covering, dt);
   }
 
   Node _blockNode(Rgba color) {
@@ -516,13 +642,12 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       if (v == null) continue;
       final p = _motion.position(e.key, time);
       final slot = _slots[e.key] ?? (0, 1);
-      final offsets = spreadOffsets(slot.$2);
-      final off = offsets[slot.$1];
-      final x = p.x + off.x, z = p.y + off.y;
-      var y = TerrainHeight.at(tiles, x, z);
+      final spot = _spot(v, p);
+      final x = spot.x, z = spot.y;
+      var y = v.isAir ? TerrainHeight.at(tiles, x, z) : _stand(tiles, x, z);
       final ground = y;
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
-      if (v.isAir) y += airLift(modelled: _uModelled.contains(e.key));
+      if (v.isAir) y = _airHeight(v, x, z, y);
       _placeTeamRing(e.key, v, slot, p.x, p.y, x, v.isAir ? y : ground, z, tiles);
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
@@ -540,10 +665,11 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     final at = teamRing(air: v.isAir, modelled: _uModelled.contains(id), slot: slot);
     ring.visible = at.visible;
     if (!at.visible) return;
-    ring.scale = vm.Vector3.all(at.scale);
+    // (the formation on a building's tile is drawn together, and so is the ring around a crowd)
+    ring.scale = vm.Vector3.all(!v.isAir && slot.$2 > 4 && _stepOf(v) > 0 ? at.scale * 0.65 : at.scale);
     // A crowd's one ring lies around the middle of the tile.
     ring.position = !v.isAir && slot.$2 > 4
-        ? vm.Vector3(cx, TerrainHeight.at(tiles, cx, cz) + at.lift, cz)
+        ? vm.Vector3(cx, _stand(tiles, cx, cz) + at.lift, cz)
         : vm.Vector3(x, y + at.lift, z);
   }
 
@@ -597,6 +723,14 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
     _uAnim.clear();
     _bKeys.clear();
     _uKeys.clear();
+    _bModels.clear();
+    _bBoxes.clear();
+    _roofs.clear();
+    _fades.clear();
+    _covering = const {};
+    _steps = const {};
+    _parapets = const {};
+    _eye = null;
     _pending.clear();
     _uLast.clear();
     _unitMaterials.clear();
