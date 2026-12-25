@@ -27,7 +27,7 @@ final genghisNight = mission(
       house(21, 6), ...block(UnitType.rider, 20, 7, 3, width: 3, tag: 'campB'), unit(UnitType.soldierTroop, 23, 7, 'campB'),
       house(27, 12), ...block(UnitType.rider, 26, 11, 2, width: 2, tag: 'campC'), ...block(UnitType.soldierTroop, 28, 11, 2, width: 2, tag: 'campC'),
     ]),
-    scripted('kereit', 'Guard of Toghrul', SeatRole.guard, [
+    scripted('kereit', "Toghrul's guard", SeatRole.guard, [
       house(36, 8),
       ...block(UnitType.knight, 34, 7, 3, width: 1, tag: 'guard'), ...block(UnitType.soldierTroop, 35, 7, 3, width: 1, tag: 'guard'),
       ...block(UnitType.archer, 37, 7, 3, tag: 'guard'),

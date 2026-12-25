@@ -43,17 +43,17 @@ final genghisIndus = mission(
       ...block(UnitType.rider, 8, 9, 20, width: 2, tag: 'horde'), ...block(UnitType.archer, 11, 11, 20, width: 2, tag: 'horde'),
       ...block(UnitType.knight, 9, 20, 11, width: 2, tag: 'horde'),
     ], techs: siegeTechs, stock: stock(wood: 600, stone: 300, iron: 300, food: 13000)),
-    scripted('detachment', 'Detachment of the mountains', SeatRole.guard, [
+    scripted('detachment', 'Mountain riders', SeatRole.guard, [
       ...block(UnitType.rider, 4, 2, 8, width: 4, tag: 'detachment'), ...block(UnitType.knight, 4, 4, 4, width: 4, tag: 'detachment'),
     ], const {}, _food),
-    scripted('khwarazm', 'Army of Jalal al-Din', SeatRole.guard, [
+    scripted('khwarazm', 'Jalal al-Din', SeatRole.guard, [
       house(38, 15),
       ...block(UnitType.knight, 28, 10, 12, width: 1, tag: _centre), ...block(UnitType.soldierTroop, 29, 9, 16, width: 1, tag: _centre),
       ...block(UnitType.archer, 33, 8, 10, width: 5, tag: _wings), ...block(UnitType.soldierTroop, 33, 10, 6, width: 3, tag: _wings),
       ...block(UnitType.archer, 33, 24, 10, width: 5, tag: _wings), ...block(UnitType.soldierTroop, 33, 22, 6, width: 3, tag: _wings),
       unit(UnitType.commander, 37, 15, _general), ...block(UnitType.knight, 35, 13, 12, width: 2, tag: _guard),
     ], const {}, _food),
-    scripted('late', 'Riders of the Khwarazm', SeatRole.assault, const [], const {}, _food),
+    scripted('late', 'Khwarazm riders', SeatRole.assault, const [], const {}, _food),
   ],
   wars: const [
     War([you, 'khwarazm']), War([you, 'late']), War(['detachment', 'khwarazm']), War(['detachment', 'late']),
