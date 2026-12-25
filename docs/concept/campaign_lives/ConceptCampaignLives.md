@@ -143,7 +143,7 @@ the order of placement) at each unit's move.
 |---|---|
 | `Hold(area)` | move into the area, then stand and attack what is in reach |
 | `Advance(area)` | attack what is in reach, else move towards the area; also for unarmed units (carts) |
-| `Protect(group)` | keep within reach of the group's first living unit, attack what is in reach |
+| `Protect(group)` | keep within reach of the first living unit of a group of its own side, attack what is in reach |
 | `Flee(area)` | move towards the area without attacking (with a later order: a feigned flight) |
 | `Assault` | storm the nearest enemy, breaking walls, as the `assault` role does (for one group of a `guard` side) |
 
@@ -370,7 +370,8 @@ rules; `ChangeSide` settles borders like `SetRelation` does (the existing `Terri
 Orders use no randomness, ties are broken by position, so replays and checksums stay reproducible. The free game calls
 none of the new code (no orders, no mission). Today the assault role can cost several dozen path searches per unit
 (four targets, each with walls and moves tried from far to near), too much for 80 units. An order looks up the reachable
-tiles once per unit and shares one path per group and target; finales are measured in a test (N-01).
+tiles once per unit and tries at most four goals of its area with one path search each (not shared across a group, so
+finales may need that later); finales are measured in a test (N-01).
 
 ### 11.5 Architecture decision records
 
@@ -401,7 +402,7 @@ flowchart LR
 
 ```mermaid
 classDiagram
-    class Objectives { stages; defeat; orders }
+    class Objectives { stages; defeat; orders; triggers }
     class Order { side; group; when; behaviour }
     class Behaviour
     Objectives o-- Order
@@ -410,6 +411,7 @@ classDiagram
     Behaviour <|-- Advance
     Behaviour <|-- Protect
     Behaviour <|-- Flee
+    Behaviour <|-- Assault
 ```
 
 ### 12.3 Behaviour
@@ -493,7 +495,7 @@ session, which passed it on with: merge without waiting for the owner. The owner
 result afterwards. What stays a gate: every screen or text change waits for the UX expert's agreement, and every pull
 request for a review of its head and a green CI.
 
-**Slicing into pull requests:** concept (architecture, chapters 2 to 7, research); a second one with chapters 8 to 10; `claude/enemy-orders`; `claude/alesia-battle`; one per chapter; the screens.
+**Slicing into pull requests:** concept (architecture, chapters 2 to 7, research); a second one with chapters 8 to 10; enemy orders; the Alesia prototype; one per chapter; the screens.
 
 Feature flags and compatibility: none; a chapter is added to `campaign.dart` when done. Rollback: revert its pull request.
 
@@ -512,39 +514,39 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
-| 2026-12-25 | Opus (loop 1) | concept | early break, invisible areas, chapters 8 to 10, cities, performance gate, open decisions, index | accepted: 6.2, R-04, D-09, D-10, stage table |
-| 2026-12-25 | Haiku (challenge 3) | chapters 2 to 4 | no defeat conditions | sent to the author |
-| 2026-12-25 | Haiku (challenge 3) | chapters | roles cannot time a move, unarmed units need orders | accepted: 6.2; authors to write orders |
-| 2026-12-25 | Haiku (challenge 3) | chapters | escape goal equals defeat threshold | accepted: 6.3; sent to the authors |
-| 2026-12-25 | Haiku (challenge 3) | concept | names (`ChangeSide`, `Assault`, `GroupLeft`) | accepted; authors to rename |
-| 2026-12-25 | Haiku (challenge 3) | chapter 5 | the cart of mission 1 has no place | sent to the author |
-| 2026-12-25 | Haiku (challenge 2) | concept | Caesar ids differ in chapter 4 | D-06 stands; the chapter file is to be aligned |
-| 2026-12-25 | Haiku (challenge 2) | concept | two meanings of great battle | accepted: glossary |
-| 2026-12-25 | Haiku (challenge 2) | concept | order timing, "then assault", names | accepted: 6.2; the relation effect is `ChangeSide` |
-| 2026-12-25 | Haiku (challenge 2) | concept | enemy strength leaks through fog, break message wrong for half | accepted: 6.4 |
-| 2026-12-25 | Haiku (challenge 2) | concept | panel covers the map on a phone | accepted: UX conditions |
-| 2026-12-25 | Haiku (challenge 2) | concept | epilogue on every end screen | accepted: 6.4 |
-| 2026-12-25 | Haiku (challenge 2) | concept | screens needed before Caesar | accepted: section 16 |
-| 2026-12-25 | Haiku (challenge 2) | concept | checklist not in the test plan | accepted: section 17 |
+| 2026-12-25 | Automated review of the concept | concept | early break, invisible areas, chapters 8 to 10, cities, performance gate, open decisions, index | accepted: 6.2, R-04, D-09, D-10, stage table |
+| 2026-12-25 | Automated challenge round 3 | chapters 2 to 4 | no defeat conditions | accepted: fixed in the chapter files |
+| 2026-12-25 | Automated challenge round 3 | chapters | roles cannot time a move, unarmed units need orders | accepted: 6.2; orders written in the chapter files |
+| 2026-12-25 | Automated challenge round 3 | chapters | escape goal equals defeat threshold | accepted: 6.3; fixed in the chapter files |
+| 2026-12-25 | Automated challenge round 3 | concept | names (`ChangeSide`, `Assault`, `GroupLeft`) | accepted: renamed in the chapter files |
+| 2026-12-25 | Automated challenge round 3 | chapter 5 | the cart of mission 1 has no place | accepted: fixed in the chapter file |
+| 2026-12-25 | Automated challenge round 2 | concept | Caesar ids differ in chapter 4 | D-06 stands; the chapter file is aligned |
+| 2026-12-25 | Automated challenge round 2 | concept | two meanings of great battle | accepted: glossary |
+| 2026-12-25 | Automated challenge round 2 | concept | order timing, "then assault", names | accepted: 6.2; the relation effect is `ChangeSide` |
+| 2026-12-25 | Automated challenge round 2 | concept | enemy strength leaks through fog, break message wrong for half | accepted: 6.4 |
+| 2026-12-25 | Automated challenge round 2 | concept | panel covers the map on a phone | accepted: UX conditions |
+| 2026-12-25 | Automated challenge round 2 | concept | epilogue on every end screen | accepted: 6.4 |
+| 2026-12-25 | Automated challenge round 2 | concept | screens needed before Caesar | accepted: section 16 |
+| 2026-12-25 | Automated challenge round 2 | concept | checklist not in the test plan | accepted: section 17 |
 | 2026-12-25 | UX expert | screen flows | A and C with conditions, B rejected | 6.4 |
-| 2026-12-25 | Haiku (challenge 1) | concept | approval gate unclear | accepted: section 16 |
-| 2026-12-25 | Haiku (challenge 1) | concept | finales before their messages | accepted: 6.4 |
-| 2026-12-25 | Haiku (challenge 1) | concept | changed missions can break saves | accepted: frozen ids |
-| 2026-12-25 | Haiku (challenge 1) | concept | Caesar ids unclear | accepted: table in 9 |
-| 2026-12-25 | Haiku (challenge 1) | concept | order timing, areas, blocked paths | accepted: 6.2 |
-| 2026-12-25 | Haiku (challenge 1) | concept | finale stars, defeat, wait test | partly: 6.3; stars live in the chapter files |
-| 2026-12-25 | Haiku (challenge 1) | concept | performance measured on the wrong device | accepted: N-01 |
-| 2026-12-25 | Haiku (challenge 1) | concept | German texts, lock rule, numbers | accepted: C-02 stands (en and de), 6.3 |
-| 2026-12-25 | Opus agent | architecture | one tag per unit cannot express sections and army | accepted: sets of groups |
-| 2026-12-25 | Opus agent | architecture | `Not(GroupLeft)` true before a spawn | accepted: `GroupBroken` |
-| 2026-12-25 | Opus agent | architecture | triggers run only in their stage | accepted: mission-wide triggers |
-| 2026-12-25 | Opus agent | architecture | `Rout` can leave cargo ids, must not touch the player or a rival | accepted |
-| 2026-12-25 | Opus agent | architecture | wrong references fail silently | accepted: content test |
-| 2026-12-25 | Opus agent | architecture | changing one relation does not change sides | accepted: `ChangeSide` |
-| 2026-12-25 | Opus agent | architecture | scripted sides have no techs and can starve in finales | accepted |
-| 2026-12-25 | Opus agent | architecture | cost claim of orders was wrong | accepted: 11.4 |
-| 2026-12-25 | Opus agent | architecture | removed mission fails on the map first | accepted: check the id first |
-| 2026-12-25 | Opus agent | architecture | Caesar chapter proposes other ids than D-06 | accepted: D-06 stands, chapter file to align |
+| 2026-12-25 | Automated challenge round 1 | concept | approval gate unclear | accepted: section 16 |
+| 2026-12-25 | Automated challenge round 1 | concept | finales before their messages | accepted: 6.4 |
+| 2026-12-25 | Automated challenge round 1 | concept | changed missions can break saves | accepted: frozen ids |
+| 2026-12-25 | Automated challenge round 1 | concept | Caesar ids unclear | accepted: table in 9 |
+| 2026-12-25 | Automated challenge round 1 | concept | order timing, areas, blocked paths | accepted: 6.2 |
+| 2026-12-25 | Automated challenge round 1 | concept | finale stars, defeat, wait test | partly: 6.3; stars live in the chapter files |
+| 2026-12-25 | Automated challenge round 1 | concept | performance measured on the wrong device | accepted: N-01 |
+| 2026-12-25 | Automated challenge round 1 | concept | German texts, lock rule, numbers | accepted: C-02 stands (en and de), 6.3 |
+| 2026-12-25 | Automated architecture review | architecture | one tag per unit cannot express sections and army | accepted: sets of groups |
+| 2026-12-25 | Automated architecture review | architecture | `Not(GroupLeft)` true before a spawn | accepted: `GroupBroken` |
+| 2026-12-25 | Automated architecture review | architecture | triggers run only in their stage | accepted: mission-wide triggers |
+| 2026-12-25 | Automated architecture review | architecture | `Rout` can leave cargo ids, must not touch the player or a rival | accepted |
+| 2026-12-25 | Automated architecture review | architecture | wrong references fail silently | accepted: content test |
+| 2026-12-25 | Automated architecture review | architecture | changing one relation does not change sides | accepted: `ChangeSide` |
+| 2026-12-25 | Automated architecture review | architecture | scripted sides have no techs and can starve in finales | accepted |
+| 2026-12-25 | Automated architecture review | architecture | cost claim of orders was wrong | accepted: 11.4 |
+| 2026-12-25 | Automated architecture review | architecture | removed mission fails on the map first | accepted: check the id first |
+| 2026-12-25 | Automated architecture review | architecture | Caesar chapter proposes other ids than D-06 | accepted: D-06 stands, chapter file aligned |
 
 ## 19. History
 
@@ -554,7 +556,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 | 2026-12-25 | Reviewed chapters 2 to 7 and research added; Waterloo and Second World War decisions (D-13, D-14); UX conditions of the list. Chapters 8 to 10 follow in a second pull request before they are built. |
 | 2026-12-25 | List as first page (D-12); concept PR waits for the review of all chapters and the history facts. |
 | 2026-12-25 | Screen flow of the owner (D-11) and new drawings. |
-| 2026-12-25 | Opus review of the concept incorporated; status Accepted. |
+| 2026-12-25 | Review of the concept incorporated; status Accepted. |
 | 2026-12-25 | Challenge round 3 incorporated. |
 | 2026-12-25 | Challenge round 2 and the UX verdict incorporated (`Assault`, `GroupLeft`, great battle vs finale, screens). |
 | 2026-12-25 | Challenge round 1 incorporated (order timing and areas, frozen ids, Caesar id table, finale messages, performance target). |

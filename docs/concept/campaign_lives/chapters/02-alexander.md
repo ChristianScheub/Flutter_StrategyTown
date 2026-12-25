@@ -73,10 +73,10 @@ of land. Every goal area has a visible building or piece of terrain that the tex
   in front of a stone fort.
 - **Troops**: you 6 pikemen, 4 soldier troops, 4 riders, 1 commander (15); allied (your father's) 6 pikemen. Greeks 14
   soldier troops, 4 archers, 6 Sacred Band (24).
-- **Limit**: 50. **Food**: 2400. **Stars**: "Lose no commander"; "Win by round 25".
+- **Limit**: 50. **Food**: 2400. **Stars**: "Lose at most 4 fighters"; "Win by round 25".
 - **Briefing** en: "Your father leads the right wing and watches you. The left one is yours, and Bucephalus under you. Across from you stands the Sacred Band, who have never run: beat them and the line is broken." / de: „Dein Vater führt den rechten Flügel und beobachtet dich. Der linke gehört dir, und Bukephalos trägt dich. Dir gegenüber steht die Heilige Schar, die noch nie geflohen ist: schlag sie, und die Linie ist gebrochen.“
 - **Hint** en: "Riders beat archers; pikes beat riders." / de: "Reiter schlagen Bogenschützen, Piken schlagen Reiter."
-- **Texts**: Ziele de: (1) „Brich den griechischen Flügel“ (2) „Schlage die Heilige Schar am Steinfort“. Sterne de: „Verliere keinen Feldherrn“; „Siege bis Runde 25“.
+- **Texts**: Ziele de: (1) „Brich den griechischen Flügel“ (2) „Schlage die Heilige Schar am Steinfort“. Sterne de: „Verliere höchstens 4 Kämpfer“; „Siege bis Runde 25“.
 
 ### 4.2 The Granicus (334 BC)
 
@@ -142,10 +142,10 @@ See the three acts in section 5.
 - **Twist**: chariots (riders) charge at round 3; a gap opens in the Persian centre at round 8.
 - **Map**: a wide flat plain, two low ridges as landmarks, the royal tent (fortress) behind the Persian centre.
 - **Troops**: you 18 pikemen, 10 soldier troops, 8 riders (Companions), 6 archers, 1 commander (43); Parmenion's wing, led by your general (a side of its own in the game): 8 soldier troops, 6 riders. Persians 36 soldier troops, 28 riders, 16 archers, guard 8 mercenaries (88).
-- **Limit**: 80. **Food**: 10500. **Stars**: "Lose no commander and at most 4 Companions"; "Win by round 30".
+- **Limit**: 80. **Food**: 10500. **Stars**: "Lose at most 4 Companions"; "Win by round 30".
 - **Briefing** en: "Darius has a wider army than yours. Parmenion holds your other side; do not try to be as wide. Wait for the gap and ride straight at the Great King's tent." / de: „Darius hat ein breiteres Heer als du. Parmenion hält deine andere Seite; versuch nicht, so breit zu sein. Warte auf die Lücke und reite geradewegs auf das Zelt des Großkönigs zu.“
 - **Hint** en: "Parmenion holds one side. Do not ride before the gap is there." / de: „Parmenion hält eine Seite. Reite erst los, wenn die Lücke da ist.“
-- **Texts**: Ziele de: (1) „Halte deine Flügel“ (2) „Durchbrich bis zum Großkönig“ (3) „Nimm das Zelt“. Sterne de: „Verliere keinen Feldherrn und höchstens 4 Gefährten“; „Siege bis Runde 30“.
+- **Texts**: Ziele de: (1) „Halte deine Flügel“ (2) „Durchbrich bis zum Großkönig“ (3) „Nimm das Zelt“. Sterne de: „Verliere höchstens 4 Gefährten“; „Siege bis Runde 30“.
 
 ### 4.7 The Jaxartes (329 BC)
 
@@ -205,10 +205,10 @@ See section 5.
 - **Troops**: you (crossing force) 18 pikemen, 8 riders, 8 horse archers (riders), 6 archers, 1 commander (41); Craterus
   (allied, holds the camp) 12 pikemen, 6 soldier troops, 4 riders (22). Porus 40 soldier troops, 16 riders, 14 war
   elephants, 12 archers, 4 riders (chariots; not knights, which would show as "Ritter") (86).
-- **Limit**: 90. **Food**: 12000. **Stars**: "Lose no commander"; "Win by round 40".
+- **Limit**: 90. **Food**: 12000. **Stars**: "Lose at most 5 riders"; "Win by round 40".
 - **Briefing** en: "The king waits on the other bank with elephants, and your horses will not stand against them. Cross upriver where he does not expect you, let your camp make a lot of noise, and beat him until he yields." / de: „Der König wartet am anderen Ufer mit Elefanten, und deine Pferde halten ihnen nicht stand. Setz flussaufwärts über, wo er dich nicht erwartet, lass dein Lager viel Lärm machen und schlag ihn, bis er sich ergibt.“
 - **Hint** en: "Archers weaken elephants. Pikes are the wall they run into." / de: „Bogenschützen schwächen Elefanten. Piken sind die Wand, in die sie laufen.“
-- **Texts**: Ziele de: (1) „Geh an der oberen Furt flussaufwärts hinüber“ (2) „Brich die Elefanten“ (3) „Schlag Poros, bis er sich ergibt“. Sterne de: „Verliere keinen Feldherrn“; „Siege bis Runde 40“.
+- **Texts**: Ziele de: (1) „Geh an der oberen Furt flussaufwärts hinüber“ (2) „Brich die Elefanten“ (3) „Schlag Poros, bis er sich ergibt“. Sterne de: „Verliere höchstens 5 Reiter“; „Siege bis Runde 40“.
 
 ## 5. The great battles in three acts
 
@@ -225,7 +225,7 @@ See section 5.
 | 1 | wing attack | valley | 15+6 : 24 | easy |
 | 2 | river crossing, protect the commander | river | 23 : 30 | easy-medium |
 | 3 | narrows | coast | 33 : 54 | medium |
-| 4 | siege with fleet | island | 13 : 16 + walls | medium-hard |
+| 4 | siege with fleet | island | 19 : 16 + walls | medium-hard |
 | 5 | pass turned | mountains, fog | 22 : 24 | medium |
 | 6 | great battle | plain | 43 + 14 : 88 | hard |
 | 7 | artillery across a river | steppe | 25 : 30 | medium (breather) |
@@ -237,7 +237,7 @@ See section 5.
 
 Names as in `../building_blocks.md`: orders `Hold` and `Advance` with conditions (6, 10), allied army with its own order
 (1, 6, 10), army break (6, 10), `GroupIn` for area goals. No new block is asked for. No goal relies on a terrain bonus;
-enemy sides never carry troops by ship (the Tyrian sally comes over the causeway). Hints that speak of high ground mean
+enemy sides never carry troops by ship (the Tyrian sally is galleys attacking the engines from the sea). Hints that speak of high ground mean
 the way, not a combat bonus.
 
 ## 8. Sources

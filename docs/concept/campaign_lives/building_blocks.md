@@ -45,7 +45,7 @@ planes, carriers, marines (cheap landing), submarines, stealth units and detecto
 unmanned submarines, walls, towers, fortresses, flak. **Not there:** trenches as terrain (use walls and towers), smoke,
 morale, supply (there will be none).
 
-## 2. Being built (claude/enemy-orders), may be assumed
+## 2. Being built (the orders branch), may be assumed
 
 Names may still change a little; the behaviour will not.
 
@@ -53,7 +53,7 @@ Names may still change a little; the behaviour will not.
 |---|---|
 | Order `Hold(area)` | a group stands in an area and attacks what comes into reach |
 | Order `Advance(area)` | a group marches to an area, attacking on the way; also works for unarmed carts and columns |
-| Order `Protect(group)` | stays next to a tagged unit (the general) and attacks whoever comes near |
+| Order `Protect(group)` | stays next to a tagged unit of its own side (the general) and attacks whoever comes near |
 | Order `Flee(area)` | marches away to an area without fighting (a feigned flight if a later order turns it round) |
 | Order `Assault` | one group storms the nearest enemy, as the `assault` role does |
 | Conditional orders | any order holds `when` a condition is true: "hold until round 9 or the trigger fired, then assault", guards who leave their post, a side that waits for its cue |

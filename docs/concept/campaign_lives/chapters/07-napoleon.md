@@ -17,20 +17,22 @@ A lieutenant from Corsica with a talent for artillery rises through the Revoluti
 | 1806 Jena: the Prussians are beaten while marching apart. 1812 Borodino: a bloody frontal fight. 1812 Berezina: the retreating army crosses on improvised bridges. | Missions 6 to 8; the winter is told, the game has no weather. |
 | 1813 Leipzig: surrounded, the Saxons change sides, the only bridge is blown too early. | Mission 9. |
 | 1815 Waterloo: Grouchy is away, the Prussians arrive, the Guard is repulsed. Napoleon loses. | Finale: history stays. The battle is lost; the player wins by saving the Emperor and the army, and the game says so before it starts. |
+| Ney tried to rally; Rüchel's corps came late at Jena; the Austerlitz heights were given up the day before. | No text says Ney fled; at Austerlitz the game moves the withdrawal into the battle. |
+| Other mid-battle turns are mostly invented (the Saxons changing sides, Platov and Uvarov at Borodino are recorded). | Game additions; no player text tells them as what happened. |
 
 ## Chapter card, epilogue and names
 
 | Key | English | German |
 |---|---|---|
 | chapter title | Napoleon | Napoleon |
-| chapter card | Toulon, 1793. A young, thin artillery officer looks at the harbour. They say he told his generals: whoever holds that hill holds the city. | Toulon 1793. Ein junger, hagerer Artillerieoffizier blickt auf den Hafen. Man erzählt, er habe gesagt: Wer diesen Hügel hat, hat die Stadt. |
-| epilogue | Four days after Waterloo he gives up the throne a second time. He dies in 1821 on Saint Helena. The wars that bear his name cost a great many lives. | Vier Tage nach Waterloo verzichtet er zum zweiten Mal auf den Thron. 1821 stirbt er auf St. Helena. Die Kriege, die seinen Namen tragen, haben ungezählte Leben gekostet. |
+| chapter card | Toulon, 1793. A thin young gunner looks at the harbour: whoever holds that hill holds the city. | Toulon 1793. Ein junger Artillerist blickt auf den Hafen: Wer den Hügel hat, hat die Stadt. |
+| epilogue | He gives up the throne again and dies in 1821 on Saint Helena. His wars cost countless lives. | Er dankt erneut ab und stirbt 1821 auf St. Helena. Seine Kriege kosteten ungezählte Leben. |
 
 Faction names stay English, as in the existing missions. Mission ids: `napoleon_01` to `napoleon_10`, texts under `campaign:<id>`.
 
 ## Era, research and rules for all ten missions
 
-Era III, as Frederick (musketeers, dragoons, cannons). Everything after is closed; training and research stay open. The Imperial Guard is a named group (no new unit); grenadiers are soldier troops, which can take buildings. Missions 1 to 9 are without an own city unless named: food is the clock.
+Era III, as Frederick (musketeers, dragoons, cannons). Everything after is closed; training and research stay open. The Imperial Guard is a named group (no new unit); grenadiers are soldier troops, which can take buildings. Missions 4, 9 and 10 give you a city; the others have none, so the food stock must last.
 
 ## The ten missions
 
@@ -51,10 +53,15 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | fort | Take the fort on the hill | Nimm das Fort auf dem Hügel ein |
 | guns | Place 2 cannons on the hill | Stell 2 Geschütze auf den Hügel |
+| landing | Throw the landing back into the sea | Wirf die Gelandeten ins Meer zurück |
 
-**Defeat:** Fewer than 2 cannons of yours are left.
+**Defeat:** Fewer than 2 cannons of yours are left. Also lost when round 30 ends without a win.
 
 **Twist and decision:** The fort's guns shoot back; the infantry goes first or the cannons duel from range.
+
+**Mid-battle turn:** When the fort falls, a British landing comes ashore behind your battery and the town garrison sallies: your guns must turn round while the infantry is still up the hill.
+
+**Countdown:** The British landing comes three rounds after the fort falls; the hint counts them down. (The night storm of the day is told in the briefing only: there is no weather.)
 
 **Map:** A bay with a harbour below, the fort on a grass rise ringed by mountains, one path up and one along the shore.
 
@@ -63,6 +70,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (12) | — | 1 commander, 5 musketeers, 3 soldier troops, 3 cannons |
 | Fort (8) | guard: hold the fort | 6 musketeers, 2 cannons |
 | Sortie (4) | guard: `Assault` when `RoundReached(8)` | 4 musketeers |
+| British landing (8) | guard: Spawn on the shore when the fort has fallen, then `Assault` | 6 musketeers, 2 dragoons |
 
 **Round limit:** 30 · **Food:** 1300
 
@@ -93,19 +101,24 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | cross | Bring 6 units across the river | Bring 6 Einheiten über den Fluss |
 | guns | Destroy the Austrian guns | Zerstöre die österreichischen Geschütze |
 
-**Defeat:** Fewer than 6 units of yours are left.
+**Defeat:** Fewer than 6 units of yours are left. Also lost when round 35 ends without a win.
 
 **Twist and decision:** Dragoons can use a ford far away; the infantry crosses the bridge.
+
+**Mid-battle turn:** As soon as your first unit is over, the Austrian horse reappears on your own bank: the crossing is now fought in both directions.
+
+**Countdown:** Until round 8 the Austrians can be caught at the river; then their guns are reinforced by a second battery (Spawn).
 
 **Map:** A broad river with one crossing (a strip of land) in the middle and one far ford; a village on your bank.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (15) | — | 1 commander, 9 musketeers, 3 dragoons, 2 cannons |
+| You (15) | — | 1 commander, 6 musketeers, 3 soldier troops, 3 dragoons, 2 cannons |
 | Austrian rearguard (11) | guard: hold the far bank | 8 musketeers, 3 cannons |
 | Austrian horse (4) | assault: charge whoever crosses | 4 dragoons |
+| Returning horse (6) | guard: Spawn on your bank when a unit of yours is across, then `Assault` | 6 dragoons |
 
-**Round limit:** 35 · **Food:** 2000
+**Round limit:** 35 · **Food:** 1900
 
 **Bonus stars**
 
@@ -131,22 +144,27 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| square | Hold both squares with 6 units each, 6 rounds in a row | Halte beide Karrees mit je 6 Einheiten, 6 Runden in Folge |
-| camp | Take the Mamluk camp | Nimm das Lager der Mamluken ein |
+| charges | Break all three Mamluk charges | Zerschlage alle drei Mamlukenangriffe |
+| camp | Catch the Mamluk camp before it reaches the Nile | Stoppe das Mamlukenlager vor dem Nil |
 
-**Defeat:** Fewer than 12 units of yours are left.
+**Defeat:** The camp reaches the Nile, or fewer than 12 units of yours are left. Also lost when round 35 ends without a win.
 
 **Twist and decision:** The squares (two marked areas) protect each other: one that stands alone is surrounded.
+
+**Mid-battle turn:** The charges come from three sides one after another; when the third breaks, their chief rides out of the camp with the guns. Squares that drifted apart are cut off. Then their camp flees towards the Nile: catch it before it gets there.
+
+**Countdown:** The third charge comes when the second is broken, or at round 14 at the latest: a slow player meets two at once.
 
 **Map:** Open desert, the Nile along the left edge, two marked squares, a camp by the river.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (20) | — | 1 commander, 14 musketeers, 3 cannons, 2 dragoons |
-| Mamluk horse (20) | assault: charge in waves | 12 knights, 8 riders |
-| Mamluk camp (8) | guard: hold | 8 soldier troops |
+| You (26) | — | 1 commander, 18 musketeers, 4 cannons, 3 dragoons |
+| First and second charge (22) | assault: Spawn from two sides, one after the other | 12 knights, 10 riders |
+| Third charge (14) | assault: Spawn from the rear when the second is broken or at round 14 | 8 knights, 6 riders |
+| Mamluk camp (12) | guard: hold; `Flee(Nile)` when the third charge is beaten | 10 soldier troops, 2 cannons |
 
-**Round limit:** 35 · **Food:** 2700
+**Round limit:** 35 · **Food:** 3500
 
 **Bonus stars**
 
@@ -172,21 +190,27 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| hold | Hold the village road until round 10 | Halte die Dorfstraße bis Runde 10 |
+| back | Bring your line back to the second village | Führ deine Linie zum zweiten Dorf zurück |
 | turn | Break the Austrian army | Zerschlage das österreichische Heer |
 
-**Defeat:** The road is lost before round 10, or your commander falls.
+**Defeat:** The city is lost, or your commander falls. Also lost when round 40 ends without a win.
 
 **Twist and decision:** Desaix arrives at round 10. Sacrificing a rearguard buys time but costs a star.
+
+**Mid-battle turn:** Falling back to the second village brings Desaix at once. Retreat before round 6 and the Austrians send a second column down the vineyard flank with him. Desaix leads one charge and falls (his group is removed by script, `Rout`); Kellermann's dragoons stay yours and finish it.
+
+**Countdown:** At round 12 Desaix comes whether or not your line has reached the village, but by then the Austrians hold more of the road.
 
 **Map:** Farm villages along a long road from left to right, vineyards (forest) on the flanks.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (18) | — | 1 commander, 12 musketeers, 3 dragoons, 2 cannons |
-| Austrians (32) | assault: advance along the road | 20 musketeers, 8 dragoons, 4 cannons |
+| You (27) | — | 1 commander, 18 musketeers, 4 dragoons, 4 cannons |
+| Ally: Desaix (13) | guard: arrives with the turn, `Advance(road)`, then `Rout` by a trigger: he falls | 1 commander, 12 musketeers |
+| Austrians (41) | assault: advance along the road | 28 musketeers, 8 dragoons, 5 cannons |
+| Flank column (16) | guard: Spawn on the vineyard flank only if Desaix is called before round 6 | 10 musketeers, 6 dragoons |
 
-**Round limit:** 40 · **Food:** 5000 · **Start:** a city on the village road with barracks, library and farms; Desaix (12 musketeers, 4 dragoons) joins at round 10
+**Round limit:** 40 · **Food:** 5200 · **Start:** a city on the village road with barracks, library and farms; Kellermann (8 dragoons, yours) arrives with Desaix when your line reaches the second village
 
 **Bonus stars**
 
@@ -212,20 +236,24 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| bait | Draw the enemy off the Pratzen heights | Locke den Feind von der Pratzenhöhe |
-| heights | Take the heights | Nimm die Höhe ein |
+| leave | Give up the Pratzen heights: fall back over the stream | Räume die Pratzenhöhe: zurück hinter den Bach |
+| heights | Take the heights back | Nimm die Höhe zurück |
 | army | Break their army | Zerschlage ihr Heer |
 
-**Defeat:** Your right wing is wiped out while the enemy still holds the heights, or your commander falls.
+**Defeat:** Your right wing is wiped out while the enemy still holds the heights, or your commander falls. Also lost when round 50 ends without a win.
 
 **Twist and decision:** The weak wing is yours to defend: too strong and they do not come, too weak and it breaks.
+
+**Mid-battle turn:** You begin on the Pratzen heights and have to give them up. When the enemy has come down to chase your weak wing, you go back up into their middle, and the Russian Guard strikes you from behind.
+
+**Countdown:** The enemy comes down when your centre has left; if you have not left the heights by round 8, they attack you there in full strength.
 
 **Map:** A plateau in the middle, frozen ponds on the right (water), your army in three parts.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (37) | — | 1 commander, 24 musketeers, 8 dragoons, 4 cannons |
-| Ally: Davout (8) | guard: Spawn at round 8, `Hold` on the right wing | 8 musketeers |
+| Ally: Davout (16) | guard: Spawn on the right wing when that wing is half gone, `Hold` there | 12 musketeers, 4 dragoons |
 | Attack columns (35) | assault: go for the weak wing | 26 musketeers, 6 dragoons, 3 cannons |
 | Enemy centre (17) | guard: hold the heights | 14 musketeers, 3 cannons |
 | Russian Guard (14) | guard: `Assault` when your units stand on the heights | 8 dragoons, 6 musketeers |
@@ -259,9 +287,13 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | first | Beat the first Prussian corps | Schlage das erste preußische Korps |
 | second | Beat the second before it joins | Schlage das zweite, bevor es sich vereint |
 
-**Defeat:** Both corps join on the marked road, or your commander falls.
+**Defeat:** Both corps join on the marked road, or your commander falls. Also lost when round 45 ends without a win.
 
 **Twist and decision:** The foggy plateau has one road down; a force blocking it delays the second corps.
+
+**Mid-battle turn:** The beaten first corps does not end it: Rüchel's corps arrives late as a third force on your flank.
+
+**Countdown:** The second corps marches from the start: the road it needs is visible, and it arrives about round 12 if nobody blocks it.
 
 **Map:** A plateau with a single steep path, a river valley, two towns.
 
@@ -270,6 +302,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (43) | — | 1 commander, 28 musketeers, 10 dragoons, 4 cannons |
 | First corps (24) | assault: attack | 16 musketeers, 5 dragoons, 3 cannons |
 | Second corps (29) | guard: `Advance(join road)` | 20 musketeers, 6 dragoons, 3 cannons |
+| Rüchel's corps (16) | guard: Spawn on your flank when the first corps is broken, then `Assault` | 10 musketeers, 6 dragoons |
 
 **Round limit:** 45 · **Food:** 7200
 
@@ -277,7 +310,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Keep the two corps apart to the end | Halte die beiden Korps bis zum Ende getrennt |
+| Beat the first corps by round 10 | Schlage das erste Korps bis Runde 10 |
 | Lose at most 8 units | Verliere höchstens 8 Einheiten |
 
 **Hint**: EN: Fast troops to block, slow ones to kill. / DE: Schnelle Truppen blockieren, langsame schlagen zu.
@@ -298,11 +331,15 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | fleches | Take the two small redoubts | Nimm die beiden kleinen Schanzen |
-| redoubt | Take the Great Redoubt | Nimm die Große Schanze |
+| redoubt | Take the Great Redoubt and keep your camp | Nimm die Große Schanze und halte dein Lager |
 
-**Defeat:** Fewer than 12 units of yours are left.
+**Defeat:** Your camp is lost, or fewer than 12 units of yours are left. Also lost when round 55 ends without a win.
 
 **Twist and decision:** Your eight grenadiers are the Guard, the only soldier troops in the army: send them for the last redoubt or save them.
+
+**Mid-battle turn:** When the two small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed. A redoubt you leave empty is retaken by fresh Russian infantry (Spawn).
+
+**Countdown:** The horsemen reach your camp three rounds after they appear.
 
 **Map:** Three walled redoubts on low ridges; a river on one side, a forest on the other with a flanking path.
 
@@ -311,6 +348,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (45) | — | 1 commander, 24 musketeers, 8 soldier troops, 6 dragoons, 6 cannons |
 | Russian redoubts (24) | guard: hold | 18 musketeers, 6 cannons |
 | Russian reserve (24) | guard: one group `Assault` when a redoubt has fallen | 16 musketeers, 8 dragoons |
+| Platov and Uvarov (18) | guard: Spawn on the flank when both small redoubts have fallen, `Advance(your camp)` | 12 riders, 6 dragoons |
 
 **Round limit:** 55 · **Food:** 8800
 
@@ -331,8 +369,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The army that marched in does not march out. Eblé's men have built two bridges in the icy water. Get the carts and the wounded over; those left behind are lost.
-- DE: Das Heer, das einmarschiert ist, kommt nicht zurück. Eblés Männer haben zwei Brücken ins eisige Wasser gebaut. Bring Wagen und Verwundete hinüber; wer zurückbleibt, ist verloren.
+- EN: The army that marched in does not march out. Eblé's men have built two bridges in the icy water. Get the carts and the wounded over; those left behind are lost. Eblé will then set the bridges on fire.
+- DE: Das Heer, das einmarschiert ist, kommt nicht zurück. Eblés Männer haben zwei Brücken ins eisige Wasser gebaut. Bring Wagen und Verwundete hinüber; wer zurückbleibt, ist verloren. Danach zündet Eblé die Brücken an.
 
 **Goals** (stage by stage)
 
@@ -340,19 +378,26 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | carts | Bring 5 carts across the river | Bring 5 Wagen über den Fluss |
 
-**Defeat:** Fewer than 5 carts are left.
+**Defeat:** Fewer than 5 carts are left. Also lost when round 40 ends without a win.
 
 **Twist and decision:** Two crossings: one is closer to the Russians. Splitting the guard or giving up one crossing is the decision.
 
-**Map:** A winding river with two crossings (strips of land, Eblé's bridges); forest beyond; the carts on the near bank.
+**Mid-battle turn:** The first cart across wakes Chichagov on the far bank; when half the carts are over, Cossacks fall on the ones still waiting. Which side gets your dragoons is decided twice. The Cossacks appear far enough behind that the waiting carts have two rounds to be covered.
+
+**Countdown:** At round 30 more Russian guns appear (Spawn). The briefing says that Eblé will set the bridges alight, so hurry; only the round limit ends the mission, as a defeat if the carts are not across.
+
+**Map:** A winding river with two crossings (strips of land, Eblé's bridges); forest beyond; the carts on the near bank. Chichagov's guns stand on the far bank and fire on the crossings.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (21) | — | 1 commander, 14 musketeers, 4 dragoons, 2 cannons, 8 carts |
+| You (31) | — | 1 commander, 20 musketeers, 6 dragoons, 4 cannons, 8 carts |
 | Wittgenstein (22) | assault: press from behind | 12 musketeers, 8 riders, 2 cannons |
 | Chichagov (14) | assault: block the far side | 10 musketeers, 4 dragoons |
+| Cossacks (10) | guard: Spawn behind the waiting carts when 3 carts are across, then `Assault` | 10 riders |
+| Guns on the far bank (3) | guard: hold the far bank | 3 cannons |
+| More guns (2) | guard: Spawn on the far bank at round 30 | 2 cannons |
 
-**Round limit:** 30 · **Food:** 2600
+**Round limit:** 40 · **Food:** 5000
 
 **Bonus stars**
 
@@ -378,32 +423,36 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| hold | Hold Leipzig until round 18 | Halte Leipzig bis Runde 18 |
+| storm | Throw back the first storm at all three gates | Wirf den ersten Sturm an allen drei Toren zurück |
 | out | Bring 10 units over the bridge | Bring 10 Einheiten über die Brücke |
 
-**Defeat:** Leipzig is lost before round 18, or fewer than 8 units of yours are left.
+**Defeat:** Leipzig is lost before all three storms are thrown back, or fewer than 10 units of yours are left. Also lost when round 45 ends without a win.
 
-**Twist and decision:** The Saxons change sides in round 6 (`ChangeSide`). Raiders appear at the bridge in round 14: keep a force there or lose the way out.
+**Twist and decision:** The Saxons change sides in round 6 (`ChangeSide`). Raiders appear at the bridge in round 24: keep a force there or fight your way out.
+
+**Mid-battle turn:** In the middle of the first storm the Saxons turn their guns round inside your line; later raiders appear at the bridge behind you. Three gates, a traitor and the way out, all at once.
+
+**Countdown:** The bridge raiders appear at round 24 as the sign that the way out is closing; leaving late means fighting through them.
 
 **Map:** A walled town in a river bend with three gates (a tower at each), one towards each army; one crossing (a strip of land) out.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (41) | — | 1 commander, 28 musketeers, 8 dragoons, 4 cannons |
-| Ally: Saxons (until round 6) (8) | guard: `ChangeSide(saxons, to: russians)` at round 6 | 8 musketeers |
+| Ally: Saxons (until round 6) (13) | guard: `ChangeSide(saxons, to: russians)` at round 6 | 10 musketeers, 3 cannons |
 | Austrians (26) | assault: from one side | 20 musketeers, 6 dragoons |
 | Prussians (21) | assault: from the second | 18 musketeers, 3 cannons |
 | Russians (22) | assault: from the third | 16 musketeers, 6 dragoons |
-| Bridge raiders (8) | guard: Spawn at the bridge at round 14, then `Assault` | 8 riders |
+| Bridge raiders (8) | guard: Spawn at the bridge at round 24, then `Assault` | 8 riders |
 
-**Round limit:** 30 · **Food:** 4600 · **Start:** Leipzig is your city with barracks, library and farms
+**Round limit:** 45 · **Food:** 6900 · **Start:** Leipzig is your city with barracks, library and farms
 
 **Bonus stars**
 
 | English | German |
 |---|---|
 | Bring 20 units out | Bring 20 Einheiten hinaus |
-| Keep all three gates to round 18 | Halte alle drei Tore bis Runde 18 |
+| Win by round 22 | Siege bis Runde 22 |
 
 **Hint**: EN: Hold the gates; send the reserve to the bridge in time. / DE: Halte die Tore; schick die Reserve rechtzeitig zur Brücke.
 
@@ -415,27 +464,31 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Waterloo was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.
-- DE: Waterloo war verloren, und du wirst es nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.
+- EN: You gave up the throne and came back from Elba. History lost this battle, and so will you: save yourself and your army. Wellington waits on the ridge, the Prussians are coming.
+- DE: Du hast abgedankt und bist von Elba zurückgekehrt. Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Wellington wartet auf dem Höhenzug, und die Preußen kommen.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
 | farms | Act 1: Put 8 units around Hougoumont | Akt 1: Stelle 8 Einheiten um Hougoumont |
-| centre | Act 2: Take La Haye Sainte and hold Plancenoit until round 20 | Akt 2: Nimm La Haye Sainte ein und halte Plancenoit bis Runde 20 |
-| home | Act 3: Bring the Emperor and 16 units to the inn on the road to France | Akt 3: Bring den Kaiser und 16 Einheiten zum Gasthof an der Straße nach Frankreich |
+| centre | Act 2: Take La Haye Sainte, clear Plancenoit's houses | Akt 2: Nimm La Haye Sainte, säubere Plancenoit |
+| home | Act 3: Emperor and 16 units to the inn | Akt 3: Kaiser und 16 Einheiten zum Gasthof |
 
-**Defeat:** Your commander falls, Plancenoit is lost before round 20, or fewer than 14 units of yours are left.
+**Defeat:** Your commander falls, Plancenoit is lost before the Guard has attacked, or fewer than 17 units of yours are left (the Emperor included). Also lost when round 50 ends without a win.
 
 **Twist and decision:** In act 3 the Imperial Guard storms the ridge and is thrown back by script, as it was. Send a rider to Grouchy and his corps keeps some Prussians busy: the second wave comes smaller. It buys time, nothing more. The rider goes to the mill (a building) at the right edge of the field.
+
+**Mid-battle turn:** Three turns: the Prussians appear in your flank; the Guard is thrown back; and then your line breaks, part of the army flees and the allies pour through the hole. The Guard's survivors form squares on the road and cover the Emperor.
+
+**Countdown:** The second Prussian wave arrives at round 20 (later with the Grouchy rider); the Guard goes up when Plancenoit is cleared.
 
 **Map:** A shallow valley between two ridges; Hougoumont and La Haye Sainte as walled farms; Plancenoit behind your right; an inn (a building) at the rear marks the way to France; a mill at the right edge; the Prussians come from beyond it.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (51) | — | 1 commander, 28 musketeers, 10 dragoons, 8 cannons, 4 riders |
-| Ally: Ney (12) | guard: `Advance(La Haye Sainte)` in stage 2 | 8 musketeers, 4 dragoons |
+| Ally: Centre corps (12) | guard: `Advance(La Haye Sainte)` in stage 2 | 8 musketeers, 4 dragoons |
 | Ally: Imperial Guard (8) | guard: `Advance(ridge)` in stage 3, then `Rout` by a trigger | 8 musketeers |
 | Wellington's line (40) | guard: hold the ridge; `Assault` in stage 3 | 28 musketeers, 6 dragoons, 6 cannons |
 | Hougoumont (10) | guard: hold the farm | 10 musketeers |
@@ -458,9 +511,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Act | Your sections | Enemy plan | Ally | Decision |
 |---|---|---|---|---|
-| 1 Attack | Left at Hougoumont, guns in front, centre, reserve towards Plancenoit. The farm need not fall. | Wellington `Hold`s behind the ridge. | Ney waits. | Where the guns stand. |
-| 2 Battle | Take La Haye Sainte; hold Plancenoit with the reserve. | Prussians march on Plancenoit in two waves. | Ney storms La Haye Sainte. | Send the rider to Grouchy or keep every sword. |
-| 3 Rescue | The Guard is thrown back (script); cover the road, bring the Emperor out. | Wellington and the Prussians `Assault`. | Ney holds as long as he can. | Who stays behind so the others get out. |
+| 1 Attack | Left at Hougoumont, guns in front, centre, reserve towards Plancenoit. The farm need not fall. | Wellington `Hold`s behind the ridge. | The centre corps waits. | Where the guns stand. |
+| 2 Battle | Take La Haye Sainte; throw the Prussians out of the houses before Plancenoit with the reserve. | Prussians march on Plancenoit in two waves. | The centre corps (under Ney) storms La Haye Sainte. | Send the rider to Grouchy or keep every sword. |
+| 3 Rescue | The Guard is thrown back (script); cover the road, bring the Emperor out. | Wellington and the Prussians `Assault`. | Your centre breaks and flees (`Rout`). | Who stays behind so the others get out. |
 
 The success message is "Army saved" / "Armee gerettet", never a victory at Waterloo. Epilogue: abdication, Saint Helena, the dead.
 
@@ -468,18 +521,20 @@ The success message is "Army saved" / "Armee gerettet", never a victory at Water
 
 | # | Kind of task | Your army | Enemy | New for the player | Difficulty |
 |---|---|---|---|---|---|
-| 1 | take a height with guns | 12 | 12 | artillery wins | easy |
-| 2 | storm a crossing | 15 | 15 | a narrow passage under fire | easy to medium |
-| 3 | defensive squares | 20 | 28 | formation: hold together | medium |
-| 4 | lost battle turned | 18 | 32 | hold until reinforcements, then counter | hard |
-| 5 | trap: lure the enemy off the heights | 37 + 8 allied | 66 | strategic bait; the chapter's summit | hard |
-| 6 | beat a split army one half at a time | 43 | 53 | interior lines | medium |
-| 7 | frontal assault on redoubts | 45 | 48 | attrition: what a victory costs | hard |
-| 8 | escort across a river under attack | 21 | 36 | protect the carts with a shrinking army | hard |
-| 9 | holding battle against three armies, then one bridge | 41 + 8 allied | 77 | an ally changes sides | very hard |
+| 1 | take a height with guns | 12 | 20 | artillery wins | easy |
+| 2 | storm a crossing | 15 | 21 | a narrow passage under fire | easy to medium |
+| 3 | defensive squares | 26 | 48 | formation: hold together | medium |
+| 4 | lost battle turned | 27 + 13 allied | 57 | fall back to bring help, then counter | hard |
+| 5 | trap: lure the enemy off the heights | 37 + 16 allied | 66 | strategic bait; the chapter's summit | hard |
+| 6 | beat a split army one half at a time | 43 | 69 | interior lines | medium |
+| 7 | frontal assault on redoubts | 45 | 66 | attrition: what a victory costs | hard |
+| 8 | escort across a river under attack | 31 | 51 | protect the carts with a shrinking army | hard |
+| 9 | holding battle against three armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
 | 10 | great battle in three acts: attack, then get out | 51 + 20 allied | 82 | everything; knowing when it is lost | very hard |
 
 ## Building blocks this chapter needs
+
+No routine missions: each turns in the middle of the fight (a trigger with `Spawn`, `ChangeSide`, `Rout` or an order held by `Fired`), no goal is only "wait until round N", and the great battles fight on more than one front with mixed arms.
 
 Names and behaviour follow `../building_blocks.md`. There today and used as is: stages, triggers (`Spawn`, `SetRelation`, `Give`), `Lasting`, `HeldPlace`, `Units` in an area, `GroupBeaten`, `LostAtMost`, `ByRound`, seat roles guard and assault, an allied computer side (an alliance plus a war entry; not yet covered by a test, so this chapter's tests cover it).
 
