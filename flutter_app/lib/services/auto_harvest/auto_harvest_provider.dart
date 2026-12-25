@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../known_game.dart';
 import 'auto_harvest_runner.dart';
 import 'auto_harvest_save.dart';
 import 'send_build.dart';
@@ -9,18 +10,11 @@ import 'send_build.dart';
 /// out, giving its commands through the game controller like the buttons do.
 final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) {
   // The game as the player knows it: with fog of war the orders plan only
-  // with what the player sees (the commands change the game itself). Kept
-  // while the game is unchanged, as the runner reads it once per order.
-  GameState? real, known;
+  // with what the player sees (the commands change the game itself). Followed
+  // from command to command, as the runner reads it once per order.
+  final known = KnownGame();
   return AutoHarvestRunner(
-    read: () {
-      final state = ref.read(gameStateProvider);
-      if (!identical(state, real)) {
-        real = state;
-        known = Perception.of(state, state.currentPlayerId);
-      }
-      return known!;
-    },
+    read: () => known.of(ref.read(gameStateProvider)),
     dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
   );
 });
