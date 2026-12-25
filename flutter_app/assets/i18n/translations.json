@@ -2261,6 +2261,54 @@
         "british": "British",
         "americans": "Americans",
         "army": "Army Group"
+      },
+      "ike_01": {
+        "vichy": "Vichy garrison",
+        "axis": "Relief column"
+      },
+      "ike_02": {
+        "corps": "Panzer corps",
+        "field": "Airfield guard",
+        "paras": "Paratroopers"
+      },
+      "ike_03": {
+        "british": "British reinforcements",
+        "africa": "Panzer Army Africa"
+      },
+      "ike_04": {
+        "hill": "Hill garrison",
+        "reserve": "Tunis reserve",
+        "ships": "Evacuation ships"
+      },
+      "ike_05": {
+        "italy": "Italian Sixth Army",
+        "axis": "Panzer counter-attack"
+      },
+      "ike_06": {
+        "italians": "Italian hill guard",
+        "panzer": "Panzer corps"
+      },
+      "ike_07": {
+        "coast": "Coast fighters",
+        "battery": "Coastal battery",
+        "boats": "Fast boats"
+      },
+      "ike_08": {
+        "boats": "Channel boats",
+        "battery": "Coast battery"
+      },
+      "ike_09": {
+        "sea": "Seaborne troops",
+        "division": "Coastal division",
+        "panzer": "Panzer reserve"
+      },
+      "ike_10": {
+        "british": "British and Canadians",
+        "french": "French armour",
+        "polish": "Polish armour",
+        "beach": "Coast defence",
+        "seventh": "Seventh Army",
+        "columns": "Retreating columns"
       }
     },
     "actionPanel": {
@@ -5953,6 +6001,11 @@
           "title": "The First World War",
           "card": "Metz, 1871. A student sees foreign soldiers in the streets of his town and decides to learn how wars are won.",
           "epilogue": "11 November 1918: Foch signs the terms, the guns fall silent. Millions are dead, his son among them."
+        },
+        "ww2": {
+          "title": "The Second World War",
+          "card": "A Kansas officer who saw no battle in 1918. In 1942 he commands his first landing.",
+          "epilogue": "April 1945: he walks through Ohrdruf camp, so no one can deny the crimes of Nazi Germany. In May the war in Europe ends."
         }
       },
       "foundations_01": {
@@ -6426,6 +6479,183 @@
         "lose": {
           "1": "Your city is taken",
           "2": "Your commander falls"
+        }
+      },
+      "ike_01": {
+        "title": "Torch",
+        "brief": "Your first battle. Land at Algiers, held by the army of Vichy France. Vichy's Admiral Darlan may deal with you, and many will condemn it.",
+        "goal": {
+          "harbour": "Take the harbour fort",
+          "road": "Destroy the relief column",
+          "army": "Lose at most 11 units",
+          "fleet": "Lose no warship"
+        },
+        "hint": {
+          "fleet": "Take the fort with the marines; keep the ships out of its reach."
+        },
+        "lose": {
+          "1": "Fewer than 10 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "ike_02": {
+        "title": "The Race for Tunis",
+        "brief": "Tunis is close. The deal with Darlan saved lives; many condemned it. Take their airfield before reserves arrive, and watch your rear. In reality this push failed.",
+        "goal": {
+          "airfield": "Take their airfield",
+          "rear": "Destroy the paratroopers behind you",
+          "city": "Keep your city unharmed",
+          "fast": "Win by round 42"
+        },
+        "hint": {
+          "home": "Leave the anti-tank guns at home."
+        },
+        "lose": {
+          "1": "Your city is taken",
+          "2": "Your commander falls"
+        }
+      },
+      "ike_03": {
+        "title": "Kasserine",
+        "brief": "Rommel is through the pass and your green troops are falling back. Fall back to the ridge and hold it; when the British reinforcements arrive, strike back.",
+        "goal": {
+          "back": "Bring 14 units back to the ridge",
+          "turn": "Destroy 8 of his tanks",
+          "army": "Keep at least 17 units",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "ridge": "Anti-tank guns on the ridge, tanks behind."
+        },
+        "lose": {
+          "1": "Fewer than 14 units left before you reach the ridge",
+          "2": "Your commander falls"
+        }
+      },
+      "ike_04": {
+        "title": "The Tunis Pocket",
+        "brief": "The enemy is pushed into the last corner of Africa. Take the two hills that guard Tunis, and let no ship carry their men away.",
+        "goal": {
+          "hills": "Take the two fortified hills",
+          "sea": "Destroy their evacuation ships",
+          "fleet": "Lose at most 1 warship",
+          "army": "Lose at most 12 units"
+        },
+        "hint": {
+          "sea": "Planes hunt ships; guns take hills."
+        },
+        "lose": {
+          "1": "Fewer than 14 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "ike_05": {
+        "title": "Sicily",
+        "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the harbour town.",
+        "goal": {
+          "beach": "Destroy the armoured counter-attack",
+          "town": "Take the harbour town",
+          "paras": "Lose no more than 4 paratroopers",
+          "fast": "Win by round 40"
+        },
+        "hint": {
+          "ships": "Naval guns break tanks near the shore."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "ike_06": {
+        "title": "Salerno",
+        "brief": "Italy has signed an armistice; the garrison on the hill may join you. The beachhead is thin and their armour comes twice. Break both thrusts.",
+        "goal": {
+          "first": "Destroy the first armoured thrust",
+          "second": "Destroy the second armoured thrust",
+          "fleet": "Keep every warship",
+          "army": "Lose at most 14 units"
+        },
+        "hint": {
+          "air": "Bombers against the columns before they reach the beach."
+        },
+        "lose": {
+          "1": "Your headquarters on the beach is lost",
+          "2": "Your commander falls"
+        }
+      },
+      "ike_07": {
+        "title": "The Air War",
+        "brief": "Before the landing the coast must be blind. Destroy their two airfields and the battery, but keep your own base: their fast boats will come for it.",
+        "goal": {
+          "fields": "Destroy their two airfields",
+          "battery": "Destroy the coastal battery",
+          "air": "Lose at most 5 aircraft",
+          "harbour": "Keep every harbour building"
+        },
+        "hint": {
+          "fighters": "Fighters first, then bombers on the fields."
+        },
+        "lose": {
+          "1": "Your city is taken",
+          "2": "Your commander falls"
+        }
+      },
+      "ike_08": {
+        "title": "The Decision",
+        "brief": "The weather office reports rough sea. Give the order at the signal tower now, or wait and face more enemies. Then clear the lane and silence the coast.",
+        "goal": {
+          "order": "Bring your commander to the signal tower",
+          "lane": "Clear the lane",
+          "coast": "Take the coast battery",
+          "destroyers": "Keep every destroyer",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "tower": "Ordered before round 12, fewer boats come, but submarines lie in wait."
+        },
+        "lose": {
+          "1": "Fewer than 5 ships are left",
+          "2": "Your commander falls"
+        }
+      },
+      "ike_09": {
+        "title": "The Night Before",
+        "brief": "In case it fails he has written: \"the blame is mine alone\". Drop behind the coast, take both towers so the men on the beaches get inland, and hold them.",
+        "goal": {
+          "take": "Take the towers at the crossing and the causeway",
+          "relief": "Keep both towers until your troops reach them",
+          "paras": "Lose at most 6 paratroopers",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "planes": "Bombs can wreck the towers. Bring the planes home after each drop."
+        },
+        "lose": {
+          "1": "Fewer than 6 paratroopers are left",
+          "2": "A tower is destroyed",
+          "3": "Your sea troops are lost"
+        }
+      },
+      "ike_10": {
+        "title": "Normandy",
+        "brief": "Nazi Germany has held much of Europe for four years and murdered millions. Land, take Cherbourg and close the pocket. British, Canadian, French and Polish troops fight beside you.",
+        "goal": {
+          "beaches": "Take the 6 bunkers on the three beaches",
+          "port": "Take the fortress of Cherbourg",
+          "pocket": "Close the gap at Falaise with 8 units",
+          "columns": "Lose at most 30 units",
+          "fast": "Win by round 60"
+        },
+        "hint": {
+          "ships": "Bombers and howitzers break the bunkers: they outrange your ships."
+        },
+        "lose": {
+          "1": "Fewer than 20 units are left",
+          "2": "Your commander falls"
+        },
+        "act": {
+          "port": "The beaches are yours. Their armour strikes at your flank.",
+          "pocket": "Cherbourg is taken. Their columns are trying to get out."
         }
       }
     },
@@ -9137,6 +9367,54 @@
         "british": "Briten",
         "americans": "Amerikaner",
         "army": "Heeresgruppe"
+      },
+      "ike_01": {
+        "vichy": "Vichy-Besatzung",
+        "axis": "Entsatzkolonne"
+      },
+      "ike_02": {
+        "corps": "Panzerkorps",
+        "field": "Flugplatzwache",
+        "paras": "Fallschirmjäger"
+      },
+      "ike_03": {
+        "british": "Britische Verstärkung",
+        "africa": "Panzerarmee Afrika"
+      },
+      "ike_04": {
+        "hill": "Höhenbesatzung",
+        "reserve": "Reserve von Tunis",
+        "ships": "Evakuierungsschiffe"
+      },
+      "ike_05": {
+        "italy": "Italienische 6. Armee",
+        "axis": "Panzergegenstoß"
+      },
+      "ike_06": {
+        "italians": "Italiens Höhenwacht",
+        "panzer": "Panzerkorps"
+      },
+      "ike_07": {
+        "coast": "Küstenjäger",
+        "battery": "Küstenbatterie",
+        "boats": "Schnellboote"
+      },
+      "ike_08": {
+        "boats": "Kanalboote",
+        "battery": "Küstenbatterie"
+      },
+      "ike_09": {
+        "sea": "Landungstruppen",
+        "division": "Küstendivision",
+        "panzer": "Panzerreserve"
+      },
+      "ike_10": {
+        "british": "Briten und Kanadier",
+        "french": "Französische Panzer",
+        "polish": "Polnische Panzer",
+        "beach": "Küstenverteidigung",
+        "seventh": "7. Armee",
+        "columns": "Rückzugskolonnen"
       }
     },
     "actionPanel": {
@@ -12829,6 +13107,11 @@
           "title": "Der Erste Weltkrieg",
           "card": "Metz 1871. Ein Schüler sieht fremde Soldaten in seiner Stadt und will lernen, wie man Kriege gewinnt.",
           "epilogue": "11. November 1918: Foch unterschreibt, die Geschütze schweigen. Millionen sind tot, auch sein Sohn."
+        },
+        "ww2": {
+          "title": "Der Zweite Weltkrieg",
+          "card": "Ein Offizier aus Kansas, der 1918 keine Schlacht sah. 1942 führt er seine erste Landung.",
+          "epilogue": "April 1945: Er geht durch das Lager Ohrdruf, damit niemand die NS-Verbrechen leugnet. Im Mai endet der Krieg in Europa."
         }
       },
       "foundations_01": {
@@ -13302,6 +13585,183 @@
         "lose": {
           "1": "Deine Stadt fällt",
           "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_01": {
+        "title": "Torch",
+        "brief": "Deine erste Schlacht. Lande bei Algier, das die Armee Vichy-Frankreichs hält. Vichys Admiral Darlan wird vielleicht mit dir verhandeln, und viele werden es verurteilen.",
+        "goal": {
+          "harbour": "Nimm das Hafenfort ein",
+          "road": "Zerschlage die Entsatzkolonne",
+          "army": "Verliere höchstens 11 Einheiten",
+          "fleet": "Verliere kein Kriegsschiff"
+        },
+        "hint": {
+          "fleet": "Nimm das Fort mit der Marineinfanterie; halte die Schiffe außer Reichweite."
+        },
+        "lose": {
+          "1": "Weniger als 10 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_02": {
+        "title": "Der Wettlauf nach Tunis",
+        "brief": "Tunis ist nah. Das Abkommen mit Darlan rettete Leben; viele verurteilten es. Nimm ihren Flugplatz, ehe Reserven kommen, und achte auf deinen Rücken. In Wirklichkeit scheiterte der Vorstoß.",
+        "goal": {
+          "airfield": "Nimm ihren Flugplatz ein",
+          "rear": "Vernichte die Fallschirmjäger hinter dir",
+          "city": "Behalte deine Stadt unversehrt",
+          "fast": "Siege bis Runde 42"
+        },
+        "hint": {
+          "home": "Lass die Panzerabwehr daheim."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_03": {
+        "title": "Kasserine",
+        "brief": "Rommel ist durch den Pass, und deine unerfahrenen Truppen weichen. Geh zum Kamm zurück und halte ihn; wenn die britische Verstärkung eintrifft, schlag zurück.",
+        "goal": {
+          "back": "Bring 14 Einheiten zum Kamm zurück",
+          "turn": "Vernichte 8 seiner Panzer",
+          "army": "Behalte mindestens 17 Einheiten",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "ridge": "Panzerabwehr auf den Kamm, die Panzer dahinter."
+        },
+        "lose": {
+          "1": "Vor dem Kamm weniger als 14 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_04": {
+        "title": "Der Kessel von Tunis",
+        "brief": "Der Gegner ist in die letzte Ecke Afrikas gedrängt. Nimm die beiden Höhen vor Tunis und lass kein Schiff ihre Männer fortbringen.",
+        "goal": {
+          "hills": "Nimm die beiden befestigten Höhen ein",
+          "sea": "Vernichte ihre Evakuierungsschiffe",
+          "fleet": "Verliere höchstens 1 Kriegsschiff",
+          "army": "Verliere höchstens 12 Einheiten"
+        },
+        "hint": {
+          "sea": "Flugzeuge jagen Schiffe; Geschütze nehmen Höhen."
+        },
+        "lose": {
+          "1": "Weniger als 14 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_05": {
+        "title": "Sizilien",
+        "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Hafenstadt.",
+        "goal": {
+          "beach": "Zerschlage den Panzergegenstoß",
+          "town": "Nimm die Hafenstadt ein",
+          "paras": "Verliere höchstens 4 Fallschirmjäger",
+          "fast": "Siege bis Runde 40"
+        },
+        "hint": {
+          "ships": "Schiffsgeschütze brechen Panzer nahe der Küste."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_06": {
+        "title": "Salerno",
+        "brief": "Italien hat einen Waffenstillstand unterzeichnet; die Besatzung auf der Höhe schließt sich vielleicht an. Der Brückenkopf ist schmal, ihre Panzer kommen zweimal.",
+        "goal": {
+          "first": "Zerschlage den ersten Panzerstoß",
+          "second": "Zerschlage den zweiten Panzerstoß",
+          "fleet": "Behalte alle Kriegsschiffe",
+          "army": "Verliere höchstens 14 Einheiten"
+        },
+        "hint": {
+          "air": "Bomber gegen die Kolonnen, bevor sie den Strand erreichen."
+        },
+        "lose": {
+          "1": "Dein Hauptquartier am Strand fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_07": {
+        "title": "Der Luftkrieg",
+        "brief": "Vor der Landung muss die Küste blind sein. Zerstöre ihre beiden Flugplätze und die Batterie, aber halte deinen Stützpunkt: Ihre Schnellboote werden kommen.",
+        "goal": {
+          "fields": "Zerstöre ihre beiden Flugplätze",
+          "battery": "Zerstöre die Küstenbatterie",
+          "air": "Verliere höchstens 5 Flugzeuge",
+          "harbour": "Behalte alle Hafengebäude"
+        },
+        "hint": {
+          "fighters": "Erst die Jäger, dann die Bomber auf die Plätze."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_08": {
+        "title": "Die Entscheidung",
+        "brief": "Der Wetterdienst meldet raue See. Gib den Befehl am Signalturm jetzt, oder warte und steh mehr Feinden gegenüber. Dann räum die Fahrrinne und bring die Küste zum Schweigen.",
+        "goal": {
+          "order": "Bring deinen Feldherrn zum Signalturm",
+          "lane": "Räum die Fahrrinne",
+          "coast": "Nimm die Küstenbatterie",
+          "destroyers": "Behalte alle Zerstörer",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "tower": "Befiehlst du vor Runde 12, kommen weniger Boote, doch U-Boote lauern."
+        },
+        "lose": {
+          "1": "Weniger als 5 Schiffe übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "ike_09": {
+        "title": "Die Nacht davor",
+        "brief": "Für den Fall des Scheiterns schrieb er: „die Schuld liegt allein bei mir“. Spring hinter die Küste, nimm beide Türme, damit die Männer von den Stränden wegkommen, und halte sie.",
+        "goal": {
+          "take": "Nimm die Türme an Furt und Damm ein",
+          "relief": "Halte beide Türme, bis deine Truppen dort sind",
+          "paras": "Verliere höchstens 6 Fallschirmjäger",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "planes": "Bomben können die Türme zerstören. Bring die Flugzeuge nach jedem Sprung heim."
+        },
+        "lose": {
+          "1": "Weniger als 6 Fallschirmjäger übrig sind",
+          "2": "Ein Turm wird zerstört",
+          "3": "Deine Landungstruppen fallen"
+        }
+      },
+      "ike_10": {
+        "title": "Normandie",
+        "brief": "NS-Deutschland hält große Teile Europas seit vier Jahren und hat Millionen ermordet. Lande, nimm Cherbourg und schließe den Kessel. Briten, Kanadier, Franzosen und Polen kämpfen an deiner Seite.",
+        "goal": {
+          "beaches": "Nimm die 6 Bunker an den drei Stränden ein",
+          "port": "Nimm die Festung Cherbourg ein",
+          "pocket": "Schließe die Lücke bei Falaise mit 8 Einheiten",
+          "columns": "Verliere höchstens 30 Einheiten",
+          "fast": "Siege bis Runde 60"
+        },
+        "hint": {
+          "ships": "Bomber und Haubitzen brechen die Bunker: Sie reichen weiter als deine Schiffe."
+        },
+        "lose": {
+          "1": "Weniger als 20 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        },
+        "act": {
+          "port": "Die Strände gehören dir. Ihre Panzer stoßen in deine Flanke.",
+          "pocket": "Cherbourg ist genommen. Ihre Kolonnen versuchen zu entkommen."
         }
       }
     },
