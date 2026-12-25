@@ -74,6 +74,14 @@ final napoleonAusterlitz = mission(
         AllOf([Not(InStage('leave')), Not(GroupIn({'wing', 'centre', 'army'}, _rightWing, min: _tooStrong))]),
         AllOf([InStage('leave'), RoundReached(8)]),
       ]), []),
+      Trigger('uphill', AllOf([InStage('leave'), RoundReached(8)]), [
+        Spawn('russian', [
+          (UnitType.dragoon, 8, 1), (UnitType.dragoon, 9, 1), (UnitType.dragoon, 10, 1), (UnitType.dragoon, 11, 1),
+          (UnitType.dragoon, 8, 2), (UnitType.dragoon, 9, 2), (UnitType.dragoon, 10, 2), (UnitType.dragoon, 11, 2),
+          (UnitType.musketeer, 12, 1), (UnitType.musketeer, 13, 1), (UnitType.musketeer, 14, 1), (UnitType.musketeer, 15, 1),
+          (UnitType.musketeer, 12, 2), (UnitType.musketeer, 13, 2), (UnitType.musketeer, 14, 2), (UnitType.musketeer, 15, 2),
+        ], tag: 'uphill'),
+      ]),
       Trigger('davout', GroupBroken({'wing'}, fewerThan: 6), [
         Spawn('davout', [
           (UnitType.musketeer, 17, 26), (UnitType.musketeer, 18, 26), (UnitType.musketeer, 19, 26), (UnitType.musketeer, 20, 26),
