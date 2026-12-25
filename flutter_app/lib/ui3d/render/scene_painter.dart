@@ -1306,7 +1306,7 @@ class ScenePainter extends CustomPainter {
         IsoProjection.toBase(p.x + 1.0, p.y.toDouble(), h),
         IsoProjection.toBase(p.x + 1.0, p.y + 1.0, h),
         IsoProjection.toBase(p.x.toDouble(), p.y + 1.0, h),
-      ], 2 * k);
+      ], 2.5 * k);
       final base = _groundOf(p);
       paintWaitingFigure(canvas, base, unit.type, 30);
       // Far out only the mark stays.
@@ -1315,7 +1315,7 @@ class ScenePainter extends CustomPainter {
       canvas.translate(base.dx, base.dy);
       canvas.scale(k);
       final name = _signText(unit.name, 12, FontWeight.w700, HudStyle.text);
-      final back = Rect.fromCenter(center: const Offset(0, 18), width: name.width + 14, height: name.height + 6);
+      final back = Rect.fromCenter(center: const Offset(0, 30), width: name.width + 14, height: name.height + 6);
       canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
       name.paint(canvas, back.topLeft + const Offset(7, 3));
       canvas.restore();
