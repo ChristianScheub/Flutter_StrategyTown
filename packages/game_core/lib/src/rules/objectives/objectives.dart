@@ -3,6 +3,7 @@ import '../../models/game/game_state.dart';
 import '../../models/game/objective_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
+import 'orders.dart';
 
 /// What a [Condition] or an [Effect] may look at. [round] is the round the check counts for: the current one
 /// after a command, the one that just ended at the end of a round.
@@ -75,6 +76,8 @@ final class Objectives {
     this.stars = const [],
     this.locks = const Locks(),
     this.hints = const [],
+    this.triggers = const [],
+    this.orders = const [],
   });
 
   final List<Stage> stages;
@@ -89,4 +92,10 @@ final class Objectives {
   final List<Goal> stars;
   final Locks locks;
   final List<Hint> hints;
+
+  /// Triggers of the whole mission, checked in every stage after the stage's own (an army that breaks).
+  final List<Trigger> triggers;
+
+  /// What the computer sides do, the first order that applies to a unit counting.
+  final List<Order> orders;
 }
