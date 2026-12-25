@@ -103,7 +103,7 @@ void main() {
     expect(tester.getRect(when.first).bottom, lessThan(844 / 2));
     expect(find.textContaining('You have slipped past Scipio'), findsOneWidget);
 
-    await show('caesar_01');
+    await show('foundations_01');
     expect(find.textContaining(' BC · '), findsNothing);
   });
 }
