@@ -57,8 +57,8 @@ final amiens = mission(
       Stage('wave', const [Goal('wave', GroupBeaten('last'))], triggers: [
         Trigger('last', const InStage('wave'), [
           Spawn('eighteenth', [
-            ...wave(UnitType.soldierTroop, 38, 8, 14, wide: 2), ...wave(UnitType.machineGunTeam, 40, 16, 2),
-            ...wave(UnitType.howitzer, 41, 12, 2, wide: 1),
+            ...wave(UnitType.soldierTroop, 38, 8, 22, wide: 2), ...wave(UnitType.machineGunTeam, 40, 16, 3),
+            ...wave(UnitType.howitzer, 41, 12, 3, wide: 1),
           ], tag: 'last'),
           const Spawn('australians', [
             (UnitType.soldierTroop, 2, 22), (UnitType.soldierTroop, 3, 22), (UnitType.soldierTroop, 4, 22),
@@ -71,10 +71,10 @@ final amiens = mission(
     ],
     triggers: [
       Trigger('first', const RoundReached(1), [
-        Spawn('eighteenth', [...wave(UnitType.soldierTroop, 34, 12, 8, wide: 2), ...wave(UnitType.cannon, 37, 13, 1)], tag: 'first'),
+        Spawn('eighteenth', [...wave(UnitType.soldierTroop, 34, 12, 13, wide: 2), ...wave(UnitType.cannon, 37, 13, 2)], tag: 'first'),
       ]),
       Trigger('second', const RoundReached(10), [
-        Spawn('eighteenth', [...wave(UnitType.soldierTroop, 36, 4, 8, wide: 2), ...wave(UnitType.machineGunTeam, 36, 22, 2)], tag: 'second'),
+        Spawn('eighteenth', [...wave(UnitType.soldierTroop, 36, 4, 13, wide: 2), ...wave(UnitType.machineGunTeam, 36, 22, 3)], tag: 'second'),
       ]),
     ],
     orders: const [
@@ -85,7 +85,7 @@ final amiens = mission(
     roundLimit: 60,
     stars: const [
       Goal('british', Units(side: 'british')),
-      Goal('army', LostAtMost(12, units: [UnitType.soldierTroop, UnitType.machineGunTeam, UnitType.cannon, UnitType.dragoon, UnitType.armouredCar])),
+      Goal('army', LostAtMost(34, units: [UnitType.soldierTroop, UnitType.machineGunTeam, UnitType.cannon, UnitType.dragoon, UnitType.armouredCar])),
     ],
     locks: ww1Locks,
     hints: const [Hint('villages', InStage('villages'))],
