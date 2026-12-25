@@ -300,3 +300,19 @@ and barriers), enemy landings are spawns on the coast, enemy ships only guard or
   [Battle of Munda](https://en.wikipedia.org/wiki/Battle_of_Munda). Numbers differ between sources; the game uses none of
   them literally. Checked only through search summaries: exact figures and Bogud's role are to be confirmed by the history
   review.
+
+## 10. As built: what differs from the design above
+
+Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`). The numbers in
+`packages/game_scenarios/lib/src/campaign/caesar/c*.dart` count.
+
+| Mission | Difference |
+|---|---|
+| 1 | pirates on the island: 4 soldier troops and 1 archer (not 6 and 2) |
+| 2 | the Helvetii stand and march by order from round 3; their column counts as broken below 6 |
+| 3 | beach guards 4 soldier troops and 2 archers; the whole gap counts as landed |
+| 6 | Corfinium's garrison gives up below 5 men |
+| 7 | the army breaks below 30 of Pompey's foot and horse |
+| 8 | waves in rounds 5, 12 and 19, relief in round 24; the palace must still hold in round 26 |
+| 9 | Juba comes in round 14 if the camp still stands |
+| 10 | you 42 legionaries, the Pompeians 48; Bogud comes in round 10 and stays at the rear; the line breaks below 52 |
