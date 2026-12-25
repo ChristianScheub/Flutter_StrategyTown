@@ -16,8 +16,8 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** About 1187 · Dalan Balzhut
 - **when de:** Um 1187 · Dalan Balzhut
-- **story en:** Börte is home. For a time you camped beside Jamukha, your friend since boyhood, then you parted. Many followed you and made you khan, their leader. It is said your men clashed over stolen horses, and Jamukha saw a rival in you. Now he moves against you.
-- **story de:** Börte ist wieder daheim. Eine Weile lagertest du bei Jamukha, deinem Jugendfreund, dann trenntet ihr euch. Viele folgten dir und machten dich zum Khan, ihrem Anführer. Es heißt, eure Leute stritten um geraubte Pferde, und Jamukha sah in dir einen Rivalen. Nun zieht er gegen dich.
+- **story en:** Börte is home. For a time you camped beside Jamukha, your friend since boyhood, then you parted. Many followed you and made you khan, their leader. It is said your men clashed over stolen horses, and Jamukha saw a rival in you.
+- **story de:** Börte ist wieder daheim. Eine Weile lagertest du bei Jamukha, deinem Jugendfreund, dann trenntet ihr euch. Viele folgten dir und machten dich zum Khan, ihrem Anführer. Es heißt, eure Leute stritten um geraubte Pferde, und Jamukha sah in dir einen Rivalen.
 
 ## 3. The Tatar Reckoning / Abrechnung: Tataren (`genghis_03`)
 
@@ -72,5 +72,5 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** November 1221 · River Indus
 - **when de:** November 1221 · Am Indus
-- **story en:** The Shah fled from your riders and died on an island in the Caspian Sea. His son Jalal al-Din fought on and won a victory at Parwan, but then his army split in a quarrel over the spoils. He has drawn back to the great river Indus, and you have caught up with him.
-- **story de:** Der Schah floh vor deinen Reitern und starb auf einer Insel im Kaspischen Meer. Sein Sohn Dschalal ad-Din kämpfte weiter und siegte bei Parwan, dann zerfiel sein Heer im Streit um die Beute. Er ist an den großen Strom Indus zurückgewichen, und du hast ihn eingeholt.
+- **story en:** The Shah fled from your riders and died on an island in the Caspian Sea. His son Jalal al-Din fought on and gathered a new army in Afghanistan. But his commanders quarrelled, and many left him. He has drawn back towards India, and you have caught up with him.
+- **story de:** Der Schah floh vor deinen Reitern und starb auf einer Insel im Kaspischen Meer. Sein Sohn Dschalal ad-Din kämpfte weiter und sammelte in Afghanistan ein neues Heer. Doch seine Anführer zerstritten sich, und viele verließen ihn. Er ist Richtung Indien zurückgewichen, und du hast ihn eingeholt.
