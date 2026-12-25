@@ -199,26 +199,33 @@ final Map<String, Policy Function()> caesarSolutions = {
         }
         bot.strike();
       },
-  'caesar_20': () => (bot) {
-        for (final architect in bot.mine(UnitType.architect)) {
-          for (final gap in [at(18, 11), at(18, 12)]) {
-            if (bot.state.buildings.any((b) => b.position == gap)) continue;
-            bot.march(architect.id, gap);
-            if (bot.run(BuildWithUnit(bot.me, architect.id, BuildingType.wall))) break;
-          }
-        }
-        for (final gap in [at(18, 11), at(18, 12)]) {
-          if (!bot.state.buildings.any((b) => b.position == gap)) bot.run(BuildAt(bot.me, BuildingType.wall, gap));
-        }
-        bot.strike();
-        final west = [for (final u in bot.mine()) if (u.isCombatUnit) u.id];
-        if (bot.state.scenario!.objectives!.stage == 'relief') {
-          final foe = nearestFoe(bot, at(9, 12), where: (u) => u.position.x < 12);
-          for (final id in west) {
-            final u = bot.unit(id)!;
-            if (u.position.x < 14 && foe != null) bot.march(id, Bot.distance(foe, at(6, 12)) <= 5 ? foe : at(7, 12));
-          }
-        }
-        bot.strike();
-      },
+  'caesar_05': () => alesiaPolicy,
 };
+
+/// Alesia: close the two gaps, train legions in the ring town, fight together at whatever comes near the rings, and
+/// when the relief army has broken take the town with everybody.
+void alesiaPolicy(Bot bot) {
+  final architects = bot.mine(UnitType.architect);
+  for (final (i, gap) in [at(29, 11), at(29, 18)].indexed) {
+    if (bot.state.buildings.any((b) => b.position == gap) || architects.isEmpty) continue;
+    final architect = architects[i % architects.length];
+    bot.march(architect.id, gap);
+    if (bot.unit(architect.id)?.position == gap) bot.run(BuildWithUnit(bot.me, architect.id, BuildingType.wall));
+  }
+  final stage = bot.state.scenario!.objectives!.stage;
+  bot.train(UnitType.legionary);
+  bot.strike();
+  final army = [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u.id];
+  final Position goal;
+  if (stage == 'town') {
+    goal = at(36, 14);
+  } else {
+    // What has got through, or stands at the outer ring.
+    final near = nearestFoe(bot, at(16, 14), where: (f) => f.position.x >= 7 && f.position.x < 29 && f.position.y >= 4 && f.position.y <= 25);
+    goal = near ?? at(14, 14);
+  }
+  for (final id in army) {
+    bot.march(id, goal);
+  }
+  bot.strike();
+}

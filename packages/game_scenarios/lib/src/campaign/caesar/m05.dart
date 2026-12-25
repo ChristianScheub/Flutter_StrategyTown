@@ -1,0 +1,126 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+
+/// Where the two gaps of the inner ring are, each beside a tower.
+const _gaps = [(29, 11), (29, 18)];
+
+/// Food of the computer sides: they never starve before the round limit.
+const _food = 99999;
+
+/// The relief army by section, and everything that leaves with it when it breaks.
+const _front = 'relief.front', _upper = 'relief.upper', _lower = 'relief.lower', _general = 'relief.general';
+const _sections = {_front, _upper, _lower};
+
+/// 5. Alesia, 52 BC: close the inner ring round the town, beat the army that comes to free it, then take the town.
+///
+/// The player stands between two rings: the inner one (walls with two gaps) closes the height of Alesia, the outer one
+/// (walls and mountains) keeps the relief army out. The relief waits outside until the alarm, then storms section by
+/// section; the town sallies into the back.
+final alesia = mission(
+  id: 'caesar_05',
+  title: 'Alesia',
+  rows: const [
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    '~..............ffff..........................~',
+    '~............................................~',
+    '~.........................................ff.~',
+    '~.........................................ff.~',
+    '~.........................................ff.~',
+    '~ff..................^^^^^^^^^^...........ff.~',
+    '~ff...........................^..............~',
+    '~ff...........................^^^^^^^^^^^....~',
+    '~.......................................^....~',
+    '~.......................................^....~',
+    '~.......................................^....~',
+    '~................ww.....................^....~',
+    '~................ww.....................^....~',
+    '~................ww.....................^....~',
+    '~................ww.....................^....~',
+    '~................ww.....................^....~',
+    '~................ww.....................^....~',
+    '~.......................................^....~',
+    '~.......................................^....~',
+    '~.......................................^....~',
+    '~ff...........................^^^^^^^^^^^....~',
+    '~ff...........................^..............~',
+    '~ff..................^^^^^^^^^^...........ff.~',
+    '~.........................................ff.~',
+    '~.........................................ff.~',
+    '~.........................................ff.~',
+    '~............................................~',
+    '~..............ffff..........................~',
+    '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  ],
+  sides: [
+    player([
+      city(20, 15, level: 4), library(20, 14),
+      farm(18, 12), farm(18, 13), farm(18, 14), farm(18, 15), farm(18, 16), farm(18, 17),
+      // The outer ring and its towers.
+      for (var y = 6; y <= 23; y++) wall(10, y),
+      for (var x = 11; x <= 20; x++) ...[wall(x, 6), wall(x, 23)],
+      tower(11, 9), tower(11, 14), tower(11, 20), tower(17, 7), tower(17, 22),
+      // The inner ring, open at two places.
+      for (var y = 8; y <= 21; y++)
+        if (y != 11 && y != 18) wall(29, y),
+      tower(28, 12), tower(28, 17),
+      for (var y = 10; y <= 19; y++) legion(12, y),
+      for (var x = 13; x <= 17; x++) ...[legion(x, 8), legion(x, 21)],
+      legion(26, 11), legion(26, 12), legion(26, 17), legion(26, 18),
+      bowman(11, 11), bowman(11, 12), bowman(11, 17), bowman(11, 18), bowman(14, 7), bowman(14, 22),
+      unit(UnitType.rider, 14, 13), unit(UnitType.rider, 14, 14), unit(UnitType.rider, 14, 15), unit(UnitType.rider, 14, 16),
+      unit(UnitType.architect, 22, 12), unit(UnitType.architect, 22, 17),
+      unit(UnitType.commander, 22, 15),
+    ], techs: {...romanTechs, 'quarrying', 'masonry'}, stock: stock(wood: 900, stone: 900, iron: 500, food: 8000)),
+    scripted('germans', 'German riders', SeatRole.guard, [
+      for (final x in const [24, 25, 26]) ...[unit(UnitType.rider, x, 2), unit(UnitType.rider, x, 3)],
+    ], const {}, _food),
+    scripted('alesia', 'Vercingetorix', SeatRole.guard, [
+      city(36, 14, level: 3),
+      troop(35, 13), troop(35, 15), bowman(37, 13), bowman(37, 15), bowman(36, 12), bowman(36, 16),
+      for (final y in const [11, 12, 17, 18]) ...[troop(31, y, 'sally'), troop(32, y, 'sally')],
+    ], const {}, _food),
+    scripted('relief', 'The relief army', SeatRole.guard, [
+      unit(UnitType.commander, 1, 14, _general),
+      for (var y = 10; y <= 19; y++) ...[troop(5, y, _front), troop(6, y, _front)],
+      for (final y in const [11, 13, 16, 18]) bowman(4, y, _front),
+      unit(UnitType.ram, 7, 12, _front), unit(UnitType.ram, 7, 17, _front),
+      for (var x = 8; x <= 12; x++) ...[troop(x, 2, _upper), troop(x, 3, _upper)],
+      bowman(7, 2, _upper), bowman(7, 3, _upper),
+      for (final y in const [1, 2, 3]) unit(UnitType.rider, 5, y, _upper),
+      for (var x = 8; x <= 12; x++) ...[troop(x, 26, _lower), troop(x, 27, _lower)],
+      bowman(7, 26, _lower), bowman(7, 27, _lower),
+      for (final y in const [26, 27, 28]) unit(UnitType.rider, 5, y, _lower),
+    ], const {}, _food),
+  ],
+  wars: const [War([you, 'alesia']), War([you, 'relief']), War(['germans', 'alesia']), War(['germans', 'relief'])],
+  alliances: const [Alliance([you, 'germans']), Alliance(['alesia', 'relief'])],
+  objectives: Objectives(
+    stages: [
+      Stage('ring', [Goal('ring', AllOf([for (final (x, y) in _gaps) HeldPlace(x, y)]))]),
+      const Stage('relief', [Goal('relief', Fired('break'))]),
+      const Stage('town', [Goal('take', Not(HeldPlace(36, 14, side: 'alesia')))]),
+    ],
+    triggers: const [
+      // The army breaks: its general is beaten, or half of its fighters are gone.
+      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: 29)]), [
+        Rout({..._sections, _general}),
+      ]),
+      // The relief does not wait for ever: the ring closed, or round 10.
+      Trigger('alarm', AnyOf([Not(InStage('ring')), RoundReached(10)]), []),
+      Trigger('wings', AnyOf([AllOf([InStage('relief'), StageAge(3)]), RoundReached(14)]), []),
+      Trigger('sally', AnyOf([AllOf([InStage('relief'), StageAge(2)]), RoundReached(16)]), []),
+    ],
+    orders: const [
+      Order('relief', Assault(), groups: {_front}, when: Fired('alarm')),
+      Order('relief', Assault(), groups: {_upper, _lower}, when: Fired('wings')),
+      Order('alesia', Assault(), groups: {'sally'}, when: Fired('sally')),
+      Order('germans', Advance(Area(12, 2, 16, 4)), when: Fired('alarm')),
+    ],
+    defeat: const [Not(HeldPlace(20, 15)), Not(Units(types: {UnitType.commander}))],
+    roundLimit: 90,
+    stars: const [Goal('walls', LostAtMost(0, buildings: {BuildingType.wall})), Goal('fast', ByRound(40))],
+    locks: antiquity,
+    hints: const [Hint('relief', Not(InStage('town')))],
+  ),
+);

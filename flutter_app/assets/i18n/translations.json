@@ -2154,10 +2154,10 @@
         "heights": "Arverni on the heights",
         "aedui": "Aedui"
       },
-      "caesar_20": {
+      "caesar_05": {
         "alesia": "Vercingetorix",
-        "sortie": "Sally from Alesia",
-        "relief": "The relief army"
+        "relief": "The relief army",
+        "germans": "German riders"
       },
       "europe_2020": {
         "ALB": "Albania",
@@ -6120,18 +6120,18 @@
           "ways": "There is a second way down, away from the Aedui. Remember it."
         }
       },
-      "caesar_20": {
+      "caesar_05": {
         "title": "Alesia",
-        "brief": "He is inside, and all Gaul is coming to free him. Close the ring first.",
+        "brief": "Vercingetorix is inside, and all Gaul is coming to free him. Close the ring, then look outward. If your ring town falls, it is over.",
         "goal": {
-          "north": "Close the ring: first gap",
-          "south": "Close the ring: second gap",
+          "ring": "Close the inner ring",
           "relief": "Beat the relief army",
+          "take": "Take Alesia",
           "walls": "Lose no wall",
-          "fast": "Win by round 28"
+          "fast": "Win by round 40"
         },
         "hint": {
-          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from outside the ring."
+          "relief": "The relief comes from outside the ring, the sally from inside."
         }
       }
     },
@@ -8734,10 +8734,10 @@
         "heights": "Arverner auf den Höhen",
         "aedui": "Haeduer"
       },
-      "caesar_20": {
+      "caesar_05": {
         "alesia": "Vercingetorix",
-        "sortie": "Ausfall aus Alesia",
-        "relief": "Entsatzheer"
+        "relief": "Entsatzheer",
+        "germans": "Germanische Reiter"
       },
       "europe_2020": {
         "ALB": "Albanien",
@@ -12700,18 +12700,18 @@
           "ways": "Es gibt einen zweiten Weg hinab, abseits der Haeduer. Merk ihn dir."
         }
       },
-      "caesar_20": {
+      "caesar_05": {
         "title": "Alesia",
-        "brief": "Er sitzt drinnen, und ganz Gallien kommt, um ihn zu befreien. Schließe erst den Ring.",
+        "brief": "Vercingetorix sitzt drinnen, und ganz Gallien kommt, um ihn zu befreien. Schließ den Ring, dann schau nach außen. Fällt deine Stadt im Ring, ist alles verloren.",
         "goal": {
-          "north": "Ring schließen: erste Lücke",
-          "south": "Ring schließen: zweite Lücke",
+          "ring": "Schließ den inneren Ring",
           "relief": "Schlage das Entsatzheer",
+          "take": "Nimm Alesia",
           "walls": "Verliere keine Mauer",
-          "fast": "Siege bis Runde 28"
+          "fast": "Siege bis Runde 40"
         },
         "hint": {
-          "ring": "Deine Architekten stehen an den zwei Lücken. Ist der Ring zu, kommt der Entsatz von außen."
+          "relief": "Der Entsatz kommt von außen, der Ausfall von innen."
         }
       }
     },

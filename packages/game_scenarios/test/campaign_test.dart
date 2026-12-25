@@ -2,6 +2,9 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
+import 'support/bot.dart';
+import 'support/solutions_caesar.dart';
+
 GameState startOf(Scenario m) => ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
 
 void main() {
@@ -71,18 +74,75 @@ void main() {
     });
   }
 
-  test('Alesia is not won by closing the ring and then sitting still', () {
-    var state = startOf(Campaign.byId('caesar_20')!);
-    state = state.copyWith(buildings: [
-      ...state.buildings,
-      for (final y in const [11, 12])
-        Building.create(BuildingType.wall, Position(x: 18, y: y), ownerID: ScenarioStart.humanId),
-    ]);
-    final orchestrator = TurnOrchestrator();
-    while (!state.isGameOver && state.turn < 45) {
-      state = TurnService.finishRound(orchestrator.runAiPlayers(state));
+  group('Alesia', () {
+    const gaps = [Position(x: 29, y: 11), Position(x: 29, y: 18)];
+
+    GameState closed() {
+      final state = startOf(Campaign.byId('caesar_05')!);
+      return state.copyWith(buildings: [
+        ...state.buildings,
+        for (final gap in gaps) Building.create(BuildingType.wall, gap, ownerID: ScenarioStart.humanId),
+      ]);
     }
-    expect(state.scenario!.objectives!.verdict?.won ?? false, isFalse);
+
+    String sideOf(GameState state, String owner) => state.scenario!.factionOf[owner]!;
+
+    test('is not won by closing the ring and then sitting still', () {
+      var state = closed();
+      final orchestrator = TurnOrchestrator();
+      while (!state.isGameOver && state.turn < 95) {
+        state = TurnService.finishRound(orchestrator.runAiPlayers(state));
+      }
+      expect(state.scenario!.objectives!.verdict?.won ?? false, isFalse);
+    });
+
+    test('lets nobody out of the town once the inner ring is closed', () {
+      var state = closed();
+      final sally = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 33, y: 14),
+          ownerID: state.units.firstWhere((u) => sideOf(state, u.ownerID) == 'alesia').ownerID);
+      state = state.copyWith(units: [...state.units, sally]);
+      expect(PathFinder.path(state, sally, const Position(x: 22, y: 14)), isNull);
+    });
+
+    test('has one war for every hostile pair, and none between allies', () {
+      final state = startOf(Campaign.byId('caesar_05')!);
+      final owners = state.scenario!.factionOf;
+      final wars = {
+        for (final a in owners.keys)
+          for (final b in owners.keys)
+            if (a.compareTo(b) < 0 && DiplomacyRules.atWar(state, a, b)) ({owners[a]!, owners[b]!}.toList()..sort()).join('-'),
+      };
+      expect(wars, {'alesia-you', 'relief-you', 'alesia-germans', 'germans-relief'});
+    });
+
+    test('breaks the relief army when its general is beaten in the first act, and can still be won', () {
+      final bot = Bot('caesar_05');
+      final general = bot.state.scenario!.objectives!.tags['relief.general']!.single;
+      // The general comes within reach of a legion, badly hurt.
+      bot.state = bot.state.copyWith(units: [
+        for (final u in bot.state.units)
+          u.id == general
+              ? u.copyWith(position: const Position(x: 13, y: 10), combatCapability: u.combatCapability!.copyWith(currentHealth: 1))
+              : u,
+      ]);
+      final legion = bot.mine(UnitType.legionary).firstWhere((u) => u.position == const Position(x: 12, y: 10));
+      expect(bot.run(Attack(bot.me, legion.id, const Position(x: 13, y: 10))), isTrue);
+      final progress = bot.state.scenario!.objectives!;
+      expect(progress.fired, contains('break'));
+      expect(progress.stage, 'ring');
+      expect(bot.state.units.where((u) => sideOf(bot.state, u.ownerID) == 'relief'), isEmpty);
+      expect(bot.play(alesiaPolicy, rounds: 90)?.won, isTrue);
+    });
+
+    test('plays on to a win after saving and loading in the middle of the battle', () {
+      final bot = Bot('caesar_05');
+      bot.play(alesiaPolicy, rounds: 7);
+      expect(bot.state.scenario!.objectives!.stage, 'relief');
+      final saved = bot.state.toJson();
+      bot.state = GameState.fromJson(saved);
+      expect(bot.state.toJson(), saved);
+      expect(bot.play(alesiaPolicy, rounds: 90)?.won, isTrue);
+    });
   });
 
   test('a Caesar battle with a city lets the player recruit more men', () {
@@ -91,19 +151,6 @@ void main() {
         .firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.cityCenter);
     final result = executeCommand(state, TrainUnit(ScenarioStart.humanId, city.id, UnitType.farmer));
     expect(result.ok, isTrue, reason: '${result.error}');
-  });
-
-  test('the closed ring of Alesia lets nobody out to the west', () {
-    var state = startOf(Campaign.byId('caesar_20')!);
-    state = state.copyWith(buildings: [
-      ...state.buildings,
-      for (final y in const [11, 12])
-        Building.create(BuildingType.wall, Position(x: 18, y: y), ownerID: ScenarioStart.humanId),
-    ]);
-    final sally = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 22, y: 12),
-        ownerID: state.units.firstWhere((u) => u.ownerID != ScenarioStart.humanId).ownerID);
-    state = state.copyWith(units: [...state.units, sally]);
-    expect(PathFinder.path(state, sally, const Position(x: 14, y: 12)), isNull);
   });
 
   test("Cicero's camp falls when nobody comes", () {

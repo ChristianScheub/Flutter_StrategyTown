@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'setup_choice.dart';
@@ -93,11 +95,17 @@ class SettingsService {
 
   static const _campaignKey = 'setting_campaign_stars';
 
-  /// The best stars of every mission that was won (mission id to 1..3).
+  /// The best stars of every mission that was won (mission id to 1..3). A rebuilt mission also counts what was won
+  /// under its former id.
   static Future<Map<String, int>> loadCampaignStars() async {
     final prefs = await SharedPreferences.getInstance();
     try {
-      return {...(jsonDecode(prefs.getString(_campaignKey) ?? '{}') as Map<String, dynamic>).cast<String, int>()};
+      final stars = {...(jsonDecode(prefs.getString(_campaignKey) ?? '{}') as Map<String, dynamic>).cast<String, int>()};
+      for (final MapEntry(key: id, value: former) in Campaign.formerIds.entries) {
+        final best = math.max(stars[id] ?? 0, stars[former] ?? 0);
+        if (best > 0) stars[id] = best;
+      }
+      return stars;
     } catch (_) {
       return {};
     }
