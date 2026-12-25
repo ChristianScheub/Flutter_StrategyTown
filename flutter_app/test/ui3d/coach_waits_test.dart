@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
-import 'package:flutter_city_frontend/services/game/game_state_notifier.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
 import 'package:flutter_city_frontend/ui3d/hud/weather_report.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
