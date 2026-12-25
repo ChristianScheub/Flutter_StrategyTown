@@ -22,7 +22,7 @@ final wrongStrike = mission(
       library(2, 12), airbase(6, 12),
       unit(UnitType.commander, 3, 12, 'commander'),
       ...block(UnitType.reconDrone, 6, 8, 4, wide: 4, tag: 'eyes'),
-      ...block(UnitType.combatDrone, 6, 15, 6, wide: 3),
+      ...block(UnitType.combatDrone, 6, 15, 6, wide: 3, tag: 'eyes'),
       Piece.unit(UnitType.stealthBomber, 6, 10), Piece.unit(UnitType.stealthBomber, 7, 10), Piece.unit(UnitType.stealthBomber, 5, 10),
       ...army(UnitType.specialForces, 8, 12, 4, wide: 2),
       for (final x in const [4, 5, 6, 7]) Piece.unit(UnitType.attackHelicopter, x, 17),

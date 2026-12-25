@@ -44,7 +44,7 @@ final taskForce = mission(
     stages: [
       const Stage('rebuild', [Goal('rebuild', Units(types: {UnitType.jetFighter, UnitType.stealthFighter}, min: 6))]),
       // Taking their harbour counts, and so does wrecking it.
-      Stage('strike', [Goal('strike', AllOf([Not(HeldPlace(_harbour.$1 - 5, _harbour.$2, side: 'base')), const Fired('second')]))]),
+      Stage('strike', [Goal('strike', AllOf([Not(HeldPlace(_harbour.$1 - 5, _harbour.$2, side: 'base')), const Fired('second'), const GroupBeaten('wave2')]))]),
     ],
     triggers: [
       Trigger('first', const RoundReached(6), [

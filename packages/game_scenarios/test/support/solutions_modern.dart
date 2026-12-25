@@ -32,7 +32,10 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
           if (stageOf(bot) == 'radar' && foes(bot, {'garrison'}).isEmpty) bot.march(id, at(28, 11));
         }
       },
-  'varga_03': () => (bot) => battle(bot, {'ridge', 'ford', 'third'}, at(7, 14), reach: 26, otherwise: [(16, 4), (16, 20)]),
+  'varga_03': () => (bot) {
+        battle(bot, {'ridge', 'ford', 'third'}, at(7, 14), reach: 26, otherwise: [(16, 4), (16, 20)]);
+        guardHome(bot, ground(bot));
+      },
   'varga_04': () => (bot) => battle(bot, {'pack', 'boomer', 'boats'}, at(2, 8), otherwise: [(10, 11)]),
   'varga_05': () => (bot) {
         if (stageOf(bot) == 'check') {

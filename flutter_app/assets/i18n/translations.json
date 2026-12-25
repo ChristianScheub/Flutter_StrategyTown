@@ -2324,7 +2324,7 @@
       },
       "varga_04": {
         "pack": "Submarine pack",
-        "boomer": "Missile boat",
+        "boomer": "Missile sub",
         "boats": "Drone boats"
       },
       "varga_05": {
@@ -6777,7 +6777,7 @@
           "escorts": "Lose at most 5 escorts"
         },
         "hint": {
-          "sonar": "Unmanned submarines listen ahead of the ships."
+          "sonar": "Destroyers find submarines; keep them out in front."
         },
         "lose": {
           "1": "Fewer than 2 supply ships are left",
@@ -6806,7 +6806,7 @@
         "brief": "The links are jammed and your drones are grounded. Take the relay tower to get your eyes back, and be ready: as soon as you can see, they attack.",
         "goal": {
           "relay": "Take the relay tower",
-          "post": "Destroy Korr's jamming post",
+          "post": "Destroy the jamming post and the brigade",
           "army": "Lose at most 24 units",
           "fast": "Win by round 46"
         },
@@ -6823,12 +6823,12 @@
         "brief": "Korr has closed the strait with batteries and drone boats. Take out the batteries from the air and get the supply ships through.",
         "goal": {
           "batteries": "Destroy the two coastal batteries",
-          "ships": "Bring 3 supply ships through the strait",
+          "ships": "Sink the fleet, get 3 supply ships through",
           "supply": "Keep all 4 supply ships",
           "destroyers": "Lose at most 3 destroyers"
         },
         "hint": {
-          "air": "Aircraft first, ships behind; the far coast has airfields."
+          "air": "Aircraft first, ships behind."
         },
         "lose": {
           "1": "Fewer than 3 supply ships are left",
@@ -6840,7 +6840,7 @@
         "title": "Ninety Minutes",
         "brief": "Korr holds four aid workers behind his air defences. Special forces go in on foot, marines storm the tower. Bring the workers to the coast.",
         "goal": {
-          "compound": "Take the compound tower",
+          "compound": "Take the tower and beat its guards",
           "out": "Bring 3 freed aid workers to the coast",
           "workers": "Keep all 4 aid workers alive",
           "fast": "Win by round 30"
@@ -6858,7 +6858,7 @@
         "brief": "The commodore is gone and the force is yours. The unpaid militia grumbles. Hold the city, rebuild the air wing and take their harbour.",
         "goal": {
           "rebuild": "Have 6 jet or stealth fighters",
-          "strike": "Take their naval harbour",
+          "strike": "Take the harbour and sink the second fleet",
           "destroyers": "Lose at most 1 destroyer",
           "army": "Lose at most 12 units"
         },
@@ -6876,8 +6876,8 @@
         "brief": "Port Ambry is starving behind Korr's lines. Blind his radar, hold the fleet while the townspeople leave, then land and stop the rocket launchers.",
         "goal": {
           "blind": "Destroy the 3 radar stations",
-          "corridor": "Bring 6 boats of townspeople to safety",
-          "port": "Destroy the 3 launchers and reach the port",
+          "corridor": "Sink the fleet, bring 6 boats to safety",
+          "port": "Destroy the launchers; bring 3 units to the port",
           "people": "Keep all 8 boats of townspeople",
           "spare": "Let the retreating column go"
         },
@@ -6886,7 +6886,8 @@
         },
         "lose": {
           "1": "Fewer than 6 townspeople boats are left",
-          "2": "Your carrier is lost"
+          "2": "Your carrier is lost",
+          "3": "Your commander falls"
         },
         "act": {
           "corridor": "The radar is dark. Korr's fleet comes for the townspeople.",
@@ -9665,7 +9666,7 @@
       },
       "varga_04": {
         "pack": "U-Boot-Rudel",
-        "boomer": "Raketenboot",
+        "boomer": "Raketen-U-Boot",
         "boats": "Drohnenboote"
       },
       "varga_05": {
@@ -14118,7 +14119,7 @@
           "escorts": "Verliere höchstens 5 Geleitschiffe"
         },
         "hint": {
-          "sonar": "Unbemannte U-Boote horchen vor den Schiffen."
+          "sonar": "Zerstörer finden U-Boote; schick sie voraus."
         },
         "lose": {
           "1": "Weniger als 2 Versorger übrig sind",
@@ -14147,7 +14148,7 @@
         "brief": "Die Funkstrecken sind gestört, die Drohnen bleiben am Boden. Nimm den Sendemast, um deine Augen zurückzubekommen: Sobald du siehst, greifen sie an.",
         "goal": {
           "relay": "Nimm den Sendemast ein",
-          "post": "Zerstöre Korrs Störposten",
+          "post": "Zerstöre Störposten und Panzerbrigade",
           "army": "Verliere höchstens 24 Einheiten",
           "fast": "Siege bis Runde 46"
         },
@@ -14164,7 +14165,7 @@
         "brief": "Korr hat die Meerenge mit Batterien und Drohnenbooten gesperrt. Schalte die Batterien aus der Luft aus und bring die Versorger hindurch.",
         "goal": {
           "batteries": "Zerstöre die beiden Küstenbatterien",
-          "ships": "Bring 3 Versorger durch die Meerenge",
+          "ships": "Versenke die Flotte, bring 3 Versorger durch",
           "supply": "Behalte alle 4 Versorger",
           "destroyers": "Verliere höchstens 3 Zerstörer"
         },
@@ -14181,7 +14182,7 @@
         "title": "Neunzig Minuten",
         "brief": "Korr hält vier Helfer hinter seiner Flak fest. Die Spezialkräfte gehen zu Fuß hinein, die Marineinfanterie stürmt den Turm. Bring die Helfer zur Küste.",
         "goal": {
-          "compound": "Nimm den Turm des Lagers ein",
+          "compound": "Nimm den Turm und schlag die Wachen",
           "out": "Bring 3 befreite Helfer zur Küste",
           "workers": "Alle 4 Helfer überleben",
           "fast": "Siege bis Runde 30"
@@ -14199,7 +14200,7 @@
         "brief": "Der Kommodore ist gefallen, der Verband gehört jetzt dir. Die unbezahlte Miliz murrt. Halte die Stadt, bau das Geschwader auf und nimm ihren Hafen.",
         "goal": {
           "rebuild": "Besitze 6 Düsen- oder Tarnkappenjäger",
-          "strike": "Nimm ihren Flottenhafen ein",
+          "strike": "Nimm den Hafen, versenke die zweite Flotte",
           "destroyers": "Verliere höchstens 1 Zerstörer",
           "army": "Verliere höchstens 12 Einheiten"
         },
@@ -14217,8 +14218,8 @@
         "brief": "Hafen Ambry hungert hinter Korrs Linien. Blende sein Radar, halte die Flotte, während die Einwohner gehen, dann lande und stoppe die Raketenwerfer.",
         "goal": {
           "blind": "Zerstöre die 3 Radarstationen",
-          "corridor": "Bring 6 Boote mit Einwohnern in Sicherheit",
-          "port": "Zerstöre die 3 Werfer und erreiche den Hafen",
+          "corridor": "Versenke die Flotte, rette 6 Boote",
+          "port": "Zerstöre die Werfer; bring 3 Einheiten zum Hafen",
           "people": "Behalte alle 8 Boote mit Einwohnern",
           "spare": "Lass die abziehende Kolonne ziehen"
         },
@@ -14227,7 +14228,8 @@
         },
         "lose": {
           "1": "Weniger als 6 Boote übrig sind",
-          "2": "Dein Träger fällt"
+          "2": "Dein Träger fällt",
+          "3": "Dein Feldherr fällt"
         },
         "act": {
           "corridor": "Das Radar ist dunkel. Korrs Flotte hält auf die Einwohner zu.",

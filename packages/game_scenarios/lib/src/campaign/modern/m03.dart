@@ -42,6 +42,10 @@ final swarms = mission(
             ...wave(UnitType.howitzer, 34, 11, 2, wide: 1), ...wave(UnitType.mobileFlak, 32, 13, 2),
           ], tag: 'breakout'),
         ]),
+        // The column was not alone: a raiding party comes down the western edge for the headquarters.
+        Trigger('raid', const AllOf([InStage('breakout'), StageAge(2)]), [
+          Spawn('third', wave(UnitType.motorizedInfantry, 1, 2, 6, wide: 2), tag: 'raid'),
+        ]),
       ]),
     ],
     triggers: [

@@ -30,7 +30,7 @@ final nightRaid = mission(
   wars: warWith(['league']),
   objectives: Objectives(
     stages: [
-      const Stage('boats', [Goal('boats', GroupBeaten('boats'))]),
+      const Stage('boats', [Goal('boats', AllOf([RoundReached(4), GroupBeaten('boats')]))]),
       Stage('sub', const [Goal('sub', GroupBeaten('sub'))], triggers: [
         Trigger('surface', const InStage('sub'), [
           const Spawn('league', [(UnitType.submarine, 16, 2)], tag: 'sub'),

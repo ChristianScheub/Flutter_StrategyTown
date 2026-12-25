@@ -82,7 +82,11 @@ final portAmbry = mission(
       ]),
     ],
     triggers: const [
-      Trigger('break', AllOf([InStage('port'), AnyOf([GroupBeaten('general'), GroupBroken({'ring'}, fewerThan: _fleesBelow)])]), [
+      Trigger('break', AllOf([InStage('port'), AnyOf([
+        // Without their general they break sooner, but not without a fight.
+        AllOf([GroupBeaten('general'), GroupBroken({'ring'}, fewerThan: 20)]),
+        GroupBroken({'ring'}, fewerThan: _fleesBelow),
+      ])]), [
         Rout({'ring', 'general'}),
       ]),
     ],
