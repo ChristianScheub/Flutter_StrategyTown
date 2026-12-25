@@ -87,7 +87,7 @@ final genghisIndus = mission(
       // Their centre does not wait for ever: the line stands, or round 12.
       Trigger('alarm', AnyOf([Not(InStage('lineup')), RoundReached(12)]), []),
       // A rider at the foot of the path sends the detachment over the mountain; the last act does so anyway.
-      Trigger('path', AnyOf([Units(area: Area(9, 7, 14, 8)), InStage('decide')]), []),
+      Trigger('path', AnyOf([Units(area: Area(9, 7, 12, 8)), InStage('decide')]), []),
       Trigger('over', AllOf([Fired('path'), GroupIn({'detachment'}, Area(33, 3, 39, 9), min: 4)]), []),
     ],
     orders: const [

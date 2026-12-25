@@ -12,7 +12,10 @@ class ScrollHint extends StatefulWidget {
   /// The sign stands in a strip of its own below the text, not over its last line (for small panels).
   final bool strip;
 
-  const ScrollHint({super.key, required this.child, this.padding, this.strip = false});
+  /// [child] is at least as tall as the room shown, so that it can lay out what is left over.
+  final bool fill;
+
+  const ScrollHint({super.key, required this.child, this.padding, this.strip = false, this.fill = false});
 
   @override
   State<ScrollHint> createState() => _ScrollHintState();
@@ -59,7 +62,18 @@ class _ScrollHintState extends State<ScrollHint> {
       onNotification: (n) => _look(n.metrics),
       child: NotificationListener<ScrollNotification>(
         onNotification: (n) => _look(n.metrics),
-        child: SingleChildScrollView(padding: widget.padding, child: widget.child),
+        child: widget.fill
+            ? LayoutBuilder(builder: (context, box) {
+                final padding = widget.padding?.resolve(Directionality.of(context)).vertical ?? 0;
+                return SingleChildScrollView(
+                  padding: widget.padding,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: (box.maxHeight - padding).clamp(0, double.infinity)),
+                    child: widget.child,
+                  ),
+                );
+              })
+            : SingleChildScrollView(padding: widget.padding, child: widget.child),
       ),
     );
     if (widget.strip) {
