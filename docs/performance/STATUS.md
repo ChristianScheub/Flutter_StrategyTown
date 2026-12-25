@@ -543,5 +543,14 @@ accepted commands were logged and replayed without any computer logic (checksums
 Europe 2020, round 100 (8601 units), 390x844, AOT Linux profile build on the VM (a phone is slower; raster not measured).
 Command plus first frame before > after: select a stack of 123: 79 > 39 ms; select a farm 43 > 23; a change under an
 open window about 37 > 20; move a unit (63) and the frames of opening and closing windows unchanged. 50 frames of the
-game screen (select, stack move, unit move, deselect) are pixel-identical before and after. Open: moving a stack
-(about 38 ms in the command itself), and the map's layout is still made anew when the selected unit changes.
+game screen (select, stack move, unit move, deselect) are pixel-identical before and after (PR 736).
+Second step, the stack move command itself (before > after): 123 units 149 > 27 ms, 77 units 105 > 20 ms. The boat to
+step on was looked for among all units for every tile of every unit of the stack, and every single move looked at all
+units for what was seen. Same games (determinism check). Open: the map's layout is still made anew when the selected
+unit changes.
+- **01:46** Merged since the last entry: PR 736 (selecting a stack late in a game about half the time) and PR 740 (the
+  move of a large stack 149 -> 27 ms; both VM, same pixels and games). PR 734 (computer players reconsider slow things
+  less often) is being closed: review found that a shut-in army could stop asking for passage, and only 1.8 % was shown.
+  Build settings stay as they are (the owner wants the game itself faster). In work: harvesting only while it matters
+  against the buildings' income (about 9 % of late rounds, being checked for strength), garbage and repeated walks,
+  diplomacy with identical results (about 1 %).

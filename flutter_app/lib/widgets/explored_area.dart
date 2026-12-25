@@ -26,6 +26,9 @@ class ExploredArea {
   bool showAll = false;
   ({int minX, int minY, int maxX, int maxY})? box;
 
+  List<Building>? _boxedBuildings;
+  ({int minX, int minY, int maxX, int maxY})? _buildingBox;
+
   /// How far the box of a free game reaches beyond the outermost buildings, and
   /// the grid it grows on (so that a new building rarely changes the box).
   static const int boxMargin = 12, boxGrid = 8;
@@ -55,8 +58,16 @@ class ExploredArea {
       y1 = y1 == null || y > y1! ? y : y1;
     }
 
-    for (final b in state.buildings) {
-      add(b.position.x, b.position.y);
+    // The buildings' box is kept for their list: a move leaves the list as it is, and there are thousands of them.
+    if (!identical(state.buildings, _boxedBuildings)) {
+      for (final b in state.buildings) {
+        add(b.position.x, b.position.y);
+      }
+      _boxedBuildings = state.buildings;
+      _buildingBox = x0 == null ? null : (minX: x0!, minY: y0!, maxX: x1!, maxY: y1!);
+    } else if (_buildingBox case final kept?) {
+      add(kept.minX, kept.minY);
+      add(kept.maxX, kept.maxY);
     }
     if (global) {
       for (final u in state.units) {
@@ -195,13 +206,23 @@ class ExploredArea {
   /// thousands of buildings are not looked through again while only units have moved.
   void see(GameState state, String player) {
     final samePlayer = player == _seenFor;
+    // What stands at the same place of the list as last time, the very same object, was seen from then: after a move
+    // that is all but one of thousands.
     if (!samePlayer || !identical(state.buildings, _buildingsSeen)) {
-      for (final b in state.buildings) {
+      final all = state.buildings, before = samePlayer ? _buildingsSeen : null;
+      final same = before?.length ?? 0;
+      for (var i = 0; i < all.length; i++) {
+        final b = all[i];
+        if (i < same && identical(before![i], b)) continue;
         if (b.ownerID == player) _from(b.position);
       }
     }
     if (!samePlayer || !identical(state.units, _unitsSeen)) {
-      for (final u in state.units) {
+      final all = state.units, before = samePlayer ? _unitsSeen : null;
+      final same = before?.length ?? 0;
+      for (var i = 0; i < all.length; i++) {
+        final u = all[i];
+        if (i < same && identical(before![i], u)) continue;
         if (u.ownerID == player) _from(u.position);
       }
     }

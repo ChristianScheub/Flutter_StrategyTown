@@ -47,6 +47,26 @@ class Game {
 }
 
 void main() {
+  test('what was seen is the same seen change by change as looked at anew', () {
+    final scout = unitAt(UnitType.rider, 3, 3, id: 'scout'), other = unitAt(UnitType.rider, 9, 9, id: 'other');
+    final start = world(testMap(), [scout, other]);
+    final followed = ExploredArea()..see(start, 'player');
+    final moved = start.copyWith(units: [for (final u in start.units) u.id == 'scout' ? u.copyWith(position: const Position(x: 15, y: 4)) : u]);
+    // (one gone, so that the ones behind it change their places in the list)
+    final fewer = moved.copyWith(units: [for (final u in moved.units) if (u.id != 'other') u]);
+    final added = fewer.copyWith(units: [...fewer.units, unitAt(UnitType.rider, 5, 18, id: 'new')]);
+    for (final s in [moved, fewer, added]) {
+      followed.see(s, 'player');
+    }
+    final anew = ExploredArea();
+    for (final s in [start, moved, fewer, added]) {
+      anew
+        ..see(s.copyWith(units: const []), 'nobody')
+        ..see(s, 'player');
+    }
+    expect(followed.toJson(), anew.toJson());
+  });
+
   group('who is offered auto-explore', () {
     test('scouts yes, fighters and warships on request, everything else never', () {
       final yes = <UnitType>{}, ask = <UnitType>{};

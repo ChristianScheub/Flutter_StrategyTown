@@ -5,9 +5,10 @@ import 'save_store.dart';
 
 const String saveListKey = 'game_save_list';
 
-/// The keys that belong to saved games.
+/// The keys that belong to saved games and to the maps of the player (`MapLibrary`).
 bool isSaveKey(String key) =>
-    key.startsWith('game_save_') || key.startsWith('recording_') || key.startsWith('auto_harvest_') || key.startsWith('game_recording_');
+    key.startsWith('game_save_') || key.startsWith('recording_') || key.startsWith('auto_harvest_') || key.startsWith('game_recording_') ||
+    key.startsWith('map.');
 
 /// Moves the saved games of [from] to [to], packing the games on the way. Nothing is removed from
 /// [from] before everything has been written to [to] and read back unchanged; if anything fails
@@ -25,6 +26,8 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
   final there = (await to.keys()).toSet();
   final thereList = await to.readList(saveListKey);
   final added = <String>[];
+  // Maps are written again under the same key: what was written over is put back if the move fails.
+  final replaced = <String, String>{};
   final sizes = <String, int>{};
   var listWritten = false;
   try {
@@ -34,6 +37,13 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
       sizes[key] = value.length;
       final isGame = RegExp(r'^game_save_\d+$').hasMatch(key);
       final stored = isGame && !SaveCodec.isPacked(value) ? SaveCodec.pack(value) : value;
+      if (key.startsWith('map.') && there.contains(key)) {
+        final old = await to.read(key);
+        // A leftover of an earlier move must not replace a map that was edited since; on the web the one moved can be
+        // the newer one, so the time decides.
+        if (old != null && _changed(old) >= _changed(value)) continue;
+        if (old != null) replaced[key] = old;
+      }
       if (!there.contains(key)) added.add(key);
       await to.write(key, stored);
       final back = await to.read(key);
@@ -57,6 +67,9 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
       for (final key in added) {
         await to.remove(key);
       }
+      for (final e in replaced.entries) {
+        await to.write(e.key, e.value);
+      }
       if (listWritten) {
         there.contains(saveListKey) ? await to.writeList(saveListKey, thereList) : await to.remove(saveListKey);
       }
@@ -70,5 +83,14 @@ Future<void> moveSaves({required SaveStore from, required SaveStore to, Future<v
   final inOrder = [...keys]..sort((a, b) => (sizes[b] ?? 0).compareTo(sizes[a] ?? 0));
   for (final key in inOrder) {
     await from.remove(key);
+  }
+}
+
+/// When the map of a `map.` entry was changed last (0: an entry that does not say).
+int _changed(String entry) {
+  try {
+    return (jsonDecode(entry) as Map<String, dynamic>)['changed'] as int;
+  } catch (_) {
+    return 0;
   }
 }
