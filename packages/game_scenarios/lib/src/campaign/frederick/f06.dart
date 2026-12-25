@@ -32,7 +32,10 @@ final frederickPrague = mission(
       house(33, 12),
       ...block(UnitType.musketeer, 28, 6, 14, width: 2, tag: 'army'), ...block(UnitType.dragoon, 30, 14, 8, width: 2, tag: 'army'),
     ], const {}, hostFood),
-    scripted('reserve', "Charles's reserve", SeatRole.assault, const [], const {}, hostFood),
+    // In sight from the start; it marches once the wing is broken.
+    scripted('reserve', "Charles's reserve", SeatRole.guard, [
+      ...block(UnitType.dragoon, 24, 23, 8, width: 4, tag: 'reserve'), ...block(UnitType.musketeer, 28, 23, 6, width: 3, tag: 'reserve'),
+    ], const {}, hostFood),
   ],
   wars: const [
     War([you, 'wing']), War([you, 'army']), War([you, 'reserve']),
@@ -42,16 +45,7 @@ final frederickPrague = mission(
   objectives: Objectives(
     stages: const [
       Stage('wing', [Goal('wing', GroupBroken({'wing'}, fewerThan: 4))]),
-      Stage('army', [Goal('army', GroupBroken({'army'}, fewerThan: 8))], triggers: [
-        Trigger('reserve', StageAge(0), [
-          Spawn('reserve', [
-            (UnitType.dragoon, 24, 23), (UnitType.dragoon, 25, 23), (UnitType.dragoon, 26, 23), (UnitType.dragoon, 27, 23),
-            (UnitType.dragoon, 24, 24), (UnitType.dragoon, 25, 24), (UnitType.dragoon, 26, 24), (UnitType.dragoon, 27, 24),
-            (UnitType.musketeer, 28, 23), (UnitType.musketeer, 29, 23), (UnitType.musketeer, 30, 23), (UnitType.musketeer, 28, 24),
-            (UnitType.musketeer, 29, 24), (UnitType.musketeer, 30, 24),
-          ], tag: 'reserve'),
-        ]),
-      ]),
+      Stage('army', [Goal('army', GroupBroken({'army'}, fewerThan: 8))]),
     ],
     orders: const [
       // The old marshal stays behind his column.
@@ -59,6 +53,7 @@ final frederickPrague = mission(
       Order('schwerin', Protect('schwerin'), groups: {'column'}, when: InStage('army')),
       Order('schwerin', Advance(Area(20, 19, 23, 20))),
       Order('army', Assault(), when: AllOf([InStage('army'), RoundReached(6)])),
+      Order('reserve', Assault(), when: InStage('army')),
     ],
     defeat: const [Not(Units(min: 10))],
     roundLimit: 50,
