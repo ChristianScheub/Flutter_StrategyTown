@@ -68,10 +68,11 @@ List<({String text, bool heading})> howToWin(BuildContext context, Scenario miss
         })),
       for (final goal in stage.goals) line(context.t('campaign:${mission.id}.goal.${goal.id}')),
     ],
-    if (battle != null) ...[
+    // A battle whose army does not break has no flee rule to tell.
+    if (battle?.fleesBelow case final fleesBelow?) ...[
       line(context.t('campaign:fleeRuleFog')),
       // Under fog of war the strength of the enemy is not told.
-      if (!(mission.start as PlacedStart).fogOfWar) line(context.t('campaignScreens:fleeFew', args: {'count': battle.fleesBelow})),
+      if (!(mission.start as PlacedStart).fogOfWar) line(context.t('campaignScreens:fleeFew', args: {'count': fleesBelow})),
     ],
     if (o.defeat.isNotEmpty || o.roundLimit != null) ...[
       head(context.t('campaignScreens:loseIf')),
