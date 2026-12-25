@@ -270,7 +270,8 @@ void main() {
           'c': PlayerResearch(completed: {'hydraulics', if (stride == 2) 'exoskeletons'}),
         }), 'c');
         EventResponseModule(approach, AiMemory()).run();
-        expect(approach.real.units.single.position, away(4 - stride));
+        // With the double step the last tiles are own land, which goes twice as far again.
+        expect(approach.real.units.single.position, away(stride == 1 ? 3 : 1));
       }
 
       // An architect on the shore beside it builds the dam.

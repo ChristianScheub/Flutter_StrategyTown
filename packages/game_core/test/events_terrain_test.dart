@@ -1007,6 +1007,21 @@ void main() {
       }
     }, timeout: const Timeout(Duration(minutes: 8)));
   });
+
+  test('two drawn maps with the same seed and city do not share a flood', () {
+    // A coast east of the city on one, nothing but grass within the flood's reach on the other.
+    DrawnMap drawn(String name, bool coast) =>
+        DrawnMap(name: name, rows: [for (var y = 0; y < 128; y++) coast ? '.' * 70 + '~' * 58 : '.' * 128]);
+    FloodPlan plan(DrawnMap map) {
+      var s = GameState.empty().copyWith(map: TileMap.drawn(map, seed: 9));
+      s = s.copyWith(buildings: [s.createBuilding(BuildingType.cityCenter, Position(x: 0, y: 0), ownerID: 'h')]);
+      return TerrainEvents.planFor(s, 'h', 3);
+    }
+
+    expect(plan(drawn('coast', true)).tiles, isNotEmpty);
+    expect(plan(drawn('dry', false)).tiles, isEmpty);
+  });
+
 }
 
 GameState run(GameState s, GameCommand c) {

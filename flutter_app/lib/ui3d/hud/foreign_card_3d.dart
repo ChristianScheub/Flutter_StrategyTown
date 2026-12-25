@@ -441,6 +441,10 @@ class ForeignCard3D extends StatelessWidget {
                   maxLines: b != null && cityRole(state, b) != null ? 3 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: soft, fontSize: 12.5)),
+            // Their moves are doubled on their land: without this they are taken for slower than they are.
+            if (b == null)
+              Text(context.t('foreign:ownLandRule'),
+                  key: const ValueKey('foreignOwnLand'), style: const TextStyle(color: soft, fontSize: 12.5)),
             if (b?.type == BuildingType.cityCenter)
               if (BuildingFall.note(b) case final note?)
                 Padding(

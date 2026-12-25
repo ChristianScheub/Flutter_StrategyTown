@@ -532,6 +532,11 @@ accepted commands were logged and replayed without any computer logic (checksums
   on computer-player levers measured and dropped). Military: no behaviour change found that is faster and as strong.
   In work: fewer diplomacy computations (no fog only), harvesting when the stores are full, the cost of one attack or
   move command, and the computer players' early game.
+- **23:46** Merged since the last entry: PR 728 (the unit-by-tile index is cheaper to follow after a death, about 1.3 %
+  of a late round, same games), PR 725 (hard and very hard reach a rival over water sooner without fog, about 30
+  rounds in the island scenario; with fog no change yet). First measurement of waits by hand late in a game (round 100,
+  VM): selecting a stack of 123 units 95 ms, a stack move about 80 ms, selecting anything 40-56 ms, mostly the map
+  layout of all units redone on every change; a session works on it.
 
 ## Taps between the computer turns (branch `claude/perf-taps`)
 

@@ -49,6 +49,8 @@ class CameraHandover {
     controller.closeOverlay = null;
     controller.jumpToPosition = _jump;
     controller.show = _show;
+    // (this map cannot tell where a tile is: it jumps to it)
+    controller.reveal = null;
     controller.setZoom = _zoom;
     // This map has no place for a tile on the screen to tell (the classic map's closure must not outlive it).
     controller.screenOf = null;

@@ -476,7 +476,7 @@ class CombatRules {
     final spent = next.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(next.units, unit.id);
     for (final i in replaced) {
-      spent[i] = spent[i].copyWith(actionsLeft: 0);
+      spent[i] = spent[i].spent();
     }
     ListChanges.replaced(spent, next.units, replaced);
     return ActionResult.ok(_exposedBy(next.copyWith(units: spent), unit));
