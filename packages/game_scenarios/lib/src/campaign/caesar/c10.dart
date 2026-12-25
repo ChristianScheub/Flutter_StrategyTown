@@ -4,6 +4,12 @@ import '../mission_kit.dart';
 import '../sketch.dart';
 import 'life_kit.dart';
 
+/// The Pompeian army with everything that leaves with it when it breaks, and the place of its general.
+const _army = {'line', 'guard'}, _general = 'general';
+
+/// Half of the 78 fighters of the army.
+const _fleesBelow = 39;
+
 /// Munda, 45 BC: cross the stream, break the line on the plateau, take the camp.
 final caesarMunda = mission(
   id: 'caesar_10',
@@ -15,6 +21,10 @@ final caesarMunda = mission(
         ..mountain(22, 1, 23, 6)
         ..mountain(22, 12, 23, 14)
         ..mountain(22, 23, 23, 28)
+        // The corner behind the camp where the general stands, open only to the west.
+        ..mountain(39, 7, 44, 7)
+        ..mountain(39, 1, 39, 2)
+        ..mountain(39, 5, 39, 6)
         ..food(2, 12, 4, 14)
         ..forest(34, 24, 38, 27))
       .rows,
@@ -27,18 +37,23 @@ final caesarMunda = mission(
     ], techs: {...romanTechs, 'ironworking', 'drill'}, stock: stock(wood: 700, stone: 400, iron: 400, food: 14500)),
     scripted('pompeians', 'Gnaeus Pompey', SeatRole.guard, [
       ...block(UnitType.legionary, 27, 7, 16, width: 1, tag: 'line'), ...block(UnitType.legionary, 28, 7, 16, width: 1, tag: 'line'),
-      ...block(UnitType.legionary, 29, 7, 16, width: 1, tag: 'line'), ...block(UnitType.soldierTroop, 30, 7, 16, tag: 'line'),
+      ...block(UnitType.legionary, 29, 7, 16, width: 1, tag: 'line'), ...block(UnitType.soldierTroop, 30, 10, 10, tag: 'line'),
       ...block(UnitType.archer, 31, 10, 8, tag: 'line'), ...block(UnitType.rider, 32, 12, 6, tag: 'line'),
+      // Gnaeus stays behind the camp; his guard holds the way in.
+      unit(UnitType.commander, 44, 4, _general),
+      ...block(UnitType.soldierTroop, 39, 3, 2, tag: 'guard'), ...block(UnitType.soldierTroop, 40, 3, 2, tag: 'guard'),
+      ...block(UnitType.soldierTroop, 41, 3, 2, tag: 'guard'),
       fortress(40, 15), wall(38, 13), wall(38, 14), wall(38, 16), wall(38, 17),
-    ]),
+      library(44, 26),
+    ], {...romanTechs, 'ironworking', 'drill'}),
     scripted('bogud', 'King Bogud', SeatRole.assault),
   ],
   wars: const [War([you, 'pompeians']), War(['bogud', 'pompeians'])],
   alliances: const [Alliance([you, 'bogud'])],
   objectives: Objectives(
     stages: const [
-      Stage('stream', [Goal('stream', Units(min: 10, area: Area(17, 1, 25, 28)))]),
-      Stage('line', [Goal('line', AnyOf([GroupBroken({'line'}, fewerThan: 60), Fired('break')]))]),
+      Stage('stream', [Goal('stream', AnyOf([Units(min: 10, area: Area(17, 1, 25, 28)), Fired('break')]))]),
+      Stage('line', [Goal('line', AnyOf([GroupBroken({'line'}, fewerThan: 54), Fired('break')]))]),
       Stage('camp', [Goal('camp', Not(HeldPlace(40, 15, side: 'pompeians')))]),
     ],
     triggers: const [
@@ -46,7 +61,10 @@ final caesarMunda = mission(
         Spawn('bogud', [(UnitType.rider, 43, 22), (UnitType.rider, 43, 23), (UnitType.rider, 43, 24), (UnitType.rider, 43, 25),
           (UnitType.rider, 42, 22), (UnitType.rider, 42, 23), (UnitType.rider, 42, 24), (UnitType.rider, 42, 25)], tag: 'bogud'),
       ]),
-      Trigger('break', GroupBroken({'line'}, fewerThan: 52), [Rout({'line'})]),
+      // The army breaks: its general is beaten, or half of its fighters are gone.
+      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_army, fewerThan: _fleesBelow)]), [
+        Rout({..._army, _general}),
+      ]),
     ],
     orders: const [
       // Men go back to the camp when Bogud strikes it.
@@ -59,5 +77,17 @@ final caesarMunda = mission(
     stars: const [Goal('legions', LostAtMost(8, units: {UnitType.legionary})), Goal('fast', ByRound(40))],
     locks: antiquity,
     hints: const [Hint('bogud', Not(Fired('bogud')))],
+    battle: Battle(
+      side: 'pompeians',
+      army: _army,
+      general: _general,
+      fleesBelow: _fleesBelow,
+      breaks: 'break',
+      places: {
+        'stream': const [Position(x: 16, y: 9), Position(x: 16, y: 20)],
+        'line': const [Position(x: 27, y: 15)],
+        'camp': const [Position(x: 40, y: 15)],
+      },
+    ),
   ),
 );

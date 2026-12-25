@@ -328,3 +328,11 @@ Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`
 - Thapsus: Juba was with Scipio weeks before the battle; soldiers who surrendered were massacred. Neither is shown.
 - The cost is not shown in play: the Helvetii who were sent home, the people of Alesia caught between the lines. It
   belongs in the chapter's epilogue, which the game does not show yet.
+
+### Pharsalus and Munda as great battles
+
+Both are built like Alesia: three acts, an act panel, the enemy general with a crown. Their army flees when the general
+falls or fewer than half are left (40 of 80 at Pharsalus, 39 of 78 at Munda). Pompey and Gnaeus stand behind their camp
+in a corner walled by mountains, the way in held by six men, so that no charge at the camp reaches them by accident.
+Flight is not the win: the camp must still be taken. Pompey's side has Roman training, at Munda also drill and iron
+weapons. Waiting, marching everybody at the camp and going for whoever is nearest all lose (`caesar_battles_test.dart`).
