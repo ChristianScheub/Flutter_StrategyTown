@@ -13332,7 +13332,7 @@
       },
       "foch_03": {
         "title": "Die Sümpfe von Saint-Gond",
-        "brief": "Im August ist dein Sohn gefallen. Nun ist deine Armee die Mitte der Front. Drei Dämme führen durch den Sumpf: Halte sie auf, und wenn ihre Garde antritt, stoß in die Lücke. Schütze deinen Feldherrn vor Dragonern.",
+        "brief": "Im August ist dein Sohn gefallen. Nun ist deine Armee die Mitte der Front. Drei Dämme führen durch den Sumpf: Halte sie auf, und wenn ihre Garde antritt, stoß in die Lücke. Schütze deinen Feldherrn vor Überfällen.",
         "goal": {
           "guard": "Vernichte ihre Gardedivision",
           "village": "Nimm das Dorf hinter dem Sumpf ein",
@@ -13366,7 +13366,7 @@
       },
       "foch_05": {
         "title": "Die Höhe von Vimy",
-        "brief": "Kleine Gewinne, große Verluste. Ein Luftschiff zeigt dir ihre Batterie hinter dem Rücken. Bring sie zum Schweigen, nimm die Bunker und achte auf die Bahn: Ihre Reserven kommen mit dem Zug. Schütze deinen Feldherrn vor Dragonern. In Wirklichkeit gelang kein Durchbruch.",
+        "brief": "Kleine Gewinne, große Verluste. Ein Luftschiff zeigt dir ihre Batterie hinter dem Rücken. Bring sie zum Schweigen, nimm die Bunker und achte auf die Bahn: Ihre Reserven kommen mit dem Zug. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
         "goal": {
           "guns": "Zerstöre die Batterie hinter dem Höhenzug",
           "line": "Nimm die 3 Bunker ein",
@@ -13384,7 +13384,7 @@
       },
       "foch_06": {
         "title": "Die Somme",
-        "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt mit seinen neuen Panzern zwischen zwei Linien fest. Brich zu ihm durch. Schütze deinen Feldherrn vor Dragonern. In Wirklichkeit gelang kein Durchbruch.",
+        "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt mit seinen neuen Panzern zwischen zwei Linien fest. Brich zu ihm durch. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
         "goal": {
           "reach": "Erreiche die Briten mit 6 Einheiten",
           "back": "Zerschlage den Gegenangriff",
