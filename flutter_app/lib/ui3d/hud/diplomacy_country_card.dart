@@ -181,26 +181,23 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Flexible(
-                      child: Text(name(other),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
-                    ),
-                    const SizedBox(width: 6),
-                    Icon(human ? Icons.person : Icons.computer, size: 15, color: HudStyle.muted),
-                    if (d.traitors.contains(other)) ...[
-                      const SizedBox(width: 6),
-                      Tooltip(
-                          message: context.t('diplomacy:leftAllianceTip'),
-                          child: const Icon(Icons.warning_amber, size: 16, color: HudStyle.bad)),
-                    ],
-                  ]),
-                  if (AiLevelLabel.chip(ref, state, other,
-                          background: HudStyle.muted.withValues(alpha: 0.25), foreground: HudStyle.text)
-                      case final level?)
-                    Padding(padding: const EdgeInsets.only(top: 3), child: level),
+                  Text(name(other),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
+                  // The marks stand under the name, beside the level: the name keeps the whole width.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Wrap(spacing: 6, runSpacing: 3, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Icon(human ? Icons.person : Icons.computer, size: 15, color: HudStyle.muted),
+                      if (d.traitors.contains(other))
+                        Tooltip(
+                            message: context.t('diplomacy:leftAllianceTip'),
+                            child: const Icon(Icons.warning_amber, size: 16, color: HudStyle.bad)),
+                      ?AiLevelLabel.chip(ref, state, other,
+                          background: HudStyle.muted.withValues(alpha: 0.25), foreground: HudStyle.text),
+                    ]),
+                  ),
                 ]),
               ),
               Diplomacy3D.statusPill(r.status,

@@ -468,7 +468,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       );
 
   /// Rank, colour, name and a second line (the AI level by default).
-  Widget _who(int place, String id, {String? second}) {
+  Widget _who(int place, String id, {String? second, int nameLines = 1}) {
     return Row(children: [
       _rank(place),
       _dot(id),
@@ -476,7 +476,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_own(id) ? context.t('stats:you', args: {'name': _name(id)}) : _name(id),
-              maxLines: 1,
+              maxLines: nameLines,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: HudStyle.text, fontSize: 15, fontWeight: _own(id) ? FontWeight.w800 : FontWeight.w600)),
@@ -603,7 +603,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       own: own,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: _who(place, id)),
+          Expanded(child: _who(place, id, nameLines: 2)),
           // How the player stands to me (war, pact, alliance) and its era.
           if (!own && _relationIcon(id) != null) _relationIcon(id)!,
           if (EraView.markOf(_state, _me, id) case final mark?)
