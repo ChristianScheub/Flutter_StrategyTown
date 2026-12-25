@@ -47,9 +47,9 @@ def card(land):
 
 
 def chapters(land):
-    peek = '<div class="box" style="width:26px;flex:none;opacity:.55"></div>'
+    peek = lambda n: f'<div class="box" style="width:28px;flex:none;opacity:.7;display:flex;align-items:center;justify-content:center" ><span class="md gold" style="writing-mode:vertical-rl">{n}</span></div>'
     arrow = lambda a: f'<span class="btn" style="flex:none;width:48px;padding:0">{a}</span>'
-    row = f'<div style="flex:1;min-height:0;display:flex;gap:6px;align-items:stretch;margin:0 -8px">{peek}{card(land)}{peek}</div>'
+    row = f'<div style="flex:1;min-height:0;display:flex;gap:6px;align-items:stretch;margin:0 -8px">{peek("3 · Hannibal")}{card(land)}{peek("5 · Genghis")}</div>'
     nav = f'<div class="foot" style="justify-content:space-between">{arrow("‹")}<span class="btn">☰ {"All chapters · " if land else ""}4 of 10</span>{arrow("›")}</div>'
     head = f'<div class="head"><span class="btn">‹ Back</span><span class="lg">Campaign</span></div>'
     return head + f'<div class="body">{row}</div>' + nav
@@ -57,12 +57,11 @@ def chapters(land):
 
 def overview(land):
     cells = ''.join(f'<div class="box" style="padding:6px 8px;min-height:48px;flex:none;{"border-color:#E3C27E" if n == "4" else ""}">'
-                    f'<div class="md gold">{n}. {name}</div><div class="sm mut">{won} of {al} ★ · {"✓ Done" if won == al else "▶ In progress" if won else "○ Open"}</div></div>'
+                    f'<div class="md gold">{n}. {name}</div><div class="sm mut">{won} of {al} ★ · {("✓ Done" if won == al else "▶ In progress" if won else "○ Open") + (" · Last played" if n == "4" else "")}</div></div>'
                     for n, name, era, won, al in CHAPTERS)
     cols = '1fr 1fr' if land else '1fr'
     peek = '<div class="box" style="width:26px;flex:none;opacity:.55"></div>'
-    nav = ('<div class="foot" style="justify-content:space-between"><span style="width:48px"></span><span class="btn">☰ List</span>'
-           '<span class="btn" style="flex:none;width:48px;padding:0">›</span></div>')
+    nav = ('<div class="foot" style="justify-content:flex-end"><span class="btn" style="flex:none;width:48px;padding:0">›</span></div>')
     return ('<div class="head"><span class="btn">‹ Back</span><span class="lg">All chapters</span></div>'
             f'<div style="flex:1;min-height:0;display:flex;gap:6px;margin-right:-8px"><div class="body more" style="flex:1"><div style="display:grid;grid-template-columns:{cols};gap:6px">{cells}</div></div>{peek}</div>' + nav)
 
@@ -82,7 +81,7 @@ def road(land):
     start = 3
     nodes = ''.join(stop(n, m, s, i) for i, (n, m, s) in enumerate(MISSIONS[start:], start))
     head = '<div class="head"><span class="btn">‹ Back</span><span class="lg">Caesar</span></div>'
-    column = f'<div class="body more" style="flex:1;border-left:2px dashed #E3C27E55;margin-left:8px">{nodes}</div>'
+    column = f'<div class="body more road" style="flex:1">{nodes}</div>'
     if land:
         detail = (f'<div class="box" style="width:44%;margin:0 8px 8px 0;display:flex;flex-direction:column;min-height:0">'
                   f'<div class="body more" style="padding:10px"><div class="lg gold">Alesia</div><div class="sm mut">Great battle · ▶ Current</div>'
@@ -112,11 +111,11 @@ def game(inner, land):
 
 def panel_closed(land):
     return game(f'<div class="box md" style="position:absolute;left:6px;{"width:55%" if land else "right:6px"};top:0;padding:6px 10px;min-height:48px;display:flex;align-items:center;gap:6px">'
-                '<span><b class="gold">Act 2</b> · Hold the ring · 41/58 ▾</span></div>', land)
+                '<span><b class="gold">Act 2</b> · Hold the ring · Enemy 41/58 ▾</span></div>', land)
 
 
 def panel_open(land):
-    return game(f'<div class="box" style="position:absolute;left:6px;{"width:60%" if land else "right:6px"};top:0;max-height:{"100%" if land else "160px"};overflow:hidden">'
+    return game(f'<div class="box" style="position:absolute;left:6px;{"width:60%" if land else "right:6px"};top:0;max-height:{"162px" if land else "160px"};overflow:hidden">'
                 '<div class="body more" style="padding:8px 10px;max-height:150px"><div class="md gold"><b>Act 2: Battle</b> ▴</div><div class="sm">◻ Hold the ring ⌖</div><div class="sm">◻ Beat the relief army ⌖</div>'
                 '<div class="sm mut">Enemy army: 41 of 58 units</div><div class="sm mut">Flees below 29 units or if its general falls</div><div class="sm mut">Round 14 of 90</div></div></div>', land)
 
@@ -148,6 +147,7 @@ SCREENS = [('1 Page 1: all chapters (list)', overview), ('2 A chapter card (star
 
 
 # Only what really overflows shows the scroll mark.
+ROAD = "<script>document.querySelectorAll('.road').forEach(r => { const b = r.getBoundingClientRect(); const pts = [...r.querySelectorAll('.node')].map(n => { const c = n.getBoundingClientRect(); return (c.left - b.left + c.width / 2) + ',' + (c.top - b.top + c.height / 2); }).join(' '); const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('style', 'position:absolute;left:0;top:0;width:100%;height:100%;z-index:0'); svg.innerHTML = '<polyline points=\"' + pts + '\" fill=\"none\" stroke=\"#E3C27E\" stroke-width=\"2\" stroke-dasharray=\"5 4\"/>'; r.prepend(svg); r.querySelectorAll('.stop').forEach(s => s.style.position = 'relative'); })</script>"
 SCROLL = "<script>document.querySelectorAll('.more').forEach(e => { if (e.scrollHeight <= e.clientHeight + 2) e.classList.remove('more'); })</script>"
 
 
@@ -164,7 +164,7 @@ def main():
                 name = f'chosen-{"landscape" if land else "portrait"}-{scale}'
                 html = os.path.join(tmp, name + '.html')
                 with open(html, 'w') as f:
-                    f.write(f'<meta charset="utf-8"><style>:root{{--w:{w}px;--h:{h}px;--sheet:{sheet}px;--fs:{fs}}}{CSS}</style><body>{shots}{SCROLL}</body>')
+                    f.write(f'<meta charset="utf-8"><style>:root{{--w:{w}px;--h:{h}px;--sheet:{sheet}px;--fs:{fs}}}{CSS}</style><body>{shots}{ROAD}{SCROLL}</body>')
                 jobs.append([html, os.path.join(OUT, name + '.png'), sheet])
         subprocess.run(['node', '-e', RENDER, json.dumps(jobs)], check=True)
 

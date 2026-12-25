@@ -195,22 +195,24 @@ flow B, the rest as recommended, with the coordinator's changes. The UX expert a
 
 - **Chapters:** pages to swipe, **[list of all chapters] [chapter 1 … 10]** (owner). The screen opens at the last opened
   chapter card (the first time: chapter 1), never at the list. The list is page 1: rows of at least 48 dp with a sign and
-  a word for open, in progress and done, the current chapter marked and in sight; a tap jumps to that card. The list does
+  a word for open, in progress and done, the current chapter marked and in sight; a tap jumps to that card. The last opened chapter is marked with a word ("Last played"), not only a colour. On the list page there is no list
+  button, only the arrow forward. The peeking cards show the chapter's number and name. The list does
   not count as a chapter (the counter says 1 to 10, the list has its own list sign). The counter "4 of 10" is a button
   that goes to the list (in landscape it reads "All chapters · 4 of 10"), so the list is not found by swiping only; on
   chapter 1 it peeks out on the left and the arrow leads there. Neighbour cards peek out at least 24 dp; arrows are
   buttons of at least 48 dp with names for screen readers. Back from a card goes to the list only if the player came from
   it, else to the start menu. On large text and in landscape list and card content scroll, buttons stay; vertical
   scrolling and horizontal swiping do not disturb each other.
-- **Missions:** a road, vertical in both orientations, scrolling with a mark, at the current mission; the name beside each
+- **Missions:** a road, its line joining the circles in a zigzag, vertical in both orientations, scrolling with a mark, at the current mission; the name beside each
   circle (at most two lines), circle and name one target of at least 48 dp; states not by colour alone; the finale marked
   with a sword and "Great battle". Portrait: "Briefing" fixed at the bottom. Landscape: the road on the left, the chosen
   mission with "Briefing" on the right. From font scale 1.35 the zigzag may become a straight line. With reduced motion
   nothing glides. Back goes one level up.
 - **Briefing:** full screen; "How to win" (with the rule of fleeing, for all acts) above the story, the map right below it
   (a still picture from the mission data, no enemies under fog); it scrolls, "Start mission" stays.
-- **Battle:** an act panel at most 25 % of the height; closed it still shows one line with the open goal ("Act 2 · Hold
-  the ring · 41/58"); a tap on a goal moves the camera there and the goal is marked on the map; the round limit only in
+- **Battle:** an act panel, open at most 25 % of the height in portrait and 45 % in landscape, scrolling; closed it
+  still shows one line with the open goal ("Act 2 · Hold the ring · Enemy 41/58", "Feind 41/58"); a goal tap moves the
+  camera so that neither the goal nor the general is under the panel; a tap on a goal moves the camera there and the goal is marked on the map; the round limit only in
   the open panel (with a warning shortly before it); the fleeing rule in words and the general marked on the map. The
   enemy strength is shown only in missions without fog (finales have none).
 - **A new act:** once as a full screen (built from the era stamp) that names what changed and the new goal, after the
@@ -261,6 +263,8 @@ A second human side; computer landings by ship; a terrain bonus.
 A mission is one file and one line in `campaign.dart`; a new order is a class in `orders.dart` and a case in the scripted
 agent; a new condition or effect is one class.
 
+Research behind the chapters: `research/` (00-arc, 02 to 10).
+
 ## 7. Visuals: mockups and screenshots
 
 Mockups drawn by `analysis/mockups.py` (not screenshots of the app). Each image shows one flow: chapters, missions,
@@ -301,6 +305,8 @@ The UX verdict and the decisions are in 6.4.
 | D-09 | 2026-12-25 | Screens: the combination of 6.4 (chapter list, mission list or two columns, full briefing, act panel, act moment, message, end) | UX verdict; confirmed with the UX expert before it is built | Superseded by D-11 |
 | D-11 | 2026-12-25 | Screens: swipe through the chapters and a road of missions as in flow B, the rest as in 6.4; supersedes D-09 | the owner: "charming" | Decided (owner) |
 | D-12 | 2026-12-25 | The list of all chapters is the first page left of the chapter cards; the screen opens on the last card | the owner; replaces the separate overview of the UX conditions | Decided (owner) |
+| D-13 | 2026-12-25 | Waterloo stays a historical defeat with a goal that can be won (the army saved), said in the briefing before the start | coordinator: history is not rewritten, the player still has something to win | Decided |
+| D-14 | 2026-12-25 | Second World War: the enemy is named by formations ("Panzerarmee Afrika", "Heeresgruppe B"), never "the Germans" or "Nazis" as a target; Vichy French and Italians where history has them; briefing and epilogue name Nazi Germany, its war and its crimes plainly, no crime is a game mechanic; no swastikas, SS runes, salutes, slogans or similar signs and no picture of Hitler (store pictures too); neutral colours and markers; no depiction of violence; the store text notes the historical setting | coordinator | Decided |
 | D-10 | 2026-12-25 | Field missions need no city; three missions per chapter, the finale among them, have one | the owner asked for cities; a battle far from home has none | Decided |
 | D-08 | 2026-12-25 | Broken armies leave the map at once; how it is shown is a screen question for the UX expert | simplest rule the player can read | Decided |
 
@@ -479,7 +485,7 @@ session, which passed it on with: merge without waiting for the owner. The owner
 result afterwards. What stays a gate: every screen or text change waits for the UX expert's agreement, and every pull
 request for a review of its head and a green CI.
 
-**Slicing into pull requests:** concept (merged only after the review of chapters 2 to 10 and the history facts are in); `claude/enemy-orders`; `claude/alesia-battle`; one per chapter; the screens.
+**Slicing into pull requests:** concept (architecture, chapters 2 to 7, research); a second one with chapters 8 to 10; `claude/enemy-orders`; `claude/alesia-battle`; one per chapter; the screens.
 
 Feature flags and compatibility: none; a chapter is added to `campaign.dart` when done. Rollback: revert its pull request.
 
@@ -536,6 +542,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Reviewed chapters 2 to 7 and research added; Waterloo and Second World War decisions (D-13, D-14); UX conditions of the list. Chapters 8 to 10 follow in a second pull request before they are built. |
 | 2026-12-25 | List as first page (D-12); concept PR waits for the review of all chapters and the history facts. |
 | 2026-12-25 | Screen flow of the owner (D-11) and new drawings. |
 | 2026-12-25 | Opus review of the concept incorporated; status Accepted. |
