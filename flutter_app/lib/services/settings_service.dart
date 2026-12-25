@@ -119,6 +119,19 @@ class SettingsService {
     await prefs.setString(_campaignKey, jsonEncode(all));
   }
 
+  static const _campaignChapterKey = 'setting_campaign_chapter';
+
+  /// The chapter of the campaign opened or played last (its id), if any.
+  static Future<String?> loadCampaignChapter() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_campaignChapterKey);
+  }
+
+  static Future<void> saveCampaignChapter(String chapter) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_campaignChapterKey, chapter);
+  }
+
   static const _eraStampKey = 'setting_era_stamp_seen';
 
   /// Whether the full-screen moment of a new era was shown before (the first

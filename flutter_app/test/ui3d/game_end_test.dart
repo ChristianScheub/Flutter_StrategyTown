@@ -248,6 +248,65 @@ void main() {
     });
   }
 
+  for (final (size, scale) in [(const Size(360, 640), 2.0), (const Size(800, 330), 2.0), (const Size(844, 390), 1.3)]) {
+    testWidgets('the end of a chapter at $size x$scale: the closing words above buttons that stay', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final base = GameEndData.of(game([city]));
+      final data = GameEndData(
+          victory: true, word: base.word, wordSub: base.wordSub, why: base.why, numbers: base.numbers, history: base.history,
+          ids: base.ids, colors: base.colors, names: base.names, me: base.me, stars: 2,
+          epilogue: 'Rome is his. A year later, on the Ides of March, men he had pardoned stand around him with daggers.');
+      await tester.pumpWidget(MaterialApp(
+        builder: (context, child) =>
+            MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+        home: GameEndScreen(data: data, instant: true, onFlight: (_) {}, onPrimary: (_) {}, onStats: (_) {}, onMenu: (_) {}),
+      ));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(minutes: 2));
+      expect(tester.takeException(), isNull);
+      // The last chapter has no next one: no main button, the menu stays in sight.
+      expect(find.byKey(const ValueKey('gameEndPrimary')), findsNothing);
+      expect(tester.getRect(find.byKey(const ValueKey('gameEndMenu'))).bottom, lessThanOrEqualTo(size.height));
+      // It scrolls to the end of the words.
+      await tester.drag(find.byKey(const ValueKey('gameEndScroll')), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      final words = tester.getRect(find.byKey(const ValueKey('gameEndEpilogue')));
+      expect(words.bottom, lessThanOrEqualTo(size.height));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  test('closing words only for a won last mission of a chapter that has them', () {
+    final last = Campaign.chapters.first.missions.last.id, first = Campaign.chapters.first.missions.first.id;
+    String? words(String id, bool won, [String text = 'The end.']) =>
+        GameEndData.chapterEpilogue(id, won: won, lookup: (_) => text);
+    expect(words(last, true), 'The end.');
+    expect(words(last, false), isNull, reason: 'no closing words on a defeat');
+    expect(words(first, true), isNull);
+    expect(words('free', true), isNull);
+    expect(words(last, true, ''), isNull, reason: 'no box without text');
+    expect(GameEndData.of(game([city])).epilogue, isNull);
+  });
+
+  testWidgets('winning the last mission of Caesar shows his closing words', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final munda = Campaign.chapters.firstWhere((c) => c.id == 'caesar').missions.last;
+    expect(munda.id, 'caesar_10');
+    final start = ScenarioStart.build(munda.resolve(const GameSetup()), worldSeed: 1).state;
+    final progress = start.scenario!.objectives!.copyWith(verdict: const Verdict(won: true, round: 20, stars: 2));
+    final data = GameEndData.of(start.copyWith(scenario: start.scenario!.withObjectives(progress)));
+    expect(data.epilogue, startsWith('Rome is his'));
+    await tester.pumpWidget(MaterialApp(
+        home: GameEndScreen(data: data, instant: true, onFlight: (_) {}, onPrimary: (_) {}, onStats: (_) {}, onMenu: (_) {})));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(minutes: 2));
+    expect(find.byKey(const ValueKey('gameEndEpilogue')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a game that ends now is not saved by itself: leaving it asks first', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
