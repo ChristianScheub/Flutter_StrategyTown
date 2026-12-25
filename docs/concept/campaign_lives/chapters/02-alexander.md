@@ -98,7 +98,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Troops**: you 14 pikemen, 6 soldier troops, 8 riders, 4 archers, 1 commander (33). Persians 24 soldier troops, 12
   riders, 12 archers, royal guard 6 mercenaries (54); only a part can reach at once.
 - **Limit**: 60. **Food**: 5000. **Stars**: see Texts.
-- **Briefing** en: "Darius stands at your back. But the valley is narrow, and his numbers get in their own way. Break through and take his tent." / de: „Darius steht in deinem Rücken. Doch das Tal ist eng, und seine Massen stehen sich selbst im Weg. Brich durch und nimm sein Zelt ein.“
+- **Briefing** en: "Darius has cut your road home. But the valley is narrow, and his numbers get in their own way. Break through and take his tent." / de: „Darius hat dir den Rückweg abgeschnitten. Doch das Tal ist eng, und seine Massen stehen sich selbst im Weg. Brich durch und nimm sein Zelt ein.“
 - **Texts**: Ziele de: (1) „Brich durch die Enge“ (2) „Nimm das Königszelt“. Sterne en: "Lose at most 5 pikemen"; "Win by round 25". Sterne de: „Verliere höchstens 5 Pikeniere“; „Siege bis Runde 25“.
 - **Hint** en: "Fight in the narrow place; only a few of them can reach you." / de: „Kämpfe in der Enge; nur wenige von ihnen erreichen dich.“
 
@@ -142,7 +142,7 @@ See the three acts in section 5.
 - **Map**: a wide flat plain, two low ridges as landmarks, the royal tent (fortress) behind the Persian centre.
 - **Troops**: you 18 pikemen, 10 soldier troops, 8 riders (Companions), 6 archers, 1 commander (43); Parmenion's wing, led by your general (a side of its own in the game): 8 soldier troops, 6 riders. Persians 36 soldier troops, 28 riders, 16 archers, guard 8 mercenaries (88).
 - **Limit**: 80. **Food**: 10500. **Stars**: see Texts.
-- **Briefing** en: "Darius has a wider army than yours. Parmenion holds your other side. Wait for the gap, then ride straight at the Great King's tent." / de: „Darius hat ein breiteres Heer als du. Parmenion hält deine andere Seite. Warte auf die Lücke und reite dann geradewegs auf das Zelt des Großkönigs zu.“
+- **Briefing** en: "Darius has a wider army than yours. Parmenion holds your other side. Wait for the gap, then ride straight at the Great King's tent. If Parmenion's wing falls too soon, all is lost." / de: „Darius hat ein breiteres Heer als du. Parmenion hält deine andere Seite. Warte auf die Lücke und reite dann geradewegs auf das Zelt des Großkönigs zu. Fällt Parmenions Flügel zu früh, ist alles verloren.“
 - **Hint** en: "Parmenion holds one side. Do not ride before the gap is there." / de: „Parmenion hält eine Seite. Reite erst los, wenn die Lücke da ist.“
 - **Texts**: Ziele de: (1) „Halte die Flügel, bis die Lücke da ist“ (2) „Durchbrich bis zum Großkönig“ (3) „Nimm das Königszelt“. Sterne en: "Lose at most 4 riders"; "Win by round 30". Sterne de: „Verliere höchstens 4 Reiter“; „Siege bis Runde 30“.
 
@@ -156,7 +156,7 @@ See the three acts in section 5.
 - **Troops**: you 8 pikemen, 6 riders, 6 archers, 4 catapults, 1 commander (25). Scythians 20 riders, 10 archers.
 - **Tech**: plus `siege_engineering`, `siege_crews`. **Limit**: 60. **Food**: 4200. **Stars**: "Lose no catapult"; "Win by
   round 30".
-- **Briefing** en: "They jeer from the other bank that you dare not cross. Bring your catapults to the river, answer them, then beat their riders when they turn back." / de: „Vom anderen Ufer spotten sie, du würdest dich nicht hinübertrauen. Bring deine Katapulte ans Ufer, antworte ihnen und schlag ihre Reiter, wenn sie umkehren.“
+- **Briefing** en: "They jeer from the other bank that you dare not cross. Bring your catapults to the river, answer them, then beat their riders when they turn back. Lose your catapults on the way and it is over." / de: „Vom anderen Ufer spotten sie, du würdest dich nicht hinübertrauen. Bring deine Katapulte ans Ufer, antworte ihnen und schlag ihre Reiter, wenn sie umkehren. Verlierst du unterwegs deine Katapulte, ist alles aus.“
 - **Texts**: Ziele de: (1) „Bring 3 Katapulte ans Flussufer“ (2) „Vertreibe die Reiter vom anderen Ufer“ (3) „Schlag die Reiter, wenn sie umkehren“. Sterne en: "Lose no catapult"; "Win by round 30". Sterne de: „Verliere kein Katapult“; „Siege bis Runde 30“.
 - **Hint** en: "Catapults reach over the river." / de: „Katapulte reichen über den Fluss.“
 
@@ -172,7 +172,7 @@ See the three acts in section 5.
 - **Troops**: you 6 pikemen, 8 riders, 4 archers, 1 commander (19). Raiders 3 bands of 6 riders (18), Spitamenes 6 riders.
 - **Limit**: 60. **Food**: 3600. **Stars**: see Texts.
 - **Briefing** en: "He does not stand and fight: he burns a village and is gone. Hold the three villages. He will grow bold, and then you catch him." / de: „Er stellt sich nicht: Er brennt ein Dorf nieder und ist fort. Halte die drei Dörfer. Dann wird er leichtsinnig, und du fängst ihn.“
-- **Texts**: Ziele de: (1) „Halte alle drei Dörfer 8 Runden lang“ (2) „Fang Spitamenes in seinem Lager“. Sterne en: "Lose no village tower"; "Win by round 35". Sterne de: „Verliere keinen Dorfturm“; „Siege bis Runde 35“.
+- **Texts**: Ziele de: (1) „Halte alle drei Dörfer 8 Runden in Folge“ (2) „Fang Spitamenes in seinem Lager“. Sterne en: "Lose no village tower"; "Win by round 35". Sterne de: „Verliere keinen Dorfturm“; „Siege bis Runde 35“.
 - **Hint** en: "One fighter on each village; riders to where the smoke rises." / de: „Ein Kämpfer in jedes Dorf; die Reiter dorthin, wo Rauch aufsteigt.“
 
 ### 4.9 The Hill Forts (327 BC): the road into India
