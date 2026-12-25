@@ -2387,8 +2387,8 @@
         "korr": "Korr's fleet"
       },
       "varga_03": {
-        "ridge": "Ridge column",
-        "ford": "Ford column",
+        "ridge": "First column",
+        "ford": "Second column",
         "third": "Third column"
       },
       "varga_04": {
@@ -7257,7 +7257,7 @@
           "fast": "Win by round 24"
         },
         "hint": {
-          "helicopters": "Helicopters hunt submarines; destroyers hunt boats."
+          "helicopters": "Helicopters strike the boats; destroyers hunt submarines."
         },
         "lose": {
           "1": "Your radar tower is destroyed",
@@ -7334,7 +7334,7 @@
       },
       "varga_06": {
         "title": "Blind Sky",
-        "brief": "The links are jammed and your drones are grounded. Take the relay tower to get your eyes back, and be ready: as soon as you can see, they attack.",
+        "brief": "The links are jammed and you have no drones. Take the relay tower to get your eyes back, and be ready: as soon as you can see, they attack.",
         "goal": {
           "relay": "Take the relay tower",
           "post": "Destroy the jamming post and the brigade",
@@ -7369,15 +7369,15 @@
       },
       "varga_08": {
         "title": "Ninety Minutes",
-        "brief": "Korr holds four aid workers behind his air defences. Special forces go in on foot, marines storm the tower. Bring the workers to the coast.",
+        "brief": "Korr holds four aid workers behind his air defences. Special forces go in on foot, marines storm the tower. Bring the workers back to your coast.",
         "goal": {
           "compound": "Take the tower and beat its guards",
-          "out": "Bring 3 freed aid workers to the coast",
+          "out": "Bring 3 freed aid workers back to your coast",
           "workers": "Keep all 4 aid workers alive",
           "fast": "Win by round 30"
         },
         "hint": {
-          "walk": "Walk in the woods; bomb the flak first."
+          "walk": "Special forces stay unseen until they strike. Take out the flak first."
         },
         "lose": {
           "1": "Fewer than 3 aid workers are left",
@@ -7394,7 +7394,7 @@
           "army": "Lose at most 12 units"
         },
         "hint": {
-          "wing": "SAM launchers guard the city; keep tanks at home."
+          "wing": "Keep the tanks at home: enemies also come by land."
         },
         "lose": {
           "1": "Your city is taken",
@@ -7408,7 +7408,7 @@
         "goal": {
           "blind": "Destroy the 3 radar stations",
           "corridor": "Sink the fleet, bring 6 boats to safety",
-          "port": "Destroy the launchers; bring 3 units to the port",
+          "port": "Destroy the launchers; bring 3 units to your allies",
           "people": "Keep all 8 boats of townspeople",
           "spare": "Let the retreating column go"
         },
@@ -10281,8 +10281,8 @@
         "korr": "Korrs Flotte"
       },
       "varga_03": {
-        "ridge": "Höhenkolonne",
-        "ford": "Furtkolonne",
+        "ridge": "Erste Kolonne",
+        "ford": "Zweite Kolonne",
         "third": "Dritte Kolonne"
       },
       "varga_04": {
@@ -15151,7 +15151,7 @@
           "fast": "Siege bis Runde 24"
         },
         "hint": {
-          "helicopters": "Hubschrauber jagen U-Boote; Zerstörer jagen Boote."
+          "helicopters": "Hubschrauber jagen die Boote; Zerstörer jagen U-Boote."
         },
         "lose": {
           "1": "Dein Radarturm wird zerstört",
@@ -15228,7 +15228,7 @@
       },
       "varga_06": {
         "title": "Blinder Himmel",
-        "brief": "Die Funkstrecken sind gestört, die Drohnen bleiben am Boden. Nimm den Sendemast, um deine Augen zurückzubekommen: Sobald du siehst, greifen sie an.",
+        "brief": "Die Funkstrecken sind gestört, du hast keine Drohnen. Nimm den Sendemast, um deine Augen zurückzubekommen: Sobald du siehst, greifen sie an.",
         "goal": {
           "relay": "Nimm den Sendemast ein",
           "post": "Zerstöre Störposten und Panzerbrigade",
@@ -15263,15 +15263,15 @@
       },
       "varga_08": {
         "title": "Neunzig Minuten",
-        "brief": "Korr hält vier Helfer hinter seiner Flak fest. Die Spezialkräfte gehen zu Fuß hinein, die Marineinfanterie stürmt den Turm. Bring die Helfer zur Küste.",
+        "brief": "Korr hält vier Helfer hinter seiner Flak fest. Die Spezialkräfte gehen zu Fuß hinein, die Marineinfanterie stürmt den Turm. Bring die Helfer zurück an deine Küste.",
         "goal": {
           "compound": "Nimm den Turm und schlag die Wachen",
-          "out": "Bring 3 befreite Helfer zur Küste",
+          "out": "Bring 3 befreite Helfer zurück an deine Küste",
           "workers": "Alle 4 Helfer überleben",
           "fast": "Siege bis Runde 30"
         },
         "hint": {
-          "walk": "Geh durch den Wald; bombardiere zuerst die Flak."
+          "walk": "Spezialkräfte bleiben unsichtbar, bis sie zuschlagen. Nimm zuerst die Flak."
         },
         "lose": {
           "1": "Weniger als 3 Helfer übrig sind",
@@ -15288,7 +15288,7 @@
           "army": "Verliere höchstens 12 Einheiten"
         },
         "hint": {
-          "wing": "FlaRak-Werfer schützen die Stadt; behalte Panzer daheim."
+          "wing": "Behalte die Panzer daheim: Feinde kommen auch über Land."
         },
         "lose": {
           "1": "Deine Stadt fällt",
@@ -15302,7 +15302,7 @@
         "goal": {
           "blind": "Zerstöre die 3 Radarstationen",
           "corridor": "Versenke die Flotte, rette 6 Boote",
-          "port": "Zerstöre die Werfer; bring 3 Einheiten zum Hafen",
+          "port": "Zerstöre die Werfer; bring 3 Einheiten zu den Verbündeten",
           "people": "Behalte alle 8 Boote mit Einwohnern",
           "spare": "Lass die abziehende Kolonne ziehen"
         },
