@@ -1,13 +1,13 @@
 # Storage limit and warehouses
 
-> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
+> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented. Topic for 2027.
 
 | | |
 |---|---|
 | **Status** | Draft |
 | **Created** | 2026-12-24 |
-| **Last updated** | 2026-12-24 |
-| **Implementation** | not planned until a "Go" (section 16) |
+| **Last updated** | 2026-12-25 |
+| **Implementation** | topic for 2027; not planned until a "Go" (section 16) |
 | **Scope** | game rules, computer players, auto-upgrade, HUD; free game and scenarios |
 | **Related** | [encyclopedia.md](../../encyclopedia.md), [city-fall.md](../../city-fall.md), [ai/measuring.md](../../ai/measuring.md) |
 
@@ -260,6 +260,7 @@ There are no UI mockups yet.
 | D-08 | 2026-12-24 | Steps of 6.3 (the tighter of the two measured sets). | smaller stores, not slower than the wider set in this sample | Proposed |
 | D-09 | 2026-12-24 | No maximum number of warehouses; the limit only slows. | owner: the free game must be able to go on for ever | Decided |
 | D-10 | 2026-12-24 | The price rises with every level owned (factor 0.5 per level); replaces the price of D-03. | brakes harder than a flat price around round 300 and holds back the largest realms (21.3) | Proposed |
+| D-11 | 2026-12-25 | Topic for 2027: the concept stays a draft, nothing is built before then. | owner | Decided |
 
 ## 10. Alternatives considered
 
@@ -388,7 +389,7 @@ flowchart TD
 | 3 | computer players | tournaments: not weaker than today with the option on | AI with the option off | 2 |
 | 4 | HUD, auto-upgrade switch, auto-harvest, encyclopedia, option on for new games | screenshots on desktop and phone | | 3 |
 
-**Approval gate.** Not approved yet.
+**Approval gate.** Not approved yet; topic for 2027 (D-11).
 
 **Slicing into pull requests:** one per stage; stages 1 and 2 keep behaviour while the option is off.
 
@@ -413,6 +414,7 @@ Feature flags and compatibility: the game option. Rollback: switch the default o
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Kept as a draft and parked as a topic for 2027 (owner). |
 | 2026-12-24 | No maximum number of warehouses (owner); price rises with every level; second measurement (21.3). |
 | 2026-12-24 | Document created, with a first measurement. |
 
