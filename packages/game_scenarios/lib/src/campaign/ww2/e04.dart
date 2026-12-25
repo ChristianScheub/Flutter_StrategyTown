@@ -44,8 +44,8 @@ final tunisPocket = mission(
     ],
     triggers: [
       Trigger('breakout', AnyOf([for (final (x, y) in _hills) Not(HeldPlace(x, y, side: 'hill'))]), [
-        Spawn('reserve', [...wave(UnitType.motorizedInfantry, 33, 2, 6, wide: 2), ...wave(UnitType.tank, 33, 20, 4, wide: 2)], tag: 'reserve'),
-        Spawn('ships', [...wave(UnitType.warship, 37, 3, 3, wide: 3), ...wave(UnitType.submarine, 37, 20, 2, wide: 2)], tag: 'fleet'),
+        Spawn('reserve', [...wave(UnitType.motorizedInfantry, 33, 2, 8, wide: 2), ...wave(UnitType.tank, 33, 20, 5, wide: 2)], tag: 'reserve'),
+        Spawn('ships', [...wave(UnitType.warship, 37, 3, 4, wide: 3), ...wave(UnitType.submarine, 37, 20, 3, wide: 2)], tag: 'fleet'),
       ]),
     ],
     orders: const [Order('ships', Flee(Area(36, 1, 38, 24)))],

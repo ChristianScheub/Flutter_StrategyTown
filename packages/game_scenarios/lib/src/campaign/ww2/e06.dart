@@ -39,22 +39,22 @@ final salerno = mission(
     ],
     triggers: [
       Trigger('thrust1', const RoundReached(4), [
-        Spawn('panzer', [...wave(UnitType.motorizedInfantry, 34, 4, 12, wide: 2), ...wave(UnitType.tank, 37, 4, 6, wide: 2)], tag: 'thrust1'),
+        Spawn('panzer', [...wave(UnitType.motorizedInfantry, 34, 4, 19, wide: 2), ...wave(UnitType.tank, 37, 4, 10, wide: 2)], tag: 'thrust1'),
       ]),
       const Trigger('armistice', RoundReached(8), [ChangeSide('italians')]),
       Trigger('thrust2', const RoundReached(14), [
         Spawn('panzer', [
-          ...wave(UnitType.motorizedInfantry, 34, 20, 12, wide: 2), ...wave(UnitType.tank, 37, 20, 8, wide: 2),
-          ...wave(UnitType.howitzer, 40, 22, 2, wide: 1),
+          ...wave(UnitType.motorizedInfantry, 34, 20, 19, wide: 2), ...wave(UnitType.tank, 37, 20, 13, wide: 2),
+          ...wave(UnitType.howitzer, 40, 22, 3, wide: 1),
         ], tag: 'thrust2'),
       ]),
       Trigger('secondWave', const RoundReached(24), [
-        Spawn('you', [...wave(UnitType.motorizedInfantry, 7, 3, 8, wide: 4), ...wave(UnitType.tank, 7, 24, 4, wide: 4)], tag: 'wave'),
+        Spawn('you', [...wave(UnitType.motorizedInfantry, 7, 3, 13, wide: 4), ...wave(UnitType.tank, 7, 24, 6, wide: 4)], tag: 'wave'),
       ]),
     ],
     defeat: const [Not(HeldPlace(7, 14)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
-    stars: const [Goal('fast', ByRound(36)), Goal('army', LostAtMost(14, units: [UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.antiTankGun]))],
+    stars: const [Goal('fast', ByRound(42)), Goal('army', LostAtMost(28, units: [UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.antiTankGun]))],
     locks: ww2Locks,
     hints: const [Hint('air', InStage('first'))],
   ),
