@@ -257,7 +257,8 @@ Persepolis; mission 6 opens the gap when your riders swing far out to the side; 
 down go for the catapults on their way to the river; in mission 8 the three raids come in the first rounds. At the
 Hydaspes the king stands behind his fortress in a corner walled by mountains, the way in held by six men, so that no
 ride round his army reaches him (`hydaspes_test.dart`). Whoever pushes into his lines while the elephants still stand
-is attacked by his whole army, so that marching at the nearest enemy loses (`naive_player_test.dart`). The camp on the Hydaspes, where mission 9 ends, is marked by four
+is attacked by his whole army and by a reserve of eight on his bank, so that marching at the
+nearest enemy loses (`naive_player_test.dart`). The camp on the Hydaspes, where mission 9 ends, is marked by four
 houses of yours.
 
 ## 10. After the history review

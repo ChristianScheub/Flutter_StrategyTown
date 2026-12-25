@@ -13,31 +13,54 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
-  void march(Bot bot, {required bool shootFirst}) {
+  Position middle(List<Unit> units) => Position(
+      x: units.fold(0, (sum, u) => sum + u.position.x) ~/ units.length,
+      y: units.fold(0, (sum, u) => sum + u.position.y) ~/ units.length);
+
+  /// What "the nearest enemy" is measured from.
+  final from = <String, Position Function(Bot, List<Unit>)>{
+    'the middle of the army': (bot, men) => middle(men),
+    'the middle of all units': (bot, men) => middle(bot.mine()),
+    'the commander': (bot, men) => bot.mine(UnitType.commander).firstOrNull?.position ?? middle(men),
+    'the first man': (bot, men) => men.first.position,
+    'the home city': (bot, men) => bot.built(BuildingType.cityCenter).firstOrNull?.position ?? middle(men),
+  };
+
+  /// [aim] null: every man goes for his own nearest enemy. [nearestFirst]: the men near the target move first.
+  void march(Bot bot, {Position Function(Bot, List<Unit>)? aim, required bool shootFirst, bool nearestFirst = false}) {
     final men = [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u];
-    if (men.isEmpty) return;
-    final middle = Position(
-        x: men.fold(0, (sum, u) => sum + u.position.x) ~/ men.length,
-        y: men.fold(0, (sum, u) => sum + u.position.y) ~/ men.length);
     final foes = [
       for (final u in bot.state.units)
         if (u.ownerID != bot.me && DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position,
-    ]..sort((a, b) => Bot.distance(a, middle).compareTo(Bot.distance(b, middle)));
+    ];
+    if (men.isEmpty || foes.isEmpty) return;
+    Position nearest(Position p) => (foes.toList()..sort((a, b) => Bot.distance(a, p).compareTo(Bot.distance(b, p)))).first;
+    final target = aim == null ? null : nearest(aim(bot, men));
+    if (nearestFirst && target != null) {
+      men.sort((a, b) => Bot.distance(a.position, target).compareTo(Bot.distance(b.position, target)));
+    }
     final ids = [for (final u in men) u.id];
     if (shootFirst) bot.strike(ids);
-    if (foes.isNotEmpty) {
-      for (final id in ids) {
-        bot.march(id, foes.first);
-      }
+    for (final id in ids) {
+      final unit = bot.unit(id);
+      if (unit != null) bot.march(id, target ?? nearest(unit.position));
     }
     bot.strike(ids);
   }
 
   for (final id in ['alexander_10', 'caesar_05', 'caesar_07', 'caesar_10']) {
-    for (final shootFirst in [true, false]) {
-      test('$id is not won by marching at the nearest enemy${shootFirst ? ', shooting first' : ''}', () {
-        expect(Bot(id).play((bot) => march(bot, shootFirst: shootFirst), rounds: 100)?.won, isFalse);
-      });
+    for (final MapEntry(key: name, value: aim) in <String, Position Function(Bot, List<Unit>)?>{...from, 'each man': null}.entries) {
+      for (final shootFirst in [true, false]) {
+        for (final nearestFirst in [false, true]) {
+          if (aim == null && nearestFirst) continue;
+          test('$id: no win by marching at the enemy nearest to $name'
+              '${shootFirst ? ', shooting first' : ''}${nearestFirst ? ', the near ones first' : ''}', () {
+            final verdict = Bot(id).play(
+                (bot) => march(bot, aim: aim, shootFirst: shootFirst, nearestFirst: nearestFirst), rounds: 100);
+            expect(verdict?.won, isNot(true));
+          });
+        }
+      }
     }
   }
 }

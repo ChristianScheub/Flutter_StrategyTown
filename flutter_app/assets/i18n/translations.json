@@ -6388,7 +6388,7 @@
           "bows": "Archers weaken elephants. Pikes are the wall they run into."
         },
         "act": {
-          "elephants": "You are across. The king sends his elephants.",
+          "elephants": "You are across. The king sends his elephants. Break them before you push on.",
           "surrender": "The elephants are broken. Porus throws in everything."
         },
         "lose": {
@@ -13357,7 +13357,7 @@
           "bows": "Bogenschützen schwächen Elefanten. Piken sind die Wand, in die sie laufen."
         },
         "act": {
-          "elephants": "Du bist drüben. Der König schickt seine Elefanten.",
+          "elephants": "Du bist drüben. Der König schickt seine Elefanten. Brich sie, bevor du vorrückst.",
           "surrender": "Die Elefanten sind gebrochen. Poros wirft alles nach vorn."
         },
         "lose": {

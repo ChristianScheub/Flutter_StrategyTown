@@ -7,6 +7,9 @@ import '../sketch.dart';
 /// The army of Porus by section: what is counted, and what leaves with him when it breaks.
 const _front = 'porus.front', _elephants = 'porus.elephants', _wings = 'porus.wings', _general = 'porus.king';
 const _guard = 'porus.guard';
+
+/// Comes only against a rush; not counted with the army, but it flees with it.
+const _reserve = 'porus.reserve';
 const _sections = {_front, _elephants, _wings, _guard};
 
 /// The army breaks below this many of the 60 fighters of its sections: half of them.
@@ -62,15 +65,24 @@ final alexanderHydaspes = mission(
     triggers: [
       // The army breaks: its king is beaten, or half of its fighters are gone.
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
-        Rout({..._sections, _general}),
+        Rout({..._sections, _general, _reserve}),
       ]),
       // Porus moves only once men stand on his bank.
       Trigger('landed', Units(min: 4, area: _bank), []),
-      // Whoever pushes into his lines while the elephants still stand is met by all of them.
-      Trigger('rush', AllOf([Not(GroupBroken({_elephants}, fewerThan: 8)), Units(min: 4, area: Area(27, 1, 33, 20))]), []),
+      // Whoever pushes into his lines while the elephants still stand is met by all of them, and by his reserve on the
+      // king's bank. It only marches up where no unit of the player is anywhere near.
+      Trigger('rush', AllOf([Not(GroupBroken({_elephants}, fewerThan: 8)), Units(min: 4, area: Area(26, 1, 33, 20))]), []),
+      Trigger('reserve', AllOf([Fired('rush'), Not(Units(area: Area(22, 12, 29, 19)))]), [
+        Spawn('porus', [
+          (UnitType.soldierTroop, 24, 14), (UnitType.soldierTroop, 24, 15), (UnitType.soldierTroop, 24, 16),
+          (UnitType.soldierTroop, 24, 17), (UnitType.soldierTroop, 25, 14), (UnitType.soldierTroop, 25, 15),
+          (UnitType.soldierTroop, 25, 16), (UnitType.soldierTroop, 25, 17),
+        ], tag: _reserve),
+      ]),
     ],
     orders: [
       Order('porus', Assault(), groups: {_front, _wings, _elephants}, when: Fired('rush')),
+      Order('porus', Assault(), groups: {_reserve}),
       Order('porus', Assault(), groups: {_elephants}, when: Fired('landed')),
       Order('porus', Assault(), groups: {_front, _wings}, when: InStage('surrender')),
       Order('porus', Assault(), groups: {_wings}, when: Fired('landed')),
