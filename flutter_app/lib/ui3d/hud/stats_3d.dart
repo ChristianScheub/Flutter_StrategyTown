@@ -23,6 +23,7 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
 import '../../l10n/player_names.dart';
+import 'allies.dart';
 
 /// The statistics over the 3D map: how the game is won first (while it runs), then the ranking with the score split into its
 /// parts and a tab each for the economy, the military, the buildings,
@@ -476,7 +477,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       const SizedBox(width: 10),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_own(id) ? context.t('stats:you', args: {'name': _name(id)}) : _name(id),
+          Text(_own(id) ? context.t('stats:you', args: {'name': _name(id)}) : Allies.named(_state, _me, id, _name(id)),
               maxLines: nameLines,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
