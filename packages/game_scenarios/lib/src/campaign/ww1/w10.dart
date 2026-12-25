@@ -43,10 +43,10 @@ final lastOffensive = mission(
       ...army(UnitType.howitzer, 6, 22, 4, wide: 2),
       ...army(UnitType.dragoon, 8, 24, 4),
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
-    scripted('british', 'British Fourth Army', SeatRole.guard, [
+    scripted('british', 'British', SeatRole.guard, [
       house(_haig.$1, _haig.$2), ...block(UnitType.soldierTroop, 11, 1, 14, wide: 7), ...block(UnitType.tank, 18, 1, 3), ...block(UnitType.cannon, 11, 3, 2),
     ], ww1Techs, enemyFood),
-    scripted('americans', 'American First Army', SeatRole.guard, [
+    scripted('americans', 'Americans', SeatRole.guard, [
       house(_pershing.$1, _pershing.$2), ...block(UnitType.soldierTroop, 11, 27, 18, wide: 9), ...block(UnitType.machineGunTeam, 9, 28, 2, wide: 2),
     ], ww1Techs, enemyFood),
     scripted('army', 'Army Group', SeatRole.guard, [

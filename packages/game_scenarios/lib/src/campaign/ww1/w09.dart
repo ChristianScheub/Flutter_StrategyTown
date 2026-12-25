@@ -31,7 +31,7 @@ final forest = mission(
       ...army(UnitType.cannon, 4, 16, 5, wide: 1),
       ...army(UnitType.dragoon, 7, 17, 3, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
-    scripted('corps', 'British and Italian corps', SeatRole.guard, [
+    scripted('corps', 'British and Italians', SeatRole.guard, [
       house(13, 23), ...block(UnitType.soldierTroop, 14, 22, 14, wide: 7), ...block(UnitType.machineGunTeam, 14, 25, 2),
     ], ww1Techs, enemyFood),
     scripted('spear', 'Spearhead', SeatRole.guard, [

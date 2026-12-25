@@ -4,6 +4,7 @@ import 'bot.dart';
 import 'solutions_alexander.dart';
 import 'solutions_hannibal.dart';
 import 'solutions_caesar.dart';
+import 'solutions_ww1.dart';
 
 typedef Policy = void Function(Bot bot);
 
@@ -37,6 +38,7 @@ Policy holdAt(Position post, {List<UnitType> recruits = const [UnitType.soldierT
     };
 
 final Map<String, Policy Function()> solutions = {
+  ...ww1Solutions,
   'foundations_01': () => (bot) {
         final settlers = bot.mine(UnitType.settler);
         if (settlers.isNotEmpty) {
