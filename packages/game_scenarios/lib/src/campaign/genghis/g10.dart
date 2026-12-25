@@ -77,8 +77,9 @@ final genghisIndus = mission(
       ]),
     ],
     triggers: const [
-      // The army breaks: Jalal al-Din is beaten, or half of his fighters are gone.
-      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
+      // The army breaks: half of his fighters are gone, or Jalal al-Din falls once the last act has begun. No ride past
+      // the army ends the battle.
+      Trigger('break', AnyOf([AllOf([InStage('decide'), GroupBeaten(_general)]), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _general, 'late'}),
       ]),
       // Kept for the star: six of yours have stood on the river bank behind the line.

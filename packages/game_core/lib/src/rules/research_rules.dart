@@ -314,29 +314,9 @@ class ResearchRules {
   /// order (the tree is a constant).
   static final Map<UnitType, List<Technology>> _standardUnlockers = {};
 
-  /// The last era of this game: the one a mission is set in (see [Locks.era]), else the last of the tree.
-  static int eraCap(GameState state, {TechTree tree = TechTree.standard}) {
-    final scenario = state.scenario;
-    if (scenario?.objectives == null) return tree.maxEra;
-    return ObjectiveLibrary.of(scenario!.id).locks.era ?? tree.maxEra;
-  }
-
-  /// Whether the game stops before the last era of the tree: a mission set in its time.
-  static bool eraCapped(GameState state) => eraCap(state) < TechTree.standard.maxEra;
-
-  /// Whether the mission closes [t] to [playerId], by name or because its era is beyond the cap.
-  static bool closedByMission(GameState state, String playerId, Technology t) =>
-      t.era > eraCap(state) || (ObjectiveLibrary.locksOf(state, playerId)?.techs.contains(t.id) ?? false);
-
   /// Whether the technologies of [era] are open to [playerId]: the previous
-  /// era must be researched to 60% including its key technology, and the
-  /// game must reach that far (see [eraCap]).
+  /// era must be researched to 60% including its key technology.
   static bool eraUnlocked(GameState state, String playerId, int era,
-      {TechTree tree = TechTree.standard}) =>
-      era <= 1 || era <= eraCap(state, tree: tree) && eraResearched(state, playerId, era, tree: tree);
-
-  /// Whether the research of [playerId] is enough for [era], leaving the cap aside.
-  static bool eraResearched(GameState state, String playerId, int era,
       {TechTree tree = TechTree.standard}) {
     if (era <= 1) return true;
     final done = state.researchOf(playerId).completed;

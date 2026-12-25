@@ -22,7 +22,7 @@ final caesarPirates = mission(
       city(6, 12, level: 3), library(5, 12), farm(3, 11), farm(3, 12), harbour(13, 12),
       unit(UnitType.commander, 8, 12), ...block(UnitType.soldierTroop, 9, 10, 4), ...block(UnitType.archer, 10, 11, 2),
       unit(UnitType.galley, 15, 11), unit(UnitType.galley, 15, 13),
-    ], techs: {...romanTechs, 'sawmilling', 'seafaring'}, stock: stock(wood: 600, stone: 200, iron: 100, food: 900)),
+    ], techs: {...romanTechs, 'sawmilling', 'seafaring'}.difference({'writing', 'mathematics'}), stock: stock(wood: 600, stone: 200, iron: 100, food: 900)),
     scripted('friends', 'Friendly harbours', SeatRole.guard, [harbour(13, 4), house(12, 4), harbour(13, 20), house(12, 20)]),
     scripted('pirates', 'Pirates', SeatRole.guard, [
       unit(UnitType.galley, 24, 10, 'squadron'), unit(UnitType.galley, 24, 12, 'squadron'), unit(UnitType.galley, 24, 14, 'squadron'),

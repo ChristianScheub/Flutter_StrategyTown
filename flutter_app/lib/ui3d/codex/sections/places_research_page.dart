@@ -29,8 +29,6 @@ class ResearchPage extends StatelessWidget {
       status = null;
     } else if (done.contains(tech.id)) {
       status = (Icons.check_circle, HudStyle.good, context.t('codexResearch:researched'));
-    } else if (ResearchRules.closedByMission(state, state.currentPlayerId, tech)) {
-      status = (Icons.lock_outline, HudStyle.gold, s.closedInMission);
     } else if (!ResearchRules.eraUnlocked(state, state.currentPlayerId, tech.era)) {
       status = (Icons.lock_outline, HudStyle.gold, context.t('codexResearch:eraClosed'));
     } else if (!tech.requires.every(done.contains)) {

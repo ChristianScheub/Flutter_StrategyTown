@@ -12,6 +12,7 @@ import 'package:game_scenarios/src/campaign/genghis/g10.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'support/ride_past.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_genghis.dart';
 
@@ -36,6 +37,18 @@ void main() {
       final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
       for (final id in {ScenarioStart.humanId, ...state.scenario!.factionOf.keys}) {
         expect(EraRules.eraOf(state, id), 2, reason: '${m.id} $id');
+      }
+    }
+  });
+
+  test('no side knows a technology without what it builds on', () {
+    for (final m in missions) {
+      final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
+      for (final id in {ScenarioStart.humanId, ...state.scenario!.factionOf.keys}) {
+        final known = state.researchOf(id).completed;
+        for (final t in known) {
+          expect(known, containsAll(TechTree.standard.byId(t)!.requires), reason: '${m.id} $id $t');
+        }
       }
     }
   });
@@ -121,4 +134,10 @@ void main() {
       expect(got, {for (final s in m.objectives!.stars) s.id});
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
+
+  noRidePast(genghisIndus, 'khwarazm.general', const {
+    'straight ahead': [],
+    'above': [Position(x: 24, y: 8), Position(x: 37, y: 8)],
+    'below': [Position(x: 24, y: 26), Position(x: 37, y: 24)],
+  });
 }
