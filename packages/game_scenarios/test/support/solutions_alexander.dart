@@ -40,6 +40,10 @@ final Map<String, Policy Function()> alexanderSolutions = {
       },
   'alexander_06': () => (bot) {
         if (_stage(bot) == 'hold') {
+          // The riders draw the Persians out; the rest holds.
+          for (final u in bot.mine(UnitType.rider)) {
+            bot.march(u.id, at(16, 4));
+          }
           final foe = nearestFoe(bot, at(12, 12));
           if (foe != null && Bot.distance(foe, at(12, 12)) <= 7) {
             army(bot, foe);

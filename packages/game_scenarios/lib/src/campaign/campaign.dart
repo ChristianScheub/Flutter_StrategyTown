@@ -46,7 +46,7 @@ abstract final class Campaign {
       brokenRealm, rivalHouse,
     ]),
     Chapter('alexander', [
-      alexanderChaeronea, alexanderGranicus, alexanderIssus, alexanderTyre, alexanderGates, alexanderGaugamela,
+      alexanderChaeronea, alexanderGranicus, alexanderIssus, alexanderTyre, alexanderGaugamela, alexanderGates,
       alexanderJaxartes, alexanderSpitamenes, alexanderForts, alexanderHydaspes,
     ]),
     Chapter('caesar', [

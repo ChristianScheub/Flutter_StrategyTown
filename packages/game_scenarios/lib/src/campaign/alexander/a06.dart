@@ -32,11 +32,13 @@ final alexanderGaugamela = mission(
   alliances: const [Alliance([you, 'parmenion'])],
   objectives: Objectives(
     stages: const [
-      Stage('hold', [Goal('wings', AnyOf([RoundReached(9), Fired('break')]))]),
+      Stage('hold', [Goal('wings', AnyOf([Fired('gap'), Fired('break')]))]),
       Stage('through', [Goal('king', Units(min: 4, area: Area(32, 9, 39, 17)))]),
       Stage('tent', [Goal('tent', Not(HeldPlace(36, 13, side: 'persians')))]),
     ],
     triggers: const [
+      // The player's own move opens the gap: the Persians follow the riders out to the far side.
+      Trigger('gap', Units(types: {UnitType.rider}, min: 4, area: Area(12, 1, 26, 7)), []),
       Trigger('break', GroupBroken({'centre', 'left', 'flank', 'chariots'}, fewerThan: 34), [Rout({'centre', 'left', 'flank', 'chariots'})]),
     ],
     orders: const [
@@ -44,9 +46,9 @@ final alexanderGaugamela = mission(
       Order('persians', Advance(Area(12, 18, 18, 24)), groups: {'left'}, when: RoundReached(4)),
       Order('persians', Assault(), groups: {'flank'}, when: RoundReached(5)),
       // The centre drifts towards the fighting wing: the gap opens.
-      Order('persians', Advance(Area(20, 18, 28, 24)), groups: {'centre'}, when: RoundReached(8)),
+      Order('persians', Advance(Area(20, 18, 28, 24)), groups: {'centre'}, when: Fired('gap')),
     ],
-    defeat: const [commanderLost, AllOf([Not(Units(side: 'parmenion')), Not(RoundReached(9))]), Not(Units(min: 15))],
+    defeat: const [commanderLost, AllOf([Not(Units(side: 'parmenion')), Not(Fired('gap'))]), Not(Units(min: 15))],
     roundLimit: 80,
     stars: const [Goal('riders', LostAtMost(4, units: {UnitType.rider})), Goal('fast', ByRound(30))],
     locks: antiquity,

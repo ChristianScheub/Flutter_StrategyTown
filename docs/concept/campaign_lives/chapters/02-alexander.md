@@ -255,3 +255,12 @@ Tuned with the test player (`packages/game_scenarios/test/alexander_life_test.da
 soldier troops, 3 archers and 4 in the Sacred Band; mission 5 takes the gate tower and then the city centre of
 Persepolis; mission 6 opens the gap in round 8 while chariots (round 3) and part of the horse (round 5) attack you; the
 final mission (the Hydaspes) is not built yet.
+
+## 10. After the history review
+
+- Mission order in the campaign: Gaugamela (id `alexander_06`, 331 BC) comes before the Persian Gates (`alexander_05`,
+  330 BC).
+- Gaugamela: the gap opens when your riders ride far out to the side, not on a set round.
+- Simplifications, not shown in play: after Tyre many were executed and the rest sold into slavery; the allied fleet is
+  your galleys; Coenus spoke for the army at the Hyphasis; Parmenion and Cleitus died by Alexander's order and hand;
+  Darius was murdered by his own men. They belong in the epilogue, which the game does not show yet.
