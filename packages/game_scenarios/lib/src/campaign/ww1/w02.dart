@@ -43,13 +43,14 @@ final nancy = mission(
     stages: [
       const Stage('guns', [Goal('guns', GroupBeaten('guns'))]),
       Stage('assault', const [Goal('assault', GroupBeaten('assault'))], triggers: [
-        Trigger('storm', const InStage('assault'), [
+        // The army comes in over the far edge of the map.
+        Trigger('storm', const InStage('assault'), warning: 2, [
           Spawn('sixth', [
-            ...wave(UnitType.soldierTroop, 36, 3, 8, wide: 2),
-            ...wave(UnitType.soldierTroop, 36, 18, 9, wide: 2),
-            ...wave(UnitType.cannon, 34, 4, 1),
-            ...wave(UnitType.cannon, 34, 20, 1),
-            ...wave(UnitType.dragoon, 33, 6, 3, wide: 1),
+            ...wave(UnitType.soldierTroop, 37, 3, 9, wide: 2),
+            ...wave(UnitType.soldierTroop, 37, 18, 9, wide: 2),
+            ...wave(UnitType.cannon, 38, 8, 1),
+            ...wave(UnitType.cannon, 38, 17, 1),
+            ...wave(UnitType.dragoon, 38, 10, 3, wide: 1),
           ], tag: 'assault'),
         ]),
       ]),

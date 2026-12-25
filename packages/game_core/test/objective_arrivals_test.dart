@@ -23,7 +23,7 @@ const _mission = Objectives(
     ]),
     Stage('two', [Goal('never', _Never())]),
   ],
-  waiting: [Waiting('cart', UnitType.farmer, 3, 3)],
+  waiting: [Waiting('relief', UnitType.farmer, 3, 3), Waiting('other', UnitType.farmer, 4, 4)],
 );
 
 void main() {
@@ -67,11 +67,25 @@ void main() {
     expect(round(state).units, hasLength(1));
   });
 
-  test('what waits is shown until its group is there, and is no unit of the game', () {
+  test('a notice given after another side has moved is first seen next turn, and lasts as long', () {
+    final state = start();
+    int due(String actor) =>
+        ObjectiveRules.afterCommand(state, state, actor: actor).scenario!.objectives!.due['relief']!;
+    expect(due(_side), state.turn + 2);
+    expect(due('AI'), state.turn + 3);
+    expect(round(state).scenario!.objectives!.due['relief'], state.turn + 3);
+  });
+
+  test('what waits is shown until its own trigger has acted, and is no unit of the game', () {
     final state = start();
     final progress = state.scenario!.objectives!;
-    expect(_mission.stillWaiting(progress).single.tag, 'cart');
+    expect(_mission.stillWaiting(progress), hasLength(2));
     expect(state.units, isEmpty);
-    expect(_mission.stillWaiting(progress.copyWith(tags: {'cart': ['u1']})), isEmpty);
+    expect(_mission.stillWaiting(progress.copyWith(fired: {'relief'})).single.trigger, 'other');
+  });
+
+  test('nothing is announced once the mission is over', () {
+    final progress = round(start()).scenario!.objectives!;
+    expect(_mission.arrivals(progress.copyWith(verdict: const Verdict(won: false, round: 2))), isEmpty);
   });
 }

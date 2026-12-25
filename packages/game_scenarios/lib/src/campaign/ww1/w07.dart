@@ -38,7 +38,10 @@ final amiens = mission(
       ...block(UnitType.soldierTroop, 23, 6, 5, wide: 1), ...block(UnitType.soldierTroop, 23, 18, 5, wide: 1),
       for (final (x, y) in _villages) ...[Piece.unit(UnitType.machineGunTeam, x + 2, y - 1), Piece.unit(UnitType.machineGunTeam, x + 2, y + 1)],
     ], ww1Techs, enemyFood),
-    scripted('eighteenth', 'Eighteenth Army', SeatRole.assault, const [], ww1Techs, enemyFood),
+    scripted('eighteenth', 'Eighteenth Army', SeatRole.assault, [
+      ...block(UnitType.soldierTroop, 34, 12, 13, wide: 2, tag: 'first'),
+      ...block(UnitType.cannon, 37, 13, 2, tag: 'first'),
+    ], ww1Techs, enemyFood),
   ],
   wars: const [
     War([you, 'villages']), War([you, 'eighteenth']), War(['british', 'villages']), War(['british', 'eighteenth']),
@@ -55,26 +58,24 @@ final amiens = mission(
         Goal('villages', AllOf([for (final (x, y) in _villages) ...[Not(HeldPlace(x, y, side: 'villages')), Not(HeldPlace(x, y, side: 'eighteenth'))]])),
       ]),
       Stage('wave', const [Goal('wave', GroupBeaten('last'))], triggers: [
-        Trigger('last', const InStage('wave'), [
+        // The wave comes in over the far edge, the Australians over the southern one.
+        Trigger('last', const InStage('wave'), warning: 2, [
           Spawn('eighteenth', [
-            ...wave(UnitType.soldierTroop, 38, 8, 22, wide: 2), ...wave(UnitType.machineGunTeam, 40, 16, 3),
-            ...wave(UnitType.howitzer, 41, 12, 2, wide: 1),
+            ...wave(UnitType.soldierTroop, 41, 8, 22, wide: 2), ...wave(UnitType.machineGunTeam, 41, 20, 3, wide: 2),
+            ...wave(UnitType.howitzer, 42, 23, 2, wide: 1),
           ], tag: 'last'),
           const Spawn('australians', [
-            (UnitType.soldierTroop, 2, 22), (UnitType.soldierTroop, 3, 22), (UnitType.soldierTroop, 4, 22),
-            (UnitType.soldierTroop, 5, 22), (UnitType.soldierTroop, 6, 22), (UnitType.soldierTroop, 7, 22),
-            (UnitType.soldierTroop, 2, 23), (UnitType.soldierTroop, 3, 23), (UnitType.soldierTroop, 4, 23),
-            (UnitType.soldierTroop, 5, 23), (UnitType.machineGunTeam, 6, 23), (UnitType.machineGunTeam, 7, 23),
+            (UnitType.soldierTroop, 2, 25), (UnitType.soldierTroop, 3, 25), (UnitType.soldierTroop, 4, 25),
+            (UnitType.soldierTroop, 5, 25), (UnitType.soldierTroop, 6, 25), (UnitType.soldierTroop, 7, 25),
+            (UnitType.soldierTroop, 2, 26), (UnitType.soldierTroop, 3, 26), (UnitType.soldierTroop, 4, 26),
+            (UnitType.soldierTroop, 5, 26), (UnitType.machineGunTeam, 6, 26), (UnitType.machineGunTeam, 7, 26),
           ], tag: 'australians'),
         ]),
       ]),
     ],
     triggers: [
-      Trigger('first', const RoundReached(1), [
-        Spawn('eighteenth', [...wave(UnitType.soldierTroop, 34, 12, 13, wide: 2), ...wave(UnitType.cannon, 37, 13, 2)], tag: 'first'),
-      ]),
-      Trigger('second', const RoundReached(10), [
-        Spawn('eighteenth', [...wave(UnitType.soldierTroop, 36, 4, 13, wide: 2), ...wave(UnitType.machineGunTeam, 36, 22, 3)], tag: 'second'),
+      Trigger('second', const RoundReached(8), warning: 2, [
+        Spawn('eighteenth', [...wave(UnitType.soldierTroop, 41, 3, 13, wide: 2), ...wave(UnitType.machineGunTeam, 40, 26, 3)], tag: 'second'),
       ]),
     ],
     orders: const [

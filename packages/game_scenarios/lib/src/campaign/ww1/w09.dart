@@ -57,9 +57,9 @@ final forest = mission(
       Stage('flank', [Goal('flank', Not(HeldPlace(_airfield.$1, _airfield.$2, side: 'field')))]),
       const Stage('cut', [Goal('cut', GroupIn({'army'}, _crossing, min: 6))]),
       Stage('trapped', const [Goal('trapped', GroupBeaten('spear'))], triggers: [
-        Trigger('relief', const InStage('trapped'), [
+        Trigger('relief', const InStage('trapped'), warning: 2, [
           Spawn('relief', [
-            ...wave(UnitType.soldierTroop, 39, 16, 16, wide: 2), ...wave(UnitType.dragoon, 37, 20, 4),
+            ...wave(UnitType.soldierTroop, 39, 16, 16, wide: 2), ...wave(UnitType.dragoon, 37, 26, 4),
             ...wave(UnitType.cannon, 39, 24, 2, wide: 2),
           ], tag: 'relief'),
         ]),

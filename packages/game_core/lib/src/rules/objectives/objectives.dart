@@ -38,7 +38,12 @@ final class Goal {
 }
 
 /// Fires once, when [when] holds while its stage is the current one. With a [warning] it gives notice then and acts
-/// that many rounds later, even if the mission has moved on to another stage: the screens show what is coming.
+/// later, even if the mission has moved on to another stage: the screens show what is coming. The player has at least
+/// [warning] turns that begin or go on with the notice before it acts.
+///
+/// Its [id] is unique in the mission. Until it has acted nothing it spawns is there, so a condition that holds
+/// without them (`Not(Units(side: ...))`, `Not(GroupLeft(...))`, an empty land) must not decide the mission;
+/// [GroupBeaten] and [GroupBroken] are safe for a tag of their own. A notice is not taken back.
 final class Trigger {
   const Trigger(this.id, this.when, this.then, {this.warning = 0});
   final String id;
@@ -48,11 +53,11 @@ final class Trigger {
 }
 
 /// Something the player will be given, shown where it waits from the first round: a unit of [type] that becomes real
-/// when the group [tag] is spawned (on the same tile). Only for the screens: no rule reads it, nobody can attack it and
-/// it is in nobody's way.
+/// when the trigger [trigger] acts (which spawns it on the same tile). Only for the screens: no rule reads it, nobody
+/// can attack it and it is in nobody's way.
 final class Waiting {
-  const Waiting(this.tag, this.type, this.x, this.y);
-  final String tag;
+  const Waiting(this.trigger, this.type, this.x, this.y);
+  final String trigger;
   final UnitType type;
   final int x, y;
 }
@@ -159,12 +164,12 @@ final class Objectives {
   /// The triggers of every stage and of the whole mission.
   Iterable<Trigger> get allTriggers => [for (final s in stages) ...s.triggers, ...triggers];
 
-  /// What has been given notice of and is still to come, the soonest first.
+  /// What has been given notice of and is still to come, the soonest first. Nothing comes after the end.
   List<Arrival> arrivals(ObjectiveState progress) => [
-        for (final t in allTriggers)
+        for (final t in progress.verdict == null ? allTriggers : const <Trigger>[])
           if (progress.due[t.id] case final round?) Arrival(t.id, round, [...t.then.whereType<Spawn>()]),
       ]..sortSame((a, b) => a.round != b.round ? a.round.compareTo(b.round) : a.trigger.compareTo(b.trigger));
 
   /// What still waits to be given to the player.
-  Iterable<Waiting> stillWaiting(ObjectiveState progress) => waiting.where((w) => !progress.tags.containsKey(w.tag));
+  Iterable<Waiting> stillWaiting(ObjectiveState progress) => waiting.where((w) => !progress.fired.contains(w.trigger));
 }

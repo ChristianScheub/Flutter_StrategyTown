@@ -55,6 +55,25 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
 
+  // Nobody appears out of nowhere: who comes later is announced and enters over the edge, or was shown waiting.
+  test('every unit that arrives later comes over the edge with notice, or waits on the map', () {
+    for (final m in ww1Missions) {
+      final rows = (m.start as PlacedStart).rows;
+      final objectives = m.objectives!;
+      for (final trigger in objectives.allTriggers) {
+        for (final spawn in trigger.then.whereType<Spawn>()) {
+          for (final (type, x, y) in spawn.units) {
+            if (objectives.waiting.any((w) => w.type == type && w.x == x && w.y == y)) continue;
+            expect(trigger.warning, 2, reason: '${m.id} ${trigger.id}');
+            // The outer ring is sea; a column of arrivals is at most a few tiles deep.
+            final depth = [x, y, rows.first.length - 1 - x, rows.length - 1 - y].reduce((a, b) => a < b ? a : b);
+            expect(depth, inInclusiveRange(1, 3), reason: '${m.id} ${trigger.id} ${type.name} at $x,$y');
+          }
+        }
+      }
+    }
+  });
+
   // Guns wreck houses and airfields: what is to be taken counts as taken when it is gone.
   for (final (m, stage, places) in const [
     ('foch_03', 'village', [(33, 12)]),

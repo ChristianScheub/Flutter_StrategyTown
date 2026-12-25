@@ -25,7 +25,9 @@ abstract final class ObjectiveRules {
       if (after.researchOf(progress.side).active.length >= 2) Counter.twoUniversitiesBusy,
     };
     final counted = _count(before, after, progress.copyWith(done: done), usedUp: usedUp);
-    return _check(after.copyWith(scenario: after.scenario!.withObjectives(counted)), after.turn, roundEnded: false);
+    // After another side's command the player's turn of this round is over: a notice given now is first seen in the next.
+    return _check(after.copyWith(scenario: after.scenario!.withObjectives(counted)), after.turn,
+        roundEnded: false, unseen: !mine);
   }
 
   /// At the end of a round: [before] is the state the round ended with (before the towers fired), [after] the state
@@ -76,7 +78,7 @@ abstract final class ObjectiveRules {
     return lost == null && identical(done, progress.done) ? progress : progress.copyWith(lost: lost, done: done);
   }
 
-  static GameState _check(GameState state, int round, {required bool roundEnded}) {
+  static GameState _check(GameState state, int round, {required bool roundEnded, bool unseen = false}) {
     final mission = ObjectiveLibrary.of(state.scenario!.id);
     var next = state;
     ObjectiveState progress() => next.scenario!.objectives!;
@@ -112,7 +114,8 @@ abstract final class ObjectiveRules {
           continue;
         }
         if (trigger.warning > 0) {
-          put(progress().copyWith(due: {...progress().due, trigger.id: next.turn + trigger.warning}));
+          final at = next.turn + trigger.warning + (unseen ? 1 : 0);
+          put(progress().copyWith(due: {...progress().due, trigger.id: at}));
         } else {
           fire(trigger);
         }

@@ -7,6 +7,9 @@ import 'kit.dart';
 /// Where the player's army has to be when it has got back over the river.
 const _home = Area(1, 1, 7, 22);
 
+/// The wood where the flank corps hides.
+const _wood = Area(15, 1, 27, 4);
+
 /// 1. Lorraine, August 1914: the attack on the machine guns, and the way out when a corps breaks out of the wood.
 ///
 /// A river with one crossing lies behind the player. The ridge is wire (walls) with machine guns behind it; when two
@@ -34,18 +37,21 @@ final lorraine = mission(
       ...block(UnitType.soldierTroop, 32, 7, 10, wide: 2),
       Piece.unit(UnitType.cannon, 34, 10), Piece.unit(UnitType.cannon, 34, 13),
     ], ww1Techs, enemyFood),
-    scripted('flank', 'Flank corps', SeatRole.assault, const [], ww1Techs, enemyFood),
+    scripted('flank', 'Flank corps', SeatRole.assault, [
+      ...block(UnitType.soldierTroop, 17, 2, 10, wide: 5, tag: 'corps'),
+      ...block(UnitType.dragoon, 25, 3, 2, wide: 2, tag: 'corps'),
+    ], ww1Techs, enemyFood),
   ],
   wars: warWith(['ridge', 'flank']),
   objectives: Objectives(
     stages: [
       Stage('guns', const [Goal('guns', GroupBeaten('mg'))], triggers: [
-        Trigger('flank', const GroupBroken({'mg'}, fewerThan: 3), [
-          Spawn('flank', [...wave(UnitType.soldierTroop, 17, 2, 10, wide: 5), ...wave(UnitType.dragoon, 25, 3, 2, wide: 2)], tag: 'corps'),
-        ]),
+        // The corps waiting in the wood storms out.
+        const Trigger('flank', GroupBroken({'mg'}, fewerThan: 3), []),
       ]),
       const Stage('out', [Goal('out', GroupIn({'army'}, _home, min: 12))]),
     ],
+    orders: const [Order('flank', Hold(_wood), groups: {'corps'}, when: Not(Fired('flank')))],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 45,
     stars: const [Goal('army', GroupLeft({'army'}, min: 18)), Goal('fast', ByRound(36))],
