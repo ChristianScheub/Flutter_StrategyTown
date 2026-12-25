@@ -2418,7 +2418,7 @@
         "austrians": "Austrians",
         "prussians": "Prussians",
         "russians": "Russians",
-        "raiders": "Raiders at the bridge"
+        "raiders": "Raiders"
       },
       "napoleon_10": {
         "ney": "Centre corps",
@@ -6714,7 +6714,7 @@
           "flank": "Keep Plancenoit until the Emperor is out"
         },
         "hint": {
-          "home": "Leave a rearguard at Plancenoit; the rest goes for the road.",
+          "home": "Leave a rearguard at Plancenoit; the rest goes to the inn.",
           "grouchy": "Send a rider to the mill: Grouchy then holds back some Prussians."
         },
         "hintDone": {
@@ -7288,7 +7288,7 @@
           "fast": "Win by round 38"
         },
         "hint": {
-          "fort": "Cannons break walls; only your grenadiers can take the fort."
+          "fort": "Shoot the fort down with cannons, then storm it with soldier troops."
         },
         "lose": {
           "1": "Fewer than 2 cannons are left"
@@ -7296,7 +7296,7 @@
       },
       "napoleon_02": {
         "title": "The Bridge at Lodi",
-        "brief": "One bridge, their guns at the far end. Send the grenadiers, or find the ford the Austrians forgot.",
+        "brief": "One bridge, their guns at the far end. Send your soldier troops, or find the ford the Austrians forgot.",
         "goal": {
           "cross": "Bring 6 units across the river",
           "guns": "Destroy the Austrian guns",
@@ -7304,7 +7304,7 @@
           "fast": "Win by round 18"
         },
         "hint": {
-          "guns": "Guns first, then the bridge."
+          "guns": "Cross the bridge together. Only from its far end do your cannons reach."
         },
         "lose": {
           "1": "Fewer than 6 units are left"
@@ -7331,13 +7331,13 @@
         "title": "Marengo",
         "brief": "The battle is going badly and Desaix is far. Give ground slowly. When his drums are heard, attack.",
         "goal": {
-          "back": "Bring your line back to the second village",
+          "back": "Bring 10 units back to the west end of the woods",
           "turn": "Break the Austrian army",
           "line": "Still have 7 units when you win",
           "fast": "Win by round 28"
         },
         "hint": {
-          "back": "Fall back from village to village."
+          "back": "Fall back west between the woods. By round 12 Desaix comes anyway."
         },
         "lose": {
           "1": "The city is lost",
@@ -7355,16 +7355,16 @@
           "keepArmy": "Keep at least 9 units"
         },
         "hint": {
-          "leave": "Give ground on the right, then strike the middle.",
+          "leave": "Fall back over the stream in the middle. Your right wing holds.",
           "bait": "They come when fewer than 16 units hold your right.",
-          "heights": "They have left the heights. Go up now."
+          "heights": "Go up at once: soon their centre will stand on the heights."
         },
         "lose": {
           "1": "Your right wing falls too early",
           "2": "Your commander falls"
         },
         "act": {
-          "heights": "The trap is set. Let them come down, then take the heights.",
+          "heights": "The trap is set. Take the heights before their centre does.",
           "army": "The heights are yours. Break their army."
         }
       },
@@ -7373,7 +7373,7 @@
         "brief": "The Prussians march in two halves. Beat the first before the second hears the guns. Far away, Davout fights another Prussian army alone.",
         "goal": {
           "first": "Beat the first Prussian corps",
-          "second": "Beat the second before it joins",
+          "second": "Beat the second Prussian corps",
           "fast": "Win by round 30",
           "few": "Lose at most 24 units"
         },
@@ -7381,7 +7381,7 @@
           "first": "Fast troops to block, slow ones to kill."
         },
         "lose": {
-          "1": "The two corps join on the marked road",
+          "1": "14 of the second corps join the first",
           "2": "Your commander falls"
         }
       },
@@ -7391,7 +7391,7 @@
         "goal": {
           "fleches": "Take the small redoubts",
           "redoubt": "Take the Great Redoubt and keep your camp",
-          "guard": "Keep all your grenadiers (the Guard)",
+          "guard": "Keep all your soldier troops (the Guard)",
           "army": "Keep at least 18 units"
         },
         "hint": {
@@ -7406,7 +7406,7 @@
         "title": "The Berezina",
         "brief": "The army that marched in does not march out. Eblé's men have built two bridges in the icy water. Get the carts and the wounded over; those left behind are lost. Eblé will then set the bridges on fire.",
         "goal": {
-          "carts": "Bring 5 carts across the river",
+          "carts": "Bring 5 carts (farmers) 5 tiles past the river",
           "moreCarts": "Lose no cart",
           "army": "Keep 10 fighting units"
         },
@@ -7422,7 +7422,7 @@
         "title": "Leipzig",
         "brief": "The allied armies close round Leipzig and your Saxons are wavering. Hold the city, then get what you can over the one bridge.",
         "goal": {
-          "storm": "Throw back the first storm at all three gates",
+          "storm": "Throw back the storm at all three gates",
           "out": "Bring 10 units over the bridge",
           "army": "Still have 20 units when you win",
           "fast": "Win by round 34"
@@ -7431,7 +7431,7 @@
           "gates": "Hold the gates; send the reserve to the bridge in time."
         },
         "lose": {
-          "1": "Leipzig falls before the assaults end",
+          "1": "Leipzig falls before the storm is beaten",
           "2": "Fewer than 10 units are left"
         }
       }
@@ -10322,7 +10322,7 @@
         "austrians": "Österreicher",
         "prussians": "Preußen",
         "russians": "Russen",
-        "raiders": "Reiter an der Brücke"
+        "raiders": "Streifschar"
       },
       "napoleon_10": {
         "ney": "Korps der Mitte",
@@ -14618,7 +14618,7 @@
           "flank": "Halte Plancenoit, bis der Kaiser in Sicherheit ist"
         },
         "hint": {
-          "home": "Lass eine Nachhut in Plancenoit; der Rest zieht zur Straße.",
+          "home": "Lass eine Nachhut in Plancenoit; der Rest zieht zum Gasthof.",
           "grouchy": "Schick einen Reiter zur Mühle: Dann hält Grouchy einen Teil der Preußen auf."
         },
         "hintDone": {
@@ -15192,7 +15192,7 @@
           "fast": "Siege bis Runde 38"
         },
         "hint": {
-          "fort": "Geschütze brechen Mauern; nur deine Grenadiere nehmen das Fort ein."
+          "fort": "Schieß das Fort sturmreif, dann stürm es mit Soldatentrupps."
         },
         "lose": {
           "1": "Weniger als 2 Kanonen übrig sind"
@@ -15200,7 +15200,7 @@
       },
       "napoleon_02": {
         "title": "Die Brücke von Lodi",
-        "brief": "Eine Brücke, am anderen Ende ihre Geschütze. Schick die Grenadiere oder finde die Furt, die die Österreicher vergessen haben.",
+        "brief": "Eine Brücke, am anderen Ende ihre Geschütze. Schick die Soldatentrupps oder finde die Furt, die die Österreicher vergessen haben.",
         "goal": {
           "cross": "Bring 6 Einheiten über den Fluss",
           "guns": "Zerstöre die österreichischen Geschütze",
@@ -15208,7 +15208,7 @@
           "fast": "Siege bis Runde 18"
         },
         "hint": {
-          "guns": "Erst die Geschütze, dann die Brücke."
+          "guns": "Geh geschlossen hinüber. Erst vom Brückenende reichen deine Kanonen."
         },
         "lose": {
           "1": "Weniger als 6 Einheiten übrig sind"
@@ -15235,13 +15235,13 @@
         "title": "Marengo",
         "brief": "Die Schlacht läuft schlecht, und Desaix ist weit. Weich langsam zurück. Wenn seine Trommeln zu hören sind, greif an.",
         "goal": {
-          "back": "Führ deine Linie zum zweiten Dorf zurück",
+          "back": "Führ 10 Einheiten zum Westende der Wälder zurück",
           "turn": "Zerschlage das österreichische Heer",
           "line": "Habe beim Sieg noch 7 Einheiten",
           "fast": "Siege bis Runde 28"
         },
         "hint": {
-          "back": "Zieh dich von Dorf zu Dorf zurück."
+          "back": "Weich zwischen den Wäldern nach Westen. Desaix kommt spätestens Runde 12."
         },
         "lose": {
           "1": "Die Stadt fällt",
@@ -15259,16 +15259,16 @@
           "keepArmy": "Behalte mindestens 9 Einheiten"
         },
         "hint": {
-          "leave": "Weich rechts zurück, dann schlag in der Mitte zu.",
+          "leave": "Weich in der Mitte hinter den Bach. Dein rechter Flügel bleibt und hält.",
           "bait": "Sie kommen, wenn rechts weniger als 16 Einheiten stehen.",
-          "heights": "Sie haben die Höhe verlassen. Geh jetzt hinauf."
+          "heights": "Geh sofort hinauf: Bald steht ihre Mitte auf der Höhe."
         },
         "lose": {
           "1": "Dein rechter Flügel zu früh fällt",
           "2": "Dein Feldherr fällt"
         },
         "act": {
-          "heights": "Die Falle ist gestellt. Lass sie herabkommen, dann nimm die Höhe.",
+          "heights": "Die Falle ist gestellt. Nimm die Höhe, bevor ihre Mitte dort steht.",
           "army": "Die Höhe ist dein. Zerschlage ihr Heer."
         }
       },
@@ -15277,7 +15277,7 @@
         "brief": "Die Preußen marschieren in zwei Teilen. Schlage den ersten, bevor der zweite die Kanonen hört. Weit entfernt kämpft Davout allein gegen ein zweites preußisches Heer.",
         "goal": {
           "first": "Schlage das erste preußische Korps",
-          "second": "Schlage das zweite, bevor es sich vereint",
+          "second": "Schlage das zweite preußische Korps",
           "fast": "Siege bis Runde 30",
           "few": "Verliere höchstens 24 Einheiten"
         },
@@ -15285,7 +15285,7 @@
           "first": "Schnelle Truppen blockieren, langsame schlagen zu."
         },
         "lose": {
-          "1": "Die Korps sich an der markierten Straße vereinen",
+          "1": "14 vom zweiten Korps das erste erreichen",
           "2": "Dein Feldherr fällt"
         }
       },
@@ -15295,7 +15295,7 @@
         "goal": {
           "fleches": "Nimm die kleinen Schanzen",
           "redoubt": "Nimm die Große Schanze und halte dein Lager",
-          "guard": "Behalte alle Grenadiere (die Garde)",
+          "guard": "Behalte alle Soldatentrupps (die Garde)",
           "army": "Behalte mindestens 18 Einheiten"
         },
         "hint": {
@@ -15310,7 +15310,7 @@
         "title": "Die Beresina",
         "brief": "Das Heer, das einmarschiert ist, kommt nicht zurück. Eblés Männer haben zwei Brücken ins eisige Wasser gebaut. Bring Wagen und Verwundete hinüber; wer zurückbleibt, ist verloren. Danach zündet Eblé die Brücken an.",
         "goal": {
-          "carts": "Bring 5 Wagen über den Fluss",
+          "carts": "Bring 5 Wagen (Bauern) 5 Felder über den Fluss",
           "moreCarts": "Verliere keinen Wagen",
           "army": "Behalte 10 kämpfende Einheiten"
         },
@@ -15318,7 +15318,7 @@
           "clear": "Räum erst das andere Ufer, dann die Wagen."
         },
         "lose": {
-          "1": "Weniger als 5 Karren übrig sind",
+          "1": "Weniger als 5 Wagen übrig sind",
           "2": "Dein Feldherr fällt"
         }
       },
@@ -15326,7 +15326,7 @@
         "title": "Leipzig",
         "brief": "Die verbündeten Heere schließen sich um Leipzig, und deine Sachsen wanken. Halte die Stadt, dann bring über die einzige Brücke, was du kannst.",
         "goal": {
-          "storm": "Wirf den ersten Sturm an allen drei Toren zurück",
+          "storm": "Wirf den Sturm an allen drei Toren zurück",
           "out": "Bring 10 Einheiten über die Brücke",
           "army": "Habe beim Sieg noch 20 Einheiten",
           "fast": "Siege bis Runde 34"
@@ -15335,7 +15335,7 @@
           "gates": "Halte die Tore; schick die Reserve rechtzeitig zur Brücke."
         },
         "lose": {
-          "1": "Leipzig vor Ende der Angriffe fällt",
+          "1": "Leipzig vor Abwehr des Sturms fällt",
           "2": "Weniger als 10 Einheiten übrig sind"
         }
       }

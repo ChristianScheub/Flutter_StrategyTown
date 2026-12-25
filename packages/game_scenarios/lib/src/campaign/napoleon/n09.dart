@@ -36,7 +36,7 @@ final napoleonLeipzig = mission(
     scripted('russians', 'Russians', SeatRole.assault, [
       ...block(UnitType.musketeer, 36, 8, 10, width: 2, tag: 'r1'), ...block(UnitType.dragoon, 34, 9, 4, tag: 'r1'),
     ], const {}, hostFood),
-    scripted('raiders', 'Raiders at the bridge', SeatRole.assault, const [], const {}, hostFood),
+    scripted('raiders', 'Raiders', SeatRole.assault, const [], const {}, hostFood),
   ],
   wars: warWith(['austrians', 'prussians', 'russians', 'raiders']),
   alliances: const [Alliance([you, 'saxons']), Alliance(['austrians', 'prussians', 'russians', 'raiders'])],
