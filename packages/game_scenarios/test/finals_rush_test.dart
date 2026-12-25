@@ -1,0 +1,76 @@
+import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
+import 'package:test/test.dart';
+import 'support/bot.dart';
+import 'support/solutions_modern.dart';
+import 'support/solutions_ww1.dart';
+import 'support/solutions_ww2.dart';
+
+/// No way past the army: in the three great finales nobody wins by sending a part of the army straight at the enemy
+/// general and breaking an army that has not been fought.
+void main() {
+  final all = [...ww1Missions, ...ww2Missions, ...modernMissions];
+  final sols = {...ww1Solutions, ...ww2Solutions, ...modernSolutions};
+  setUpAll(() { Campaign.install(); for (final m in all) { ObjectiveLibrary.register(m.id, m.objectives!); final s = m.start as PlacedStart; Maps.register(s.mapId, SketchWorld(s.rows)); } TurnOrchestrator.verbose = false; });
+  final groups = <String, bool Function(Unit)>{
+    'air': (u) => u.isAir, 'fast': (u) => const {UnitType.dragoon, UnitType.tank, UnitType.mainBattleTank, UnitType.airship}.contains(u.type),
+    'all': (u) => u.type != UnitType.commander, 'sea': (u) => u.isNaval,
+  };
+  test('varga_10: their general is not on the field before his army has been fought', () {
+    GameRng.seed(5);
+    final bot = Bot.of(all.firstWhere((m) => m.id == 'varga_10'));
+    final smart = sols['varga_10']!();
+    bot.play((b) {
+      final tags = b.state.scenario!.objectives!.tags;
+      final living = b.state.units.map((u) => u.id).toSet();
+      if (tags['general'] != null) {
+        expect(tags['ring']!.where(living.contains).length, lessThan(tags['ring']!.length));
+      }
+      smart(b);
+    }, rounds: 95);
+    expect(bot.state.scenario!.objectives!.tags['general'], isNotNull);
+  });
+
+  for (final id in ['foch_10', 'ike_10', 'varga_10']) {
+    for (final from in ['start', 'last']) {
+      for (final MapEntry(key: name, value: who) in groups.entries) {
+        test('$id: $name units at the general from the ${from == 'start' ? 'first round' : 'last act'}', () {
+          GameRng.seed(5);
+          final m = all.firstWhere((m) => m.id == id);
+          final bot = Bot.of(m);
+          final smart = sols[id]!();
+          // How many of the army still stood, and how many there were, the last time the general was seen.
+          var fought = true;
+          void watch(Bot b) {
+            final objectives = b.state.scenario!.objectives!;
+            final army = {for (final g in m.objectives!.battle!.army) ...?objectives.tags[g]};
+            final living = b.state.units.map((u) => u.id).toSet();
+            if (objectives.tags['general']?.any(living.contains) ?? false) fought = army.any((u) => !living.contains(u));
+          }
+
+          final v = bot.play((b) {
+            watch(b);
+            final stage = b.state.scenario!.objectives!.stage;
+            final g = b.state.scenario!.objectives!.tags['general'];
+            final general = g == null ? null : b.state.units.where((u) => g.contains(u.id)).firstOrNull;
+            final go = (from == 'start' || stage == m.objectives!.stages.last.id);
+            if (!go || general == null) { smart(b); return; }
+            final ids = [for (final u in b.mine()) if (u.isCombatUnit && who(u)) u.id];
+            b.strike(ids);
+            for (final i in ids) {
+              final u = b.unit(i);
+              if (u == null) continue;
+              b.march(i, general.position);
+              b.strike([i]);
+              if (u.isAir) { final home = b.built(BuildingType.airfield); if (home.isNotEmpty) b.march(i, home.first.position); }
+            }
+          }, rounds: m.objectives!.roundLimit! + 5);
+          final objectives = bot.state.scenario!.objectives!;
+          final gone = objectives.tags['general'] != null && !bot.state.units.any((u) => objectives.tags['general']!.contains(u.id));
+          // A general who fell (or fled with his army) was never taken from an army that stood untouched.
+          if (gone) expect(fought, isTrue, reason: 'won ${v?.won} round ${v?.round}');
+        }, timeout: const Timeout(Duration(minutes: 10)));
+      }
+    }
+  }
+}

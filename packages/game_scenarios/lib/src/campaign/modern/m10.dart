@@ -81,8 +81,9 @@ final portAmbry = mission(
       ]),
     ],
     triggers: const [
-      // Their general reaches the field with the landing, so nobody can take him off it before.
-      Trigger('general', InStage('port'), [
+      // Their general comes up only once his army has been fought, so no strike from the air ends the battle before it
+      // began.
+      Trigger('general', AllOf([InStage('port'), GroupBroken({'ring'}, fewerThan: 20)]), [
         Spawn('siege', [(UnitType.commander, 34, 3)], tag: 'general'),
         Spawn('siege', [(UnitType.samLauncher, 34, 4), (UnitType.samLauncher, 35, 3), (UnitType.mobileRadar, 35, 4)], tag: 'staff'),
       ]),
