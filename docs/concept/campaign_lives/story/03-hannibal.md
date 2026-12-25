@@ -9,29 +9,29 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** 229 BC · Iberia
 - **when de:** 229 v. Chr. · Iberien
-- **story en:** Carthage has lost a long war against Rome, and Sicily with it. It had to pay the victor dearly. So your father Hamilcar crossed to Iberia, today's Spain, to build new strength there. Since childhood the army camp has been your home.
-- **story de:** Karthago hat den langen Krieg gegen Rom verloren und mit ihm Sizilien. Dem Sieger musste es teuer zahlen. Darum ging dein Vater Hamilkar nach Iberien, ins heutige Spanien, um neue Macht aufzubauen. Seit deiner Kindheit ist das Heerlager dein Zuhause.
+- **story en:** You are Hannibal. Your city, Carthage in North Africa, lost a long war against Rome and had to pay dearly. Your father Hamilcar is building new strength in Iberia, today's Spain. As a boy you came there with him.
+- **story de:** Du bist Hannibal. Deine Stadt Karthago in Nordafrika hat einen langen Krieg gegen Rom verloren und musste teuer zahlen. Dein Vater Hamilkar baut in Iberien, dem heutigen Spanien, neue Macht auf. Als Junge bist du mit ihm dorthin gekommen.
 
 ## 2. Saguntum / Sagunt (`hannibal_02`)
 
 - **when en:** 219 BC · East coast of Iberia
 - **when de:** 219 v. Chr. · Ostküste Iberiens
-- **story en:** Your father is dead, his successor was murdered, and at twenty-six the army has chosen you. Rome and Carthage once agreed on the river Ebro as a border. Saguntum lies on your side of it, yet Rome claims to protect it. Its envoys have warned you.
-- **story de:** Dein Vater ist tot, sein Nachfolger wurde ermordet, und mit 26 Jahren hat das Heer dich gewählt. Rom und Karthago haben einst den Ebro als Grenze vereinbart. Sagunt liegt auf deiner Seite, doch Rom will es schützen. Seine Gesandten haben dich gewarnt.
+- **story en:** Your father is dead, his successor was murdered, and in 221 BC the army chose you. Rome and Carthage had agreed on the river Ebro as a border. Saguntum lies on your side of it, yet Rome claims to protect it. You mean to attack it all the same.
+- **story de:** Dein Vater ist tot, sein Nachfolger wurde ermordet, und 221 hat das Heer dich gewählt. Rom und Karthago hatten den Ebro als Grenze vereinbart. Sagunt liegt auf deiner Seite, doch Rom will es schützen. Du willst es trotzdem angreifen.
 
 ## 3. Through Gaul / Durch Gallien (`hannibal_03`)
 
 - **when en:** Summer 218 BC · Southern Gaul
 - **when de:** Sommer 218 v. Chr. · Südgallien
-- **story en:** Saguntum has fallen, and Rome has declared war. Rome rules the sea, so you choose what nobody expects: the land route to Italy with foot, riders and elephants. The Pyrenees lie behind you. The peoples ahead owe neither side anything.
-- **story de:** Sagunt ist gefallen, und Rom hat den Krieg erklärt. Weil Rom das Meer beherrscht, wählst du, womit niemand rechnet: den Landweg nach Italien, mit Fußvolk, Reitern und Elefanten. Die Pyrenäen liegen hinter dir. Die Völker vor dir schulden keiner Seite etwas.
+- **story en:** Saguntum has fallen, and Rome has declared war. Rome rules the sea, so you choose the land route to Italy with foot, riders and elephants. The Pyrenees lie behind you. Ahead is Gaul, today's France, whose peoples owe neither side anything.
+- **story de:** Sagunt ist gefallen, und Rom hat den Krieg erklärt. Weil Rom das Meer beherrscht, wählst du den Landweg nach Italien, mit Fußvolk, Reitern und Elefanten. Die Pyrenäen liegen hinter dir. Vor dir liegt Gallien, das heutige Frankreich.
 
 ## 4. The Rhône / Die Rhône (`hannibal_04`)
 
 - **when en:** September 218 BC · On the Rhône
 - **when de:** September 218 v. Chr. · An der Rhône
-- **story en:** You have reached the broad river, and time presses. Rome wanted to stop you in Iberia: the consul Scipio set out with an army and has now landed near the river's mouth. If he catches you here, the march to Italy may end before it has begun.
-- **story de:** Du hast den breiten Strom erreicht, und die Zeit drängt. Rom wollte dich in Iberien aufhalten: Der Konsul Scipio ist mit einem Heer aufgebrochen und nahe der Mündung gelandet. Holt er dich hier ein, kann der Zug nach Italien enden, bevor er richtig begonnen hat.
+- **story en:** You have reached the broad river, and time presses. The consul Scipio, one of Rome's two leaders for the year, set out to stop you and has landed near its mouth. If he catches you here, you may never reach the Alps.
+- **story de:** Du hast den breiten Strom erreicht, und die Zeit drängt. Der Konsul Scipio, einer der zwei Jahresführer Roms, will dich aufhalten und ist nahe der Mündung gelandet. Holt er dich hier ein, erreichst du die Alpen vielleicht nie.
 
 ## 5. The Alps / Die Alpen (`hannibal_05`)
 
@@ -45,7 +45,7 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 - **when en:** November 218 BC · River Ticinus
 - **when de:** November 218 v. Chr. · Am Ticinus
 - **story en:** You are in Italy. The mountains have cost you many men and animals, and the rest are worn out. Scipio has hurried back to stop you before the Gauls of the plain take your side. For the first time you face each other on Italian soil.
-- **story de:** Du bist in Italien. Die Berge haben viele Männer und Tiere gekostet, und wer übrig ist, ist erschöpft. Scipio ist zurückgeeilt, um dich zu stellen, ehe sich die Gallier der Ebene dir anschließen. Zum ersten Mal steht ihr euch in Italien gegenüber.
+- **story de:** Du bist in Italien. Die Berge haben viele Männer und Tiere gekostet, und wer übrig ist, ist erschöpft. Scipio ist zurückgeeilt, um dich zu stellen, ehe sich die Gallier der Ebene dir anschließen. Zum ersten Mal trefft ihr euch auf italischem Boden.
 
 ## 7. The Trebia / Die Trebia (`hannibal_07`)
 
@@ -65,8 +65,8 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** Late summer 217 BC · Campania
 - **when de:** Spätsommer 217 v. Chr. · Kampanien
-- **story en:** After two disasters Rome has given all power to one man, Quintus Fabius Maximus. He refuses battle, follows you along the heights and waits. You have plundered the rich plain of Campania, but you cannot spend the winter here.
-- **story de:** Nach zwei Niederlagen hat Rom einem Mann alle Macht gegeben: Quintus Fabius Maximus. Er stellt sich keiner Schlacht, folgt dir auf den Höhen und wartet. Du hast die reiche Ebene Kampaniens geplündert, doch den Winter kannst du hier nicht verbringen.
+- **story en:** After two disasters Rome has made one man dictator, with all power: Quintus Fabius Maximus. He refuses battle, follows you along the heights and waits. You have plundered the rich plain of Campania, but you cannot spend the winter here.
+- **story de:** Nach zwei Niederlagen hat Rom einen Diktator mit aller Macht ernannt: Quintus Fabius Maximus. Er stellt sich keiner Schlacht, folgt dir auf den Höhen und wartet. Du hast die reiche Ebene Kampaniens geplündert, doch den Winter kannst du hier nicht verbringen.
 
 ## 10. Cannae (`hannibal_10`)
 
