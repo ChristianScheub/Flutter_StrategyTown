@@ -59,6 +59,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Mid-battle turn:** When the fort falls, a British landing comes ashore behind your battery and the town garrison sallies: your guns must turn round while the infantry is still up the hill.
 
+**Countdown:** The British landing comes three rounds after the fort falls; the hint counts them down. (The night storm of the day is told in the briefing only: there is no weather.)
+
 **Map:** A bay with a harbour below, the fort on a grass rise ringed by mountains, one path up and one along the shore.
 
 | Side | Order in the script | Troops |
@@ -103,6 +105,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Mid-battle turn:** As soon as your first unit is over, the Austrian horse reappears on your own bank: the crossing is now fought in both directions.
 
+**Countdown:** Until round 8 the Austrians can be caught at the river; then their guns are reinforced by a second battery (Spawn).
+
 **Map:** A broad river with one crossing (a strip of land) in the middle and one far ford; a village on your bank.
 
 | Side | Order in the script | Troops |
@@ -139,13 +143,15 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | charges | Break all three Mamluk charges | Zerschlage alle drei Mamlukenangriffe |
-| camp | Take the Mamluk camp | Nimm das Lager der Mamluken ein |
+| camp | Catch the Mamluk camp before it reaches the Nile | Fang das Lager der Mamluken ab, bevor es den Nil erreicht |
 
-**Defeat:** Fewer than 12 units of yours are left.
+**Defeat:** The camp reaches the Nile, or fewer than 12 units of yours are left.
 
 **Twist and decision:** The squares (two marked areas) protect each other: one that stands alone is surrounded.
 
-**Mid-battle turn:** The charges come from three sides one after another; when the third breaks, their chief rides out of the camp with the guns. Squares that drifted apart are cut off.
+**Mid-battle turn:** The charges come from three sides one after another; when the third breaks, their chief rides out of the camp with the guns. Squares that drifted apart are cut off. Then their camp flees towards the Nile: catch it before it gets there.
+
+**Countdown:** The third charge comes when the second is broken, or at round 14 at the latest: a slow player meets two at once.
 
 **Map:** Open desert, the Nile along the left edge, two marked squares, a camp by the river.
 
@@ -154,7 +160,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (26) | — | 1 commander, 18 musketeers, 4 cannons, 3 dragoons |
 | First and second charge (22) | assault: Spawn from two sides, one after the other | 12 knights, 10 riders |
 | Third charge (14) | guard: Spawn from the rear when the second is beaten | 8 knights, 6 riders |
-| Mamluk camp (12) | guard: hold; `Assault` when the third charge is beaten | 10 soldier troops, 2 cannons |
+| Mamluk camp (12) | guard: hold; `Flee(Nile)` when the third charge is beaten | 10 soldier troops, 2 cannons |
 
 **Round limit:** 35 · **Food:** 3500
 
@@ -189,17 +195,20 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** Desaix arrives at round 10. Sacrificing a rearguard buys time but costs a star.
 
-**Mid-battle turn:** Falling back to the second village brings Desaix at once, not a fixed round: retreat early and he comes early, but the Austrians then bring a second column down the vineyard flank.
+**Mid-battle turn:** Falling back to the second village brings Desaix at once, not a fixed round: retreat early and he comes early, but the Austrians then bring a second column down the vineyard flank. Desaix leads one charge and falls (his group is removed by script, `Rout`); Kellermann's dragoons stay yours and finish it.
+
+**Countdown:** The battle is being lost: at round 12 Desaix comes whether or not your line has reached the village, but by then the Austrians hold more of the road.
 
 **Map:** Farm villages along a long road from left to right, vineyards (forest) on the flanks.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (27) | — | 1 commander, 18 musketeers, 4 dragoons, 4 cannons |
+| Ally: Desaix (13) | guard: arrives with the turn, `Advance(road)`, then `Rout` by a trigger: he falls | 1 commander, 12 musketeers |
 | Austrians (41) | assault: advance along the road | 28 musketeers, 8 dragoons, 5 cannons |
 | Flank column (16) | guard: Spawn on the vineyard flank when Desaix arrives | 10 musketeers, 6 dragoons |
 
-**Round limit:** 40 · **Food:** 7000 · **Start:** a city on the village road with barracks, library and farms; Desaix (12 musketeers) and Kellermann (8 dragoons) arrive when your line reaches the second village
+**Round limit:** 40 · **Food:** 5200 · **Start:** a city on the village road with barracks, library and farms; Kellermann (8 dragoons, yours) arrives with Desaix when your line reaches the second village
 
 **Bonus stars**
 
@@ -225,15 +234,17 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| bait | Draw the enemy off the Pratzen heights | Locke den Feind von der Pratzenhöhe |
-| heights | Take the heights | Nimm die Höhe ein |
+| leave | Give up the Pratzen heights: bring your centre back behind the stream | Gib die Pratzenhöhe auf: Zieh deine Mitte hinter den Bach zurück |
+| heights | Take the heights back | Nimm die Höhe zurück |
 | army | Break their army | Zerschlage ihr Heer |
 
 **Defeat:** Your right wing is wiped out while the enemy still holds the heights, or your commander falls.
 
 **Twist and decision:** The weak wing is yours to defend: too strong and they do not come, too weak and it breaks.
 
-**Mid-battle turn:** When your troops stand on the heights, the Russian Guard strikes them from behind; Davout does not come at a set round but when your right wing has lost half its men.
+**Mid-battle turn:** You begin on the Pratzen heights and have to give them up. When the enemy has come down to chase your weak wing, you go back up into their middle, and the Russian Guard strikes you from behind.
+
+**Countdown:** The enemy comes down when your centre has left; if you have not left the heights by round 8, they attack you there in full strength.
 
 **Map:** A plateau in the middle, frozen ponds on the right (water), your army in three parts.
 
@@ -280,6 +291,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Mid-battle turn:** The beaten first corps does not end it: the fugitives of Davout's battle stream into your rear as a third force, between you and your guns.
 
+**Countdown:** The second corps marches from the start: the road it needs is visible, and it arrives about round 12 if nobody blocks it.
+
 **Map:** A plateau with a single steep path, a river valley, two towns.
 
 | Side | Order in the script | Troops |
@@ -322,7 +335,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** Your eight grenadiers are the Guard, the only soldier troops in the army: send them for the last redoubt or save them.
 
-**Mid-battle turn:** When the two small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed.
+**Mid-battle turn:** When the two small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed. A redoubt you leave empty is retaken by fresh Russian infantry (Spawn).
+
+**Countdown:** The horsemen reach your camp three rounds after they appear.
 
 **Map:** Three walled redoubts on low ridges; a river on one side, a forest on the other with a flanking path.
 
@@ -367,7 +382,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Mid-battle turn:** The first cart across wakes Chichagov on the far bank; when half the carts are over, Cossacks fall on the ones still waiting. Which side gets your dragoons is decided twice.
 
-**Map:** A winding river with two crossings (strips of land, Eblé's bridges); forest beyond; the carts on the near bank.
+**Countdown:** At round 20 the bridges are set on fire: what has not crossed by then is lost (the round limit is 20, the text counts down).
+
+**Map:** A winding river with two crossings (strips of land, Eblé's bridges); forest beyond; the carts on the near bank. Chichagov's guns stand on the far bank and fire on the crossings.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -375,8 +392,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Wittgenstein (22) | assault: press from behind | 12 musketeers, 8 riders, 2 cannons |
 | Chichagov (14) | assault: block the far side | 10 musketeers, 4 dragoons |
 | Cossacks (10) | guard: Spawn behind the waiting carts when 3 carts are across, then `Assault` | 10 riders |
+| Guns on the far bank (3) | guard: hold the far bank | 3 cannons |
 
-**Round limit:** 30 · **Food:** 3800
+**Round limit:** 20 · **Food:** 2500
 
 **Bonus stars**
 
@@ -411,6 +429,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Mid-battle turn:** In the middle of the first storm the Saxons turn their guns round inside your line; then raiders appear at the bridge behind you. Three gates, a traitor and the way out, all at once.
 
+**Countdown:** At round 24 the bridge is blown too early: units still in the town are lost (round limit 24, counted down on screen text).
+
 **Map:** A walled town in a river bend with three gates (a tower at each), one towards each army; one crossing (a strip of land) out.
 
 | Side | Order in the script | Troops |
@@ -422,7 +442,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Russians (22) | assault: from the third | 16 musketeers, 6 dragoons |
 | Bridge raiders (8) | guard: Spawn at the bridge at round 14, then `Assault` | 8 riders |
 
-**Round limit:** 30 · **Food:** 4600 · **Start:** Leipzig is your city with barracks, library and farms
+**Round limit:** 24 · **Food:** 3700 · **Start:** Leipzig is your city with barracks, library and farms
 
 **Bonus stars**
 
@@ -456,7 +476,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Twist and decision:** In act 3 the Imperial Guard storms the ridge and is thrown back by script, as it was. Send a rider to Grouchy and his corps keeps some Prussians busy: the second wave comes smaller. It buys time, nothing more. The rider goes to the mill (a building) at the right edge of the field.
 
-**Mid-battle turn:** Three turns: the Prussians appear in your flank; the Guard is thrown back; and then Ney's corps breaks and flees, tearing a hole in your line that the allies pour through.
+**Mid-battle turn:** Three turns: the Prussians appear in your flank; the Guard is thrown back; and then Ney's corps breaks and flees, tearing a hole in your line that the allies pour through. The Guard's survivors form squares on the road and cover the Emperor.
+
+**Countdown:** The second Prussian wave arrives at round 20 (later with the Grouchy rider); the Guard goes up when Plancenoit is cleared.
 
 **Map:** A shallow valley between two ridges; Hougoumont and La Haye Sainte as walled farms; Plancenoit behind your right; an inn (a building) at the rear marks the way to France; a mill at the right edge; the Prussians come from beyond it.
 
@@ -499,11 +521,11 @@ The success message is "Army saved" / "Armee gerettet", never a victory at Water
 | 1 | take a height with guns | 12 | 20 | artillery wins | easy |
 | 2 | storm a crossing | 15 | 21 | a narrow passage under fire | easy to medium |
 | 3 | defensive squares | 26 | 48 | formation: hold together | medium |
-| 4 | lost battle turned | 27 | 57 | fall back to bring help, then counter | hard |
+| 4 | lost battle turned | 27 + 13 allied | 57 | fall back to bring help, then counter | hard |
 | 5 | trap: lure the enemy off the heights | 37 + 16 allied | 66 | strategic bait; the chapter's summit | hard |
 | 6 | beat a split army one half at a time | 43 | 69 | interior lines | medium |
 | 7 | frontal assault on redoubts | 45 | 66 | attrition: what a victory costs | hard |
-| 8 | escort across a river under attack | 31 | 46 | protect the carts with a shrinking army | hard |
+| 8 | escort across a river under attack | 31 | 49 | protect the carts with a shrinking army | hard |
 | 9 | holding battle against three armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
 | 10 | great battle in three acts: attack, then get out | 51 + 20 allied | 82 | everything; knowing when it is lost | very hard |
 
