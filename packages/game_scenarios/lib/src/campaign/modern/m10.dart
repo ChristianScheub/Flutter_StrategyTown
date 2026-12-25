@@ -9,7 +9,6 @@ import 'kit.dart';
 const _safe = Area(8, 1, 14, 6);
 const _beside = Area(33, 9, 36, 16);
 const _fleesBelow = 14;
-const _foughtBelow = 20;
 
 /// 10. Port Ambry: blind the radar, hold the fleet while the townspeople leave, then land, stop the rocket launchers
 /// and reach the port.
@@ -96,7 +95,7 @@ final portAmbry = mission(
       // been fought: no strike from the air ends the battle before it began.
       Trigger('break', AnyOf([
         GroupBroken({'ring'}, fewerThan: _fleesBelow),
-        AllOf([InStage('port'), GroupBeaten('general'), GroupBroken({'ring'}, fewerThan: _foughtBelow)]),
+        AllOf([InStage('port'), GroupBeaten('general')]),
       ]), [
         Rout({'ring', 'general'}),
       ]),
