@@ -75,7 +75,8 @@ class EraCoach extends StatelessWidget {
 
 /// What the words of the era screens mean ("?").
 abstract final class EraHelp {
-  static Future<void> show(BuildContext context) => showDialog<void>(
+  /// [capped]: a mission set in its time, where no next era opens.
+  static Future<void> show(BuildContext context, {bool capped = false}) => showDialog<void>(
         context: context,
         builder: (dialogContext) => Dialog(
           backgroundColor: HudStyle.panelSolid,
@@ -103,7 +104,9 @@ abstract final class EraHelp {
                         'prev': EraRules.info(EraRules.eras.last.number - 1).nameIn(context),
                       })),
                   _item(context.t('eraHelp:itemGate'),
-                      context.t('eraHelp:gateText', args: {'percent': (TechTree.eraProgress * 100).round()})),
+                      capped
+                          ? notInMissionLine(context)
+                          : context.t('eraHelp:gateText', args: {'percent': (TechTree.eraProgress * 100).round()})),
                   _item(context.t('eraHelp:itemCatchUp'),
                       context.t('eraHelp:catchUpText', count: EraRules.minTurns, args: {
                         'rival': (EraRules.rivalShare * 100).round(),

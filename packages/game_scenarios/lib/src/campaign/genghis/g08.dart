@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// Zhongdu, 1215: no grain column may reach the gate.
 final genghisGrain = mission(
+  age: 2,
   id: 'genghis_08',
   title: 'The Hungry Capital',
   rows: (Sketch(44, 30)
@@ -75,7 +76,7 @@ final genghisGrain = mission(
       Goal('few', LostAtMost(9, units: {UnitType.rider, UnitType.archer, UnitType.knight, UnitType.commander})),
       Goal('fast', ByRound(35)),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [Hint('far', Not(RoundReached(8)))],
   ),
 );

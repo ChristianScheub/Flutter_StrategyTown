@@ -1,6 +1,8 @@
 # Research: Frederick the Great
 
-For `chapters/06-frederick.md`. Checked in December 2026. Direct page fetches of en.wikipedia.org and historyofwar.org were blocked, so **every linked source was seen only as a search summary**. Points marked (unchecked) rest on background knowledge and need a library check.
+For `chapters/06-frederick.md`. First written while Wikipedia was blocked, from search summaries. In December 2026 the
+links marked ✓ were checked against the article text (searched for the points here, not read from end to end); the others
+are still **search summaries** only. Points marked (unchecked) rest on background knowledge and need a library check.
 
 ## Narrative arc and tone
 
@@ -13,25 +15,33 @@ His father (the soldiers and the money); Schwerin (dies at Prague); Seydlitz; Zi
 
 ## Secured facts
 
-- 1740: about 81,000 men and a full treasury inherited; invasion of Silesia on 16 December, after an ultimatum of 11 December, without a declaration of war ([overview](https://en.wikipedia.org/wiki/Silesian_Wars)).
-- Mollwitz, 10 April 1741: cavalry routed, Schwerin urges the king to leave, infantry wins ([British Battles](https://britishbattles.com/frederick-the-great-wars/the-battle-of-mollwitz), [article](https://en.wikipedia.org/wiki/Battle_of_Mollwitz)).
-- Chotusitz, 17 May 1742: **Frederick** was ahead with the advance guard; **Leopold** held Chotusitz with the main body until the king returned ([article](https://en.wikipedia.org/wiki/Battle_of_Chotusitz)).
-- Hohenfriedberg, 4 June 1745: night march, Saxons beaten at dawn; charge of the Bayreuth dragoons ([article](https://en.wikipedia.org/wiki/Battle_of_Hohenfriedberg)).
-- Soor, 30 September 1745 ([article](https://en.wikipedia.org/wiki/Battle_of_Soor)).
-- Called "the Great" from his return to Berlin after the Peace of Dresden, **1745** ([account](https://www.worldhistory.org/Frederick_the_Great/)).
-- Lobositz, 1 October 1756: relief stopped; the Saxons at Pirna surrender in mid-October and are forced into Prussian service ([article](https://en.wikipedia.org/wiki/Battle_of_Lobositz), [Pirna](https://en.wikipedia.org/wiki/Siege_of_Pirna)).
-- Prague, 6 May 1757: Schwerin killed with a colour in his hand ([article](https://www.wikiwand.com/en/articles/Battle_of_Prague_(1757))).
-- Kolin, 18 June 1757: about 34,000 Prussians against 54,000; losses about 13,700 against 8,000 ([article](https://en.wikipedia.org/wiki/Battle_of_Kol%C3%ADn)).
-- Rossbach, 5 November 1757: cavalry hidden behind rising ground ([British Battles](https://www.britishbattles.com/frederick-the-great-wars/seven-years-war/battle-of-rossbach/)).
+- 1740: about 81,000 men and a full treasury inherited; invasion of Silesia on 16 December, after an ultimatum of 11 December, without a declaration of war ([overview](https://en.wikipedia.org/wiki/Silesian_Wars) ✓).
+- Mollwitz, 10 April 1741: cavalry routed, Schwerin urges the king to leave, infantry wins ([British Battles](https://britishbattles.com/frederick-the-great-wars/the-battle-of-mollwitz), [article](https://en.wikipedia.org/wiki/Battle_of_Mollwitz) ✓).
+- Chotusitz, 17 May 1742: **Frederick** was ahead with the advance guard; **Leopold** held Chotusitz with the main body until the king returned ([article](https://en.wikipedia.org/wiki/Battle_of_Chotusitz) ✓,
+  [German article](https://de.wikipedia.org/wiki/Schlacht_bei_Chotusitz) ✓).
+- Hohenfriedberg, 4 June 1745: night march, Saxons beaten at dawn; charge of the Bayreuth dragoons ([article](https://en.wikipedia.org/wiki/Battle_of_Hohenfriedberg) ✓).
+- Soor, 30 September 1745 ([article](https://en.wikipedia.org/wiki/Battle_of_Soor) ✓).
+- Called "the Great" from **1745**: from his return to Berlin after the Peace of Dresden
+  ([account](https://www.worldhistory.org/Frederick_the_Great/)), or already soon after Hohenfriedberg
+  ([article](https://en.wikipedia.org/wiki/Battle_of_Hohenfriedberg) ✓).
+- Lobositz, 1 October 1756: relief stopped; the Saxons at Pirna surrender in mid-October and are forced into Prussian service ([article](https://en.wikipedia.org/wiki/Battle_of_Lobositz) ✓, [Pirna](https://en.wikipedia.org/wiki/Siege_of_Pirna) ✓).
+- Prague, 6 May 1757: Schwerin killed with a colour in his hand ([article](https://en.wikipedia.org/wiki/Battle_of_Štěrboholy) ✓, which confirms his death at
+  the head of his men and the old fish ponds; the colour is from a summary,
+  [wikiwand](https://www.wikiwand.com/en/articles/Battle_of_Prague_(1757))).
+- Kolin, 18 June 1757: about 34,000 Prussians against 54,000; losses about 13,700 against 8,000 ([article](https://en.wikipedia.org/wiki/Battle_of_Kol%C3%ADn) ✓).
+- Rossbach, 5 November 1757: Seydlitz's cavalry hidden behind a low hill ([article](https://en.wikipedia.org/wiki/Battle_of_Rossbach) ✓,
+  [British Battles](https://www.britishbattles.com/frederick-the-great-wars/seven-years-war/battle-of-rossbach/)).
 - Neumarkt, 4 December: Prussian vanguard takes the town, the Austrian field bakery and several hundred Croats ([Kronoskaf](https://www.kronoskaf.com/syw/index.php?title=1757-12-05_-_Battle_of_Leuthen), [Warfare History Network](https://warfarehistorynetwork.com/article/the-battle-of-leuthen-covered-in-glory/)).
-- Leuthen, 5 December: feint against one Austrian wing, hidden march to the other; **Zieten** fights Nádasdy beside the main attack, **Driesen** with the other cavalry wing later strikes Lucchesi ([WarHistory](https://warhistory.org/article/leuthen)).
+- Leuthen, 5 December: feint against one Austrian wing, hidden march to the other; **Zieten** fights Nádasdy beside the main attack, **Driesen** with the other cavalry wing later strikes Lucchesi ([German article](https://de.wikipedia.org/wiki/Schlacht_bei_Leuthen) ✓,
+  [WarHistory](https://warhistory.org/article/leuthen); the [English article](https://en.wikipedia.org/wiki/Battle_of_Leuthen) ✓ also has Zieten's
+  squadrons meeting Lucchesi). The bakery at Neumarkt is on neither Wikipedia page: it rests on the summaries.
 - The war ends in 1763, a little over five years after Leuthen.
 
 ## Disputed
 
-- Leuthen strengths: about 33,000 to 39,000 against 60,000 to 66,000 ([German article](https://de.wikipedia.org/wiki/Schlacht_bei_Leuthen)).
+- Leuthen strengths: about 33,000 to 39,000 against 60,000 to 66,000 ([German article](https://de.wikipedia.org/wiki/Schlacht_bei_Leuthen) ✓).
 - Parchwitz speech (3 December): wording handed down later; do not quote it as verbatim (unchecked).
-- Prague's ponds were drained fish ponds with soft mud, not open water (unchecked).
+- Prague: the infantry met the remains of fish ponds; "drained" and the depth of the mud are unchecked.
 - The "Leuthen chorale" sung by the army is largely later legend (unchecked).
 
 ## Reception in Germany

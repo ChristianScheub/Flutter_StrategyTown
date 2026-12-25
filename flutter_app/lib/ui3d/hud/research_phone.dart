@@ -552,7 +552,9 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
   Widget _goalRow() {
     final goal = _goal;
     final auto = ref.read(researchAutopilotProvider);
-    final eraGoal = _settings.goal == ResearchGoal.era && EraRules.eraOf(_state, _me) < _settings.era;
+    final eraGoal = _settings.goal == ResearchGoal.era &&
+        EraRules.eraOf(_state, _me) < _settings.era &&
+        _settings.era <= ResearchRules.eraCap(_state);
     final Widget label;
     if (goal != null) {
       final way = ResearchTree.wayTo(_state, _me, goal.id, _settings.preference);
@@ -840,6 +842,9 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
   }
 
   Widget _lockedEra() {
+    if (_era > ResearchRules.eraCap(_state)) {
+      return _bar(const ValueKey('lockedEra'), Icons.lock_outline, notInMissionLine(context));
+    }
     final gate = EraView.gateOf(_state, _me, _era - 1)!;
     return _bar(
       const ValueKey('lockedEra'),
@@ -1008,7 +1013,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
 
   String _blockText(ResearchBlock block, Technology t) => switch (block) {
     ResearchBlock.none => '',
-    ResearchBlock.mission => context.t('researchPhone:notInMission'),
+    ResearchBlock.mission => notInMissionLine(context),
     ResearchBlock.noLibrary => context.t(ResearchTree.lacksBoth(_state, _me) ? 'researchPhone:needLibraryUniversity' : 'researchPhone:needLibrary'),
     ResearchBlock.noUniversity => context.t('researchPhone:needUniversity'),
     ResearchBlock.busy => context.t('researchPhone:freeIn', args: {'count': ResearchTree.nextFreeIn(_state, _me) ?? 1}),
@@ -1142,6 +1147,8 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
   String _lockedText(ResearchNode n) {
     final t = n.tech;
     if (!t.implemented) return context.t('techTree:nodeNotBuilt');
+    // Beyond the era of the mission nothing opens it: what it would need is beside the point.
+    if (t.era > ResearchRules.eraCap(_state)) return notInMissionLine(context);
     if (ResearchTree.needsWholeEra(t)) return context.t('techTree:wholeEra');
     final missing = [
       for (final r in t.requires)
@@ -1243,7 +1250,8 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     final gate = EraView.gateOf(_state, _me, _era);
     final String line;
     final double value;
-    if (!open) {
+    // Beyond the era of a mission, what is already known stays counted.
+    if (!open && !(_era > ResearchRules.eraCap(_state) && doneCount > 0)) {
       line = context.t('researchPhone:gateLocked', args: {'count': all.length});
       value = 0;
     } else if (gate == null) {
@@ -1647,7 +1655,8 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     final free = _free(t);
     final chosen = free.where((u) => u.id == d.university).firstOrNull ?? free.firstOrNull;
     final rounds = chosen == null ? time.now : ResearchRules.turnsFor(_state, _me, t, university: chosen);
-    final way = !done && !running && status == TechStatus.locked
+    // (no way is shown to what lies beyond the era of the mission)
+    final way = !done && !running && status == TechStatus.locked && t.era <= ResearchRules.eraCap(_state)
         ? ResearchTree.wayTo(_state, _me, t.id, _settings.preference)
         : const <Technology>[];
     void look(Technology o) => _open(_Details([...d.trail, o.id]));
@@ -1787,7 +1796,12 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
         : _secondary(const ValueKey('goalSet'), context.t('researchPhone:setAsGoal'), () => _setGoal(t), icon: Icons.adjust);
     Widget main;
     String? why;
-    if (status == TechStatus.locked) {
+    // Beyond the era of the mission there is no way to it: no step towards it and no goal.
+    final beyond = t.era > ResearchRules.eraCap(_state) && !_research.completed.contains(t.id);
+    if (beyond) {
+      why = notInMissionLine(context);
+      main = _primary(const ValueKey('techStart'), context.t('techTree:researchStart', args: {'rounds': time.now}), null);
+    } else if (status == TechStatus.locked) {
       why = ResearchRules.eraUnlocked(_state, _me, t.era)
           ? null
           : context.t(
@@ -1804,7 +1818,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     } else {
       why = switch (block) {
         ResearchBlock.none => null,
-        ResearchBlock.mission => context.t('researchPhone:notInMission'),
+        ResearchBlock.mission => notInMissionLine(context),
         ResearchBlock.noLibrary => context.t(ResearchTree.lacksBoth(_state, _me) ? 'techTree:blockerLibraryUniversity' : 'techTree:blockerLibrary'),
         ResearchBlock.noUniversity => context.t('techTree:blockerUniversity'),
         ResearchBlock.busy => context.t('techTree:blockerUniversitiesBusy'),
@@ -1831,12 +1845,16 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
         LayoutBuilder(
           builder: (context, box) {
             if (box.maxWidth < 300 * MediaQuery.textScalerOf(context).scale(1)) {
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [main, const SizedBox(height: 6), goalButton]);
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [main, if (!beyond) ...[const SizedBox(height: 6), goalButton]]);
             }
             return Row(
               children: [
-                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 190), child: goalButton),
-                const SizedBox(width: 8),
+                if (!beyond) ...[
+                  ConstrainedBox(constraints: const BoxConstraints(maxWidth: 190), child: goalButton),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(child: main),
               ],
             );

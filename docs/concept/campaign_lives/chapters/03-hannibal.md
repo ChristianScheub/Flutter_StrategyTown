@@ -20,6 +20,7 @@ use the victory").
 |---|---|
 | Oath at about nine, in Carthage, 237 BC (Polybius 3.11) | told in the briefing; the first mission is in Iberia, 229 BC |
 | Saguntum besieged about eight months (219 BC) | siege with catapults and rams |
+| Ticinus 218 BC: Scipio withdrew over a pontoon bridge | a ford stands for the crossing |
 | Rhone crossing 218 BC: elephants on rafts, a detachment crosses upstream to strike the Gauls in the back | two fords and a flank signal |
 | Alps 218 BC: heavy losses, ambushes by mountain tribes, snow; route disputed | a mountain path with ambushes, snow only in the text; losses are real, a few survivors count |
 | Trebia December 218: ambush by Mago's men in a stream bed | hidden force in a wood |

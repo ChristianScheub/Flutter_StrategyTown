@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// Jer Qabchiqai, 1203: a night strike on Toghrul's tent before the valley wakes.
 final genghisNight = mission(
+  age: 2,
   id: 'genghis_04',
   title: "The Khan's Tent",
   rows: (Sketch(40, 18)
@@ -56,7 +57,7 @@ final genghisNight = mission(
       Goal('fast', ByRound(20)),
       Goal('few', LostAtMost(6, units: {UnitType.rider, UnitType.archer, UnitType.knight})),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [Hint('camps', Not(Fired('alarm')))],
   ),
 );
