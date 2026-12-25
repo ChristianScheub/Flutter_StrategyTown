@@ -1,0 +1,203 @@
+# Chapter 3: Hannibal
+
+One life, ten missions, a great battle at the end. Status: proposal; numbers are tuned with the test player.
+
+## 1. Life and story arc
+
+Hannibal Barca (247 to about 183 BC). The question: **can one man beat a city that will not give up?** A boy swears
+enmity to Rome (1), takes a city to start the war (2), marches an army through Gaul and over the Alps (3 to 5), beats Rome
+again and again (6 to 8), gets out of a trap (9) and wins against everything Rome can raise (10). His defeat at Zama comes in the epilogue: the chapter ends on the height of his life, and says what followed.
+
+The missions run strictly in time, so Cannae (216 BC, the owner's finale) is last.
+
+Thread: **Rome** as a whole is the opponent; one Roman name per stage (Sempronius, Flaminius, Fabius, Paullus and Varro).
+The voice is his, sparing, with the men around him: Maharbal the cavalry commander ("you know how to win, but not how to
+use the victory").
+
+## 2. History and simplifications
+
+| Documented | Simplified for the game |
+|---|---|
+| Oath as a child before the altar (Polybius 3.11) | the first mission is in Iberia under his father and brother-in-law |
+| Saguntum besieged about eight months (219 BC) | siege with catapults and rams |
+| Rhone crossing 218 BC: elephants on rafts, a detachment crosses upstream to strike the Gauls in the back | two fords and a flank signal |
+| Alps 218 BC: heavy losses, ambushes by mountain tribes, snow; route disputed | a mountain path with ambushes; losses are real, a few survivors count |
+| Trebia December 218: ambush by Mago's men in a stream bed | hidden force in a wood |
+| Trasimene 217: ambush in fog between hills and lake | fog of war, a lake, an attack at a set round |
+| Ager Falernus 217: oxen with burning torches fool Fabius | decoy units, a set round |
+| Cannae 216: double envelopment, centre gives way, Roman army destroyed | crescent, riders close the ring; numbers are game-sized (Rome about 80,000 vs about 50,000 in sources) |
+| Zama 202: defeat | epilogue only |
+
+Elephants survive the Alps in small numbers in history (some died on the way and in the first winter); the player keeps few
+of them as a bonus.
+
+## 3. Card and epilogue
+
+| | en | de |
+|---|---|---|
+| title | Hannibal | Hannibal |
+| card | A nine-year-old swears an oath against Rome. Twenty years later he stands in front of the Alps with elephants. | Ein Neunjähriger schwört Rom Feindschaft. Zwanzig Jahre später steht er mit Elefanten vor den Alpen. |
+| epilogue | Rome did not give up. Fourteen years later, far away at Zama, Hannibal lost. He died in exile; the Romans say he never stopped being their enemy. | Rom gab nicht auf. Vierzehn Jahre später verlor Hannibal weit weg bei Zama. Er starb im Exil; die Römer sagen, er habe nie aufgehört, ihr Feind zu sein. |
+
+## 4. The missions
+
+Common: Antiquity, later eras locked. Base techs ("Carthage"): `bronze_weapons`, `horseback_riding`, `archery`,
+`war_elephants`, `drill`, `tools`, `writing`, `mathematics`. Enemy Rome uses legionaries. Missions without a city carry
+food up to the limit.
+
+### 4.1 The Oath (Iberia, about 228 BC)
+
+- **Goal**: (1) "Win the two hill villages" (2) "Bring the silver home".
+- **Twist**: the second village only yields after a fight at the river ford.
+- **Map**: your town, two villages on two hills, a mine at the far side, a river.
+- **Troops**: you 8 soldier troops, 3 riders, 2 archers, 1 commander (14). Iberians 6 + 8 soldier troops (14).
+- **Limit**: 50. **Food**: town with 3 farms. **Stars**: "Lose at most 3 units"; "Win by round 25".
+- **Briefing** en: "Your father takes you to the altar. You swear never to be a friend of Rome. Now he shows you how an army
+  is paid." / de: "Dein Vater führt dich zum Altar. Du schwörst, Rom niemals Freund zu sein. Nun zeigt er dir, wie man ein
+  Heer bezahlt."
+
+### 4.2 Saguntum (219 BC)
+
+- **Goal**: (1) "Take the outer gate" (2) "Take the citadel".
+- **Twist**: the garrison sallies twice and tries to burn your engines.
+- **Map**: a fortified town on a plateau, a single broad approach and a steep side path; your camp below.
+- **Troops**: you 12 soldier troops, 4 archers, 2 rams, 2 catapults, 2 riders, 1 commander (23). Saguntum 14 soldier troops,
+  8 archers, walls, 3 towers.
+- **Tech**: plus `siege_engineering`, `siege_crews`. **Limit**: 80. **Food**: 4800. **Stars**: "Lose no catapult"; "Win by
+  round 45".
+- **Briefing** en: "The town is Rome's friend. When it falls, there is war. That is the point." / de: "Die Stadt ist Roms
+  Freund. Fällt sie, gibt es Krieg. Genau darum geht es."
+
+### 4.3 Through Gaul (218 BC)
+
+- **Goal**: (1) "Win the passage of the tribes" (2) "Reach the Rhone with 14 fighters".
+- **Twist and decision**: two tribes, one can be bought (diplomacy, a commander to their village), one must be fought.
+- **Map**: forested hills, two valleys, a village in each.
+- **Troops**: you 8 soldier troops, 4 riders, 3 archers, 2 elephants, 1 commander (18). Tribes 2 x 8 soldier troops (16).
+- **Limit**: 60. **Food**: 3800. **Stars**: "Make a tribe your ally"; "Lose no elephant".
+- **Briefing** en: "An army that walks does not fight everyone on the way. Some you can talk to." / de: "Ein Heer, das
+  marschiert, kämpft nicht mit allen am Weg. Mit manchen kann man reden."
+
+### 4.4 The Rhone (218 BC)
+
+- **Goal**: (1) "Get the elephants across" (2) "Beat the Volcae on the far bank".
+- **Twist**: a detachment crosses upstream; when it arrives, the Gauls are caught from both sides.
+- **Map**: a broad river with one upstream ford and one crossing point (the raft crossing is a narrow ford).
+- **Troops**: you 8 soldier troops, 4 riders, 3 archers, 4 elephants, 1 commander (20). Volcae 20 soldier troops, 4
+  archers (24).
+- **Limit**: 60. **Food**: 4600. **Stars**: "Lose no elephant"; "Win by round 25".
+- **Briefing** en: "The Gauls wait across the water, and elephants do not like rafts. Send men upstream first." / de: "Die
+  Gallier warten am anderen Ufer, und Elefanten mögen keine Flöße. Schick zuerst Männer flussaufwärts."
+
+### 4.5 The Alps (218 BC)
+
+- **Goal**: (1) "Reach the pass" (2) "Get down into Italy with 10 fighters" (area: a town below, visible).
+- **Twist**: three ambushes (spawn on arrival), snow: a plague-like event once on the pass (health loss).
+- **Map**: a long winding path between mountains, two forks (short and dangerous, long and safe), a village at the pass,
+  the plain below.
+- **Troops**: you 12 soldier troops, 4 riders, 3 archers, 4 elephants, 1 commander, 2 farmers (26). Tribes 3 x 6 (18).
+- **Limit**: 70. **Food**: 5200. **Stars**: "Bring 2 elephants to Italy"; "Win by round 40".
+- **Briefing** en: "The guides say no army crosses at this time of year. You do not need the whole army. You need the one that
+  arrives." / de: "Die Führer sagen, in dieser Jahreszeit zieht kein Heer hinüber. Du brauchst nicht das ganze Heer. Du
+  brauchst das, das ankommt."
+
+### 4.6 Ticinus (218 BC)
+
+- **Goal**: (1) "Beat the Roman riders" (2) "Force the consul back over the bridge" (hold the bridge).
+- **Twist**: the Numidian riders close in from the side.
+- **Map**: a plain by a river with one bridge, open ground.
+- **Troops**: you 12 riders, 4 soldier troops, 2 archers, 1 commander (19). Rome 8 riders, 6 archers, 4 legionaries (18).
+- **Limit**: 40. **Food**: 2400. **Stars**: "Lose at most 2 riders"; "Win by round 20".
+- **Briefing** en: "The first Roman comes to meet you. He expects a tired army. Show him your horse." / de: "Der erste
+  Römer kommt dir entgegen. Er erwartet ein müdes Heer. Zeig ihm deine Reiter."
+
+### 4.7 Trebia (218 BC): first great ambush
+
+- **Goal**: (1) "Lure the Romans over the river" (area goal of a small force) (2) "Destroy the army".
+- **Twist and decision**: Mago's hidden men strike from the stream bed only once the Romans stand between.
+- **Map**: a cold river, a low wood with a gully, a camp on a hill.
+- **Troops**: you 12 soldier troops, 6 riders, 4 archers, 4 elephants, 1 commander, plus the ambush 6 soldier troops, 4 riders
+  (37). Rome 24 legionaries, 8 archers, 6 riders (38).
+- **Tech**: as base. **Limit**: 60. **Food**: 6500. **Stars**: "Lose no elephant"; "Win by round 30".
+- **Briefing** en: "Sempronius wants a battle before his term ends. Give it to him on your ground. Mago is already hidden." /
+  de: "Sempronius will eine Schlacht, bevor sein Amtsjahr endet. Gib sie ihm auf deinem Boden. Mago ist schon versteckt."
+
+### 4.8 Lake Trasimene (217 BC)
+
+- **Goal**: (1) "Take the hill positions unseen" (area) (2) "Close the road behind them" (3) "Destroy the column".
+- **Twist**: the fog lifts at round 8; before that the enemy does not react.
+- **Map**: a road between a lake and hills; three wooded positions above it. **Fog**: on.
+- **Troops**: you 18 soldier troops, 8 riders, 6 archers, 1 commander (33). Flaminius: 24 legionaries, 12 soldier troops, 4
+  riders in a marching column (40).
+- **Limit**: 60. **Food**: 5200. **Stars**: "Lose at most 6 units"; "No Roman escapes over the far end".
+- **Briefing** en: "The consul marches in a hurry and looks only ahead. Let him march. Wait on the hills." / de: "Der Konsul
+  marschiert in Eile und schaut nur nach vorn. Lass ihn marschieren. Warte auf den Hügeln."
+
+### 4.9 Fabius and the Oxen (217 BC)
+
+- **Goal**: (1) "Break out of the Falernian valley" (area beyond the pass) with 16 fighters.
+- **Twist and decision**: send the decoy herd (farmers) up the other ridge at night: the guards on the pass leave their post
+  to follow. Or storm the pass and pay for it.
+- **Map**: a fertile plain closed by mountains with two passes, the Romans hold the near one.
+- **Troops**: you 16 soldier troops, 8 riders, 4 archers, 4 farmers (decoys), 1 commander (29 fighters). Fabius: 14
+  legionaries at the pass, 6 at the second (20).
+- **Limit**: 50. **Food**: 4400. **Stars**: "Lose at most 3 fighters"; "Win by round 25".
+- **Briefing** en: "Fabius will not fight. He waits, and you are eating his country. His men hold the pass. Make them look the
+  wrong way." / de: "Fabius kämpft nicht. Er wartet, und du isst sein Land leer. Seine Männer halten den Pass. Lass sie in
+  die falsche Richtung schauen."
+
+### 4.10 Cannae (216 BC): the last battle
+
+See section 5.
+
+- **Goal**: (1) "Hold the centre" (the centre may give way, but must not break) (2) "Close the ring with the cavalry" (3)
+  "Destroy the Roman army".
+- **Twist**: the centre must yield slowly; if it stands too long it breaks, if it runs the legions are through.
+- **Map**: a flat field between a river (one flank closed) and low hills, a long Roman front.
+- **Troops**: you centre 16 soldier troops (Gauls and Spaniards), wings 14 soldier troops (Africans, as legionaries), 12
+  riders left, 10 riders right, 6 archers, 1 commander (59); allies Numidian riders 8. Rome 70 legionaries, 8 riders, 10
+  archers (88).
+- **Limit**: 90. **Food**: 13000. **Stars**: "Lose no commander"; "Keep the centre alive (10 soldier troops survive)".
+- **Briefing** en: "They have brought more men than you have ever seen. They press straight ahead. Good. Let your centre step
+  back, and let your wings stay still." / de: "Sie haben mehr Männer gebracht, als du je gesehen hast. Sie drängen geradeaus.
+  Gut. Lass deine Mitte zurückweichen und deine Flügel stillstehen."
+- **Hint** en: "Do not attack with the wings early. The ring closes from behind." / de: "Greif nicht zu früh mit den
+  Flügeln an. Der Ring schließt sich von hinten."
+
+## 5. The great battle in three acts (Cannae)
+
+| Act | Content |
+|---|---|
+| 1 Set up | centre (the crescent), two wings of Africans, cavalry on both sides; river closes one flank |
+| 2 Battle | the legions push the centre from round 4; the riders drive off the Roman horse; centre goal: at least 8 of 16 centre units alive (they may fall back) |
+| 3 Decision | riders reach the rear (area goal); the wings turn in; the Roman army breaks when surrounded or half is gone |
+
+## 6. Variety and difficulty
+
+| # | Task | Terrain | Size (you : enemy) | Difficulty |
+|---|---|---|---|---|
+| 1 | two villages | hills | 14 : 14 | easy |
+| 2 | siege | town | 23 : 22 + walls | medium |
+| 3 | march, ally or fight | forest | 18 : 16 | easy |
+| 4 | river crossing | river | 20 : 24 | medium |
+| 5 | mountain march with ambushes | alps | 26 : 18 | medium |
+| 6 | cavalry fight | plain | 19 : 18 | easy (breather) |
+| 7 | ambush | river, wood | 37 : 38 | medium-hard |
+| 8 | hidden attack | lake, fog | 33 : 40 | medium-hard |
+| 9 | break out | valley | 29 : 20 | medium |
+| 10 | greatest battle | field | 59 + 8 : 88 | hardest |
+
+## 7. Building blocks used
+
+Names as in `../building_blocks.md`: conditional orders (7, 8, and the guards who leave their post in 9), `GroupLeft` for
+the centre at Cannae, `GroupIn` for arrivals, orders by section and army break (10). The oxen are farmers as decoys and
+existing triggers; the snow in mission 5 is the existing plague event (`StartEvent`). No new block is asked for. No goal
+relies on a terrain bonus; enemy sides never carry troops by ship.
+
+## 8. Sources
+
+- Polybius, books 3; Livy, books 21 and 22.
+- Web: [Hannibal crossing the Alps](https://en.wikipedia.org/wiki/Hannibal%27s_crossing_of_the_Alps),
+  [Battle of the Rhône Crossing](https://en.wikipedia.org/wiki/Battle_of_Rhone_Crossing),
+  [Hannibal in the Alps (Livius)](https://www.livius.org/articles/person/hannibal-3-barca/hannibal-in-the-alps).
+  Numbers differ between sources; game numbers are not literal. To be confirmed by the history review.
