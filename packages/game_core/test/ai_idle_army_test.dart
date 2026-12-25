@@ -180,7 +180,8 @@ void main() {
     /// One row of land: 'a' in the west, 'b' (at peace) across the whole way, 'c' (at war) behind it; with [sea] the
     /// row is cut by water behind 'b' instead.
     GameState corridor({bool sea = false}) {
-      final s = world(mine: 0, theirs: 0);
+      // A round in which 'a', the first player, looks for a way out (every fourth).
+      final s = world(mine: 0, theirs: 0, turn: 52);
       final map = TileMap(seed: 1).withTiles([
         for (var x = -21; x <= 21; x++)
           for (var y = -3; y <= 3; y++)

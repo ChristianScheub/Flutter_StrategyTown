@@ -45,18 +45,27 @@ void main() {
 
   group('the war target of the planning pass', () {
     /// One turn of the diplomacy of `a` in round [turn]; returns the round its kept target is from.
-    int? madeIn(AiMemory mem, int turn) {
-      final session = AgentSession(world(soldiers: {'a': 20}, turn: turn), 'a');
+    int? madeIn(AiMemory mem, int turn, {bool fog = false}) {
+      final session = AgentSession(world(soldiers: {'a': 20}, turn: turn).copyWith(fogOfWar: fog), 'a');
       DiplomacyModule(session, mem, smart).run();
       return mem.warPlanTurn;
     }
 
-    test('is worked out in an even round and goes on into the odd one after, no further', () {
+    test('is worked out in every fourth round and goes on through the three after, no further', () {
       final mem = AiMemory();
       expect(madeIn(mem, 40), 40);
       expect(madeIn(mem, 41), 40);
-      expect(madeIn(mem, 42), 42);
-      expect(madeIn(mem, 45), 45);
+      expect(madeIn(mem, 43), 40);
+      expect(madeIn(mem, 44), 44);
+      expect(madeIn(mem, 49), 49);
+    });
+
+    test('under fog of war it is worked out in an even round and goes on into the odd one after, no further', () {
+      final mem = AiMemory();
+      expect(madeIn(mem, 40, fog: true), 40);
+      expect(madeIn(mem, 41, fog: true), 40);
+      expect(madeIn(mem, 42, fog: true), 42);
+      expect(madeIn(mem, 45, fog: true), 45);
     });
 
     test('a question of the player leaves what the AI keeps as it was', () {
