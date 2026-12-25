@@ -36,6 +36,8 @@ class ResearchAutopilotSheet extends ConsumerWidget {
         if (t.implemented && !r.completed.contains(t.id)) t,
     ];
     void set(ResearchSettings v) => runner.update(v);
+    // A goal for an era the mission does not reach counts as the recommended one.
+    final shown = s.goal == ResearchGoal.era && ResearchRules.eraCap(state) <= 1 ? ResearchGoal.recommended : s.goal;
 
     Widget heading(String t) => Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 6),
@@ -80,12 +82,12 @@ class ResearchAutopilotSheet extends ConsumerWidget {
               HudPill(
                 key: ValueKey('researchGoal-${g.name}'),
                 label: g.label,
-                selected: s.goal == g,
+                selected: shown == g,
                 onTap: () => set(s.copyWith(goal: g)),
               ),
           ]),
           const SizedBox(height: 4),
-          Text(s.goal.help, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+          Text(shown.help, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
           if (s.goal == ResearchGoal.era && ResearchRules.eraCap(state) > 1) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [

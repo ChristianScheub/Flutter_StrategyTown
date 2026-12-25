@@ -552,7 +552,9 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
   Widget _goalRow() {
     final goal = _goal;
     final auto = ref.read(researchAutopilotProvider);
-    final eraGoal = _settings.goal == ResearchGoal.era && EraRules.eraOf(_state, _me) < _settings.era;
+    final eraGoal = _settings.goal == ResearchGoal.era &&
+        EraRules.eraOf(_state, _me) < _settings.era &&
+        _settings.era <= ResearchRules.eraCap(_state);
     final Widget label;
     if (goal != null) {
       final way = ResearchTree.wayTo(_state, _me, goal.id, _settings.preference);
