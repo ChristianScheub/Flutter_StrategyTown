@@ -78,7 +78,7 @@ Sizes are fighting units (allies counted on their side).
 
 **Defeat:** Your radar tower is destroyed, or your commander falls.
 
-**The turn:** When most boats are gone a submarine surfaces behind your line (`Spawn`), and the League lands a raiding party by boat on the far shore (`Spawn`).
+**The turn:** When the drone boats are gone a submarine surfaces behind your line (`Spawn`), and the League lands a raiding party by boat on the far shore (`Spawn`).
 
 **Map:** An island outpost with a tower, open sea on three sides, a beach behind.
 
@@ -136,7 +136,7 @@ Sizes are fighting units (allies counted on their side).
 
 | English | German |
 |---|---|
-| Keep the carrier above half health | Halte den Träger über halbem Zustand |
+| Lose at most 6 units | Verliere höchstens 6 Einheiten |
 | Win by round 28 | Siege bis Runde 28 |
 
 **Hint**: EN: Silence the flak before the helicopters come in. / DE: Schalte die Flak aus, ehe die Hubschrauber kommen.
@@ -254,7 +254,7 @@ Civilians: 4 fishing boats (supply ships).
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (28) | — | 1 commander, 4 recon drones, 6 combat drones, 3 stealth bombers, 4 special forces, 4 attack helicopters, 6 motorised infantry; library, airfield |
-| Launcher group (11) | guard: `Spawn` after the check | 4 cruise missiles, 4 SAM launchers, 3 mobile flak |
+| Launcher group (11) | guard: `Spawn` after the check | 4 rocket launchers, 4 SAM launchers, 3 mobile flak |
 | Screen (14) | guard: hold | 6 main battle tanks, 8 motorised infantry |
 | Flank column (16) | assault: `Spawn` after the check | 12 motorised infantry, 4 main battle tanks |
 
@@ -298,6 +298,7 @@ Civilians: 4 farmers in the market town (a side at peace for good).
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (31) | — | 1 commander, 14 motorised infantry, 6 marines, 6 main battle tanks, 4 anti-tank guns; library, airfield |
+| Ally: your drones (7) | your units, `Spawn` when the tower is taken | 3 recon drones, 4 combat drones |
 | Ambush groups (20) | guard: `Assault` when a unit of yours reaches the forest (conditional order) | 14 motorised infantry, 6 anti-tank guns |
 | Jamming post (13) | guard: hold | 8 motorised infantry, 3 SAM launchers, 2 mobile radar |
 | Armoured brigade (25) | assault: `Spawn` when the tower is taken | 12 main battle tanks, 10 motorised infantry, 3 howitzers |
@@ -341,7 +342,7 @@ Civilians: 4 farmers in the market town (a side at peace for good).
 |---|---|---|
 | You (17) | — | 1 commander, 1 carrier, 4 destroyers, 2 warships, 3 stealth fighters, 2 stealth bombers, 1 AWACS, 3 attack helicopters; library, airfield |
 | Drone boats (24) | assault: `Spawn` from both shores | 24 sea drones |
-| Coastal batteries (15) | guard: hold | 6 cruise missiles, 6 mobile flak, 3 howitzers |
+| Coastal batteries (15) | guard: hold | 9 howitzers, 6 mobile flak |
 | Second fleet (12) | assault: `Spawn` when a battery falls | 8 warships, 4 submarines |
 
 Civilians: 4 fishing boats (supply ships).
@@ -416,14 +417,14 @@ Civilians: 4 farmers (the aid workers), who appear when the compound is taken.
 
 | Stage | English | German |
 |---|---|---|
-| rebuild | Have 6 aircraft | Besitze 6 Flugzeuge |
-| strike | Destroy their naval base | Zerstöre ihren Flottenstützpunkt |
+| rebuild | Have 6 jet or stealth fighters | Besitze 6 Düsen- oder Tarnkappenjäger |
+| strike | Take their naval harbour | Nimm ihren Flottenhafen ein |
 
 **Defeat:** Your city or carrier is lost, or your commander falls.
 
 **The turn:** When your carrier leaves the harbour, or in round 10, the harbour militia changes sides (`ChangeSide`) and a landing force comes for your city (`Spawn` on your shore).
 
-**Map:** Your bay with city, harbour and airfield, a reef with two passages, their base with towers on a far coast.
+**Map:** Your bay with city, harbour and airfield, a reef with two passages, their naval harbour (a harbour building) with towers on a far coast.
 
 | Side | Order in the script | Troops |
 |---|---|---|
@@ -439,7 +440,7 @@ Civilians: 4 farmers (the aid workers), who appear when the compound is taken.
 
 | English | German |
 |---|---|
-| Keep the carrier above half health | Halte den Träger über halbem Zustand |
+| Keep all 3 destroyers | Behalte alle 3 Zerstörer |
 | Lose at most 12 units | Verliere höchstens 12 Einheiten |
 
 **Hint**: EN: SAM launchers guard the city; keep tanks at home for the landing. / DE: Flugabwehrraketen schützen die Stadt; behalte Panzer daheim für die Landung.
@@ -504,7 +505,8 @@ Civilians: 8 fishing boats (townspeople leaving by sea).
 | 3 Land and end | Marines by boat and helicopter, tanks ashore, stop the launchers. | The siege army holds, then counter-attacks; rocket launchers count down; a convoy leaves. | Advances to the landing. | Spare the retreating convoy. |
 
 Army break: when fewer than 12 of the siege army are left, the siege is lifted (`Rout`). The break does not fulfil the goals about the townspeople
-or the port: they are always earned, and the convoy leaves when act 3 begins. Spawns only happen while it has not fired. This finale is by far the largest:
+or the port: they are always earned, and the convoy leaves when act 3 begins. Only enemy spawns are blocked after it. The break trigger holds only in the last stage (`InStage`), and no stage goal asks for a group whose `Spawn` the break
+can suppress. This finale is by far the largest:
 round time and the length of the whole game (80 rounds) must be measured on a phone (N-01); the armies shrink if it is
 too slow.
 
@@ -520,7 +522,7 @@ was protected, with a choice to spare.
 | 3 | drone war against armour and air defence (city) | 33 | 56 | three valleys, city defence |
 | 4 | submarine hunt with a missile boat that surfaces | 13 | 28 | underwater, surface, shore |
 | 5 | call off a strike, find the real launchers under fire | 28 | 41 | market town, hills, air defence |
-| 6 | fight without drones, retake the relay, then counter | 31 | 58 | forest, gully, armoured counterattack |
+| 6 | fight without drones, retake the relay, then counter | 31 + 7 allied | 58 | forest, gully, armoured counterattack |
 | 7 | force the strait against batteries and two fleets | 17 | 51 | air strike, convoy, two fleets |
 | 8 | hostage rescue against a countdown | 28 | 60 | coast, air defence, pursuit |
 | 9 | hold, rebuild, then strike back (city) | 26 + 10 allied + trained | 82 | home defence, fleet strike, landing |
@@ -533,7 +535,7 @@ All names follow `../building_blocks.md`: `Advance`, `Flee`, conditional `Assaul
 helicopters, `Spawn`, `SetRelation`, `RelationIs` as a defeat condition.
 
 No new building blocks are asked for. To check when built: the player declaring war counts as a defeat (`RelationIs`),
-cruise missiles in a scripted `guard` side fire and are used up, computer ships as `assault` sides move on water, and the
+computer ships as `assault` sides move on water, and the
 fuel of drones and helicopters on the maps.
 
 ## Open points for the story and history review

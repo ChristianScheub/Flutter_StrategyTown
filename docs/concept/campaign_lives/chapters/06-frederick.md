@@ -370,7 +370,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (30) | — | 1 commander, 8 musketeers, 12 dragoons, 6 riders, 3 cannons |
-| French and Imperial column (38) | guard: `Advance(far farm)`; its rear group `Advance`s on your guns once the head is engaged; all `Assault` once your units stand near | 26 musketeers, 8 dragoons, 4 cannons |
+| French and Imperial column (38) | guard: first matching order wins: `Assault` once your units stand near the column; else the rear group `Advance(your guns)` once the head is engaged (trigger); else `Advance(far farm)` | 26 musketeers, 8 dragoons, 4 cannons |
 
 **Round limit:** 30 · **Food:** 3400
 
