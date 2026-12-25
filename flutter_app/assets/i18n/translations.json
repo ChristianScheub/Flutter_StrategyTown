@@ -2210,6 +2210,57 @@
         "OTT": "The Ottomans",
         "SCA": "The Northern Kingdoms",
         "RUS": "Rus'"
+      },
+      "foch_01": {
+        "ridge": "Ridge guard",
+        "flank": "Flank corps"
+      },
+      "foch_02": {
+        "column": "Siege column",
+        "sixth": "Sixth Army"
+      },
+      "foch_03": {
+        "second": "Second Army",
+        "guard": "Guard division",
+        "village": "Village garrison"
+      },
+      "foch_04": {
+        "belgians": "Belgian army",
+        "british": "British corps",
+        "fourth": "Fourth Army",
+        "dike": "Dike battery"
+      },
+      "foch_05": {
+        "line": "Line",
+        "battery": "Battery",
+        "reserve": "Reserve"
+      },
+      "foch_06": {
+        "british": "British Fourth Army",
+        "first": "First line",
+        "second": "Second Army"
+      },
+      "foch_07": {
+        "british": "British Fifth Army",
+        "australians": "Australians",
+        "villages": "Village garrisons",
+        "eighteenth": "Eighteenth Army"
+      },
+      "foch_08": {
+        "americans": "Americans",
+        "seventh": "Seventh Army",
+        "gas": "Gas battery"
+      },
+      "foch_09": {
+        "corps": "British and Italians",
+        "spear": "Spearhead",
+        "field": "Airfield guard",
+        "relief": "Relief"
+      },
+      "foch_10": {
+        "british": "British",
+        "americans": "Americans",
+        "army": "Army Group"
       }
     },
     "actionPanel": {
@@ -6192,7 +6243,145 @@
       "hideGoals": "Hide goals",
       "backToList": "Back to the list",
       "roundsLeft": "{{count}} round left",
-      "roundsLeft_plural": "{{count}} rounds left"
+      "roundsLeft_plural": "{{count}} rounds left",
+      "foch_01": {
+        "title": "Lorraine",
+        "brief": "The order is to attack. Machine-gun teams on the ridge will not let you pass, and more troops hide in the wood on your flank. Silence them, then lead your army back over the river.",
+        "goal": {
+          "guns": "Destroy the 4 machine-gun teams on the ridge",
+          "out": "Bring 12 units back over the crossing",
+          "army": "Keep at least 18 units",
+          "fast": "Win by round 24"
+        },
+        "hint": {
+          "flank": "Keep the guns back and the cavalry ready for the flank."
+        }
+      },
+      "foch_02": {
+        "title": "Nancy",
+        "brief": "Their heavy howitzers are rolling toward Nancy. Reach them before they reach your city, then hold against the assault that follows.",
+        "goal": {
+          "guns": "Destroy the 4 siege howitzers",
+          "assault": "Beat the assault on Nancy",
+          "farms": "Keep every farm",
+          "army": "Lose at most 8 units"
+        },
+        "hint": {
+          "guns": "Send the dragoons at the guns; keep the machine-gun teams at home."
+        }
+      },
+      "foch_03": {
+        "title": "The Saint-Gond Marshes",
+        "brief": "In August your son was killed. Now your army is the centre of the line. Three causeways cross the marsh: stop them there, and when their guard commits, strike into the gap.",
+        "goal": {
+          "guard": "Destroy their guard division",
+          "village": "Take the village behind the marsh",
+          "fast": "Win by round 30",
+          "army": "Keep 16 units"
+        },
+        "hint": {
+          "reserve": "Keep a reserve behind the middle causeway."
+        }
+      },
+      "foch_04": {
+        "title": "The Yser",
+        "brief": "Belgians, British and French hold the last corner of Belgium. British ships shell the coast, and the sea can drown the plain. Get the lock keepers to the sluice house before the line breaks.",
+        "goal": {
+          "water": "Bring both lock keepers to the sluice house",
+          "out": "Destroy their 4 howitzers cut off by the water",
+          "allies": "Both allied armies survive",
+          "fleet": "Keep every warship"
+        },
+        "hint": {
+          "fleet": "Use the ships against the columns on the coast."
+        }
+      },
+      "foch_05": {
+        "title": "Vimy Ridge",
+        "brief": "Small gains, great losses. An airship shows you their battery behind the ridge. Silence it, take the pillboxes, and watch the railway: their reserves come by train. In reality there was no breakthrough.",
+        "goal": {
+          "guns": "Destroy the battery behind the ridge",
+          "line": "Take the 3 pillboxes",
+          "rail": "Beat the reserves at the station",
+          "army": "Lose at most 10 units",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "airship": "Bring the airship back to the field before its fuel is gone."
+        }
+      },
+      "foch_06": {
+        "title": "The Somme",
+        "brief": "Since July this battle has drawn their troops away from Verdun. Your British ally is pinned between two lines with its new tanks. Break through to them. In reality there was no breakthrough.",
+        "goal": {
+          "reach": "Reach the British with 6 units",
+          "back": "Destroy the counter-attack",
+          "tanks": "Both British tanks survive",
+          "army": "Keep at least 18 units"
+        },
+        "hint": {
+          "walls": "Howitzers break the walls; the British cannot hold for ever."
+        }
+      },
+      "foch_07": {
+        "title": "Amiens in Danger",
+        "brief": "The Allied line is splitting and the armies are yours to coordinate. Take back the two villages before Amiens, while their waves press on the town.",
+        "goal": {
+          "villages": "Take back the two villages before Amiens",
+          "wave": "Destroy the last wave at Amiens",
+          "british": "The British corps survives",
+          "army": "Lose at most 12 units"
+        },
+        "hint": {
+          "villages": "Take one village at a time and leave a guard at home."
+        }
+      },
+      "foch_08": {
+        "title": "The Chemin des Dames",
+        "brief": "You were taken by surprise and the line is gone. Fall back over the river, then silence the gas guns that follow. Do not stand close together near them.",
+        "goal": {
+          "back": "Bring 14 units across the river",
+          "gas": "Destroy the 3 gas guns",
+          "army": "Keep at least 22 units",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "gas": "Keep apart: gas also hits the neighbours. Your cannons reach farther."
+        }
+      },
+      "foch_09": {
+        "title": "Out of the Forest",
+        "brief": "Their spearhead has crossed the Marne. Your tanks wait in the forest. Strike into their flank, take their airfield and cut the crossing behind them.",
+        "goal": {
+          "flank": "Take their airfield",
+          "cut": "Stand at the crossing with 6 units",
+          "trapped": "Destroy the trapped spearhead",
+          "tanks": "Lose no more than 2 tanks",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "tanks": "Tanks first, infantry close behind them."
+        }
+      },
+      "foch_10": {
+        "title": "The Last Offensive",
+        "brief": "Amiens first, then the Argonne, then the Hindenburg Line. Visit the British and American headquarters to bring their armies in. Every round costs lives.",
+        "goal": {
+          "deploy": "Bring 6 tanks to the start line before Amiens",
+          "pillboxes": "Take the 4 pillboxes at Amiens",
+          "argonne": "Destroy their reserve in the Argonne",
+          "line": "Take the fortress on the Hindenburg Line",
+          "allies": "Both allied armies take part",
+          "fast": "End it by round 55"
+        },
+        "hint": {
+          "headquarters": "Leave a guard in the city; your commander has two visits to make."
+        },
+        "act": {
+          "battle": "The attack begins. The pillboxes before Amiens stand in your way.",
+          "decision": "Only the Hindenburg Line is left."
+        }
+      }
     },
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
@@ -8851,6 +9040,57 @@
         "OTT": "Die Osmanen",
         "SCA": "Nordische Königreiche",
         "RUS": "Rus"
+      },
+      "foch_01": {
+        "ridge": "Höhenbesatzung",
+        "flank": "Flankenkorps"
+      },
+      "foch_02": {
+        "column": "Belagerungskolonne",
+        "sixth": "6. Armee"
+      },
+      "foch_03": {
+        "second": "2. Armee",
+        "guard": "Gardedivision",
+        "village": "Dorfbesatzung"
+      },
+      "foch_04": {
+        "belgians": "Belgisches Heer",
+        "british": "Britisches Korps",
+        "fourth": "4. Armee",
+        "dike": "Deichbatterie"
+      },
+      "foch_05": {
+        "line": "Stellung",
+        "battery": "Batterie",
+        "reserve": "Reserve"
+      },
+      "foch_06": {
+        "british": "Britische 4. Armee",
+        "first": "Erste Linie",
+        "second": "2. Armee"
+      },
+      "foch_07": {
+        "british": "Britische 5. Armee",
+        "australians": "Australier",
+        "villages": "Dorfbesatzungen",
+        "eighteenth": "18. Armee"
+      },
+      "foch_08": {
+        "americans": "Amerikaner",
+        "seventh": "7. Armee",
+        "gas": "Gasbatterie"
+      },
+      "foch_09": {
+        "corps": "Briten und Italiener",
+        "spear": "Stoßkeil",
+        "field": "Flugplatzwache",
+        "relief": "Entsatz"
+      },
+      "foch_10": {
+        "british": "Briten",
+        "americans": "Amerikaner",
+        "army": "Heeresgruppe"
       }
     },
     "actionPanel": {
@@ -12833,7 +13073,145 @@
       "hideGoals": "Ziele ausblenden",
       "backToList": "Zurück zur Liste",
       "roundsLeft": "Noch {{count}} Runde",
-      "roundsLeft_plural": "Noch {{count}} Runden"
+      "roundsLeft_plural": "Noch {{count}} Runden",
+      "foch_01": {
+        "title": "Lothringen",
+        "brief": "Der Befehl lautet Angriff. MG-Trupps auf dem Höhenzug lassen dich nicht vorbei, und im Wald an deiner Flanke liegen weitere Truppen. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
+        "goal": {
+          "guns": "Vernichte die 4 MG-Trupps auf dem Höhenzug",
+          "out": "Bring 12 Einheiten über die Furt zurück",
+          "army": "Behalte mindestens 18 Einheiten",
+          "fast": "Siege bis Runde 24"
+        },
+        "hint": {
+          "flank": "Halte die Geschütze hinten und die Reiter für die Flanke bereit."
+        }
+      },
+      "foch_02": {
+        "title": "Nancy",
+        "brief": "Ihre schweren Haubitzen rollen auf Nancy zu. Erreiche sie, ehe sie deine Stadt erreichen, und halte dann dem Sturm stand, der folgt.",
+        "goal": {
+          "guns": "Zerstöre die 4 Belagerungshaubitzen",
+          "assault": "Schlage den Sturm auf Nancy zurück",
+          "farms": "Behalte jeden Hof",
+          "army": "Verliere höchstens 8 Einheiten"
+        },
+        "hint": {
+          "guns": "Schick die Dragoner auf die Geschütze; die MG-Trupps bleiben daheim."
+        }
+      },
+      "foch_03": {
+        "title": "Die Sümpfe von Saint-Gond",
+        "brief": "Im August ist dein Sohn gefallen. Nun ist deine Armee die Mitte der Front. Drei Dämme führen durch den Sumpf: Halte sie auf, und wenn ihre Garde antritt, stoß in die Lücke.",
+        "goal": {
+          "guard": "Vernichte ihre Gardedivision",
+          "village": "Nimm das Dorf hinter dem Sumpf ein",
+          "fast": "Siege bis Runde 30",
+          "army": "Behalte 16 Einheiten"
+        },
+        "hint": {
+          "reserve": "Halte eine Reserve hinter dem mittleren Damm."
+        }
+      },
+      "foch_04": {
+        "title": "Die Yser",
+        "brief": "Belgier, Briten und Franzosen halten den letzten Zipfel Belgiens. Britische Schiffe beschießen die Küste, und das Meer kann die Ebene fluten. Bring die Schleusenwärter zum Schleusenhaus, bevor die Front bricht.",
+        "goal": {
+          "water": "Bring beide Schleusenwärter zum Schleusenhaus",
+          "out": "Zerstöre ihre 4 vom Wasser abgeschnittenen Haubitzen",
+          "allies": "Beide verbündeten Armeen überleben",
+          "fleet": "Behalte alle Kriegsschiffe"
+        },
+        "hint": {
+          "fleet": "Setz die Schiffe gegen die Kolonnen an der Küste ein."
+        }
+      },
+      "foch_05": {
+        "title": "Die Höhe von Vimy",
+        "brief": "Kleine Gewinne, große Verluste. Ein Luftschiff zeigt dir ihre Batterie hinter dem Rücken. Bring sie zum Schweigen, nimm die Bunker und achte auf die Bahn: Ihre Reserven kommen mit dem Zug. In Wirklichkeit gelang kein Durchbruch.",
+        "goal": {
+          "guns": "Zerstöre die Batterie hinter dem Höhenzug",
+          "line": "Nimm die 3 Bunker ein",
+          "rail": "Schlage die Reserven am Bahnhof",
+          "army": "Verliere höchstens 10 Einheiten",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "airship": "Hol das Luftschiff zurück, bevor der Treibstoff zur Neige geht."
+        }
+      },
+      "foch_06": {
+        "title": "Die Somme",
+        "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt mit seinen neuen Panzern zwischen zwei Linien fest. Brich zu ihm durch. In Wirklichkeit gelang kein Durchbruch.",
+        "goal": {
+          "reach": "Erreiche die Briten mit 6 Einheiten",
+          "back": "Zerschlage den Gegenangriff",
+          "tanks": "Beide britischen Panzer überstehen",
+          "army": "Behalte mindestens 18 Einheiten"
+        },
+        "hint": {
+          "walls": "Haubitzen brechen die Mauern; die Briten halten nicht ewig."
+        }
+      },
+      "foch_07": {
+        "title": "Amiens in Gefahr",
+        "brief": "Die alliierte Front reißt, und du koordinierst die Armeen. Erobere die beiden Dörfer vor Amiens zurück, während ihre Wellen auf die Stadt drängen.",
+        "goal": {
+          "villages": "Erobere die beiden Dörfer vor Amiens zurück",
+          "wave": "Vernichte die letzte Welle vor Amiens",
+          "british": "Das britische Korps überlebt",
+          "army": "Verliere höchstens 12 Einheiten"
+        },
+        "hint": {
+          "villages": "Nimm ein Dorf nach dem anderen und lass eine Wache zurück."
+        }
+      },
+      "foch_08": {
+        "title": "Der Chemin des Dames",
+        "brief": "Du wurdest überrumpelt, die Linie ist weg. Geh über den Fluss zurück und bring dann die nachrückenden Gasgeschütze zum Schweigen. Stell deine Einheiten in ihrer Nähe nicht dicht zusammen.",
+        "goal": {
+          "back": "Bring 14 Einheiten über den Fluss",
+          "gas": "Zerstöre die 3 Gasgeschütze",
+          "army": "Behalte mindestens 22 Einheiten",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "gas": "Halte Abstand: Gas trifft auch die Nachbarn. Deine Geschütze reichen weiter."
+        }
+      },
+      "foch_09": {
+        "title": "Aus dem Wald",
+        "brief": "Ihre Spitze steht jenseits der Marne. Deine Panzer warten im Wald. Stoß in ihre Flanke, nimm ihren Flugplatz und schneide ihnen die Furt ab.",
+        "goal": {
+          "flank": "Nimm ihren Flugplatz ein",
+          "cut": "Steh mit 6 Einheiten an der Furt",
+          "trapped": "Vernichte den eingeschlossenen Stoßkeil",
+          "tanks": "Verliere höchstens 2 Panzer",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "tanks": "Die Panzer voran, die Infanterie dicht dahinter."
+        }
+      },
+      "foch_10": {
+        "title": "Die letzte Offensive",
+        "brief": "Erst Amiens, dann die Argonnen, dann die Hindenburglinie. Besuche das britische und das amerikanische Hauptquartier, um ihre Armeen dazuzuholen. Jede Runde kostet Leben.",
+        "goal": {
+          "deploy": "Bring 6 Panzer an die Sturmlinie vor Amiens",
+          "pillboxes": "Nimm die 4 Bunker bei Amiens ein",
+          "argonne": "Vernichte ihre Reserve in den Argonnen",
+          "line": "Nimm die Festung an der Hindenburglinie ein",
+          "allies": "Beide verbündeten Armeen greifen mit an",
+          "fast": "Beende es bis Runde 55"
+        },
+        "hint": {
+          "headquarters": "Lass eine Wache in der Stadt; dein Feldherr muss zwei Besuche machen."
+        },
+        "act": {
+          "battle": "Der Angriff beginnt. Vor Amiens stehen die Bunker im Weg.",
+          "decision": "Jetzt bleibt nur die Hindenburglinie."
+        }
+      }
     },
     "eraView": {
       "catchUpSeen": "gesehen: −{{percent}} %",
