@@ -319,21 +319,21 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The road to Moscow. The Emperor will not go round their redoubts. Take the two small ones, then the Great Redoubt.
-- DE: Die Straße nach Moskau. Der Kaiser will ihre Schanzen nicht umgehen. Nimm die zwei kleinen, dann die Große Schanze.
+- EN: The road to Moscow. The Emperor will not go round their redoubts. Take the small ones, then the Great Redoubt.
+- DE: Die Straße nach Moskau. Der Kaiser will ihre Schanzen nicht umgehen. Nimm die kleinen Schanzen, dann die Große Schanze.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| fleches | Take the two small redoubts | Nimm die beiden kleinen Schanzen |
+| fleches | Take the small redoubts | Nimm die kleinen Schanzen |
 | redoubt | Take the Great Redoubt and keep your camp | Nimm die Große Schanze und halte dein Lager |
 
 **Defeat:** Your camp is lost, or fewer than 12 units of yours are left. Also lost when round 55 ends without a win.
 
 **Twist and decision:** Your eight grenadiers are the Guard, the only soldier troops in the army: send them for the last redoubt or save them.
 
-**Mid-battle turn:** When the two small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed. A redoubt you leave empty is retaken by fresh Russian infantry (Spawn).
+**Mid-battle turn:** When the small redoubts fall, Cossacks and Russian horse ride round the flank at your camp: a second front, while the Great Redoubt still has to be stormed. A redoubt you leave empty is retaken by fresh Russian infantry (Spawn).
 
 **Countdown:** The horsemen reach your camp three rounds after they appear.
 
@@ -344,7 +344,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (45) | — | 1 commander, 24 musketeers, 8 soldier troops, 6 dragoons, 6 cannons |
 | Russian redoubts (24) | guard: hold | 18 musketeers, 6 cannons |
 | Russian reserve (24) | guard: one group `Assault` when a redoubt has fallen | 16 musketeers, 8 dragoons |
-| Platov and Uvarov (18) | guard: Spawn on the flank when both small redoubts have fallen, `Advance(your camp)` | 12 riders, 6 dragoons |
+| Platov and Uvarov (18) | guard: Spawn on the flank when the small redoubts have fallen, `Advance(your camp)` | 12 riders, 6 dragoons |
 | Fresh infantry (8) | guard: Spawn into a small redoubt that has been taken and left empty (one-time trigger), `Hold` | 8 musketeers |
 
 **Round limit:** 55 · **Food:** 8800
@@ -413,8 +413,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: Three armies close round Leipzig and your Saxons are wavering. Hold the city, then get what you can over the one bridge.
-- DE: Drei Heere schließen sich um Leipzig, und deine Sachsen wanken. Halte die Stadt, dann bring über die einzige Brücke, was du kannst.
+- EN: The allied armies close round Leipzig and your Saxons are wavering. Hold the city, then get what you can over the one bridge.
+- DE: Die verbündeten Heere schließen sich um Leipzig, und deine Sachsen wanken. Halte die Stadt, dann bring über die einzige Brücke, was du kannst.
 
 **Goals** (stage by stage)
 
@@ -527,7 +527,7 @@ The success message is "Army saved" / "Armee gerettet", never a victory at Water
 | 6 | beat a split army one half at a time | 43 | 69 | interior lines | medium |
 | 7 | frontal assault on redoubts | 45 | 74 | attrition: what a victory costs | hard |
 | 8 | escort across a river under attack | 31 | 51 | protect the carts with a shrinking army | hard |
-| 9 | holding battle against three armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
+| 9 | holding battle against the allied armies, then one bridge | 41 + 13 allied | 77 | an ally changes sides | very hard |
 | 10 | great battle in three acts: attack, then get out | 51 + 24 allied | 82 | everything; knowing when it is lost | very hard |
 
 ## Building blocks this chapter needs

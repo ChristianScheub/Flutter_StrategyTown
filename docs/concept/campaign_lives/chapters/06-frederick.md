@@ -132,8 +132,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The Saxons camp apart from the Austrians. Fall on them at first light, before their friends are awake.
-- DE: Die Sachsen lagern getrennt von den Österreichern. Fall im Morgengrauen über sie her, bevor ihre Freunde wach sind.
+- EN: The Saxons stand on one wing. Fall on them at first light, before the Austrians are ready.
+- DE: Die Sachsen stehen auf einem Flügel. Fall im Morgengrauen über sie her, bevor die Österreicher bereit sind.
 
 **Goals** (stage by stage)
 
