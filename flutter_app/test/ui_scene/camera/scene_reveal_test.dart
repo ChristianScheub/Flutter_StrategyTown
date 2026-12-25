@@ -6,6 +6,7 @@ import 'package:flutter_city_frontend/ui_scene/camera/camera_handover.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/scene_reveal.dart';
 import 'package:flutter_city_frontend/ui_scene/map_render_input.dart';
+import 'package:flutter_city_frontend/ui_scene/models/objects_layer.dart';
 import 'package:flutter_city_frontend/widgets/map_controller.dart';
 import 'package:flutter_city_frontend/widgets/map_description.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -220,6 +221,56 @@ void main() {
         reveal.coveredChanged();
         await settle(tester);
         expect(cam.center, before);
+        reveal.dispose();
+      });
+
+      testWidgets('with reduced motion a jump from a list or the minimap stands there at once', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        final controller = GameMapController();
+        CameraHandover(controller, cam, reveal: reveal);
+        // (after the first moments, in which every jump is one anyway)
+        await tester.runAsync(() => Future<void>.delayed(CameraHandover.settle));
+        for (final go in <void Function()>[
+          () => controller.jumpToPosition!(at), // a list
+          () => cam.flyTo(at), // the minimap
+          () => controller.flyToView!(at, zoom: 1, duration: const Duration(seconds: 1)), // the end of a game
+        ]) {
+          cam.center = const Offset(2, 2);
+          go();
+          expect(cam.moving, isFalse);
+          expect((cam.center - const Offset(20, 20)).distance, lessThan(1e-9));
+        }
+        reveal.dispose();
+      });
+
+      testWidgets('an aircraft comes out from under a panel with its badge, which it wears higher', (tester) async {
+        final plane = unitAt(UnitType.fighter, at.x, at.y, id: 'p');
+        final air = SceneReveal(
+            camera: cam,
+            input: () => MapRenderInput(
+                map: MapDescription(
+                    map: testMap(size: 40),
+                    units: [plane],
+                    buildings: const [],
+                    cameraPosition: at,
+                    selectedUnitId: 'p',
+                    onTileTap: (_) {},
+                    onUnitTap: (_) {},
+                    onBuildingTap: (_) {}),
+                blocked: BlockedAreas()..measure = blocked),
+            wake: () {});
+        // The plane stands just under the top bar.
+        final foot = cam.screenOf(const Offset(20, 20), 0, at: cam.center)!;
+        cam.center = cam.movedBy(cam.center, foot, Offset(0, top + 30 - foot.dy));
+        air.selectionChanged();
+        await settle(tester);
+        final badge = cam.screenOf(const Offset(20, 20), ObjectsLayer.badgeLift + ObjectsLayer.airLift(modelled: true),
+            at: cam.center)!;
+        // (the badge is drawn above its place, at most 20 px high; the gap to a panel is 4, a little less after the move: a figure looks another size from there)
+        expect(badge.dy - 22, greaterThanOrEqualTo(top + 2));
+        air.dispose();
         reveal.dispose();
       });
 

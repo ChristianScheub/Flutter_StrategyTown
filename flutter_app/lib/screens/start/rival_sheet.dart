@@ -331,7 +331,12 @@ class StyleCard extends StatelessWidget {
             if (selected)
               Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(context.t('rivalSheet:selected'), style: const TextStyle(fontSize: 13, color: HudStyle.gold))),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.check, size: MediaQuery.textScalerOf(context).scale(15), color: HudStyle.gold),
+                    const SizedBox(width: 4),
+                    Flexible(
+                        child: Text(context.t('rivalSheet:selected'), style: const TextStyle(fontSize: 13, color: HudStyle.gold))),
+                  ])),
           ]),
         ),
       ),

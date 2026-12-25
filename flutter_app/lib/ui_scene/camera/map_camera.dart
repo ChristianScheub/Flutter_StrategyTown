@@ -2,6 +2,7 @@ import 'dart:ui' show Offset, Size;
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable;
 import 'package:flutter/painting.dart' show EdgeInsets;
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -46,6 +47,10 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
   SceneMapCamera({Position start = const Position(x: 0, y: 0), double zoom = 1, this.heightAt})
       : _center = Offset(start.x.toDouble(), start.y.toDouble()),
         _zoom = ViewGeometry.clampZoom(zoom);
+
+  /// The player asks for less motion: then no move of the game's own flies, the view stands there at once. (Their own
+  /// swipe still glides.)
+  static bool get reducedMotion => SemanticsBinding.instance.disableAnimations;
 
   /// The ground height (x, z -> y) for tile picking; null: a flat sea-level ground.
   double Function(double x, double z)? heightAt;
@@ -172,7 +177,7 @@ class SceneMapCamera extends ChangeNotifier implements MapCamera {
   /// As [flyTo], to a place between tiles.
   void flyToPoint(Offset to) {
     _glide = null;
-    if (!hasView || Flight.isFar(_center, to)) {
+    if (!hasView || Flight.isFar(_center, to) || reducedMotion) {
       _flight = null;
       center = to;
       return;

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect;
 
-import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:game_core/game_core.dart';
 
 import '../../ui3d/widgets/free_view.dart';
@@ -128,7 +127,7 @@ class SceneReveal {
         .fold(view.height, (s, r) => math.min(s, r.top));
     // A few times at most: the figure looks a little larger or smaller from where it moves to.
     for (var pass = 0; pass < 4 && stands != null && blocked.isNotEmpty; pass++) {
-      final figure = _figure(tile, ground, centre, stands, city: isCity);
+      final figure = _figure(tile, ground, centre, stands, city: isCity, air: _isAir(at));
       final move = moveIntoFreeView(figure, blocked, view, head: head, sheet: sheet);
       if (move == Offset.zero) break;
       centre = camera.movedBy(centre, stands, move, ground);
@@ -159,7 +158,7 @@ class SceneReveal {
           from = stands;
           ground = height;
         }
-        final figure = _figure(tile, height, centre, stands, city: false);
+        final figure = _figure(tile, height, centre, stands, city: false, air: _isAir(p));
         points.addAll([figure.topLeft, figure.topRight, figure.bottomLeft, figure.bottomRight]);
       }
       final shift = GameMap3DState.keepClearShift(points, covered, from!, camera.viewSize);
@@ -169,12 +168,22 @@ class SceneReveal {
     _go(centre);
   }
 
-  /// The room the figure on [tile] takes on the screen: from its foot up to its badge (a city with its houses).
-  Rect _figure(Offset tile, double ground, Offset centre, Offset stands, {required bool city}) {
+  /// Whether the badge on [at] stands over an aircraft: the selected unit's if it is there, else any there is.
+  bool _isAir(Position at) {
+    final map = input().map;
+    final there = [...map.units, ...?map.enemyUnits].where((u) => u.position == at);
+    final lead = there.where((u) => u.id == map.selectedUnitId).firstOrNull;
+    return lead != null ? lead.isAir : there.any((u) => u.isAir);
+  }
+
+  /// The room the figure on [tile] takes on the screen: from its foot up to its badge (a city with its houses; an
+  /// aircraft wears its badge higher).
+  Rect _figure(Offset tile, double ground, Offset centre, Offset stands, {required bool city, required bool air}) {
     // (tiles +x and -y together run level across the screen)
     final half = city ? 0.6 : 0.3;
     final side = camera.screenOf(tile + Offset(half, -half), ground, at: centre);
-    final head = camera.screenOf(tile, ground + (city ? 1.6 : ObjectsLayer.badgeLift), at: centre);
+    final lift = ObjectsLayer.badgeLift + (air ? ObjectsLayer.airLift(modelled: true) : 0);
+    final head = camera.screenOf(tile, ground + (city ? 1.6 : lift), at: centre);
     final wide = side == null ? 24.0 : (side.dx - stands.dx).abs();
     // (the badge is drawn above the unit's head)
     final top = (head?.dy ?? stands.dy - 40) - (city ? 0 : 22);
@@ -185,7 +194,7 @@ class SceneReveal {
   void _go(Offset centre) {
     if ((centre - camera.destination).distance < 1e-6) return;
     wake();
-    if (SemanticsBinding.instance.disableAnimations) {
+    if (SceneMapCamera.reducedMotion) {
       camera.stopMotion();
       camera.center = centre;
     } else if (!camera.bendTo(centre)) {

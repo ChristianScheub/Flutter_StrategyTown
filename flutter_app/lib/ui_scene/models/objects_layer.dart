@@ -79,6 +79,10 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   /// How far above its ground a unit's badge starts (tiles).
   static const double badgeLift = 0.62;
 
+  /// How far above its ground an aircraft is placed (tiles): its model brings its own height, the block shown until
+  /// it is loaded does not.
+  static double airLift({required bool modelled}) => modelled ? 0.1 : 0.8;
+
   static const _placeholderKey = '#block';
 
   Scene? _scene;
@@ -342,7 +346,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       final p = _motion.position(v.id, time);
       var y = TerrainHeight.at(tiles, p.x, p.y);
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
-      if (v.isAir) y += _uModelled.contains(v.id) ? 0.1 : 0.8;
+      if (v.isAir) y += airLift(modelled: _uModelled.contains(v.id));
       next.add(PlacedBadge(
           unit: g.lead,
           own: g.own,
@@ -518,7 +522,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
       var y = TerrainHeight.at(tiles, x, z);
       final ground = y;
       if (v.isNaval && y < TerrainHeight.waterLevel) y = TerrainHeight.waterLevel;
-      if (v.isAir) y += _uModelled.contains(e.key) ? 0.1 : 0.8;
+      if (v.isAir) y += airLift(modelled: _uModelled.contains(e.key));
       _placeTeamRing(e.key, v, slot, p.x, p.y, x, v.isAir ? y : ground, z, tiles);
       final last = _uLast[e.key];
       if (last != null && last.$1 == x && last.$2 == y && last.$3 == z) continue;
