@@ -327,7 +327,8 @@ class _ChapterCard extends StatelessWidget {
     final state = ChapterState.of(chapter, stars);
     final won = starsWon(chapter, stars), all = chapter.missions.length * 3;
     final content = ScrollHint(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      strip: true,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(context.t('campaign:chapters.${chapter.id}.title'),
             style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/start/campaign_screen.dart';
 import 'package:flutter_city_frontend/screens/start/mission_map.dart';
+import 'package:flutter_city_frontend/screens/start/mission_road_screen.dart';
 import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -45,6 +46,14 @@ Future<void> tap(WidgetTester tester, String key) async {
 Future<void> back(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
+}
+
+/// The scroll mark in [area] shows, and lies wholly below what scrolls.
+void expectStripBelowText(WidgetTester tester, Finder area) {
+  final mark = find.descendant(of: area, matching: find.byKey(const ValueKey('scrollHint')));
+  expect(mark, findsOneWidget);
+  final text = find.descendant(of: area, matching: find.byType(SingleChildScrollView));
+  expect(tester.getRect(mark).top, greaterThanOrEqualTo(tester.getRect(text).bottom));
 }
 
 Finder chapter(String id) => find.byKey(ValueKey('chapter-$id'));
@@ -186,6 +195,40 @@ void main() {
     ]) {
       expect(find.text(line), findsOneWidget, reason: line);
     }
+  });
+
+  for (final size in const [Size(844, 390), Size(800, 330)]) {
+    testWidgets('sideways the briefing has two columns that scroll on their own, ${size.width.toInt()}', (tester) async {
+      await open(tester, saved: {'setting_campaign_chapter': 'caesar'}, size: size, scale: 1.3);
+      await tap(tester, 'open-caesar');
+      await tester.ensureVisible(find.byKey(const ValueKey('mission-caesar_05')));
+      await tap(tester, 'mission-caesar_05');
+      await tap(tester, 'briefing');
+      final goals = find.byKey(const ValueKey('briefing-goals')), more = find.byKey(const ValueKey('briefing-more'));
+      expect(find.descendant(of: goals, matching: find.text('How to win')), findsOneWidget);
+      expect(find.descendant(of: goals, matching: find.text('You lose if:')), findsOneWidget);
+      for (final inRight in [find.byType(MissionMap), find.text('Bonus stars')]) {
+        expect(find.descendant(of: more, matching: inRight), findsOneWidget);
+      }
+      expect(tester.getRect(goals).right, lessThanOrEqualTo(tester.getRect(more).left));
+      final button = tester.getRect(find.byKey(const ValueKey('mission-start')));
+      for (final column in [goals, more]) {
+        expectStripBelowText(tester, column);
+        await tester.drag(column, const Offset(0, -1000));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.getRect(find.byKey(const ValueKey('mission-start'))), button);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the scroll mark lies below the text of the card, the road and the briefing', (tester) async {
+    await open(tester, saved: {'setting_campaign_chapter': 'caesar'}, size: const Size(360, 640), scale: 2);
+    expectStripBelowText(tester, chapter('caesar'));
+    await tap(tester, 'open-caesar');
+    expectStripBelowText(tester, find.byType(MissionRoadScreen));
+    await tap(tester, 'briefing');
+    expectStripBelowText(tester, find.byKey(const ValueKey('briefing-page')));
   });
 
   test('the map of a mission under fog of war shows nothing of the enemy', () {

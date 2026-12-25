@@ -99,50 +99,77 @@ class MissionBriefingScreen extends StatelessWidget {
         ]),
       );
 
+  /// How the mission is won and lost.
+  List<Widget> _goals(BuildContext context) => [
+        if (mission.objectives!.battle != null) ...[const GreatBattleLine(), const SizedBox(height: 8)],
+        Semantics(header: true, child: Text(context.t('campaignScreens:howToWin'), style: _heading)),
+        for (final line in howToWin(context, mission))
+          line.heading
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(line.text, style: const TextStyle(color: HudStyle.gold, fontSize: 14, fontWeight: FontWeight.w600)),
+                )
+              : _bullet(const Icon(Icons.circle, size: 6, color: HudStyle.text), line.text),
+      ];
+
+  /// The map, the bonus stars and the story.
+  List<Widget> _more(BuildContext context) {
+    final stars = mission.objectives!.stars;
+    return [
+      MissionMap(mission: mission),
+      const SizedBox(height: 12),
+      if (stars.isNotEmpty) ...[
+        Text(context.t('campaign:bonus'), style: _heading),
+        for (final goal in stars) _bullet(const Icon(Icons.star, size: 14, color: HudStyle.gold), context.t('campaign:${mission.id}.goal.${goal.id}')),
+        const SizedBox(height: 12),
+      ],
+      Text(context.t('campaign:${mission.id}.brief'), style: const TextStyle(color: HudStyle.text, fontSize: 16, fontStyle: FontStyle.italic)),
+    ];
+  }
+
+  /// A part that scrolls on its own; its scroll mark has a strip below the text.
+  Widget _scrolling(String key, EdgeInsets padding, double maxWidth, List<Widget> children) => ScrollHint(
+        key: ValueKey(key),
+        strip: true,
+        padding: padding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final o = mission.objectives!;
+    final size = MediaQuery.sizeOf(context);
     return CampaignScaffold(
       title: context.t('campaign:${mission.id}.title'),
-      body: Column(children: [
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
-          child: ScrollHint(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (o.battle != null) ...[const GreatBattleLine(), const SizedBox(height: 8)],
-                  Semantics(header: true, child: Text(context.t('campaignScreens:howToWin'), style: _heading)),
-                  for (final line in howToWin(context, mission))
-                    line.heading
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(line.text, style: const TextStyle(color: HudStyle.gold, fontSize: 14, fontWeight: FontWeight.w600)),
-                          )
-                        : _bullet(const Icon(Icons.circle, size: 6, color: HudStyle.text), line.text),
-                  const SizedBox(height: 10),
-                  MissionMap(mission: mission),
-                  const SizedBox(height: 12),
-                  if (o.stars.isNotEmpty) ...[
-                    Text(context.t('campaign:bonus'), style: _heading),
-                    for (final goal in o.stars) _bullet(const Icon(Icons.star, size: 14, color: HudStyle.gold), context.t('campaign:${mission.id}.goal.${goal.id}')),
-                    const SizedBox(height: 12),
-                  ],
-                  Text(context.t('campaign:${mission.id}.brief'),
-                      style: const TextStyle(color: HudStyle.text, fontSize: 16, fontStyle: FontStyle.italic)),
-                ]),
-              ),
-            ),
-          ),
+          // Sideways: how to win on the left, the rest beside it.
+          child: size.width > size.height
+              ? Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Expanded(child: _scrolling('briefing-goals', const EdgeInsets.fromLTRB(16, 4, 8, 4), 560, _goals(context))),
+                      Expanded(child: _scrolling('briefing-more', const EdgeInsets.fromLTRB(8, 4, 16, 4), 560, _more(context))),
+                    ]),
+                  ),
+                )
+              : _scrolling('briefing-page', const EdgeInsets.fromLTRB(16, 4, 16, 4), 560,
+                  [..._goals(context), const SizedBox(height: 10), ..._more(context)]),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-          child: FilledButton(
-              key: const ValueKey('mission-start'),
-              style: campaignButton,
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(context.t('campaign:start'))),
+          child: Center(
+            child: FilledButton(
+                key: const ValueKey('mission-start'),
+                style: campaignButton,
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(context.t('campaign:start'))),
+          ),
         ),
       ]),
     );

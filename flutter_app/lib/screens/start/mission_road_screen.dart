@@ -154,7 +154,8 @@ class _MissionRoadScreenState extends State<MissionRoadScreen> {
   Widget _road(BuildContext context) {
     final straight = largeText(context);
     return ScrollHint(
-      padding: const EdgeInsets.fromLTRB(12, 4, 8, 20),
+      strip: true,
+      padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < widget.chapter.missions.length; i++) _stop(context, i, straight),
       ]),
@@ -186,7 +187,8 @@ class _MissionRoadScreenState extends State<MissionRoadScreen> {
           Expanded(
             child: ScrollHint(
               key: ValueKey('detail-${_mission.id}'),
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              strip: true,
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(_title(context, _mission),
                     key: const ValueKey('chosen-mission'),

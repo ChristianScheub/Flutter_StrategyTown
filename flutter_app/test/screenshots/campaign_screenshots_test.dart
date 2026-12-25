@@ -71,6 +71,9 @@ void main() {
                 if (state == 'briefing-end') {
                   await tester.drag(find.byKey(const ValueKey('mission-map')), const Offset(0, -2000));
                 }
+                // Sideways how to win scrolls on its own.
+                final goals = find.byKey(const ValueKey('briefing-goals'));
+                if (state == 'briefing-end' && goals.evaluate().isNotEmpty) await tester.drag(goals, const Offset(0, -2000));
                 await settle(tester, frames: 8, realMs: 5);
               }
             }

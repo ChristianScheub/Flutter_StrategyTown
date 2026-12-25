@@ -12874,7 +12874,7 @@
         },
         "lose": {
           "1": "Keine Galeere und kein Kämpfer drüben ist übrig",
-          "2": "Du hast keinen Befehlshaber mehr"
+          "2": "Dein Feldherr fällt"
         }
       },
       "caesar_17": {
@@ -12944,7 +12944,7 @@
         },
         "lose": {
           "1": "Deine Stadt im Ring fällt",
-          "2": "Du hast keinen Befehlshaber mehr"
+          "2": "Dein Feldherr fällt"
         }
       },
       "act": {
@@ -12986,7 +12986,7 @@
       "howToWin": "So gewinnst du",
       "loseIf": "Du verlierst, wenn:",
       "next": "Als Nächstes",
-      "roundEnds": "Runde {{round}} endet ohne Sieg",
+      "roundEnds": "Runde {{round}} ohne Sieg endet",
       "fleeFew": "Er flieht auch unter {{count}} Einheiten",
       "previousChapter": "Voriges Kapitel",
       "nextChapter": "Nächstes Kapitel",
