@@ -32,9 +32,9 @@ final tunisPocket = mission(
       ...block(UnitType.soldierTroop, 29, 6, 9, wide: 3), ...block(UnitType.soldierTroop, 29, 17, 9, wide: 3),
       for (final y in const [5, 10, 16, 21]) Piece.unit(UnitType.machineGunTeam, 28, y),
       Piece.unit(UnitType.antiTankGun, 26, 9), Piece.unit(UnitType.antiTankGun, 26, 17),
-    ], const {}, enemyFood),
-    scripted('reserve', 'Tunis reserve', SeatRole.assault, [house(33, 13)], const {}, enemyFood),
-    scripted('ships', 'Evacuation ships', SeatRole.guard, const [], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
+    scripted('reserve', 'Tunis reserve', SeatRole.assault, [house(33, 13)], ww2Techs, enemyFood),
+    scripted('ships', 'Evacuation ships', SeatRole.guard, const [], ww2Techs, enemyFood),
   ],
   wars: warWith(['hill', 'reserve', 'ships']),
   objectives: Objectives(

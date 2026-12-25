@@ -28,12 +28,12 @@ final decision = mission(
       Piece.unit(UnitType.scoutBoat, 8, 9, tag: 'fleet'), Piece.unit(UnitType.scoutBoat, 8, 15, tag: 'fleet'),
       Piece.unit(UnitType.fighter, 6, 5), Piece.unit(UnitType.fighter, 6, 4), Piece.unit(UnitType.fighter, 5, 5), Piece.unit(UnitType.fighter, 7, 5),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
-    scripted('boats', 'Channel boats', SeatRole.assault, const [], const {}, enemyFood),
+    scripted('boats', 'Channel boats', SeatRole.assault, const [], ww2Techs, enemyFood),
     scripted('battery', 'Coast battery', SeatRole.guard, [
       fortress(_coastGun.$1, _coastGun.$2),
       for (final y in const [8, 10, 14, 16]) Piece.unit(UnitType.howitzer, 36, y, tag: 'guns'),
       for (final y in const [9, 15]) Piece.unit(UnitType.machineGunTeam, 35, y, tag: 'guns'),
-    ], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
   ],
   wars: warWith(['boats', 'battery']),
   objectives: Objectives(

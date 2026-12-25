@@ -28,8 +28,8 @@ final salerno = mission(
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 15000)),
     scripted('italians', 'Italian hill garrison', SeatRole.guard, [
       house(19, 13), ...block(UnitType.soldierTroop, 17, 12, 8, wide: 2), ...block(UnitType.machineGunTeam, 17, 17, 2, wide: 2),
-    ], const {}, enemyFood),
-    scripted('panzer', 'Panzer corps', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
+    scripted('panzer', 'Panzer corps', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
   wars: const [War([you, 'italians']), War([you, 'panzer'])],
   objectives: Objectives(
@@ -39,7 +39,7 @@ final salerno = mission(
     ],
     triggers: [
       Trigger('thrust1', const RoundReached(4), [
-        Spawn('panzer', [...wave(UnitType.motorizedInfantry, 34, 4, 19, wide: 2), ...wave(UnitType.tank, 37, 4, 10, wide: 2)], tag: 'thrust1'),
+        Spawn('panzer', [...wave(UnitType.motorizedInfantry, 34, 4, 19, wide: 2), ...wave(UnitType.tank, 37, 4, 13, wide: 2)], tag: 'thrust1'),
       ]),
       const Trigger('armistice', RoundReached(8), [ChangeSide('italians')]),
       Trigger('thrust2', const RoundReached(14), [

@@ -35,12 +35,12 @@ final airWar = mission(
         Piece.unit(UnitType.fighter, x, y - 1), Piece.unit(UnitType.fighter, x, y + 1),
         Piece.unit(UnitType.mobileFlak, x + 1, y),
       ],
-    ], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
     scripted('battery', 'Coastal battery', SeatRole.guard, [
       for (final y in const [11, 13]) Piece.unit(UnitType.howitzer, 17, y, tag: 'battery'),
       Piece.unit(UnitType.howitzer, 17, 12, tag: 'battery'), Piece.unit(UnitType.machineGunTeam, 15, 12),
-    ], const {}, enemyFood),
-    scripted('boats', 'Fast boats', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
+    scripted('boats', 'Fast boats', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
   wars: warWith(['coast', 'battery', 'boats']),
   objectives: Objectives(

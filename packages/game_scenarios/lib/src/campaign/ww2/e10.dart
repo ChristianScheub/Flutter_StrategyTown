@@ -40,14 +40,14 @@ final normandy = mission(
       for (final y in const [3, 8, 13, 18]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
       for (final y in const [23, 28]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
     ], techs: ww2Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
-    scripted('british', 'British and Canadian armies', SeatRole.assault, const [], const {}, enemyFood),
-    scripted('french', 'French armoured division', SeatRole.guard, const [], const {}, enemyFood),
-    scripted('polish', 'Polish armoured division', SeatRole.guard, const [], const {}, enemyFood),
+    scripted('british', 'British and Canadian armies', SeatRole.assault, const [], ww2Techs, enemyFood),
+    scripted('french', 'French armoured division', SeatRole.guard, const [], ww2Techs, enemyFood),
+    scripted('polish', 'Polish armoured division', SeatRole.guard, const [], ww2Techs, enemyFood),
     scripted('beach', 'Coast defence', SeatRole.guard, [
       for (final (x, y) in _bunkers) tower(x, y),
       for (final (x, y) in _bunkers) Piece.unit(UnitType.machineGunTeam, x + 1, y),
       Piece.unit(UnitType.antiTankGun, 16, 6), Piece.unit(UnitType.antiTankGun, 16, 15), Piece.unit(UnitType.antiTankGun, 16, 25),
-    ], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
     scripted('seventh', 'Seventh Army', SeatRole.guard, [
       ...block(UnitType.motorizedInfantry, 21, 5, 6, wide: 1, tag: 'hedge'),
       ...block(UnitType.motorizedInfantry, 21, 13, 8, wide: 1, tag: 'hedge'),
@@ -57,10 +57,10 @@ final normandy = mission(
       fortress(_port.$1, _port.$2),
       Piece.unit(UnitType.commander, 27, 16, tag: 'general'),
       ...block(UnitType.soldierTroop, 28, 3, 6, wide: 3, tag: 'garrison'), ...block(UnitType.antiTankGun, 24, 4, 2, wide: 1, tag: 'garrison'),
-    ], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
     scripted('columns', 'Retreating columns', SeatRole.guard, [
       house(38, 23), ...block(UnitType.motorizedInfantry, 30, 16, 14, wide: 2, tag: 'columns'),
-    ], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
   ],
   wars: const [
     War([you, 'beach']), War([you, 'seventh']), War([you, 'columns']),
