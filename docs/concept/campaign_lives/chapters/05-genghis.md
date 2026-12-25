@@ -66,9 +66,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (9) | — | 1 commander, 5 riders, 3 archers |
 | Ally: Toghrul's riders (3) | assault: ride at the camp guards | 3 riders |
 | Merkit camp (6) | guard: hold the camp | 4 soldier troops, 2 archers |
-| Merkit pursuit (4) | assault: appears when the camp falls and hunts the cart | 4 riders |
+| Merkit pursuit (4) | assault: Spawn when the camp falls, then hunts the cart | 4 riders |
 
-**Round limit:** 40 · **Food:** 1200
+**Round limit:** 40 · **Food:** 1200 · **Start:** Börte's cart (your side) appears by Spawn at the camp tent when the camp is destroyed, in whatever round that is
 
 **Bonus stars**
 
@@ -94,9 +94,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| retreat | Get 8 of your units beyond the gorge | Bring 8 deiner Einheiten hinter die Schlucht |
+| retreat | Get 7 of your units beyond the gorge | Bring 7 deiner Einheiten hinter die Schlucht |
 
-**Defeat:** Fewer than 8 units of yours are left.
+**Defeat:** Fewer than 9 units of yours are left.
 
 **Twist and decision:** The gorge is one tile wide. Who holds it lets the rest pass but may not come out.
 
@@ -187,7 +187,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (17) | — | 1 commander, 6 riders, 6 archers, 4 knights |
 | Kereit guard (11) | guard: ring round the tent | 4 knights, 4 soldier troops, 3 archers |
-| Kereit camps (12) | assault: wake at rounds 6, 9 and 12 | 8 riders, 4 soldier troops |
+| Kereit camps (12) | assault: Spawn in three waves at rounds 6, 9 and 12 | 8 riders, 4 soldier troops |
 
 **Round limit:** 14 · **Food:** 800
 
@@ -228,9 +228,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (19) | — | 1 commander, 8 riders, 7 archers, 3 knights |
 | Ally: Jebe (6) | assault: take the river flank | 4 riders, 2 archers |
 | Ally: Subutai (6) | assault: take the forest flank | 4 riders, 2 archers |
-| Naimans (22) | assault: come down the hill in round 3 | 6 knights, 10 soldier troops, 6 archers |
+| Naimans (22) | guard: `Advance(plain)` when `RoundReached(3)` | 6 knights, 10 soldier troops, 6 archers |
 | Tayang Khan (4) | guard: hold the hilltop | 1 commander, 3 knights |
-| Jamukha (8) | assault: flee when the Naiman front breaks | 8 riders |
+| Jamukha (8) | guard: `Flee(forest edge)` when the Naimans' front is broken (`GroupBroken`) | 8 riders |
 
 **Round limit:** 45 · **Food:** 2700
 
@@ -270,7 +270,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (16) | — | 1 commander, 5 riders, 6 archers, 2 knights, 2 catapults |
 | Xia garrison (11) | guard: hold the fortress | 6 soldier troops, 5 archers |
-| Xia relief (16) | assault: arrives round 20 | 4 knights, 8 soldier troops, 4 archers |
+| Xia relief (16) | assault: Spawn at round 20 | 4 knights, 8 soldier troops, 4 archers |
 
 **Round limit:** 60 · **Food:** 300 · **Start:** one city of level 3 with barracks and farms, stock for about ten more units
 
@@ -311,7 +311,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (27) | — | 1 commander, 10 riders, 10 archers, 6 knights |
 | Ally: Jebe (7) | assault: take the goat path | 5 riders, 2 knights |
 | Jin centre (18) | assault: press forward | 10 soldier troops, 8 pikemans |
-| Jin wings (20) | guard: turn inward in round 6 | 12 archers, 8 knights |
+| Jin wings (20) | guard: `Hold`, then `Advance(centre)` when `RoundReached(6)` | 12 archers, 8 knights |
 | Jin general (4) | guard: behind the centre | 1 commander, 3 knights |
 
 **Round limit:** 45 · **Food:** 3800
@@ -351,8 +351,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (23) | — | 1 commander, 10 riders, 8 archers, 4 knights |
-| Grain convoys (9) | assault: carts walk to the gate, guards fight | 9 carts, 6 soldier troops, 3 archers |
-| Zhongdu garrison (16) | guard: hold the walls; a sally in round 12 | 8 soldier troops, 8 archers |
+| Grain convoys, three groups of 3 carts, 2 soldier troops, 1 archer (9) | guard: convoy 1 placed, convoys 2 and 3 Spawn at rounds 8 and 16; each with `Advance(gate)`; escorts `Protect(carts)` | 9 carts, 6 soldier troops, 3 archers |
+| Zhongdu garrison (16) | guard: hold the walls; one group `Assault` when `RoundReached(12)` | 8 soldier troops, 8 archers |
 
 **Round limit:** 50 · **Food:** 3600
 
@@ -392,7 +392,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (29) | — | 1 commander, 8 riders, 10 archers, 8 knights, 2 catapults |
-| Sally force (17) | assault: leave the city when a rider comes within eight tiles | 5 war elephants, 8 soldier troops, 4 knights |
+| Sally force (17) | guard: `Assault` when your units stand near the gate (`Units` in an area) | 5 war elephants, 8 soldier troops, 4 knights |
 | City guard (16) | guard: hold the walls | 8 soldier troops, 8 archers |
 
 **Round limit:** 50 · **Food:** 4600
@@ -434,11 +434,11 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (52) | — | 1 commander, 20 riders, 20 archers, 11 knights |
-| Ally: Bela Noyan (12) | assault: crosses the mountain and falls on the flank in act 3 | 8 riders, 4 knights |
-| Khwarazm centre (28) | assault: attack your centre in act 2 | 12 knights, 16 soldier troops |
+| Ally: Bela Noyan (12) | guard: `Hold` behind the mountain, then `Advance(flank)` when your rider stands at the foot of the path | 8 riders, 4 knights |
+| Khwarazm centre (28) | guard: `Hold`, then `Advance(your centre)` in stage 2 (`InStage`) | 12 knights, 16 soldier troops |
 | Khwarazm wings (32) | guard: hold the flanks | 20 archers, 12 soldier troops |
-| Jalal's guard (13) | guard: reserve; charges at the start of act 3 | 1 commander, 12 knights |
-| Late troops (7) | assault: arrive in act 2 | 7 riders |
+| Jalal's guard (13) | guard: `Assault` in stage 3 (`InStage`) | 1 commander, 12 knights |
+| Late troops (7) | assault: Spawn in stage 2 | 7 riders |
 
 **Round limit:** 80 · **Food:** 13000
 
