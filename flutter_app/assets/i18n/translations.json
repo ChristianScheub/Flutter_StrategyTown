@@ -10059,7 +10059,7 @@
       "researchOf": "{{name}} – Forschung: {{line}}",
       "needTech": "Erforsche Cyberkrieg, um zu hacken.",
       "needDataCentre": "Baue ein Rechenzentrum (Computer) in einer deiner Städte: Von dort aus wird gehackt.",
-      "hackThe": "Forschung hacken von",
+      "hackThe": "Forschung hacken: Ziel wählen",
       "oneHackCosts": "Ein Hack kostet ",
       "nobody": "Sonst ist niemand online: Nur Spieler mit Netzwerken können gehackt werden.",
       "footer": "Ein Hack bremst die Universitäten des Ziels {{count}} Runde lang um {{percent}} (halb so stark mit Kryptografie, weniger mit Firewalls); derselbe Spieler kann erst nach {{cooldown}} Runden wieder gehackt werden, und Hacks addieren sich nicht.",
@@ -13028,13 +13028,13 @@
       "leonidas": "Leonidas",
       "brunhild": "Brünhild",
       "arthur": "König Artus",
-      "frederick": "Friedrich II.",
+      "frederick": "Friedrich der Große",
       "romulus": "Romulus",
       "cleopatra": "Kleopatra",
       "ramses": "Ramses",
       "victoria": "Königin Victoria",
       "augustus": "Augustus",
-      "charlemagne": "Kaiser Karl",
+      "charlemagne": "Karl der Große",
       "odysseus": "Odysseus",
       "jason": "Jason",
       "leif": "Leif Eriksson",
@@ -13052,7 +13052,7 @@
       "saladin": "Saladin",
       "elizabeth": "Elisabeth I.",
       "napoleon": "Napoleon",
-      "otto": "Kaiser Otto"
+      "otto": "Otto der Große"
     }
   }
 }
