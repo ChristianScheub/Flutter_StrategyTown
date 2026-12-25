@@ -68,7 +68,8 @@ void main() {
     expect(find.byKey(ValueKey('open-${Campaign.chapters[1].id}')), findsOneWidget);
     expect(find.byKey(const ValueKey('mission-start')), findsNothing);
     expect(c.read(gameStateProvider).scenario!.id, last.id);
-    expect(await SettingsService.loadCampaignChapter(), Campaign.chapters[1].id);
+    // Never played, so it is not marked as the last played one.
+    expect(await SettingsService.loadCampaignChapter(), 'foundations');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });

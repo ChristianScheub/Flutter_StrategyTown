@@ -164,7 +164,7 @@ class GameEndData {
       realm: realm,
       stars: verdict != null && verdict.won ? verdict.stars : null,
       goals: _goalsOf(state),
-      epilogue: verdict != null && verdict.won ? _epilogueOf(state.scenario!.id) : null,
+      epilogue: state.scenario == null ? null : chapterEpilogue(state.scenario!.id, won: verdict?.won ?? false),
       allies: [
         if (result.victory && winners.length > 1)
           for (final id in winners)
@@ -184,10 +184,13 @@ class GameEndData {
     );
   }
 
-  static String? _epilogueOf(String missionId) {
+  /// The closing words shown when [missionId] was [won]: only for the last mission of its chapter and only when the
+  /// chapter has them ([lookup] is the translation, replaced by the tests).
+  static String? chapterEpilogue(String missionId, {required bool won, String Function(String key)? lookup}) {
     final chapter = Campaign.chapters.where((c) => c.missions.last.id == missionId).firstOrNull;
-    if (chapter == null) return null;
-    final text = tr('campaign:chapters.${chapter.id}.epilogue', fallback: '');
+    if (!won || chapter == null) return null;
+    final key = 'campaign:chapters.${chapter.id}.epilogue';
+    final text = lookup == null ? tr(key, fallback: '') : lookup(key);
     return text.isEmpty ? null : text;
   }
 
@@ -506,6 +509,11 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: _word(MediaQuery.sizeOf(context).height < 500 ? 28 : 44)),
         Padding(padding: const EdgeInsets.fromLTRB(24, 2, 24, 0), child: _line(data.why, size: 14)),
+        if (widget.loadedRound != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: _line(context.t('gameEnd:loaded', args: {'turn': widget.loadedRound!}), size: 12),
+          ),
         if (data.stars != null) Padding(padding: const EdgeInsets.only(top: 6), child: MissionStars(data.stars!, size: 30)),
         Container(
           key: const ValueKey('gameEndEpilogue'),
@@ -633,7 +641,7 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
               child: Text(context.t('gameScreen:mainMenu')),
             );
-          return box.maxWidth >= 260 * MediaQuery.textScalerOf(context).scale(10) / 10
+          return widget.data.epilogue == null || box.maxWidth >= 260 * MediaQuery.textScalerOf(context).scale(10) / 10
               ? Row(children: [Expanded(child: stats), const SizedBox(width: 8), Expanded(child: menu)])
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [stats, const SizedBox(height: 8), menu]);
         }),

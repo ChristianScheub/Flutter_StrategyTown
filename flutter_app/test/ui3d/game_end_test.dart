@@ -268,15 +268,26 @@ void main() {
       // The last chapter has no next one: no main button, the menu stays in sight.
       expect(find.byKey(const ValueKey('gameEndPrimary')), findsNothing);
       expect(tester.getRect(find.byKey(const ValueKey('gameEndMenu'))).bottom, lessThanOrEqualTo(size.height));
-      await tester.ensureVisible(find.byKey(const ValueKey('gameEndEpilogue')));
+      // It scrolls to the end of the words.
+      await tester.drag(find.byKey(const ValueKey('gameEndScroll')), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      final words = tester.getRect(find.byKey(const ValueKey('gameEndEpilogue')));
+      expect(words.bottom, lessThanOrEqualTo(size.height));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
   }
 
-  test('a mission that is not the last of its chapter, or a chapter without closing words, has none', () {
-    final data = GameEndData.of(game([city]));
-    expect(data.epilogue, isNull);
+  test('closing words only for a won last mission of a chapter that has them', () {
+    final last = Campaign.chapters.first.missions.last.id, first = Campaign.chapters.first.missions.first.id;
+    String? words(String id, bool won, [String text = 'The end.']) =>
+        GameEndData.chapterEpilogue(id, won: won, lookup: (_) => text);
+    expect(words(last, true), 'The end.');
+    expect(words(last, false), isNull, reason: 'no closing words on a defeat');
+    expect(words(first, true), isNull);
+    expect(words('free', true), isNull);
+    expect(words(last, true, ''), isNull, reason: 'no box without text');
+    expect(GameEndData.of(game([city])).epilogue, isNull);
   });
 
   testWidgets('a game that ends now is not saved by itself: leaving it asks first', (tester) async {

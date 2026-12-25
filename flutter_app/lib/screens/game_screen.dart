@@ -964,9 +964,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The campaign at the card of [chapter]; a mission chosen there is played.
   Future<void> _openChapter(Chapter chapter) async {
-    await SettingsService.saveCampaignChapter(chapter.id);
-    if (!mounted) return;
-    final mission = await Navigator.of(context).push<Scenario>(campaignRoute(context, (_) => const CampaignScreen()));
+    final mission = await Navigator.of(context)
+        .push<Scenario>(campaignRoute(context, (_) => CampaignScreen(showChapter: chapter.id)));
     if (mission != null && mounted) await StartFlow.startMission(context, ref, mission);
   }
 
