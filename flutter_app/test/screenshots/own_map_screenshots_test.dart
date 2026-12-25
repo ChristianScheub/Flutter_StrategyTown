@@ -31,10 +31,12 @@ void main() {
   setUpAll(loadFonts);
 
   Future<void> show(WidgetTester tester, Widget home, Size size, String name,
-      {double textScale = 1, Future<void> Function()? before}) async {
+      {double textScale = 1, double keyboard = 0, Future<void> Function()? before}) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {
       useSize(tester, size);
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      addTearDown(tester.view.resetViewInsets);
       final insets = size == _portrait
           ? const EdgeInsets.only(top: 47, bottom: 34)
           : size == _small
@@ -125,6 +127,37 @@ void main() {
       await settle(tester, frames: 4, realMs: 10);
     });
     await show(tester, StartsScreen(draft: bare), _portrait, 'warnings-p');
+
+    // Sending a map and taking one in.
+    Future<void> tap(Finder what) async {
+      await tester.ensureVisible(what);
+      await settle(tester, frames: 3, realMs: 10);
+      await tester.tap(what);
+      await settle(tester, frames: 5, realMs: 20);
+    }
+
+    Future<void> export() async {
+      await tap(find.text('More').first);
+      await tap(find.text('Export'));
+    }
+
+    Future<void> importWrong() async {
+      await tap(find.byKey(const ValueKey('import-map')));
+      await tester.enterText(find.byKey(const ValueKey('import-text')), 'STMAP1:eyJ2IjoxLCJuYW1l');
+      await settle(tester, frames: 3, realMs: 10);
+      await tap(find.byKey(const ValueKey('do-import')));
+    }
+
+    for (final (size, o) in [(_portrait, 'p'), (_landscape, 'l')]) {
+      await show(tester, const MyMapsScreen(), size, 'share-mymaps-$o');
+      await show(tester, const MyMapsScreen(), size, 'share-more-draft-$o', before: () => tap(find.text('More').last));
+      await show(tester, const MyMapsScreen(), size, 'export-$o', before: export);
+      await show(tester, const MyMapsScreen(), size, 'import-$o', before: () => tap(find.byKey(const ValueKey('import-map'))));
+      await show(tester, const MyMapsScreen(), size, 'import-error-$o', before: importWrong);
+    }
+    await show(tester, const MyMapsScreen(), _low, 'import-error-s', keyboard: 180, before: importWrong);
+    await show(tester, const MyMapsScreen(), _small, 'import-error-t', textScale: 1.3, before: importWrong);
+    await show(tester, const MyMapsScreen(), _small, 'share-mymaps-t', textScale: 1.3);
   }, skip: !enabled);
 }
 
