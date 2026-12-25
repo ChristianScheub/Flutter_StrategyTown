@@ -28,7 +28,7 @@ void main() {
     TextPainter lay(String t, [double width = double.infinity]) => TextPainter(
         textDirection: TextDirection.ltr, textScaler: const TextScaler.linear(2), maxLines: 2, text: TextSpan(text: t, style: style))
       ..layout(maxWidth: width);
-    return !lay(text, 132).didExceedMaxLines && text.split(' ').every((w) => lay(w).width <= 132);
+    return !lay(text, 130).didExceedMaxLines && text.split(' ').every((w) => lay(w).width <= 130);
   }
 
   test('each short form, and each reason without one, fits at twice the text size', () {

@@ -432,8 +432,9 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
 
   static const TextStyle _tabText = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
 
-  /// [fill] stretches the pill over its line, the room shared as the words need it.
-  Widget _tabSwitch({bool icons = true, List<double>? fill}) {
+  /// [fill] stretches the pill over its line, the room shared as the words need it. [whole]: there is room for both
+  /// words, so each button is as wide as its own (they would else share the room half and half, and cut the longer one).
+  Widget _tabSwitch({bool icons = true, List<double>? fill, bool whole = false}) {
     Widget tab(TechTreeTab t, IconData icon, String label) {
       final on = _tab == t;
       return InkWell(
@@ -470,7 +471,12 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
           tab(TechTreeTab.research, Icons.science, context.t('techTree:tabResearch')),
           tab(TechTreeTab.mastery, Icons.shield, context.t('techTree:tabMastery')),
         ].indexed)
-          if (fill == null) Flexible(child: button) else Expanded(flex: fill[i].round(), child: button),
+          if (fill != null)
+            Expanded(flex: fill[i].round(), child: button)
+          else if (whole)
+            button
+          else
+            Flexible(child: button),
       ]),
     );
   }
@@ -536,7 +542,7 @@ class _TechTree3DState extends ConsumerState<TechTree3D> {
             // Beside "?" and close only with both words whole; else on a line of its own, at last without icons.
             double sum(List<double> widths) => widths[0] + widths[1] + 2;
             if (sum(_tabWidths(context, icons: true)) <= box.maxWidth - 8 - 6 - 2 * HudStyle.touch) {
-              return Row(children: [Flexible(child: _tabSwitch()), const SizedBox(width: 8), help, const SizedBox(width: 6), close]);
+              return Row(children: [_tabSwitch(whole: true), const SizedBox(width: 8), help, const SizedBox(width: 6), close]);
             }
             final icons = sum(_tabWidths(context, icons: true)) <= box.maxWidth;
             return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

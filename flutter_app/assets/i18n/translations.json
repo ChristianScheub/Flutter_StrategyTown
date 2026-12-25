@@ -4252,6 +4252,7 @@
       "noWebgl": "This device cannot show the 3D map."
     },
     "tileReason": {
+      "notOnCityTiles": "City tile",
       "halfActionLeft": "Half action",
       "noActionsLeft": "No actions",
       "needsOpenWater": "Needs water",
@@ -10862,6 +10863,7 @@
       "noWebgl": "Dieses Gerät kann die 3D-Karte nicht anzeigen."
     },
     "tileReason": {
+      "notOnCityTiles": "Stadtfeld",
       "halfActionLeft": "Halbe Aktion",
       "noActionsLeft": "Keine Aktion",
       "needsOpenWater": "Braucht Wasser",

@@ -436,6 +436,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
       ActionError.nothingToRepair => 'undamaged',
       ActionError.noRunway => 'needsRunway',
       ActionError.cannotDemolish => 'cityCentreStays',
+      ActionError.reservedForCity => 'notOnCityTiles',
       ActionError.notLinked => 'mustTouchLand',
       ActionError.notOwnTerritory => 'onlyOnYourLand',
       ActionError.foreignTerritory => 'landOfAnother',
@@ -1176,7 +1177,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 ? _ActionTile.flatHeight(context)
                 : (big ? 100 : 94) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
             // Name and reason whole, with the tile's padding and a small model.
-            (height, a) => math.max(height, _TileLayout.of(context, a, big).textHeight + (flat ? 4 + 14 : 13 + 20))),
+            (height, a) => math.max(height, _TileLayout.of(context, a, big).textHeight + (flat ? 6 + 14 : 13 + 20))),
         child: EdgeFadeRow(
           builder: (controller) => ListView.separated(
             controller: controller,
@@ -1817,12 +1818,13 @@ class _TileLayout {
   /// The widest a tile gets for its reason.
   static const double _widest = 140;
 
-  /// The padding left and right of the text.
-  static const double _sides = 8;
+  /// The padding and the frame left and right of the text.
+  static const double _sides = 10;
 
   static _TileLayout of(BuildContext context, PanelAction a, bool big) {
     final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
-    final base = DefaultTextStyle.of(context).style;
+    // (as the tile draws them: its Material sets the body style)
+    final base = Theme.of(context).textTheme.bodyMedium ?? DefaultTextStyle.of(context).style;
     void lay(String text, TextStyle style, {double width = double.infinity, int? maxLines}) => painter
       ..text = TextSpan(text: text, style: base.merge(style))
       ..maxLines = maxLines
