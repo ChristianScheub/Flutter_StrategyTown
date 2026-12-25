@@ -101,7 +101,7 @@ class EditorLayout extends StatelessWidget {
             ]);
           }
           // Very large text leaves no room for both: then the picture scrolls with the controls.
-          final large = MediaQuery.textScalerOf(context).scale(1) > 1.4 && c.maxHeight < 700;
+          final large = MediaQuery.textScalerOf(context).scale(1) > 1.4 && (c.maxWidth < 600 || c.maxHeight < 700);
           if (large) {
             return Column(children: [
               header,
@@ -110,7 +110,7 @@ class EditorLayout extends StatelessWidget {
                   color: HudStyle.panelSolid,
                   child: ScrollHint(
                       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [SizedBox(height: 240, child: picture), ...controls])),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [SizedBox(height: c.maxHeight < 500 ? 120 : 240, child: picture), ...controls])),
                 ),
               ),
               foot,

@@ -131,19 +131,10 @@ class _StartsScreenState extends State<StartsScreen> {
                             if (issue.start == i) issueText(context, issue),
                         ].join(', ')),
               ),
-              // The number of places stays on top: the problems come and go below it, not under the finger.
+              // What comes and goes scrolls above the number of places: that one stands at the bottom and never moves.
               controls: [
                 Text(selected == null ? context.t('editor:tapStart') : context.t('editor:startSelected', args: {'n': selected + 1}),
                     style: const TextStyle(fontSize: 14)),
-                const SizedBox(height: 4),
-                Row(children: [
-                  Expanded(child: Text(context.t('editor:startPlaces'))),
-                  _count(const ValueKey('fewer-places'), Icons.remove, context.t('editor:fewer'), _draft.canRemovePlace && !_saving ? _draft.removePlace : null),
-                  SizedBox(width: 36, child: Text('$count', key: const ValueKey('place-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
-                  _count(const ValueKey('more-places'), Icons.add, context.t('editor:more'), _draft.canAddPlace && !_saving ? _draft.addPlace : null),
-                ]),
-                if (limit != null)
-                  Padding(padding: const EdgeInsets.only(top: 4), child: Text(limit, key: const ValueKey('place-limit'), style: const TextStyle(fontSize: 13, color: HudStyle.muted))),
                 const SizedBox(height: 6),
                 for (final issue in _draft.issues)
                   if (issue.kind.blocking) _issue(context, issue),
@@ -159,15 +150,23 @@ class _StartsScreenState extends State<StartsScreen> {
                 else
                   for (final issue in warnings) _issue(context, issue),
               ],
-              buttons: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
+              buttons: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (limit != null)
+                  Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(limit, key: const ValueKey('place-limit'), style: const TextStyle(fontSize: 13, color: HudStyle.muted))),
+                Row(children: [
+                  Expanded(child: Text(context.t('editor:startPlaces'))),
+                  _count(const ValueKey('fewer-places'), Icons.remove, context.t('editor:fewer'), _draft.canRemovePlace && !_saving ? _draft.removePlace : null),
+                  SizedBox(width: 36, child: Text('$count', key: const ValueKey('place-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
+                  _count(const ValueKey('more-places'), Icons.add, context.t('editor:more'), _draft.canAddPlace && !_saving ? _draft.addPlace : null),
+                ]),
+                const SizedBox(height: 6),
+                FilledButton(
                   key: const ValueKey('use-map'),
                   style: FilledButton.styleFrom(minimumSize: const Size(0, editorTouch)),
                   onPressed: _draft.playable && !_saving ? _use : null,
                   child: Text(context.t('editor:useMap'), textAlign: TextAlign.center),
                 ),
-              ),
+              ]),
             );
           },
         ),

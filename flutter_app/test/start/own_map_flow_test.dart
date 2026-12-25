@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_city_frontend/screens/editor/map_draft.dart';
 import 'package:flutter_city_frontend/screens/editor/map_paint.dart';
 import 'package:flutter_city_frontend/screens/editor/my_maps_screen.dart';
@@ -181,15 +182,27 @@ void main() {
     while (draft.canAddPlace) {
       await tester.tap(find.byKey(const ValueKey('more-places')));
       await tester.pump();
+      expect(tester.getTopLeft(find.byKey(const ValueKey('more-places'))).dy, top, reason: 'at ${draft.map.starts.length} places');
     }
     expect(draft.map.starts.length, 9);
     expect(tester.getTopLeft(find.byKey(const ValueKey('more-places'))).dy, top);
     expect(tester.getBottomLeft(find.byKey(const ValueKey('more-places'))).dy, lessThan(640));
   });
 
+  testWidgets('a screen reader finds each start and can choose it', (tester) async {
+    final handle = tester.ensureSemantics();
+    final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.island, seed: 5), name: 'Read');
+    await _screen(tester, StartsScreen(draft: draft));
+    for (var i = 0; i < draft.map.starts.length; i++) {
+      final node = tester.getSemantics(find.byKey(ValueKey('start-$i')));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue, reason: 'start $i');
+    }
+    handle.dispose();
+  });
+
   testWidgets('very large text leaves the buttons in view and something to scroll between them', (tester) async {
     for (final scale in [1.6, 2.0]) {
-      for (final size in const [Size(390, 844), Size(844, 390), Size(800, 330)]) {
+      for (final size in const [Size(390, 844), Size(360, 720), Size(844, 390), Size(800, 330)]) {
         for (final shape in [true, false]) {
           final draft = MapDraft.shaped(const MapRecipe(shape: MapShape.lakes, seed: 4), name: 'Big text');
           tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -201,6 +214,7 @@ void main() {
             expect(box.top >= 0 && box.bottom <= size.height, isTrue, reason: '$key, $why: $box');
           }
           expect(tester.getSize(find.byType(Scrollable).first).height, greaterThanOrEqualTo(48), reason: why);
+          expect(tester.getSize(find.byKey(const ValueKey('map-picture'))).height, greaterThanOrEqualTo(size.height < 500 ? 100 : 160), reason: why);
           expect(tester.takeException(), isNull, reason: why);
         }
       }

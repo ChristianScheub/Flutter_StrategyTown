@@ -190,6 +190,8 @@ class MapPicture extends StatelessWidget {
             GestureDetector(
               key: const ValueKey('map-picture'),
               behavior: HitTestBehavior.opaque,
+              // A screen reader chooses the starts below, not a place on the picture.
+              excludeFromSemantics: true,
               onTapUp: onTile == null
                   ? null
                   : (tap) {
@@ -209,10 +211,9 @@ class MapPicture extends StatelessWidget {
                   top: origin.dy + (map.starts[i].$2 - frame.originY + .5) * cell - _finger,
                   width: _finger * 2,
                   height: _finger * 2,
-                  child: IgnorePointer(
-                    child: Semantics(
-                        key: ValueKey('start-$i'), button: true, selected: i == selected, label: startLabel!(i), onTap: onStart == null ? null : () => onStart!(i)),
-                  ),
+                  // Without a child it takes no touches: those go to the picture underneath.
+                  child: Semantics(
+                      key: ValueKey('start-$i'), button: true, selected: i == selected, label: startLabel!(i), onTap: onStart == null ? null : () => onStart!(i)),
                 ),
           ]);
         }),
