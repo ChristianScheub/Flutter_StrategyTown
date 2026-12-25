@@ -1,5 +1,5 @@
-// Pictures of one mission of each chapter after the middle ages of antiquity, in its own era: the HUD, research and
-// what the town can train, after a research is finished. The sheet is kept in docs/pr-screenshots/campaign-age/.
+// Pictures of one mission of each chapter after antiquity, at its start and in its own era: the HUD, research and what
+// the barracks can train. The sheet is kept in docs/pr-screenshots/campaign-age/.
 //
 //   flutter test test/screenshots/campaign_age_chapters_screenshots_test.dart \
 //     --dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=/some/dir
@@ -24,19 +24,13 @@ import 'shot_tools.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 
-/// The start of [m] with one more technology of its own era finished.
-GameState after(Scenario m) {
+/// The start of [m].
+GameState at0(Scenario m) {
   ObjectiveLibrary.register(m.id, m.objectives!);
   final start = m.start as PlacedStart;
   Maps.register(start.mapId, SketchWorld(start.rows));
   final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
-  final me = ScenarioStart.humanId;
-  final next = ResearchRules.available(state, me).first;
-  final research = state.researchOf(me);
-  return state.copyWith(research: {
-    ...state.research,
-    me: research.copyWith(completed: {...research.completed, next.id}),
-  });
+  return state;
 }
 
 void main() {
@@ -47,7 +41,7 @@ void main() {
 
   for (final m in [genghisXia, frederickChotusitz, napoleonLeipzig]) {
     for (final size in const [Size(390, 844), Size(844, 390)]) {
-      for (final view in ['hud', 'research', 'town']) {
+      for (final view in ['hud', 'research', 'barracks']) {
         final name = '${m.id}_${view}_${size.width.toInt()}x${size.height.toInt()}';
         testWidgets(name, skip: !enabled, (tester) async {
           SharedPreferences.setMockInitialValues({});
@@ -64,7 +58,7 @@ void main() {
           };
           final container = ProviderContainer();
           addTearDown(container.dispose);
-          final state = after(m);
+          final state = at0(m);
           container.read(gameStateProvider.notifier).loadGameState(state);
           await tester.pumpWidget(shootable(UncontrolledProviderScope(
               container: container,
@@ -79,8 +73,8 @@ void main() {
             await tester.tap(find.text('Forschung'));
             await settle(tester, frames: 14, realMs: 5);
           }
-          if (view == 'town') {
-            final city = state.buildings.firstWhere((b) => b.ownerID == ScenarioStart.humanId && b is CityCenter);
+          if (view == 'barracks') {
+            final city = state.buildings.firstWhere((b) => b.ownerID == ScenarioStart.humanId && b.type == BuildingType.barracks);
             container.read(gameControllerProvider).selectBuilding(city.id);
             await settle(tester, frames: 14, realMs: 5);
           }
