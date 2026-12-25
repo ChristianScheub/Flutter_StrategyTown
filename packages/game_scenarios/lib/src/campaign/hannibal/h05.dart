@@ -26,7 +26,7 @@ final hannibalAlps = mission(
       ...block(UnitType.soldierTroop, 5, 10, 12, width: 3), ...block(UnitType.rider, 8, 10, 4), ...block(UnitType.archer, 4, 10, 3),
       ...block(UnitType.warElephant, 2, 14, 4, width: 4), ...block(UnitType.farmer, 2, 9, 2, width: 2),
     ], techs: punicTechs, stock: stock(food: 5200)),
-    scripted('tribes', 'Tribes of the mountains', SeatRole.assault, [house(24, 10)]),
+    scripted('tribes', 'Mountain tribes', SeatRole.assault, [house(24, 10)]),
     scripted('town', 'Taurini', SeatRole.guard, [house(42, 12)]),
   ],
   wars: warWith(['tribes']),

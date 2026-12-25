@@ -40,7 +40,7 @@ final hannibalCannae = mission(
     scripted('numidians', 'Numidians', SeatRole.assault, [
       ...block(UnitType.rider, 24, 23, 8, width: 4),
     ], const {}, 99999),
-    scripted('rome', 'Army of Paullus and Varro', SeatRole.guard, [
+    scripted('rome', 'Paullus and Varro', SeatRole.guard, [
       library(43, 4), house(43, 13),
       ...block(UnitType.legionary, 24, 8, 48, width: 4, tag: _legions),
       ...block(UnitType.archer, 30, 8, 10, width: 1, tag: _bows),
@@ -54,6 +54,8 @@ final hannibalCannae = mission(
   alliances: const [Alliance([you, 'numidians'])],
   objectives: Objectives(
     stages: const [
+      // Set up: the crescent gives way until the legions are deep in it.
+      Stage('hold', [Goal('hold', AnyOf([Fired('deep'), Fired('break')]))]),
       Stage('ring', [
         Goal('ring', AnyOf([
           AllOf([
@@ -77,7 +79,7 @@ final hannibalCannae = mission(
       Order('rome', Protect(_consul), groups: {_bodyguard}),Order('rome', Assault(), groups: {_legions, _horse}, when: Fired('advance'))],
     defeat: const [
       commanderLost,
-      AllOf([InStage('ring'), Not(Units(types: {UnitType.soldierTroop}, min: 8))]),
+      AllOf([Not(InStage('destroy')), Not(Units(types: {UnitType.soldierTroop}, min: 8))]),
       Not(Units(min: 15)),
     ],
     roundLimit: 90,
@@ -87,8 +89,8 @@ final hannibalCannae = mission(
     ],
     locks: antiquity,
     hints: const [
-      Hint('close', AllOf([InStage('ring'), Fired('deep')]), at: _tower),
-      Hint('wings', InStage('ring'), at: _tower),
+      Hint('wings', InStage('hold'), at: _tower),
+      Hint('close', InStage('ring'), at: _tower),
     ],
     battle: Battle(
       side: 'rome',
@@ -96,7 +98,7 @@ final hannibalCannae = mission(
       general: _consul,
       fleesBelow: _fleesBelow,
       breaks: 'break',
-      places: {'ring': const [_tower], 'break': const [Position(x: 36, y: 13)]},
+      places: {'hold': const [Position(x: 12, y: 13)], 'ring': const [_tower], 'break': const [Position(x: 36, y: 13)]},
     ),
   ),
 );

@@ -24,10 +24,10 @@ final hannibalOath = mission(
       unit(UnitType.commander, 6, 10),
       ...block(UnitType.soldierTroop, 7, 8, 8, width: 2), ...block(UnitType.rider, 9, 8, 3), ...block(UnitType.archer, 6, 7, 2, width: 2),
     ], techs: punicTechs, stock: stock(food: 700)),
-    scripted('near', 'Village of the near hill', SeatRole.guard, [
+    scripted('near', 'Near hill village', SeatRole.guard, [
       house(_near.x, _near.y), ...block(UnitType.soldierTroop, 11, 6, 6, width: 3, tag: 'near'),
     ]),
-    scripted('far', 'Village of the far hill', SeatRole.guard, [
+    scripted('far', 'Far hill village', SeatRole.guard, [
       house(_far.x, _far.y), ...block(UnitType.soldierTroop, 26, 12, 8, width: 4, tag: 'far'),
     ]),
   ],

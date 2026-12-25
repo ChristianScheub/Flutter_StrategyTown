@@ -21,7 +21,7 @@ final hannibalTicinus = mission(
       unit(UnitType.commander, 4, 10),
       ...block(UnitType.rider, 8, 7, 8, width: 2), ...block(UnitType.soldierTroop, 6, 7, 6), ...block(UnitType.archer, 5, 8, 2),
     ], techs: punicTechs, stock: stock(food: 2400)),
-    scripted('rome', 'Riders of Scipio', SeatRole.guard, [
+    scripted('rome', "Scipio's riders", SeatRole.guard, [
       library(33, 4), tower(28, 8),
       unit(UnitType.commander, 22, 12, 'consul'),
       ...block(UnitType.rider, 17, 6, 8, width: 2, tag: 'horse'), ...block(UnitType.archer, 19, 8, 4, width: 2, tag: 'foot'),
