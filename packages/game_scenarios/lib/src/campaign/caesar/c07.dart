@@ -56,13 +56,15 @@ final caesarPharsalus = mission(
     ],
     triggers: const [
       Trigger('rush', AllOf([AnyOf([InStage('wing'), InStage('horse')]), Units(min: 8, area: Area(20, 4, 32, 22))]), []),
+      // Whoever slips round an army that is still nearly whole is met by it at the camp.
+      Trigger('camp', AllOf([Units(min: 4, area: Area(30, 4, 44, 22)), Not(GroupBroken(_army, fewerThan: _fleesBelow + 20))]), []),
       // The army breaks: its general is beaten, or half of its fighters are gone.
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_army, fewerThan: _fleesBelow)]), [
         Rout({..._army, _general}),
       ]),
     ],
     orders: const [
-      Order('pompey', Assault(), groups: {'foot'}, when: Fired('rush')),
+      Order('pompey', Assault(), groups: {'foot'}, when: AnyOf([Fired('rush'), Fired('camp')])),
       Order('pompey', Assault(), groups: {'horse'}, when: RoundReached(5)),
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],

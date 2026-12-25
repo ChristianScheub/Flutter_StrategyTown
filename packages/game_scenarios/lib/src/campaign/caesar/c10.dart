@@ -62,13 +62,15 @@ final caesarMunda = mission(
           (UnitType.rider, 42, 22), (UnitType.rider, 42, 23), (UnitType.rider, 42, 24), (UnitType.rider, 42, 25)], tag: 'bogud'),
       ]),
       Trigger('rush', AllOf([Not(RoundReached(10)), Units(min: 6, area: Area(26, 1, 33, 28))]), []),
+      // Nobody sits in the camp unchallenged.
+      Trigger('camp', Units(min: 4, area: Area(40, 8, 44, 22)), []),
       // The army breaks: its general is beaten, or half of its fighters are gone.
       Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_army, fewerThan: _fleesBelow)]), [
         Rout({..._army, _general}),
       ]),
     ],
     orders: const [
-      Order('pompeians', Assault(), groups: {'line'}, when: Fired('rush')),
+      Order('pompeians', Assault(), groups: {'line'}, when: AnyOf([Fired('rush'), Fired('camp')])),
       // Men go back to the camp when Bogud strikes it.
       // Bogud raids the rear and stays there: the camp is the player's to take.
       Order('bogud', Hold(Area(34, 20, 38, 24))),

@@ -19,10 +19,18 @@ void main() {
     'caesar_07': {
       'above': [Position(x: 24, y: 4), Position(x: 31, y: 5)],
       'below': [Position(x: 24, y: 18), Position(x: 31, y: 14), Position(x: 37, y: 17)],
+      'behind the camp': [Position(x: 18, y: 22), Position(x: 34, y: 21), Position(x: 38, y: 17), Position(x: 38, y: 12)],
     },
     'caesar_10': {
       'above': [Position(x: 17, y: 9), Position(x: 24, y: 8), Position(x: 31, y: 3), Position(x: 37, y: 8)],
       'below': [Position(x: 17, y: 20), Position(x: 30, y: 22), Position(x: 37, y: 20)],
+      'behind the camp': [
+        Position(x: 16, y: 9),
+        Position(x: 24, y: 8),
+        Position(x: 31, y: 3),
+        Position(x: 42, y: 8),
+        Position(x: 40, y: 12),
+      ],
     },
   };
 
@@ -69,9 +77,9 @@ void main() {
         });
       }
 
-      // No way round the army to its general, over the upper or the lower side, at once or later.
+      // No way round the army to its general or to a win: above, below, behind the camp, at once or later.
       for (final MapEntry(key: way, value: points) in ways[id]!.entries) {
-        for (final start in const [1, 8, 12, 18]) {
+        for (final start in const [1, 8, 12, 18, 24]) {
           for (final everybody in const [false, true]) {
             test('keeps its general from ${everybody ? 'everybody' : 'riders and archers'} going $way from round $start', () {
               final bot = Bot(id);
@@ -90,7 +98,9 @@ void main() {
                 }
                 b.strike();
               }, rounds: 100);
-              expect(bot.unit(general), isNotNull);
+              // A part of the army never reaches him; the whole army may, but that way does not win.
+              if (!everybody) expect(bot.unit(general), isNotNull);
+              expect(bot.state.scenario!.objectives!.verdict?.won ?? false, isFalse);
             });
           }
         }
