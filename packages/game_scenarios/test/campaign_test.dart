@@ -3,7 +3,11 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'support/solutions.dart';
 import 'support/solutions_caesar.dart';
+
+/// Everybody who fights, the commander left at home.
+List<String> _soldiers(Bot bot) => [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u.id];
 
 GameState startOf(Scenario m) => ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
 
@@ -94,6 +98,47 @@ void main() {
         state = TurnService.finishRound(orchestrator.runAiPlayers(state));
       }
       expect(state.scenario!.objectives!.verdict?.won ?? false, isFalse);
+    });
+
+    // The great battle asks for something: what a careless player does loses it.
+    for (final (what, policy) in <(String, void Function(Bot))>[
+      ('closing the ring and only training and shooting', (bot) {
+        bot.train(UnitType.legionary);
+        bot.strike();
+      }),
+      ('leaving the gaps open and waiting inside', (bot) => bot.strike()),
+      ('marching everybody against the town', (bot) => go(bot, at(36, 14), _soldiers(bot))),
+      ('leaving the outer ring to hunt the relief army', (bot) => go(bot, at(4, 14), _soldiers(bot))),
+    ]) {
+      test('is lost by $what', () {
+        final bot = Bot('caesar_05');
+        if (!what.startsWith('leaving the gaps')) {
+          bot.state = bot.state.copyWith(buildings: [
+            ...bot.state.buildings,
+            for (final gap in gaps) Building.create(BuildingType.wall, gap, ownerID: ScenarioStart.humanId),
+          ]);
+        }
+        expect(bot.play(policy, rounds: 90)?.won, isFalse);
+      });
+    }
+
+    test('is won by the test player only with losses, after both rings have been attacked', () {
+      final bot = Bot('caesar_05');
+      final start = bot.mine().length;
+      final hit = <String>{};
+      expect(
+          bot.play((b) {
+            for (final w in b.built(BuildingType.wall)) {
+              if (w.currentHealth < w.maxHealth) hit.add(w.position.x < 25 ? 'outer' : 'inner');
+            }
+            alesiaPolicy(b);
+          }, rounds: 90)?.won,
+          isTrue);
+      expect(hit, {'outer', 'inner'});
+      // At least a quarter of the army as it stood at the start does not come home.
+      final lost = bot.state.scenario!.objectives!.lost[bot.me]!;
+      final fallen = [for (final t in UnitType.values) lost[t.name] ?? 0].fold(0, (a, b) => a + b);
+      expect(fallen * 4, greaterThanOrEqualTo(start));
     });
 
     test('lets nobody out of the town once the inner ring is closed', () {

@@ -90,7 +90,7 @@ void main() {
           await open(tester, size: size, scale: scale);
           final bar = tester.getRect(find.byType(HudBar)).top;
           final closed = find.byKey(const ValueKey('mission-goals-open'));
-          expect(line(tester), 'Act 1 · Close the inner ring · Enemy 56/56');
+          expect(line(tester), 'Act 1 · Close the inner ring · Enemy 62/62');
           expect(tester.getSize(closed).height, greaterThanOrEqualTo(48));
           expect(tester.getRect(closed).bottom, lessThanOrEqualTo(bar));
           await tester.tap(closed);
@@ -113,8 +113,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
       await tester.pumpAndSettle();
       expect(find.text('Act 1: Deploy'), findsOneWidget);
-      expect(find.text('Enemy army: 56 of 56 units'), findsOneWidget);
-      expect(find.text('The enemy flees below 29 units or if its general falls'), findsOneWidget);
+      expect(find.text('Enemy army: 62 of 62 units'), findsOneWidget);
+      expect(find.text('The enemy flees below 22 units or if its general falls'), findsOneWidget);
       expect(find.text('Round 1 of 90'), findsOneWidget);
       expect(find.text('Lose no wall'), findsOneWidget);
       expect(find.bySemanticsLabel('Close the inner ring, not done. Show on the map'), findsOneWidget);
@@ -140,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('The enemy flees if its general falls'), findsOneWidget);
       expect(find.textContaining('Enemy army'), findsNothing);
-      expect(find.textContaining('29'), findsNothing);
+      expect(find.textContaining('22'), findsNothing);
     });
   });
 

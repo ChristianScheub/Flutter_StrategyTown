@@ -13,7 +13,7 @@ const _front = 'relief.front', _upper = 'relief.upper', _lower = 'relief.lower',
 const _sections = {_front, _upper, _lower};
 
 /// The army breaks below this many of its sections' fighters.
-const _fleesBelow = 29;
+const _fleesBelow = 22;
 
 /// 5. Alesia, 52 BC: close the inner ring round the town, beat the army that comes to free it, then take the town.
 ///
@@ -79,7 +79,7 @@ final alesia = mission(
       for (final x in const [24, 25, 26]) ...[unit(UnitType.rider, x, 2), unit(UnitType.rider, x, 3)],
     ], const {}, _food),
     scripted('alesia', 'Vercingetorix', SeatRole.guard, [
-      city(36, 14, level: 3),
+      city(36, 14, level: 3), tower(33, 13), tower(33, 16),
       troop(35, 13), troop(35, 15), bowman(37, 13), bowman(37, 15), bowman(36, 12), bowman(36, 16),
       for (final y in const [11, 12, 17, 18]) ...[troop(31, y, 'sally'), troop(32, y, 'sally')],
     ], const {}, _food),
@@ -89,9 +89,11 @@ final alesia = mission(
       for (final y in const [11, 13, 16, 18]) bowman(4, y, _front),
       unit(UnitType.ram, 7, 12, _front), unit(UnitType.ram, 7, 17, _front),
       for (var x = 8; x <= 12; x++) ...[troop(x, 2, _upper), troop(x, 3, _upper)],
+      for (var x = 10; x <= 12; x++) troop(x, 4, _upper),
       bowman(7, 2, _upper), bowman(7, 3, _upper),
       for (final y in const [1, 2, 3]) unit(UnitType.rider, 5, y, _upper),
       for (var x = 8; x <= 12; x++) ...[troop(x, 26, _lower), troop(x, 27, _lower)],
+      for (var x = 10; x <= 12; x++) troop(x, 25, _lower),
       bowman(7, 26, _lower), bowman(7, 27, _lower),
       for (final y in const [26, 27, 28]) unit(UnitType.rider, 5, y, _lower),
     ], const {}, _food),
@@ -111,8 +113,8 @@ final alesia = mission(
       ]),
       // The relief does not wait for ever: the ring closed, or round 10.
       Trigger('alarm', AnyOf([Not(InStage('ring')), RoundReached(10)]), []),
-      Trigger('wings', AnyOf([AllOf([InStage('relief'), StageAge(3)]), RoundReached(14)]), []),
-      Trigger('sally', AnyOf([AllOf([InStage('relief'), StageAge(2)]), RoundReached(16)]), []),
+      Trigger('wings', AnyOf([AllOf([InStage('relief'), StageAge(1)]), RoundReached(14)]), []),
+      Trigger('sally', AnyOf([AllOf([InStage('relief'), StageAge(1)]), RoundReached(16)]), []),
     ],
     orders: const [
       Order('relief', Assault(), groups: {_front}, when: Fired('alarm')),

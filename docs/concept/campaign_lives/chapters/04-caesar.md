@@ -140,8 +140,9 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Town**: the town of your inner ring.
 - **Twist**: a sally from the town hits the back while the relief attacks.
 - **Map and troops**: built by the engine session's Alesia prototype; this chapter takes it over. Target size: you
-  24 legionaries, 6 archers, 4 riders, 2 architects, 1 commander; allied German riders 6; relief 40 soldier troops, 8
-  archers, 6 riders, 2 rams; town 10 soldier troops, 4 archers.
+  24 legionaries, 6 archers, 4 riders, 2 architects, 1 commander; allied German riders 6; relief 46 soldier troops, 8
+  archers, 6 riders, 2 rams; town 10 soldier troops, 4 archers and two towers. The relief breaks with fewer than 22 of its
+  62 fighters; the wings and the sally come one round after the alarm.
 - **Limit**: 90. **Food**: town with farms, enough for the whole army.
 - **Stars**: see Texts.
 - **Briefing** en: "Vercingetorix is inside, and all Gaul is coming to free him. Close the ring, then look outward. If your ring town falls, it is over." / de: „Vercingetorix sitzt drinnen, und ganz Gallien kommt, um ihn zu befreien. Schließ den Ring, dann schau nach außen. Fällt deine Stadt im Ring, ist alles verloren.“
