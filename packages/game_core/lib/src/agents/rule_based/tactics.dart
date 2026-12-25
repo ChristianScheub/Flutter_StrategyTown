@@ -600,7 +600,7 @@ class Tactics {
     var bestD = here.manhattanDistance(goal);
     var bestIncoming = hereIncoming;
     PathFinder.reachable(state, unit, unit.actionsLeft).forEach((p, cost) {
-      if (cost == 0) return;
+      if (p == unit.position) return;
       final inc = _incomingNear(unit, p, local);
       final d = p.manhattanDistance(goal);
       if (inc < safeShare * hp) {
@@ -643,7 +643,7 @@ class Tactics {
     final budget = unit.actionsLeft - reserve;
     if (budget > 0) {
       PathFinder.reachable(state, unit, budget).forEach((p, cost) {
-        if (cost > 0) consider(p, cost);
+        if (p != unit.position) consider(p, cost);
       });
     }
     return best;
@@ -663,7 +663,7 @@ class Tactics {
     Position? best;
     var bestScore = here;
     PathFinder.reachable(state, unit, unit.actionsLeft).forEach((p, cost) {
-      if (cost == 0) return;
+      if (p == unit.position) return;
       final score = _incomingNear(unit, p, local) + (home == null ? 0 : 0.05 * p.manhattanDistance(home));
       if (score < bestScore) {
         bestScore = score;

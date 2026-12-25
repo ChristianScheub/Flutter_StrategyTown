@@ -532,3 +532,16 @@ accepted commands were logged and replayed without any computer logic (checksums
   on computer-player levers measured and dropped). Military: no behaviour change found that is faster and as strong.
   In work: fewer diplomacy computations (no fog only), harvesting when the stores are full, the cost of one attack or
   move command, and the computer players' early game.
+- **23:46** Merged since the last entry: PR 728 (the unit-by-tile index is cheaper to follow after a death, about 1.3 %
+  of a late round, same games), PR 725 (hard and very hard reach a rival over water sooner without fog, about 30
+  rounds in the island scenario; with fog no change yet). First measurement of waits by hand late in a game (round 100,
+  VM): selecting a stack of 123 units 95 ms, a stack move about 80 ms, selecting anything 40-56 ms, mostly the map
+  layout of all units redone on every change; a session works on it.
+
+## Taps between the computer turns (branch `claude/perf-taps`)
+
+Europe 2020, round 100 (8601 units), 390x844, AOT Linux profile build on the VM (a phone is slower; raster not measured).
+Command plus first frame before > after: select a stack of 123: 79 > 39 ms; select a farm 43 > 23; a change under an
+open window about 37 > 20; move a unit (63) and the frames of opening and closing windows unchanged. 50 frames of the
+game screen (select, stack move, unit move, deselect) are pixel-identical before and after. Open: moving a stack
+(about 38 ms in the command itself), and the map's layout is still made anew when the selected unit changes.

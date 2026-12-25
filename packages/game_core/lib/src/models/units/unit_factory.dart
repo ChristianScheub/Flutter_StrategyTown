@@ -196,6 +196,7 @@ class UnitFactory {
         position: position,
         maxActions: json['maxActions'],
         actionsLeft: json['actionsLeft'],
+        halfPoint: json['halfPoint'] == true,
         isSelected: json['isSelected'],
         combatCapability: CombatCapability(
           attackValue: json['attackValue'],
@@ -218,6 +219,7 @@ class UnitFactory {
       return unit.copyWithBase(
         id: json['id'],
         actionsLeft: json['actionsLeft'],
+        halfPoint: json['halfPoint'] == true,
         isSelected: json['isSelected'],
         maxHealth: json['maxHealth'] as int?,
         currentHealth: json['currentHealth'] as int?,
@@ -228,6 +230,7 @@ class UnitFactory {
       id: json['id'],
       position: position,
       actionsLeft: json['actionsLeft'],
+      halfPoint: json['halfPoint'] == true,
       isSelected: json['isSelected'],
       combatCapability: cap == null || json['maxHealth'] == null
           ? null

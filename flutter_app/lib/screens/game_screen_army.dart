@@ -217,11 +217,11 @@ extension _ArmyCommand on _GameScreenState {
                   } else {
                     // Walk as far as it can now, the rest as a march.
                     final route = PathFinder.path(now, unit, need.focus, maxNodes: 3000);
-                    final budget = MovementRules.reachBudget(now, unit);
-                    if (route != null && budget > 0 && route.length > budget) {
-                      ref
-                          .read(gameControllerProvider)
-                          .dispatch(MoveUnit(now.currentPlayerId, unit.id, route[budget - 1]));
+                    final end = route == null || MovementRules.fitsNow(now, unit, route)
+                        ? null
+                        : MovementRules.legEnd(now, unit, route);
+                    if (end != null) {
+                      ref.read(gameControllerProvider).dispatch(MoveUnit(now.currentPlayerId, unit.id, end));
                     }
                     final text =
                         TravelButton.sendTo(ref.read(autoHarvestProvider), ref.read(gameStateProvider), unit.id, need.focus);
@@ -256,7 +256,7 @@ extension _ArmyCommand on _GameScreenState {
 
   /// Moves the view to [at] and selects the largest troop of [units] there.
   void _lookAtUnits(Position at, List<Unit> units) {
-    _gameMapController.jumpToPosition?.call(at);
+    _lookAtSelected(at);
     final here = [for (final u in units) if (u.position == at) u];
     final kinds = <UnitType, int>{};
     for (final u in here.isEmpty ? units : here) {
@@ -286,7 +286,7 @@ extension _ArmyCommand on _GameScreenState {
       _needIndex = index;
       _needKey = _keyOf(need);
     });
-    _gameMapController.jumpToPosition?.call(need.focus);
+    _lookAtSelected(need.focus);
     _selectTroop(need.focus, need.focusType);
   }
 
@@ -608,7 +608,7 @@ extension _ArmyCommand on _GameScreenState {
       goal: goal,
       staging: goal != draft.target,
       turns: turns,
-      arrives: turns == null ? null : state.turn + turns - (lead.actionsLeft > 0 ? 1 : 0),
+      arrives: turns == null ? null : state.turn + turns - (lead.canAct ? 1 : 0),
       others: others.isEmpty ? null : armyName(others),
       together: draft.together,
       onTogether: (on) => _update(() {

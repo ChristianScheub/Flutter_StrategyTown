@@ -105,7 +105,9 @@ class GameStarter {
   Future<StartOutcome> _load(Map<String, dynamic> json) async {
     final mapId = TileMap.mapIdOfJson(json['map'] as Map<String, dynamic>?);
     final layerId = ScenarioState.regionsOfJson(json['scenario'] as Map<String, dynamic>?);
-    if (mapId != null) await Maps.ensureLoaded(mapId, layerId: layerId, loader: _ref.read(mapBytesLoaderProvider));
+    final drawn = (json['map'] as Map<String, dynamic>?)?.containsKey('drawn') ?? false;
+    // A drawn map comes with the save; there is no file to load.
+    if (mapId != null && !drawn) await Maps.ensureLoaded(mapId, layerId: layerId, loader: _ref.read(mapBytesLoaderProvider));
     final GameState state = GameState.fromJson(json);
     _notifier.loadGameState(state);
     return const GameStarted(null);

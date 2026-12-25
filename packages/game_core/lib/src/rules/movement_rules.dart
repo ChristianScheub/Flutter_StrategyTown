@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import '../models/list_changes.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
@@ -18,6 +17,7 @@ import 'research_rules.dart';
 import 'era_rules.dart';
 import 'stealth_rules.dart';
 import 'terrain_events.dart';
+import 'territory.dart';
 import 'territory_rules.dart';
 import 'border_crossing.dart';
 
@@ -29,8 +29,31 @@ class MovementRules {
           ? 1
           : ResearchRules.landStride(state.researchOf(unit.ownerID));
 
+  /// The tiles of other than own land that [unit] can still walk, [reserve] whole actions held back. Own land goes twice as far.
   static int reachBudget(GameState state, Unit unit, {int reserve = 0}) =>
-      (unit.actionsLeft - reserve) * strideOf(state, unit);
+      _budget(state, unit, reserve) ~/ 2;
+
+  /// The most tiles [unit] can still walk: what it would do on own land alone (twice [reachBudget], where its owner holds land).
+  static int maxReach(GameState state, Unit unit) =>
+      Territory.of(state).owners.contains(unit.ownerID) ? _budget(state, unit, 0) : reachBudget(state, unit);
+
+  /// What [unit] has left to walk with, in half tiles.
+  static int _budget(GameState state, Unit unit, int reserve) =>
+      (unit.moveHalves - 2 * reserve) * strideOf(state, unit);
+
+  /// What the steps of [route] cost, in half tiles: 1 onto own land, 2 else.
+  static int routeCost(GameState state, Unit unit, Iterable<Position> route) {
+    final land = Territory.of(state);
+    var cost = 0;
+    for (final p in route) {
+      cost += land.ownerIdAt(p.x, p.y) == unit.ownerID ? 1 : 2;
+    }
+    return cost;
+  }
+
+  /// Whether [unit] can walk the whole of [route] now.
+  static bool fitsNow(GameState state, Unit unit, List<Position> route) =>
+      routeCost(state, unit, route) <= _budget(state, unit, 0);
 
   static int fullReach(GameState state, Unit unit) =>
       unit.maxActions * strideOf(state, unit);
@@ -50,14 +73,24 @@ class MovementRules {
   /// last land tile instead of entering the water it plans to build on.
   static Position? legEnd(GameState state, Unit unit, List<Position> route,
       {int reserve = 0, bool stopBeforeGoal = false}) {
-    final steps = math.min(route.length - (stopBeforeGoal ? 1 : 0), reachBudget(state, unit, reserve: reserve));
-    return steps <= 0 ? null : route[steps - 1];
+    final budget = _budget(state, unit, reserve);
+    final land = Territory.of(state);
+    Position? end;
+    var cost = 0;
+    for (var i = 0; i < route.length - (stopBeforeGoal ? 1 : 0); i++) {
+      cost += land.ownerIdAt(route[i].x, route[i].y) == unit.ownerID ? 1 : 2;
+      if (cost > budget) break;
+      end = route[i];
+    }
+    return end;
   }
 
-  static int walkCost(GameState state, Unit unit, int steps) {
-    final stride = strideOf(state, unit);
-    return (steps + stride - 1) ~/ stride;
-  }
+  /// The half action points a walk of [halfTiles] uses.
+  static int _halfPoints(int halfTiles, int stride) => (halfTiles + stride - 1) ~/ stride;
+
+  /// The whole actions of [unit] that walking [route] takes (`actionsLeft` goes down by them; a held half point pays first).
+  static int walkCost(GameState state, Unit unit, List<Position> route) =>
+      (_halfPoints(routeCost(state, unit, route), strideOf(state, unit)) - (unit.halfPoint ? 1 : 0) + 1) ~/ 2;
 
   /// Entering closed territory requires confirmation. A stealth unit already
   /// inside must be able to leave without declaring war (6.2.3 rule 9).
@@ -77,7 +110,7 @@ class MovementRules {
     if (unit == null) return ActionResult.fail(state, err!);
     if (unit.spec.expendable) return ActionResult.fail(state, ActionError.wrongUnitType);
     final cov = covert && unit.spec.stealth != null;
-    if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (!unit.canMove) return ActionResult.fail(state, ActionError.cannotAct);
     // A boat on the seabed of a drought cannot sail until the water is back.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return ActionResult.fail(state, ActionError.stranded);
     final targetTile = state.map.getTile(target);
@@ -87,7 +120,7 @@ class MovementRules {
     } else if (unit.isNaval ? targetTile.type != TileType.water || CombatRules.damAt(state, target) : !landOk) {
       return ActionResult.fail(state, ActionError.notWalkable);
     }
-    if (unit.position.manhattanDistance(target) > reachBudget(state, unit)) {
+    if (unit.position.manhattanDistance(target) > maxReach(state, unit)) {
       return ActionResult.fail(state, ActionError.outOfRange);
     }
     // Hostile units must be attacked, not walked onto.
@@ -100,11 +133,14 @@ class MovementRules {
       // Not to be entered: only attacked (breached, then taken or demolished).
       return ActionResult.fail(state, ActionError.occupied);
     }
-    final cost = PathFinder.reachable(state, unit, unit.actionsLeft, covert: cov)[target];
+    final costs = PathFinder.moveCosts(state, unit, covert: cov);
+    final cost = costs[target];
     if (cost == null) {
       // Close enough but no route: the border, a wall, a hostile building or terrain is in the way.
-      return ActionResult.fail(
-          state, BorderCrossing.closesTheWay(state, unit, target, covert: cov) ? ActionError.borderClosed : ActionError.noPath);
+      if (BorderCrossing.closesTheWay(state, unit, target, covert: cov)) return ActionResult.fail(state, ActionError.borderClosed);
+      // Farther than it goes on other than own land: too far, however the way runs.
+      return ActionResult.fail(state,
+          unit.position.manhattanDistance(target) > reachBudget(state, unit) ? ActionError.outOfRange : ActionError.noPath);
     }
 
 
@@ -113,24 +149,30 @@ class MovementRules {
     // where it is when the first tile of the route is the occupied one), loses its remaining actions, and both units are exposed. Only at
     // war and only inside the layer, as the path finder blocks. Sea mines: an enemy mine on the way stops a boat there and hurts it; a
     // minesweeper clears every mine it sails over. The first thing on the route decides.
+    final stride = strideOf(state, unit);
     var end = target;
-    var used = cost;
+    var used = _halfPoints(cost, stride);
     var mines = state.mines;
     var hit = false;
+    var walkedOnMine = 0;
     var bumped = const <String>[];
     final concealed = StealthRules.anyStealth(state.units)
         ? StealthRules.concealedFrom(state, Vision.sideOf(state, playerId))
         : const <String>{};
     List<Position>? route;
     if (concealed.isNotEmpty || (unit.isNaval && mines.isNotEmpty) || cov) {
-      route = PathFinder.path(state, unit, target, covert: cov) ?? const <Position>[];
+      route = PathFinder.path(state, unit, target, covert: cov);
+      // The shortest way may not be the cheapest one, or be more than the unit can pay for.
+      if (route == null || routeCost(state, unit, route) > _budget(state, unit, 0)) {
+        route = PathFinder.cheapestRoute(state, unit, costs, target, covert: cov);
+      }
       for (var i = 0; i < route.length; i++) {
         if (concealed.isNotEmpty) {
           final there = _concealedEnemiesAt(state, unit, concealed, route[i]);
           if (there.isNotEmpty) {
             bumped = there;
             end = i == 0 ? unit.position : route[i - 1];
-            used = i;
+            used = _halfPoints(routeCost(state, unit, route.take(i)), stride);
             break;
           }
         }
@@ -143,7 +185,8 @@ class MovementRules {
           continue; // defused safely
         }
         end = route[i];
-        used = i + 1;
+        used = _halfPoints(routeCost(state, unit, route.take(i + 1)), stride);
+        walkedOnMine = i + 1;
         hit = true;
         break;
       }
@@ -153,7 +196,8 @@ class MovementRules {
     final replaced = GameState.placesOf(state.units, unit.id);
     for (final i in replaced) {
       final u = units[i];
-      units[i] = u.copyWith(position: end, actionsLeft: hit || bumped.isNotEmpty ? 0 : u.actionsLeft - used);
+      final left = hit || bumped.isNotEmpty ? 0 : u.moveHalves - used;
+      units[i] = u.copyWith(position: end, actionsLeft: left ~/ 2, halfPoint: left.isOdd);
     }
     ListChanges.replaced(units, state.units, replaced);
     if (hit) units = units.map((u) => u.id == unit.id ? _hurt(u, EngineeringRules.mineDamage) : u).whereType<Unit>().toList();
@@ -166,7 +210,7 @@ class MovementRules {
     // A covert move that crossed closed land and ended outside it is judged here (the round-end check would not see it): the way it went is
     // the route up to where it stopped.
     if (cov && route != null && route.isNotEmpty) {
-      final walked = hit ? used : (bumped.isNotEmpty ? used : route.length);
+      final walked = hit ? walkedOnMine : (bumped.isNotEmpty ? (end == unit.position ? 0 : route.indexOf(end) + 1) : route.length);
       moved = CovertRules.checkPath(moved, unit, route.sublist(0, walked.clamp(0, route.length)));
     }
     // A stealth unit that hit a mine, or that bumped into another or was bumped into, is exposed for two rounds (6.2.2 rule 6); one without
@@ -187,8 +231,7 @@ class MovementRules {
     final none = (state.units, 0);
     final was = GameState.unitById(before.units, templateId), now = GameState.unitById(state.units, templateId);
     if (was == null || now == null || now.position != target || state.cargo.containsKey(templateId)) return none;
-    final used = was.actionsLeft - now.actionsLeft;
-    if (used <= 0) return none;
+    if (now.moveHalves >= was.moveHalves) return none;
     final units = state.units.sublist(0);
     final replaced = <int>[];
     var moved = 0;
@@ -201,11 +244,12 @@ class MovementRules {
           u.type != was.type ||
           u.position != was.position ||
           u.actionsLeft != was.actionsLeft ||
+          u.halfPoint != was.halfPoint ||
           state.isEmbarked(id) ||
           state.cargo.containsKey(id)) {
         break;
       }
-      units[i] = u.copyWith(position: target, actionsLeft: u.actionsLeft - used);
+      units[i] = u.copyWith(position: target, actionsLeft: now.actionsLeft, halfPoint: now.halfPoint);
       replaced.add(i);
       moved++;
     }
@@ -240,7 +284,7 @@ class MovementRules {
   /// Whether [unit] could move to [target] right now (standing still counts).
   static bool isValidMove(GameState state, Unit unit, Position target) {
     if (unit.position == target) return true;
-    if (!unit.canAct && !state.isEmbarked(unit.id)) return false;
+    if (!unit.canMove && !state.isEmbarked(unit.id)) return false;
     return validMoves(state, unit).contains(target);
   }
 
@@ -274,8 +318,8 @@ class MovementRules {
             Position(x: boat.position.x + d.$1, y: boat.position.y + d.$2),
       ];
     }
-    if (!unit.canAct) return [];
-    final moves = PathFinder.reachable(state, unit, unit.actionsLeft, covert: continuesCovertly(state, unit))
+    if (!unit.canMove) return [];
+    final moves = PathFinder.moveCosts(state, unit, covert: continuesCovertly(state, unit))
         .keys
         .where((p) => p != unit.position)
         .toList();

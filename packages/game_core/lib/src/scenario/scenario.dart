@@ -1,4 +1,4 @@
-import 'package:game_world/game_world.dart' show RegionLayer;
+import 'package:game_world/game_world.dart' show DrawnMap, RegionLayer;
 
 import '../agents/rule_based/ai_difficulty.dart';
 import '../agents/rule_based/ai_profile.dart';
@@ -205,10 +205,14 @@ final class CirclePlan extends StartPlan {
     required this.radius,
     this.options = const StartOptions(),
     this.currentId,
+    this.drawn,
   });
 
   /// A human player ("Player") and the opponents of [setup] (`ai_player_1` ...), the human to play first.
-  factory CirclePlan.free(GameSetup setup, {String humanName = 'Player', String aiName = 'Computer', required AiProfile defaultProfile}) =>
+  /// With [drawn] the game is played on that map and the seats start on its places, in order (see `MapCheck`); the distance
+  /// of the set-up means nothing there.
+  factory CirclePlan.free(GameSetup setup,
+          {String humanName = 'Player', String aiName = 'Computer', required AiProfile defaultProfile, DrawnMap? drawn}) =>
       CirclePlan(
         defaultProfile: defaultProfile,
         seats: [
@@ -219,6 +223,7 @@ final class CirclePlan extends StartPlan {
         radius: setup.distance.radius,
         options: StartOptions.of(setup),
         currentId: PlayerIds.human,
+        drawn: drawn,
       );
 
   /// A game of [count] computer players only, as the tools and the trainer start it.
@@ -259,4 +264,7 @@ final class CirclePlan extends StartPlan {
 
   /// The id of the player whose turn it is first (null: nobody is made current).
   final String? currentId;
+
+  /// The map the player made, or null for a generated world with the seats on a circle.
+  final DrawnMap? drawn;
 }

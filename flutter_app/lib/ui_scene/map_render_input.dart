@@ -12,6 +12,7 @@ import '../ui3d/render/territory_view.dart';
 import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
 import '../ui3d/widgets/game_map_3d.dart' show MapTileInput;
+import '../ui3d/widgets/free_view.dart' show BlockedAreas;
 import '../widgets/map_description.dart';
 
 /// Everything a map renderer is given to draw the map and to report taps back.
@@ -28,6 +29,8 @@ class MapRenderInput {
   final MapTileInput? planInput;
   final ValueListenable<TileRect?>? frame;
   final ValueListenable<List<Rect>>? covered;
+  final BlockedAreas? blocked;
+  final ValueListenable<bool>? holdView;
   final DefenseView? defense;
   final CityZoneView? cityZones;
 
@@ -64,6 +67,8 @@ class MapRenderInput {
     this.planInput,
     this.frame,
     this.covered,
+    this.blocked,
+    this.holdView,
     this.defense,
     this.cityZones,
     this.territory,
