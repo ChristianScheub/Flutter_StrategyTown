@@ -651,10 +651,17 @@ class MilitaryModule {
     }
   }
 
+  static const _walkOnClear = 12;
+
   /// The last half point of [unit] takes it on towards [goal] (own land only reaches that far).
   void _walkOn(Unit unit, Position? goal) {
     if (goal == null || unit.isNaval || unit.isAir) return;
+    final cap = unit.combatCapability;
+    if (cap == null || cap.currentHealth <= cap.maxHealth * retreatBelow) return;
     final v = _view();
+    // Only a march far from any fight: near the enemy where to stand is decided with whole actions.
+    bool near(Position p) => p.manhattanDistance(unit.position) <= _walkOnClear;
+    if (v.visibleEnemyUnits.any((e) => near(e.position)) || v.knownEnemyTowers.any((t) => near(t.position))) return;
     final step = _advanceScan(v).stepToward(unit, goal);
     if (step != null && step != unit.position) s.move(unit.id, step);
   }

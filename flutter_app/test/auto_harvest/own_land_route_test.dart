@@ -1,3 +1,4 @@
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_service.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_order.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_travel_service.dart';
@@ -79,6 +80,27 @@ void main() {
     final war = at([u, e], war: true).copyWith(buildings: calm.buildings);
     expect(AutoTravelService.plannedRoute(war, u, goal, routes)!.tiles, AutoTravelService.routeFor(war, u, goal));
     expect(AutoTravelService.routeFor(war, u, goal), isNot(detour));
+  });
+
+  test('with fog of war the line is worked out as the player knows the game: a hidden enemy does not bend it', () {
+    final u = unitAt(UnitType.soldierTroop, 2, 2, id: 'u');
+    final hidden = unitAt(UnitType.archer, 30, 2, owner: 'ai_player', id: 'e');
+    final s = world(testMap(size: 48), [u, hidden], war: true).copyWith(fogOfWar: true);
+    final g = AutoHarvestRunner(
+        read: () => Perception.of(s, 'player'),
+        asKnown: (x) => Perception.of(x, 'player'),
+        dispatch: (c) => executeCommand(s, c),
+        schedule: (f) {});
+    expect(g.setTravel('u', const Position(x: 38, y: 2)), isNull);
+    final line = g.travelRoute(s, u)!.tiles;
+    expect(line, contains(hidden.position));
+  });
+
+  test('the settler autopilot draws the way of the fewest tiles, the one it is walked', () {
+    final u = unitAt(UnitType.settler, from.x, from.y, id: 'u');
+    final s = at([u]);
+    final drawn = AutoTravelService.plannedRoute(s, u, goal, TravelRoutes(plain: true))!.tiles;
+    expect(drawn, PathFinder.path(s, u, goal, maxNodes: AutoTravelService.routeNodes));
   });
 
   test('with fog of war the detour stays in what the player sees', () {

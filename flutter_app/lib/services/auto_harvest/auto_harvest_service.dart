@@ -420,8 +420,9 @@ class AutoHarvestService {
 
   /// Whether one of [enemies] could reach and attack [p] in its next turn, or
   /// stands within [dangerRadius] of it.
-  static bool inEnemyReach(Position p, List<Unit> enemies, {GameState? state, String? viewer}) {
-    final visible = state == null || viewer == null || enemies.isEmpty ? null : EraRules.visibleRivals(state, viewer);
+  static bool inEnemyReach(Position p, List<Unit> enemies, {GameState? state, String? viewer, Set<String>? visibleRivals}) {
+    final visible = visibleRivals ??
+        (state == null || viewer == null || enemies.isEmpty ? null : EraRules.visibleRivals(state, viewer));
     for (final e in enemies) {
       final range = e.combatCapability?.attackRange ?? 1;
       final stride = state == null || viewer == null

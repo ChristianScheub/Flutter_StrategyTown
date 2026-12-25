@@ -225,8 +225,8 @@ class MapScan {
     if (unit.position.manhattanDistance(target) <= range && !_bad(unit.position)) {
       return unit.position;
     }
+    if (unit.moveHalves <= 2 * reserve) return null;
     final budget = unit.actionsLeft - reserve;
-    if (budget <= 0) return null;
     Position? best;
     var bestCost = 1 << 30;
     PathFinder.reachable(state, unit, budget).forEach((p, cost) {

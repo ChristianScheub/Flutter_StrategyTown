@@ -643,7 +643,7 @@ class Tactics {
 
     consider(unit.position, 0);
     final budget = unit.actionsLeft - reserve;
-    if (budget > 0) {
+    if (unit.moveHalves > 2 * reserve) {
       PathFinder.reachable(state, unit, budget).forEach((p, cost) {
         if (p != unit.position) consider(p, cost);
       });

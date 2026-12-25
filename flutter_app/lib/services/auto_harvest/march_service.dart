@@ -212,7 +212,10 @@ abstract final class MarchService {
     // destination excepted: the player chose it).
     final danger = enemies.isEmpty ? null : (Position p) => p != goal && enemies.any((e) => threatens(e, p));
     final local = AutoTravelService.waypointFor(state, lead, goal, routes) ?? goal;
-    final kept = AutoTravelService.plannedRoute(state, lead, goal, routes ?? TravelRoutes())?.tiles;
+    // A march never goes covert (its moves are plain ones).
+    final kept = MovementRules.continuesCovertly(state, lead)
+        ? null
+        : AutoTravelService.plannedRoute(state, lead, goal, routes ?? TravelRoutes())?.tiles;
     final step = AutoTravelService.stepAlong(MapScan(state, danger: danger), lead, local, kept);
     if (step == null || step == lead.position) {
       if (danger != null) {
@@ -244,7 +247,7 @@ abstract final class MarchService {
       final target = u.id == lead.id
           ? step
           : AutoTravelService.stepAlong(MapScan(s, danger: danger == null ? null : (p) => p != step && danger(p)), u, step,
-              AutoTravelService.routeFor(s, u, step));
+              AutoTravelService.routeFor(s, u, step, covert: false));
       if (target == null || target == u.position) continue;
       final r = MovementRules.moveUnit(s, playerId, u.id, target);
       if (!r.ok) continue;

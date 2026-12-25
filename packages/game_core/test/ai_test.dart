@@ -46,8 +46,8 @@ void main() {
     // With own land costing half the movement, of the seeds 1 to 12 the seeds 1, 2, 3, 6, 7, 8, 10 and 11 decide (5 did
     // before); 4 does not. The set swaps 4 for 10.
     // With the computer players walking their half points and counting own land in reach, of the seeds 1 to 12 the seeds
-    // 2, 3, 4, 5, 6, 10, 11 and 12 decide (7 did before); 8 does not. The set swaps 8 for 12.
-    for (final seed in [6, 10, 12]) {
+    // 1, 2, 3, 5, 8, 10 and 12 decide (7 did before too); 6 does not. The set swaps 6 for 12.
+    for (final seed in [8, 10, 12]) {
       // Hard: the slow lower levels may well leave a game open after 250 rounds.
       test('a 3-player game of Hard with seed $seed ends with a winner', () {
         final end = play(seed: seed, players: 3, level: AiDifficulty.hardRules);

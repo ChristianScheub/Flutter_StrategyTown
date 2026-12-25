@@ -12,15 +12,18 @@ final autoHarvestProvider = ChangeNotifierProvider<AutoHarvestRunner>((ref) {
   // with what the player sees (the commands change the game itself). Kept
   // while the game is unchanged, as the runner reads it once per order.
   GameState? real, known;
+  GameState asKnown(GameState state) {
+    if (identical(state, known)) return state;
+    if (!identical(state, real)) {
+      real = state;
+      known = Perception.of(state, state.currentPlayerId);
+    }
+    return known!;
+  }
+
   return AutoHarvestRunner(
-    read: () {
-      final state = ref.read(gameStateProvider);
-      if (!identical(state, real)) {
-        real = state;
-        known = Perception.of(state, state.currentPlayerId);
-      }
-      return known!;
-    },
+    read: () => asKnown(ref.read(gameStateProvider)),
+    asKnown: asKnown,
     dispatch: (command) => ref.read(gameControllerProvider).dispatch(command),
   );
 });
