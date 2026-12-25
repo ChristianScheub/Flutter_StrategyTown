@@ -161,7 +161,8 @@ class SettlerRunner extends ChangeNotifier {
     var changed = false;
     final sameTurn = next.turn == before.turn && before.currentPlayerId == me;
     for (final u in next.units) {
-      if (u.ownerID != me || u.type != UnitType.settler || _byHand.contains(u.id)) continue;
+      // (the kind first: most of the thousands of units are no settlers, and telling owners apart takes longer)
+      if (u.type != UnitType.settler || u.ownerID != me || _byHand.contains(u.id)) continue;
       if (hasOrder(u.id)) {
         changed |= _take(u.id);
         continue;

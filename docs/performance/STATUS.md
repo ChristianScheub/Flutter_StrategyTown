@@ -543,5 +543,8 @@ accepted commands were logged and replayed without any computer logic (checksums
 Europe 2020, round 100 (8601 units), 390x844, AOT Linux profile build on the VM (a phone is slower; raster not measured).
 Command plus first frame before > after: select a stack of 123: 79 > 39 ms; select a farm 43 > 23; a change under an
 open window about 37 > 20; move a unit (63) and the frames of opening and closing windows unchanged. 50 frames of the
-game screen (select, stack move, unit move, deselect) are pixel-identical before and after. Open: moving a stack
-(about 38 ms in the command itself), and the map's layout is still made anew when the selected unit changes.
+game screen (select, stack move, unit move, deselect) are pixel-identical before and after (PR 736).
+Second step, the stack move command itself (before > after): 123 units 149 > 27 ms, 77 units 105 > 20 ms. The boat to
+step on was looked for among all units for every tile of every unit of the stack, and every single move looked at all
+units for what was seen. Same games (determinism check). Open: the map's layout is still made anew when the selected
+unit changes.
