@@ -1,0 +1,411 @@
+# Campaign of lives: ten chapters, each a commander's life
+
+> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
+
+| | |
+|---|---|
+| **Status** | Draft |
+| **Created** | 2026-12-25 |
+| **Last updated** | 2026-12-25 |
+| **Implementation** | planned now: stages in section 16 |
+| **Scope** | scenario content, scenario engine (objectives, computer sides of missions), campaign screens |
+| **Related** | [Campaign mode](../campaign/ConceptCampaign.md) (its new-chapter checklist is binding), [scenario engine](../scenario_engine/ConceptScenarioEngine.md), [building blocks](building_blocks.md), [chapters](chapters/) |
+
+## Table of contents
+
+1. [Summary](#1-summary) · 2. [Background](#2-background-and-motivation) · 3. [Goals](#3-goals-non-goals-constraints-and-principles) · 4. [Requirements](#4-requirements) · 5. [Glossary](#5-glossary) · 6. [The concept](#6-the-concept) · 7. [Visuals](#7-visuals-mockups-and-screenshots) · 8. [Where to look](#8-where-the-content-of-this-document-lives) · 9. [Decisions](#9-design-decisions) · 10. [Alternatives](#10-alternatives-considered) · 11. [Architecture](#11-software-architecture) · 12. [Diagrams](#12-uml-and-other-diagrams) · 13. [Impact](#13-impact-analysis) · 14. [Risks](#14-risks-and-mitigations) · 15. [Open questions](#15-open-questions) · 16. [Implementation plan](#16-implementation-plan) · 17. [Test plan](#17-test-and-validation-plan) · 18. [Review log](#18-review-log) · 19. [History](#19-history) · 20. [References](#20-references) · 21. [Appendix](#21-appendix)
+
+## 1. Summary
+
+### 1.1 In short
+
+Ten chapters, each the life of one commander and one step towards the present: ten missions that end in a great battle in
+three acts. Chapter 1 stays; Caesar is rebuilt as a life; chapters 2, 3 and 5 to 10 are new. Every chapter starts in its
+own era with research, cities and army ready, and every mission can be played at once. The scenario engine learns three
+things: orders for the computer sides of a mission, a few more conditions and effects, and the breaking of an army.
+The free game does not change.
+
+### 1.2 In plain words
+
+A mission today says who stands where and what the goal is; a computer side can only stand guard or storm the nearest
+enemy. For battles with a plan, the mission file also gets a list of orders such as "this group holds here until round 9,
+then attacks". Orders read only the state of the game, so a saved game plays on unchanged. A great battle is three
+stages of the same mission: deploy, fight, decide; an army breaks when its general falls or half its men are gone.
+
+## 2. Background and motivation
+
+### 2.1 Current state
+
+Checked in the code on 2026-12-25.
+
+| Piece | Where | What it does today |
+|---|---|---|
+| Missions | `packages/game_scenarios/lib/src/campaign/` | two chapters, 20 missions: a sketch map, placed sides, objectives |
+| Goals, triggers, stars | `packages/game_core/lib/src/rules/objectives/` | stages, conditions, `Spawn`, `SetRelation`, `Give`, `StartEvent` |
+| Computer sides of a mission | `agents/scripted/scripted_agents.dart` | roles `guard` and `assault`, no memory |
+| Campaign screen | `flutter_app/lib/screens/start/campaign_screen.dart` | one card per chapter, missions in a list |
+| Stars | `flutter_app/lib/services/settings_service.dart` | best stars per mission id |
+
+### 2.2 Problem
+
+The owner: missions should tell the lives of commanders, each chapter ending in a great battle, not small skirmishes like
+today. The computer sides cannot follow a plan, and the Caesar chapter has ten unrelated episodes of Gaul only.
+
+### 2.3 Why now
+
+The owner gave the go for design and construction (2026-12-25).
+
+## 3. Goals, non-goals, constraints and principles
+
+**Goals**
+
+- Ten chapters, ten missions each, in the order of history.
+- A great battle as the finale of chapters 2 to 10, growing to 60 against 80 units and more.
+- Engine extensions that every chapter shares.
+
+**Non-goals**
+
+- No supply system, no morale values, no trenches as terrain, no undo of turns, no unlocking of missions.
+- No change to the free game, its computer players or the capital rule.
+- No new unit types unless a chapter shows it cannot work without one.
+
+**Hard constraints**
+
+| ID | Constraint | Source |
+|---|---|---|
+| C-01 | The computer players of the free game play exactly as before (determinism check green, no `game-change`) | repository rule |
+| C-02 | New texts in `translations.json`, `en` and `de` | CLAUDE.md |
+| C-03 | Screen and text changes only after the UX expert agrees | CLAUDE.md |
+| C-04 | A save of a mission loads and plays on | campaign concept |
+| C-05 | Every mission is proven by a test player; waiting never wins | campaign checklist |
+
+**Guiding principles**
+
+1. Extend the scenario engine; no second system.
+2. An order or condition is a function of the saved state.
+3. A mission stays one data file.
+
+## 4. Requirements
+
+| ID | Requirement | Priority | Source |
+|---|---|---|---|
+| R-01 | A computer side of a mission can follow orders per tagged group, switched by conditions | MUST | D-03 |
+| R-02 | An army breaks when its general falls or half of it is gone; the rest flees | MUST | owner |
+| R-03 | The great battle has three acts with an allied army | MUST | owner brief |
+| R-04 | Each chapter starts in its era with research, cities and army | MUST | owner |
+| R-05 | Finished stars survive the rebuild of Caesar where the mission survives | SHOULD | D-06 |
+| R-06 | A save of a removed mission gives a clear message | MUST | D-07 |
+| N-01 | A round of a finale stays usable on a phone (target: computer turns under 2 s on the CI machine, proposal) | MUST | |
+| N-02 | No new saved fields | SHOULD | D-04 |
+
+## 5. Glossary
+
+| Term | Meaning |
+|---|---|
+| Chapter | ten missions about one life |
+| Great battle | the last mission of a chapter, three stages |
+| Order | what a group of a computer side does while a condition holds |
+| Army breaks | the rest of an army flees and leaves the map |
+
+## 6. The concept
+
+### 6.1 Overview
+
+| # | Chapter | Finale | Start era |
+|---|---|---|---|
+| 1 | Foundations (exists; only checked for fit) | | I |
+| 2 | Alexander | Hydaspes | I |
+| 3 | Hannibal | Cannae | I |
+| 4 | Caesar | Munda | I |
+| 5 | Genghis Khan | the Indus | II |
+| 6 | Frederick the Great | Leuthen | III |
+| 7 | Napoleon | Waterloo | III |
+| 8 | The First World War (Foch) | the offensive of 1918 | IV |
+| 9 | The Second World War (Eisenhower) | Normandy | V |
+| 10 | Modern (an invented commander) | the decisive battle | VI |
+
+The eras are the plan; each chapter file fixes its own. The missions, story and numbers of each chapter are in
+`chapters/NN-name.md`.
+
+### 6.2 Rules
+
+**Orders.** A mission may list orders for its computer sides. For each unit the first order whose side, group and
+condition match applies; without one the side's role (`guard` or `assault`) applies.
+
+| Order | Behaviour |
+|---|---|
+| `Hold(area)` | move into the area, then stand and attack what is in reach |
+| `Advance(area)` | attack what is in reach, else move towards the area; also for unarmed units (carts) |
+| `Protect(group)` | keep within reach of the group's first living unit, attack what is in reach |
+| `Flee(area)` | move towards the area without attacking (with a later order: a feigned flight) |
+
+**New conditions and effects:** `GroupIn(group, area, min)`, `GroupLeft(group, min)`, `Fired(trigger)`,
+`InStage(stage)`, `SideRelation(a, b, status)`, `Rout(group)`.
+
+**Army breaks.** A trigger "general beaten or fewer than N left" with the effect `Rout`: the remaining units of the group
+leave the map. Removal by `Rout` counts as beaten for goals, not as a loss for stars.
+
+**Three acts.** Stage 1 deploy (reach areas with named groups, or a round passes), stage 2 battle (the orders of the
+enemy act by section; an allied side fights with its own orders), stage 3 decision (flank attack, fallen general or
+reinforcements), then the army breaks.
+
+### 6.3 Numbers and tuning values
+
+Armies (proposal): 10 to 20 a side at the start of a chapter, 60 against 80 or more in finales. Army breaks at half of the
+army or at the general's death (owner). Maps up to about 48 x 32 (proposal). Round limits generous, as today.
+
+### 6.4 User interface and interaction
+
+Three screen flows for ten chapters are prepared with the UX expert (section 7); the coordinator picks one. They cover
+the chapter choice, the mission list, the briefing, the great battle (acts and army breaking) and the end. Until then no
+screen changes.
+
+### 6.5 Computer players and AI behaviour
+
+Orders replace nothing of the free game's computer players. A rival (a full computer player) in a mission is unchanged.
+
+### 6.6 Special cases and edge cases
+
+- A group with no living unit: its orders match nobody.
+- `Protect` without a living ward falls back to the role.
+- A save of a removed mission: `GameState.fromJson` already throws for an unknown mission; the app gives a clear message
+  instead of "could not load" (text with the UX expert).
+- Orders and air units: scripted sides do not manage fuel; enemy planes stay `guard` next to an airfield.
+- A rout of the player's own side is not offered.
+
+### 6.7 Comparison matrix
+
+| | Today | With this concept |
+|---|---|---|
+| Chapters / missions | 2 / 20 | 10 / 100 |
+| Computer behaviour | guard, assault | plus orders by group and condition |
+| End of a battle | hunt the last unit | army breaks |
+
+### 6.8 Future scope
+
+A second human side; computer landings by ship; a terrain bonus.
+
+### 6.9 How to extend it later
+
+A mission is one file and one line in `campaign.dart`; a new order is a class in `orders.dart` and a case in the scripted
+agent; a new condition or effect is one class.
+
+## 7. Visuals: mockups and screenshots
+
+Being prepared with the UX expert: three flows, portrait and landscape.
+
+## 8. Where the content of this document lives
+
+| Looking for | Section |
+|---|---|
+| What was decided, when and why | 9 |
+| What was considered and rejected | 10 |
+| Why the software is built this way | 11 (ADRs) |
+| Pictures of structure and flow | 12 |
+| What is unclear | 15 |
+| What reviewers found and what was done | 18 |
+| What changed in this document and when | 19 |
+
+## 9. Design decisions
+
+| ID | Date | Decision | Rationale | Status |
+|---|---|---|---|---|
+| D-01 | 2026-12-25 | Ten chapters, one life each, ten missions, a great battle last | owner | Decided |
+| D-02 | 2026-12-25 | The Phalanx is replaced by existing units (pikemen); elephants exist | owner | Decided |
+| D-03 | 2026-12-25 | Orders live in the mission definition and read only the game state | saves unchanged, no memory | Proposed |
+| D-04 | 2026-12-25 | No new saved fields: switches are conditions on triggers already saved | compatibility | Proposed |
+| D-05 | 2026-12-25 | New mission ids `<chapter>_NN` (`caesar_01` ... `caesar_10`, `alexander_01` ...) | ids never reused | Proposed |
+| D-06 | 2026-12-25 | Gergovia keeps `caesar_19` (map unchanged, stars and saves stay). The rebuilt Alesia is a new id and takes over the stars of `caesar_20`. All other old Caesar stars are ignored | a new map under an old id would corrupt an old save; `caesar_11` is not Bibracte but the grain road | Proposed |
+| D-07 | 2026-12-25 | Removed missions are deleted; their saves show a clear message | no dead files to maintain | Proposed |
+| D-08 | 2026-12-25 | Broken armies leave the map at once; how it is shown is a screen question for the UX expert | simplest rule the player can read | Proposed |
+
+## 10. Alternatives considered
+
+| ID | Alternative | Why considered | Why not chosen |
+|---|---|---|---|
+| A-01 | Computer players with plans and memory | richer play | saves and determinism; far more code |
+| A-02 | More `SeatRole` values (holdUntil ...) | small | no groups, no conditions, a new value per case |
+| A-03 | Keep old missions hidden so old saves load | no lost saves | nine dead files; a mission save is short to replay |
+| A-04 | Broken army walks to the edge of the map | nicer to see | needs extra turns and state; can be added as a `Flee` order before the `Rout` |
+
+## 11. Software architecture
+
+### 11.1 Components and responsibilities
+
+| Component | Change |
+|---|---|
+| `rules/objectives/orders.dart` (new) | `Order` and `Behaviour` values |
+| `Objectives` | field `orders` (default empty) |
+| `rules/objectives/conditions.dart`, `effects.dart` | the new conditions and effects of 6.2 |
+| `agents/scripted/scripted_agents.dart` | one agent that applies the orders, else the role; reads the definition by scenario id |
+| `game_scenarios` | chapter folders, `campaign.dart`, star aliases |
+| `flutter_app` campaign screens | after the UX decision |
+
+The data stays owned by the mission definition; the save keeps only tags and fired triggers as today.
+
+### 11.2 Data model and persistence
+
+No new saved fields. Stars: `Campaign.formerIds` maps a new id to the old one whose stars it takes over; the app reads
+the better of the two. A save of a removed mission fails as an unknown definition does today, with a message of its own.
+
+### 11.3 Interfaces and commands
+
+No new commands: computer sides use the same commands as before. `Rout` and `SideRelation` are effects of the objective
+rules; `SideRelation` settles borders like `SetRelation` does (the existing `TerritoryExpulsion` path).
+
+### 11.4 Determinism, performance and platform constraints
+
+Orders use no randomness, ties are broken by position, so replays and checksums stay reproducible. The free game calls
+none of the new code (no orders, no mission). Cost per computer unit and turn: at most four path searches, as today;
+finales are measured in a test (N-01).
+
+### 11.5 Architecture decision records
+
+#### ADR-001: Orders are data, the agent stays without memory
+
+- **Status:** Proposed · **Date:** 2026-12-25
+- **Context:** a loaded game must play on as before; missions are data files.
+- **Decision:** an ordered list of `Order` in `Objectives`; the first match per unit wins.
+- **Consequences:** no save change; behaviour can only depend on what is saved (position, round, stage, fired triggers).
+- **Alternatives:** A-01, A-02.
+
+## 12. UML and other diagrams
+
+### 12.1 Overview
+
+```mermaid
+flowchart LR
+    M[Mission file] --> O[Objectives: stages, triggers, orders]
+    O --> R[ObjectiveRules]
+    O --> A[Scripted agent]
+    S[GameState] --> R
+    S --> A
+    A --> C[Commands]
+    C --> S
+```
+
+### 12.2 Structure
+
+```mermaid
+classDiagram
+    class Objectives { stages; defeat; orders }
+    class Order { side; group; when; behaviour }
+    class Behaviour
+    Objectives o-- Order
+    Order o-- Behaviour
+    Behaviour <|-- Hold
+    Behaviour <|-- Advance
+    Behaviour <|-- Protect
+    Behaviour <|-- Flee
+```
+
+### 12.3 Behaviour
+
+```mermaid
+sequenceDiagram
+    participant T as Turn orchestrator
+    participant A as Scripted agent
+    participant O as Objectives
+    T->>A: playTurn(side)
+    loop each unit
+        A->>O: first order matching unit and state
+        A->>T: move / attack
+    end
+```
+
+### 12.4 Life cycle of a great battle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Deploy
+    Deploy --> Battle
+    Battle --> Decision
+    Decision --> Won: enemy army breaks
+    Deploy --> Lost
+    Battle --> Lost
+    Decision --> Lost
+```
+
+### 12.5 Logic
+
+```mermaid
+flowchart TD
+    U[unit of a computer side] --> Q{order matches?}
+    Q -->|yes| B[follow the behaviour]
+    Q -->|no| R[role: guard or assault]
+```
+
+## 13. Impact analysis
+
+| Area | Impact | Action |
+|---|---|---|
+| Game rules | new conditions and effects | unit tests |
+| Computer players | only scripted mission sides | determinism check unchanged |
+| Saves | removed Caesar missions | message |
+| Replays, determinism | none for the free game | check |
+| Backend | none | |
+| UI | campaign screens for ten chapters, acts | after UX |
+| Balance | each mission with a test player | |
+| Performance | large finales | measure |
+| Docs and tests | campaign concept row, win tests for every mission | |
+
+## 14. Risks and mitigations
+
+| ID | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| K-01 | Finales too slow on a phone | medium | high | measure in the prototype (Alesia) |
+| K-02 | A test player cannot win big battles | medium | medium | wins scripted per act, orders tuned |
+| K-03 | 90 new missions: balance weak | high | medium | prototype first, the owner plays |
+| K-04 | Parallel changes to main (own land doubles movement) | medium | medium | merge main before every check |
+
+## 15. Open questions
+
+| ID | Question | Options | Recommendation | Needed by | Status |
+|---|---|---|---|---|---|
+| Q-01 | Screen flow for ten chapters | three flows of section 7 | after UX | screens | Open |
+| Q-02 | Enemy army leaves at once or walks off | D-08 | at once, with a message | Alesia | Open |
+
+## 16. Implementation plan
+
+| Stage | Scope | Exit criteria | Must not change | Depends on |
+|---|---|---|---|---|
+| 1 | Orders, new conditions and effects, army break | tests; determinism green | free game | concept |
+| 2 | Alesia as a great battle (prototype) | test player wins, waiting does not; round time measured | | 1 |
+| 3 | Caesar as a life | all ten won by the test player; stars and saves as D-06, D-07 | | 2 |
+| 4 | Screens for ten chapters | UX agreement, screen tests | | UX |
+| 5 | Chapters 2, 3, 5 to 10, one pull request each | as stage 3 | | 2, 4 |
+
+**Approval gate.** `Go: 2026-12-25, design and construction of all chapters, merged without waiting for the owner`
+(reported to the coordinating session).
+
+**Slicing into pull requests:** concept; `claude/enemy-orders`; `claude/alesia-battle`; one per chapter; the screens.
+
+Feature flags and compatibility: none; a chapter is added to `campaign.dart` when done. Rollback: revert its pull request.
+
+## 17. Test and validation plan
+
+- Unit tests: each order and condition; army break; save and load in the middle of a finale.
+- Determinism and replay checks: CI `determinism` stays green.
+- Balance: a test player wins every mission; waiting wins none.
+- UI checks: screenshots portrait and landscape; the text tests of CLAUDE.md.
+- Acceptance: the owner plays the Alesia battle.
+
+## 18. Review log
+
+| Date | Reviewer | Scope | Finding | Resolution |
+|---|---|---|---|---|
+
+## 19. History
+
+| Date | Change |
+|---|---|
+| 2026-12-25 | Document created (architecture and plan; chapters added from the authors' files). |
+
+## 20. References
+
+- Code: `packages/game_core/lib/src/rules/objectives/`, `agents/scripted/`, `packages/game_scenarios/lib/src/campaign/`
+- Related docs: [campaign concept](../campaign/ConceptCampaign.md), [building blocks](building_blocks.md)
+
+## 21. Appendix
+
+Not applicable yet: the calculations of each chapter are in its chapter file.
