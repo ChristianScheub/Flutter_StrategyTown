@@ -8,14 +8,15 @@ import 'package:game_scenarios/src/campaign/genghis/g06.dart';
 import 'package:game_scenarios/src/campaign/genghis/g07.dart';
 import 'package:game_scenarios/src/campaign/genghis/g08.dart';
 import 'package:game_scenarios/src/campaign/genghis/g09.dart';
+import 'package:game_scenarios/src/campaign/genghis/g10.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
 import 'support/solutions_genghis.dart';
 
-/// Genghis Khan's life before it takes its place in the campaign list (the finale follows).
+/// Genghis Khan's life before it takes its place in the campaign list.
 final missions = [
-  genghisBride, genghisGorge, genghisTatars, genghisNight, genghisFires, genghisXia, genghisPass, genghisGrain, genghisSamarkand,
+  genghisBride, genghisGorge, genghisTatars, genghisNight, genghisFires, genghisXia, genghisPass, genghisGrain, genghisSamarkand, genghisIndus,
 ];
 
 void main() {
@@ -76,4 +77,22 @@ void main() {
       expect(verdict?.won, isTrue);
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
+
+  test('the Indus can be won with all three stars', () {
+    final bot = Bot.of(genghisIndus);
+    final verdict = bot.play(indusBoldPolicy, rounds: genghisIndus.objectives!.roundLimit! + 2);
+    print('genghis_10 bold: ${verdict?.won} round ${verdict?.round} stars ${verdict?.stars} units ${bot.mine().length}');
+    expect(verdict?.stars, 3);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('the battle of the Indus names its goals, and the armies of its break', () {
+    final o = genghisIndus.objectives!;
+    final goals = {for (final stage in o.stages) for (final g in stage.goals) g.id};
+    expect(o.battle!.places.keys.toSet(), goals);
+    final state = ScenarioStart.build(genghisIndus.resolve(const GameSetup()), worldSeed: 1).state;
+    final tags = state.scenario!.objectives!.tags;
+    final fighters = [for (final g in o.battle!.army) ...tags[g]!];
+    expect(o.battle!.fleesBelow, fighters.length ~/ 2);
+    expect(tags[o.battle!.general], hasLength(1));
+  });
 }

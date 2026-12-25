@@ -151,4 +151,69 @@ final Map<String, Policy Function()> genghisSolutions = {
         final near = enemies.where((p) => p.x < 30).toList();
         hunt(bot, near.isNotEmpty ? near : [at(34, 11)], at(34, 11));
       },
+  'genghis_10': () => indusPolicy,
 };
+
+/// The Indus: draw up at the tree and the rocks, meet the charge with the whole army, send riders round by the path,
+/// then go for the nearest enemy and the general.
+void indusPolicy(Bot bot) {
+  final stage = bot.state.scenario!.objectives!.stage;
+  skirmish(bot);
+  final men = fighters(bot);
+  final enemies = [for (final u in bot.state.units) if (DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position];
+  for (final (i, id) in men.indexed) {
+    final u = bot.unit(id);
+    if (u == null) continue;
+    final Position goal;
+    if (stage == 'lineup') {
+      goal = i.isEven ? at(15, 10) : at(15, 22);
+    } else if (stage == 'charge') {
+      final near = nearest(enemies, at(16, 16));
+      goal = near != null && Bot.distance(near, at(16, 16)) < 10 ? near : at(17, 16);
+    } else {
+      final home = nearest(group(bot, 'late'), at(5, 14));
+      final back = home != null && i % 4 == 0;
+      goal = back ? home : (nearest(enemies, u.position) ?? at(37, 15));
+    }
+    if (u.type == UnitType.archer && Bot.distance(u.position, goal) <= 3 && stage != 'lineup') continue;
+    bot.march(id, goal);
+  }
+  skirmish(bot);
+}
+
+var _flank = <String>{};
+
+/// The Indus for all three stars: the archers hold in one body while the charge spends itself, riders only finish what
+/// is hurt, and in the last act the line goes forward together while a few fast riders make for the river bank.
+void indusBoldPolicy(Bot bot) {
+  // The eight riders of the first round take the mountain path to the river and stay on that errand.
+  final flank = bot.state.turn == 1 ? {for (final u in bot.mine(UnitType.rider).take(8)) u.id} : _flank;
+  _flank = flank;
+  final stage = bot.state.scenario!.objectives!.stage;
+  skirmish(bot);
+  final men = fighters(bot);
+  final enemies = [for (final u in bot.state.units) if (DiplomacyRules.atWar(bot.state, bot.me, u.ownerID)) u.position];
+  for (final (i, id) in men.indexed) {
+    final u = bot.unit(id);
+    if (u == null) continue;
+    final archer = u.type == UnitType.archer;
+    final Position goal;
+    // Eight riders take the mountain path to the river, from the start.
+    if (flank.contains(id)) {
+      bot.march(id, u.position.x < 13 && u.position.y > 3 ? at(12, 3) : (u.position.x < 36 ? at(36, 3) : at(38, 3)));
+      continue;
+    }
+    if (stage == 'lineup') {
+      goal = i.isEven ? at(15, 10) : at(15, 22);
+    } else if (stage == 'charge') {
+      final near = nearest(enemies, at(16, 16));
+      goal = near != null && Bot.distance(near, at(16, 16)) < (archer ? 8 : 5) ? near : at(archer ? 15 : 17, 16);
+    } else {
+      final home = nearest(group(bot, 'late'), u.position);
+      goal = home != null && Bot.distance(home, u.position) < 8 ? home : (nearest(enemies, at(30, 16)) ?? at(37, 15));
+    }
+    if (archer && stage != 'lineup' && Bot.distance(u.position, goal) <= 3) continue;
+    bot.march(id, goal);
+  }
+  skirmish(bot);
+}
