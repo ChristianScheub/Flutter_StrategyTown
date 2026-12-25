@@ -50,8 +50,6 @@ naval guidance, main battle tank. Nothing is locked: era VI is the last. Nuclear
 (research, project building, 4000 food a warhead against these stocks); the player starts without that research.
 
 One-off signals (someone is across, a tower falls) are triggers that later orders read with `Fired`. A `Spawn` near the player's city lands farther than one turn's march from it.
-One-off signals (someone is across, a tower falls) are triggers that later orders read with `Fired`. A `Spawn` near the player's city lands farther than one turn's march from it.
-One-off signals (someone is across, a tower falls) are triggers that later orders read with `Fired`. A `Spawn` near the player's city lands farther than one turn's march from it.
 Every mission places a library for the player. Every mission with aircraft or drones places an airfield (or a carrier),
 or they are damaged each round out of fuel. Computer sides get no technologies unless a mission says so; their planes
 are not used. Ships of the computer come by `Spawn`. There are no bridge or road tiles. Food is the player's start stock
