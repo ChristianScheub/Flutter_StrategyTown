@@ -206,7 +206,16 @@ agent; a new condition or effect is one class.
 
 ## 7. Visuals: mockups and screenshots
 
-Being prepared with the UX expert: three flows, portrait and landscape.
+Mockups drawn by `analysis/mockups.py` (not screenshots of the app). Each image shows one flow: chapters, missions,
+briefing, great battle, end.
+
+| # | Image | What it shows |
+|---|---|---|
+| A | `images/flow-a-portrait.png`, `images/flow-a-landscape.png` | time line of chapters, mission list, briefing sheet, act panel with the enemy army's strength |
+| B | `images/flow-b-portrait.png`, `images/flow-b-landscape.png` | one chapter card at a time, road of missions, full-screen briefing with a map, "the army breaks" message, epilogue |
+| C | `images/flow-c-portrait.png`, `images/flow-c-landscape.png` | today's cards and dialog, grown: full-screen act moment |
+
+No flow is chosen yet; the pieces can be mixed.
 
 ## 8. Where the content of this document lives
 
