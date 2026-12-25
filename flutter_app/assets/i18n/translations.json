@@ -6094,14 +6094,14 @@
       },
       "hannibal_09": {
         "title": "Fabius and the Oxen",
-        "brief": "Fabius will not fight, and his men hold the pass. Send the oxen with torches up the other ridge and make him look the wrong way.",
+        "brief": "Fabius will not fight, and his men hold the pass. Send the oxen with torches along the mountains, away from the pass, and make him look the wrong way.",
         "goal": {
           "out": "Get 16 fighters beyond the pass",
           "few": "Lose at most 3 fighters",
           "fast": "Win by round 25"
         },
         "hint": {
-          "oxen": "Send your farmers with the oxen up the ridge away from the pass."
+          "oxen": "Send your farmers with the oxen along the mountains, away from the pass."
         },
         "lose": {
           "1": "Your commander falls",
@@ -6110,17 +6110,17 @@
       },
       "hannibal_10": {
         "title": "Cannae",
-        "brief": "More men than you have ever seen, pressing straight ahead. Let your centre give way, then close the ring behind them with your riders.",
+        "brief": "More men than you have ever seen, pressing straight ahead. Let your centre give way, then close the ring behind them with your riders. Their consul's fall counts only once the ring is closed.",
         "goal": {
           "hold": "Let the centre give way to the stones",
-          "ring": "Close the ring behind them with riders",
+          "ring": "Get their army down to 48, then 6 riders behind",
           "break": "Destroy the Roman army",
           "riders": "Lose at most 10 riders",
           "centre": "Keep 10 soldier troops"
         },
         "hint": {
           "wings": "Do not attack early. Your centre yields, your wings wait.",
-          "close": "Now: send your riders to the rocks behind them."
+          "close": "Now: send your riders to the rocks behind them. Their consul's fall counts only once the ring is closed."
         },
         "lose": {
           "1": "Your commander falls",
@@ -6128,7 +6128,7 @@
           "3": "Fewer than 15 fighters are left"
         },
         "act": {
-          "ring": "The legions are deep in your centre. Close the ring now.",
+          "ring": "The legions are deep in your centre. Thin them, then close the ring.",
           "destroy": "The ring is closed. Gauls and Spaniards paid for it. Finish them."
         }
       },
@@ -13284,14 +13284,14 @@
       },
       "hannibal_09": {
         "title": "Fabius und die Ochsen",
-        "brief": "Fabius kämpft nicht, und seine Männer halten den Pass. Schick die Ochsen mit Fackeln auf den anderen Kamm und lass ihn falsch hinsehen.",
+        "brief": "Fabius kämpft nicht, und seine Männer halten den Pass. Schick die Ochsen mit Fackeln an den Bergen entlang, weg vom Pass, und lass ihn falsch hinsehen.",
         "goal": {
           "out": "Bring 16 Kämpfer hinter den Pass",
           "few": "Verliere höchstens 3 Kämpfer",
           "fast": "Siege bis Runde 25"
         },
         "hint": {
-          "oxen": "Schick die Bauern mit den Ochsen auf den Kamm abseits des Passes."
+          "oxen": "Schick die Bauern mit den Ochsen an den Bergen entlang, weg vom Pass."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
@@ -13300,17 +13300,17 @@
       },
       "hannibal_10": {
         "title": "Cannae",
-        "brief": "Mehr Männer, als du je gesehen hast, und sie drängen geradeaus. Lass deine Mitte zurückweichen, dann schließ mit den Reitern den Ring hinter ihnen.",
+        "brief": "Mehr Männer, als du je gesehen hast, und sie drängen geradeaus. Lass deine Mitte zurückweichen, dann schließ mit den Reitern den Ring hinter ihnen. Der Fall ihres Konsuls zählt erst, wenn der Ring zu ist.",
         "goal": {
           "hold": "Lass die Mitte bis zu den Steinen weichen",
-          "ring": "Schließ mit Reitern den Ring hinter ihnen",
+          "ring": "Bring ihr Heer auf 48, dann 6 Reiter dahinter",
           "break": "Vernichte das römische Heer",
           "riders": "Verliere höchstens 10 Reiter",
           "centre": "Halte 10 Soldatentrupps am Leben"
         },
         "hint": {
           "wings": "Greif nicht zu früh an. Die Mitte weicht, die Flügel warten.",
-          "close": "Jetzt: Schick die Reiter zu den Felsen hinter ihnen."
+          "close": "Jetzt: Schick die Reiter zu den Felsen hinter ihnen. Der Fall ihres Konsuls zählt erst, wenn der Ring zu ist."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
@@ -13318,7 +13318,7 @@
           "3": "Weniger als 15 Kämpfer übrig"
         },
         "act": {
-          "ring": "Die Legionen stecken tief in deiner Mitte. Schließ den Ring.",
+          "ring": "Die Legionen stecken tief in deiner Mitte. Dünne sie aus, dann schließ den Ring.",
           "destroy": "Der Ring ist zu. Gallier und Spanier haben ihn bezahlt. Mach ein Ende."
         }
       },

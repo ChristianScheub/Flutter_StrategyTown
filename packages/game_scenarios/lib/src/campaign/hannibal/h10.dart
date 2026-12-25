@@ -11,8 +11,8 @@ const _sections = {_legions, _horse, _bows};
 /// The army breaks below this many of the 64 of its sections: half of them.
 const _fleesBelow = 32;
 
-/// The ring closes only once the legions have been worn down to fewer than this many of their 48.
-const _worn = 40;
+/// The ring closes only once their army is down to this many of its 64.
+const _worn = 48;
 
 /// The rocks behind the Romans, where the ring closes.
 const _rocks = Position(x: 40, y: 13);
@@ -59,7 +59,7 @@ final hannibalCannae = mission(
       Stage('ring', [
         Goal('ring', AnyOf([
           AllOf([
-            GroupBroken({_legions}, fewerThan: _worn),
+            GroupBroken(_sections, fewerThan: _worn + 1),
             Units(types: {UnitType.rider}, min: 6, area: Area(34, 7, 42, 19)),
             Units(types: {UnitType.soldierTroop}, min: 8),
           ]),

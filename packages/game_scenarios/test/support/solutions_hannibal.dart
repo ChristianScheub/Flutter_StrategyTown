@@ -157,7 +157,8 @@ final Map<String, Policy Function()> hannibalSolutions = {
   'hannibal_10': () => (bot) {
         final riders = [for (final u in bot.mine(UnitType.rider)) u.id];
         final others = [for (final id in fighters(bot)) if (!riders.contains(id)) id];
-        final horse = group(bot, 'rome.horse'), legions = group(bot, 'rome.legions');
+        final horse = group(bot, 'rome.horse');
+        final army = horse.length + group(bot, 'rome.legions').length + group(bot, 'rome.bows').length;
         final stage = stageOf(bot);
         for (final c in bot.mine(UnitType.commander)) {
           bot.march(c.id, at(2, 13));
@@ -190,7 +191,7 @@ final Map<String, Policy Function()> hannibalSolutions = {
             bot.march(id, group(bot, 'rome.consul').firstOrNull ?? nearestFoe(bot, u.position) ?? at(36, 13));
           } else {
             // Round the flank; in behind them once the legions are worn down.
-            bot.march(id, u.position.x < 34 || legions.length >= 40 ? at(38, north ? 3 : 24) : at(38, north ? 9 : 17));
+            bot.march(id, u.position.x < 34 || army > 48 ? at(38, north ? 3 : 24) : at(38, north ? 9 : 17));
           }
         }
         if (horse.isNotEmpty || stage == 'destroy') bot.strike(riders);
