@@ -36,7 +36,7 @@ final nightDrop = mission(
     scripted('sea', 'Seaborne troops', SeatRole.guard, const [], ww2Techs, enemyFood),
     scripted('division', 'Coastal division', SeatRole.guard, [
       // Strong towers: a few bombs do not fell them.
-      for (final (x, y) in _towers) Piece.building(BuildingType.defensiveTower, x, y, level: 5),
+      for (final (x, y) in _towers) Piece.building(BuildingType.defensiveTower, x, y, level: 4),
       ...block(UnitType.soldierTroop, 22, 7, 4, wide: 1), ...block(UnitType.soldierTroop, 22, 14, 4, wide: 1),
       Piece.unit(UnitType.machineGunTeam, 20, 7), Piece.unit(UnitType.machineGunTeam, 20, 17),
     ], ww2Techs, enemyFood),
@@ -72,7 +72,7 @@ final nightDrop = mission(
       const AllOf([Fired('sea'), Not(GroupLeft({'sea'}, min: 2))]),
     ],
     roundLimit: 50,
-    stars: const [Goal('paras', LostAtMost(11, units: [UnitType.paratrooper])), Goal('fast', ByRound(26))],
+    stars: const [Goal('paras', LostAtMost(7, units: [UnitType.paratrooper])), Goal('fast', ByRound(26))],
     locks: ww2Locks,
     hints: const [Hint('planes', InStage('take'))],
   ),

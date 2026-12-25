@@ -7016,13 +7016,13 @@
         "title": "Torch",
         "brief": "Your first battle. Land at Algiers, held by the army of Vichy France. Vichy's Admiral Darlan may deal with you, and many will condemn it.",
         "goal": {
-          "harbour": "Take the harbour fort",
+          "harbour": "Take the fort",
           "road": "Destroy the relief column",
           "army": "Lose at most 11 units",
           "fast": "Win by round 32"
         },
         "hint": {
-          "fleet": "Take the fort with the marines; keep the ships out of its reach."
+          "fleet": "Take the fort with the marines: it is too far inland for ships."
         },
         "lose": {
           "1": "Fewer than 10 units are left",
@@ -7031,15 +7031,15 @@
       },
       "ike_02": {
         "title": "The Race for Tunis",
-        "brief": "Tunis is close. The deal with Darlan saved lives; many condemned it. Take their airfield before reserves arrive, and watch your rear. In reality this push failed.",
+        "brief": "Tunis is close. The deal with Darlan saved lives; many condemned it. Take their airfield, and watch your rear. In reality this push failed.",
         "goal": {
           "airfield": "Take their airfield",
           "rear": "Destroy the paratroopers behind you",
-          "city": "Keep your city unharmed",
+          "city": "Lose no farm, barracks or city",
           "fast": "Win by round 42"
         },
         "hint": {
-          "home": "Leave the anti-tank guns at home."
+          "home": "Leave a guard at home; anti-tank guns belong in the pass."
         },
         "lose": {
           "1": "Your city is taken",
@@ -7056,7 +7056,7 @@
           "fast": "Win by round 20"
         },
         "hint": {
-          "ridge": "Anti-tank guns on the ridge, tanks behind."
+          "ridge": "Anti-tank guns in the two gaps of the ridge, tanks behind."
         },
         "lose": {
           "1": "Fewer than 14 units left before you reach the ridge",
@@ -7065,15 +7065,15 @@
       },
       "ike_04": {
         "title": "The Tunis Pocket",
-        "brief": "The enemy is pushed into the last corner of Africa. Take the two hills that guard Tunis, and let no ship carry their men away.",
+        "brief": "The enemy is pushed into the last corner of Africa. Take the two forts that guard Tunis, then sink their ships.",
         "goal": {
-          "hills": "Take the two fortified hills",
+          "hills": "Take the two forts",
           "sea": "Destroy their evacuation ships",
           "fleet": "Lose at most 1 warship",
           "army": "Lose at most 12 units"
         },
         "hint": {
-          "sea": "Planes hunt ships; guns take hills."
+          "sea": "Bombers hunt the ships; destroyers find the submarines."
         },
         "lose": {
           "1": "Fewer than 14 units are left",
@@ -7083,10 +7083,10 @@
       },
       "ike_05": {
         "title": "Sicily",
-        "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the harbour town.",
+        "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the town.",
         "goal": {
           "beach": "Destroy the armoured counter-attack",
-          "town": "Take the harbour town",
+          "town": "Take the town",
           "marines": "Lose at most 6 marines",
           "fast": "Win by round 28"
         },
@@ -7111,7 +7111,7 @@
           "air": "Bombers against the columns before they reach the beach."
         },
         "lose": {
-          "1": "Your headquarters on the beach is lost",
+          "1": "Your library on the beach is taken",
           "2": "Your commander falls"
         }
       },
@@ -7139,12 +7139,12 @@
         "goal": {
           "order": "Bring your commander to the signal tower",
           "lane": "Clear the lane",
-          "coast": "Take the coast battery",
+          "coast": "Destroy the coast battery",
           "destroyers": "Keep every destroyer",
           "fast": "Win by round 24"
         },
         "hint": {
-          "tower": "Ordered before round 12, fewer boats come, but submarines lie in wait."
+          "tower": "Early: few boats, submarines close. Later: more boats and help."
         },
         "lose": {
           "1": "Fewer than 5 ships are left",
@@ -7155,9 +7155,9 @@
         "title": "The Night Before",
         "brief": "In case it fails he has written: \"the blame is mine alone\". Drop behind the coast, take both towers so the men on the beaches get inland, and hold them.",
         "goal": {
-          "take": "Take the towers at the crossing and the causeway",
+          "take": "Take the two towers beside the crossing",
           "relief": "Keep both towers until your troops reach them",
-          "paras": "Lose at most 11 paratroopers",
+          "paras": "Lose at most 7 paratroopers",
           "fast": "Win by round 26"
         },
         "hint": {
@@ -14676,13 +14676,13 @@
         "title": "Torch",
         "brief": "Deine erste Schlacht. Lande bei Algier, das die Armee Vichy-Frankreichs hält. Vichys Admiral Darlan wird vielleicht mit dir verhandeln, und viele werden es verurteilen.",
         "goal": {
-          "harbour": "Nimm das Hafenfort ein",
+          "harbour": "Nimm das Fort ein",
           "road": "Zerschlage die Entsatzkolonne",
           "army": "Verliere höchstens 11 Einheiten",
           "fast": "Siege bis Runde 32"
         },
         "hint": {
-          "fleet": "Nimm das Fort mit der Marineinfanterie; halte die Schiffe außer Reichweite."
+          "fleet": "Nimm das Fort mit der Marineinfanterie; Schiffe reichen nicht hin."
         },
         "lose": {
           "1": "Weniger als 10 Einheiten übrig sind",
@@ -14691,15 +14691,15 @@
       },
       "ike_02": {
         "title": "Der Wettlauf nach Tunis",
-        "brief": "Tunis ist nah. Das Abkommen mit Darlan rettete Leben; viele verurteilten es. Nimm ihren Flugplatz, ehe Reserven kommen, und achte auf deinen Rücken. In Wirklichkeit scheiterte der Vorstoß.",
+        "brief": "Tunis ist nah. Das Abkommen mit Darlan rettete Leben; viele verurteilten es. Nimm ihren Flugplatz und achte auf deinen Rücken. In Wirklichkeit scheiterte der Vorstoß.",
         "goal": {
           "airfield": "Nimm ihren Flugplatz ein",
           "rear": "Vernichte die Fallschirmjäger hinter dir",
-          "city": "Behalte deine Stadt unversehrt",
+          "city": "Verliere weder Farm noch Kaserne noch Stadt",
           "fast": "Siege bis Runde 42"
         },
         "hint": {
-          "home": "Lass die Panzerabwehr daheim."
+          "home": "Lass eine Wache daheim; die Panzerabwehr gehört in den Pass."
         },
         "lose": {
           "1": "Deine Stadt fällt",
@@ -14716,7 +14716,7 @@
           "fast": "Siege bis Runde 20"
         },
         "hint": {
-          "ridge": "Panzerabwehr auf den Kamm, die Panzer dahinter."
+          "ridge": "Panzerabwehr in die beiden Lücken im Kamm, Panzer dahinter."
         },
         "lose": {
           "1": "Vor dem Kamm weniger als 14 Einheiten übrig sind",
@@ -14725,15 +14725,15 @@
       },
       "ike_04": {
         "title": "Der Kessel von Tunis",
-        "brief": "Der Gegner ist in die letzte Ecke Afrikas gedrängt. Nimm die beiden Höhen vor Tunis und lass kein Schiff ihre Männer fortbringen.",
+        "brief": "Der Gegner ist in die letzte Ecke Afrikas gedrängt. Nimm die beiden Festungen vor Tunis und versenke dann ihre Schiffe.",
         "goal": {
-          "hills": "Nimm die beiden befestigten Höhen ein",
+          "hills": "Nimm die beiden Festungen ein",
           "sea": "Vernichte ihre Evakuierungsschiffe",
           "fleet": "Verliere höchstens 1 Kriegsschiff",
           "army": "Verliere höchstens 12 Einheiten"
         },
         "hint": {
-          "sea": "Flugzeuge jagen Schiffe; Geschütze nehmen Höhen."
+          "sea": "Bomber jagen die Schiffe; Zerstörer finden die U-Boote."
         },
         "lose": {
           "1": "Weniger als 14 Einheiten übrig sind",
@@ -14743,10 +14743,10 @@
       },
       "ike_05": {
         "title": "Sizilien",
-        "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Hafenstadt.",
+        "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Stadt.",
         "goal": {
           "beach": "Zerschlage den Panzergegenstoß",
-          "town": "Nimm die Hafenstadt ein",
+          "town": "Nimm die Stadt ein",
           "marines": "Verliere höchstens 6 Marineinfanteristen",
           "fast": "Siege bis Runde 28"
         },
@@ -14771,7 +14771,7 @@
           "air": "Bomber gegen die Kolonnen, bevor sie den Strand erreichen."
         },
         "lose": {
-          "1": "Dein Hauptquartier am Strand fällt",
+          "1": "Deine Bibliothek am Strand fällt",
           "2": "Dein Feldherr fällt"
         }
       },
@@ -14799,12 +14799,12 @@
         "goal": {
           "order": "Bring deinen Feldherrn zum Signalturm",
           "lane": "Räum die Fahrrinne",
-          "coast": "Nimm die Küstenbatterie",
+          "coast": "Zerstöre die Küstenbatterie",
           "destroyers": "Behalte alle Zerstörer",
           "fast": "Siege bis Runde 24"
         },
         "hint": {
-          "tower": "Befiehlst du vor Runde 12, kommen weniger Boote, doch U-Boote lauern."
+          "tower": "Früh: wenige Boote, U-Boote nah. Später: mehr Boote und Hilfe."
         },
         "lose": {
           "1": "Weniger als 5 Schiffe übrig sind",
@@ -14815,9 +14815,9 @@
         "title": "Die Nacht davor",
         "brief": "Für den Fall des Scheiterns schrieb er: „die Schuld liegt allein bei mir“. Spring hinter die Küste, nimm beide Türme, damit die Männer von den Stränden wegkommen, und halte sie.",
         "goal": {
-          "take": "Nimm die Türme an Furt und Damm ein",
+          "take": "Nimm die beiden Türme an der Furt ein",
           "relief": "Halte beide Türme, bis deine Truppen dort sind",
-          "paras": "Verliere höchstens 11 Fallschirmjäger",
+          "paras": "Verliere höchstens 7 Fallschirmjäger",
           "fast": "Siege bis Runde 26"
         },
         "hint": {
