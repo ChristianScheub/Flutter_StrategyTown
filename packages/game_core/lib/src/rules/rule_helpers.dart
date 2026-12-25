@@ -69,4 +69,10 @@ class RuleLookup {
 /// [list] (a state's list, so one of [T] and not of a subtype) with [item]
 /// added at its end, made in one piece: a spread of a list of thousands grows
 /// the new list entry by entry, which costs far more.
-List<T> withAdded<T>(List<T> list, T item) => list + <T>[item];
+List<T> withAdded<T>(List<T> list, T item) {
+  // The VM's `+` copies a list of an odd length with no room to spare and then grows the copy. Past about 16 000 entries
+  // the grown list is a large object, and that costs many times the copy: it is then made at its size first.
+  final n = list.length;
+  if (n.isEven || n < 16000) return list + <T>[item];
+  return List<T>.filled(n + 1, item, growable: true)..setRange(0, n, list);
+}

@@ -7,6 +7,7 @@ import '../../commands/game_command.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/movement_rules.dart';
 import '../../rules/naval_rules.dart';
 import '../../rules/path_finder.dart';
@@ -280,7 +281,7 @@ class FleetModule {
   /// can sail next to: (water tile to sail to, land tile to step onto).
   (Position, Position)? _landingSite(Unit boat, Position target) {
     final scan = MapScan(s.state);
-    final canLand = _landingNear(target, 9);
+    final canLand = _landingCheck();
     final candidates = <Position>[];
     for (var d = 1; d <= 9; d++) {
       for (final p in scan.ring(target, d)) {
@@ -301,32 +302,25 @@ class FleetModule {
     return null;
   }
 
-  /// [NavalRules.landing] for the tiles within [reach] of [target]: the same answers there, from the units and buildings
-  /// there (the whole lists were put into sets for every look).
-  bool Function(Position) _landingNear(Position target, int reach) {
+  /// [NavalRules.landing] for one tile: the same answer, from what stands on it by the indexes by tile (the whole lists of
+  /// units and buildings were gone through, or put into sets, for every look).
+  bool Function(Position) _landingCheck() {
     final state = s.state;
-    int key(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
-    bool near(Position p) => (p.x - target.x).abs() + (p.y - target.y).abs() <= reach;
-    final aboard = {for (final ids in state.cargo.values) ...ids};
-    final standing = <int>{}, foreign = <int>{}, dams = <int>{};
-    final units = state.units;
-    for (var i = 0; i < units.length; i++) {
-      final u = units[i];
-      if (near(u.position) && !aboard.contains(u.id)) standing.add(key(u.position));
-    }
-    final buildings = state.buildings;
-    for (var i = 0; i < buildings.length; i++) {
-      final b = buildings[i];
-      if (!near(b.position)) continue;
-      if (b.ownerID != s.playerId) foreign.add(key(b.position));
-      if (b.type == BuildingType.dam) dams.add(key(b.position));
-    }
+    final units = state.units, buildings = state.buildings;
     final closed = TerritoryRules.closedLand(state, s.playerId);
     return (p) {
       if (closed.closedAt(p.x, p.y)) return false;
-      final k = key(p);
-      if (!state.map.getTile(p).isWalkable && !dams.contains(k)) return false;
-      return !standing.contains(k) && !foreign.contains(k);
+      final here = CombatRules.buildingPlacesAt(buildings, p.x, p.y);
+      var foreign = false, dam = false;
+      if (here != null) {
+        for (final i in here) {
+          if (buildings[i].ownerID != s.playerId) foreign = true;
+          if (buildings[i].type == BuildingType.dam) dam = true;
+        }
+      }
+      if (foreign || !state.map.getTile(p).isWalkable && !dam) return false;
+      final standing = CombatRules.unitPlacesAt(units, p.x, p.y);
+      return standing == null || !standing.any((i) => !state.isEmbarked(units[i].id));
     };
   }
 
