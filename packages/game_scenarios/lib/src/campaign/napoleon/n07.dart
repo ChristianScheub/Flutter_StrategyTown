@@ -1,0 +1,61 @@
+import 'package:game_core/game_core.dart';
+
+import '../army_kit.dart';
+import '../mission_kit.dart';
+import '../powder_kit.dart';
+import '../sketch.dart';
+
+/// Borodino, 1812: the redoubts, and their horse round your flank while you storm the last.
+final napoleonBorodino = mission(
+  id: 'napoleon_07',
+  title: 'Borodino',
+  rows: (Sketch(40, 26)
+        ..water(1, 23, 38, 24)
+        ..forest(14, 1, 30, 4))
+      .rows,
+  sides: [
+    player([
+      library(3, 12), house(3, 14), house(4, 13),
+      unit(UnitType.commander, 8, 13),
+      ...block(UnitType.musketeer, 11, 6, 24, width: 2), ...block(UnitType.soldierTroop, 9, 9, 8),
+      ...block(UnitType.dragoon, 10, 17, 6, width: 1), ...block(UnitType.cannon, 14, 9, 6),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 9400)),
+    scripted('redoubts', 'Russian redoubts', SeatRole.guard, [
+      tower(24, 8), tower(24, 17), fortress(31, 12),
+      ...block(UnitType.musketeer, 25, 6, 6), ...block(UnitType.cannon, 26, 9, 2),
+      ...block(UnitType.musketeer, 25, 15, 6), ...block(UnitType.cannon, 26, 18, 2),
+      ...block(UnitType.musketeer, 32, 9, 6), ...block(UnitType.cannon, 33, 14, 2),
+    ], const {}, hostFood),
+    scripted('reserve', 'Russian reserve', SeatRole.guard, [
+      ...block(UnitType.musketeer, 35, 7, 16, width: 2, tag: 'reserve'), ...block(UnitType.dragoon, 37, 8, 8, width: 1, tag: 'reserve'),
+    ], const {}, hostFood),
+    scripted('platov', 'Platov and Uvarov', SeatRole.assault, const [], const {}, hostFood),
+  ],
+  wars: warWith(['redoubts', 'reserve', 'platov']),
+  alliances: const [Alliance(['redoubts', 'reserve', 'platov'])],
+  objectives: Objectives(
+    stages: const [
+      Stage('fleches', [Goal('fleches', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]))]),
+      Stage('redoubt', [Goal('redoubt', Not(HeldPlace(31, 12, side: 'redoubts')))], triggers: [
+        Trigger('cossacks', StageAge(0), [
+          Spawn('platov', [
+          (UnitType.rider, 18, 1), (UnitType.rider, 19, 1), (UnitType.rider, 20, 1), (UnitType.rider, 21, 1), (UnitType.rider, 22, 1), (UnitType.rider, 23, 1),
+          (UnitType.rider, 18, 2), (UnitType.rider, 19, 2), (UnitType.rider, 20, 2), (UnitType.rider, 21, 2),
+          (UnitType.dragoon, 22, 2), (UnitType.dragoon, 23, 2), (UnitType.dragoon, 24, 2), (UnitType.dragoon, 25, 2),
+        ], tag: 'platov'),
+        ]),
+      ]),
+    ],
+    triggers: const [
+      Trigger('counter', AnyOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]), []),
+    ],
+    orders: const [
+      Order('reserve', Assault(), when: Fired('counter')),
+    ],
+    defeat: const [Not(HeldPlace(3, 12)), Not(Units(min: 12))],
+    roundLimit: 60,
+    stars: const [Goal('guard', LostAtMost(0, units: {UnitType.soldierTroop})), Goal('army', Units(min: 18))],
+    locks: powderAge,
+    hints: const [Hint('redoubts', InStage('fleches'))],
+  ),
+);

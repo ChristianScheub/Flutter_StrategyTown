@@ -1,0 +1,60 @@
+import 'package:game_core/game_core.dart';
+
+import '../army_kit.dart';
+import '../mission_kit.dart';
+import '../powder_kit.dart';
+import '../sketch.dart';
+
+/// The Pyramids, 1798: break three charges, then catch their camp before it reaches the Nile.
+final napoleonPyramids = mission(
+  id: 'napoleon_03',
+  title: 'The Pyramids',
+  rows: (Sketch(36, 24)..water(1, 1, 2, 22)..food(5, 20, 7, 21)).rows,
+  sides: [
+    player([
+      library(8, 12), house(8, 14),
+      unit(UnitType.commander, 12, 12),
+      ...block(UnitType.musketeer, 14, 8, 12, width: 3), ...block(UnitType.musketeer, 14, 14, 12, width: 3),
+      ...block(UnitType.cannon, 17, 10, 4, width: 2), ...block(UnitType.dragoon, 11, 9, 6),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 6600)),
+    scripted('charge', 'Mamluk horse', SeatRole.assault, [
+      ...block(UnitType.knight, 29, 8, 5, tag: 'charge1'), ...block(UnitType.rider, 30, 8, 5, tag: 'charge1'),
+    ], const {}, hostFood),
+    scripted('camp', 'Mamluk camp', SeatRole.guard, [
+      ...block(UnitType.soldierTroop, 30, 17, 6, width: 3, tag: 'camp'), ...block(UnitType.cannon, 31, 19, 2, width: 2, tag: 'camp'),
+    ], const {}, hostFood),
+  ],
+  wars: warWith(['charge', 'camp']),
+  alliances: const [Alliance(['charge', 'camp'])],
+  objectives: Objectives(
+    stages: const [
+      Stage('charges', [Goal('charges', GroupBroken({'charge1', 'charge2', 'charge3'}, fewerThan: 6))]),
+      Stage('camp', [Goal('camp', GroupBroken({'camp'}, fewerThan: 5))]),
+    ],
+    triggers: const [
+      Trigger('second', AnyOf([GroupBroken({'charge1'}, fewerThan: 5), RoundReached(7)]), [
+        Spawn('charge', [
+          (UnitType.knight, 14, 1), (UnitType.knight, 15, 1), (UnitType.knight, 16, 1), (UnitType.knight, 17, 1),
+          (UnitType.rider, 14, 2), (UnitType.rider, 15, 2), (UnitType.rider, 16, 2), (UnitType.rider, 17, 2), (UnitType.rider, 18, 2),
+        ], tag: 'charge2'),
+      ]),
+      Trigger('third', AnyOf([GroupBroken({'charge1', 'charge2'}, fewerThan: 6), RoundReached(14)]), [
+        Spawn('charge', [
+          (UnitType.knight, 14, 22), (UnitType.knight, 15, 22), (UnitType.knight, 16, 22), (UnitType.knight, 17, 22), (UnitType.knight, 18, 22),
+          (UnitType.rider, 14, 21), (UnitType.rider, 15, 21), (UnitType.rider, 16, 21), (UnitType.rider, 17, 21),
+        ], tag: 'charge3'),
+      ]),
+    ],
+    orders: const [
+      Order('camp', Advance(Area(3, 10, 4, 14)), when: InStage('camp')),
+    ],
+    defeat: const [GroupIn({'camp'}, Area(3, 8, 5, 16), min: 5), Not(Units(min: 12))],
+    roundLimit: 45,
+    stars: const [
+      Goal('few', LostAtMost(17, units: {UnitType.musketeer, UnitType.cannon, UnitType.dragoon})),
+      Goal('fast', ByRound(32)),
+    ],
+    locks: powderAge,
+    hints: const [Hint('square', InStage('charges'))],
+  ),
+);

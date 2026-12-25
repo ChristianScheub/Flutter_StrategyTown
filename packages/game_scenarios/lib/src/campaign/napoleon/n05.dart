@@ -1,0 +1,101 @@
+import 'package:game_core/game_core.dart';
+
+import '../army_kit.dart';
+import '../mission_kit.dart';
+import '../powder_kit.dart';
+import '../sketch.dart';
+
+/// The enemy by section, and the general with the guard that stays round him.
+const _columns = 'allies.columns', _centre = 'allies.centre', _guard = 'allies.guard', _general = 'allies.general';
+const _sections = {_columns, _centre, _guard};
+
+/// The army breaks below this many of the 46 fighters of its sections: half of them.
+const _fleesBelow = 23;
+
+const _heights = Area(20, 8, 27, 18);
+
+/// 5. Austerlitz, 1805: give up the Pratzen heights, let them come down on your right, and take the heights back.
+final napoleonAusterlitz = mission(
+  id: 'napoleon_05',
+  title: 'Austerlitz',
+  rows: (Sketch(46, 30)
+        ..water(16, 1, 16, 28)
+        ..grass(16, 8, 16, 10)
+        ..grass(16, 16, 16, 18)
+        ..grass(16, 24, 16, 25)
+        ..water(24, 26, 36, 28)
+        ..food(3, 6, 5, 7))
+      .rows,
+  sides: [
+    player([
+      library(4, 13), house(4, 15),
+      unit(UnitType.commander, 10, 13, 'army'),
+      ...block(UnitType.musketeer, 21, 9, 14, width: 2, tag: 'centre'), ...block(UnitType.cannon, 20, 11, 4, tag: 'centre'),
+      ...block(UnitType.dragoon, 20, 16, 2, width: 2, tag: 'centre'),
+      ...block(UnitType.musketeer, 19, 22, 10, width: 5, tag: 'wing'), ...block(UnitType.dragoon, 12, 20, 6, width: 2, tag: 'army'),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 7200)),
+    scripted('davout', 'Davout', SeatRole.guard, const [], const {}, hostFood),
+    scripted('allies', 'Russians and Austrians', SeatRole.guard, [
+      ...block(UnitType.musketeer, 34, 14, 18, width: 3, tag: _columns), ...block(UnitType.dragoon, 37, 14, 4, width: 1, tag: _columns),
+      ...block(UnitType.cannon, 38, 14, 2, width: 1, tag: _columns),
+      ...block(UnitType.musketeer, 34, 6, 12, width: 2, tag: _centre), ...block(UnitType.cannon, 36, 6, 2, width: 1, tag: _centre),
+      unit(UnitType.commander, 42, 10, _general), ...block(UnitType.musketeer, 41, 8, 8, width: 1, tag: _guard),
+    ], const {}, hostFood),
+    scripted('russian', 'Russian Guard', SeatRole.assault, const [], const {}, hostFood),
+  ],
+  wars: const [War([you, 'allies']), War([you, 'russian']), War(['davout', 'allies']), War(['davout', 'russian'])],
+  alliances: const [Alliance([you, 'davout']), Alliance(['allies', 'russian'])],
+  objectives: Objectives(
+    stages: [
+      const Stage('leave', [Goal('leave', AnyOf([GroupIn({'centre'}, Area(1, 1, 15, 28), min: 12), Fired('break')]))]),
+      const Stage('heights', [Goal('heights', AnyOf([Units(area: _heights, min: 10), Fired('break')]))]),
+      const Stage('army', [Goal('army', Fired('break'))], triggers: [
+        Trigger('behind', AllOf([StageAge(0), Not(Fired('break'))]), [
+          Spawn('russian', [
+            (UnitType.dragoon, 18, 1), (UnitType.dragoon, 19, 1), (UnitType.dragoon, 20, 1), (UnitType.dragoon, 21, 1),
+            (UnitType.dragoon, 18, 2), (UnitType.dragoon, 19, 2), (UnitType.dragoon, 20, 2), (UnitType.dragoon, 21, 2),
+            (UnitType.musketeer, 22, 1), (UnitType.musketeer, 23, 1), (UnitType.musketeer, 24, 1),
+            (UnitType.musketeer, 22, 2), (UnitType.musketeer, 23, 2), (UnitType.musketeer, 24, 2),
+          ], tag: 'russian'),
+        ]),
+      ]),
+    ],
+    triggers: const [
+      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
+        Rout({..._sections, _general, 'russian'}),
+      ]),
+      // They come down when your centre has left the heights, and at the latest in round 8.
+      Trigger('down', AnyOf([Not(InStage('leave')), RoundReached(8)]), []),
+      Trigger('davout', GroupBroken({'wing'}, fewerThan: 6), [
+        Spawn('davout', [
+          (UnitType.musketeer, 17, 26), (UnitType.musketeer, 18, 26), (UnitType.musketeer, 19, 26), (UnitType.musketeer, 20, 26),
+          (UnitType.musketeer, 17, 27), (UnitType.musketeer, 18, 27), (UnitType.musketeer, 19, 27), (UnitType.musketeer, 20, 27),
+          (UnitType.musketeer, 21, 26), (UnitType.musketeer, 21, 27), (UnitType.musketeer, 22, 26), (UnitType.musketeer, 22, 27),
+          (UnitType.dragoon, 17, 28), (UnitType.dragoon, 18, 28), (UnitType.dragoon, 19, 28), (UnitType.dragoon, 20, 28),
+        ], tag: 'davout'),
+      ]),
+    ],
+    orders: const [
+      Order('allies', Protect(_general), groups: {_guard}),
+      Order('allies', Assault(), groups: {_columns}, when: Fired('down')),
+      Order('allies', Advance(_heights), groups: {_centre}, when: Fired('down')),
+    ],
+    defeat: const [AllOf([GroupBeaten('wing'), Not(InStage('army'))]), commanderLost],
+    roundLimit: 60,
+    stars: const [Goal('fast', ByRound(33)), Goal('army', Units(min: 9))],
+    locks: powderAge,
+    hints: const [Hint('leave', InStage('leave')), Hint('heights', InStage('heights'))],
+    battle: Battle(
+      side: 'allies',
+      army: _sections,
+      general: _general,
+      fleesBelow: _fleesBelow,
+      breaks: 'break',
+      places: {
+        'leave': const [Position(x: 12, y: 13)],
+        'heights': const [Position(x: 23, y: 13)],
+        'army': const [Position(x: 42, y: 10)],
+      },
+    ),
+  ),
+);
