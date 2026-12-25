@@ -5,338 +5,349 @@
 
 ## Life and narrative arc
 
-From cadet to commander of a combined task force, Elin Varga learns that seeing everything is not knowing enough, and
-that holding fire is a decision. Arc: the cadet and the young officer (1-2), new eyes in the air (3), peace that is
-not quiet (4), a mistake (5), blindness (6), the sea (7), behind the lines (8), taking over after a loss (9), the port
-(10). Voices: her deputy Commander Rhys Calder (old school, becomes loyal), a drone operator (carries the strain), the
-carrier captain, Mira of a civilian aid group. Opponent who returns from mission 4 on: Admiral Marten Korr, who holds
-that whoever controls the sea may starve a port: a man with reasons, not a monster. Tone: calm, competent, near future
-but plausible; no cheering at strikes. The war is defensive; it ends with a ceasefire that protects people, not with
-annihilation. Her rank and skill are never the plot question; no romance, no "first woman" speeches.
+From a lieutenant in a night attack to commander of a combined task force, Elin Varga learns that seeing everything is
+not knowing enough, and that holding fire is a decision. Arc: first fire (1-2), new eyes and hidden hunters (3-4), the
+mistake she stops (5), blind and boxed in (6-7), behind the lines (8), command after a loss (9), the port (10). Voices:
+her deputy Commander Rhys Calder (old school, becomes loyal), a drone operator who carries the strain, the carrier
+captain, Mira of a civilian aid group. Opponent who returns from mission 2 on: Admiral Marten Korr, who holds that
+whoever controls the sea may starve a port: a man with reasons, not a monster. Tone: tense, competent, near future but
+plausible; no cheering at strikes. The war is defensive; it ends with a ceasefire that protects people. Restraint is a
+theme in missions 3, 5 and 10, not the chapter's game: the rest is hard fighting.
 
 World: the Lantern Sea; her side is the Ambry Coast Defence, the other side the Sovren League; the besieged city is
 Port Ambry. No real flags, borders, languages or leaders, no stand-ins for real events.
 
 ## Invented, and what the game simplifies
 
-There is no recorded history here; the plausible parts are kept apart from the game.
+There is no recorded history here.
 
 | Plausible background | What the game does |
 |---|---|
 | A carrier group is a carrier with its air wing and escorts. | The carrier is a moving airfield with 5 seats. |
-| Stealth is harder to detect, not invisible. | Stealth aircraft are seen at short range or by radar. |
-| Unknown contacts must be identified before a strike. | A contact group stays at peace until a drone or a unit reaches it; striking civilians means declaring war and loses the mission. |
+| Stealth is harder to detect, not invisible. | Stealth units are seen at short range or by detectors; goals use areas, never "stay unseen". |
+| Unknown contacts must be identified before a strike. | A contact group stays at peace until a unit of yours reaches it; striking civilians means declaring war and loses the mission. |
 | Drones and autonomy change war; how much human control is enough is disputed. | The characters disagree; the player decides every strike. |
 
-No mission asks for chemical, biological or nuclear weapons, no missile is aimed at a city, no civilian is a target,
-no emblem of the red cross is used.
+No mission asks for chemical, biological or nuclear weapons, no missile is aimed at a city, no civilian is a target, no
+emblem of the red cross is used.
 
 ## Chapter card, epilogue and names
 
 | Key | English | German |
 |---|---|---|
 | chapter title | Elin Varga | Elin Varga |
-| chapter card | Present day, on the Lantern Sea. A cadet brings a training boat home through a storm, and an instructor writes: she counts her people first. | Heute, am Laternenmeer. Eine Kadettin bringt ein Schulboot durch den Sturm heim, und ein Ausbilder notiert: Sie zählt zuerst ihre Leute. |
+| chapter card | Present day, on the Lantern Sea. The first wave of drone boats comes at night, and a young lieutenant is the only officer awake. Her name is Elin Varga. | Heute, am Laternenmeer. Die erste Welle der Drohnenboote kommt in der Nacht, und nur eine junge Leutnantin ist wach. Sie heißt Elin Varga. |
 | epilogue | The port is open and the guns are quiet. Years later Elin Varga teaches young officers. She begins with the night she called off a strike. | Der Hafen ist offen, und die Waffen schweigen. Jahre später unterrichtet Elin Varga junge Offiziere. Sie beginnt mit der Nacht, in der sie einen Angriff abbrach. |
 
 Faction names stay English. Mission ids: `varga_01` to `varga_10`, texts under `campaign:<id>`.
 
 ## Era, research and rules for all ten missions
 
-Era VI (the Digital Age). Unless a mission says otherwise the player knows: the whole tree up to era VI that the
+Era VI (the Digital Age), started directly. Unless a mission says otherwise the player knows: the whole tree the
 mission's units need: drones, autonomous vessels, drone swarms, stealth, special forces, airborne radar, naval
 aviation, amphibious warfare, rotorcraft, sonar networks, missile defence, integrated air defence, composite hulls,
-naval guidance. Nothing is locked: era VI is the last. Nuclear weapons stay out of reach by their price (research, the
-project building and 4000 food a warhead against these stocks); the player starts without that research. Training,
-research and building stay open.
+naval guidance, main battle tank. Nothing is locked: era VI is the last. Nuclear weapons stay out of reach by their price
+(research, project building, 4000 food a warhead against these stocks); the player starts without that research.
 
-A side that knows technologies needs a library: every mission places one for the player. Every mission with aircraft or
-drones places an airfield (or a carrier), or they are damaged each round out of fuel. Computer sides get no
-technologies unless a mission says so; their planes are not used. There are no bridge or road tiles. Missions 1 and 2 use a smaller kit (cadet and lieutenant).
-
-Unit names are the engine's: scout boats, destroyers, warships, carrier, recon drones, combat drones, drone swarms,
-sea drones, unmanned submarines, stealth fighters and bombers, AWACS, attack and transport helicopters, special
-forces, marines, main battle tanks, SAM launchers, mobile radar. Food is the player's start stock: upkeep of the
-starting army times the round limit plus a fifth, rounded up. Missions 3, 9 and 10 give a city with a barracks,
-library, airfield, farms and 600 of each other resource (9 and 10 also a harbour). Civilians are unarmed units
-(farmers, fishing boats).
+Every mission places a library for the player. Every mission with aircraft or drones places an airfield (or a carrier),
+or they are damaged each round out of fuel. Computer sides get no technologies unless a mission says so; their planes
+are not used. Ships of the computer come by `Spawn`. There are no bridge or road tiles. Food is the player's start stock
+for the whole round limit. Missions 3, 9 and 10 give a city with barracks, library, airfield, farms and 600 of each
+other resource (9 and 10 also a harbour). Civilians are unarmed units (farmers, fishing boats).
 
 ## The ten missions
 
-### 1. The Storm / Der Sturm
+Sizes are fighting units (allies counted on their side).
 
-**Station:** cadet.
+### 1. Night Raid / Nächtlicher Überfall
+
+**Station:** lieutenant: the first fire.
 
 **Briefing**
 
-- EN: The weather has turned and your training boats are scattered. Gather them and bring everyone to the harbour before night falls.
-- DE: Das Wetter ist umgeschlagen und deine Schulboote sind verstreut. Sammle sie und bring alle vor Einbruch der Nacht in den Hafen.
+- EN: Drone boats come out of the dark toward your outpost. Hold them off with your destroyers, hunt the submarine that follows, and keep the radar standing.
+- DE: Aus dem Dunkel kommen Drohnenboote auf deinen Vorposten zu. Halte sie mit deinen Zerstörern auf, jage das U-Boot, das folgt, und halte das Radar.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| home | Bring all 4 boats to the harbour | Bring alle 4 Boote in den Hafen |
+| boats | Destroy the drone boats | Vernichte die Drohnenboote |
+| sub | Sink the submarine | Versenke das U-Boot |
 
-**Defeat:** A boat is lost, or round 25 ends.
+**Defeat:** Your radar tower is destroyed, or your commander falls.
 
-**Twist and decision:** A boat adrift on a rock is slow to reach; fetching it first costs the others time.
+**The turn:** When most boats are gone a submarine surfaces behind your line (`Spawn`), and the League lands a raiding party by boat on the far shore (`Spawn`).
 
-**Map:** Open sea with islands as barriers, a harbour in a bay, narrow channels.
+**Map:** An island outpost with a tower, open sea on three sides, a beach behind.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (4) | — | 4 scout boats |
+| You (17) | — | 1 commander, 3 destroyers, 1 warship, 2 attack helicopters, 8 marines, 2 SAM launchers; library, airfield |
+| Drone boats (18) | assault: `Spawn` in two waves | 18 sea drones |
+| Submarine (3) | assault: `Spawn` when the boats are gone | 1 submarine, 2 warships |
+| Raiding party (10) | assault: `Spawn` on the far shore | 10 motorised infantry |
 
-**Round limit:** 25 · **Food:** 240
+**Round limit:** 40 · **Food:** 3030 · **Fog of war:** on
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Home by round 15 | Bis Runde 15 zu Hause |
-| Pass all 3 buoys on the way | Fahre unterwegs an allen 3 Bojen vorbei |
+| Lose no destroyer | Verliere keinen Zerstörer |
+| Win by round 24 | Siege bis Runde 24 |
 
-**Hint**: EN: Boats move together; the narrow channel is shorter. / DE: Boote fahren gemeinsam; der enge Kanal ist kürzer.
+**Hint**: EN: Helicopters hunt submarines; destroyers hunt boats. / DE: Hubschrauber jagen U-Boote; Zerstörer jagen Boote.
 
-**New building blocks:** none
+**New building blocks:** `Spawn`
 
-### 2. The Island Town / Die Inselstadt
+### 2. The Radar Island / Die Radarinsel
 
-**Station:** lieutenant.
+**Station:** first command of a landing group: Korr first appears.
 
 **Briefing**
 
-- EN: The League's boats close on Skerra. Get the townspeople into your boats and off the island, and keep the boats alive.
-- DE: Die Boote der Liga nähern sich Skerra. Bring die Einwohner in deine Boote und von der Insel, und schütze die Boote.
+- EN: Korr's radar station watches the whole sea. Land by boat and helicopter and take it, then hold the island against his fleet.
+- DE: Korrs Radarstation überwacht die ganze See. Lande mit Booten und Hubschraubern, nimm sie ein und halte die Insel gegen seine Flotte.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| evacuate | Bring 6 townspeople to the mainland pier | Bring 6 Einwohner an die Pier auf dem Festland |
+| radar | Take the radar station | Nimm die Radarstation ein |
+| fleet | Destroy his fleet | Vernichte seine Flotte |
 
-**Defeat:** Fewer than 6 townspeople are left, or both boats are lost.
+**Defeat:** Fewer than 8 units of yours are left, or your commander falls.
 
-**Twist and decision:** Two trips are needed; the patrol arrives during the second. Stay to guard the pier or cover the boats.
+**The turn:** With the station taken your AWACS sees everything, and Korr's fleet turns for the island (`Spawn`); your stealth fighters arrive at the carrier (`Spawn`).
 
-**Map:** An island town with a pier, a wide channel, the mainland pier with a harbour.
+**Map:** An island with flak and a fortress-like radar station, a carrier at sea behind you, a strait to the fleet's side.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (8) | — | 1 commander, 3 marines, 2 scout boats, 2 destroyers |
-| League patrol (8) | assault: warships and sea drones from round 8 | 3 warships, 5 sea drones |
+| You (27) | — | 1 commander, 14 marines, 3 main battle tanks, 1 carrier, 2 destroyers, 2 attack helicopters, 2 transport helicopters, 2 stealth fighters |
+| Island garrison (18) | guard: hold | 12 motorised infantry, 3 SAM launchers, 3 mobile flak |
+| Korr's fleet (21) | assault: `Spawn` when the station is taken | 6 warships, 3 submarines, 12 sea drones |
 
-Civilians: 8 farmers (townspeople).
-
-**Round limit:** 30 · **Food:** 1190
+**Round limit:** 50 · **Food:** 7080
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Bring all 8 townspeople over | Bring alle 8 Einwohner hinüber |
-| Lose no boat | Verliere kein Boot |
+| Keep the carrier above half health | Halte den Träger über halbem Zustand |
+| Win by round 28 | Siege bis Runde 28 |
 
-**Hint**: EN: Destroyers stay between the boats and the patrol. / DE: Die Zerstörer bleiben zwischen den Booten und der Patrouille.
+**Hint**: EN: Silence the flak before the helicopters come in. / DE: Schalte die Flak aus, ehe die Hubschrauber kommen.
 
-**New building blocks:** none
+**New building blocks:** `Spawn`
 
-### 3. First Eyes / Erste Augen
+### 3. Eyes and Swarms / Augen und Schwärme
 
-**Station:** first command of a drone unit: the first city mission.
+**Station:** drone command: the first city mission.
 
 **Briefing**
 
-- EN: Three camps are reported near the road, and one is a refugee camp. Send drones, see first, then strike only the armed ones.
-- DE: Drei Lager sind an der Straße gemeldet, und eines ist ein Flüchtlingslager. Schick die Drohnen, sieh erst hin, schlag dann nur die bewaffneten.
+- EN: Three columns are reported on the roads to your city, and one is a refugee convoy. Look first with your drones, then strike the armed ones with swarms.
+- DE: Drei Kolonnen werden auf dem Weg zu deiner Stadt gemeldet, und eine ist ein Flüchtlingszug. Sieh erst mit den Drohnen hin und triff dann die bewaffneten mit Schwärmen.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| look | See all three camps with a drone | Sieh alle drei Lager mit einer Drohne |
-| strike | Destroy the two armed camps | Zerstöre die beiden bewaffneten Lager |
+| strike | Destroy the two armed columns | Vernichte die zwei bewaffneten Kolonnen |
+| rest | Destroy the armour that breaks out | Vernichte die ausbrechenden Panzer |
 
-**Defeat:** You declare war on the refugees, or round 40 ends.
+**Defeat:** You declare war on the refugees, or your city is taken.
 
-**Twist and decision:** All three camps look alike and stay at peace until a drone reaches them. Striking before looking means declaring war blindly, and on the wrong camp it loses the mission.
+**The turn:** When the first column is hit, Korr's armour breaks out of the hills toward your city (`Spawn`) while your drones are far away.
 
-**Map:** A valley with a road, three tent camps (house pieces) far apart, the player's city and airfield at one end.
+**Map:** A city with airfield, three valleys, three columns (tents) that look alike.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (10) | — | 1 commander, 3 recon drones, 4 combat drones, 2 special forces; city, barracks, library, airfield, 3 farms |
-| Camp Ridge (8) | guard: at peace until a drone reaches it (`SetRelation`) | 6 motorised infantry, 2 SAM launchers |
-| Camp Ford (8) | guard: same | 6 motorised infantry, 2 mobile flak |
-| Refugees (4) | guard: at peace for good | 4 farmers |
+| You (30) | — | 1 commander, 4 recon drones, 8 combat drones, 6 drone swarms, 8 motorised infantry, 3 anti-tank guns; city, barracks, library, airfield, 3 farms |
+| Column Ridge (14) | guard: at peace until a unit reaches it (`SetRelation`) | 10 motorised infantry, 2 SAM launchers, 2 mobile flak |
+| Column Ford (12) | guard: same | 10 motorised infantry, 2 SAM launchers |
+| Armoured breakout (21) | assault: `Spawn` when the first column is hit | 10 main battle tanks, 8 motorised infantry, 3 howitzers |
 
-**Fog of war:** on. **Round limit:** 40 · **Food:** 920
+Civilians: 4 farmers in the refugee convoy (a side at peace for good).
+
+**Round limit:** 45 · **Food:** 3300 · **Fog of war:** on
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Lose no drone | Verliere keine Drohne |
-| Win by round 22 | Siege bis Runde 22 |
+| Lose at most 6 drones | Verliere höchstens 6 Drohnen |
+| Win by round 28 | Siege bis Runde 28 |
 
-**Hint**: EN: A drone low on fuel falls; bring it home. / DE: Eine Drohne ohne Treibstoff fällt; hol sie zurück.
+**Hint**: EN: A drone out of fuel falls; keep the airfield near. / DE: Eine Drohne ohne Treibstoff fällt; bleib am Flugplatz.
 
-**New building blocks:** `SetRelation` on arrival (exists)
+**New building blocks:** `SetRelation`, `Spawn`
 
-### 4. The Line / Die Linie
+### 4. Silent Depths / Stille Tiefen
 
-**Station:** peacekeeping at a ceasefire line: Korr first appears.
+**Station:** commander of an escort group.
 
 **Briefing**
 
-- EN: Korr's army stands across the line and may not be fired on. His irregulars will cross it. Hold the line and do not start the war.
-- DE: Korrs Armee steht jenseits der Linie und darf nicht beschossen werden. Seine Freischärler werden sie überschreiten. Halte die Linie und beginne den Krieg nicht.
+- EN: Korr's submarines hunt your supply ships. Find them with your sonar, sink them, and be quick when the missile boat surfaces.
+- DE: Korrs U-Boote jagen deine Versorgungsschiffe. Finde sie mit dem Sonar, versenke sie und sei schnell, wenn das Raketenboot auftaucht.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| hold | Hold the line posts until round 24 | Halte die Posten an der Linie bis Runde 24 |
+| hunt | Destroy the submarine pack | Vernichte das U-Boot-Rudel |
+| missile | Sink the missile submarine before round 40 | Versenke das Raketen-U-Boot vor Runde 40 |
 
-**Defeat:** You declare war on Korr's army, or a post is taken.
+**Defeat:** Fewer than 2 supply ships are left, or round 40 ends.
 
-**Twist and decision:** A spotter column of Korr's stands very close; the irregulars hide in it for one round. The tempting strike loses the mission.
+**The turn:** Halfway through a missile submarine surfaces near the port (`Spawn`) while drone boats rush your ships.
 
-**Map:** A river line with three posts (towers), woods behind, Korr's army visible across the water.
+**Map:** A rocky sea with islands, a port at one end, a narrow channel.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (16) | — | 1 commander, 10 motorised infantry, 3 recon drones, 2 mobile radar; airfield |
-| Irregulars (16) | assault: Spawn at rounds 6, 12, 18 | 12 motorised infantry, 4 partisans |
-| Korr's army (20) | guard: at peace for good | 14 motorised infantry, 6 main battle tanks |
+| You (13) | — | 1 commander, 4 destroyers, 4 unmanned submarines, 3 attack helicopters, 1 cruiser; library, airfield |
+| Submarine pack (12) | assault: `Spawn` in two groups | 8 submarines, 4 unmanned submarines |
+| Missile boat (4) | guard: `Spawn` by the port | 1 missile submarine, 3 warships |
+| Drone boats (12) | assault: `Spawn` with the missile boat | 12 sea drones |
 
-**Round limit:** 28 · **Food:** 1650
+Civilians: 4 fishing boats (supply ships).
+
+**Round limit:** 40 · **Food:** 2210 · **Fog of war:** on
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Lose at most 4 units | Verliere höchstens 4 Einheiten |
-| Keep all 3 posts | Behalte alle 3 Posten |
+| All 4 supply ships survive | Alle 4 Versorgungsschiffe überleben |
+| Lose at most 2 escorts | Verliere höchstens 2 Geleitschiffe |
 
-**Hint**: EN: A partisan is found next to your unit. / DE: Ein Freischärler ist erst neben deiner Einheit sichtbar.
+**Hint**: EN: Unmanned submarines listen ahead of the ships. / DE: Unbemannte U-Boote horchen vor den Schiffen.
 
-**New building blocks:** none
+**New building blocks:** `Spawn`, `GroupLeft`
 
 ### 5. The Wrong Strike / Der falsche Angriff
 
-**Station:** a mistake.
+**Station:** a mistake she stops.
 
 **Briefing**
 
-- EN: Intelligence says the launchers are in the market town. They may not be. Look again, call it off if you must, and find the real ones before they fire.
-- DE: Die Aufklärung sagt, die Werfer stehen im Marktflecken. Vielleicht stimmt das nicht. Sieh noch einmal hin, brich notfalls ab und finde die echten, bevor sie feuern.
+- EN: Intelligence says the launchers are in the market town. Look again before the bombers go in; find the real ones before they fire.
+- DE: Die Aufklärung sagt, die Werfer stehen im Marktflecken. Sieh noch einmal hin, ehe die Bomber anfliegen, und finde die echten, bevor sie feuern.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
 | check | Reach the market town with a drone | Erreiche den Marktflecken mit einer Drohne |
-| real | Destroy the 3 real launchers before round 30 | Zerstöre die 3 echten Werfer vor Runde 30 |
+| real | Destroy the 4 real launchers before round 40 | Zerstöre die 4 echten Werfer vor Runde 40 |
 
-**Defeat:** You declare war on the town, or round 30 ends.
+**Defeat:** You declare war on the town, or round 40 ends.
 
-**Twist and decision:** When the drone arrives, a message shows the market is civilians; the launchers are Spawned in the hills. Then the after-action note: "I ordered it, and I called it off."
+**The turn:** The drone finds civilians; the launchers are dug in the hills behind tanks and air defence (`Spawn`), and a flanking column comes for your airfield.
 
-**Map:** A town with civilians, hills with three paths, the launchers behind a ridge.
+**Map:** A town with civilians, hills with three valleys, the launchers behind a ridge, your airfield.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (14) | — | 1 commander, 4 recon drones, 4 combat drones, 3 special forces, 2 attack helicopters; airfield |
-| Market town (4) | guard: at peace for good | 4 farmers |
-| Launcher column (9) | guard: Spawn in the hills after the check, `Hold` | 3 cruise missiles, 4 motorised infantry, 2 SAM launchers |
-| Road guard (8) | guard: hold | 8 motorised infantry |
+| You (28) | — | 1 commander, 4 recon drones, 6 combat drones, 3 stealth bombers, 4 special forces, 4 attack helicopters, 6 motorised infantry; library, airfield |
+| Launcher group (11) | guard: `Spawn` after the check | 4 cruise missiles, 4 SAM launchers, 3 mobile flak |
+| Screen (14) | guard: hold | 6 main battle tanks, 8 motorised infantry |
+| Flank column (16) | assault: `Spawn` when the launchers are found | 12 motorised infantry, 4 main battle tanks |
 
-**Fog of war:** on. **Round limit:** 30 · **Food:** 1190
+Civilians: 4 farmers in the market town (a side at peace for good).
+
+**Round limit:** 40 · **Food:** 4760 · **Fog of war:** on
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Lose no helicopter | Verliere keinen Hubschrauber |
-| Win by round 18 | Siege bis Runde 18 |
+| Lose no bomber | Verliere keinen Bomber |
+| Win by round 28 | Siege bis Runde 28 |
 
-**Hint**: EN: Special forces walk unseen; drones find them a path. / DE: Spezialkräfte gehen ungesehen; Drohnen finden ihnen den Weg.
+**Hint**: EN: Special forces walk in; bombers wait until the flak is gone. / DE: Spezialkräfte gehen voraus; die Bomber warten, bis die Flak weg ist.
 
-**New building blocks:** none
+**New building blocks:** `Spawn`
 
-### 6. Silent Sky / Stummer Himmel
+### 6. Blind Sky / Blinder Himmel
 
 **Station:** electronic warfare.
 
 **Briefing**
 
-- EN: The links are jammed and your drones are grounded. Fight with what you know, and take the relay tower to get your eyes back.
-- DE: Die Funkstrecken sind gestört, deine Drohnen bleiben am Boden. Kämpfe mit dem, was du weißt, und nimm den Sendemast, um deine Augen zurückzubekommen.
+- EN: The links are jammed and your drones are grounded. Take the relay tower to get your eyes back, and be ready: they will come when you have them.
+- DE: Die Funkstrecken sind gestört, deine Drohnen bleiben am Boden. Nimm den Sendemast, um deine Augen zurückzubekommen, und sei bereit: Dann kommen sie.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
 | relay | Take the relay tower | Nimm den Sendemast ein |
-| clear | Destroy Korr's jamming post | Zerstöre Korrs Störposten |
+| post | Destroy Korr's jamming post | Zerstöre Korrs Störposten |
 
-**Defeat:** Fewer than 8 units of yours are left.
+**Defeat:** Fewer than 12 units of yours are left, or your commander falls.
 
-**Twist and decision:** Holding the tower brings 3 recon drones back (Spawn); going on blind for the jamming post is faster but risky.
+**The turn:** With the tower your drones return (`Spawn`), and at once an armoured brigade comes out of the fog (`Spawn`).
 
 **Map:** A forest plateau in fog, two ways to the relay tower, the jamming post behind a gully.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (18) | — | 1 commander, 10 motorised infantry, 4 marines, 3 main battle tanks |
-| Ambush groups (20) | assault: when your units come near (conditional `Assault`) | 14 motorised infantry, 6 anti-tank guns |
-| Jamming post (8) | guard: hold | 4 motorised infantry, 2 SAM launchers, 2 mobile radar |
+| You (31) | — | 1 commander, 14 motorised infantry, 6 marines, 6 main battle tanks, 4 anti-tank guns; library, airfield |
+| Ambush groups (20) | assault: conditional `Assault` when your units come near | 14 motorised infantry, 6 anti-tank guns |
+| Jamming post (13) | guard: hold | 8 motorised infantry, 3 SAM launchers, 2 mobile radar |
+| Armoured brigade (25) | assault: `Spawn` when the tower is taken | 12 main battle tanks, 10 motorised infantry, 3 howitzers |
 
-**Fog of war:** on. **Round limit:** 45 · **Food:** 3890
+**Round limit:** 55 · **Food:** 9440 · **Fog of war:** on
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Lose at most 5 units | Verliere höchstens 5 Einheiten |
-| Win by round 28 | Siege bis Runde 28 |
+| Lose at most 8 units | Verliere höchstens 8 Einheiten |
+| Win by round 36 | Siege bis Runde 36 |
 
-**Hint**: EN: Move in groups; what is seen last is remembered. / DE: Zieht in Gruppen; was zuletzt gesehen wurde, bleibt in Erinnerung.
+**Hint**: EN: Move in groups; keep the tanks together. / DE: Zieht in Gruppen; die Panzer bleiben zusammen.
 
-**New building blocks:** conditional `Assault`
+**New building blocks:** conditional `Assault`, `Spawn`
 
 ### 7. The Strait / Die Meerenge
 
-**Station:** escorting shipping.
+**Station:** carrier group command.
 
 **Briefing**
 
-- EN: Korr has closed the strait with drones and coastal batteries. Get the four supply ships through.
-- DE: Korr hat die Meerenge mit Drohnen und Küstenbatterien gesperrt. Bring die vier Versorgungsschiffe hindurch.
+- EN: Korr has closed the strait with batteries and drone boats. Strike the batteries from the air and get the supply ships through.
+- DE: Korr hat die Meerenge mit Batterien und Drohnenbooten gesperrt. Schlag die Batterien aus der Luft aus und bring die Versorgungsschiffe hindurch.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
+| batteries | Destroy the two coastal batteries | Zerstöre die beiden Küstenbatterien |
 | ships | Bring 3 supply ships through the strait | Bring 3 Versorgungsschiffe durch die Meerenge |
 
 **Defeat:** Fewer than 3 supply ships are left, or your carrier is lost.
 
-**Twist and decision:** The batteries fire at whatever comes close; silencing one by air first is safer but slow.
+**The turn:** When the first battery falls a second fleet comes from behind (`Spawn`): your escorts must turn while the ships go on.
 
-**Map:** A long strait between two coasts with islets, two passages, airfields on the player's end.
+**Map:** A long strait between two coasts with islets, two passages, your airfield at the near end.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (14) | — | 1 commander, 3 destroyers, 2 warships, 1 carrier, 2 attack helicopters, 3 stealth fighters, 2 AWACS; airfield |
-| Drone boats (16) | assault: from both shores, three waves | 16 sea drones |
-| Coastal batteries (9) | guard: fire at what is in reach | 3 cruise missiles, 4 mobile flak, 2 howitzers |
+| You (17) | — | 1 commander, 1 carrier, 4 destroyers, 2 warships, 3 stealth fighters, 2 stealth bombers, 1 AWACS, 3 attack helicopters; library, airfield |
+| Drone boats (24) | assault: `Spawn` from both shores | 24 sea drones |
+| Coastal batteries (15) | guard: hold | 6 cruise missiles, 6 mobile flak, 3 howitzers |
+| Second fleet (12) | assault: `Spawn` when a battery falls | 8 warships, 4 submarines |
 
 Civilians: 4 fishing boats (supply ships).
 
-**Round limit:** 30 · **Food:** 2700
+**Round limit:** 45 · **Food:** 5300
 
 **Bonus stars**
 
@@ -347,48 +358,48 @@ Civilians: 4 fishing boats (supply ships).
 
 **Hint**: EN: Destroyers in front, ships behind, air over all. / DE: Zerstörer voraus, Schiffe dahinter, die Luft darüber.
 
-**New building blocks:** none
+**New building blocks:** `Spawn`
 
 ### 8. Behind the Screen / Hinter dem Schirm
 
-**Station:** stealth reconnaissance.
+**Station:** deep raid.
 
 **Briefing**
 
-- EN: Korr hides behind air defences. Slip through, reach his radar station, and come home with what you found.
-- DE: Korr versteckt sich hinter seiner Luftabwehr. Schlüpf hindurch, erreiche seine Radarstation und bring heim, was du gefunden hast.
+- EN: Korr hides his command post behind air defences. Slip your special forces in, take it, then get out before his armour closes the beach.
+- DE: Korr versteckt seinen Gefechtsstand hinter der Luftabwehr. Bring deine Spezialkräfte hinein, nimm ihn ein und komm heraus, ehe seine Panzer den Strand abriegeln.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| reach | Reach the radar station with a special forces team | Erreiche die Radarstation mit einem Trupp Spezialkräfte |
-| home | Bring the team back to the landing place | Bring den Trupp zum Landeplatz zurück |
+| post | Take the command post | Nimm den Gefechtsstand ein |
+| out | Bring 6 units back to the landing place | Bring 6 Einheiten zum Landeplatz zurück |
 
-**Defeat:** Fewer than 1 special forces team is left, or round 35 ends.
+**Defeat:** Fewer than 6 units of yours are left, or your commander falls.
 
-**Twist and decision:** The short way passes under the radar; the long way takes turns that are few.
+**The turn:** Taking the post sets off the alarm: armour from two sides makes for the landing place (`Spawn`) while your stealth bombers cover the way back.
 
-**Map:** A wooded coast with valleys, radar station on a hill, flak along the road, a landing place at the shore.
+**Map:** A wooded coast with valleys, a command post on a hill, flak along the valley, a landing place at the shore.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (8) | — | 1 commander, 4 special forces, 2 stealth fighters, 1 transport helicopter; airfield |
-| Screen (20) | guard: hold | 6 SAM launchers, 6 mobile flak, 8 motorised infantry |
-| Patrols (12) | assault: `Assault` when a team is found | 12 motorised infantry |
+| You (26) | — | 1 commander, 8 special forces, 8 marines, 3 stealth fighters, 3 stealth bombers, 3 transport helicopters; library, airfield |
+| Screen (22) | guard: hold | 6 SAM launchers, 6 mobile flak, 10 motorised infantry |
+| Pursuit (22) | assault: `Spawn` when the post falls | 8 main battle tanks, 14 motorised infantry |
 
-**Fog of war:** on. **Round limit:** 35 · **Food:** 1810
+**Round limit:** 45 · **Food:** 7130 · **Fog of war:** on
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Lose no one | Verliere niemanden |
-| Win by round 24 | Siege bis Runde 24 |
+| Bring 12 units home | Bring 12 Einheiten heim |
+| Win by round 30 | Siege bis Runde 30 |
 
-**Hint**: EN: Stay away from the flak; walk in the woods. / DE: Halte dich von der Flak fern; geh durch die Wälder.
+**Hint**: EN: Walk in the woods; bomb the flak first. / DE: Geht durch den Wald; bombardiert zuerst die Flak.
 
-**New building blocks:** none (an area goal, not "unseen")
+**New building blocks:** `Spawn`, `GroupIn`
 
 ### 9. The Task Force / Der Verband
 
@@ -396,47 +407,49 @@ Civilians: 4 fishing boats (supply ships).
 
 **Briefing**
 
-- EN: The commodore is gone and the force is yours. Korr comes while you count what you have. Hold the anchorage and rebuild the air wing.
-- DE: Der Kommodore ist gefallen, der Verband gehört jetzt dir. Korr kommt, während du zählst, was dir bleibt. Halte den Ankerplatz und bau die Luftflotte neu auf.
+- EN: The commodore is gone and the force is yours. They are attacking while you count what you have. Hold the city, rebuild the air wing and strike their base.
+- DE: Der Kommodore ist gefallen, der Verband gehört jetzt dir. Sie greifen an, während du zählst, was dir bleibt. Halte die Stadt, bau die Luftflotte neu auf und schlag ihren Stützpunkt.
 
 **Goals** (stage by stage)
 
 | Stage | English | German |
 |---|---|---|
-| rebuild | Have 4 aircraft | Besitze 4 Flugzeuge |
-| hold | Hold the anchorage until round 30 | Halte den Ankerplatz bis Runde 30 |
+| rebuild | Have 6 aircraft | Besitze 6 Flugzeuge |
+| strike | Destroy their naval base | Zerstöre ihren Flottenstützpunkt |
 
-**Defeat:** The city or the carrier is lost.
+**Defeat:** Your city or carrier is lost, or your commander falls.
 
-**Twist and decision:** Fuel and seats on the carrier are few: fighters defend, drones scout; train the right mix.
+**The turn:** When your carrier leaves the harbour a landing force comes for your city (`Spawn` on your shore).
 
-**Map:** A bay with your city, harbour and airfield, a reef with two passages.
+**Map:** Your bay with city, harbour and airfield, a reef with two passages, their base with towers on a far coast.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (16) | — | 1 commander, 1 carrier, 3 destroyers, 2 stealth fighters, 6 marines, 3 SAM launchers; city, barracks, library, airfield, harbour, 4 farms; stock 1000 iron |
-| League strike groups (36) | assault: waves at rounds 6, 14, 22 | 8 warships, 28 sea drones (Spawn at sea) |
+| You (26) | — | 1 commander, 1 carrier, 3 destroyers, 3 stealth fighters, 10 marines, 4 SAM launchers, 4 main battle tanks; city, barracks, library, airfield, harbour, 4 farms; stock 1500 iron |
+| League base (30) | guard: hold | 6 warships, 6 SAM launchers, 4 mobile flak, 14 motorised infantry |
+| League fleet (32) | assault: `Spawn` in rounds 6 and 16 | 8 warships, 4 submarines, 20 sea drones |
+| Landing force (20) | assault: `Spawn` on your shore when the carrier leaves the bay | 14 motorised infantry, 6 main battle tanks |
 
-**Round limit:** 40 · **Food:** 4820 (the army over the limit, plus 700 to train two aircraft and their upkeep)
+**Round limit:** 60 · **Food:** 11090 (the army over the limit, plus the cost of building up the air wing)
 
 **Bonus stars**
 
 | English | German |
 |---|---|
-| Keep the carrier above half | Halte den Träger über halbem Zustand |
-| Lose at most 8 units | Verliere höchstens 8 Einheiten |
+| Keep the carrier above half health | Halte den Träger über halbem Zustand |
+| Lose at most 12 units | Verliere höchstens 12 Einheiten |
 
-**Hint**: EN: SAM launchers guard the city, fighters the sea. / DE: Raketenwerfer schützen die Stadt, Jäger das Meer.
+**Hint**: EN: SAM launchers guard the city; keep tanks at home for the landing. / DE: Raketenwerfer schützen die Stadt; behalte Panzer daheim für die Landung.
 
-**New building blocks:** none
+**New building blocks:** `Spawn`, `GroupLeft`
 
 ### 10. Port Ambry / Hafen Ambry
 
-**Station:** the climax: the relief of the besieged port.
+**Station:** the climax: relief of the besieged port, the third city mission.
 
 **Briefing**
 
-- EN: Port Ambry is starving behind Korr's lines. Blind his radar, hold your fleet against the swarm of drone boats while the townspeople leave, then land. The goal is a port that is open, not a fleet that is sunk.
+- EN: Port Ambry is starving behind Korr's lines. Blind his radar, hold your fleet against the drone boat swarm while the townspeople leave, then land. The goal is a port that is open, not a fleet that is sunk.
 - DE: Hafen Ambry verhungert hinter Korrs Linien. Blende sein Radar, halte deine Flotte gegen den Schwarm der Drohnenboote, während die Einwohner gehen, und lande dann. Ziel ist ein offener Hafen, keine versenkte Flotte.
 
 **Goals** (stage by stage)
@@ -447,29 +460,25 @@ Civilians: 4 fishing boats (supply ships).
 | corridor | Act 2: Bring 6 townspeople out while the fleet holds | Akt 2: Bring 6 Einwohner hinaus, während die Flotte standhält |
 | port | Act 3: Stand in Port Ambry | Akt 3: Besetze Hafen Ambry |
 
-**Defeat:** Fewer than 6 townspeople are left, your carrier is lost, or round 70 ends.
+**Defeat:** Fewer than 6 townspeople are left, your carrier is lost, or round 80 ends.
 
-**Twist and decision:** When Korr's line breaks, a last convoy of his pulls out. Let it leave (a star) or destroy it.
+**The turn:** Act 1: stealth strike. Act 2: Korr's fleet and drone boats attack in waves (`Spawn`). Act 3: the siege army counter-attacks; a convoy leaves, to be spared or destroyed.
 
-**Map:** Wide: your anchorage with city, airfield and harbour; open sea; radar islands; the besieged port with a causeway and a coast to land on.
+**Map:** Your anchorage with city, airfield and harbour; open sea; radar islands; the besieged port with a causeway and a coast to land on.
 
 | Side | Order in the script | Troops |
 |---|---|---|
-| You (56) | — | 1 commander, 1 carrier, 4 destroyers, 3 warships, 2 unmanned submarines, 4 stealth fighters, 2 stealth bombers, 2 AWACS, 6 combat drones, 3 recon drones, 14 marines, 8 main battle tanks, 4 attack helicopters, 2 transport helicopters; city, barracks, library, airfield, harbour, 4 farms |
-| Ally: Ambry Coast Defence (20) | guard: `Hold` the port; `Advance(landing)` in act 3 | 12 motorised infantry, 4 SAM launchers, 4 sea drones |
-| Radar stations (12) | guard: hold | 6 SAM launchers, 6 mobile flak |
-| Drone boat swarms (24) | assault: `Spawn` in waves in act 2 | 24 sea drones |
-| Fleet of Korr (14) | assault: attack in act 2 | 8 warships, 6 submarines |
-| Siege army (36) | guard: hold the ring, group `Assault` in act 3 | 22 motorised infantry, 8 main battle tanks, 6 howitzers |
-| Convoy leaving (10) | `Flee(exit)` when the port is taken or the siege army broken | 10 motorised infantry |
+| You (57) | — | 1 commander, 1 carrier, 4 destroyers, 3 warships, 2 unmanned submarines, 4 stealth fighters, 3 stealth bombers, 2 AWACS, 6 combat drones, 3 recon drones, 14 marines, 8 main battle tanks, 4 attack helicopters, 2 transport helicopters; city, barracks, library, airfield, harbour, 4 farms |
+| Ally: Ambry Coast Defence (22) | guard: `Hold` the port; `Advance` on the landing place in act 3 | 14 motorised infantry, 4 SAM launchers, 4 sea drones |
+| Radar stations (15) | guard: hold | 6 SAM launchers, 6 mobile flak, 3 mobile radar |
+| Drone boat swarms (30) | assault: `Spawn` in waves in act 2 | 30 sea drones |
+| Fleet of Korr (16) | assault: `Spawn` in act 2 | 10 warships, 6 submarines |
+| Siege army (42) | guard: hold the ring, one group `Assault` in act 3 | 26 motorised infantry, 10 main battle tanks, 6 howitzers |
+| Convoy leaving (10) | guard: `Flee` to the exit when the port is taken or the siege army is broken | 10 motorised infantry |
 
 Civilians: 8 fishing boats (townspeople leaving by sea).
 
-**Round limit:** 70 · **Food:** 19580
-
-**Army break:** when fewer than 12 of the siege army are left, the siege is lifted (`Rout`). Every goal also holds once
-it has fired (`AnyOf([goal, Fired('break')])`), and spawns only happen while it has not. The size of this finale is
-measured on a phone (N-01) and shrinks if a round is too slow.
+**Round limit:** 80 · **Food:** 24770
 
 **Bonus stars**
 
@@ -490,37 +499,42 @@ measured on a phone (N-01) and shrinks if a round is too slow.
 | 2 Hold the corridor | Destroyers, submarines and AWACS around the carrier; fishing boats out. | Drone boat swarms and Korr's fleet attack in waves. | Keeps the city alive. | Guard the boats or hunt the fleet. |
 | 3 Land and end | Marines by boat and helicopter, tanks ashore. | The siege army holds, then counter-attacks; a convoy leaves. | Advances to the landing. | Spare the retreating convoy. |
 
-The idea no other chapter has: the sensor picture is the battlefield (act 1 takes the enemy's sight), and winning is
-what was protected, with a choice to spare.
+Army break: when fewer than 12 of the siege army are left, the siege is lifted (`Rout`). Every goal also holds once it has
+fired (`AnyOf([goal, Fired('break')])`), and spawns only happen while it has not. This finale is by far the largest:
+a round must be measured on a phone (N-01) and the armies shrink if it is too slow.
+
+The idea no other chapter has: the sensor picture is the battlefield (act 1 takes the enemy's sight), and winning is what
+was protected, with a choice to spare.
 
 ## Variety and difficulty curve
 
-| # | Kind of task | Your army | Enemy | New for the player | Difficulty |
-|---|---|---|---|---|---|
-| 1 | boats home | 4 | 0 | sailing together | easy |
-| 2 | evacuate by boat | 8 | 8 | civilians aboard, sea drones | easy |
-| 3 | identify, then strike (city) | 10 | 16 | drones, peace until seen | easy to medium |
-| 4 | hold without starting a war | 16 | 16 | restraint, partisans | medium |
-| 5 | call off and find the real target | 14 | 17 | a mistake | medium |
-| 6 | fight blind | 18 | 28 | no drones, jamming | hard |
-| 7 | escort a strait | 14 | 25 | carrier and air defence | hard |
-| 8 | infiltrate and return | 8 | 32 | stealth, avoid fights | hard |
-| 9 | rebuild and hold (city) | 16 + trained | 36 | carrier group logistics | hard |
-| 10 | great battle in three acts (city) | 56 + 20 allied | 96 | everything | very hard |
+| # | Kind of task | Your army | Enemy | Fronts and arms |
+|---|---|---|---|---|
+| 1 | defend an outpost against drone boats and a submarine | 17 | 31 | sea, air, shore |
+| 2 | air and sea assault, then an enemy fleet | 27 | 39 | landing, airspace, fleet |
+| 3 | drone war with a restraint twist (city) | 30 | 47 | three valleys, city defence |
+| 4 | submarine hunt with a missile boat that surfaces | 13 | 28 | underwater, surface, shore |
+| 5 | call off a strike, find the real launchers under fire | 28 | 41 | market town, hills, air defence |
+| 6 | fight without drones, retake the relay, then counter | 31 | 58 | forest, gully, armoured counterattack |
+| 7 | force the strait against batteries and two fleets | 17 | 51 | air strike, convoy, two fleets |
+| 8 | raid through air defence, then break out under attack | 26 | 44 | coast, air defence, armoured pursuit |
+| 9 | hold, rebuild, then strike back (city) | 26 + trained | 82 | home defence, fleet strike, landing |
+| 10 | great battle in three acts (city) | 57 + 22 allied | 113 | air, sea, land, civilians |
 
 ## Building blocks this chapter needs
 
-All names follow `../building_blocks.md`: `Hold`, `Advance`, `Flee`, conditional `Assault`, `Fired`, `GroupIn`,
-`GroupLeft`, `Rout`. Existing: stealth and detectors, drones, fog of war, carriers, submarines, sea drones, SAM and
-flak, helicopters, `Spawn`, `SetRelation`, `RelationIs` as a defeat condition.
+All names follow `../building_blocks.md`: `Advance`, `Flee`, conditional `Assault`, `Fired`, `GroupIn`, `GroupLeft`,
+`Rout`. Existing: stealth and detectors, drones, fog of war, carriers, submarines, sea drones, SAM and flak, AWACS,
+helicopters, `Spawn`, `SetRelation`, `RelationIs` as a defeat condition.
 
-No new building blocks are asked for. To check when built: the player declaring war is a defeat (`RelationIs`), whether cruise missiles in a scripted `guard` side fire and are used up, and the fuel of
-drones over the maps of missions 3, 7 and 10. Sea drones as `assault` sides move on water: a test must show it.
+No new building blocks are asked for. To check when built: the player declaring war counts as a defeat (`RelationIs`),
+cruise missiles in a scripted `guard` side fire and are used up, computer ships as `assault` sides move on water, and the
+fuel of drones and helicopters on the maps.
 
 ## Open points for the story and history review
 
-- Names of the invented places, states and people (Elin Varga, Marten Korr, Rhys Calder, Port Ambry, Skerra, Lantern
-  Sea, Sovren League): please check for real namesakes.
+- Names of the invented places, states and people (Elin Varga, Marten Korr, Rhys Calder, Port Ambry, Lantern Sea, Sovren
+  League): please check for real namesakes.
 - Mission 5 shows a near-strike on civilians; is the tone right?
 - The civilians' boats are "fishing boats": enough to read as civilians?
 
