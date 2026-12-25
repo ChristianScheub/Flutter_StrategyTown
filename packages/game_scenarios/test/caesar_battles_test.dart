@@ -106,6 +106,45 @@ void main() {
         }
       }
 
+      // Sit out the first fight, have the archers pick off a few men, then slip round with riders and archers only.
+      if (id == 'caesar_07') {
+        for (final shot in const [0, 1, 2, 3]) {
+          for (final MapEntry(key: way, value: points) in ways[id]!.entries) {
+            test('is not won by waiting, shooting $shot of the foot and going $way without the legionaries', () {
+              final bot = Bot(id);
+              final tags = bot.state.scenario!.objectives!.tags;
+              final general = tags['general']!.single;
+              final place = bot.unit(general)!.position;
+              final foot = tags['foot']!.toSet();
+              final reached = <String, int>{};
+              bot.play((b) {
+                b.strike();
+                final party = [for (final u in men(b)) if (u.type == UnitType.rider || u.type == UnitType.archer) u];
+                if (b.state.scenario!.objectives!.stage != 'camp') {
+                  for (final u in men(b)) {
+                    b.march(u.id, u.type == UnitType.legionary ? const Position(x: 10, y: 20) : const Position(x: 12, y: 20));
+                  }
+                } else if (foot.length - b.state.units.where((u) => foot.contains(u.id)).length < shot) {
+                  for (final u in party.where((u) => u.type == UnitType.archer)) {
+                    b.march(u.id, const Position(x: 24, y: 21));
+                  }
+                } else {
+                  for (final u in party) {
+                    var next = reached[u.id] ?? 0;
+                    if (next < points.length && Bot.distance(u.position, points[next]) <= 3) next++;
+                    reached[u.id] = next;
+                    if (b.run(Attack(b.me, u.id, place))) continue;
+                    b.march(u.id, b.unit(general) == null ? camp : next < points.length ? points[next] : place);
+                  }
+                }
+                b.strike();
+              }, rounds: 100);
+              expect(bot.state.scenario!.objectives!.verdict?.won ?? false, isFalse);
+            });
+          }
+        }
+      }
+
       test('is won with all three stars', () {
         final verdict = Bot(id).play(solutions[id]!(), rounds: 100);
         expect((verdict?.won, verdict?.stars), (true, 3));
