@@ -82,7 +82,7 @@
       "listAnd": " and "
     },
     "start": {
-      "title": "STRATEGY\nTOWN",
+      "title": "RIVALBURG",
       "tagline": "Found cities. Shape a world.",
       "continue": "Continue",
       "newFreeGame": "New free game",
@@ -6253,7 +6253,7 @@
         "title": "Datenschutzerklärung",
         "intro": {
           "title": "Kurz gesagt",
-          "text": "StrategyTown hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Die App braucht keine Internetverbindung und schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
+          "text": "Rivalburg hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Die App braucht keine Internetverbindung und schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
         },
         "controller": {
           "title": "Verantwortlich",
@@ -6292,7 +6292,7 @@
         "title": "Privacy policy",
         "intro": {
           "title": "In short",
-          "text": "StrategyTown has no user account, no advertising, no analytics and no tracking. The app needs no internet connection and sends us no data. This policy covers the app and the web version."
+          "text": "Rivalburg has no user account, no advertising, no analytics and no tracking. The app needs no internet connection and sends us no data. This policy covers the app and the web version."
         },
         "controller": {
           "title": "Controller",
@@ -6363,7 +6363,7 @@
       },
       "art": {
         "title": "3D models and textures",
-        "text": "Made for StrategyTown."
+        "text": "Made for Rivalburg."
       },
       "fonts": {
         "title": "Fonts and icons",
@@ -6591,7 +6591,7 @@
       "listAnd": " und "
     },
     "start": {
-      "title": "STRATEGY\nTOWN",
+      "title": "RIVALBURG",
       "tagline": "Gründe Städte. Forme eine Welt.",
       "continue": "Weiterspielen",
       "newFreeGame": "Neues freies Spiel",
@@ -12768,7 +12768,7 @@
       },
       "art": {
         "title": "3D-Modelle und Texturen",
-        "text": "Für StrategyTown erstellt."
+        "text": "Für Rivalburg erstellt."
       },
       "fonts": {
         "title": "Schriften und Symbole",
