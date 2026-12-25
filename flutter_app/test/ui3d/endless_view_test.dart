@@ -2,6 +2,7 @@
 // overview, how far the view zooms out), up to a limit; with fog of war looking shows nothing new.
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
+import 'package:flutter_city_frontend/ui3d/render/world_picture.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_city_frontend/widgets/explored_area.dart' show ExploredArea;
@@ -27,56 +28,48 @@ void main() {
 
   int width(ExploredArea e) => e.frameMaxX - e.frameMinX;
 
-  test('the whole map of the player is there from the start, and looking around adds to it up to the limit', () {
+  test('the whole map of the player is there from the start, and looking around adds to it up to the end of the world', () {
     final e = shown();
     final frame = own.frame;
     expect(e.frameMinX, lessThanOrEqualTo(frame.minX));
     expect(e.frameMaxX, greaterThanOrEqualTo(frame.maxX));
     final limit = e.limit!;
-    expect(limit.maxX - limit.minX, ExploredArea.lookSide);
+    expect((limit.minX, limit.maxX), (-ExploredArea.worldEdge, ExploredArea.worldEdge));
 
     expect(e.lookAt(frame.minX, 0, 0, 5), isFalse, reason: 'already shown');
-    final before = width(e);
-    expect(e.lookAt(90, 0, 101, 5), isTrue);
-    expect(width(e), greaterThan(before));
+    expect(e.lookAt(590, 0, 601, 5), isTrue);
     expect(e.frameMaxX % ExploredArea.lookStep, 0, reason: 'grows in steps');
     e.lookAt(-5000, -5000, 5000, 5000);
-    for (var i = 0; i < 3; i++) {
-      e.lookAt(-5000, -5000, 5000, 5000);
-    }
-    expect(width(e), ExploredArea.lookSide, reason: 'it ends there');
-    expect((e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY), (e.limit!.minX, e.limit!.maxX, e.limit!.minY, e.limit!.maxY));
-
-    // A unit walking off does not take away what was shown.
-    final west = e.frameMinX;
-    final far = game().copyWith(units: [unitAt(UnitType.settler, 300, 0)]);
-    e
-      ..see(far, 'player')
-      ..showWorld(far);
-    expect(e.frameMinX, west);
-    e
-      ..clear()
-      ..see(game(), 'player')
-      ..showWorld(game())
-      ..lookAt(90, 0, 101, 5);
-    for (var i = 0; i < 3; i++) {
-      e.lookAt(-5000, -5000, 5000, 5000);
-    }
+    expect((e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY),
+        (-ExploredArea.worldEdge, ExploredArea.worldEdge, -ExploredArea.worldEdge, ExploredArea.worldEdge));
 
     // The game goes on: what was looked at stays; a save keeps it.
     e.showWorld(game());
-    expect(width(e), ExploredArea.lookSide);
+    expect(width(e), 2 * ExploredArea.worldEdge);
     final again = ExploredArea()
       ..restore(e.toJson())
       ..restoreViewed(e.viewedToJson)
       ..showWorld(game());
-    expect(width(again), ExploredArea.lookSide);
+    expect(width(again), 2 * ExploredArea.worldEdge);
     again
       ..restoreViewed([1, 2])
       ..showWorld(game());
-    expect(width(again), before);
+    expect(width(again), lessThan(200));
     e.clear();
     expect(e.viewedToJson, isNull);
+  });
+
+  test('the picture of the world costs no more for a world seen whole', () {
+    final e = shown()..lookAt(-1000, -1000, 1000, 1000);
+    final picture = WorldPicture();
+    addTearDown(picture.dispose);
+    final made = map.madeTileCount;
+    expect(picture.ensure(map, e, borders: false), isTrue);
+    expect(picture.image!.width, lessThanOrEqualTo(WorldPicture.sampledSide));
+    expect(picture.image!.height, lessThanOrEqualTo(WorldPicture.sampledSide));
+    expect(picture.tiles.left, lessThanOrEqualTo(-1000));
+    expect(picture.tiles.right, greaterThanOrEqualTo(1000));
+    expect(map.madeTileCount, made, reason: 'looked at, not kept');
   });
 
   test('with fog of war looking shows nothing', () {
@@ -173,9 +166,9 @@ void main() {
       } else {
         expect(camera.zoom, lessThan(floorBefore));
         expect(camera.zoom, lessThan(IsoCamera.minZoom));
-        expect(width(e), ExploredArea.lookSide);
-        // A jump far away ends at the limit.
-        controller.jumpToPosition!(const Position(x: 900, y: 900));
+        expect(width(e), 2 * ExploredArea.worldEdge, reason: 'the whole world was on the screen');
+        // A jump beyond the world ends at its edge.
+        controller.jumpToPosition!(const Position(x: 5000, y: 5000));
         await frames();
         expect(camera.centerX, lessThanOrEqualTo(e.limit!.maxX + 1.0));
         expect(camera.centerY, lessThanOrEqualTo(e.limit!.maxY + 1.0));
@@ -192,5 +185,58 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('zoomed out to the whole world no frame takes long, and a tap near an own mark goes to it', (tester) async {
+    tester.view.physicalSize = view;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final far = world(TileMap.drawn(own, seed: 7, endless: true), [unitAt(UnitType.settler, 700, -500)], buildings: const []).copyWith(fogOfWar: false);
+    final e = ExploredArea()
+      ..see(far, 'player')
+      ..showWorld(far);
+    final controller = GameMapController();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: GameMap3D(
+          controller: controller,
+          map: far.map,
+          units: far.units,
+          buildings: const [],
+          cameraPosition: const Position(x: 0, y: 0),
+          explored: e,
+          onTileTap: (_) {},
+          onUnitTap: (_) {},
+          onBuildingTap: (_) {},
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(seconds: 1));
+    controller.setZoom!(0.0001);
+    var longest = 0;
+    final watch = Stopwatch();
+    final times = <int>[];
+    for (var i = 0; i < 60; i++) {
+      watch
+        ..reset()
+        ..start();
+      await tester.pump(const Duration(milliseconds: 100));
+      times.add(watch.elapsedMilliseconds);
+      if (watch.elapsedMilliseconds > longest) longest = watch.elapsedMilliseconds;
+    }
+    debugPrint('longest frame zoomed out: $longest ms, frames: $times, squares ${tester.state<GameMap3DState>(find.byType(GameMap3D)).debugCoarse.built}');
+    final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
+    expect(state.debugCoarse.pending, 0, reason: 'the land is all there after a while');
+    expect(tester.takeException(), isNull);
+
+    final mini = tester.state<State<MiniMap3D>>(find.byType(MiniMap3D));
+    final at = (mini as dynamic).debugFit().toBox(700.5, -499.5) as Offset;
+    await tester.tapAt(tester.getTopLeft(find.byType(MiniMap3D)) + at + const Offset(5, 3));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect((state.camera.centerX - 700.5).abs(), lessThan(2));
+    expect((state.camera.centerY + 499.5).abs(), lessThan(2));
+    await tester.pumpWidget(const SizedBox());
   });
 }

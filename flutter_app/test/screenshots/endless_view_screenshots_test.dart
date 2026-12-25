@@ -47,6 +47,14 @@ void main() {
           final started = c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: GameSetup(levels: const ['easy'], fogOfWar: fog), drawn: own, endless: true);
           expect(started, isTrue);
           await settle(tester, frames: 8);
+          // One of the player's own far from home.
+          final now = c.read(gameStateProvider);
+          final settler = now.units.firstWhere((u) => u.ownerID == now.currentPlayerId);
+          c.read(gameStateProvider.notifier).loadGameState(now.copyWith(units: [
+            ...now.units,
+            UnitFactory.createUnit(UnitType.rider, const Position(x: 620, y: -430), ownerID: settler.ownerID),
+          ]));
+          await settle(tester, frames: 8);
           final tip = find.text('Verstanden');
           if (tip.evaluate().isNotEmpty) {
             await tester.tap(tip);
@@ -60,7 +68,7 @@ void main() {
           }
           final controller = c.read(gameMapControllerProvider)!;
           Future<void> shot(String name) async {
-            await settle(tester, frames: 10);
+            await settle(tester, frames: 40, realMs: 20);
             await shoot(tester, 'view-$o-${fog ? 'fog-' : ''}$name', ratio: 1.5);
           }
 
@@ -70,7 +78,7 @@ void main() {
           await shot('2-far');
           // With fog of war far off: the mini map still shows where.
           if (fog) {
-            controller.jumpToPosition?.call(const Position(x: 120, y: -90));
+            controller.jumpToPosition?.call(const Position(x: 320, y: -290));
           }
           controller.setZoom?.call(0.0001);
           await shot('3-out');

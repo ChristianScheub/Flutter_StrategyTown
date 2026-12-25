@@ -66,6 +66,20 @@ class MiniMapView {
   }
 }
 
+/// The place of [marks] whose point on the screen is nearest to [tap], within [reach] (null: none).
+Position? nearestMark(List<Position> marks, Offset tap, Offset Function(Position) onScreen, double reach) {
+  Position? best;
+  var near = reach;
+  for (final m in marks) {
+    final d = (onScreen(m) - tap).distance;
+    if (d < near || (d == near && best == null)) {
+      best = m;
+      near = d;
+    }
+  }
+  return best;
+}
+
 /// The mini map of the maps: the known world turned like the main view
 /// (a diamond), the part the main view shows as an outline, cities and
 /// units as dots. Tap or drag to look somewhere else.
@@ -198,7 +212,18 @@ class _MiniMap3DState extends State<MiniMap3D> {
     return MiniMapFit.of(x0 - 2, y0 - 2, x1 + 2, y1 + 2, widget.size);
   }
 
-  void _jump(Offset local, MiniMapFit fit) {
+  /// How near to one of the player's own marks a tap goes to it, in a world that may be seen very wide.
+  static const double _nearMark = 24;
+
+  void _jump(Offset local, MiniMapFit fit, {bool tap = false}) {
+    if (tap && widget.view.held) {
+      final own = nearestMark([
+        for (final b in widget.myBuildings)
+          if (b.type == BuildingType.cityCenter) b.position,
+        for (final u in widget.myUnits) u.position,
+      ], local, (p) => fit.toBox(p.x + 0.5, p.y + 0.5), _nearMark);
+      if (own != null) return widget.onJump(own);
+    }
     final (x, y) = fit.toTile(local);
     widget.onJump(Position(x: x.floor(), y: y.floor()));
   }
@@ -228,7 +253,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
       ),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (d) => _jump(d.localPosition, fit),
+        onTapDown: (d) => _jump(d.localPosition, fit, tap: true),
         onPanUpdate: (d) => _jump(d.localPosition, fit),
         child: RepaintBoundary(
           child: CustomPaint(
@@ -308,6 +333,19 @@ class _MiniMap3DPainter extends CustomPainter {
           outline,
           Rect.fromLTRB(explored.frameMinX.toDouble(), explored.frameMinY.toDouble(), explored.frameMaxX + 1.0,
               explored.frameMaxY + 1.0));
+    }
+    if (outline.isNotEmpty && view.held) {
+      // In a world seen very wide the frame stays something to see: at least 6 px.
+      final shape = Path()..addPolygon([for (final c in outline) fit.toBox(c.dx, c.dy)], true);
+      final box = shape.getBounds();
+      if (box.longestSide < 6) {
+        canvas.drawRect(
+            Rect.fromCenter(center: box.center, width: 6, height: 6),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.4
+              ..color = const Color(0xFFE3C27E));
+      }
     }
     if (outline.isNotEmpty) {
       canvas.drawPath(

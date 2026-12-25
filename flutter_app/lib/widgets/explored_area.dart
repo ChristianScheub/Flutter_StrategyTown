@@ -34,9 +34,12 @@ class ExploredArea {
   /// the grid it grows on (so that a new building rarely changes the box).
   static const int boxMargin = 12, boxGrid = 8;
 
-  /// How far a side of the shown world grows by looking around, in a game without fog of war whose world has no end, and
-  /// the grid it grows on (so that it grows in calm steps).
-  static const int lookSide = 256, lookStep = 16;
+  /// Looking around in a game without fog of war whose world has no end reaches to where the game itself ends ([worldEdge]
+  /// tiles from the start, see `TileMap.isValidPosition`); the shown world grows on a grid of [lookStep] tiles.
+  static const int worldEdge = 1000, lookStep = 16;
+
+  /// The corners of what the main view showed when it last rested, in tiles (for the overview).
+  List<(double, double)> view = const [];
 
   /// The box round what is there ([_base]), what was looked at beyond it ([_viewed], kept with a save) and how far the
   /// view may go ([limit]; null where looking adds nothing).
@@ -48,7 +51,7 @@ class ExploredArea {
 
   /// Takes what [viewedToJson] gave; anything else is nothing looked at.
   void restoreViewed(List<int>? v) {
-    _viewed = v != null && v.length == 4 && v[0] <= v[2] && v[1] <= v[3] && v.every((n) => n.abs() < _offset)
+    _viewed = v != null && v.length == 4 && v[0] <= v[2] && v[1] <= v[3] && v.every((n) => n.abs() <= worldEdge)
         ? (minX: v[0], minY: v[1], maxX: v[2], maxY: v[3])
         : null;
   }
@@ -144,14 +147,11 @@ class ExploredArea {
     _spread();
   }
 
-  /// The box and the limit from what is there and what was looked at: nothing that was shown is taken away again, and each
-  /// side may reach [lookSide]; a world already larger stays as it is.
+  /// The box and the limit from what is there and what was looked at: nothing that was shown is taken away again.
   void _spread() {
-    final shown = _union(_base, _viewed)!;
-    int more(int lo, int hi) => math.max(0, lookSide - (hi - lo)) ~/ 2;
-    final dx = more(shown.minX, shown.maxX), dy = more(shown.minY, shown.maxY);
-    box = shown;
-    _limit = (minX: shown.minX - dx, minY: shown.minY - dy, maxX: shown.maxX + dx, maxY: shown.maxY + dy);
+    const world = (minX: -worldEdge, minY: -worldEdge, maxX: worldEdge, maxY: worldEdge);
+    box = _union(_base, _viewed)!;
+    _limit = _union(world, box);
   }
 
   /// Whether the display shows the tile [p]: all of them without fog of war.
@@ -248,6 +248,7 @@ class ExploredArea {
     _anchors.clear();
     minX = maxX = minY = maxY = 0;
     box = _base = _viewed = _limit = null;
+    view = const [];
   }
 
   void _from(Position p) {

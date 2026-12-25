@@ -983,6 +983,15 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// A tap far out (where there is nothing to select): zooms in on the place.
   void _zoomInOn(Offset screen) {
+    // In a world seen very wide a finger near one of the player's own goes exactly there.
+    final own = widget.explored?.limit == null
+        ? null
+        : nearestMark([
+            for (final b in widget.buildings)
+              if (b.type == BuildingType.cityCenter) b.position,
+            for (final u in widget.units) u.position,
+          ], screen, (p) => _camera.worldToScreen(p.x + 0.5, p.y + 0.5), 24);
+    if (own != null) return _flyToWorld(own.x + 0.5, own.y + 0.5, zoom: _tapZoom);
     final (x, y) = _camera.screenToGround(screen);
     _flyToWorld(x, y, zoom: _tapZoom);
   }
@@ -1017,8 +1026,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (_gesturing || explored?.limit == null) return;
     final corners = MiniMapView.iso(_camera).corners;
     if (corners.isEmpty) return;
+    explored!.view = [for (final c in corners) (c.dx, c.dy)];
     final xs = [for (final c in corners) c.dx], ys = [for (final c in corners) c.dy];
-    if (explored!.lookAt(xs.reduce(math.min).floor(), ys.reduce(math.min).floor(), xs.reduce(math.max).ceil(), ys.reduce(math.max).ceil())) {
+    if (explored.lookAt(xs.reduce(math.min).floor(), ys.reduce(math.min).floor(), xs.reduce(math.max).ceil(), ys.reduce(math.max).ceil())) {
       setState(() {});
     }
   }
@@ -2056,7 +2066,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           size: size,
           onJump: (p) {
             _queue.playerMoved();
-            flyTo(p);
+            // With the whole of an endless world on the screen it stands in the middle: a jump has to come nearer.
+            if (explored.limit != null && _camera.zoom < IsoCamera.detailStart) {
+              _flyToWorld(p.x + 0.5, p.y + 0.5, zoom: _tapZoom);
+            } else {
+              flyTo(p);
+            }
           },
           land: _worldLand(_ownerColorsNow),
         ),
