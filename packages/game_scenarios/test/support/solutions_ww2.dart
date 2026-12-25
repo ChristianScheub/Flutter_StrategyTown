@@ -90,6 +90,190 @@ void wary(Bot bot, List<String> ids, List<Position> targets, Position rear, doub
   }
 }
 
+/// The units [ids] fight as one: they fire together at the enemy that falls to the fewest of them, each from the tile in
+/// its reach where the fewest enemies can answer. When nobody can be felled they fire at the one they hurt most, if
+/// [bold] or an enemy is near enough to strike anyway. Whoever has no target goes to [post]. The [frail], and whoever has
+/// lost more than half of its health, fire only from where nobody can answer, and are kept out of reach.
+void together(Bot bot, List<String> ids, Set<String> sides, Position post, {bool bold = false, Set<UnitType> frail = const {}}) {
+  bool shy(Unit u) => frail.contains(u.type) || u.currentHealth * 2 < u.maxHealth;
+  bool seen(Unit u) => !StealthRules.isConcealed(bot.state, u, {bot.me});
+  List<Unit> enemies() => [
+        for (final u in bot.state.units)
+          if (sides.contains(bot.state.scenario!.factionOf[u.ownerID]) && seen(u)) u,
+      ];
+  int reach(Unit u) => u.spec.actions + u.combatCapability!.attackRange - 1;
+  final free = [for (final id in ids) if (bot.unit(id)?.canAct ?? false) id];
+  while (free.isNotEmpty) {
+    final foes = enemies();
+    if (foes.isEmpty) break;
+    // For each fighter still free: the tiles it can fire from this round.
+    final tiles = {
+      for (final id in free)
+        id: {
+          bot.unit(id)!.position,
+          for (final e in PathFinder.moveCosts(bot.state, bot.unit(id)!).entries)
+            if (e.value < bot.unit(id)!.actionsLeft) e.key,
+        },
+    };
+    int danger(Unit me, Position p) => foes.where((f) => f.combatCapability != null && CombatSystem.canHit(f, me) && Bot.distance(f.position, p) <= reach(f)).length;
+    for (final id in free) {
+      final u = bot.unit(id)!;
+      if (shy(u)) tiles[id]!.removeWhere((p) => danger(u, p) > 1);
+    }
+    Unit? target;
+    List<String> party = const [];
+    var bestScore = double.infinity;
+    for (final foe in foes) {
+      final can = [
+        for (final id in free)
+          if (CombatSystem.canHit(bot.unit(id)!, foe) &&
+              tiles[id]!.any((p) => Bot.distance(p, foe.position) <= bot.unit(id)!.combatCapability!.attackRange))
+            (id, CombatSystem.attackDamage(bot.state, bot.unit(id)!, foe)),
+      ]..sort((a, b) => b.$2.compareTo(a.$2));
+      if (can.isEmpty) continue;
+      var left = foe.currentHealth;
+      final chosen = <String>[];
+      for (final (id, hit) in can) {
+        if (left <= 0) break;
+        chosen.add(id);
+        left -= hit;
+      }
+      final score = left <= 0 ? chosen.length.toDouble() : 1000.0 + left;
+      if (score < bestScore) {
+        bestScore = score;
+        target = foe;
+        party = chosen;
+      }
+    }
+    if (target == null) break;
+    if (bestScore >= 1000 && !bold && !free.any((id) => danger(bot.unit(id)!, bot.unit(id)!.position) > 0)) break;
+    // The sturdiest go first: they take the near tiles.
+    for (final id in party) {
+      free.remove(id);
+      final u = bot.unit(id)!;
+      if (bot.unit(target.id) == null) continue;
+      final from = [for (final p in tiles[id]!) if (Bot.distance(p, target.position) <= u.combatCapability!.attackRange) p]
+        ..sort((a, b) {
+          final d = danger(u, a).compareTo(danger(u, b));
+          return d != 0 ? d : Bot.distance(a, u.position).compareTo(Bot.distance(b, u.position));
+        });
+      for (final p in from) {
+        if (p != u.position && !bot.run(MoveUnit(bot.me, id, p))) continue;
+        bot.run(Attack(bot.me, id, target.position));
+        break;
+      }
+    }
+  }
+  for (final id in free) {
+    final u = bot.unit(id);
+    if (u == null) continue;
+    if (!shy(u)) {
+      bot.march(id, post);
+      continue;
+    }
+    final foes = [for (final f in enemies()) if (f.combatCapability != null && CombatSystem.canHit(f, u)) f];
+    int threats(Position p) => foes.where((f) => Bot.distance(f.position, p) <= reach(f)).length;
+    final places = [u.position, ...PathFinder.moveCosts(bot.state, u).keys]
+      ..sort((a, b) {
+        final d = threats(a).compareTo(threats(b));
+        return d != 0 ? d : Bot.distance(a, post).compareTo(Bot.distance(b, post));
+      });
+    if (places.first != u.position) bot.run(MoveUnit(bot.me, id, places.first));
+  }
+}
+
+/// Mission 8 with the order given in round [order]: until then the fleet hunts the submarines that lie in wait.
+void Function(Bot bot) decide(int order) => (bot) {
+      final commander = bot.mine(UnitType.commander).firstOrNull;
+      if (stageOf(bot) == 'order' && commander != null) {
+        bot.march(commander.id, at(bot.state.turn >= order ? 5 : 2, 13));
+      }
+      final boats = foes(bot, {'boats'});
+      final planes = [for (final id in fighters(bot)) if (bot.unit(id)!.isAir) id];
+      final waveIsHere = bot.state.scenario!.objectives!.fired.any((t) => t.endsWith('Boats'));
+      if (!waveIsHere || boats.length > 1) {
+        // Against the small wave the fleet sails out to where its fighters still reach; the great one it awaits by the harbour.
+        together(bot, [...ships(bot), ...planes], {'boats'}, !waveIsHere ? at(10, 6) : at(order < 12 ? 16 : 9, 12), frail: {UnitType.scoutBoat});
+        sortie(bot, boats, at(6, 5));
+        return;
+      }
+      // Then the big ships go for the fortress, and the destroyers stay out of its reach.
+      sortie(bot, foes(bot, {'battery'}), at(6, 5));
+      final big = [for (final id in ships(bot)) if (const {UnitType.warship, UnitType.galleon}.contains(bot.unit(id)!.type)) id];
+      hunt(bot, big, [at(33, 12)]);
+      together(bot, [for (final id in ships(bot)) if (!big.contains(id)) id], {'boats'}, at(20, 12), frail: {UnitType.destroyer, UnitType.scoutBoat});
+    };
+
+/// Mission 9: all sixteen jump in the same round, eight at each tower, take it together and hold it from the inside.
+void Function(Bot bot) nightDropPlayer() {
+  var dropped = false;
+  final squad = <String, int>{};
+  return (bot) {
+    const towers = [(19, 9), (19, 15)];
+    // Beside the tower first, then behind it.
+    const landing = [
+      [(18, 9), (19, 8), (18, 8), (17, 9), (17, 8), (18, 7), (17, 10), (16, 9)],
+      [(18, 15), (19, 16), (18, 16), (17, 15), (17, 16), (18, 17), (17, 14), (16, 15)],
+    ];
+    final planes = group(bot, 'planes');
+    final paras = group(bot, 'army');
+    Set<String> aboard() => {for (final c in bot.state.cargo.values) ...c};
+    if (!dropped) {
+      if (aboard().length < paras.length) {
+        for (final plane in planes) {
+          bot.march(plane, at(7, 12));
+        }
+      }
+      for (final (i, id) in paras.indexed) {
+        squad.putIfAbsent(id, () => i ~/ 8);
+        if (aboard().contains(id)) continue;
+        for (final plane in planes) {
+          if ((bot.state.cargo[plane]?.length ?? 0) < 4 && bot.run(Embark(bot.me, id, plane))) break;
+        }
+        if (aboard().contains(id)) continue;
+        bot.march(id, at(7, 12));
+        for (final plane in planes) {
+          if ((bot.state.cargo[plane]?.length ?? 0) < 4 && bot.run(Embark(bot.me, id, plane))) break;
+        }
+      }
+      if (paras.every(aboard().contains)) {
+        for (final (i, plane) in planes.indexed) {
+          bot.march(plane, at(16, i < 2 ? 10 : 14));
+        }
+        if (planes.every((p) => bot.unit(p)!.position.x >= 16)) {
+          dropped = true;
+          for (final (i, plane) in planes.indexed) {
+            for (final id in [...?bot.state.cargo[plane]]) {
+              squad[id] = i ~/ 2;
+              for (final (x, y) in landing[i ~/ 2]) {
+                if (bot.run(Disembark(bot.me, id, at(x, y)))) break;
+              }
+            }
+          }
+        }
+      }
+    } else {
+      for (final plane in planes) {
+        bot.march(plane, at(7, 12));
+      }
+    }
+    for (final (i, (x, y)) in towers.indexed) {
+      final men = [for (final id in paras) if (squad[id] == i && !aboard().contains(id) && bot.unit(id)!.position.x > 14) id];
+      final tower = at(x, y);
+      for (final id in men) {
+        final mine = bot.state.buildings.any((b) => b.position == tower && b.ownerID == bot.me);
+        if (mine) {
+          bot.march(id, tower);
+          bot.strike([id]);
+        } else {
+          if (Bot.distance(bot.unit(id)!.position, tower) > 1) bot.march(id, at(x - 1, y));
+          if (!bot.run(Attack(bot.me, id, tower))) bot.strike([id]);
+        }
+      }
+    }
+  };
+}
+
 /// The test players of chapter 9.
 final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
   'ike_02': () => (bot) {
@@ -138,24 +322,24 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : [at(12, 8), at(12, 19)]);
       },
   'ike_07': () => (bot) {
+        final raid = foes(bot, {'boats'});
+        final warned = bot.state.scenario!.objectives!.due.containsKey('raid');
+        if (raid.isNotEmpty || warned) {
+          // The raid goes for the harbour: everybody who can hit a boat comes home and fights it there.
+          sortie(bot, raid, at(7, 12));
+          for (final id in [...ships(bot), for (final u in bot.mine(UnitType.mobileFlak)) u.id]) {
+            hunt(bot, [id], raid.where((p) => Bot.distance(p, at(10, 16)) <= 5).followedBy([at(10, 16)]));
+          }
+          return;
+        }
         final fields = buildingsAt(bot, [(15, 10), (15, 14)]);
         final targets = stageOf(bot) == 'fields' ? fields : foes(bot, {'battery'});
         sortie(bot, targets.isEmpty ? foes(bot, {'coast'}) : targets, at(7, 12));
         for (final id in ships(bot)) {
-          final enemies = foes(bot, {'boats', 'battery'});
-          hunt(bot, [id], enemies);
+          hunt(bot, [id], [at(11, 12)]);
         }
       },
-  'ike_08': () => (bot) {
-        final commander = bot.mine(UnitType.commander).firstOrNull;
-        if (stageOf(bot) == 'order') {
-          if (commander != null) bot.march(commander.id, at(5, 13));
-          return;
-        }
-        sortie(bot, foes(bot, {'boats', 'battery'}), at(6, 5));
-        final boats = foes(bot, {'boats'});
-        hunt(bot, ships(bot), boats.isNotEmpty ? boats : [at(33, 12)]);
-      },
+  'ike_08': () => decide(3),
   'ike_01': () => (bot) {
         final troops = ground(bot);
         for (final id in ships(bot).where((id) => !group(bot, 'boat').contains(id))) {
@@ -185,52 +369,7 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         final counter = foes(bot, {'axis'});
         hunt(bot, landed, counter.isNotEmpty ? counter : [...foes(bot, {'italy'}), ...buildingsAt(bot, [(30, 12)])]);
       },
-  'ike_09': () => (bot) {
-        const towers = [(19, 9), (19, 15)];
-        final paras = group(bot, 'army');
-        var aboard = {for (final c in bot.state.cargo.values) ...c};
-        var drop = 0;
-        for (final plane in group(bot, 'planes')) {
-          for (final id in [...?bot.state.cargo[plane]]) {
-            if (bot.unit(plane)!.position.x >= 14) {
-              for (final (x, y) in [(17, 9), (17, 15), (18, 8), (18, 16), (17, 10), (17, 14), (18, 9), (18, 15), (16, 12), (17, 12)].skip(drop++ % 4)) {
-                if (bot.run(Disembark(bot.me, id, at(x, y)))) break;
-              }
-            }
-          }
-          for (final id in paras) {
-            aboard = {for (final c in bot.state.cargo.values) ...c};
-            if (bot.unit(id) != null && !aboard.contains(id) && bot.unit(id)!.position.x < 9) bot.run(Embark(bot.me, id, plane));
-          }
-          final loaded = bot.state.cargo[plane]?.length ?? 0;
-          bot.march(plane, loaded > 0 ? at(15, 12) : at(7, 12));
-          for (final id in [...?bot.state.cargo[plane]]) {
-            if (bot.unit(plane)!.position.x >= 14) {
-              for (final (x, y) in [(17, 9), (17, 15), (18, 8), (18, 16), (17, 10), (17, 14), (18, 9), (18, 15), (16, 12), (17, 12)].skip(drop++ % 4)) {
-                if (bot.run(Disembark(bot.me, id, at(x, y)))) break;
-              }
-            }
-          }
-          if ((bot.state.cargo[plane]?.length ?? 0) == 0) bot.march(plane, at(7, 12));
-        }
-        aboard = {for (final c in bot.state.cargo.values) ...c};
-        for (final id in paras) {
-          final u = bot.unit(id);
-          if (u != null && !aboard.contains(id) && u.position.x < 9) bot.march(id, at(7, 12));
-        }
-        final landed = ashore(bot, paras, 14);
-        for (final (i, id) in landed.indexed) {
-          final (x, y) = towers[i % 2];
-          final held = buildingsAt(bot, towers).isEmpty;
-          if (held) {
-            hunt(bot, [id], foes(bot, {'division'}).where((p) => Bot.distance(p, at(x, y)) <= 5).followedBy([at(x - 1, y)]));
-          } else {
-            bot.strike([id]);
-            if (bot.unit(id) != null && !bot.state.buildings.any((b) => b.position == at(x, y) && b.ownerID == bot.me)) bot.march(id, at(x, y));
-            bot.strike([id]);
-          }
-        }
-      },
+  'ike_09': nightDropPlayer,
   'ike_10': () => (bot) {
         final troops = ground(bot);
         for (final id in ships(bot).where((id) => !group(bot, 'boat').contains(id))) {
