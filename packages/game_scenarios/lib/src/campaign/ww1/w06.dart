@@ -37,7 +37,7 @@ final somme = mission(
       for (final y in const [7, 10, 16, 19]) Piece.unit(UnitType.machineGunTeam, 16, y),
       ...block(UnitType.soldierTroop, 17, 8, 7, wide: 1), ...block(UnitType.soldierTroop, 18, 13, 7, wide: 1),
     ], ww1Techs, enemyFood),
-    scripted('second', 'Second line', SeatRole.assault, [
+    scripted('second', 'Second Army', SeatRole.assault, [
       ...block(UnitType.soldierTroop, 34, 7, 14, wide: 2, tag: 'ring'),
       ...block(UnitType.machineGunTeam, 36, 8, 2, wide: 1, tag: 'ring'),
       Piece.unit(UnitType.cannon, 37, 12), Piece.unit(UnitType.cannon, 37, 15),
