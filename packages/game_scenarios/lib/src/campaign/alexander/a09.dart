@@ -36,8 +36,8 @@ final alexanderForts = mission(
     stages: const [
       Stage('forts', [Goal('forts', AllOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]))], triggers: [
         Trigger('sally', AnyOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]), [
-          Spawn('sally', [(UnitType.soldierTroop, 14, 3), (UnitType.soldierTroop, 14, 4), (UnitType.soldierTroop, 14, 5), (UnitType.soldierTroop, 15, 3), (UnitType.soldierTroop, 15, 4), (UnitType.soldierTroop, 15, 5)], tag: 'sally'),
-        ]),
+          Spawn('sally', [(UnitType.soldierTroop, 13, 2), (UnitType.soldierTroop, 14, 2), (UnitType.soldierTroop, 15, 2), (UnitType.soldierTroop, 16, 2), (UnitType.soldierTroop, 17, 2), (UnitType.soldierTroop, 18, 2)], tag: 'sally'),
+        ], warning: 2),
       ]),
       Stage('camp', [Goal('camp', Units(min: 8, area: Area(34, 7, 38, 14)))]),
     ],

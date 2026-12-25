@@ -15,13 +15,6 @@ const _front = 'relief.front', _upper = 'relief.upper', _lower = 'relief.lower',
 const _guard = 'relief.guard';
 const _sections = {_front, _upper, _lower, _guard};
 
-/// What Vercingetorix leads out of the town once the relief is gone: himself, foot and horse.
-final _lastSally = <(UnitType, int, int)>[
-  (UnitType.commander, 34, 14),
-  for (final y in const [10, 11, 12, 17, 18]) ...[(UnitType.soldierTroop, 33, y), (UnitType.soldierTroop, 34, y)],
-  (UnitType.rider, 35, 12), (UnitType.rider, 35, 16),
-];
-
 /// Walls the player may lose for the bonus star.
 const _wallsForStar = 5;
 
@@ -96,6 +89,10 @@ final alesia = mission(
       city(36, 14, level: 3), tower(33, 13), tower(33, 16),
       troop(35, 13), troop(35, 15), bowman(37, 13), bowman(37, 15), bowman(36, 12), bowman(36, 16),
       for (final y in const [11, 12, 17, 18]) ...[troop(31, y, 'sally'), troop(32, y, 'sally')],
+      // What Vercingetorix leads out once the relief is gone: himself, foot and horse.
+      unit(UnitType.commander, 38, 14, 'last'),
+      for (final y in const [10, 11, 12, 17, 18]) ...[troop(37, y, 'last'), troop(38, y, 'last')],
+      unit(UnitType.rider, 39, 12, 'last'), unit(UnitType.rider, 39, 16, 'last'),
     ], const {}, _food),
     scripted('relief', 'The relief army', SeatRole.guard, [
       unit(UnitType.commander, 1, 14, _general),
@@ -132,7 +129,7 @@ final alesia = mission(
       const Trigger('wings', AnyOf([AllOf([InStage('relief'), StageAge(1)]), RoundReached(14)]), []),
       const Trigger('sally', AnyOf([AllOf([InStage('relief'), StageAge(1)]), RoundReached(16)]), []),
       // The decision: with the relief gone the town stakes everything on one last sally.
-      Trigger('lastSally', const InStage('town'), [Spawn('alesia', _lastSally, tag: 'last')]),
+      const Trigger('lastSally', InStage('town'), []),
     ],
     orders: const [
       // The general stays at the back, where his army was drawn up, and his guard with him: an order to follow the

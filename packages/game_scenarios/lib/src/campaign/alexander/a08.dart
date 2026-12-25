@@ -23,7 +23,11 @@ final alexanderSpitamenes = mission(
       unit(UnitType.commander, 7, 12), ...block(UnitType.pikeman, 9, 9, 6), ...block(UnitType.rider, 10, 8, 8),
       ...block(UnitType.archer, 8, 11, 4),
     ], techs: macedonTechs, stock: stock(wood: 500, stone: 300, iron: 200, food: 3600)),
-    scripted('raiders', 'Raiders', SeatRole.assault),
+    // The three bands stand beyond the river from the start and ride one after the other.
+    scripted('raiders', 'Raiders', SeatRole.guard, [
+      for (final (y, tag) in const [(3, 'raid1'), (21, 'raid2'), (11, 'raid3')])
+        for (var x = 24; x <= 26; x++) ...[unit(UnitType.rider, x, y, tag), unit(UnitType.rider, x, y + 1, tag)],
+    ]),
     scripted('spitamenes', 'Spitamenes', SeatRole.guard, [...block(UnitType.rider, 32, 9, 6, tag: 'spit'), house(33, 12)]),
   ],
   wars: warWith(['raiders', 'spitamenes']),
@@ -35,10 +39,10 @@ final alexanderSpitamenes = mission(
       ]),
       const Stage('catch', [Goal('catch', GroupBeaten('spit'))]),
     ],
-    triggers: const [
-      Trigger('raid1', RoundReached(1), [Spawn('raiders', [(UnitType.rider, 24, 3), (UnitType.rider, 24, 4), (UnitType.rider, 25, 3), (UnitType.rider, 25, 4), (UnitType.rider, 26, 3), (UnitType.rider, 26, 4)], tag: 'raid1')]),
-      Trigger('raid2', RoundReached(3), [Spawn('raiders', [(UnitType.rider, 24, 21), (UnitType.rider, 24, 22), (UnitType.rider, 25, 21), (UnitType.rider, 25, 22), (UnitType.rider, 26, 21), (UnitType.rider, 26, 22)], tag: 'raid2')]),
-      Trigger('raid3', RoundReached(5), [Spawn('raiders', [(UnitType.rider, 24, 11), (UnitType.rider, 24, 12), (UnitType.rider, 25, 11), (UnitType.rider, 25, 12), (UnitType.rider, 26, 11), (UnitType.rider, 26, 12)], tag: 'raid3')]),
+    orders: const [
+      Order('raiders', Assault(), groups: {'raid1'}, when: RoundReached(1)),
+      Order('raiders', Assault(), groups: {'raid2'}, when: RoundReached(3)),
+      Order('raiders', Assault(), groups: {'raid3'}, when: RoundReached(5)),
     ],
     defeat: const [Not(HeldPlace(5, 12)), commanderLost, Not(Units(min: 6))],
     roundLimit: 60,

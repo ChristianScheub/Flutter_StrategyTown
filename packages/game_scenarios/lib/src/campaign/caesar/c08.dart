@@ -40,23 +40,23 @@ final caesarAlexandria = mission(
       Stage('wait', [Goal('palace', AllOf([RoundReached(26), GroupBroken({'wave'}, fewerThan: 4)]))]),
     ],
     triggers: [
-      Trigger('wave1', const RoundReached(5), const [
-        Spawn('ptolemy', [(UnitType.soldierTroop, 30, 12), (UnitType.soldierTroop, 30, 13), (UnitType.soldierTroop, 30, 14), (UnitType.soldierTroop, 31, 12),
-          (UnitType.soldierTroop, 31, 13), (UnitType.soldierTroop, 31, 14), (UnitType.archer, 31, 15), (UnitType.archer, 31, 16)], tag: 'wave'),
-      ]),
-      Trigger('wave2', const RoundReached(12), const [
+      Trigger('wave1', const RoundReached(3), const [
+        Spawn('ptolemy', [(UnitType.soldierTroop, 31, 12), (UnitType.soldierTroop, 31, 13), (UnitType.soldierTroop, 31, 14), (UnitType.soldierTroop, 32, 12),
+          (UnitType.soldierTroop, 32, 13), (UnitType.soldierTroop, 32, 14), (UnitType.archer, 32, 15), (UnitType.archer, 32, 16)], tag: 'wave'),
+      ], warning: 2),
+      Trigger('wave2', const RoundReached(10), const [
         Spawn('ptolemy', [(UnitType.soldierTroop, 12, 22), (UnitType.soldierTroop, 13, 22), (UnitType.soldierTroop, 14, 22), (UnitType.soldierTroop, 15, 22),
           (UnitType.soldierTroop, 16, 22), (UnitType.soldierTroop, 17, 22), (UnitType.archer, 18, 22), (UnitType.archer, 19, 22)], tag: 'wave'),
-      ]),
-      Trigger('wave3', const RoundReached(19), const [
-        Spawn('ptolemy', [(UnitType.soldierTroop, 30, 10), (UnitType.soldierTroop, 30, 11), (UnitType.soldierTroop, 30, 18), (UnitType.soldierTroop, 30, 19),
-          (UnitType.soldierTroop, 31, 10), (UnitType.soldierTroop, 31, 11), (UnitType.archer, 31, 18), (UnitType.archer, 31, 19)], tag: 'wave'),
-      ]),
-      Trigger('relief', const RoundReached(24), const [
+      ], warning: 2),
+      Trigger('wave3', const RoundReached(17), const [
+        Spawn('ptolemy', [(UnitType.soldierTroop, 31, 10), (UnitType.soldierTroop, 31, 11), (UnitType.soldierTroop, 31, 18), (UnitType.soldierTroop, 31, 19),
+          (UnitType.soldierTroop, 32, 10), (UnitType.soldierTroop, 32, 11), (UnitType.archer, 32, 18), (UnitType.archer, 32, 19)], tag: 'wave'),
+      ], warning: 2),
+      Trigger('relief', const RoundReached(22), const [
         Spawn('mithridates', [(UnitType.legionary, 30, 21), (UnitType.legionary, 29, 21), (UnitType.legionary, 28, 21), (UnitType.legionary, 27, 21),
           (UnitType.legionary, 26, 21), (UnitType.legionary, 25, 21), (UnitType.legionary, 24, 21), (UnitType.legionary, 23, 21),
           (UnitType.rider, 30, 22), (UnitType.rider, 29, 22), (UnitType.rider, 28, 22), (UnitType.rider, 27, 22), (UnitType.rider, 26, 22), (UnitType.rider, 25, 22)], tag: 'relief'),
-      ]),
+      ], warning: 2),
     ],
     defeat: const [Not(HeldPlace(10, 13)), commanderLost],
     roundLimit: 70,

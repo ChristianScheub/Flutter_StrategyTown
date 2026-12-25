@@ -41,9 +41,11 @@ final caesarPirates = mission(
       ]),
       Stage('squadron', [Goal('sink', GroupBeaten('squadron'))]),
       Stage('haven', [Goal('tower', Not(HeldPlace(32, 12, side: 'pirates')))], triggers: [
-        Trigger('raid', StageAge(0), [Spawn('raiders', [(UnitType.galley, 18, 2), (UnitType.galley, 18, 22)], tag: 'raid')]),
+        Trigger('raid', StageAge(0), [Spawn('raiders', [(UnitType.galley, 18, 2), (UnitType.galley, 18, 22)], tag: 'raid')], warning: 2),
       ]),
     ],
+    // The ships of the two harbours lie there from the start.
+    waiting: const [Waiting('first', UnitType.galley, 15, 4), Waiting('second', UnitType.galley, 15, 20)],
     defeat: const [Not(HeldPlace(6, 12)), commanderLost, Not(Units(min: 3))],
     roundLimit: 60,
     stars: const [Goal('ships', LostAtMost(0, units: {UnitType.galley})), Goal('fast', ByRound(25))],

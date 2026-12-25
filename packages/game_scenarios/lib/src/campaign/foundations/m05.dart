@@ -35,8 +35,8 @@ final scholars = mission(
   objectives: const Objectives(
     stages: [
       Stage('learn', [Goal('research', Researched(8))], triggers: [
-        Trigger('raid1', RoundReached(8), [Spawn('raiders', [(UnitType.soldierTroop, 22, 7)], tag: 'raid1')]),
-        Trigger('raid2', RoundReached(16), [Spawn('raiders', [(UnitType.soldierTroop, 10, 1), (UnitType.soldierTroop, 12, 1)], tag: 'raid2')]),
+        Trigger('raid1', RoundReached(6), [Spawn('raiders', [(UnitType.soldierTroop, 22, 7)], tag: 'raid1')], warning: 2),
+        Trigger('raid2', RoundReached(14), [Spawn('raiders', [(UnitType.soldierTroop, 10, 1), (UnitType.soldierTroop, 12, 1)], tag: 'raid2')], warning: 2),
       ]),
     ],
     defeat: [Not(Buildings(BuildingType.library))],

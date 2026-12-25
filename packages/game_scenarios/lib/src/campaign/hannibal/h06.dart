@@ -43,6 +43,10 @@ final hannibalTicinus = mission(
             tag: 'numidians'),
       ]),
     ],
+    waiting: const [
+      Waiting('numidians', UnitType.rider, 18, 16), Waiting('numidians', UnitType.rider, 19, 16),
+      Waiting('numidians', UnitType.rider, 18, 17), Waiting('numidians', UnitType.rider, 19, 17),
+    ],
     orders: const [
       Order('rome', Assault(), groups: {'horse'}),
       // Scipio gets away over the river once his horse is gone.

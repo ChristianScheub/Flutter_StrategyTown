@@ -45,6 +45,8 @@ final hannibalOath = mission(
     // The warriors of the far hill come down to the ford once strangers are over the river.
     triggers: const [Trigger('crossed', Units(area: Area(20, 1, 34, 18)), [])],
     orders: const [Order('far', Assault(), when: Fired('crossed'))],
+    // The silver lies ready at the far village.
+    waiting: const [Waiting('cart', UnitType.farmer, 24, 10)],
     defeat: const [commanderLost, Not(Buildings(BuildingType.cityCenter)), GroupBeaten('silver')],
     roundLimit: 50,
     stars: const [

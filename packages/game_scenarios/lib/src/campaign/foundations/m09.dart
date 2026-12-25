@@ -40,7 +40,7 @@ final brokenRealm = mission(
   objectives: const Objectives(
     stages: [
       Stage('drought', [Goal('drought', RoundReached(21))], triggers: [
-        Trigger('raid', RoundReached(10), [Spawn('raiders', [(UnitType.soldierTroop, 28, 8), (UnitType.soldierTroop, 28, 9), (UnitType.soldierTroop, 1, 12)], tag: 'raid')]),
+        Trigger('raid', RoundReached(8), [Spawn('raiders', [(UnitType.soldierTroop, 28, 8), (UnitType.soldierTroop, 28, 9), (UnitType.soldierTroop, 1, 12)], tag: 'raid')], warning: 2),
         Trigger('dry', RoundReached(17), [StartEvent(EventKind.drought)]),
       ]),
       Stage('border', [Goal('time', RoundReached(25)), Goal('clear', LandClear())]),
