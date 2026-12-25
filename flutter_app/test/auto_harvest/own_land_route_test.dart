@@ -68,6 +68,19 @@ void main() {
     }
   });
 
+  test('a kept detour is given up when an enemy comes near it', () {
+    final u = unitAt(UnitType.soldierTroop, from.x, from.y, id: 'u');
+    final routes = TravelRoutes();
+    final calm = at([u]);
+    final detour = AutoTravelService.plannedRoute(calm, u, goal, routes)!.tiles;
+    final plain = PathFinder.path(calm, u, goal, maxNodes: AutoTravelService.routeNodes)!;
+    expect(detour, isNot(plain));
+    final e = unitAt(UnitType.archer, 16, 12, owner: 'ai_player', id: 'e');
+    final war = at([u, e], war: true).copyWith(buildings: calm.buildings);
+    expect(AutoTravelService.plannedRoute(war, u, goal, routes)!.tiles, AutoTravelService.routeFor(war, u, goal));
+    expect(AutoTravelService.routeFor(war, u, goal), isNot(detour));
+  });
+
   test('with fog of war the detour stays in what the player sees', () {
     final u = unitAt(UnitType.soldierTroop, from.x, from.y, id: 'u');
     final s = at([u]).copyWith(fogOfWar: true);

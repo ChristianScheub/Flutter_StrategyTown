@@ -192,15 +192,25 @@ class AutoTravelService {
     bool avoid(Position p) {
       final seen = state.fogOfWar ? (vision ??= Vision.of(state, unit.ownerID)) : null;
       if (seen != null && !seen.sees(p)) return true;
-      final near = enemies ??= [
-        for (final e in AutoHarvestService.enemiesOf(state, unit.ownerID))
-          if (!state.fogOfWar || (vision ??= Vision.of(state, unit.ownerID)).sees(e.position)) e,
-      ];
+      final near = enemies ??= _visibleEnemies(state, unit.ownerID);
       return near.isNotEmpty && AutoHarvestService.inEnemyReach(p, near, state: state, viewer: unit.ownerID);
     }
 
     return PathFinder.cheapPath(state, unit, goal,
         maxNodes: maxNodes, covert: covert ?? MovementRules.continuesCovertly(state, unit), avoid: avoid);
+  }
+
+  static List<Unit> _visibleEnemies(GameState state, String playerId) {
+    final all = AutoHarvestService.enemiesOf(state, playerId);
+    if (all.isEmpty || !state.fogOfWar) return all;
+    final vision = Vision.of(state, playerId);
+    return [for (final e in all) if (vision.sees(e.position)) e];
+  }
+
+  static bool _enemyOnWay(GameState state, Unit unit, Iterable<Position> way) {
+    final enemies = _visibleEnemies(state, unit.ownerID);
+    return enemies.isNotEmpty &&
+        way.any((p) => AutoHarvestService.inEnemyReach(p, enemies, state: state, viewer: unit.ownerID));
   }
 
   /// How long the trip of [unit] to [destination] takes, by the route the
@@ -266,10 +276,12 @@ class AutoTravelService {
         if (state.turn - known.turn < retryTurns) return null;
       } else {
         final at = tiles.indexOf(unit.position);
-        // Worked out again when something got in the way, or when the land changed hands since (the cheapest way may be another one).
+        // Worked out again when something got in the way, when the land changed hands since (the cheapest way may be another one),
+        // or when an enemy now reaches the way of the next turns (a detour must not lead there).
         if (at >= 0 &&
             identical(known.land, Territory.of(state)) &&
-            PathFinder.isOpen(state, unit, tiles.sublist(at + 1), covert: covert)) {
+            PathFinder.isOpen(state, unit, tiles.sublist(at + 1), covert: covert) &&
+            !_enemyOnWay(state, unit, tiles.skip(at + 1).take(waypointAhead))) {
           return tiles.sublist(at + 1);
         }
       }
