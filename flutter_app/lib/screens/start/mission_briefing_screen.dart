@@ -107,10 +107,10 @@ class MissionBriefingScreen extends StatelessWidget {
 
   /// When and where the mission takes place; nothing for a mission without it.
   List<Widget> _when(BuildContext context) => [
-        if (_text(context, 'when') case final when when when.isNotEmpty)
+        if (_text(context, 'when') case final line when line.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(when, style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700)),
+            child: Text(line, style: const TextStyle(color: HudStyle.gold, fontSize: 13, fontWeight: FontWeight.w700)),
           ),
       ];
 
