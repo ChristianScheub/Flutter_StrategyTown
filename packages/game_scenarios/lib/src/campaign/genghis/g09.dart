@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// Samarkand, 1220: lure the elephants out of the gate, then take the city.
 final genghisSamarkand = mission(
+  age: 2,
   id: 'genghis_09',
   title: 'To Samarkand',
   rows: (Sketch(40, 24)
@@ -56,8 +57,8 @@ final genghisSamarkand = mission(
     ],
     defeat: const [commanderLost],
     roundLimit: 70,
-    stars: const [Goal('engines', LostAtMost(1, units: {UnitType.catapult})), Goal('fast', ByRound(50))],
-    locks: antiquity,
+    stars: const [Goal('engines', LostAtMost(1, units: {UnitType.catapult})), Goal('fast', ByRound(55))],
+    locks: steppeAge,
     hints: const [Hint('elephants', InStage('sally'))],
   ),
 );

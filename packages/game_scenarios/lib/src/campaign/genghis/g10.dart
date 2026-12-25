@@ -23,6 +23,7 @@ const _food = 99999;
 /// 10. The Indus, 1221: draw up between the tree and the rocks, break the charge of their centre, then come over the
 /// mountain path and break the army with the river at its back.
 final genghisIndus = mission(
+  age: 2,
   id: 'genghis_10',
   title: 'The Indus',
   rows: (Sketch(46, 30)
@@ -100,7 +101,7 @@ final genghisIndus = mission(
       Goal('bank', Fired('bank')),
       Goal('keep', Units(min: 35)),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [
       Hint('lineup', InStage('lineup')),
       Hint('charge', InStage('charge')),

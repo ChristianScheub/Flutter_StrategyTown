@@ -31,6 +31,15 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  test('every side of the chapter stands in the second era', () {
+    for (final m in missions) {
+      final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
+      for (final id in {ScenarioStart.humanId, ...state.scenario!.factionOf.keys}) {
+        expect(EraRules.eraOf(state, id), 2, reason: '${m.id} $id');
+      }
+    }
+  });
+
   test('a goal and a bonus goal never share an id: each has its own text', () {
     for (final m in missions) {
       final o = m.objectives!;

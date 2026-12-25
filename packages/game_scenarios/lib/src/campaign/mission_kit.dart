@@ -1,5 +1,7 @@
 import 'package:game_core/game_core.dart';
 
+import 'age_kit.dart';
+
 /// What every mission file says the same way.
 
 /// The side the player leads.
@@ -16,6 +18,7 @@ Scenario mission({
   List<Alliance> alliances = const [],
   List<(int, int)> ruins = const [],
   bool fogOfWar = false,
+  int age = 1,
 }) =>
     Scenario(
       id: id,
@@ -24,7 +27,7 @@ Scenario mission({
       objectives: objectives,
       wars: wars,
       alliances: alliances,
-      start: PlacedStart(mapId: id, rows: rows, sides: sides, ruins: ruins, fogOfWar: fogOfWar),
+      start: PlacedStart(mapId: id, rows: rows, sides: inAge(age, rows, sides), ruins: ruins, fogOfWar: fogOfWar),
     );
 
 /// The player's side.
