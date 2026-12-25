@@ -1,4 +1,4 @@
-# StrategyTown im Google Play Store
+# Rivalburg im Google Play Store
 
 Stand: Dezember 2026. Googles Regeln ändern sich: vor dem Veröffentlichen die verlinkten Seiten ansehen.
 
@@ -6,7 +6,7 @@ Stand: Dezember 2026. Googles Regeln ändern sich: vor dem Veröffentlichen die 
 
 | | |
 |---|---|
-| Paketname | `de.scheub.strategytown` |
+| Paketname | `de.scheub.rivalburg` |
 | Preis | 0,99 € (Bezahl-App, kein In-App-Kauf) |
 | Werbung | keine („Enthält Werbung“: **Nein**) |
 | Datenschutzerklärung (URL) | `https://christianscheub.github.io/Flutter_StrategyTown/privacy.html` |

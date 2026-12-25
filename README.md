@@ -1,5 +1,7 @@
 # Rivalburg
 
+<img src="docs/store/icons/a1-night-512.png" alt="Rivalburg app icon" width="128">
+
 Language: Dart / Flutter (Android, iOS, web)<br>
 [![tests](https://github.com/ChristianScheub/Flutter_StrategyTown/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ChristianScheub/Flutter_StrategyTown/actions/workflows/tests.yml)
 
@@ -8,8 +10,7 @@ Antiquity to the Digital Age and hold your own against computer rivals: in a cam
 scenarios (today and around 1300), on your own maps or on random maps with up to eight computer players. No ads, no account, playable
 without an internet connection.
 
-The app is becoming Rivalburg; the repository, the package id (`de.scheub.strategytown`) and the web address keep
-the working title StrategyTown.
+The package id is `de.scheub.rivalburg`; the repository and the web address keep the working title StrategyTown.
 
 Web version: <https://christianscheub.github.io/Flutter_StrategyTown/>
 

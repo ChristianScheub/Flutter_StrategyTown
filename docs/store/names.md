@@ -1,6 +1,6 @@
 # Name: Rivalburg
 
-**Der Besitzer hat „Rivalburg“ gewählt** (25.12.2026). Die Paketkennung `de.scheub.strategytown` bleibt.
+**Der Besitzer hat „Rivalburg“ gewählt** (25.12.2026). Die Paketkennung wird `de.scheub.rivalburg` (Umbau in der App: Branch `claude/rivalburg-app`).
 
 ## Prüfung vom 25.12.2026
 
