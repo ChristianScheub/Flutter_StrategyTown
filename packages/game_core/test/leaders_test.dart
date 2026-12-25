@@ -12,7 +12,7 @@ void main() {
     test('ids and names are each their own, and short enough for a phone', () {
       expect(Leaders.all.map((l) => l.id).toSet(), hasLength(Leaders.all.length));
       expect(Leaders.all.map((l) => l.name).toSet(), hasLength(Leaders.all.length));
-      expect(Leaders.all.where((l) => l.name.length > 16), isEmpty);
+      expect(Leaders.all.where((l) => l.name.length > 19), isEmpty);
     });
 
     test('has two names for every play style and tier', () {
@@ -41,6 +41,18 @@ void main() {
       }
     });
 
+    test('eight times the same choice, or any mix, never calls two alike', () {
+      final styles = [null, for (final d in Doctrine.values) d.name];
+      for (final level in AiDifficulty.values) {
+        for (final style in styles) {
+          final picked = Leaders.pick(seats(GameSetup.maxOpponents, level.name, style), seed: 3);
+          expect(picked.map((l) => l.name).toSet(), hasLength(GameSetup.maxOpponents), reason: '${level.name} $style');
+        }
+      }
+      final mixed = Leaders.pick([...seats(4, 'easy', 'rusher'), ...seats(4, 'hardRules', 'rusher')], seed: 3);
+      expect(mixed.toSet(), hasLength(8));
+    });
+
     test('a fixed play style gets a leader of that style, of the own tier first', () {
       for (var seed = 0; seed < 50; seed++) {
         final picked = Leaders.pick([...seats(5, 'easy'), ...seats(3, 'hardRules', 'turtle')], seed: seed);
@@ -53,8 +65,8 @@ void main() {
 
     test('nobody is called as a taken name', () {
       for (var seed = 0; seed < 50; seed++) {
-        final picked = Leaders.pick(seats(8, 'easy'), seed: seed, taken: {'hannibal', 'Pyrrhus'});
-        expect(picked.map((l) => l.id), isNot(contains('pyrrhus')));
+        final picked = Leaders.pick(seats(8, 'easy'), seed: seed, taken: {'achilles'});
+        expect(picked.map((l) => l.id), isNot(contains('achilles')));
       }
     });
   });

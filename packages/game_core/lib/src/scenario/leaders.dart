@@ -16,7 +16,7 @@ enum LeaderTier {
   strong,
 }
 
-/// A commander or ruler of history, after whom a computer player of the free game is called. [name] is the English
+/// A commander or ruler of history, myth or saga, after whom a computer player of the free game is called. [name] is the English
 /// name; the app translates it by [id] (`leader:<id>`). [style] is the play style the person fits.
 final class Leader {
   const Leader(this.id, this.name, this.style, this.tier);
@@ -28,51 +28,52 @@ final class Leader {
 }
 
 /// Who the computer players of a free game are called, chosen by level and play style from the world seed. Two per
-/// style and tier, so that the most opponents there are (`GameSetup.maxOpponents`) always find a name of their tier.
+/// style and tier; when all are of one kind, the others are called after the same style in another tier, then after
+/// anyone, so no name comes twice.
 abstract final class Leaders {
   static const List<Leader> all = [
     // Rusher: early and hard.
-    Leader('pyrrhus', 'Pyrrhus', Doctrine.rusher, LeaderTier.mild), // stormy campaigns, victories dearly bought
-    Leader('harald', 'Harald Hardrada', Doctrine.rusher, LeaderTier.mild), // the quick strike at England, 1066
-    Leader('tomyris', 'Tomyris', Doctrine.rusher, LeaderTier.middle), // beat Cyrus in open battle (Herodotus)
-    Leader('trungTrac', 'Trưng Trắc', Doctrine.rusher, LeaderTier.middle), // led the quick rising against the Han, AD 40
+    Leader('achilles', 'Achilles', Doctrine.rusher, LeaderTier.mild), // the hero of the Iliad, straight into the fight
+    Leader('siegfried', 'Siegfried', Doctrine.rusher, LeaderTier.mild), // the dragon slayer of the Nibelungs
+    Leader('richard', 'Richard Lionheart', Doctrine.rusher, LeaderTier.middle), // the king who led the charge
+    Leader('boudica', 'Boudica', Doctrine.rusher, LeaderTier.middle), // her revolt burned the Roman towns in Britain
     Leader('alexander', 'Alexander', Doctrine.rusher, LeaderTier.strong), // a vast empire in little more than a decade
-    Leader('thutmose', 'Thutmose III', Doctrine.rusher, LeaderTier.strong), // the surprise advance on Megiddo
+    Leader('caesar', 'Julius Caesar', Doctrine.rusher, LeaderTier.strong), // conquered Gaul, came, saw and won
     // Turtle: holds and fortifies.
-    Leader('antoninus', 'Antoninus Pius', Doctrine.turtle, LeaderTier.mild), // built the Antonine Wall; a largely peaceful reign
-    Leader('chandBibi', 'Chand Bibi', Doctrine.turtle, LeaderTier.mild), // defended Ahmednagar
-    Leader('matilda', 'Matilda', Doctrine.turtle, LeaderTier.middle), // of Tuscany: her castles held against Henry IV
-    Leader('fabius', 'Fabius', Doctrine.turtle, LeaderTier.middle), // wore Hannibal down by waiting
-    Leader('aethelflaed', 'Aethelflaed', Doctrine.turtle, LeaderTier.strong), // a net of fortified towns in Mercia
-    Leader('vauban', 'Vauban', Doctrine.turtle, LeaderTier.strong), // the builder of fortresses
+    Leader('hector', 'Hector', Doctrine.turtle, LeaderTier.mild), // held the walls of Troy
+    Leader('penelope', 'Penelope', Doctrine.turtle, LeaderTier.mild), // held out in Ithaca for twenty years
+    Leader('leonidas', 'Leonidas', Doctrine.turtle, LeaderTier.middle), // held the pass of Thermopylae
+    Leader('brunhild', 'Brunhild', Doctrine.turtle, LeaderTier.middle), // the queen of the sagas in her castle
+    Leader('arthur', 'King Arthur', Doctrine.turtle, LeaderTier.strong), // held Camelot and the land against the invaders
+    Leader('frederick', 'Frederick the Great', Doctrine.turtle, LeaderTier.strong), // held Prussia against a coalition
     // Boomer: cities and growth.
-    Leader('hatshepsut', 'Hatshepsut', Doctrine.boomer, LeaderTier.mild), // trade and great buildings
-    Leader('sejong', 'Sejong', Doctrine.boomer, LeaderTier.mild), // learning and development in Korea
-    Leader('mansaMusa', 'Mansa Musa', Doctrine.boomer, LeaderTier.middle), // the rich and wide Mali
-    Leader('pachacuti', 'Pachacuti', Doctrine.boomer, LeaderTier.middle), // made the Inca realm great
-    Leader('cyrus', 'Cyrus', Doctrine.boomer, LeaderTier.strong), // founder of the Persian empire
+    Leader('romulus', 'Romulus', Doctrine.boomer, LeaderTier.mild), // founded Rome
+    Leader('cleopatra', 'Cleopatra', Doctrine.boomer, LeaderTier.mild), // kept rich Egypt trading and alive
+    Leader('ramses', 'Ramses', Doctrine.boomer, LeaderTier.middle), // the great builder of Egypt
+    Leader('victoria', 'Queen Victoria', Doctrine.boomer, LeaderTier.middle), // an age of industry and growth
     Leader('augustus', 'Augustus', Doctrine.boomer, LeaderTier.strong), // built up and ordered the Roman empire
-    // Sky and sea: ships.
-    Leader('zhengHe', 'Zheng He', Doctrine.skyAndSea, LeaderTier.mild), // the treasure fleets
-    Leader('sayyida', 'Sayyida al-Hurra', Doctrine.skyAndSea, LeaderTier.mild), // ruled Tétouan and its corsairs
-    Leader('artemisia', 'Artemisia', Doctrine.skyAndSea, LeaderTier.middle), // led her own ships for Persia at Salamis
-    Leader('rajendra', 'Rajendra Chola', Doctrine.skyAndSea, LeaderTier.middle), // sent a fleet to Southeast Asia
-    Leader('themistocles', 'Themistocles', Doctrine.skyAndSea, LeaderTier.strong), // built the fleet of Athens
-    Leader('yiSunSin', 'Yi Sun-sin', Doctrine.skyAndSea, LeaderTier.strong), // undefeated at sea
+    Leader('charlemagne', 'Charlemagne', Doctrine.boomer, LeaderTier.strong), // built an empire and its schools
+    // Sky and sea: ships and aircraft.
+    Leader('odysseus', 'Odysseus', Doctrine.skyAndSea, LeaderTier.mild), // ten years at sea
+    Leader('jason', 'Jason', Doctrine.skyAndSea, LeaderTier.mild), // the voyage of the Argo
+    Leader('leif', 'Leif Erikson', Doctrine.skyAndSea, LeaderTier.middle), // sailed to America
+    Leader('wilhelm', 'Kaiser Wilhelm II', Doctrine.skyAndSea, LeaderTier.middle), // built a battle fleet
+    Leader('richthofen', 'Richthofen', Doctrine.skyAndSea, LeaderTier.strong), // the Red Baron, the flying ace
+    Leader('nelson', 'Lord Nelson', Doctrine.skyAndSea, LeaderTier.strong), // won at Trafalgar
     // Raider: quick strikes.
-    Leader('grace', "Grace O'Malley", Doctrine.raider, LeaderTier.mild), // the Irish sea raider
-    Leader('boudica', 'Boudica', Doctrine.raider, LeaderTier.mild), // her revolt burned the Roman towns in Britain
-    Leader('viriathus', 'Viriathus', Doctrine.raider, LeaderTier.middle), // guerrilla war against Rome
-    Leader('amanirenas', 'Amanirenas', Doctrine.raider, LeaderTier.middle), // queen of Kush, raided Roman Egypt and stood up to Rome
+    Leader('robinHood', 'Robin Hood', Doctrine.raider, LeaderTier.mild), // strikes from the forest
+    Leader('spartacus', 'Spartacus', Doctrine.raider, LeaderTier.mild), // his band ranged through Italy
+    Leader('ragnar', 'Ragnar', Doctrine.raider, LeaderTier.middle), // the raiding Viking of the sagas
+    Leader('stoertebeker', 'Störtebeker', Doctrine.raider, LeaderTier.middle), // the pirate of the northern seas
     Leader('hannibal', 'Hannibal', Doctrine.raider, LeaderTier.strong), // over the Alps into Italy
-    Leader('zhengYiSao', 'Zheng Yi Sao', Doctrine.raider, LeaderTier.strong), // led the largest pirate fleet
+    Leader('arminius', 'Arminius', Doctrine.raider, LeaderTier.strong), // the ambush in the Teutoburg Forest
     // Balanced.
-    Leader('seondeok', 'Seondeok', Doctrine.balanced, LeaderTier.mild), // queen of Silla, held her own between stronger neighbours
     Leader('marcus', 'Marcus Aurelius', Doctrine.balanced, LeaderTier.mild), // a level-headed ruler
-    Leader('zenobia', 'Zenobia', Doctrine.balanced, LeaderTier.middle), // ruler of Palmyra
-    Leader('hammurabi', 'Hammurabi', Doctrine.balanced, LeaderTier.middle), // law code, alliances and war
-    Leader('scipio', 'Scipio', Doctrine.balanced, LeaderTier.strong), // beat Hannibal
-    Leader('saladin', 'Saladin', Doctrine.balanced, LeaderTier.strong), // general and statesman
+    Leader('theoderic', 'Theoderic', Doctrine.balanced, LeaderTier.mild), // kept Goths and Romans in balance
+    Leader('saladin', 'Saladin', Doctrine.balanced, LeaderTier.middle), // general and statesman
+    Leader('elizabeth', 'Elizabeth I', Doctrine.balanced, LeaderTier.middle), // careful, weighed both sides
+    Leader('napoleon', 'Napoleon', Doctrine.balanced, LeaderTier.strong), // war and law alike
+    Leader('otto', 'Otto the Great', Doctrine.balanced, LeaderTier.strong), // battles and alliances built his realm
   ];
 
   static LeaderTier tierOf(String? level) => switch (AiDifficulty.byName(level ?? '')) {
@@ -82,7 +83,7 @@ abstract final class Leaders {
       };
 
   /// One leader for every seat (its level and fixed play style), none twice and none whose [nameOf] is in [taken]. A
-  /// seat with a fixed play style gets a leader of that style, of its own tier if there is one left; a seat that chooses
+  /// seat with a fixed play style gets a leader of that style while there is one left, of its own tier first; a seat that chooses
   /// its style itself one of its tier. The same [seed] gives the same leaders; the generators of the game are not touched.
   static List<Leader> pick(List<({String? level, String? style})> seats,
       {required int seed, Set<String> taken = const {}, String Function(Leader)? nameOf}) {
