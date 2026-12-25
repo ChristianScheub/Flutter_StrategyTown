@@ -90,7 +90,7 @@ class ExploreModule {
         mem.pickets[city.id] = unit.id;
         busy.add(unit.id);
       }
-      if (unit.actionsLeft > 0 && unit.position.manhattanDistance(post) > 1) {
+      if (unit.canMove && unit.position.manhattanDistance(post) > 1) {
         final next = MapScan(state).stepToward(unit, post);
         if (next != null && next != unit.position) s.move(unit.id, next);
       }
