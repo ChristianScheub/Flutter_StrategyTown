@@ -92,7 +92,7 @@ final napoleonAusterlitz = mission(
     roundLimit: 60,
     stars: const [Goal('fast', ByRound(33)), Goal('army', Units(min: 9))],
     locks: powderAge,
-    hints: const [Hint('leave', InStage('leave')), Hint('heights', InStage('heights'))],
+    hints: const [Hint('leave', InStage('leave')), Hint('bait', Not(Fired('down'))), Hint('heights', InStage('heights'))],
     battle: Battle(
       side: 'allies',
       army: _sections,

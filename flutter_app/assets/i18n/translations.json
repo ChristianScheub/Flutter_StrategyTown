@@ -6192,7 +6192,30 @@
       "hideGoals": "Hide goals",
       "backToList": "Back to the list",
       "roundsLeft": "{{count}} round left",
-      "roundsLeft_plural": "{{count}} rounds left"
+      "roundsLeft_plural": "{{count}} rounds left",
+      "napoleon_10": {
+        "title": "Waterloo",
+        "brief": "This battle was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.",
+        "goal": {
+          "farms": "Act 1: Put 8 units around Hougoumont",
+          "centre": "Act 2: Take La Haye Sainte, clear Plancenoit",
+          "home": "Act 3: Get the Emperor and 16 units to the inn",
+          "saved": "Still have 26 units at the end",
+          "flank": "Keep Plancenoit until the Emperor is out"
+        },
+        "hint": {
+          "home": "Leave a rearguard at Plancenoit; the rest goes for the road."
+        },
+        "act": {
+          "centre": "Hougoumont is surrounded. Now take the centre; the Prussians are in your flank.",
+          "home": "The Guard goes up. It will not come back. Get the Emperor away."
+        },
+        "won": {
+          "word": "Army saved",
+          "sub": "The battle was lost, the army is not.",
+          "why": "You brought the Emperor away in round {{turn}}."
+        }
+      }
     },
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
@@ -12833,7 +12856,30 @@
       "hideGoals": "Ziele ausblenden",
       "backToList": "Zurück zur Liste",
       "roundsLeft": "Noch {{count}} Runde",
-      "roundsLeft_plural": "Noch {{count}} Runden"
+      "roundsLeft_plural": "Noch {{count}} Runden",
+      "napoleon_10": {
+        "title": "Waterloo",
+        "brief": "Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.",
+        "goal": {
+          "farms": "Akt 1: Stelle 8 Einheiten um Hougoumont",
+          "centre": "Akt 2: Nimm La Haye Sainte, räum Plancenoit frei",
+          "home": "Akt 3: Bring den Kaiser und 16 Einheiten zum Gasthof",
+          "saved": "Habe am Ende noch 26 Einheiten",
+          "flank": "Halte Plancenoit, bis der Kaiser in Sicherheit ist"
+        },
+        "hint": {
+          "home": "Lass eine Nachhut in Plancenoit; der Rest zieht zur Straße."
+        },
+        "act": {
+          "centre": "Hougoumont ist umstellt. Nimm jetzt die Mitte – die Preußen stehen in deiner Flanke.",
+          "home": "Die Garde geht vor. Sie kommt nicht zurück. Bring den Kaiser fort."
+        },
+        "won": {
+          "word": "Armee gerettet",
+          "sub": "Die Schlacht ging verloren, das Heer nicht.",
+          "why": "Du hast den Kaiser in Runde {{turn}} fortgebracht."
+        }
+      }
     },
     "eraView": {
       "catchUpSeen": "gesehen: −{{percent}} %",

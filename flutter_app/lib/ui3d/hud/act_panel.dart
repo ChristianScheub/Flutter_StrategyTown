@@ -175,13 +175,13 @@ class _ActPanelState extends State<ActPanel> {
                   child: Text(context.t('campaign:enemyArmy', args: {'left': battle.left, 'total': battle.total}),
                       style: const TextStyle(color: HudStyle.text, fontSize: 12)),
                 ),
-              if (!battle.broken)
+              if (battle.battle.fleesBelow != null && !battle.broken)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                     state.fogOfWar
                         ? context.t('campaign:fleeRuleFog')
-                        : context.t('campaign:fleeRule', args: {'count': battle.battle.fleesBelow}),
+                        : context.t('campaign:fleeRule', args: {'count': battle.battle.fleesBelow!}),
                     style: small),
               ),
               if (objectives.roundLimit != null)

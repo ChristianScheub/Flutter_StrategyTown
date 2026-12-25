@@ -47,10 +47,25 @@ final napoleonBorodino = mission(
       ]),
     ],
     triggers: const [
+      // A small redoubt that was taken and left empty gets fresh infantry, once.
+      Trigger('freshNorth', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(Units(area: Area(22, 6, 26, 10)))]), [
+        Spawn('reserve', [
+          (UnitType.musketeer, 24, 7), (UnitType.musketeer, 24, 8), (UnitType.musketeer, 24, 9), (UnitType.musketeer, 25, 7),
+          (UnitType.musketeer, 25, 8), (UnitType.musketeer, 25, 9), (UnitType.musketeer, 23, 8), (UnitType.musketeer, 23, 9),
+        ], tag: 'fresh'),
+      ]),
+      Trigger('freshSouth', AllOf([Not(Fired('freshNorth')), Not(HeldPlace(24, 17, side: 'redoubts')), Not(Units(area: Area(22, 15, 26, 19)))]), [
+        Spawn('reserve', [
+          (UnitType.musketeer, 24, 16), (UnitType.musketeer, 24, 17), (UnitType.musketeer, 24, 18), (UnitType.musketeer, 25, 16),
+          (UnitType.musketeer, 25, 17), (UnitType.musketeer, 25, 18), (UnitType.musketeer, 23, 17), (UnitType.musketeer, 23, 18),
+        ], tag: 'fresh'),
+      ]),
       Trigger('counter', AnyOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]), []),
     ],
     orders: const [
-      Order('reserve', Assault(), when: Fired('counter')),
+      Order('reserve', Hold(Area(22, 6, 26, 10)), groups: {'fresh'}, when: Fired('freshNorth')),
+      Order('reserve', Hold(Area(22, 15, 26, 19)), groups: {'fresh'}, when: Fired('freshSouth')),
+      Order('reserve', Assault(), groups: {'reserve'}, when: Fired('counter')),
     ],
     defeat: const [Not(HeldPlace(3, 12)), Not(Units(min: 12))],
     roundLimit: 60,

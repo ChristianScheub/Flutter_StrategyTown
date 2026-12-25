@@ -128,4 +128,50 @@ void main() {
       expect(after(onTheRight: 16).scenario!.objectives!.fired, isNot(contains('down')));
     });
   });
+
+  /// [state] after [rounds] rounds of the computer sides.
+  GameState pass(GameState state, [int rounds = 1]) {
+    final orchestrator = TurnOrchestrator();
+    for (var i = 0; i < rounds; i++) {
+      state = TurnService.finishRound(orchestrator.runAiPlayers(state));
+    }
+    return state;
+  }
+
+  group('Borodino', () {
+    test('a small redoubt taken and left empty gets fresh infantry, only once', () {
+      var state = ScenarioStart.build(napoleonBorodino.resolve(const GameSetup()), worldSeed: 1).state;
+      const redoubts = [Position(x: 24, y: 8), Position(x: 24, y: 17)];
+      state = state.copyWith(
+        buildings: [for (final b in state.buildings) if (!redoubts.contains(b.position)) b],
+        units: [for (final u in state.units) if (u.position.x < 22 || u.position.x > 26) u],
+      );
+      state = pass(state);
+      final fired = state.scenario!.objectives!.fired;
+      expect(fired.where((id) => id.startsWith('fresh')), hasLength(1));
+      expect(state.scenario!.objectives!.tags['fresh'], hasLength(8));
+    });
+  });
+
+  group('the rider to Grouchy', () {
+    int secondWave({required bool rider}) {
+      var state = ScenarioStart.build(napoleonWaterloo.resolve(const GameSetup()), worldSeed: 1).state;
+      final progress = state.scenario!.objectives!;
+      var sent = !rider;
+      state = state.copyWith(
+        units: [
+          for (final u in state.units)
+            if (!sent && u.type == UnitType.rider && (sent = true)) u.copyWith(position: const Position(x: 44, y: 16)) else u,
+        ],
+        scenario: state.scenario!.withObjectives(progress.copyWith(stage: 'home', since: state.turn)),
+      );
+      state = pass(state, 6);
+      return state.scenario!.objectives!.tags['blucher']!.length;
+    }
+
+    test('brings the second Prussian wave down to half', () {
+      expect(secondWave(rider: false), 12);
+      expect(secondWave(rider: true), 6);
+    });
+  });
 }

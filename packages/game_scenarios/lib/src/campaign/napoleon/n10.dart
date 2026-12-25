@@ -8,6 +8,9 @@ import '../sketch.dart';
 /// Where the Prussians break in, round the houses before Plancenoit, and the ground at the inn on the road to France.
 const _plancenoit = Area(16, 22, 24, 28), _inn = Area(1, 13, 6, 19);
 
+/// The ground at the mill, from where a rider reaches Grouchy.
+const _mill = Area(43, 15, 46, 19);
+
 /// 10. Waterloo, 1815: it cannot be won. Attack, hold your flank, and bring the Emperor and the army away.
 final napoleonWaterloo = mission(
   id: 'napoleon_10',
@@ -19,7 +22,7 @@ final napoleonWaterloo = mission(
   sides: [
     player([
       city(14, 25, level: 3), library(13, 25), barracks(14, 27), farm(3, 24), farm(4, 24), farm(5, 24), farm(3, 25),
-      house(3, 16), house(3, 17),
+      house(3, 16), house(3, 17), house(45, 17),
       unit(UnitType.commander, 14, 16, 'emperor'),
       ...block(UnitType.musketeer, 20, 6, 10, width: 2, tag: 'army'), ...block(UnitType.musketeer, 20, 13, 10, width: 2, tag: 'army'),
       ...block(UnitType.musketeer, 18, 22, 8, width: 2, tag: 'army'), ...block(UnitType.dragoon, 17, 12, 10, tag: 'army'),
@@ -58,14 +61,24 @@ final napoleonWaterloo = mission(
         // The Guard goes up and is thrown back; then the line breaks and part of the army flees.
         Trigger('thrown', StageAge(2), [Rout({'guard'})]),
         Trigger('flees', StageAge(3), [Rout({'ney'})]),
-        Trigger('second', StageAge(1), [
+        // With a rider at the mill Grouchy holds back part of them.
+        Trigger('second', AllOf([StageAge(4), Not(Fired('grouchy'))]), [
           Spawn('prussians', [
             (UnitType.musketeer, 40, 28), (UnitType.musketeer, 41, 28), (UnitType.musketeer, 42, 28), (UnitType.musketeer, 43, 28),
             (UnitType.musketeer, 40, 29), (UnitType.musketeer, 41, 29), (UnitType.musketeer, 42, 29), (UnitType.musketeer, 43, 29),
             (UnitType.dragoon, 44, 28), (UnitType.dragoon, 44, 29), (UnitType.cannon, 45, 28), (UnitType.cannon, 45, 29),
           ], tag: 'blucher'),
         ]),
+        Trigger('secondSmall', AllOf([StageAge(4), Fired('grouchy'), Not(Fired('second'))]), [
+          Spawn('prussians', [
+            (UnitType.musketeer, 40, 28), (UnitType.musketeer, 41, 28), (UnitType.musketeer, 40, 29), (UnitType.musketeer, 41, 29),
+            (UnitType.dragoon, 44, 28), (UnitType.cannon, 45, 28),
+          ], tag: 'blucher'),
+        ]),
       ]),
+    ],
+    triggers: const [
+      Trigger('grouchy', Units(types: {UnitType.rider}, area: _mill), []),
     ],
     orders: const [
       Order('ney', Advance(Area(31, 16, 34, 19)), when: InStage('centre')),
@@ -81,6 +94,13 @@ final napoleonWaterloo = mission(
     roundLimit: 60,
     stars: const [Goal('saved', Units(min: 26)), Goal('flank', HeldPlace(14, 25))],
     locks: powderAge,
-    hints: const [Hint('farms', InStage('farms')), Hint('home', InStage('home'))],
+    hints: const [
+      Hint('home', InStage('home')),
+    ],
+    battle: Battle(
+      side: 'wellington',
+      army: {'hougoumont', 'ridge'},
+      places: {'farms': [Position(x: 28, y: 6)], 'centre': [Position(x: 33, y: 17)], 'home': [Position(x: 3, y: 16)]},
+    ),
   ),
 );

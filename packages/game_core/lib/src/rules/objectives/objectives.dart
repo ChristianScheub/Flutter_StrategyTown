@@ -63,20 +63,21 @@ final class Hint {
 /// Only for the screens: nothing in the rules reads it.
 final class Battle {
   const Battle(
-      {required this.side, required this.army, required this.general, required this.fleesBelow, required this.breaks, required this.places});
+      {required this.side, required this.army, this.general, this.fleesBelow, this.breaks, required this.places});
 
   /// The enemy side whose army it is.
   final String side;
 
   /// The groups that are counted, and the group of its general.
   final Set<String> army;
-  final String general;
+  final String? general;
 
   /// Fewer units of [army] than this and the army flees.
-  final int fleesBelow;
+  final int? fleesBelow;
 
-  /// The id of the trigger that breaks the army.
-  final String breaks;
+  /// The id of the trigger that breaks the army. Null: it does not break; the battle is lost and the mission is to get
+  /// away from it, so the screens say the army was saved and celebrate nothing.
+  final String? breaks;
 
   /// The places of each goal on the map: goal id -> tiles.
   final Map<String, List<Position>> places;

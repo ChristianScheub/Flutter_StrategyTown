@@ -203,7 +203,7 @@ void main() {
       final state = startOf(Campaign.byId('caesar_05')!);
       final battle = Campaign.byId('caesar_05')!.objectives!.battle!;
       final tags = state.scenario!.objectives!.tags;
-      expect([for (final g in battle.army) ...tags[g]!].length, battle.fleesBelow * 2);
+      expect([for (final g in battle.army) ...tags[g]!].length, battle.fleesBelow! * 2);
     });
 
     test('is won with all three stars by the bold test player', () {
