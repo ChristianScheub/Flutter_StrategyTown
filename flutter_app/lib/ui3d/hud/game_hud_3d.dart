@@ -850,9 +850,10 @@ class _GameHud3DState extends State<GameHud3D> {
       child: compact
           ? const SizedBox.shrink()
           : ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 140),
+              // One line, so that the buttons under the top bar stay clear of it: the room grows with the text.
+              constraints: BoxConstraints(maxWidth: MediaQuery.textScalerOf(context).scale(140)),
               child: Text(playerNameIn(_state, me),
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
             ),
     );
   }
