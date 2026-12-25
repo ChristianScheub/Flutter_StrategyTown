@@ -11,7 +11,9 @@ import 'package:game_scenarios/src/campaign/genghis/g09.dart';
 import 'package:game_scenarios/src/campaign/genghis/g10.dart';
 import 'package:test/test.dart';
 
+import 'support/blunt.dart';
 import 'support/bot.dart';
+import 'support/ride_past.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_genghis.dart';
 
@@ -30,6 +32,27 @@ void main() {
     TurnOrchestrator.verbose = false;
   });
   setUp(() => GameRng.seed(5));
+
+  test('every side of the chapter stands in the second era', () {
+    for (final m in missions) {
+      final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
+      for (final id in {ScenarioStart.humanId, ...state.scenario!.factionOf.keys}) {
+        expect(EraRules.eraOf(state, id), 2, reason: '${m.id} $id');
+      }
+    }
+  });
+
+  test('no side knows a technology without what it builds on', () {
+    for (final m in missions) {
+      final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
+      for (final id in {ScenarioStart.humanId, ...state.scenario!.factionOf.keys}) {
+        final known = state.researchOf(id).completed;
+        for (final t in known) {
+          expect(known, containsAll(TechTree.standard.byId(t)!.requires), reason: '${m.id} $id $t');
+        }
+      }
+    }
+  });
 
   test('a goal and a bonus goal never share an id: each has its own text', () {
     for (final m in missions) {
@@ -112,4 +135,18 @@ void main() {
       expect(got, {for (final s in m.objectives!.stars) s.id});
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
+
+  noRidePast(genghisIndus, 'khwarazm.general', const {
+    'straight ahead': [],
+    'above': [Position(x: 24, y: 8), Position(x: 37, y: 8)],
+    'below': [Position(x: 24, y: 26), Position(x: 37, y: 24)],
+  });
+
+  test('the Indus is lost by marching the whole army at the nearest enemy', () {
+    for (final seed in const [1, 5, 9]) {
+      GameRng.seed(seed);
+      final bot = Bot.of(genghisIndus);
+      expect(bot.play(blunt, rounds: 90)?.won, isFalse, reason: 'seed $seed');
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

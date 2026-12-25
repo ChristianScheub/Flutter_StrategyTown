@@ -6,6 +6,7 @@ import 'steppe_kit.dart';
 
 /// Yehuling, 1211: break the middle of the Jin line before their wings close.
 final genghisPass = mission(
+  age: 2,
   id: 'genghis_07',
   title: 'Badger Pass',
   rows: (Sketch(40, 26)
@@ -57,7 +58,7 @@ final genghisPass = mission(
       Goal('fast', ByRound(20)),
       Goal('few', LostAtMost(10, units: {UnitType.rider, UnitType.archer, UnitType.knight})),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [Hint('pikes', RoundReached(1))],
   ),
 );

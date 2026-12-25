@@ -23,6 +23,7 @@ const _food = 99999;
 /// 10. The Indus, 1221: draw up between the tree and the rocks, break the charge of their centre, then come over the
 /// mountain path and break the army with the river at its back.
 final genghisIndus = mission(
+  age: 2,
   id: 'genghis_10',
   title: 'The Indus',
   rows: (Sketch(46, 30)
@@ -42,17 +43,17 @@ final genghisIndus = mission(
       ...block(UnitType.rider, 8, 9, 20, width: 2, tag: 'horde'), ...block(UnitType.archer, 11, 11, 20, width: 2, tag: 'horde'),
       ...block(UnitType.knight, 9, 20, 11, width: 2, tag: 'horde'),
     ], techs: siegeTechs, stock: stock(wood: 600, stone: 300, iron: 300, food: 13000)),
-    scripted('detachment', 'Detachment of the mountains', SeatRole.guard, [
+    scripted('detachment', 'Mountain riders', SeatRole.guard, [
       ...block(UnitType.rider, 4, 2, 8, width: 4, tag: 'detachment'), ...block(UnitType.knight, 4, 4, 4, width: 4, tag: 'detachment'),
     ], const {}, _food),
-    scripted('khwarazm', 'Army of Jalal al-Din', SeatRole.guard, [
+    scripted('khwarazm', 'Jalal al-Din', SeatRole.guard, [
       house(38, 15),
       ...block(UnitType.knight, 28, 10, 12, width: 1, tag: _centre), ...block(UnitType.soldierTroop, 29, 9, 16, width: 1, tag: _centre),
       ...block(UnitType.archer, 33, 8, 10, width: 5, tag: _wings), ...block(UnitType.soldierTroop, 33, 10, 6, width: 3, tag: _wings),
       ...block(UnitType.archer, 33, 24, 10, width: 5, tag: _wings), ...block(UnitType.soldierTroop, 33, 22, 6, width: 3, tag: _wings),
       unit(UnitType.commander, 37, 15, _general), ...block(UnitType.knight, 35, 13, 12, width: 2, tag: _guard),
     ], const {}, _food),
-    scripted('late', 'Riders of the Khwarazm', SeatRole.assault, const [], const {}, _food),
+    scripted('late', 'Khwarazm riders', SeatRole.assault, const [], const {}, _food),
   ],
   wars: const [
     War([you, 'khwarazm']), War([you, 'late']), War(['detachment', 'khwarazm']), War(['detachment', 'late']),
@@ -76,20 +77,24 @@ final genghisIndus = mission(
       ]),
     ],
     triggers: const [
-      // The army breaks: Jalal al-Din is beaten, or half of his fighters are gone.
-      Trigger('break', AnyOf([GroupBeaten(_general), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
+      // The army breaks: half of his fighters are gone, or Jalal al-Din falls once the last act has begun. No ride past
+      // the army ends the battle.
+      Trigger('break', AnyOf([AllOf([InStage('decide'), GroupBeaten(_general)]), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _general, 'late'}),
       ]),
       // Kept for the star: six of yours have stood on the river bank behind the line.
       Trigger('bank', Units(min: 6, area: Area(36, 1, 39, 28)), []),
-      // Their centre does not wait for ever: the line stands, or round 12.
-      Trigger('alarm', AnyOf([Not(InStage('lineup')), RoundReached(12)]), []),
+      // Their centre does not wait for ever, nor stand under arrows: the line stands, round 12, or you come near.
+      Trigger('alarm', AnyOf([Not(InStage('lineup')), RoundReached(12), Units(area: Area(21, 3, 39, 27))]), []),
+      // Come at them as one mass before your line stands, and their wings close on it too.
+      Trigger('wings', AllOf([InStage('lineup'), Units(min: 20, area: Area(21, 3, 39, 27))]), []),
       // A rider at the foot of the path sends the detachment over the mountain; the last act does so anyway.
       Trigger('path', AnyOf([Units(area: Area(9, 7, 12, 8)), InStage('decide')]), []),
       Trigger('over', AllOf([Fired('path'), GroupIn({'detachment'}, Area(33, 3, 39, 9), min: 4)]), []),
     ],
     orders: const [
       Order('khwarazm', Assault(), groups: {_centre}, when: Fired('alarm')),
+      Order('khwarazm', Assault(), groups: {_wings}, when: Fired('wings')),
       Order('khwarazm', Protect(_general), groups: {_guard}),
       Order('detachment', Assault(), when: Fired('over')),
       Order('detachment', Advance(Area(35, 4, 37, 8)), when: Fired('path')),
@@ -100,7 +105,7 @@ final genghisIndus = mission(
       Goal('bank', Fired('bank')),
       Goal('keep', Units(min: 35)),
     ],
-    locks: antiquity,
+    locks: steppeAge,
     hints: const [
       Hint('lineup', InStage('lineup')),
       Hint('charge', InStage('charge')),
@@ -109,6 +114,7 @@ final genghisIndus = mission(
       side: 'khwarazm',
       army: _sections,
       general: _general,
+      generalFrom: 'decide',
       fleesBelow: _fleesBelow,
       breaks: 'break',
       places: {
