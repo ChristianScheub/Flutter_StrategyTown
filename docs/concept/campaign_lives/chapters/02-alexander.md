@@ -75,7 +75,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Limit**: 50. **Food**: 2400. **Stars**: see Texts.
 - **Briefing** en: "Your father leads the right wing and watches; the left is yours. There stands the Sacred Band, who have never run. Beat them. If you fall, it is over." / de: „Dein Vater führt den rechten Flügel und sieht zu; der linke ist deiner. Dort steht die Heilige Schar, die nie geflohen ist. Schlag sie. Fällst du, ist alles aus.“
 - **Hint** en: "Riders beat archers; pikes beat riders." / de: „Reiter schlagen Bogenschützen, Piken schlagen Reiter.“
-- **Texts**: Ziele de: (1) „Brich den griechischen Flügel“ (2) „Schlag die Heilige Schar am Steinfort“. Sterne en: "Lose at most 4 fighters"; "Win by round 25". Sterne de: „Verliere höchstens 4 Kämpfer“; „Siege bis Runde 25“.
+- **Texts**: Ziele de: (1) „Brich den griechischen Flügel“ (2) „Schlag die Heilige Schar am Steinfort“. Sterne en: "Lose at most 4 fighters"; "Win by round 30". Sterne de: „Verliere höchstens 4 Kämpfer“; „Siege bis Runde 30“.
 
 ### 4.2 The Granicus (334 BC)
 

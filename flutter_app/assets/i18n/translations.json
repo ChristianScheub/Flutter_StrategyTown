@@ -6212,7 +6212,7 @@
           "wing": "Break the Greek wing",
           "band": "Beat the Sacred Band at the stone fort",
           "fighters": "Lose at most 4 fighters",
-          "fast": "Win by round 25"
+          "fast": "Win by round 30"
         },
         "hint": {
           "arms": "Riders beat archers; pikes beat riders."
@@ -6358,7 +6358,7 @@
           "fast": "Win by round 40"
         },
         "hint": {
-          "carts": "Guard your carts when the second fort opens its gate."
+          "carts": "Guard your carts once the first fort falls."
         },
         "lose": {
           "1": "Your commander falls",
@@ -13173,7 +13173,7 @@
           "wing": "Brich den griechischen Flügel",
           "band": "Schlag die Heilige Schar am Steinfort",
           "fighters": "Verliere höchstens 4 Kämpfer",
-          "fast": "Siege bis Runde 25"
+          "fast": "Siege bis Runde 30"
         },
         "hint": {
           "arms": "Reiter schlagen Bogenschützen, Piken schlagen Reiter."
@@ -13319,7 +13319,7 @@
           "fast": "Siege bis Runde 40"
         },
         "hint": {
-          "carts": "Schütze die Karren, wenn die zweite Festung ihr Tor öffnet."
+          "carts": "Schütze die Karren, sobald die erste Festung fällt."
         },
         "lose": {
           "1": "Dein Feldherr fällt",

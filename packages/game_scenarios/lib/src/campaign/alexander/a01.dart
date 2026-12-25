@@ -41,7 +41,7 @@ final alexanderChaeronea = mission(
     roundLimit: 50,
     stars: const [
       Goal('fighters', LostAtMost(4, units: {UnitType.pikeman, UnitType.soldierTroop, UnitType.rider})),
-      Goal('fast', ByRound(25)),
+      Goal('fast', ByRound(30)),
     ],
     locks: antiquity,
     hints: const [Hint('arms', InStage('wing'))],
