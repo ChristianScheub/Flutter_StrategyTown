@@ -220,7 +220,7 @@ outnumbered; the answer is the hidden line.
 - **Briefing** en: "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 14, or King Juba joins him. Archers first." / de: „Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 14, sonst stößt König Juba zu ihm. Erst die Bogenschützen.“
 - **Hint** en: "Archers thin out elephants; do not go at them one by one." / de: „Bogenschützen dünnen Elefanten aus. Schick die Legionäre nicht einzeln gegen sie.“
 - **New blocks**: none beyond reinforcement on a condition (`Trigger` + `Spawn`).
-- **Texts**: Ziele de: (1) „Schlage die Elefanten“ (2) „Nimm Scipios Lager“. Sterne en: "Keep your commander, lose at most 4 legionaries"; "Win before round 14, when Juba comes". Sterne de: „Feldherr lebt, höchstens 4 Legionäre verloren“; „Siege vor Runde 14, bevor Juba kommt“.
+- **Texts**: Ziele de: (1) „Schlage die Elefanten“ (2) „Nimm Scipios Lager“. Sterne en: "Lose at most 4 legionaries"; "Win before round 14, when Juba comes". Sterne de: „Verliere höchstens 4 Legionäre“; „Siege vor Runde 14, bevor Juba kommt“.
 
 ### 4.10 Munda (45 BC): the last battle
 
@@ -234,12 +234,12 @@ See section 5.
   the camp behind the line, the town at the far corner.
 - **Troops**: you 36 legionaries, 8 archers, 8 riders, 1 commander (53); allies Bogud 8 riders (spawn at act 3). Enemy 60
   legionaries, 16 soldier troops, 8 archers, 6 riders (90).
-- **Tech**: Roman plus `ironworking`, `drill`. **Limit**: 90. **Food**: 14500 (no city).
+- **Tech**: Roman plus `ironworking`, `drill`. **Limit**: 90. **Food**: 14500 (start stock; the camp town adds farms).
 - **Stars**: see Texts.
 - **Briefing** en: "Cross the stream and climb to their line. Pompey's sons hold the heights, and Labienus, once your best man, is with them. Here you fight for your life." / de: „Überquere den Bach und steig zu ihrer Linie. Die Söhne des Pompeius halten die Höhe, und Labienus, einst dein bester Mann, ist bei ihnen. Hier kämpfst du um dein Leben.“
 - **Hint** en: "Hold your line until Bogud attacks the camp; then push." / de: „Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor.“
 - **New blocks**: all finale blocks (section orders, army break, decision).
-- **Texts**: Ziele de: (1) „Überquere den Bach“ (2) „Brich die Linie auf der Höhe“ (3) „Nimm das Lager der Pompejaner“. Sterne en: "Lose no commander"; "Win by round 40". Sterne de: „Verliere keinen Feldherrn“; „Siege bis Runde 40“.
+- **Texts**: Ziele de: (1) „Überquere den Bach“ (2) „Brich die Linie auf der Höhe“ (3) „Nimm das Lager der Pompejaner“. Sterne en: "Lose at most 8 legionaries"; "Win by round 40". Sterne de: „Verliere höchstens 8 Legionäre“; „Siege bis Runde 40“.
 
 ## 5. The great battle in three acts (Pharsalus and Munda, Alesia alike)
 
