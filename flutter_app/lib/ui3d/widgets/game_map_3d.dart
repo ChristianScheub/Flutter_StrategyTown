@@ -804,6 +804,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flight.dispose();
     _motionTicker.dispose();
     _paceTimer?.cancel();
+    _lookTimer?.cancel();
     _settleTimer?.cancel();
     if (_paceFrame != null) SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
     _glide.dispose();
@@ -1001,6 +1002,15 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   static Rect _limitRect(({int minX, int minY, int maxX, int maxY}) l) =>
       Rect.fromLTRB(l.minX.toDouble(), l.minY.toDouble(), l.maxX + 1.0, l.maxY + 1.0);
 
+  Timer? _lookTimer;
+
+  void _lookSoon() {
+    _lookTimer?.cancel();
+    _lookTimer = Timer(_settle, () {
+      if (mounted) _lookAround();
+    });
+  }
+
   /// What is on the screen, once the camera rests, belongs to the shown world (an endless one without fog of war).
   void _lookAround() {
     final explored = widget.explored;
@@ -1147,6 +1157,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _onScaleEnd(ScaleEndDetails d) {
     _gesturing = false;
+    // Held still before lifting: nothing is built any more that would ask.
+    _lookSoon();
     if (_drawing) {
       _drawing = false;
       widget.planInput?.onDragEnd?.call();
@@ -1380,13 +1392,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final view = (_camera.centerX, _camera.centerY, _camera.zoom, size);
     final rested = view == _builtView;
     _builtView = view;
+    // Its own timer: a build that sees the same view must not call off looking around.
+    if (!rested) _lookSoon();
     _settleTimer?.cancel();
     _settleTimer = rested
         ? null
         : Timer(_settle, () {
-            if (!mounted) return;
-            _lookAround();
-            if (_clock.running) setState(() {});
+            if (mounted && _clock.running) setState(() {});
           });
     return rested;
   }

@@ -64,7 +64,7 @@ class ExploredArea {
     if (seen == null) return false;
     final before = box;
     _viewed = _union(_viewed, seen);
-    box = _union(_base, _cut(_viewed!, limit));
+    _spread();
     return box != before;
   }
 
@@ -140,13 +140,18 @@ class ExploredArea {
     int floorTo(int v) => (v / boxGrid).floor() * boxGrid;
     int ceilTo(int v) => (v / boxGrid).ceil() * boxGrid;
     final base = (minX: floorTo(x0! - boxMargin), minY: floorTo(y0! - boxMargin), maxX: ceilTo(x1! + boxMargin), maxY: ceilTo(y1! + boxMargin));
-    // Each side may reach [lookSide] about the middle of what is there; a world already larger stays as it is.
-    int more(int lo, int hi) => math.max(0, lookSide - (hi - lo)) ~/ 2;
-    final dx = more(base.minX, base.maxX), dy = more(base.minY, base.maxY);
-    final limit = (minX: base.minX - dx, minY: base.minY - dy, maxX: base.maxX + dx, maxY: base.maxY + dy);
     _base = base;
-    _limit = limit;
-    box = _union(base, _viewed == null ? null : _cut(_viewed!, limit));
+    _spread();
+  }
+
+  /// The box and the limit from what is there and what was looked at: nothing that was shown is taken away again, and each
+  /// side may reach [lookSide]; a world already larger stays as it is.
+  void _spread() {
+    final shown = _union(_base, _viewed)!;
+    int more(int lo, int hi) => math.max(0, lookSide - (hi - lo)) ~/ 2;
+    final dx = more(shown.minX, shown.maxX), dy = more(shown.minY, shown.maxY);
+    box = shown;
+    _limit = (minX: shown.minX - dx, minY: shown.minY - dy, maxX: shown.maxX + dx, maxY: shown.maxY + dy);
   }
 
   /// Whether the display shows the tile [p]: all of them without fog of war.

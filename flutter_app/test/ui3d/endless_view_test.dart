@@ -41,7 +41,27 @@ void main() {
     expect(width(e), greaterThan(before));
     expect(e.frameMaxX % ExploredArea.lookStep, 0, reason: 'grows in steps');
     e.lookAt(-5000, -5000, 5000, 5000);
-    expect((e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY), (limit.minX, limit.maxX, limit.minY, limit.maxY));
+    for (var i = 0; i < 3; i++) {
+      e.lookAt(-5000, -5000, 5000, 5000);
+    }
+    expect(width(e), ExploredArea.lookSide, reason: 'it ends there');
+    expect((e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY), (e.limit!.minX, e.limit!.maxX, e.limit!.minY, e.limit!.maxY));
+
+    // A unit walking off does not take away what was shown.
+    final west = e.frameMinX;
+    final far = game().copyWith(units: [unitAt(UnitType.settler, 300, 0)]);
+    e
+      ..see(far, 'player')
+      ..showWorld(far);
+    expect(e.frameMinX, west);
+    e
+      ..clear()
+      ..see(game(), 'player')
+      ..showWorld(game())
+      ..lookAt(90, 0, 101, 5);
+    for (var i = 0; i < 3; i++) {
+      e.lookAt(-5000, -5000, 5000, 5000);
+    }
 
     // The game goes on: what was looked at stays; a save keeps it.
     e.showWorld(game());
@@ -64,6 +84,52 @@ void main() {
     expect(e.limit, isNull);
     expect(e.lookAt(-100, -100, 100, 100), isFalse);
     expect(e.viewedToJson, isNull);
+  });
+
+  testWidgets('what a drag showed is kept, held still before lifting and with a build right after', (tester) async {
+    tester.view.physicalSize = view;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final hold in [true, false]) {
+      final e = shown();
+      final controller = GameMapController();
+      Widget map3d(Position? selected) => MaterialApp(
+            home: Scaffold(
+              body: GameMap3D(
+                controller: controller,
+                map: map,
+                units: const [],
+                buildings: const [],
+                cameraPosition: const Position(x: 0, y: 0),
+                selectedTilePosition: selected,
+                explored: e,
+                onTileTap: (_) {},
+                onUnitTap: (_) {},
+                onBuildingTap: (_) {},
+              ),
+            ),
+          );
+      await tester.pumpWidget(map3d(null));
+      controller.setZoom!(0.25);
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final before = (e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY);
+      final finger = await tester.startGesture(const Offset(350, 600));
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(const Offset(-15, -20));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      if (hold) await tester.pump(const Duration(milliseconds: 500));
+      await finger.up();
+      await tester.pump(const Duration(milliseconds: 100));
+      if (!hold) await tester.pumpWidget(map3d(const Position(x: 1, y: 1)));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect((e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY), isNot(before), reason: 'hold $hold');
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('the map zooms out beyond what is shown, which then grows, and ends at the limit', (tester) async {
