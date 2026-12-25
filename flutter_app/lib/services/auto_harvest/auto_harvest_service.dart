@@ -420,16 +420,16 @@ class AutoHarvestService {
 
   /// Whether one of [enemies] could reach and attack [p] in its next turn, or
   /// stands within [dangerRadius] of it.
-  static bool inEnemyReach(Position p, List<Unit> enemies, {GameState? state, String? viewer}) {
-    final visible = state == null || viewer == null || enemies.isEmpty ? null : EraRules.visibleRivals(state, viewer);
+  static bool inEnemyReach(Position p, List<Unit> enemies, {GameState? state, String? viewer, Set<String>? visibleRivals}) {
+    final visible = visibleRivals ??
+        (state == null || viewer == null || enemies.isEmpty ? null : EraRules.visibleRivals(state, viewer));
     for (final e in enemies) {
       final range = e.combatCapability?.attackRange ?? 1;
       final stride = state == null || viewer == null
           ? 1
           : MovementRules.observedStride(state, viewer, e, visibleRivals: visible);
-      final reach = e.maxActions * stride * (state == null ? 1 : MarchService.landFactor(state, e)) + range;
-      final d = e.position.manhattanDistance(p);
-      if (d <= dangerRadius || d <= reach) return true;
+      if (e.position.manhattanDistance(p) <= dangerRadius) return true;
+      if (MarchService.canCover(state, e, p, tiles: e.maxActions * stride, range: range)) return true;
     }
     return false;
   }

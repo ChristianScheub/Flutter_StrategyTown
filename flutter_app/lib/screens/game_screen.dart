@@ -225,6 +225,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// out once per destination.
   final TravelRoutes _draftRoutes = TravelRoutes();
 
+  /// An architect sent to build walks the way of the fewest tiles (its blueprint does), so that is what its draft shows.
+  final TravelRoutes _blueprintRoutes = TravelRoutes(plain: true);
+
   /// 3D: the selected troop, as long as its leading unit stays selected.
   _TroopFocus? _troop;
 
@@ -1534,11 +1537,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ref.read(travelPickProvider.notifier).state = null;
       ref.read(buildSitePickProvider.notifier).state = null;
       _draftRoutes.clear();
+      _blueprintRoutes.clear();
       return true;
     }
     if (_march != null) {
       setState(() => _march = null);
       _draftRoutes.clear();
+      _blueprintRoutes.clear();
       return true;
     }
     if (hasTroop && (_troopAttack != null || _troopMove != null)) {
@@ -2003,6 +2008,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (_march != null) {
       setState(() => _march = null);
       _draftRoutes.clear();
+      _blueprintRoutes.clear();
     }
     _verdictAt.value = position;
     return true;
@@ -2687,7 +2693,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   TravelRoute? _draftRoute(GameState state) {
     final d = _draft(state);
     if (d == null) return null;
-    return AutoTravelService.plannedRoute(state, d.$2, d.$1.destination, _draftRoutes);
+    final blueprint = d.$2.type == UnitType.architect && d.$1.build != null;
+    // As the player knows the game: what it cannot see does not bend the line.
+    return AutoTravelService.plannedRoute(_known(state), d.$2, d.$1.destination, blueprint ? _blueprintRoutes : _draftRoutes);
   }
 
   /// "Send to…" for a builder: what to build at the destination, then send.
@@ -2716,10 +2724,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onCancel: () {
         ctl.state = null;
         _draftRoutes.clear();
+        _blueprintRoutes.clear();
       },
       onSend: () {
         ctl.state = null;
         _draftRoutes.clear();
+        _blueprintRoutes.clear();
         // "Send to… and build" of an architect is the first step of the blueprint.
         final unit = GameState.unitById(ref.read(gameStateProvider).units, draft.unitId);
         final build = draft.build;

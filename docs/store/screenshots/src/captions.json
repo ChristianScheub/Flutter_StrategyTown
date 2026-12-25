@@ -1,0 +1,34 @@
+{
+  "name": "Rivalburg",
+  "feature": {
+    "de": "Städte gründen. Zeitalter erforschen.",
+    "en": "Found cities. Research the ages."
+  },
+  "shots": [
+    {
+      "file": "1-realm",
+      "de": "Baue dein Reich auf",
+      "en": "Build your realm"
+    },
+    {
+      "file": "2-attack",
+      "de": "Jeden Angriff vorher sehen",
+      "en": "See every attack first"
+    },
+    {
+      "file": "3-europe",
+      "de": "Europa um 1300",
+      "en": "Europe around 1300"
+    },
+    {
+      "file": "4-diplomacy",
+      "de": "Verbünden oder kämpfen",
+      "en": "Ally or fight"
+    },
+    {
+      "file": "5-editor",
+      "de": "Eigene Karten gestalten",
+      "en": "Shape your own maps"
+    }
+  ]
+}
