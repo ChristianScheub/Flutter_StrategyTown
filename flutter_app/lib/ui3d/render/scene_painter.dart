@@ -241,6 +241,13 @@ class ScenePainter extends CustomPainter {
   final ScenePass pass;
   final SceneSplit? split;
 
+  /// The part of the ground plane on the screen: worked out once, for the thousands of tiles that ask (a city's zones
+  /// alone are thousands, late in a game).
+  late final Rect _screen = camera.visibleBase;
+
+  /// Whether tile ([x], [y]) can show on the screen (see [IsoCamera.tileMayShow]).
+  bool _shows(int x, int y) => IsoCamera.tileShowsIn(_screen, x, y);
+
   ScenePainter({
     this.pass = ScenePass.all,
     this.split,
@@ -325,7 +332,7 @@ class ScenePainter extends CustomPainter {
       ],
     ];
     for (final p in tiles) {
-      if (camera.tileMayShow(p.x, p.y)) yield markBox(p, field.standHeight(p.x, p.y));
+      if (_shows(p.x, p.y)) yield markBox(p, field.standHeight(p.x, p.y));
     }
     yield* _movingLines();
     for (final (x, y, _) in water) {
@@ -485,17 +492,17 @@ class ScenePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     // Mud, fallen-dry seabed, the land a flood reaches, the flood water.
     for (final p in e.mud) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       fill.color = const Color(0xFF7A5230).withValues(alpha: 0.42);
       canvas.drawPath(_outline(p, inset: 0.02), fill);
     }
     for (final p in e.seabed) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       fill.color = const Color(0xFFD9C48E).withValues(alpha: 0.5);
       canvas.drawPath(_outline(p, inset: 0.02), fill);
     }
     for (final p in e.zone) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.06);
       fill.color = const Color(0xFF4FA3E0).withValues(alpha: 0.16 + 0.05 * pulse);
       canvas.drawPath(path, fill);
@@ -505,7 +512,7 @@ class ScenePainter extends CustomPainter {
       canvas.drawPath(path, line);
     }
     for (final p in e.flooded) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       line
         ..color = const Color(0xFF9AD8FF).withValues(alpha: 0.55)
         ..strokeWidth = 1.2;
@@ -513,7 +520,7 @@ class ScenePainter extends CustomPainter {
     }
     // The rings of meteorites, with the rounds left in the middle.
     for (final r in e.rings) {
-      if (!camera.tileMayShow(r.at.x, r.at.y)) continue;
+      if (!_shows(r.at.x, r.at.y)) continue;
       final path = _outline(r.at, inset: 0.05);
       fill.color = const Color(0xFFFF7A59).withValues(alpha: (r.rounds <= 1 ? 0.34 : 0.24) + 0.07 * pulse);
       canvas.drawPath(path, fill);
@@ -533,19 +540,19 @@ class ScenePainter extends CustomPainter {
       }
     }
     for (final p in e.plague) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       fill.color = const Color(0xFFB07CF0).withValues(alpha: 0.26 + 0.06 * pulse);
       canvas.drawPath(_outline(p, inset: 0.05), fill);
     }
     for (final p in e.sick) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       line
         ..color = const Color(0xFFD9B3F5)
         ..strokeWidth = 2.2;
       canvas.drawPath(_outline(p, inset: 0.14), line);
     }
     for (final p in e.aura) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.08);
       fill.color = const Color(0xFF7EC8F0).withValues(alpha: 0.13 + 0.06 * pulse);
       canvas.drawPath(path, fill);
@@ -555,14 +562,14 @@ class ScenePainter extends CustomPainter {
       canvas.drawPath(path, line);
     }
     final bearer = e.bearer;
-    if (bearer != null && camera.tileMayShow(bearer.x, bearer.y)) {
+    if (bearer != null && _shows(bearer.x, bearer.y)) {
       line
         ..color = const Color(0xFFBFE8FF)
         ..strokeWidth = 2.4;
       canvas.drawPath(_outline(bearer, inset: 0.02), line);
     }
     for (final r in e.ruins) {
-      if (!camera.tileMayShow(r.at.x, r.at.y)) continue;
+      if (!_shows(r.at.x, r.at.y)) continue;
       final color = r.sword ? const Color(0xFF7EC8F0) : const Color(0xFFE3C27E);
       line
         ..color = color.withValues(alpha: 0.6 + 0.3 * pulse)
@@ -621,7 +628,7 @@ class ScenePainter extends CustomPainter {
   Path _rim(Set<Position> tiles) {
     final path = Path();
     for (final p in tiles) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       for (final (dx, dy) in const [(0, -1), (1, 0), (0, 1), (-1, 0)]) {
         if (!tiles.contains(Position(x: p.x + dx, y: p.y + dy))) path.addPath(_edge(p, dx, dy), Offset.zero);
       }
@@ -806,7 +813,7 @@ class ScenePainter extends CustomPainter {
     // Own city tiles: a light gold fill and a solid edge.
     fill.color = _zoneGold.withValues(alpha: 0.16);
     for (final p in z.own) {
-      if (camera.tileMayShow(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
+      if (_shows(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
     }
     final ownRim = _rim(z.own);
     line
@@ -823,7 +830,7 @@ class ScenePainter extends CustomPainter {
     for (final e in byOwner.entries) {
       final c = colors.of(e.key, own: false);
       for (final p in e.value) {
-        if (!camera.tileMayShow(p.x, p.y)) continue;
+        if (!_shows(p.x, p.y)) continue;
         final tile = _outline(p, inset: 0);
         fill.color = c.withValues(alpha: 0.14);
         canvas.drawPath(tile, fill);
@@ -858,7 +865,7 @@ class ScenePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     for (final p in z.spots) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final b = _outline(p, inset: 0.2).getBounds();
       final r = b.height * 0.42;
       final c = b.center;
@@ -888,7 +895,7 @@ class ScenePainter extends CustomPainter {
       final c = colors.of(e.key, own: true);
       fill.color = c.withValues(alpha: 0.2);
       for (final p in e.value) {
-        if (camera.tileMayShow(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
+        if (_shows(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
       }
       final rim = _rim(e.value);
       line
@@ -977,7 +984,7 @@ class ScenePainter extends CustomPainter {
     final facing = Path(), away = Path();
     var facingTiles = 0, awayTiles = 0;
     for (final p in overlay.moves) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final loop = _outlineLoop(p, 0.1);
       var twice = 0.0;
       for (var i = 0; i < loop.length; i++) {
@@ -1008,7 +1015,7 @@ class ScenePainter extends CustomPainter {
       final sameDamage = defense.danger.values.toSet().length <= 1;
       for (final e in defense.danger.entries) {
         final p = e.key;
-        if (!camera.tileMayShow(p.x, p.y)) continue;
+        if (!_shows(p.x, p.y)) continue;
         final path = _outline(p, inset: 0.16);
         final b = path.getBounds();
         canvas.save();
@@ -1034,7 +1041,7 @@ class ScenePainter extends CustomPainter {
     // Tiles the selected unit can attack: a red outline on the ground, so
     // the target reads even under a crowd of units in the opponent's red.
     for (final p in overlay.targets) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.06);
       fill.color = Ui3dTheme.attack.withValues(alpha: 0.18 + 0.12 * pulse);
       canvas.drawPath(path, fill);
@@ -1048,7 +1055,7 @@ class ScenePainter extends CustomPainter {
       canvas.drawPath(path, line);
     }
     final focus = overlay.focusTarget;
-    if (focus != null && camera.tileMayShow(focus.x, focus.y)) {
+    if (focus != null && _shows(focus.x, focus.y)) {
       // A thick gold ring (with a dark edge) round the one the verdict is about.
       final ring = _outline(focus, inset: -0.04);
       line
@@ -1088,7 +1095,7 @@ class ScenePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     for (final p in v.sites) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       fill.color = FoundingView.freeColor.withValues(alpha: 0.24);
       canvas.drawPath(_outline(p, inset: 0.14), fill);
     }
@@ -1123,14 +1130,14 @@ class ScenePainter extends CustomPainter {
       ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round;
     for (final (from, to) in overlay.exploring) {
-      if (!camera.tileMayShow(from.x, from.y) && !camera.tileMayShow(to.x, to.y)) continue;
+      if (!_shows(from.x, from.y) && !_shows(to.x, to.y)) continue;
       final path = Path()
         ..moveTo(_groundOf(from).dx, _groundOf(from).dy)
         ..lineTo(_groundOf(to).dx, _groundOf(to).dy);
       final dashes = _dashed(path, 8, 6);
       canvas.drawPath(dashes, shadow..style = PaintingStyle.stroke);
       canvas.drawPath(dashes, line..style = PaintingStyle.stroke);
-      if (!camera.tileMayShow(to.x, to.y)) continue;
+      if (!_shows(to.x, to.y)) continue;
       final base = _groundOf(to);
       final top = base.translate(0, -22);
       canvas.drawLine(
@@ -1154,7 +1161,7 @@ class ScenePainter extends CustomPainter {
     final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
     for (final site in overlay.settlerSites) {
       final p = site.position;
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final h = field.standHeight(p.x, p.y);
       final diamond = Path()
         ..addPolygon([
@@ -1220,7 +1227,7 @@ class ScenePainter extends CustomPainter {
     final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
     for (final flag in overlay.rallyFlags) {
       final p = flag.position;
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final h = field.standHeight(p.x, p.y);
       canvas.drawPath(
           Path()
@@ -1283,7 +1290,7 @@ class ScenePainter extends CustomPainter {
         ..strokeCap = StrokeCap.round;
       for (var i = 1; i < route.length; i++) {
         final a = route[i - 1], b = route[i];
-        if (!camera.tileMayShow(a.x, a.y) && !camera.tileMayShow(b.x, b.y)) continue;
+        if (!_shows(a.x, a.y) && !_shows(b.x, b.y)) continue;
         final ga = _groundOf(a), gb = _groundOf(b);
         final from = Offset.lerp(ga, gb, 0.2)!, to = Offset.lerp(ga, gb, 0.8)!;
         canvas.drawLine(from, to, shadow);
@@ -1305,7 +1312,7 @@ class ScenePainter extends CustomPainter {
       final p = stops[i];
       final last = i == stops.length - 1;
       if (!last && (i + 1) % every != 0) continue;
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final c = _groundOf(p).translate(last ? 11 * k : 0, last ? -6 * k : 0);
       canvas.save();
       canvas.translate(c.dx, c.dy);
@@ -1329,7 +1336,7 @@ class ScenePainter extends CustomPainter {
       canvas.restore();
     }
     for (final g in overlay.goals.toSet()) {
-      if (!camera.tileMayShow(g.x, g.y)) continue;
+      if (!_shows(g.x, g.y)) continue;
       final base = _groundOf(g);
       final top = base.translate(0, -22);
       canvas.drawLine(
@@ -1423,7 +1430,7 @@ class ScenePainter extends CustomPainter {
   /// [_ghost], paler, with a gold outline (they are plans, not yet built).
   void _planned(Canvas canvas, double t) {
     for (final g in plannedGhosts.value) {
-      if (!camera.tileMayShow(g.at.x, g.at.y)) continue;
+      if (!_shows(g.at.x, g.at.y)) continue;
       final path = _outline(g.at, inset: 0.1);
       canvas.drawPath(path, Paint()..color = Ui3dTheme.selection.withValues(alpha: 0.2));
       canvas.drawPath(
@@ -1443,7 +1450,7 @@ class ScenePainter extends CustomPainter {
 
   void _ghost(Canvas canvas, double t) {
     final g = ghost?.value;
-    if (g == null || !camera.tileMayShow(g.at.x, g.at.y)) return;
+    if (g == null || !_shows(g.at.x, g.at.y)) return;
     final color = g.ok ? Ui3dTheme.moveTarget : Ui3dTheme.attack;
     final path = _outline(g.at, inset: 0.04);
     canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.22));
@@ -1619,12 +1626,12 @@ class ScenePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     final fresh = Path();
     for (final p in c.fresh) {
-      if (camera.tileMayShow(p.x, p.y)) fresh.addPath(_outline(p, inset: 0.02), Offset.zero);
+      if (_shows(p.x, p.y)) fresh.addPath(_outline(p, inset: 0.02), Offset.zero);
     }
     fill.color = gold.withValues(alpha: 0.4);
     canvas.drawPath(fresh, fill);
     for (final (p, _) in c.kept) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.02);
       fill.color = Ui3dTheme.attack.withValues(alpha: 0.2);
       canvas.drawPath(path, fill);
@@ -1688,7 +1695,7 @@ class ScenePainter extends CustomPainter {
     final walls = <(Position, Offset)>[];
     for (final tile in v.tiles) {
       final p = tile.at;
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final next = p == v.next;
       final color = switch (tile.spot) {
         // Still to build: a pale ghost, so it reads neither as a standing
@@ -1744,7 +1751,7 @@ class ScenePainter extends CustomPainter {
     }
     for (final tile in v.tiles) {
       final p = tile.at;
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final (text, bg, fg) = switch (tile.spot) {
         PlanSpot.wall => (
             v.labels != null ? v.labels![p] ?? '' : '${v.order[p] ?? ''}',
@@ -1781,7 +1788,7 @@ class ScenePainter extends CustomPainter {
     }
 
     for (final (type, p) in v.cityJobs) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.1);
       final dash = Paint()
         ..style = PaintingStyle.stroke
@@ -1795,7 +1802,7 @@ class ScenePainter extends CustomPainter {
       building(type, p, 0.28);
     }
     for (final (type, p) in v.buildings) {
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final path = _outline(p, inset: 0.1);
       canvas.drawPath(path, Paint()..color = _planGold.withValues(alpha: 0.2));
       canvas.drawPath(
@@ -1813,7 +1820,7 @@ class ScenePainter extends CustomPainter {
     }
     for (final e in v.tags.entries) {
       final p = e.key;
-      if (!camera.tileMayShow(p.x, p.y)) continue;
+      if (!_shows(p.x, p.y)) continue;
       final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
       _planBadge(canvas, ground.translate(0, 12), e.value, const Color(0xF2131A24), _planGold, outlined: true);
     }
