@@ -1,0 +1,49 @@
+import 'package:game_core/game_core.dart';
+
+import '../caesar/life_kit.dart';
+import '../mission_kit.dart';
+import '../sketch.dart';
+
+/// The Jaxartes, 329 BC: the catapults answer over the river, then the riders turn back through the ford.
+final alexanderJaxartes = mission(
+  id: 'alexander_07',
+  title: 'The Jaxartes',
+  rows: (Sketch(34, 24)
+        ..water(15, 1, 16, 17)
+        ..water(15, 20, 16, 22))
+      .rows,
+  sides: [
+    player([
+      library(2, 10),
+      unit(UnitType.commander, 6, 10), ...block(UnitType.pikeman, 11, 7, 8), ...block(UnitType.rider, 9, 12, 6),
+      ...block(UnitType.archer, 12, 8, 6), ...block(UnitType.catapult, 10, 8, 4),
+    ], techs: {...macedonTechs, 'siege_engineering', 'siege_crews'}, stock: stock(wood: 300, stone: 100, iron: 100, food: 4200)),
+    scripted('scythians', 'Scythians', SeatRole.guard, [
+      ...block(UnitType.rider, 18, 6, 10, tag: 'bank'), ...block(UnitType.archer, 19, 6, 10, tag: 'bank'),
+      ...block(UnitType.rider, 28, 6, 8, tag: 'far'),
+    ]),
+  ],
+  wars: warWith(['scythians']),
+  objectives: Objectives(
+    stages: const [
+      Stage('guns', [Goal('guns', Units(types: {UnitType.catapult}, min: 3, area: Area(12, 4, 14, 17)))]),
+      Stage('bank', [Goal('bank', GroupBroken({'bank'}, fewerThan: 8))]),
+      Stage('turn', [Goal('turn', GroupBroken({'bank', 'far'}, fewerThan: 6))], triggers: [
+        Trigger('turn', StageAge(1), []),
+      ]),
+    ],
+    orders: const [
+      Order('scythians', Assault(), groups: {'bank', 'far'}, when: Fired('turn')),
+      Order('scythians', Flee(Area(26, 4, 31, 20)), groups: {'bank'}, when: InStage('turn')),
+    ],
+    defeat: const [
+      commanderLost,
+      AllOf([InStage('guns'), Not(Units(types: {UnitType.catapult}, min: 3))]),
+      Not(Units(min: 8)),
+    ],
+    roundLimit: 60,
+    stars: const [Goal('catapults', LostAtMost(0, units: {UnitType.catapult})), Goal('fast', ByRound(30))],
+    locks: antiquity,
+    hints: const [Hint('reach', InStage('bank'))],
+  ),
+);

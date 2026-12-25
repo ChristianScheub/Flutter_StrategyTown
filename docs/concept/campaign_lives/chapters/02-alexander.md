@@ -247,3 +247,11 @@ the way, not a combat bonus.
   [Hydaspes (Livius)](https://www.livius.org/battle/hydaspes/),
   [Chronology (Livius)](https://www.livius.org/articles/person/alexander-the-great/alexander-the-great-5/). Sources differ on
   army sizes (elephants 85 or 200); the game does not use literal numbers. To be confirmed by the history review.
+
+## 9. As built: missions 1 to 9
+
+Tuned with the test player (`packages/game_scenarios/test/alexander_life_test.dart`); the numbers in
+`packages/game_scenarios/lib/src/campaign/alexander/a*.dart` count. Differences from the design: mission 1 has 10 Greek
+soldier troops, 3 archers and 4 in the Sacred Band; mission 5 takes the gate tower and then the city centre of
+Persepolis; mission 6 opens the gap in round 8 while chariots (round 3) and part of the horse (round 5) attack you; the
+final mission (the Hydaspes) is not built yet.

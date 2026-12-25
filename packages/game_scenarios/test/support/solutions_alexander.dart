@@ -1,0 +1,95 @@
+import 'package:game_core/game_core.dart';
+
+import 'bot.dart';
+import 'solutions.dart';
+import 'solutions_caesar.dart';
+import 'solutions_life.dart';
+
+String _stage(Bot bot) => bot.state.scenario!.objectives!.stage;
+
+/// The army hunts the foe nearest to [from], or marches on [otherwise].
+void _hunt(Bot bot, Position from, Position otherwise) => army(bot, nearestFoe(bot, from) ?? otherwise);
+
+final Map<String, Policy Function()> alexanderSolutions = {
+  'alexander_01': () => (bot) {
+        if (_stage(bot) == 'wing') {
+          _hunt(bot, at(18, 14), at(22, 14));
+        } else {
+          army(bot, member(bot, 'band') ?? at(26, 6));
+        }
+      },
+  'alexander_02': () => (bot) {
+        final stage = _stage(bot);
+        army(bot, stage == 'cross' ? at(20, 11) : stage == 'horse' ? (member(bot, 'horse') ?? at(19, 10)) : at(30, 11));
+      },
+  'alexander_03': () => (bot) {
+        army(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9));
+      },
+  'alexander_04': () => (bot) {
+        bot.strike();
+        if (_stage(bot) == 'sea') {
+          go(bot, member(bot, 'navy') ?? at(22, 7), [for (final u in bot.mine(UnitType.galley)) u.id]);
+        } else {
+          go(bot, at(28, 12), fighters(bot));
+        }
+        bot.strike();
+      },
+  'alexander_05': () => (bot) {
+        final stage = _stage(bot);
+        army(bot, stage == 'path' ? at(22, 5) : stage == 'gate' ? at(19, 10) : at(31, 10));
+      },
+  'alexander_06': () => (bot) {
+        if (_stage(bot) == 'hold') {
+          final foe = nearestFoe(bot, at(12, 12));
+          if (foe != null && Bot.distance(foe, at(12, 12)) <= 7) {
+            army(bot, foe);
+          } else {
+            stand(bot, at(12, 12));
+          }
+        } else {
+          army(bot, at(36, 13));
+        }
+      },
+  'alexander_07': () => (bot) {
+        bot.strike();
+        final guns = [for (final u in bot.mine(UnitType.catapult)) u.id];
+        if (_stage(bot) == 'guns') {
+          for (final (i, id) in guns.indexed) {
+            bot.march(id, at(14, 7 + i * 2));
+          }
+          for (final id in fighters(bot)) {
+            if (!guns.contains(id)) bot.march(id, at(12, 10));
+          }
+        } else {
+          final foe = nearestFoe(bot, at(14, 14));
+          for (final id in fighters(bot)) {
+            final near = foe != null && Bot.distance(foe, at(14, 14)) <= 9;
+            bot.march(id, guns.contains(id) ? at(14, 10) : (near ? foe : at(13, 17)));
+          }
+        }
+        bot.strike();
+      },
+  'alexander_08': () => (bot) {
+        bot.strike();
+        if (_stage(bot) == 'hold') {
+          final posts = [at(13, 4), at(13, 12), at(13, 21)];
+          final men = fighters(bot);
+          for (final (i, id) in men.indexed) {
+            final post = posts[i % 3];
+            final foe = nearestFoe(bot, post);
+            bot.march(id, foe != null && Bot.distance(foe, post) <= 6 ? foe : post);
+          }
+        } else {
+          go(bot, member(bot, 'spit') ?? at(32, 11), fighters(bot));
+        }
+        bot.strike();
+      },
+  'alexander_09': () => (bot) {
+        if (_stage(bot) == 'forts') {
+          final first = bot.state.buildings.any((b) => b.position == at(20, 5) && b.ownerID != bot.me);
+          army(bot, first ? at(20, 5) : at(20, 16));
+        } else {
+          army(bot, at(36, 10));
+        }
+      },
+};
