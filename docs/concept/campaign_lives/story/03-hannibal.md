@@ -24,7 +24,7 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 - **when en:** Summer 218 BC · Southern Gaul
 - **when de:** Sommer 218 v. Chr. · Südgallien
 - **story en:** Saguntum has fallen, and Rome has declared war. Rome rules the sea, so you choose the land route to Italy with foot, riders and elephants. The Pyrenees lie behind you. Ahead is Gaul, today's France, whose peoples owe neither side anything.
-- **story de:** Sagunt ist gefallen, und Rom hat den Krieg erklärt. Weil Rom das Meer beherrscht, wählst du den Landweg nach Italien, mit Fußvolk, Reitern und Elefanten. Die Pyrenäen liegen hinter dir. Vor dir liegt Gallien, das heutige Frankreich.
+- **story de:** Sagunt ist gefallen, und Rom hat den Krieg erklärt. Weil Rom das Meer beherrscht, wählst du den Landweg nach Italien, mit Fußvolk, Reitern und Elefanten. Die Pyrenäen liegen hinter dir. Vor dir liegt Gallien, das heutige Frankreich. Seine Völker stehen auf keiner Seite.
 
 ## 4. The Rhône / Die Rhône (`hannibal_04`)
 
@@ -51,8 +51,8 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** December 218 BC · River Trebia
 - **when de:** Dezember 218 v. Chr. · An der Trebia
-- **story en:** Your riders won at the Ticinus, and Scipio was wounded. Now the other consul, Sempronius, has joined him with a second army. Scipio advises waiting. Sempronius wants the glory before others take over his office, and winter is here.
-- **story de:** Deine Reiter haben am Ticinus gesiegt, und Scipio wurde verwundet. Nun ist der zweite Konsul, Sempronius, mit einem weiteren Heer zu ihm gestoßen. Scipio rät abzuwarten. Sempronius will den Ruhm, bevor andere sein Amt übernehmen. Es ist Winter.
+- **story en:** Your riders won at the Ticinus, and Scipio was wounded. Now the other consul, Sempronius, has joined him with a second army. Scipio advises waiting, but Sempronius is sure of victory. Winter is here.
+- **story de:** Deine Reiter haben am Ticinus gesiegt, und Scipio wurde verwundet. Nun ist der zweite Konsul, Sempronius, mit einem weiteren Heer zu ihm gestoßen. Scipio rät abzuwarten, doch Sempronius ist siegessicher. Es ist Winter.
 
 ## 8. Lake Trasimene / Trasimenischer See (`hannibal_08`)
 
@@ -65,8 +65,8 @@ play and nothing that gives away a mission's surprise. Tone as in `../research/0
 
 - **when en:** Late summer 217 BC · Campania
 - **when de:** Spätsommer 217 v. Chr. · Kampanien
-- **story en:** After two disasters Rome has made one man dictator, with all power: Quintus Fabius Maximus. He refuses battle, follows you along the heights and waits. You have plundered the rich plain of Campania, but you cannot spend the winter here.
-- **story de:** Nach zwei Niederlagen hat Rom einen Diktator mit aller Macht ernannt: Quintus Fabius Maximus. Er stellt sich keiner Schlacht, folgt dir auf den Höhen und wartet. Du hast die reiche Ebene Kampaniens geplündert, doch den Winter kannst du hier nicht verbringen.
+- **story en:** After two disasters Rome has made one man dictator, with all power: Quintus Fabius Maximus. He follows you along the heights and waits. You have plundered the rich plain of Campania, but you cannot spend the winter here.
+- **story de:** Nach zwei Niederlagen hat Rom einen Diktator mit aller Macht ernannt: Quintus Fabius Maximus. Er folgt dir auf den Höhen und wartet. Du hast die reiche Ebene Kampaniens geplündert, doch den Winter kannst du hier nicht verbringen.
 
 ## 10. Cannae (`hannibal_10`)
 
