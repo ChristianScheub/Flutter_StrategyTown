@@ -1228,10 +1228,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     });
   }
 
+  /// Whether the round report lies open over the screen.
+  bool _reportUp(GameState state) =>
+      _reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId));
+
   /// Whether a notice of promotions or research stands under the top bar.
   bool _noticeUp(GameState state) =>
       state.isCurrentPlayerHuman &&
-      !(_reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId))) &&
+      !_reportUp(state) &&
       (_promos.containsKey(state.currentPlayerId) || _done.containsKey(state.currentPlayerId));
 
   /// The banner of a new era under the top bar.
@@ -1504,10 +1508,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
             // (a tip would lie over the buttons of a notice: it comes once that is gone)
+            // (the first-promotion tip also waits for the round report to be closed; it is not seen until then)
             coach: choosing || (_eraMoment == null && _noticeUp(gameState))
                 ? null
                 : _rankTip && gameState.isCurrentPlayerHuman
-                ? CoachCard(
+                ? _reportUp(gameState)
+                    ? null
+                    : CoachCard(
                     title: context.t('gameScreen:firstPromotion'),
                     text: context.t('gameScreen:promotionCoach', args: {
                       'veteran': VeteranRules.veteranXp,
