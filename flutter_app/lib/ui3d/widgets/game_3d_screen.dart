@@ -207,7 +207,7 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
                   if (u.ownerID != me && !concealed.contains(u.id)) u,
               ],
               enemyBuildings: gameState.buildings.where((b) => b.ownerID != me).toList(),
-              controlsInsets: GameHud3D.mapInsetsFor(context),
+              controlsInsets: GameHud3D.mapInsetsFor(context, gameState),
               showPosition: false,
               ghost: _ghost,
               wallPlan: _blueprint.view,
