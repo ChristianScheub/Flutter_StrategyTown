@@ -163,7 +163,7 @@ Sizes are fighting units (allies counted on their side).
 
 **Defeat:** Your city is taken, or your commander falls.
 
-**The turn:** When the first column is hit, a third one breaks out of a side valley with mobile flak (`Spawn`) while your drones are far away.
+**The turn:** When the first column is beaten, a third one breaks out of a side valley with mobile flak (`Spawn`) while your drones are far away.
 
 **Map:** A city with airfield, three valleys with flak positions.
 
@@ -381,7 +381,7 @@ Civilians: 4 fishing boats (supply ships).
 
 **The turn:** Taking the compound frees the workers (`Spawn`) and sets off the alarm: armour from two sides makes for the valley (`Spawn`).
 
-**Map:** Special forces cannot board or take buildings: they walk in, marines capture; the workers and marines can be flown out. A wooded coast with valleys, the compound (a tower in walls) on a hill, flak along the valley, a landing place at the shore.
+**Map:** Special forces cannot board or take buildings: they walk in, marines capture (a test player must show 30 rounds suffice); the workers and marines can be flown out. A wooded coast with valleys, the compound (a tower in walls) on a hill, flak along the valley, a landing place at the shore.
 
 | Side | Order in the script | Troops |
 |---|---|---|
