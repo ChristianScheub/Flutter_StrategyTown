@@ -24,6 +24,7 @@ import 'presets/city_preset.dart';
 import 'presets/era_presets.dart';
 import 'presets/start_profile.dart';
 import 'scenario.dart';
+import 'drawn/map_check.dart';
 import 'start/ai_seat.dart';
 import 'start/city_builder.dart';
 import 'start/city_founder.dart';
@@ -55,8 +56,16 @@ abstract final class ScenarioStart {
 
   /// A generated world and one settler per player on a circle (the free game and the games of the tools).
   static StartedGame _circleStart(CirclePlan plan, int worldSeed) {
+    final drawn = plan.drawn;
+    if (drawn != null) {
+      if (plan.seats.length > drawn.starts.length) {
+        throw StateError('the map ${drawn.name} has ${drawn.starts.length} start places, not ${plan.seats.length}');
+      }
+      final issue = MapCheck.check(drawn).where((i) => i.kind.blocking).firstOrNull;
+      if (issue != null) throw StateError('the map ${drawn.name} cannot be played: $issue');
+    }
     var state = GameState.empty();
-    state = state.copyWith(map: TileMap.generated(seed: worldSeed));
+    state = state.copyWith(map: drawn == null ? TileMap.generated(seed: worldSeed) : TileMap.drawn(drawn, seed: worldSeed, endless: plan.endless));
 
     // The players in order, each computer player with the profile of its level and play style.
     var players = state.playerManager;
@@ -72,13 +81,42 @@ abstract final class ScenarioStart {
     state = AiSeat.recordIn(state, profiles);
     if (plan.currentId != null) state = state.switchToPlayer(plan.currentId!);
 
-    // One settler each on the circle, then the head start of the level (more resources, a second settler).
-    state = placeSettlerCircle(state, state.playerManager.playerIds, plan.radius, GameRng.misc);
+    // One settler each, on the circle or on the places of a drawn map, then the head start of the level (more resources,
+    // a second settler).
+    var options = plan.options;
+    Position? focus;
+    if (drawn == null) {
+      state = placeSettlerCircle(state, state.playerManager.playerIds, plan.radius, GameRng.misc);
+    } else {
+      final places = [for (final (x, y) in drawn.starts.take(plan.seats.length)) Position(x: x, y: y)];
+      final ids = state.playerManager.playerIds;
+      state = state.copyWith(units: [
+        ...state.units,
+        for (var i = 0; i < ids.length; i++) UnitFactory.createUnit(UnitType.settler, places[i], ownerID: ids[i], currentTurn: state.turn),
+      ]);
+      // A city spacing wider than the places are apart would stop a rival from founding on its place.
+      options = options.cappedCityGap(_closest(places));
+      final human = plan.seats.indexWhere((s) => !s.isAi);
+      focus = places[human < 0 ? 0 : human];
+      state = state.copyWith(cameraPosition: focus);
+    }
     for (final p in state.playerManager.allPlayers.where((p) => p.isAI)) {
       final handicap = (profiles[p.id] ?? plan.defaultProfile).handicap;
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, p.id, handicap);
     }
-    return StartedGame(state: SetupOptions.applyTo(state, plan.options), profiles: profiles);
+    return StartedGame(state: SetupOptions.applyTo(state, options), profiles: profiles, focus: focus);
+  }
+
+  /// The smallest distance along the grid between two of [places].
+  static int _closest(List<Position> places) {
+    var least = 1 << 20;
+    for (var i = 0; i < places.length; i++) {
+      for (var j = i + 1; j < places.length; j++) {
+        final d = places[i].manhattanDistance(places[j]);
+        if (d < least) least = d;
+      }
+    }
+    return least;
   }
 
   static StartedGame _siteStart(SitePlan plan, SiteStart start, int worldSeed) {

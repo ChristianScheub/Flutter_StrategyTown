@@ -1,0 +1,82 @@
+# StrategyTown im Google Play Store
+
+Stand: Dezember 2026. Googles Regeln ändern sich: vor dem Veröffentlichen die verlinkten Seiten ansehen.
+
+## Eckdaten
+
+| | |
+|---|---|
+| Paketname | `de.scheub.strategytown` |
+| Preis | 0,99 € (Bezahl-App, kein In-App-Kauf) |
+| Werbung | keine („Enthält Werbung“: **Nein**) |
+| Datenschutzerklärung (URL) | `https://christianscheub.github.io/Flutter_StrategyTown/privacy.html` |
+
+Die Seite liegt in `flutter_app/web/privacy.html` und wird vom Pages-Deploy (`deploy-pages.yml`) mit ausgeliefert, also
+erst nach dem Merge auf `main`. Vor dem Eintragen einmal ohne Anmeldung im Browser öffnen. Dieselben Angaben stehen in
+der App unter ⓘ auf dem Startbildschirm; ändert sich eine Aussage, beide Stellen ändern.
+
+## Datensicherheit (Play Console: App-Inhalte → Datensicherheit)
+
+Google zählt als „Erhebung“ nur, was das Gerät verlässt; rein lokale Verarbeitung muss nicht angegeben werden
+([Hilfe](https://support.google.com/googleplay/android-developer/answer/10787469)).
+
+| Frage | Antwort | Warum |
+|---|---|---|
+| Erhebt oder teilt die App Nutzerdaten der abgefragten Typen? | **Nein** | Die Android-App hat keine Internet-Berechtigung (nur die Debug- und Profil-Manifeste) und keine Werbe- oder Analyse-Bibliothek. |
+| Datenschutzerklärung | die URL oben | Pflicht, auch ohne Datenerhebung. |
+
+Bei „Nein“ entfallen die Folgefragen (Verschlüsselung bei der Übertragung, Löschung).
+
+Was auf dem Gerät liegt: Spielstände und Einstellungen. Androids eigene Sicherung kann sie in das Google-Konto des
+Nutzers kopieren, wenn er sie eingeschaltet hat; das macht das System, nicht die App. Wer das nicht will, setzt
+`android:allowBackup="false"` im Manifest (dann sind Spielstände nach einem Gerätewechsel weg).
+
+**Diese Antworten gelten nur, solange das so bleibt.** Kommt eine Internet-Berechtigung, Online-Mehrspieler,
+Absturzberichte oder ein Kauf-SDK dazu, sind Formular und Datenschutzerklärung neu zu prüfen.
+
+Die Web-Version auf GitHub Pages ist nicht Teil des Formulars, steht aber in der Datenschutzerklärung: GitHub
+protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schriften von `fonts.gstatic.com` (Google).
+
+## Weitere Angaben unter „App-Inhalte“
+
+- Werbung: Nein.
+- App-Zugriff: alle Funktionen ohne Anmeldung.
+- Inhaltseinstufung: Fragebogen ausfüllen (Strategiespiel mit Kriegsdarstellung ohne Blut, auch Atomraketen).
+- Zielgruppe: selbst festlegen. Sind Kinder unter 13 ausgewählt, gelten zusätzlich die Familienrichtlinien.
+- Behörden-App, Finanzfunktionen, Gesundheit, Nachrichten: Nein.
+
+## Was du selbst tun musst
+
+1. **Vor der ersten Veröffentlichung den Preis festlegen.** Eine einmal kostenlos angebotene App kann nicht mehr
+   kostenpflichtig werden, nur unter neuem Paketnamen
+   ([Hilfe](https://support.google.com/googleplay/android-developer/answer/6334373)).
+2. Händlerkonto (Zahlungsprofil) in der Play Console anlegen, Steuerangaben ausfüllen, Preis 0,99 € setzen und die
+   Länder wählen.
+3. **Händlerstatus (EU, Digital Services Act) angeben**, siehe unten. Wer eine App verkauft, ist in der Regel Händler;
+   Google trifft diese Einordnung nicht für dich.
+4. Bei einem **persönlichen** Entwicklerkonto, das nach dem 13.11.2023 angelegt wurde: geschlossener Test mit
+   mindestens 12 Testern, 14 Tage ununterbrochen, dann Produktionszugriff beantragen
+   ([Hilfe](https://support.google.com/googleplay/android-developer/answer/14151465)).
+5. Release-Keystore anlegen und sicher aufbewahren. Ohne ihn signiert `android/app/build.gradle.kts` mit dem
+   Debug-Schlüssel, den Play nicht annimmt. Play verlangt ein App Bundle (`flutter build appbundle`);
+   `release-android.yml` baut bisher APKs.
+6. **App-Icon ersetzen:** Android, iOS und Web zeigen noch das Flutter-Logo aus der Projektvorlage (eine Marke von
+   Google).
+7. Store-Eintrag: Name, Kurz- und Langbeschreibung, Symbol 512×512, Funktionsgrafik 1024×500, Screenshots.
+8. Die Datenschutzerklärung lesen und bestätigen. Sie beschreibt, was der Code tut; sie ist keine Rechtsberatung.
+
+## Was Google öffentlich anzeigt (Bezahl-App)
+
+Google hat die Regeln im November 2026 angekündigt bzw. geändert und prüft laut Berichten noch, weniger anzuzeigen.
+Vor dem Anlegen in der Play Console nachsehen.
+
+- Entwicklername und eine Entwickler-E-Mail-Adresse stehen bei jeder App.
+- Wer als **Händler** eingestuft ist: zusätzlich **Anschrift und Telefonnummer**. Die Anschrift kommt aus dem
+  Zahlungsprofil; ein Postfach wird nach Googles Hilfe nicht anerkannt.
+- Die Angabe des Händlerstatus ist bis **1. Februar 2027** fällig, ab **1. März 2027** werden die Kontaktdaten
+  weltweit angezeigt.
+
+Quellen: [Play-Console-Hilfe zum Händlerstatus](https://support.google.com/googleplay/android-developer/answer/17594752),
+[9to5Google, 27.11.2026](https://9to5google.com/2026/11/27/android-app-developers-will-have-to-publicly-post-address-phone-number-in-2027/),
+[Kontoinformationen](https://support.google.com/googleplay/android-developer/answer/13628312). Die Hilfeseiten ließen
+sich beim Schreiben nur über die Suche auslesen, nicht direkt öffnen.

@@ -18,7 +18,7 @@ job_game_core() {
   dart pub get
   dart analyze --fatal-infos
   dart test
-  dart test -p node test/fog_culling_test.dart test/fog_of_war_test.dart test/same_sort_test.dart test/drawn_map_save_test.dart
+  dart test -p node test/fog_culling_test.dart test/fog_of_war_test.dart test/same_sort_test.dart test/drawn_map_save_test.dart test/drawn_map_start_test.dart test/drawn_map_endless_test.dart
 }
 
 job_game_world() {
