@@ -26,6 +26,8 @@ SE = standard error. All fog, 1000 rounds unless noted.
 
 | Idea | Result |
 |---|---|
+| Speed: a shut-in army looks for its way out only every 4th round, the wall to break is kept 8 rounds (no fog) | not weaker in wins (Hard 99 : 96, Very hard 102 : 104), but only 1.8 % of a late round shows directly, and a shut-in army can lose its request for passage altogether: the request and the own trade offers share one cooldown, so a trade offer takes the slot in the other rounds |
+| Speed: the war target of the diplomacy only every 4th round | saved most (diplomacy and planning -22 %), not wanted: the computer is to keep considering a war; under fog of war it also played worse |
 | A rich Hard builds a university in every city (up to 14) | 40 paired seeds: wins 87 : 74 (+0.33 +/- 0.17), not clear, and in 3 player games conquests come later (two tests that expect a winner in 250 rounds fail) |
 | Hack the player whose victory research is running, also at peace | 24 paired seeds: every game identical, it never fired |
 | Spare libraries (2 to 3) in other cities, built right after the first (losing the last library wipes all research, which happens to some player in most 4 player games) | 40 paired seeds: wins 59 : 72 (-0.33 +/- 0.21), players out 40 : 26 |

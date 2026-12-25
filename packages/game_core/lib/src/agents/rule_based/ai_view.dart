@@ -287,6 +287,49 @@ class AiView {
   static final List<_Parts?> _partsRecentParts = List.filled(16, null);
   static int _partsSlot = 0;
 
+  /// The parts of the buildings by kind that nearly every view asks for, worked out in one walk over a list that none of
+  /// them can be followed to from the one before (see [_part]).
+  static void _kindParts(List<Building> buildings) {
+    final parts = _partsFor(buildings).byKey;
+    if (parts.containsKey('anyCity')) return;
+    final kinds = <String, bool Function(Building)>{
+      'anyCity': _isCity,
+      'anyBarracks': _isBarracks,
+      'anyTower': _isTower,
+      'anyLibrary': _isLibrary,
+      'anyWall': _isWall,
+    };
+    final missing = <String>[];
+    for (final MapEntry(:key, value: test) in kinds.entries) {
+      final last = _lastPart[(Building, key)];
+      final after = last == null ? null : _partAfter(buildings, last, test);
+      if (after == null) {
+        missing.add(key);
+        continue;
+      }
+      _lastPart[(Building, key)] = _LastPart(buildings, after);
+      parts[key] = after;
+    }
+    if (missing.isEmpty) return;
+    final cities = <Building>[], barracks = <Building>[], towers = <Building>[], libraries = <Building>[], walls = <Building>[];
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      if (_isCity(b)) cities.add(b);
+      if (_isBarracks(b)) barracks.add(b);
+      if (_isTower(b)) towers.add(b);
+      if (_isLibrary(b)) libraries.add(b);
+      if (_isWall(b)) walls.add(b);
+    }
+    final found = {'anyCity': cities, 'anyBarracks': barracks, 'anyTower': towers, 'anyLibrary': libraries, 'anyWall': walls};
+    for (final key in missing) {
+      _lastPart[(Building, key)] = _LastPart(buildings, found[key]!);
+      parts[key] = found[key]!;
+    }
+  }
+
+  static bool _isLibrary(Building b) => b.type == BuildingType.library;
+  static bool _isWall(Building b) => b is Wall;
+
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
     final parts = _partsFor(items).byKey;
     final known = parts[key];
@@ -457,7 +500,10 @@ class AiView {
   static final Expando<_Holdings> _holdingsFor = Expando();
 
   /// All cities of the state, whoever owns them (filtered once per list).
-  List<Building> get _allCities => _part(state.buildings, 'anyCity', _isCity);
+  List<Building> get _allCities {
+    _kindParts(state.buildings);
+    return _part(state.buildings, 'anyCity', _isCity);
+  }
 
   /// [_allCities] that belong to [owner]: grouped once per list of cities (the same object while no city is built,
   /// taken or lost), so that a distance asked of one player does not walk over everybody's cities.
