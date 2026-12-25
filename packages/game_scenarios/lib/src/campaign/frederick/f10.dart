@@ -71,7 +71,7 @@ final frederickLeuthen = mission(
     ],
     orders: const [
       Order('austria', Protect(_general), groups: {_guard}),
-      Order('austria', Assault(), groups: {'reserve'}),
+      Order('austria', Assault(), groups: {'reserve', _left, _centre, _right}, when: Fired('headOn')),
       Order('austria', Assault(), groups: {_horse}, when: Fired('strike')),
       Order('austria', Advance(Area(33, 15, 36, 20)), groups: {_right, _centre}, when: Fired('strike')),
       Order('austria', Advance(Area(29, 3, 32, 9)), groups: {_right}, when: InStage('march')),
@@ -87,6 +87,7 @@ final frederickLeuthen = mission(
       side: 'austria',
       army: _sections,
       general: _general,
+      generalFrom: 'village',
       fleesBelow: _fleesBelow,
       breaks: 'break',
       places: {
