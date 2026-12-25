@@ -130,7 +130,9 @@ class TurnService extends BaseGameService {
       players[s.playerId] = PlayerRoundStats(
           score: s.total, production: s.totalProduction, army: s.armyStrength, cities: s.cities);
     }
-    return state.copyWith(history: [...state.history, RoundStats(round: round, players: players)]);
+    final next = state.copyWith(history: [...state.history, RoundStats(round: round, players: players)]);
+    StatsService.carryOver(state, next);
+    return next;
   }
 
   static GameState _processTowerAttacks(GameState current) {
