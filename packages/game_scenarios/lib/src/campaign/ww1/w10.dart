@@ -82,9 +82,9 @@ final lastOffensive = mission(
       const Stage('decision', [Goal('line', AnyOf([Not(HeldPlace(41, 15, side: 'army')), Fired('break')]))]),
     ],
     triggers: [
-      // The last reserve goes for the city when the line is attacked.
-      Trigger('lastReserve', const InStage('decision'), [
-        Spawn('army', [...wave(UnitType.soldierTroop, 30, 26, 12, wide: 4), ...wave(UnitType.dragoon, 34, 26, 4)], tag: 'last'),
+      // While the army is forward, the last reserve goes for the city.
+      Trigger('lastReserve', const AllOf([InStage('battle'), StageAge(4)]), [
+        Spawn('army', [...wave(UnitType.soldierTroop, 1, 3, 18, wide: 3), ...wave(UnitType.soldierTroop, 1, 20, 18, wide: 3), ...wave(UnitType.dragoon, 4, 20, 6, wide: 3)], tag: 'last'),
       ]),
       Trigger('counter', AllOf([InStage('battle'), AnyOf([for (final (x, y) in _pillboxes) Not(HeldPlace(x, y, side: 'army'))])]), const []),
       const Trigger('haig', GroupIn({'commander'}, Area(6, 1, 10, 5)), []),
