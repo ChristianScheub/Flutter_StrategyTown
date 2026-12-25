@@ -5948,6 +5948,11 @@
         "caesar": {
           "title": "Caesar in Gaul",
           "card": "Far from the valley, in the year 58 before our era, a Roman governor reads alarming reports."
+        },
+        "ww1": {
+          "title": "The First World War",
+          "card": "Metz, 1871. A student sees foreign soldiers in the streets of his town and decides to learn how wars are won.",
+          "epilogue": "11 November 1918: Foch signs the terms, the guns fall silent. Millions are dead, his son among them."
         }
       },
       "foundations_01": {
@@ -6255,6 +6260,10 @@
         },
         "hint": {
           "flank": "Keep the guns back and the cavalry ready for the flank."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
         }
       },
       "foch_02": {
@@ -6268,6 +6277,10 @@
         },
         "hint": {
           "guns": "Send the dragoons at the guns; keep the machine-gun teams at home."
+        },
+        "lose": {
+          "1": "Nancy is taken",
+          "2": "Your commander falls"
         }
       },
       "foch_03": {
@@ -6281,6 +6294,10 @@
         },
         "hint": {
           "reserve": "Keep a reserve behind the middle causeway."
+        },
+        "lose": {
+          "1": "Fewer than 8 units are left",
+          "2": "Your commander falls"
         }
       },
       "foch_04": {
@@ -6294,6 +6311,10 @@
         },
         "hint": {
           "fleet": "Use the ships against the columns on the coast."
+        },
+        "lose": {
+          "1": "A lock keeper is lost",
+          "2": "Your commander falls"
         }
       },
       "foch_05": {
@@ -6308,6 +6329,10 @@
         },
         "hint": {
           "airship": "Bring the airship back to the field before its fuel is gone."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
         }
       },
       "foch_06": {
@@ -6321,6 +6346,10 @@
         },
         "hint": {
           "walls": "Howitzers break the walls; the British cannot hold for ever."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
         }
       },
       "foch_07": {
@@ -6334,6 +6363,10 @@
         },
         "hint": {
           "villages": "Take one village at a time and leave a guard at home."
+        },
+        "lose": {
+          "1": "Amiens is taken",
+          "2": "Your commander falls"
         }
       },
       "foch_08": {
@@ -6347,6 +6380,10 @@
         },
         "hint": {
           "gas": "Keep apart: gas also hits the neighbours. Your cannons reach farther."
+        },
+        "lose": {
+          "1": "Fewer than 14 units left before the river is crossed",
+          "2": "Your commander falls"
         }
       },
       "foch_09": {
@@ -6361,6 +6398,10 @@
         },
         "hint": {
           "tanks": "Tanks first, infantry close behind them."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
         }
       },
       "foch_10": {
@@ -6380,6 +6421,10 @@
         "act": {
           "battle": "The attack begins. The pillboxes before Amiens stand in your way.",
           "decision": "Only the Hindenburg Line is left."
+        },
+        "lose": {
+          "1": "Your city is taken",
+          "2": "Your commander falls"
         }
       }
     },
@@ -12778,6 +12823,11 @@
         "caesar": {
           "title": "Caesar in Gallien",
           "card": "Fern vom Tal, im Jahr 58 vor unserer Zeitrechnung, liest ein römischer Statthalter beunruhigende Berichte."
+        },
+        "ww1": {
+          "title": "Der Erste Weltkrieg",
+          "card": "Metz 1871. Ein Schüler sieht fremde Soldaten in seiner Stadt und will lernen, wie man Kriege gewinnt.",
+          "epilogue": "11. November 1918: Foch unterschreibt, die Geschütze schweigen. Millionen sind tot, auch sein Sohn."
         }
       },
       "foundations_01": {
@@ -13085,6 +13135,10 @@
         },
         "hint": {
           "flank": "Halte die Geschütze hinten und die Reiter für die Flanke bereit."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_02": {
@@ -13098,6 +13152,10 @@
         },
         "hint": {
           "guns": "Schick die Dragoner auf die Geschütze; die MG-Trupps bleiben daheim."
+        },
+        "lose": {
+          "1": "Nancy fällt",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_03": {
@@ -13111,6 +13169,10 @@
         },
         "hint": {
           "reserve": "Halte eine Reserve hinter dem mittleren Damm."
+        },
+        "lose": {
+          "1": "Weniger als 8 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_04": {
@@ -13124,6 +13186,10 @@
         },
         "hint": {
           "fleet": "Setz die Schiffe gegen die Kolonnen an der Küste ein."
+        },
+        "lose": {
+          "1": "Ein Schleusenwärter fällt",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_05": {
@@ -13138,6 +13204,10 @@
         },
         "hint": {
           "airship": "Hol das Luftschiff zurück, bevor der Treibstoff zur Neige geht."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_06": {
@@ -13151,6 +13221,10 @@
         },
         "hint": {
           "walls": "Haubitzen brechen die Mauern; die Briten halten nicht ewig."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_07": {
@@ -13164,6 +13238,10 @@
         },
         "hint": {
           "villages": "Nimm ein Dorf nach dem anderen und lass eine Wache zurück."
+        },
+        "lose": {
+          "1": "Amiens fällt",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_08": {
@@ -13177,6 +13255,10 @@
         },
         "hint": {
           "gas": "Halte Abstand: Gas trifft auch die Nachbarn. Deine Geschütze reichen weiter."
+        },
+        "lose": {
+          "1": "Vor dem Fluss unter 14 Einheiten sind",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_09": {
@@ -13191,6 +13273,10 @@
         },
         "hint": {
           "tanks": "Die Panzer voran, die Infanterie dicht dahinter."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
         }
       },
       "foch_10": {
@@ -13210,6 +13296,10 @@
         "act": {
           "battle": "Der Angriff beginnt. Vor Amiens stehen die Bunker im Weg.",
           "decision": "Jetzt bleibt nur die Hindenburglinie."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt"
         }
       }
     },
