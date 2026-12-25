@@ -63,22 +63,6 @@ void main() {
     }
   });
 
-  test('a mission of antiquity stays in it, whatever is researched', () {
-    for (final chapter in [for (final c in Campaign.chapters) if (c.id == 'alexander' || c.id == 'caesar') c]) {
-      for (final m in chapter.missions) {
-        var state = startOf(m);
-        final r = state.researchOf(ScenarioStart.humanId);
-        state = state.copyWith(research: {
-          ...state.research,
-          ScenarioStart.humanId: r.copyWith(
-              completed: {...r.completed, for (final t in TechTree.standard.technologies) if (t.era == 1) t.id}),
-        });
-        expect(EraRules.eraOf(state, ScenarioStart.humanId), 1, reason: m.id);
-        expect(ResearchRules.available(state, ScenarioStart.humanId).where((t) => t.era > 1), isEmpty, reason: m.id);
-      }
-    }
-  });
-
   // The screens of the campaign take the first and the last mission of a chapter.
   test('no chapter is empty', () {
     for (final c in Campaign.chapters) {

@@ -27,8 +27,7 @@ abstract final class EraView {
   /// technology. Null for the last era.
   static EraGate? gateOf(GameState state, String me, int era) {
     final next = era + 1;
-    // (none out of the last era, and none beyond the era a mission is set in)
-    if (next > ResearchRules.eraCap(state)) return null;
+    if (next > TechTree.standard.maxEra) return null;
     final done = state.researchOf(me).completed;
     final techs = techsOf(era);
     final have = techs.where((t) => done.contains(t.id)).length;

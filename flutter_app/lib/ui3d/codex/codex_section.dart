@@ -56,9 +56,6 @@ class CodexEntry {
   /// The name of the technology it still needs.
   final String? needs;
 
-  /// The mission of the game closes that technology.
-  final bool closed;
-
   /// The sentences of the plain page ('' for none).
   final String text;
 
@@ -75,7 +72,6 @@ class CodexEntry {
     this.era,
     this.unlocked,
     this.needs,
-    this.closed = false,
     this.text = '',
   });
 }

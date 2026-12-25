@@ -44,7 +44,7 @@ class UnitPage extends StatelessWidget {
             ? null
             : unlocked
                 ? (Icons.check_circle, HudStyle.good, s.available)
-                : (Icons.lock_outline, HudStyle.gold, entry.closed ? s.closedInMission : entry.needs == null ? s.locked : s.needsResearch(entry.needs!)),
+                : (Icons.lock_outline, HudStyle.gold, entry.needs == null ? s.locked : s.needsResearch(entry.needs!)),
         text: entry.text,
       ),
       CodexBlock(
