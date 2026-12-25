@@ -96,4 +96,80 @@ void main() {
     expect(to.values[one], isNotNull);
     expect(store.values.containsKey(one), isFalse);
   });
+
+  test('writes that meet do not lose an edit or bring a deleted map back', () async {
+    final one = (await MapLibrary.save(map())).key!;
+    await Future.wait([MapLibrary.save(map('Mine', 9), key: one), MapLibrary.rename(one, 'New')]);
+    final both = (await MapLibrary.read(one))!.map;
+    expect((both.name, both.id), ('New', map('x', 9).id));
+
+    await Future.wait([MapLibrary.delete(one), MapLibrary.rename(one, 'Ghost')]);
+    expect(await MapLibrary.list(), isEmpty);
+
+    final two = (await MapLibrary.save(map())).key!;
+    await Future.wait([MapLibrary.copy(two), MapLibrary.copy(two)]);
+    expect((await MapLibrary.list()).map((m) => m.map.name), unorderedEquals(['Mine', 'Mine 2', 'Mine 3']));
+  });
+
+  testWidgets('a write in one test does not block the next (first)', (tester) async {
+    await tester.runAsync(() => MapLibrary.save(map()));
+  });
+
+  testWidgets('a write in one test does not block the next (second)', (tester) async {
+    final written = await tester.runAsync(() => MapLibrary.save(map()));
+    expect(written!.problem, isNull);
+  });
+
+  test('an entry the store cannot give does not hide the others', () async {
+    final one = (await MapLibrary.save(map())).key!;
+    store.values['map.1'] = 'x';
+    SaveStore.pinned = _Broken(store, 'map.1');
+    expect((await MapLibrary.list()).map((m) => m.key), [one]);
+    expect(await MapLibrary.read('map.1'), isNull);
+    expect((await MapLibrary.copy('map.1')).problem, MapStoreProblem.failed);
+  });
+
+  test('a move never puts an older map over a newer one, and undoes what it replaced when it fails', () async {
+    Future<String> entryOf(DrawnMap m, DateTime at) async {
+      final other = MemoryStore();
+      SaveStore.pinned = other;
+      final key = (await MapLibrary.save(m, now: at)).key!;
+      SaveStore.pinned = store;
+      return other.values[key]!;
+    }
+
+    final old = await entryOf(map('old'), DateTime(2026, 1, 1)), fresh = await entryOf(map('new'), DateTime(2026, 2, 1));
+    for (final (inFrom, inTo, expected) in [(old, fresh, fresh), (fresh, old, fresh)]) {
+      final from = MemoryStore()..values['map.5'] = inFrom;
+      final to = MemoryStore()..values['map.5'] = inTo;
+      await moveSaves(from: from, to: to);
+      expect(to.values['map.5'], expected);
+      expect(from.values, isEmpty);
+    }
+
+    // A move that fails later: the older map in the target is back.
+    final from = MemoryStore()..values.addAll({'map.5': fresh, 'game_save_list': '["not an entry"]'});
+    final to = MemoryStore()..values['map.5'] = old;
+    await expectLater(moveSaves(from: from, to: to), throwsA(anything));
+    expect(to.values['map.5'], old);
+
+    // A full target: nothing arrives, nothing is lost.
+    final maps = MemoryStore()..values['map.5'] = fresh;
+    final full = MemoryStore()..room = 1;
+    await expectLater(moveSaves(from: maps, to: full), throwsA(isA<SaveStoreFull>()));
+    expect(maps.values, {'map.5': fresh});
+    expect(full.values, isEmpty);
+  });
+}
+
+/// A store that cannot read one of its keys, as a damaged file.
+class _Broken extends MemoryStore {
+  _Broken(MemoryStore of, this.bad) {
+    values.addAll(of.values);
+  }
+
+  final String bad;
+
+  @override
+  Future<String?> read(String key) async => key == bad ? throw const FormatException('not UTF-8') : super.read(key);
 }
