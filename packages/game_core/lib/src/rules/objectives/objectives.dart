@@ -2,6 +2,7 @@ import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/objective_state.dart';
 import '../../models/map/position.dart';
+import '../../models/same_sort.dart';
 import '../../models/units/unit.dart';
 import 'effects.dart';
 import 'orders.dart';
@@ -162,7 +163,7 @@ final class Objectives {
   List<Arrival> arrivals(ObjectiveState progress) => [
         for (final t in allTriggers)
           if (progress.due[t.id] case final round?) Arrival(t.id, round, [...t.then.whereType<Spawn>()]),
-      ]..sort((a, b) => a.round.compareTo(b.round));
+      ]..sortSame((a, b) => a.round != b.round ? a.round.compareTo(b.round) : a.trigger.compareTo(b.trigger));
 
   /// What still waits to be given to the player.
   Iterable<Waiting> stillWaiting(ObjectiveState progress) => waiting.where((w) => !progress.tags.containsKey(w.tag));
