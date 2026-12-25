@@ -82,6 +82,11 @@ class GameMap3D extends StatefulWidget {
   /// tile with several of my units asks for one of them.
   final void Function(Position at, UnitType type)? onTroopTap;
 
+  /// "Send to…" waits for its destination (see [TapResolver.picksTile]).
+  final bool picksTile;
+  final bool Function(Position at)? boards;
+  final void Function(Position at)? onTapAt;
+
   /// My and others' units on board a ship: the ship stands for them on the
   /// map, and they are no troop (each is chosen on its own to go ashore).
   final Set<String> concealed;
@@ -205,6 +210,9 @@ class GameMap3D extends StatefulWidget {
     required this.onUnitTap,
     required this.onBuildingTap,
     this.onTroopTap,
+    this.picksTile = false,
+    this.boards,
+    this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
     this.enemyUnits,
@@ -283,6 +291,9 @@ class GameMap3D extends StatefulWidget {
         buildings: map.buildings,
         cameraPosition: map.cameraPosition,
         selectedUnitId: map.selectedUnitId,
+        picksTile: map.picksTile,
+        boards: map.boards,
+        onTapAt: map.onTapAt,
         selectedBuildingId: map.selectedBuildingId,
         selectedTilePosition: map.selectedTilePosition,
         validMovePositions: map.validMovePositions,
@@ -1251,6 +1262,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         enemyBuildings: widget.enemyBuildings ?? const [],
         selectedUnitId: widget.selectedUnitId,
         validMoves: widget.validMovePositions,
+        picksTile: widget.picksTile,
+        boards: widget.boards,
       );
 
   /// What a tap at [screen] (local pixels) asks for.
@@ -1466,6 +1479,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _motion.tap(position, _now);
       _syncMotion(TickerMode.valuesOf(context).enabled);
     }
+    final at = switch (tap) {
+      TapTile(:final position) || ChooseAt(:final position) => position,
+      TapUnit(:final id) => widget.units.where((u) => u.id == id).firstOrNull?.position,
+      TapBuilding() => null,
+    };
+    if (at != null) widget.onTapAt?.call(at);
     switch (tap) {
       case TapTile(:final position):
         _foundingNoteFor(position);
