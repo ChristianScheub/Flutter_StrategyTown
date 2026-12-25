@@ -53,8 +53,8 @@ final genghisNight = mission(
     defeat: const [commanderLost],
     roundLimit: 30,
     stars: const [
-      Goal('fast', ByRound(14)),
-      Goal('few', LostAtMost(3, units: {UnitType.rider, UnitType.archer, UnitType.knight})),
+      Goal('fast', ByRound(20)),
+      Goal('few', LostAtMost(6, units: {UnitType.rider, UnitType.archer, UnitType.knight})),
     ],
     locks: antiquity,
     hints: const [Hint('camps', Not(Fired('alarm')))],

@@ -12,6 +12,7 @@ import 'package:game_scenarios/src/campaign/genghis/g10.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'support/star_proof.dart';
 import 'support/solutions_genghis.dart';
 
 /// Genghis Khan's life before it takes its place in the campaign list.
@@ -95,4 +96,12 @@ void main() {
     expect(o.battle!.fleesBelow, fighters.length ~/ 2);
     expect(tags[o.battle!.general], hasLength(1));
   });
+
+  // The plain way of playing earns every bonus star of missions 1 to 9 (the Indus has its own test).
+  for (final m in missions.take(9)) {
+    test('${m.id}: every bonus star can be earned', () {
+      final got = starsOf(m, genghisSolutions[m.id]!(), (wait: 0, radius: 7, seed: 5));
+      expect(got, {for (final s in m.objectives!.stars) s.id});
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
 }

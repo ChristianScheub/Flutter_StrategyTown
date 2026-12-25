@@ -44,7 +44,6 @@ final genghisFires = mission(
     ],
     triggers: const [
       Trigger('charge', Units(area: Area(17, 1, 34, 20)), []),
-      Trigger('khanDown', AllOf([GroupBeaten('tayang'), Not(Fired('broken'))]), []),
       Trigger('broken', AnyOf([GroupBeaten('tayang'), GroupBroken({'naiman', 'guard', 'tayang'}, fewerThan: 13)]), [
         Rout({'naiman', 'guard', 'tayang', 'jamukha'}),
       ]),
@@ -60,7 +59,7 @@ final genghisFires = mission(
     defeat: const [commanderLost, Not(Units(min: 8))],
     roundLimit: 45,
     stars: const [
-      Goal('khan', Fired('khanDown')),
+      Goal('fast', ByRound(12)),
       Goal('few', LostAtMost(8, units: {UnitType.rider, UnitType.archer, UnitType.knight})),
     ],
     locks: antiquity,

@@ -45,7 +45,7 @@ final genghisBride = mission(
     roundLimit: 40,
     stars: const [
       Goal('few', LostAtMost(2, units: {UnitType.rider, UnitType.archer, UnitType.commander})),
-      Goal('fast', ByRound(22)),
+      Goal('fast', ByRound(25)),
     ],
     locks: antiquity,
     hints: const [Hint('camp', InStage('camp'))],

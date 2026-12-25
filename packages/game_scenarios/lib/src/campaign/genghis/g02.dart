@@ -44,7 +44,7 @@ final genghisGorge = mission(
     roundLimit: 30,
     stars: const [
       Goal('eleven', Units(min: 11)),
-      Goal('guard', LostAtMost(0, units: {UnitType.commander, UnitType.soldierTroop})),
+      Goal('guard', LostAtMost(1, units: {UnitType.soldierTroop})),
     ],
     locks: antiquity,
     hints: const [Hint('gorge', Not(RoundReached(4)))],
