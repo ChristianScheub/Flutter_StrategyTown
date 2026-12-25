@@ -238,11 +238,11 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Defeat:** Your right wing is wiped out before you have taken the heights back, or your commander falls. Also lost when round 50 ends without a win.
 
-**Twist and decision:** The weak wing is yours to defend: if it breaks before the heights are yours, the battle is lost.
+**Twist and decision:** The weak wing is yours to defend: too strong and it draws nobody, too weak and it breaks.
 
 **Mid-battle turn:** You begin on the Pratzen heights and have to give them up. When the enemy has come down to chase your weak wing, you go back up into their middle, and the Russian Guard strikes you from behind.
 
-**Countdown:** The enemy comes down when your centre has left the heights; if you have not left by round 8, the attack columns go for your right wing anyway.
+**Countdown:** If you have not left the heights by round 8, they attack you there.
 
 **Map:** The Pratzen plateau in the middle, where your army starts; the stream behind it; frozen ponds on the right (water).
 
@@ -250,8 +250,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (37) | — | 1 commander, 24 musketeers, 8 dragoons, 4 cannons |
 | Ally: Davout (16) | guard: Spawn on the right wing when that wing is half gone, `Hold` there | 12 musketeers, 4 dragoons |
-| Attack columns (35) | guard: `Hold` beyond the plateau, then `Advance(right wing)` once your centre has left the heights (one-time trigger) or at round 8 | 26 musketeers, 6 dragoons, 3 cannons |
-| Enemy centre (17) | guard: `Hold` beyond the plateau, then `Advance(heights)` once your centre has left them | 14 musketeers, 3 cannons |
+| Attack columns (35) | guard: `Assault` once your centre has left the heights and fewer than 16 of your units stand on the right wing (one-time trigger), or at round 8 if you never leave | 26 musketeers, 6 dragoons, 3 cannons |
+| Enemy centre (17) | guard: `Advance(heights)` on the same trigger | 14 musketeers, 3 cannons |
 | Russian Guard (14) | guard: Spawn behind your line when you have taken the heights back (stage `army`), then `Assault` | 8 dragoons, 6 musketeers |
 
 **Round limit:** 50 · **Food:** 6900

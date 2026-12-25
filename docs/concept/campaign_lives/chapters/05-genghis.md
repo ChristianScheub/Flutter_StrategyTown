@@ -81,7 +81,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Lose at most 2 units | Verliere höchstens 2 Einheiten |
-| Win by round 22 | Siege bis Runde 22 |
+| Win by round 25 | Siege bis Runde 25 |
 
 **Hint**: EN: Riders are fast but thin: hit the guards with your archers first. / DE: Reiter sind schnell, aber verwundbar: Triff die Wachen zuerst mit deinen Schützen.
 
@@ -123,7 +123,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Still have 11 units when you win | Habe beim Sieg noch 11 Einheiten |
-| Keep your commander and both soldier troops | Behalte deinen Feldherrn und beide Soldatentrupps |
+| Lose at most 1 soldier troop | Verliere höchstens 1 Soldatentrupp |
 
 **Hint**: EN: A unit in the gorge holds off many; fire past it with archers. / DE: Eine Einheit in der Schlucht hält viele auf; schieß mit Schützen an ihr vorbei.
 
@@ -167,7 +167,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Keep off the herds until the army is beaten | Meide die Weiden, bis das Heer besiegt ist |
-| Lose at most 4 units | Verliere höchstens 4 Einheiten |
+| Lose at most 8 units | Verliere höchstens 8 Einheiten |
 
 **Hint**: EN: Ride at them, then fall back to your archers: they will follow. / DE: Reite an und weich dann zu deinen Schützen zurück: Sie folgen.
 
@@ -208,8 +208,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Win by round 14 | Siege bis Runde 14 |
-| Lose at most 3 units | Verliere höchstens 3 Einheiten |
+| Win by round 20 | Siege bis Runde 20 |
+| Lose at most 6 units | Verliere höchstens 6 Einheiten |
 
 **Hint**: EN: Do not fight the camps. They only slow you down. / DE: Kämpf nicht gegen die Lager. Sie halten dich nur auf.
 
@@ -253,7 +253,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Defeat Tayang Khan himself | Besiege Tayang Khan selbst |
+| Win by round 12 | Siege bis Runde 12 |
 | Lose at most 8 of your own units | Verliere höchstens 8 eigene Einheiten |
 
 **Hint**: EN: When their khan falls the whole army runs. / DE: Fällt ihr Khan, läuft das ganze Heer davon.
@@ -296,7 +296,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | English | German |
 |---|---|
 | Win by round 30 | Siege bis Runde 30 |
-| Lose no catapult | Verliere kein Katapult |
+| Lose at most 2 catapults | Verliere höchstens 2 Katapulte |
 
 **Hint**: EN: Catapults break walls from three tiles away; guard them. / DE: Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie.
 
@@ -382,7 +382,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose at most 4 units | Verliere höchstens 4 Einheiten |
+| Lose at most 9 units | Verliere höchstens 9 Einheiten |
 | Win by round 35 | Siege bis Runde 35 |
 
 **Hint**: EN: Meet the carts far from the walls. / DE: Fang die Wagen weit vor den Mauern ab.
@@ -426,8 +426,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | English | German |
 |---|---|
-| Lose no knight | Verliere keinen Ritter |
-| Win by round 40 | Siege bis Runde 40 |
+| Lose at most 1 catapult | Verliere höchstens 1 Katapult |
+| Win by round 50 | Siege bis Runde 50 |
 
 **Hint**: EN: Elephants are slow. Keep your distance and shoot. / DE: Elefanten sind langsam. Halte Abstand und schieß.
 
