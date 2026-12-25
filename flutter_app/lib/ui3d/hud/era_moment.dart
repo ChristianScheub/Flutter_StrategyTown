@@ -103,7 +103,7 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
         key: const ValueKey('eraStamp'),
         onTap: widget.onDone,
         child: Stack(children: [
-          const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Sparks()))),
+          const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: StampSparks()))),
           Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -187,8 +187,8 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
 }
 
 /// A few golden dots, always at the same places (no random state).
-class _Sparks extends CustomPainter {
-  const _Sparks();
+class StampSparks extends CustomPainter {
+  const StampSparks();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -200,7 +200,7 @@ class _Sparks extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _Sparks old) => false;
+  bool shouldRepaint(covariant StampSparks old) => false;
 }
 
 /// The short banner of every later era: the numeral, the name, and a link to

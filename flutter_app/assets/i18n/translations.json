@@ -2154,10 +2154,10 @@
         "heights": "Arverni on the heights",
         "aedui": "Aedui"
       },
-      "caesar_20": {
+      "caesar_05": {
         "alesia": "Vercingetorix",
-        "sortie": "Sally from Alesia",
-        "relief": "The relief army"
+        "relief": "The relief army",
+        "germans": "German riders"
       },
       "europe_2020": {
         "ALB": "Albania",
@@ -5130,7 +5130,8 @@
       "removedWorld": "This save uses the old Classic world, which is no longer part of the game, so it cannot be loaded. The save has been kept.",
       "kindQuick": "Quick save",
       "kindAutosave": "Autosave",
-      "kindSaved": "Saved"
+      "kindSaved": "Saved",
+      "removedMission": "This mission was rebuilt, so this save no longer loads. Start it again."
     },
     "digestLines": {
       "digestRound": "Round {{round}}",
@@ -6150,20 +6151,48 @@
           "ways": "There is a second way down, away from the Aedui. Remember it."
         }
       },
-      "caesar_20": {
+      "caesar_05": {
         "title": "Alesia",
-        "brief": "He is inside, and all Gaul is coming to free him. Close the ring first.",
+        "brief": "Vercingetorix is inside, and all Gaul is coming to free him. Close the ring, then look outward. If your ring town falls, it is over.",
         "goal": {
-          "north": "Close the ring: first gap",
-          "south": "Close the ring: second gap",
+          "ring": "Close the inner ring",
           "relief": "Beat the relief army",
-          "walls": "Lose no wall",
-          "fast": "Win by round 28"
+          "take": "Take Alesia",
+          "walls": "Lose at most 5 walls",
+          "fast": "Win by round 40"
         },
         "hint": {
-          "ring": "Your architects stand by the two gaps. Once the ring is closed, the relief comes from outside the ring."
+          "relief": "The relief comes from outside the ring, the sally from inside."
+        },
+        "act": {
+          "relief": "The ring is closed. The relief army attacks.",
+          "town": "The relief army is beaten. Vercingetorix makes a last sally."
         }
-      }
+      },
+      "act": {
+        "deploy": "Deploy",
+        "battle": "Battle",
+        "decision": "Decision"
+      },
+      "actShort": "Act {{number}}",
+      "actTitle": "Act {{number}}: {{name}}",
+      "actStamp": "Act {{number}} · {{name}}",
+      "newGoal": "New goal: {{goals}}",
+      "newGoal_plural": "New goals: {{goals}}",
+      "continue": "Continue",
+      "enemyShort": "Enemy {{left}}/{{total}}",
+      "enemyArmy": "Enemy army: {{left}} of {{total}} units",
+      "fleeRule": "The enemy flees below {{count}} units or if its general falls",
+      "fleeRuleFog": "The enemy flees if its general falls",
+      "fled": "The enemy army flees!",
+      "fledGeneral": "The enemy general has fallen. The rest flees.",
+      "fledFew": "Too few are left. The rest flees.",
+      "goalDone": "{{goal}}, done. Show on the map",
+      "goalOpen": "{{goal}}, not done. Show on the map",
+      "hideGoals": "Hide goals",
+      "backToList": "Back to the list",
+      "roundsLeft": "{{count}} round left",
+      "roundsLeft_plural": "{{count}} rounds left"
     },
     "eraView": {
       "catchUpSeen": "seen: −{{percent}}%",
@@ -8766,10 +8795,10 @@
         "heights": "Arverner auf den Höhen",
         "aedui": "Haeduer"
       },
-      "caesar_20": {
+      "caesar_05": {
         "alesia": "Vercingetorix",
-        "sortie": "Ausfall aus Alesia",
-        "relief": "Entsatzheer"
+        "relief": "Entsatzheer",
+        "germans": "Germanische Reiter"
       },
       "europe_2020": {
         "ALB": "Albanien",
@@ -11742,7 +11771,8 @@
       "removedWorld": "Dieser Spielstand nutzt die alte Klassik-Welt, die nicht mehr zum Spiel gehört, und kann nicht geladen werden. Er bleibt erhalten.",
       "kindQuick": "Schnellstand",
       "kindAutosave": "Autosave",
-      "kindSaved": "Gespeichert"
+      "kindSaved": "Gespeichert",
+      "removedMission": "Diese Mission wurde überarbeitet, der Spielstand lässt sich nicht mehr laden. Starte sie neu."
     },
     "digestLines": {
       "digestRound": "Runde {{round}}",
@@ -12762,20 +12792,48 @@
           "ways": "Es gibt einen zweiten Weg hinab, abseits der Haeduer. Merk ihn dir."
         }
       },
-      "caesar_20": {
+      "caesar_05": {
         "title": "Alesia",
-        "brief": "Er sitzt drinnen, und ganz Gallien kommt, um ihn zu befreien. Schließe erst den Ring.",
+        "brief": "Vercingetorix sitzt drinnen, und ganz Gallien kommt, um ihn zu befreien. Schließ den Ring, dann schau nach außen. Fällt deine Stadt im Ring, ist alles verloren.",
         "goal": {
-          "north": "Ring schließen: erste Lücke",
-          "south": "Ring schließen: zweite Lücke",
+          "ring": "Schließ den inneren Ring",
           "relief": "Schlage das Entsatzheer",
-          "walls": "Verliere keine Mauer",
-          "fast": "Siege bis Runde 28"
+          "take": "Nimm Alesia",
+          "walls": "Verliere höchstens 5 Mauern",
+          "fast": "Siege bis Runde 40"
         },
         "hint": {
-          "ring": "Deine Architekten stehen an den zwei Lücken. Ist der Ring zu, kommt der Entsatz von außen."
+          "relief": "Der Entsatz kommt von außen, der Ausfall von innen."
+        },
+        "act": {
+          "relief": "Der Ring ist geschlossen. Das Entsatzheer greift an.",
+          "town": "Das Entsatzheer ist geschlagen. Vercingetorix wagt einen letzten Ausfall."
         }
-      }
+      },
+      "act": {
+        "deploy": "Aufstellung",
+        "battle": "Schlacht",
+        "decision": "Entscheidung"
+      },
+      "actShort": "Akt {{number}}",
+      "actTitle": "Akt {{number}}: {{name}}",
+      "actStamp": "Akt {{number}} · {{name}}",
+      "newGoal": "Neues Ziel: {{goals}}",
+      "newGoal_plural": "Neue Ziele: {{goals}}",
+      "continue": "Weiter",
+      "enemyShort": "Feind {{left}}/{{total}}",
+      "enemyArmy": "Feindheer: {{left}} von {{total}} Einheiten",
+      "fleeRule": "Der Feind flieht unter {{count}} Einheiten oder wenn sein Feldherr fällt",
+      "fleeRuleFog": "Der Feind flieht, wenn sein Feldherr fällt",
+      "fled": "Das feindliche Heer flieht!",
+      "fledGeneral": "Der feindliche Feldherr ist gefallen. Der Rest flieht.",
+      "fledFew": "Zu wenige sind übrig. Der Rest flieht.",
+      "goalDone": "{{goal}}, erfüllt. Auf der Karte zeigen",
+      "goalOpen": "{{goal}}, offen. Auf der Karte zeigen",
+      "hideGoals": "Ziele ausblenden",
+      "backToList": "Zurück zur Liste",
+      "roundsLeft": "Noch {{count}} Runde",
+      "roundsLeft_plural": "Noch {{count}} Runden"
     },
     "eraView": {
       "catchUpSeen": "gesehen: −{{percent}} %",
