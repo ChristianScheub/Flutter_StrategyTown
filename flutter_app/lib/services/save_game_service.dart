@@ -169,6 +169,7 @@ class SaveGameService {
         'players': gameState.playerManager.playerIds.length,
         if ((levelSummary?.call() ?? '').isNotEmpty) 'level': levelSummary!.call(),
         if (gameState.fogOfWar) 'fog': true,
+        if (gameState.map.drawn case final drawn?) 'map': drawn.name,
       };
 
       // Update save list

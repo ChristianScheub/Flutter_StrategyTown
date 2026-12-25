@@ -472,6 +472,10 @@ The owner's additions of 2026-12-24 (switch for an endless world, import and exp
 
 ![Additions](images/04-additions-endless-import-export.png)
 
+The screens as built (stage 3, real app, 2026-12-25; `flutter_app/test/screenshots/own_map_screenshots_test.dart`):
+
+![The built screens](images/05-screens-flow2.png)
+
 ## 8. Where the content of this document lives
 
 | Looking for | Section |
