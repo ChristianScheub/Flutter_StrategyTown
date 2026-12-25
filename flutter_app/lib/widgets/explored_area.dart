@@ -51,8 +51,10 @@ class ExploredArea {
 
   /// Takes what [viewedToJson] gave; anything else is nothing looked at.
   void restoreViewed(List<int>? v) {
-    _viewed = v != null && v.length == 4 && v[0] <= v[2] && v[1] <= v[3] && v.every((n) => n.abs() <= worldEdge)
-        ? (minX: v[0], minY: v[1], maxX: v[2], maxY: v[3])
+    // Near the world's edge the shown box reaches a little past it (its margin and grid): such a value is cut, not dropped.
+    int cut(int n) => n.clamp(-worldEdge - 4 * lookStep, worldEdge + 4 * lookStep);
+    _viewed = v != null && v.length == 4 && v[0] <= v[2] && v[1] <= v[3]
+        ? (minX: cut(v[0]), minY: cut(v[1]), maxX: cut(v[2]), maxY: cut(v[3]))
         : null;
   }
 

@@ -56,9 +56,6 @@ class TerrainCoarse {
   /// Most time spent in one frame on squares that are not there yet.
   static const Duration quickBudget = Duration(milliseconds: 40);
 
-  /// From this many tiles to a cell's side on, a square may wait for a later frame.
-  static const int farCell = 32;
-
   /// Most time spent making squares in full in one frame; the rest follows in the next frames. A square that is not there at all is
   /// made at once in a quick form (one tile a cell, flat) and in full later.
   final Duration buildBudget;
@@ -98,6 +95,7 @@ class TerrainCoarse {
     required Object mapStamp,
     int seenStamp = 0,
     CoarseLand? land,
+    bool waits = false,
   }) {
     final watch = Stopwatch()..start();
     final s = cellFor(camera.zoom);
@@ -123,9 +121,9 @@ class TerrainCoarse {
       final key = (s, cx, cy);
       var square = _squares.remove(key);
       if (square == null || square.quick || square.stamp != stamp) {
-        // Very far out in a world that is made as it is looked at, even the quick forms take a while: the rest waits for the
-        // next frames, on the calm ground behind the map.
-        if (square == null && s >= farCell && made > 0 && watch.elapsed >= quickBudget) {
+        // In a world that is made as it is looked at ([waits]), even the quick forms take a while: the rest waits for the next
+        // frames, on the calm ground behind the map.
+        if (square == null && waits && made > 0 && watch.elapsed >= quickBudget) {
           pending++;
           continue;
         }
@@ -144,6 +142,11 @@ class TerrainCoarse {
     }
     _evict();
   }
+
+  /// [typeAt] with plain sea beyond [edge] tiles from the start: far out the screen reaches past where the game ends, and
+  /// nothing is made of the world there.
+  static TypeLookup within(TypeLookup typeAt, int edge) =>
+      (x, y) => x > edge || x < -edge || y > edge || y < -edge ? TileType.water : typeAt(x, y);
 
   /// Draws the tiles of the square of [cells] x [cells] tiles ([cx], [cy]) of the terrain's own chunks, one cell a tile: what stands in
   /// for a chunk of the near terrain that is not made yet (the same land, without its trees and stones; the land of the owners is drawn
@@ -454,6 +457,7 @@ class TerrainCoarsePainter extends CustomPainter {
     required this.coarse,
     required this.camera,
     required this.typeAt,
+    this.waits = false,
     required this.seen,
     required this.mapStamp,
     required this.seenStamp,
@@ -465,6 +469,9 @@ class TerrainCoarsePainter extends CustomPainter {
   final TerrainCoarse coarse;
   final IsoCamera camera;
   final TypeLookup typeAt;
+
+  /// See [TerrainCoarse.paint].
+  final bool waits;
   final SeenLookup? seen;
   final Object mapStamp;
   final int seenStamp;
@@ -483,7 +490,7 @@ class TerrainCoarsePainter extends CustomPainter {
       canvas.scale(cam.zoom);
       final c = cam.centerBase;
       canvas.translate(-c.dx, -c.dy);
-      coarse.paint(canvas, cam, typeAt: typeAt, seen: seen, mapStamp: mapStamp, seenStamp: seenStamp, land: land);
+      coarse.paint(canvas, cam, typeAt: typeAt, waits: waits, seen: seen, mapStamp: mapStamp, seenStamp: seenStamp, land: land);
       canvas.restore();
       if (coarse.pending > 0) tick.requestFrame();
     } catch (e, s) {

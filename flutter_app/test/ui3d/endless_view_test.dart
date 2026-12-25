@@ -2,6 +2,7 @@
 // overview, how far the view zooms out), up to a limit; with fog of war looking shows nothing new.
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/camera/iso_camera.dart';
+import 'package:flutter_city_frontend/ui3d/render/terrain_coarse.dart';
 import 'package:flutter_city_frontend/ui3d/render/world_picture.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
@@ -187,7 +188,30 @@ void main() {
     }
   });
 
-  testWidgets('zoomed out to the whole world no frame takes long, and a tap near an own mark goes to it', (tester) async {
+  test('far out nothing is made past the end of the world, and a world seen near its edge loads as it was saved', () {
+    var asked = 0;
+    final typeAt = TerrainCoarse.within((x, y) {
+      asked++;
+      return TileType.grass;
+    }, ExploredArea.worldEdge);
+    expect(typeAt(1001, 0), TileType.water);
+    expect(typeAt(0, -1001), TileType.water);
+    expect(asked, 0);
+    expect(typeAt(1000, -1000), TileType.grass);
+
+    final edge = game().copyWith(units: [unitAt(UnitType.settler, 990, 0)]);
+    final e = ExploredArea()
+      ..see(edge, 'player')
+      ..showWorld(edge)
+      ..lookAt(-900, -900, 900, 900);
+    final again = ExploredArea()
+      ..restore(e.toJson())
+      ..restoreViewed(e.viewedToJson)
+      ..showWorld(edge);
+    expect((again.frameMinX, again.frameMaxX, again.frameMinY, again.frameMaxY), (e.frameMinX, e.frameMaxX, e.frameMinY, e.frameMaxY));
+  });
+
+  testWidgets('zoomed out to the whole world the land fills over some frames, and a tap near an own mark goes to it', (tester) async {
     tester.view.physicalSize = view;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -212,19 +236,13 @@ void main() {
       ),
     ));
     await tester.pump(const Duration(seconds: 1));
+    final coarse = tester.state<GameMap3DState>(find.byType(GameMap3D)).debugCoarse;
     controller.setZoom!(0.0001);
-    var longest = 0;
-    final watch = Stopwatch();
-    final times = <int>[];
+    await tester.pump();
+    expect(coarse.pending, greaterThan(0), reason: 'not all in one frame');
     for (var i = 0; i < 60; i++) {
-      watch
-        ..reset()
-        ..start();
       await tester.pump(const Duration(milliseconds: 100));
-      times.add(watch.elapsedMilliseconds);
-      if (watch.elapsedMilliseconds > longest) longest = watch.elapsedMilliseconds;
     }
-    debugPrint('longest frame zoomed out: $longest ms, frames: $times, squares ${tester.state<GameMap3DState>(find.byType(GameMap3D)).debugCoarse.built}');
     final state = tester.state<GameMap3DState>(find.byType(GameMap3D));
     expect(state.debugCoarse.pending, 0, reason: 'the land is all there after a while');
     final marks = tester.widget<CustomPaint>(find.byKey(const ValueKey('own-marks'))).painter! as OwnMarksPainter;

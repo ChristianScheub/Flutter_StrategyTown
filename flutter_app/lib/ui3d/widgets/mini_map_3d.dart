@@ -251,18 +251,24 @@ class _MiniMap3DState extends State<MiniMap3D> {
     return MiniMapFit.of(x0 - 2, y0 - 2, x1 + 2, y1 + 2, widget.size);
   }
 
-  /// How near to one of the player's own marks a tap goes to it, in a world that may be seen very wide.
+  /// How near to one of the player's own marks a tap goes to it, and from how many tiles across the shown world on (in a
+  /// smaller one the land beside a city can be hit).
   static const double _nearMark = 24;
+  static const int _wide = 512;
 
-  void _jump(Offset local, MiniMapFit fit, {bool tap = false}) {
-    if (tap && widget.view.held) {
-      final own = nearestMark([
-        for (final b in widget.myBuildings)
-          if (b.type == BuildingType.cityCenter) b.position,
-        for (final u in widget.myUnits) u.position,
-      ], local, (p) => fit.toBox(p.x + 0.5, p.y + 0.5), _nearMark);
-      if (own != null) return widget.onJump(own);
-    }
+  /// After a tap: onto the player's own city or troop it was near.
+  void _snap(Offset local, MiniMapFit fit) {
+    final e = widget.explored;
+    if (!widget.view.held || e.frameMaxX - e.frameMinX <= _wide) return;
+    final own = nearestMark([
+      for (final b in widget.myBuildings)
+        if (b.type == BuildingType.cityCenter) b.position,
+      for (final u in widget.myUnits) u.position,
+    ], local, (p) => fit.toBox(p.x + 0.5, p.y + 0.5), _nearMark);
+    if (own != null) widget.onJump(own);
+  }
+
+  void _jump(Offset local, MiniMapFit fit) {
     final (x, y) = fit.toTile(local);
     widget.onJump(Position(x: x.floor(), y: y.floor()));
   }
@@ -292,7 +298,8 @@ class _MiniMap3DState extends State<MiniMap3D> {
       ),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (d) => _jump(d.localPosition, fit, tap: true),
+        onTapDown: (d) => _jump(d.localPosition, fit),
+        onTapUp: (d) => _snap(d.localPosition, fit),
         onPanUpdate: (d) => _jump(d.localPosition, fit),
         child: RepaintBoundary(
           child: CustomPaint(

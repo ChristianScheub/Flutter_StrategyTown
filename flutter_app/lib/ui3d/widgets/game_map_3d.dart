@@ -1912,7 +1912,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                             painter: TerrainCoarsePainter(
                               coarse: _coarse,
                               camera: _camera.copy(),
-                              typeAt: widget.map.terrainAt,
+                              // An endless world is made as it is looked at: nothing past its end, and spread over frames.
+                              typeAt: explored?.limit == null ? widget.map.terrainAt : TerrainCoarse.within(widget.map.terrainAt, ExploredArea.worldEdge),
+                              waits: explored?.limit != null,
                               seen: seen,
                               mapStamp: farStamp,
                               seenStamp: _seenVersion,
@@ -2083,7 +2085,14 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             _queue.playerMoved();
             // With the whole of an endless world on the screen it stands in the middle: a jump has to come nearer.
             if (explored.limit != null && _camera.zoom < IsoCamera.detailStart) {
-              _flyToWorld(p.x + 0.5, p.y + 0.5, zoom: _tapZoom);
+              // At once: a flight begun anew with every step of a drag would not get anywhere.
+              _flight.stop();
+              setState(() {
+                _camera.zoom = _tapZoom;
+                _camera.centerX = p.x + 0.5;
+                _camera.centerY = p.y + 0.5;
+                _keepInView();
+              });
             } else {
               flyTo(p);
             }
