@@ -1,10 +1,10 @@
 # Campaign of lives: ten chapters, each a commander's life
 
-> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
+> **ACCEPTED**: go of the owner on 2026-12-25 (section 16). The engine part is being built; screens wait for the UX expert.
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Accepted |
 | **Created** | 2026-12-25 |
 | **Last updated** | 2026-12-25 |
 | **Implementation** | planned now: stages in section 16 |
@@ -92,7 +92,7 @@ The owner gave the go for design and construction (2026-12-25).
 | R-01 | A computer side of a mission can follow orders per tagged group, switched by conditions | MUST | D-03 |
 | R-02 | An army breaks when its general falls or half of it is gone; the rest flees | MUST | owner |
 | R-03 | The great battle has three acts with an allied army | MUST | owner brief |
-| R-04 | Each chapter starts in its era with research, cities and army | MUST | owner |
+| R-04 | Each chapter starts directly in its era with research, cities and army: every mission has research and army; at least three missions of each chapter, its finale among them, give the player a city | MUST | owner, D-10 |
 | R-05 | Finished stars survive the rebuild of Caesar where the mission survives | SHOULD | D-06 |
 | R-06 | A save of a removed mission gives a clear message | MUST | D-07 |
 | N-01 | A round of a finale stays usable on a phone: the computer turns of a finale take under 3 s in the release web build with the CPU slowed 4 times (proposal) | MUST | |
@@ -125,7 +125,8 @@ The owner gave the go for design and construction (2026-12-25).
 | 9 | The Second World War (Eisenhower) | Normandy | V |
 | 10 | Modern (an invented commander) | the decisive battle | VI |
 
-The eras are the plan; each chapter file fixes its own. The antiquity chapters use technologies up to era II (6.3). The missions, story and numbers of each chapter are in
+Chapter 1 has no chapter file. Chapters 8 to 10 are not written yet; each needs a reviewed chapter file (story, history,
+building blocks) before it is built. The eras are the plan; each chapter file fixes its own. The antiquity chapters use technologies up to era II (6.3). The missions, story and numbers of each chapter are in
 `chapters/NN-name.md`.
 
 ### 6.2 Rules
@@ -161,14 +162,18 @@ in any act.
 touches its map, stage ids, trigger ids or tags, or adds orders or triggers that act on a running game, needs a new
 mission id.
 
-**Army breaks.** A mission-wide trigger "general beaten or fewer than N left" with the effect `Rout`: the remaining
-units of the groups, and what they carry, leave the map. `Rout` works on computer sides with a role only. It counts as
+**Army breaks.** A mission-wide trigger "general beaten or fewer than N left" (id `break`) with the effect `Rout`: the
+remaining units of the groups, and what they carry, leave the map. It can happen in any act, so every goal of a stage of
+a great battle also holds once it has fired (`AnyOf([goal, Fired('break')])`), and a trigger that spawns enemies holds
+only while it has not (`Not(Fired('break'))`). A mission may keep a last goal on purpose (take the camp). The groups of
+the break name no late reinforcements. A test breaks an army in act 1. `Rout` works on computer sides with a role only. It counts as
 beaten for goals, not as a loss for stars.
 
 **Computer sides in later eras.** A scripted side can be given technologies (and then needs a library). Its stock is
 large enough that it cannot starve before the round limit.
 
-**Three acts.** Stage 1 deploy (reach areas with named groups, or a round passes), stage 2 battle (the orders of the
+**Three acts.** Stage 1 deploy (reach a landmark the player can see, a building or a piece of terrain the text names,
+with named groups, or a round passes), stage 2 battle (the orders of the
 enemy act by section; an allied side fights with its own orders), stage 3 decision (flank attack, fallen general or
 reinforcements), then the army breaks.
 
@@ -215,7 +220,7 @@ Orders replace nothing of the free game's computer players. A rival (a full comp
 - Orders also move unarmed units (carts); the role alone moves only fighters, as before.
 - A holding group can be shot down from range: a chapter adds "once it has lost N, assault".
 - A content test checks every mission: each order names a side with a role, every group is placed or spawned, every
-  `Fired` and `InStage` names a real id.
+  `Fired` and `InStage` names a real id, and trigger ids are unique across stages and the mission.
 - A save of a removed mission: the map is read first and would fail as "map not loaded". The scenario id is checked
   before the map, a typed error is thrown and the app says that the mission was rebuilt (text with the UX expert).
 - Orders and air units: scripted sides do not manage fuel; enemy planes stay `guard` next to an airfield.
@@ -269,12 +274,14 @@ The UX verdict and the recommended combination are in 6.4.
 |---|---|---|---|---|
 | D-01 | 2026-12-25 | Ten chapters, one life each, ten missions, a great battle last | owner | Decided |
 | D-02 | 2026-12-25 | The Phalanx is replaced by existing units (pikemen); elephants exist | owner | Decided |
-| D-03 | 2026-12-25 | Orders live in the mission definition and read only the game state | saves unchanged, no memory | Proposed |
-| D-04 | 2026-12-25 | No new saved fields: switches are conditions on triggers already saved | compatibility | Proposed |
-| D-05 | 2026-12-25 | New mission ids `<chapter>_NN` (`caesar_01` ... `caesar_10`, `alexander_01` ...) | ids never reused | Proposed |
-| D-06 | 2026-12-25 | Gergovia keeps `caesar_19` (map unchanged, stars and saves stay). The rebuilt Alesia is a new id and takes over the stars of `caesar_20`. All other old Caesar stars are ignored | a new map under an old id would corrupt an old save; `caesar_11` is not Bibracte but the grain road | Proposed |
-| D-07 | 2026-12-25 | Removed missions are deleted; their saves show a clear message | no dead files to maintain | Proposed |
-| D-08 | 2026-12-25 | Broken armies leave the map at once; how it is shown is a screen question for the UX expert | simplest rule the player can read | Proposed |
+| D-03 | 2026-12-25 | Orders live in the mission definition and read only the game state | saves unchanged, no memory | Decided |
+| D-04 | 2026-12-25 | No new saved fields: switches are conditions on triggers already saved | compatibility | Decided |
+| D-05 | 2026-12-25 | New mission ids `<chapter>_NN` (`caesar_01` ... `caesar_10`, `alexander_01` ...) | ids never reused | Decided |
+| D-06 | 2026-12-25 | Gergovia keeps `caesar_19` (map unchanged, stars and saves stay). The rebuilt Alesia is a new id and takes over the stars of `caesar_20`. All other old Caesar stars are ignored | a new map under an old id would corrupt an old save; `caesar_11` is not Bibracte but the grain road | Decided |
+| D-07 | 2026-12-25 | Removed missions are deleted; their saves show a clear message | no dead files to maintain | Decided |
+| D-09 | 2026-12-25 | Screens: the combination of 6.4 (chapter list, mission list or two columns, full briefing, act panel, act moment, message, end) | UX verdict; confirmed with the UX expert before it is built | Decided |
+| D-10 | 2026-12-25 | Field missions need no city; three missions per chapter, the finale among them, have one | the owner asked for cities; a battle far from home has none | Decided |
+| D-08 | 2026-12-25 | Broken armies leave the map at once; how it is shown is a screen question for the UX expert | simplest rule the player can read | Decided |
 
 The Caesar chapter's ids (position in the chapter, new id, what happens to today's mission):
 
@@ -334,7 +341,7 @@ tiles once per unit and shares one path per group and target; finales are measur
 
 #### ADR-001: Orders are data, the agent stays without memory
 
-- **Status:** Proposed · **Date:** 2026-12-25
+- **Status:** Accepted · **Date:** 2026-12-25
 - **Context:** a loaded game must play on as before; missions are data files.
 - **Decision:** an ordered list of `Order` in `Objectives`; the first match per unit wins.
 - **Consequences:** no save change; behaviour can only depend on what is saved (position, round, stage, fired triggers).
@@ -433,18 +440,18 @@ flowchart TD
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
-| Q-01 | Screen flow for ten chapters | three flows of section 7 | the combination of 6.4 | screens | Recommended by UX |
-| Q-02 | Enemy army leaves at once or walks off | D-08 | at once, with a message | Alesia | Open |
+| Q-01 | Screen flow for ten chapters | three flows of section 7 | the combination of 6.4 | screens | Closed: D-09 |
+| Q-02 | Enemy army leaves at once or walks off | D-08 | at once, with a message | Alesia | Closed: D-08 |
 
 ## 16. Implementation plan
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
 | 1 | Orders, new conditions and effects, army break | tests; determinism green | free game | concept |
-| 2 | Alesia as a great battle (prototype), with the act panel and the break message | test player wins, waiting does not; round time measured; UX agreement | | 1 |
+| 2 | Alesia as a great battle (prototype), with the act panel and the break message | test player wins, waiting does not; N-01 met as defined there, also with a synthetic army as large as the largest finale (else: smaller finales or cheaper orders before stage 5); UX agreement | | 1 |
 | 3 | Caesar as a life | all ten won by the test player; stars and saves as D-06, D-07 | | 2, the act panel and break message of 6.4 |
 | 4 | Screens for ten chapters | UX agreement, screen tests | | UX |
-| 5 | Chapters 2, 3, 5 to 10, one pull request each | as stage 3 | | 2, 4 |
+| 5 | Chapters 2, 3, 5 to 10, one pull request each | as stage 3; chapters 8 to 10 first need a reviewed chapter file | | 2, 4 |
 
 **Approval gate.** `Go: 2026-12-25, design and construction of all chapters`, given by the owner to the coordinating
 session, which passed it on with: merge without waiting for the owner. The owner keeps the last word and plays the
@@ -470,6 +477,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
+| 2026-12-25 | Opus (loop 1) | concept | early break, invisible areas, chapters 8 to 10, cities, performance gate, open decisions, index | accepted: 6.2, R-04, D-09, D-10, stage table |
 | 2026-12-25 | Haiku (challenge 3) | chapters 2 to 4 | no defeat conditions | sent to the author |
 | 2026-12-25 | Haiku (challenge 3) | chapters | roles cannot time a move, unarmed units need orders | accepted: 6.2; authors to write orders |
 | 2026-12-25 | Haiku (challenge 3) | chapters | escape goal equals defeat threshold | accepted: 6.3; sent to the authors |
@@ -507,6 +515,8 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Opus review of the concept incorporated; status Accepted. |
+| 2026-12-25 | Challenge round 3 incorporated. |
 | 2026-12-25 | Challenge round 2 and the UX verdict incorporated (`Assault`, `GroupLeft`, great battle vs finale, screens). |
 | 2026-12-25 | Challenge round 1 incorporated (order timing and areas, frozen ids, Caesar id table, finale messages, performance target). |
 | 2026-12-25 | Architecture review incorporated (sets of groups, `GroupBroken`, mission-wide triggers, `ChangeSide`, rout limits, unknown-mission error, performance). |
