@@ -548,6 +548,13 @@ Second step, the stack move command itself (before > after): 123 units 149 > 27 
 step on was looked for among all units for every tile of every unit of the stack, and every single move looked at all
 units for what was seen. Same games (determinism check). Open: the map's layout is still made anew when the selected
 unit changes.
+Third step (same pixels): the map's painter worked out the visible part of the screen anew for every tile it asked
+about (a city's zones alone are thousands of tiles), and the screen filtered all units and buildings by owner at every
+change. Before > after, command plus first frame: move one unit 75 > 54 ms, select a unit 56 > 40 (worst frame 47 > 28),
+a tap on a tile 30 > 14. These wall times include waiting for the next screen refresh; the work itself for a selection is
+about 4-17 ms on the VM. Left, each about 1-4 ms: the map's layout and motion after a move or a new selected unit, the
+rank badge after a move; the camera's glide to a selection is drawing of the map.
+
 - **01:46** Merged since the last entry: PR 736 (selecting a stack late in a game about half the time) and PR 740 (the
   move of a large stack 149 -> 27 ms; both VM, same pixels and games). PR 734 (computer players reconsider slow things
   less often) is being closed: review found that a shut-in army could stop asking for passage, and only 1.8 % was shown.
