@@ -51,8 +51,9 @@ class DefenseView {
   /// at the nearest fighter first, so it is "up to".
   static int threatAt(GameState state, Unit unit, Position at, [List<(Building, TowerReach)>? towers]) {
     var worst = 0;
-    final probe = unit.copyWith(position: at);
-    final there = state.copyWith(units: [for (final u in state.units) u.id == unit.id ? probe : u]);
+    // Made for the first tower in reach: a copy of the game with all its units, for every tile a unit can go to.
+    late final probe = unit.copyWith(position: at);
+    late final there = state.copyWith(units: [for (final u in state.units) u.id == unit.id ? probe : u]);
     for (final (b, r) in towers ?? enemyTowers(state, unit.ownerID)) {
       if (b.position.manhattanDistance(at) > r.range) continue;
       if (r.airOnly != unit.isAir) continue;

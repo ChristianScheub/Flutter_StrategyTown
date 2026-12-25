@@ -50,6 +50,18 @@ void main() {
     expect(CombatPreview.targets(spent, spent.units.first), isEmpty);
   });
 
+  test('a stack marks what each of its units marks, in the order of one after the other', () {
+    final other = UnitFactory.createUnit(UnitType.archer, const Position(x: 4, y: 5), ownerID: 'ai_player');
+    final shooter = UnitFactory.createUnit(UnitType.archer, const Position(x: 5, y: 5), ownerID: 'player');
+    final away = UnitFactory.createUnit(UnitType.knight, const Position(x: 11, y: 5), ownerID: 'player');
+    // Units of different ranges on one tile, a spent one and one on another tile.
+    final troop = [knight, shooter, knight.copyWith(actionsLeft: 0), away];
+    final state = atWar([...troop, enemy, other, far]);
+    final each = [for (final u in troop) ...CombatPreview.targets(state, u)];
+    expect(each, isNotEmpty);
+    expect(CombatPreview.targetsOfAll(state, troop).toList(), each.toSet().toList());
+  });
+
   test('no preview at peace, for spent units or for other players', () {
     final peace = GameState(
       map: TileMap(),
