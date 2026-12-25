@@ -27,9 +27,11 @@ class AutoHarvestRunner extends ChangeNotifier {
     required this.read,
     required this.dispatch,
     this.seen,
+    GameState Function(GameState)? asKnown,
     void Function(void Function())? schedule,
     this.maxUnitsPerTurn = AutoHarvestService.maxUnitsPerTurn,
-  }) : _schedule = schedule ?? scheduleMicrotask;
+  }) : asKnown = asKnown ?? ((s) => s),
+        _schedule = schedule ?? scheduleMicrotask;
 
   /// At most this many units that can still act are planned for in one turn
   /// (see [AutoHarvestService.maxUnitsPerTurn]).
@@ -37,6 +39,10 @@ class AutoHarvestRunner extends ChangeNotifier {
 
   /// The current game state.
   final GameState Function() read;
+
+  /// A state of the game as the player knows it (with fog of war without what it cannot see): the lines and turns shown are worked
+  /// out on it, as the orders are.
+  final GameState Function(GameState) asKnown;
 
   /// Gives a command to the game (the game controller's dispatch).
   final ActionResult Function(GameCommand command) dispatch;
@@ -438,7 +444,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// The enemy a sent unit waits for (null: it walks on).
   Unit? travelWaitsFor(GameState state, Unit unit) {
     final order = orderOf(unit.id);
-    return order == null ? null : AutoTravelService.waitsFor(state, unit, order, routes: _routes);
+    return order == null ? null : AutoTravelService.waitsFor(asKnown(state), unit, order, routes: _routes);
   }
 
   /// "Go anyway": the sent unit walks on although enemies are in reach, at
@@ -540,7 +546,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final lead = MarchService.pacer(members, state: state) ??
         (members.isEmpty ? null : members.reduce((a, b) => MovementRules.fullReach(state, a) <= MovementRules.fullReach(state, b) ? a : b));
     if (lead == null) return null;
-    return AutoTravelService.plannedRoute(state, lead, goal, _routes);
+    return AutoTravelService.plannedRoute(asKnown(state), lead, goal, _routes);
   }
 
   /// The march [group] walks on past the enemies that stopped it ("Go on"):
@@ -658,7 +664,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   TravelRoute? travelRoute(GameState state, Unit unit) {
     final goal = _orders[unit.id]?.destination;
     if (goal == null) return null;
-    return AutoTravelService.plannedRoute(state, unit, goal, _routes);
+    return AutoTravelService.plannedRoute(asKnown(state), unit, goal, _routes);
   }
 
   /// Forgets all orders (a new game).
