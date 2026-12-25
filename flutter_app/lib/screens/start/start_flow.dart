@@ -20,8 +20,12 @@ class StartFlow {
     final choice = await GameSetupScreen.ask(context, Scenario.free);
     if (choice == null || !context.mounted) return;
     final setup = choice.setup;
-    ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup);
+    final started = ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless);
     if (!context.mounted) return;
+    if (!started) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));
+      return;
+    }
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GameScreen()));
   }
 
