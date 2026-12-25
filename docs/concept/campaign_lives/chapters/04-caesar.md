@@ -44,7 +44,7 @@ Numbers are game-sized: one unit stands for several hundred men. Legions are `le
 
 ## 4. The missions
 
-Common to all: era Antiquity (techs of later eras locked, nothing else locked). Base techs ("Roman"): `bronze_weapons`,
+Common to all: era Antiquity; locks as today's `antiquity` (eras after the second are closed, nothing else). Base techs ("Roman"): `bronze_weapons`,
 `legions`, `horseback_riding`, `archery`, `tools`, `writing`, `mathematics`. A side with techs has a library. Food: with a
 city the usual economy; without a city the start stock covers the army's upkeep up to the round limit (given below).
 
@@ -107,16 +107,11 @@ Mission ids: see section 7.
 ### 4.4 Gergovia (52 BC)
 
 - **Station**: the first defeat he admits.
-- **Goal**: (1) "Take the outwork" (2) "Bring everyone down, at least 8 fighters".
-- **Twist**: the Aedui, friends until now, turn against you.
-- **Map**: the existing Gergovia plateau (32x22), with the second way down away from the Aedui.
-- **Troops**: you 10 legionaries, 2 archers, 1 rider, 1 commander (14). Heights: 1 tower, 3 soldier troops, 1 archer, 1
-  city; Aedui 4 soldier troops, 2 archers.
-- **Tech**: Roman. **Limit**: 60. **Food**: town with 3 farms.
-- **Stars**: "Keep 10 fighters"; "Lose no commander".
-- **Briefing**: as today, with one added sentence: "Vercingetorix waits on the heights. There is no shame in going back."
-  / de: "Vercingetorix wartet auf den Höhen. Zurückzugehen ist keine Schande."
-- **New blocks**: none (mostly the present `m19`).
+- The shipped mission `caesar_19` stays as it is: map, troops, goals ("Take the outwork", "Bring everyone down, at least 6
+  fighters"), the Aedui turning against you, stars and limit. Only the briefing gets one added sentence.
+- **Briefing**: as today, plus en: "Vercingetorix waits on the heights. There is no shame in going back." / de:
+  "Vercingetorix wartet auf den Höhen. Zurückzugehen ist keine Schande."
+- **New blocks**: none.
 
 ### 4.5 Alesia (52 BC)
 
@@ -244,7 +239,7 @@ The army-break rule (engine) ends a battle without hunting the last unit.
 | 1 | collect, hunt, storm | sea | none | 10 : 13 | easy |
 | 2 | hold, then advance | land | waves | 23 : 43 | easy-medium |
 | 3 | landing and bridgehead | sea and land | timed raid | 15 : 23 | medium |
-| 4 | take and get back | heights | betrayal | 14 : 12 | medium |
+| 4 | take and get back | heights | betrayal | 12 : 4 + ally turns | medium |
 | 5 | siege inside and outside | walls | two fronts | 43 : 70 | hard |
 | 6 | march and seize | long road | clock | 15 : 25 | easy (breather) |
 | 7 | great battle | plain | cavalry | 49 + 6 : 80 | hard |
@@ -252,24 +247,26 @@ The army-break rule (engine) ends a battle without hunting the last unit.
 | 9 | battle with elephants | causeways | reinforcement clock | 31 : 48 | hard |
 | 10 | greatest battle | hill | entire army | 53 + 8 : 90 | hardest |
 
-## 7. Migration from today's chapter
+## 7. Ids and old saves
 
-Mission ids and old saves belong to the architecture (engine session); this is a proposal.
+As decided in [the concept](../ConceptCampaignLives.md) (D-05 to D-07):
 
-- Gergovia and Alesia are kept: they keep the ids `caesar_19` and `caesar_20`, so their stars and saves survive as far as
-  the changed definitions allow.
-- Today's `caesar_11` is coded as `bibracte` but is "The Grain Road", another task. The new Bibracte therefore gets a new
-  id; old Grain Road stars are not carried over.
-- Removed: `caesar_11` to `caesar_18`. Parts of their maps may be reused (`caesar_16` for mission 3).
-- A save of a removed mission must load into a clear message, not a crash (today an unknown definition throws). Stored
-  stars of removed ids are ignored.
-- The other seven missions get new ids that were never used before (for example `caesar_101` onwards), so nobody gets stars
-  he did not earn.
+| # | Mission | Id | Today's mission |
+|---|---|---|---|
+| 1 | The Pirates | `caesar_01` | new |
+| 2 | Bibracte | `caesar_02` | new |
+| 3 | The White Cliffs | `caesar_03` | new (parts of `caesar_16`'s map) |
+| 4 | Gergovia | `caesar_19` | kept: map, stage ids, trigger ids and tags unchanged; stars and saves stay |
+| 5 | Alesia | `caesar_05` | rebuilt, takes over the stars of `caesar_20` |
+| 6 to 10 | Rubicon, Pharsalus, Alexandria, Thapsus, Munda | `caesar_06` to `caesar_10` | new |
+
+`caesar_04` is not used. `caesar_11` to `caesar_18` and `caesar_20` are removed; a save of a removed mission shows its own
+message.
 
 ## 8. Building blocks used
 
-Names as in `../building_blocks.md`. Planned there: orders `Hold` and `Advance` with conditions (attack by section: 2, 7,
-8, 10), army break with `Rout` (5, 7, 10), `SideRelation` (4, the Aedui). Today's blocks cover the rest (`Spawn`,
+Names as in `../building_blocks.md`. The concept plans: orders `Hold` and `Advance` with conditions (attack by section: 2, 7,
+8, 10), army break with `Rout` (5, 7, 10), Today's blocks cover the rest (`Spawn`,
 `Lasting`, `HeldPlace`, `ByRound`, `GroupBeaten`). The general's defeat is `LostAtMost` or `Units` of `commander`.
 No new block is asked for. Checked against section 1 of the list: no goal relies on a terrain bonus (hills are only ways
 and barriers), enemy landings are spawns on the coast, enemy ships only guard or sail, never carry troops.

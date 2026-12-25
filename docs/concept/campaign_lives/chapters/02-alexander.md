@@ -41,7 +41,9 @@ The Macedonian phalanx is not added: **pikemen** stand for it (owner). Numbers a
 
 ## 4. The missions
 
-Common: era Antiquity, later eras locked, nothing else. Base techs ("Macedon"): `bronze_weapons`, `horseback_riding`,
+Ids: `alexander_01` to `alexander_10`.
+
+Common: era Antiquity; locks as today's `antiquity` (eras after the second are closed, nothing else). Base techs ("Macedon"): `bronze_weapons`, `horseback_riding`,
 `archery`, `drill`, `pike_formations`, `tools`, `writing`, `mathematics`. Riders are the Companions. Missions without a city
 carry food for the whole army up to the limit.
 

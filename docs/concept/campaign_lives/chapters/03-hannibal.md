@@ -41,7 +41,9 @@ of them as a bonus.
 
 ## 4. The missions
 
-Common: Antiquity, later eras locked. Base techs ("Carthage"): `bronze_weapons`, `horseback_riding`, `archery`,
+Ids: `hannibal_01` to `hannibal_10`.
+
+Common: Antiquity; locks as today's `antiquity` (eras after the second are closed). Base techs ("Carthage"): `bronze_weapons`, `horseback_riding`, `archery`,
 `war_elephants`, `drill`, `tools`, `writing`, `mathematics`. Enemy Rome uses legionaries. Missions without a city carry
 food up to the limit.
 
