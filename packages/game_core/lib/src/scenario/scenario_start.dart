@@ -65,7 +65,7 @@ abstract final class ScenarioStart {
       if (issue != null) throw StateError('the map ${drawn.name} cannot be played: $issue');
     }
     var state = GameState.empty();
-    state = state.copyWith(map: drawn == null ? TileMap.generated(seed: worldSeed) : TileMap.drawn(drawn, seed: worldSeed));
+    state = state.copyWith(map: drawn == null ? TileMap.generated(seed: worldSeed) : TileMap.drawn(drawn, seed: worldSeed, endless: plan.endless));
 
     // The players in order, each computer player with the profile of its level and play style.
     var players = state.playerManager;
