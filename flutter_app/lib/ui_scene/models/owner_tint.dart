@@ -27,7 +27,7 @@ class OwnerTint {
         for (final p in mesh.primitives) {
           final m = p.material;
           if (m.name == materialName && m is PhysicallyBasedMaterial) {
-            p.material = (_tinted[m] ??= {}).putIfAbsent(key, () => _copyWithColor(m, color));
+            p.material = (_tinted[m] ??= {}).putIfAbsent(key, () => copy(m, color));
           }
         }
       }
@@ -48,7 +48,7 @@ class OwnerTint {
         final m = p.material;
         if (m is PhysicallyBasedMaterial && m.name != 'owner_cloth') {
           final c = m.baseColorFactor;
-          p.material = _copyWithColor(m, Rgba(c.x * 0.6, c.y * 0.6, c.z * 0.6, c.w));
+          p.material = copy(m, Rgba(c.x * 0.6, c.y * 0.6, c.z * 0.6, c.w));
         }
       }
     }
@@ -68,7 +68,7 @@ class OwnerTint {
         final m = p.material;
         if (m is PhysicallyBasedMaterial) {
           final c = m.baseColorFactor;
-          p.material = _copyWithColor(m, Rgba(c.x, c.y, c.z, c.w * 0.55))
+          p.material = copy(m, Rgba(c.x, c.y, c.z, c.w * 0.55))
             ..alphaMode = AlphaMode.blend;
         }
       }
@@ -81,7 +81,8 @@ class OwnerTint {
   /// Drops the cached copies.
   void clear() => _tinted.clear();
 
-  static PhysicallyBasedMaterial _copyWithColor(PhysicallyBasedMaterial m, Rgba color) {
+  /// A material like [m] in [color].
+  static PhysicallyBasedMaterial copy(PhysicallyBasedMaterial m, Rgba color) {
     final c = PhysicallyBasedMaterial(
       definition: m.definition,
       baseColorTexture: m.baseColorTexture,

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -8,11 +9,13 @@ import '../../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../models/instance_batches.dart';
 import '../models/model_library.dart';
 import '../models/model_manifest.dart';
+import '../models/objects/sight_plan.dart';
 import '../models/objects/objects_plan.dart' show reconcile;
 import '../models/objects_layer.dart' show ModelLookup, instantiateWithBase;
 import '../models/owner_tint.dart';
 import '../scene_layer.dart';
 import '../terrain/terrain_height.dart';
+import 'wall_lowering.dart';
 import 'walls_plan.dart';
 
 /// The city walls of the realistic map: for each wall tile the pieces its
@@ -20,7 +23,7 @@ import 'walls_plan.dart';
 /// of 90 degrees and standing on the terrain. The pure decisions are in
 /// `walls_plan.dart`; the models come from the [ModelLibrary] through the model
 /// table (kinds `wall`, `wallArm`, `wallPost`, `wallEnd`).
-class WallsLayer implements SceneLayer {
+class WallsLayer implements SceneLayer, AnimatedLayer {
   final ModelLibrary library;
   final ModelLookup table;
 
@@ -41,6 +44,17 @@ class WallsLayer implements SceneLayer {
   // Wall pieces are still models: they are drawn through shared instanced meshes.
   final InstanceBatches _batches = InstanceBatches();
   final Map<String, List<BatchedPart>> _batched = {};
+
+  // The wall piece under a unit the player sees is lowered to a parapet (see [parapetHeight]). Its pieces leave the
+  // shared meshes while it is; [_models] keeps them with how each is placed.
+  final Map<String, _Built> _models = {};
+  final WallLowering _lowering = WallLowering();
+  Set<String> _manned = const {};
+  double _lastTime = 0;
+  bool _animating = false;
+
+  @override
+  bool get animating => _animating;
 
   /// Number of drawn parts of all wall pieces now in the scene (for the readout).
   int get partCount => _batches.drawCalls + _nodes.values.fold(0, (n, node) => n + node.meshNodes.fold(0, (m, x) => m + (x.mesh?.primitives.length ?? 0)));
@@ -88,12 +102,41 @@ class WallsLayer implements SceneLayer {
     );
     for (final id in r.remove) {
       _keys.remove(id);
+      _models.remove(id);
+      _lowering.forget(id);
       _batches.remove(scene, _batched.remove(id));
       final n = _nodes.remove(id);
       if (n != null) scene.remove(n);
     }
     for (final id in r.create) {
       _create(scene, map.map, id);
+    }
+    // "Reduce motion": no lowering over time.
+    final calm = frame.still || SemanticsBinding.instance.disableAnimations;
+    final dt = calm ? WallLowering.seconds : (frame.time - _lastTime).clamp(0.0, 0.2);
+    _lastTime = frame.time;
+    final moved = _lowering.advance(_manned, _models.keys, dt);
+    for (final id in moved) {
+      _draw(scene, id);
+    }
+    _animating = moved.isNotEmpty;
+  }
+
+  /// Draws the wall of [id] as high as [_lowering] has it: at rest in the shared meshes, on its way as its own nodes.
+  void _draw(Scene scene, String id) {
+    final built = _models[id], node = _nodes[id];
+    if (built == null || node == null) return;
+    for (final (piece, shape, rise, lift, top) in built.pieces) {
+      piece.localTransform = pieceTransform(shape, rise: rise, lift: lift, height: _lowering.scaleOf(id, top));
+    }
+    final parts = _batched.remove(id);
+    if (parts != null) {
+      _batches.remove(scene, parts);
+      node.add(built.root);
+    }
+    if (_lowering.atRest(id, lowered: _manned.contains(id))) {
+      node.remove(built.root);
+      _batched[id] = _batches.add(scene, id, built.root, node.position);
     }
   }
 
@@ -120,6 +163,16 @@ class WallsLayer implements SceneLayer {
       _wanted[t.id] = '${t.mask}|${t.towers}|${t.era}|${color.toArgb32()}|${t.dimmed}';
     }
     _pos = {for (final t in tiles) t.id: math.Point(t.x, t.y)};
+    final manned = wallUnitTiles(
+      units: map.units,
+      enemyUnits: map.enemyUnits ?? const [],
+      inSight: map.inSight,
+      explored: map.explored == null ? null : (p) => map.explored!.shows(p),
+    );
+    _manned = {
+      for (final t in tiles)
+        if (manned.contains(Position(x: t.x, y: t.y))) t.id,
+    };
   }
 
   ModelEntry? _entry(WallPieceKind kind, int? era) =>
@@ -132,15 +185,18 @@ class WallsLayer implements SceneLayer {
     _pending.add(id);
     final root = Node();
     final color = _colors[id]!;
-    var any = false;
+    final pieces = <(Node, WallPiece, double, double, double)>[];
     double ground(num x, num z) => TerrainHeight.at(tiles, x.toDouble(), z.toDouble());
     final here = ground(tile.x, tile.y);
     for (final (piece, rise, lift) in _fit(tile, ground, here)) {
       final (model, used) = await instantiateWithBase(library, table, piece.kind.modelKind, 1, _entry(piece.kind, tile.era));
       if (model == null) continue;
       _ownerTint.apply(model, used?.ownerMaterial, color);
-      root.add(Node(localTransform: pieceTransform(piece, rise: rise, lift: lift))..add(model));
-      any = true;
+      final bounds = model.combinedLocalBounds;
+      final top = bounds == null ? 0.0 : (vm.Aabb3.copy(bounds)..transform(model.localTransform)).max.y;
+      final placed = Node(localTransform: pieceTransform(piece, rise: rise, lift: lift))..add(model);
+      root.add(placed);
+      pieces.add((placed, piece, rise, lift, top));
     }
     _pending.remove(id);
     // Gone, changed or disposed while it loaded: drop the result; the next
@@ -149,10 +205,11 @@ class WallsLayer implements SceneLayer {
     final y = TerrainHeight.at(tiles, tile.x.toDouble(), tile.y.toDouble());
     final position = vm.Vector3(tile.x.toDouble(), y, tile.y.toDouble());
     final Node shown;
-    if (any) {
+    if (pieces.isNotEmpty) {
       // The pieces (with their turns) join the shared instanced meshes; the node
       // that stays only marks the place.
       _batched[id] = _batches.add(scene, id, root, position);
+      _models[id] = _Built(root, pieces);
       shown = Node();
     } else {
       shown = root..add(_blockNode(color));
@@ -198,14 +255,15 @@ class WallsLayer implements SceneLayer {
   }
 
   /// Where a piece sits on its tile: turned, stretched to its reach, sheared to
-  /// climb [rise] over its length (walls stay upright) and raised by [lift].
-  static vm.Matrix4 pieceTransform(WallPiece piece, {double rise = 0, double lift = 0}) {
+  /// climb [rise] over its length (walls stay upright) and raised by [lift]. [height] squeezes it from its foot, the
+  /// slope stays.
+  static vm.Matrix4 pieceTransform(WallPiece piece, {double rise = 0, double lift = 0, double height = 1}) {
     final stretch = piece.reach / WallPiece.half;
     final length = piece.kind == WallPieceKind.straight ? 1.0 : piece.reach;
     final shear = vm.Matrix4.identity()
       ..setEntry(1, 0, rise / length)
       ..setEntry(1, 3, lift);
-    return vm.Matrix4.rotationY(piece.angle) * shear * vm.Matrix4.diagonal3Values(stretch, 1, 1);
+    return vm.Matrix4.rotationY(piece.angle) * shear * vm.Matrix4.diagonal3Values(stretch, height, 1);
   }
 
   /// A grey block for a wall whose models did not load.
@@ -230,6 +288,9 @@ class WallsLayer implements SceneLayer {
     _batches.clear(scene);
     _batched.clear();
     _nodes.clear();
+    _models.clear();
+    _lowering.clear();
+    _manned = const {};
     _keys.clear();
     _pending.clear();
     _lookups.clear();
@@ -242,4 +303,11 @@ class WallsLayer implements SceneLayer {
     _blockMaterial = null;
     _scene = null;
   }
+}
+
+/// The pieces of one wall tile: the node that holds them and each with its shape, slope and the height of its model.
+class _Built {
+  final Node root;
+  final List<(Node, WallPiece, double, double, double)> pieces;
+  const _Built(this.root, this.pieces);
 }
