@@ -7,9 +7,10 @@ class WaitingUnit {
   final UnitType type;
   final Position place;
   final String? goal;
+  final int? byRound;
   final String name;
 
-  const WaitingUnit({required this.trigger, required this.type, required this.place, this.goal, this.name = ''});
+  const WaitingUnit({required this.trigger, required this.type, required this.place, this.goal, this.byRound, this.name = ''});
 
   /// Those still waiting in [state]; [nameOf] gives the name of a trigger's unit.
   static List<WaitingUnit> of(GameState state, {String Function(String mission, String trigger)? nameOf}) {
@@ -23,6 +24,7 @@ class WaitingUnit {
             type: w.type,
             place: Position(x: w.x, y: w.y),
             goal: w.goal,
+            byRound: w.byRound,
             name: nameOf?.call(scenario.id, w.trigger) ?? ''),
     ];
     return result.isEmpty ? const [] : result;

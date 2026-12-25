@@ -1340,7 +1340,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       title: unit.name.isEmpty ? unit.type.nameIn(context) : unit.name,
       text: [
         context.t('campaign:waitingHere'),
-        if (goal != null) context.t('campaign:$id.goal.$goal'),
+        if (goal != null)
+          context.t('campaign:$id.goal.$goal')
+        else if (unit.byRound case final round?)
+          context.t('campaign:waitingByRound', args: {'round': round}),
       ].join('\n'),
       stay: const Duration(days: 1),
       onClose: () => setState(() => _askedWaiting = null),

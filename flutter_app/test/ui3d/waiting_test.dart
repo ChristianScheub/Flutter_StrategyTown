@@ -23,7 +23,10 @@ void main() {
             stages: original.stages,
             defeat: original.defeat,
             roundLimit: original.roundLimit,
-            waiting: const [Waiting('pursuit', UnitType.farmer, 8, 18, goal: 'cart')]));
+            waiting: const [
+              Waiting('pursuit', UnitType.farmer, 8, 18, goal: 'cart'),
+              Waiting('later', UnitType.rider, 9, 18, byRound: 5),
+            ]));
   });
   tearDownAll(() => ObjectiveLibrary.register('genghis_01', original));
 
@@ -50,8 +53,8 @@ void main() {
 
     await wait();
     GameMap3D map() => tester.widget<GameMap3D>(find.byType(GameMap3D));
-    expect(map().waiting.single.place, const Position(x: 8, y: 18));
-    expect(tester.widget<MiniMap3D>(find.byType(MiniMap3D)).waiting, hasLength(1));
+    expect([for (final w in map().waiting) w.place], const [Position(x: 8, y: 18), Position(x: 9, y: 18)]);
+    expect(tester.widget<MiniMap3D>(find.byType(MiniMap3D)).waiting, hasLength(2));
     final card = find.byKey(const ValueKey('noticeBanner'));
     expect(find.textContaining('Waiting here.'), findsNothing);
 
@@ -73,11 +76,15 @@ void main() {
     await wait();
     expect(find.textContaining('Waiting here.'), findsNothing);
 
+    map().onTileTap(const Position(x: 9, y: 18));
+    await wait();
+    expect(find.textContaining('by round 5 at the latest'), findsOneWidget);
+
     // Handed over: no grey unit any more.
     final state = c.read(gameStateProvider);
     final progress = state.scenario!.objectives!;
     c.read(gameStateProvider.notifier)
-        .loadGameState(state.copyWith(scenario: state.scenario!.withObjectives(progress.copyWith(fired: {'pursuit'}))));
+        .loadGameState(state.copyWith(scenario: state.scenario!.withObjectives(progress.copyWith(fired: {'pursuit', 'later'}))));
     await wait();
     expect(map().waiting, isEmpty);
     expect(WaitingUnit.of(c.read(gameStateProvider)), isEmpty);
