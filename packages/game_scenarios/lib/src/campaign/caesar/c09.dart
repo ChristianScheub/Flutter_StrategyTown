@@ -38,17 +38,17 @@ final caesarThapsus = mission(
       Stage('camp', [Goal('camp', Not(HeldPlace(33, 12, side: 'scipio')))]),
     ],
     triggers: const [
-      Trigger('juba', AllOf([RoundReached(14), HeldPlace(33, 12, side: 'scipio')]), [
+      Trigger('juba', AllOf([RoundReached(20), HeldPlace(33, 12, side: 'scipio')]), [
         Spawn('juba', [(UnitType.rider, 36, 6), (UnitType.rider, 36, 7), (UnitType.rider, 36, 8), (UnitType.rider, 36, 9), (UnitType.rider, 36, 10),
           (UnitType.rider, 37, 6), (UnitType.rider, 37, 7), (UnitType.rider, 37, 8), (UnitType.rider, 37, 9), (UnitType.rider, 37, 10)], tag: 'juba'),
       ]),
     ],
     orders: const [
-      Order('scipio', Advance(Area(15, 5, 22, 8)), groups: {'elephants'}, when: RoundReached(3)),
+      Order('scipio', Assault(), groups: {'elephants'}, when: RoundReached(3)),
     ],
     defeat: const [Not(HeldPlace(12, 7)), Not(HeldPlace(12, 17)), commanderLost, Not(Units(min: 10))],
     roundLimit: 60,
-    stars: const [Goal('legions', LostAtMost(4, units: {UnitType.legionary})), Goal('fast', ByRound(13))],
+    stars: const [Goal('legions', LostAtMost(4, units: {UnitType.legionary})), Goal('fast', ByRound(19))],
     locks: antiquity,
     hints: const [Hint('bows', InStage('elephants'))],
   ),

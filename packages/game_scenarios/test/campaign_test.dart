@@ -46,6 +46,16 @@ void main() {
   });
   setUp(() => GameRng.seed(5));
 
+  test('no computer side that follows a script runs out of food before the round limit', () {
+    for (final m in Campaign.missions) {
+      for (final side in (m.start as PlacedStart).sides.where((s) => s.role != null)) {
+        final eaten = side.pieces.fold(0, (a, p) => a + (p.unit == null ? 0 : UnitSpecs.of(p.unit!).upkeep));
+        final food = side.stock?[ResourceType.food] ?? 0;
+        expect(food, greaterThanOrEqualTo(eaten * (m.objectives!.roundLimit ?? 80)), reason: '${m.id} ${side.seat.name}');
+      }
+    }
+  });
+
   test('every farm a mission starts with stands on farmland', () {
     for (final m in Campaign.missions) {
       final state = startOf(m);

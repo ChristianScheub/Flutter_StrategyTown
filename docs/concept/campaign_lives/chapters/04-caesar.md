@@ -213,7 +213,7 @@ outnumbered; the answer is the hidden line.
 - **Station**: a great army of the Senate in Africa, with elephants.
 - **Goal**: (1) "Beat the elephants" (2) "Take Scipio's camp".
 - **Defeat**: one of your two forts is lost, your commander falls, or fewer than 10 fighters are left; the round limit passes.
-- **Twist and decision**: if Scipio's camp is not yours by round 14, King Juba's riders join him. Storm early, or wait and
+- **Twist and decision**: if Scipio's camp is not yours by round 20, King Juba's riders join him. Storm early, or wait and
   meet more.
 - **Map**: the town of Thapsus on a spit between a salt lake and the sea, your two forts across the strips of land that lead
   to it, Scipio's camp outside them.
@@ -221,10 +221,10 @@ outnumbered; the answer is the hidden line.
   elephants; late 10 riders.
 - **Tech**: Roman plus `composite_bows`. **Limit**: 60. **Food**: 5600 (no city).
 - **Stars**: see Texts.
-- **Briefing** en: "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 14, or King Juba joins him. Archers first." / de: „Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 14, sonst stößt König Juba zu ihm. Erst die Bogenschützen.“
+- **Briefing** en: "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 20, or King Juba joins him. Archers first." / de: „Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 20, sonst stößt König Juba zu ihm. Erst die Bogenschützen.“
 - **Hint** en: "Archers thin out elephants; do not go at them one by one." / de: „Bogenschützen dünnen Elefanten aus. Schick die Legionäre nicht einzeln gegen sie.“
 - **New blocks**: none beyond reinforcement on a condition (`Trigger` + `Spawn`).
-- **Texts**: Ziele de: (1) „Schlage die Elefanten“ (2) „Nimm Scipios Lager“. Sterne en: "Lose at most 4 legionaries"; "Win before round 14, when Juba comes". Sterne de: „Verliere höchstens 4 Legionäre“; „Siege vor Runde 14, bevor Juba kommt“.
+- **Texts**: Ziele de: (1) „Schlage die Elefanten“ (2) „Nimm Scipios Lager“. Sterne en: "Lose at most 4 legionaries"; "Win before round 20, when Juba comes". Sterne de: „Verliere höchstens 4 Legionäre“; „Siege vor Runde 20, bevor Juba kommt“.
 
 ### 4.10 Munda (45 BC): the last battle
 
@@ -316,7 +316,7 @@ Tuned with the test player (`packages/game_scenarios/test/caesar_life_test.dart`
 | 2 | the Helvetii stand and march by order from round 3; their column counts as broken below 6 |
 | 3 | beach guards 4 soldier troops and 2 archers; the whole gap counts as landed |
 | 6 | Corfinium's garrison gives up below 5 men |
-| 7 | the army breaks below 30 of Pompey's foot and horse |
+| 7 | Pompey's riders storm from round 5; the army breaks below 30 of Pompey's foot and horse |
 | 8 | waves in rounds 5, 12 and 19, relief in round 24; the palace must still hold in round 26 |
-| 9 | Juba comes in round 14 if the camp still stands |
+| 9 | Juba comes in round 20 if the camp still stands; the elephants storm from round 3 |
 | 10 | you 42 legionaries, the Pompeians 48; Bogud comes in round 10 and stays at the rear; the line breaks below 52 |
