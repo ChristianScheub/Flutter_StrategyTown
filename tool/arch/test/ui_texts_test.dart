@@ -109,8 +109,8 @@ const _internal = {
 
 /// Shown as written in every language: the key Esc and the names of the app.
 const _sameEverywhere = {
-  'main.dart': ['Flutter Sim City'],
-  'main_3d.dart': ['Strategy Town 3D'],
+  'main.dart': ['Rivalburg'],
+  'main_3d.dart': ['Rivalburg 3D'],
   'ui3d/hud/action_panel_3d.dart': ['Esc'],
   'ui3d/hud/difficulty_3d.dart': ['Esc'],
   'ui3d/hud/keys_window.dart': ['Esc'],

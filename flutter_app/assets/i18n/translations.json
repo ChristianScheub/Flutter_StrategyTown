@@ -82,7 +82,7 @@
       "listAnd": " and "
     },
     "start": {
-      "title": "STRATEGY\nTOWN",
+      "title": "RIVALBURG",
       "tagline": "Found cities. Shape a world.",
       "continue": "Continue",
       "newFreeGame": "New free game",
@@ -6371,7 +6371,7 @@
       },
       "art": {
         "title": "3D models and textures",
-        "text": "Made for StrategyTown."
+        "text": "Made for Rivalburg."
       },
       "fonts": {
         "title": "Fonts and icons",
@@ -6561,7 +6561,7 @@
       "listAnd": " und "
     },
     "start": {
-      "title": "STRATEGY\nTOWN",
+      "title": "RIVALBURG",
       "tagline": "Gründe Städte. Forme eine Welt.",
       "continue": "Weiterspielen",
       "newFreeGame": "Neues freies Spiel",
@@ -12738,7 +12738,7 @@
       },
       "art": {
         "title": "3D-Modelle und Texturen",
-        "text": "Für StrategyTown erstellt."
+        "text": "Für Rivalburg erstellt."
       },
       "fonts": {
         "title": "Schriften und Symbole",
