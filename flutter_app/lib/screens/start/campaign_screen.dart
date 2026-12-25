@@ -19,7 +19,10 @@ const double _side = 40;
 /// The chapters of the campaign, as pages to swipe: [list of all chapters] [a card for each chapter]. It opens on the
 /// card of the chapter opened last. Pops with the mission the player started.
 class CampaignScreen extends StatefulWidget {
-  const CampaignScreen({super.key});
+  const CampaignScreen({super.key, this.showChapter});
+
+  /// The chapter whose card it opens on instead of the last played one (the end of a chapter leads to the next).
+  final String? showChapter;
 
   @override
   State<CampaignScreen> createState() => _CampaignScreenState();
@@ -49,10 +52,10 @@ class _CampaignScreenState extends State<CampaignScreen> {
     final stars = await SettingsService.loadCampaignStars();
     final last = await SettingsService.loadCampaignChapter();
     if (!mounted) return;
-    final i = Campaign.chapters.indexWhere((c) => c.id == last);
+    final i = Campaign.chapters.indexWhere((c) => c.id == (widget.showChapter ?? last));
     setState(() {
       _stars = stars;
-      _last = i < 0 ? null : last;
+      _last = Campaign.chapters.any((c) => c.id == last) ? last : null;
       _page = _settled = i < 0 ? 1 : i + 1;
     });
   }
