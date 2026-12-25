@@ -41,7 +41,9 @@ of them as a bonus.
 
 ## 4. The missions
 
-Common: Antiquity, later eras locked. Base techs ("Carthage"): `bronze_weapons`, `horseback_riding`, `archery`,
+Ids: `hannibal_01` to `hannibal_10`.
+
+Common: Antiquity; locks as today's `antiquity` (eras after the second are closed). Base techs ("Carthage"): `bronze_weapons`, `horseback_riding`, `archery`,
 `war_elephants`, `drill`, `tools`, `writing`, `mathematics`. Enemy Rome uses legionaries. Missions without a city carry
 food up to the limit.
 
@@ -189,7 +191,7 @@ See section 5.
 
 ## 7. Building blocks used
 
-Names as in `../building_blocks.md`: conditional orders (7, 8, and the guards who leave their post in 9), `GroupLeft` for
+Names as in `../building_blocks.md`: conditional orders (7, 8, and the guards who leave their post in 9), `Not(GroupBroken)` for
 the centre at Cannae, `GroupIn` for arrivals, orders by section and army break (10). The oxen are farmers as decoys and
 existing triggers; the snow in mission 5 is the existing plague event (`StartEvent`). No new block is asked for. No goal
 relies on a terrain bonus; enemy sides never carry troops by ship.
