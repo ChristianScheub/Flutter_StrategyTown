@@ -63,7 +63,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (12) | — | 1 commander, 8 musketeers, 2 riders, 1 cannon |
 | Austrian horse (4) | assault: charge your right | 4 dragoons |
-| Austrian foot (8) | assault: advance in round 3 | 7 musketeers, 1 cannon |
+| Austrian foot (8) | guard: `Advance(your line)` when `RoundReached(3)` | 7 musketeers, 1 cannon |
 
 **Round limit:** 35 · **Food:** 1600
 
@@ -144,7 +144,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (21) | — | 1 commander, 10 musketeers, 5 dragoons, 3 riders, 2 cannons |
 | Saxons (12) | guard: hold their camp | 9 musketeers, 2 dragoons, 1 cannon |
-| Austrians (20) | guard: attack from round 9 | 12 musketeers, 6 dragoons, 2 cannons |
+| Austrians (20) | guard: `Hold`, then `Advance(your line)` when `RoundReached(9)` | 12 musketeers, 6 dragoons, 2 cannons |
 
 **Round limit:** 30 · **Food:** 2400
 
@@ -185,7 +185,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (17) | — | 1 commander, 9 musketeers, 5 dragoons, 2 cannons |
 | Battery (8) | guard: hold the height | 4 cannons, 4 musketeers |
-| Austrians (16) | assault: sweep down in round 4 | 10 musketeers, 6 dragoons |
+| Austrians (16) | guard: `Advance(your camp)` when `RoundReached(4)` | 10 musketeers, 6 dragoons |
 
 **Round limit:** 35 · **Food:** 2200
 
@@ -225,8 +225,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (24) | — | 1 commander, 12 musketeers, 4 dragoons, 4 riders, 3 cannons |
-| Saxons (11) | guard: sit in the camp, sortie round 10 | 10 musketeers, 1 cannon |
-| Relief column (22) | assault: march to the camp | 14 musketeers, 6 dragoons, 2 cannons |
+| Saxons (11) | guard: hold the camp; `Assault` when `RoundReached(10)` | 10 musketeers, 1 cannon |
+| Relief column (22) | guard: `Advance(Saxon camp)` | 14 musketeers, 6 dragoons, 2 cannons |
 
 **Round limit:** 45 · **Food:** 900 · **Start:** one city of level 2 with farms (the ring's depot)
 
@@ -268,7 +268,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (28) | — | 1 commander, 16 musketeers, 8 dragoons, 3 cannons |
 | Ally: Schwerin (6) | assault: lead the right column | 5 musketeers, 1 commander |
 | Austrian wing (15) | guard: hold the ponds | 12 musketeers, 3 cannons |
-| Austrian army (22) | guard: reinforce round 6 | 14 musketeers, 8 dragoons |
+| Austrian army (22) | guard: Spawn at round 6, then `Hold` | 14 musketeers, 8 dragoons |
 
 **Round limit:** 50 · **Food:** 5200
 
@@ -297,7 +297,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | try | Hold out until round 6 | Halte bis Runde 6 durch |
-| home | Get 14 units off the field | Bring 14 Einheiten vom Feld |
+| home | Get 12 units off the field | Bring 12 Einheiten vom Feld |
 
 **Defeat:** Fewer than 14 units of yours are left.
 
@@ -309,7 +309,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (31) | — | 1 commander, 18 musketeers, 6 dragoons, 3 riders, 3 cannons |
 | Austrians on the heights (27) | guard: hold | 22 musketeers, 5 cannons |
-| Austrian cavalry (10) | assault: pursue from round 6 | 10 dragoons |
+| Austrian cavalry (10) | guard: `Assault` when `RoundReached(6)` | 10 dragoons |
 
 **Round limit:** 30 · **Food:** 3500
 
@@ -348,7 +348,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (30) | — | 1 commander, 8 musketeers, 12 dragoons, 6 riders, 3 cannons |
-| French and Imperial column (38) | assault: march along the road; fight only when attacked | 26 musketeers, 8 dragoons, 4 cannons |
+| French and Imperial column (38) | guard: `Advance(far road)`; `Assault` once your units stand near the column | 26 musketeers, 8 dragoons, 4 cannons |
 
 **Round limit:** 30 · **Food:** 3400
 
@@ -377,7 +377,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | bakery | Take the bakery at Neumarkt | Nimm die Bäckerei in Neumarkt ein |
-| march | Bring 20 units to the Parchwitz road's end | Bring 20 Einheiten ans Ende der Straße |
+| march | Bring 18 units to the Parchwitz road's end | Bring 18 Einheiten ans Ende der Straße |
 
 **Defeat:** Fewer than 20 units of yours are left (hunger included).
 
@@ -430,11 +430,11 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (44) | — | 1 commander, 24 musketeers, 10 dragoons, 4 riders, 5 cannons |
-| Ally: Zieten and Driesen (14) | assault: hit the Austrian horse when it moves to help | 10 dragoons, 4 riders |
+| Ally: Zieten and Driesen (14) | guard: `Hold`, then `Advance(Lucchesi's way)` when he rides | 10 dragoons, 4 riders |
 | Austrian left (21) | guard: hold; the target | 18 musketeers, 3 cannons |
-| Austrian centre (23) | guard: turn to Leuthen in act 3 | 20 musketeers, 3 cannons |
-| Austrian right (22) | assault: chase the feint, then march back | 14 musketeers, 8 dragoons |
-| Lucchesi's horse (16) | assault: ride to help in act 3 | 14 dragoons, 2 cannons |
+| Austrian centre (23) | guard: `Hold`, then `Advance(Leuthen)` in stage 3 | 20 musketeers, 3 cannons |
+| Austrian right (22) | guard: `Advance(feint area)`, then `Advance(Leuthen)` when your main force reaches the other wing | 14 musketeers, 8 dragoons |
+| Lucchesi's horse (16) | guard: `Assault` in stage 3 | 14 dragoons, 2 cannons |
 
 **Round limit:** 60 · **Food:** 9800
 
@@ -481,10 +481,13 @@ Names and behaviour follow `../building_blocks.md`. There today and used as is: 
 | Order `Hold(area)` | camps, redoubts, lines that wait |
 | Order `Advance(area)` | marching columns, carts, flank attacks, allied corps |
 | Order `Protect(group)` | guards around a general |
+| Order `Assault` | a sortie or counter-attack by one group of a guard side |
 | Conditional orders, `Fired`, `InStage` | "hold until round N or the trigger, then assault", cues between the acts |
-| Army break with `Rout(group)` | general beaten or too few left: the rest flees |
+| Army break (`GroupBeaten` or `GroupBroken`, then `Rout`) | general beaten or too few left: the rest flees |
 | `GroupIn`, `GroupLeft` | arrival and escape goals; named groups that must survive |
-| `SideRelation` | only Napoleon, mission 9: the Saxons change sides |
+| `ChangeSide(side, to)` | only Napoleon, mission 9: the Saxons change sides |
+
+The finale is played without fog of war, so the act panel can show the enemy's strength. The epilogue appears only after mission 10.
 
 No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, so hills, woods and rivers only shape the ways. Only units that strike from the next tile (riders, knights, dragoons, soldier troops, commander) take buildings; archers, musketeers, cannons and catapults cannot, though cannons and catapults wreck them. Maps stay within about 48 x 32 tiles.
 

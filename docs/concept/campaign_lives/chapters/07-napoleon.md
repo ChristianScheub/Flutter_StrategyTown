@@ -50,9 +50,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | fort | Take the fort on the hill | Nimm das Fort auf dem Hügel ein |
-| guns | Place 3 cannons on the hill | Stell 3 Geschütze auf den Hügel |
+| guns | Place 2 cannons on the hill | Stell 2 Geschütze auf den Hügel |
 
-**Defeat:** No cannon of yours is left.
+**Defeat:** Fewer than 2 cannons of yours are left.
 
 **Twist and decision:** The fort's guns shoot back; the infantry goes first or the cannons duel from range.
 
@@ -62,7 +62,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (12) | — | 1 commander, 5 musketeers, 3 soldier troops, 3 cannons |
 | Fort (8) | guard: hold the fort | 6 musketeers, 2 cannons |
-| Sortie (4) | assault: round 8 | 4 musketeers |
+| Sortie (4) | guard: `Assault` when `RoundReached(8)` | 4 musketeers |
 
 **Round limit:** 30 · **Food:** 1300
 
@@ -93,7 +93,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | cross | Bring 6 units across the river | Bring 6 Einheiten über den Fluss |
 | guns | Destroy the Austrian guns | Zerstöre die österreichischen Geschütze |
 
-**Defeat:** Fewer than 6 units of yours are left.
+**Defeat:** Fewer than 8 units of yours are left.
 
 **Twist and decision:** Dragoons can use a ford far away; the infantry crosses the bridge.
 
@@ -225,10 +225,10 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (37) | — | 1 commander, 24 musketeers, 8 dragoons, 4 cannons |
-| Ally: Davout (8) | guard: reinforces the right wing in round 8 | 8 musketeers |
+| Ally: Davout (8) | guard: Spawn at round 8, `Hold` on the right wing | 8 musketeers |
 | Allied attack columns (35) | assault: go for the weak wing | 26 musketeers, 6 dragoons, 3 cannons |
-| Allied centre (17) | guard: hold the heights until they are attacked | 14 musketeers, 3 cannons |
-| Russian Guard (14) | assault: counter-attack | 8 dragoons, 6 musketeers |
+| Allied centre (17) | guard: hold the heights | 14 musketeers, 3 cannons |
+| Russian Guard (14) | guard: `Assault` when your units stand on the heights | 8 dragoons, 6 musketeers |
 
 **Round limit:** 50 · **Food:** 6900
 
@@ -270,7 +270,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | You (35) | — | 1 commander, 22 musketeers, 8 dragoons, 4 cannons |
 | Ally: Davout (12) | guard: blocks the second road | 10 musketeers, 2 cannons |
 | First corps (24) | assault: attack | 16 musketeers, 5 dragoons, 3 cannons |
-| Second corps (29) | assault: march to join | 20 musketeers, 6 dragoons, 3 cannons |
+| Second corps (29) | guard: `Advance(join road)` | 20 musketeers, 6 dragoons, 3 cannons |
 
 **Round limit:** 45 · **Food:** 5900
 
@@ -311,7 +311,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (45) | — | 1 commander, 24 musketeers, 8 soldier troops, 6 dragoons, 6 cannons |
 | Russian redoubts (24) | guard: hold | 18 musketeers, 6 cannons |
-| Russian reserve (24) | assault: counter-attack after each redoubt | 16 musketeers, 8 dragoons |
+| Russian reserve (24) | guard: one group `Assault` when a redoubt has fallen | 16 musketeers, 8 dragoons |
 
 **Round limit:** 55 · **Food:** 8800
 
@@ -339,9 +339,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 | Stage | English | German |
 |---|---|---|
-| carts | Bring 6 carts across the river | Bring 6 Wagen über den Fluss |
+| carts | Bring 5 carts across the river | Bring 5 Wagen über den Fluss |
 
-**Defeat:** Fewer than 6 carts are left.
+**Defeat:** Fewer than 6 of your 8 carts are left.
 
 **Twist and decision:** Two crossings: one is closer to the Russians. Splitting the guard or giving up one crossing is the decision.
 
@@ -380,22 +380,22 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | Stage | English | German |
 |---|---|---|
 | hold | Hold the city until round 8 | Halte die Stadt bis Runde 8 |
-| out | Bring 18 units over the bridge | Bring 18 Einheiten über die Brücke |
+| out | Bring 16 units over the bridge | Bring 16 Einheiten über die Brücke |
 
 **Defeat:** Fewer than 18 units of yours are left.
 
-**Twist and decision:** The Saxons change sides in round 6 (effect). Stay too long and the bridge is cut (enemy raiders appear at it).
+**Twist and decision:** The Saxons change sides in round 6 (`ChangeSide`). Stay too long and the bridge is cut (enemy raiders appear at it).
 
 **Map:** A town in the middle of a river bend, three enemy approaches, one bridge.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (41) | — | 1 commander, 28 musketeers, 8 dragoons, 4 cannons |
-| Ally: Saxons (until round 6) (8) | guard: then turn against you | 8 musketeers |
+| Ally: Saxons (until round 6) (8) | guard: `ChangeSide(saxons, to: austrians)` at round 6 | 8 musketeers |
 | Austrians (26) | assault: from one side | 20 musketeers, 6 dragoons |
 | Prussians (21) | assault: from the second | 18 musketeers, 3 cannons |
 | Russians (22) | assault: from the third | 16 musketeers, 6 dragoons |
-| Bridge raiders (8) | assault: round 14 | 8 riders |
+| Bridge raiders (8) | guard: Spawn at the bridge at round 14, then `Assault` | 8 riders |
 
 **Round limit:** 30 · **Food:** 4600
 
@@ -408,7 +408,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Hint**: EN: Hold the approaches, then fall back together. / DE: Halte die Zugänge, dann zieht gemeinsam zurück.
 
-**New building blocks:** SideRelation, GroupIn
+**New building blocks:** `ChangeSide`, GroupIn
 
 ### 10. Waterloo / Waterloo
 
@@ -437,9 +437,9 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 |---|---|---|
 | You (61) | — | 1 commander, 26 musketeers, 6 soldier troops, 14 dragoons, 10 cannons, 4 riders |
 | Ally: Grouchy (only if fetched) (12) | assault: falls on the Prussians | 10 musketeers, 2 dragoons |
-| Wellington's line (40) | guard: hold the ridge, strike once when you reach it | 28 musketeers, 6 dragoons, 6 cannons |
+| Wellington's line (40) | guard: hold the ridge; one group `Assault` when your units reach it | 28 musketeers, 6 dragoons, 6 cannons |
 | Hougoumont (10) | guard: hold the farm | 10 musketeers |
-| Prussians (32) | assault: arrive round 14, then round 20, march on Plancenoit | 22 musketeers, 6 dragoons, 4 cannons |
+| Prussians (32) | assault: Spawn in two waves at rounds 14 and 20, then `Advance(Plancenoit)` | 22 musketeers, 6 dragoons, 4 cannons |
 
 **Round limit:** 40 · **Food:** 9000
 
@@ -486,10 +486,13 @@ Names and behaviour follow `../building_blocks.md`. There today and used as is: 
 | Order `Hold(area)` | camps, redoubts, lines that wait |
 | Order `Advance(area)` | marching columns, carts, flank attacks, allied corps |
 | Order `Protect(group)` | guards around a general |
+| Order `Assault` | a sortie or counter-attack by one group of a guard side |
 | Conditional orders, `Fired`, `InStage` | "hold until round N or the trigger, then assault", cues between the acts |
-| Army break with `Rout(group)` | general beaten or too few left: the rest flees |
+| Army break (`GroupBeaten` or `GroupBroken`, then `Rout`) | general beaten or too few left: the rest flees |
 | `GroupIn`, `GroupLeft` | arrival and escape goals; named groups that must survive |
-| `SideRelation` | only Napoleon, mission 9: the Saxons change sides |
+| `ChangeSide(side, to)` | only Napoleon, mission 9: the Saxons change sides |
+
+The finale is played without fog of war, so the act panel can show the enemy's strength. The epilogue appears only after mission 10.
 
 No further engine blocks are asked for. Marks and sections are areas and groups. Terrain gives no combat bonus, so hills, woods and rivers only shape the ways. Only units that strike from the next tile (riders, knights, dragoons, soldier troops, commander) take buildings; archers, musketeers, cannons and catapults cannot, though cannons and catapults wreck them. Maps stay within about 48 x 32 tiles.
 

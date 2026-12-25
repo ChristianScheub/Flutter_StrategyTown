@@ -50,10 +50,15 @@ city the usual economy; without a city the start stock covers the army's upkeep 
 
 Mission ids: see section 7.
 
+All timed movements (from round N, only in act 3, arrivals) are orders with `when` or a `Spawn`: a side's role never
+starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
+fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.
+
 ### 4.1 The Pirates (75 BC)
 
 - **Station**: the student on the way to Rhodes is kidnapped; ransomed, he comes back.
 - **Goal**: (1) "Collect ships in the two friendly harbours", (2) "Sink the pirate squadron", (3) "Take the pirates' tower".
+- **Defeat**: your town is lost, your commander falls, or fewer than 3 fighters are left; the round limit passes.
 - **Twist**: when the squadron is sunk, two raiders come home behind you.
 - **Map**: your town on a coast at the left; two friendly harbour towns up and down the same coast, reachable on foot; a
   wide sea with two rock bars; the pirates' island at the right with one flat beach and a tower above it.
@@ -73,6 +78,7 @@ Mission ids: see section 7.
 
 - **Station**: first great field battle in Gaul.
 - **Goal**: (1) "Hold the hill until the first attack is broken" (2) "Throw back the flank attack" (3) "Take the cart camp".
+- **Defeat**: the hill camp is lost, your commander falls, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: Boii and Tulingi strike the side of the hill while the player follows the beaten Helvetii.
 - **Map**: a broad hill with a camp (fortress) on top, a road below from left to right, a wood on one side from which the
   flank attack comes, the Helvetian cart camp (walls, open at one side) at the far end of the road.
@@ -90,6 +96,7 @@ Mission ids: see section 7.
 
 - **Station**: across the Ocean, to an island Rome knows only from tales.
 - **Goal**: (1) "Land at least 6 fighters" (2) "Hold the beach for 6 rounds" (3) "Take the Britons' hill fort".
+- **Defeat**: your town is lost, no galley is left and no unit is ashore, or your commander falls; the round limit passes.
 - **Twist**: chariots (riders) come around the beach and strike the ships' camp.
 - **Map**: a strait with your harbour town at the bottom; a chalk coast (mountains) with two gaps; behind one gap a flat
   beach and, further inland, a walled fort on a ridge with a single way up.
@@ -109,6 +116,7 @@ Mission ids: see section 7.
 - **Station**: the first defeat he admits.
 - The shipped mission `caesar_19` stays as it is: map, troops, goals ("Take the outwork", "Bring everyone down, at least 6
   fighters"), the Aedui turning against you, stars and limit. Only the briefing gets one added sentence.
+- **Defeat**: your camp is lost, or fewer than 6 fighters are left (as the shipped mission); the round limit passes.
 - **Briefing**: as today, plus en: "Vercingetorix waits on the heights. There is no shame in going back." / de:
   "Vercingetorix wartet auf den Höhen. Zurückzugehen ist keine Schande."
 - **New blocks**: none.
@@ -117,6 +125,7 @@ Mission ids: see section 7.
 
 - **Station**: the great siege; Vercingetorix surrenders.
 - **Goal**: (1) "Close the inner ring" (2) "Beat the relief army" (3) "Take Alesia".
+- **Defeat**: the town of your inner ring is lost, or your commander falls; the round limit passes.
 - **Twist**: a sally from the town hits the back while the relief attacks.
 - **Map and troops**: built by the engine session's Alesia prototype; this chapter takes it over. Target size: you
   24 legionaries, 6 archers, 4 riders, 2 architects, 1 commander; allied German riders 6; relief 40 soldier troops, 8
@@ -131,6 +140,7 @@ Mission ids: see section 7.
 
 - **Station**: the line a general with an army may not cross.
 - **Goal**: (1) "Take Ariminum" (2) "Take Corfinium" (3) "Reach Brundisium before Pompey sails".
+- **Defeat**: your commander falls, or fewer than 6 fighters are left; the round limit passes.
 - **Twist and decision**: Ariminum and the small towns open their gates when your troops arrive; Corfinium has a garrison.
   Storm it or cut it off (hold both bridges 4 rounds) and it surrenders. Pompey's ship leaves at round 24: if you are not
   there, the mission is still won by taking Corfinium, but the third goal is a star, not a must.
@@ -154,6 +164,7 @@ outnumbered; the answer is the hidden line.
 
 - **Goal**: (1) "Set the fourth line behind your right wing" (area goal) (2) "Stop the enemy cavalry" (3) "Take Pompey's
   camp".
+- **Defeat**: your commander falls, or fewer than 15 fighters are left; the round limit passes.
 - **Twist**: Pompey's cavalry rides around the open wing; if the fourth line is there, it breaks and the enemy wing is open.
 - **Map**: a flat plain, a river as one flank (nobody gets round it), Pompey's walled camp at the far end.
 - **Troops**: you 24 legionaries, 6 soldier troops, 8 pikemen (the fourth line), 6 archers, 4 riders, 1 commander (49);
@@ -173,6 +184,7 @@ outnumbered; the answer is the hidden line.
 - **Station**: in a foreign city, besieged between a queen and a king.
 - **Goal**: (1) "Burn the enemy fleet" (sink the galleys) (2) "Take the lighthouse" (3) "Hold the palace until the relief
   arrives" and beat the attackers.
+- **Defeat**: the palace is lost, or your commander falls; the round limit passes.
 - **Twist**: the relief of Mithridates comes over the land at round 24 from the far side of the town.
 - **Map**: a city grid of walls and lanes with the palace quarter at the water, a harbour, a small island with the
   lighthouse (tower) linked by a causeway, a canal with two bridges.
@@ -189,6 +201,7 @@ outnumbered; the answer is the hidden line.
 
 - **Station**: the last army of the Senate, with elephants.
 - **Goal**: (1) "Take the causeway to the town" (2) "Beat the elephants" (3) "Take Scipio's camp".
+- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist and decision**: if the causeway is not yours by round 14, King Juba's riders join the enemy.
 - **Map**: a town on a spit between a salt lake and the sea, reached by two narrow strips of land; Scipio's camp on one,
   Juba's approach on the other.
@@ -208,6 +221,7 @@ outnumbered; the answer is the hidden line.
 See section 5.
 
 - **Goal**: (1) "Cross the stream" (2) "Break the line on the heights" (3) "Destroy the Pompeian camp".
+- **Defeat**: your commander falls, or fewer than 15 fighters are left; the round limit passes.
 - **Twist**: Bogud's Moorish riders strike the Pompeian camp; the enemy pulls men back and his line opens.
 - **Map**: a stream with two fords, a marshy flat, then a plateau edged with mountains with one broad and one narrow way up;
   the camp behind the line, the town at the far corner.

@@ -47,9 +47,14 @@ Common: Antiquity; locks as today's `antiquity` (eras after the second are close
 `war_elephants`, `drill`, `tools`, `writing`, `mathematics`. Enemy Rome uses legionaries. Missions without a city carry
 food up to the limit.
 
+All timed movements (from round N, only in act 3, arrivals) are orders with `when` or a `Spawn`: a side's role never
+starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
+fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.
+
 ### 4.1 The Oath (Iberia, about 228 BC)
 
 - **Goal**: (1) "Win the two hill villages" (2) "Bring the silver home".
+- **Defeat**: your town is lost, or your commander falls; the round limit passes.
 - **Twist**: the second village only yields after a fight at the river ford.
 - **Map**: your town, two villages on two hills, a mine at the far side, a river.
 - **Troops**: you 8 soldier troops, 3 riders, 2 archers, 1 commander (14). Iberians 6 + 8 soldier troops (14).
@@ -61,6 +66,7 @@ food up to the limit.
 ### 4.2 Saguntum (219 BC)
 
 - **Goal**: (1) "Take the outer gate" (2) "Take the citadel".
+- **Defeat**: your camp is lost, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: the garrison sallies twice and tries to burn your engines.
 - **Map**: a fortified town on a plateau, a single broad approach and a steep side path; your camp below.
 - **Troops**: you 12 soldier troops, 4 archers, 2 rams, 2 catapults, 2 riders, 1 commander (23). Saguntum 14 soldier troops,
@@ -72,7 +78,8 @@ food up to the limit.
 
 ### 4.3 Through Gaul (218 BC)
 
-- **Goal**: (1) "Win the passage of the tribes" (2) "Reach the Rhone with 14 fighters".
+- **Goal**: (1) "Win the passage of the tribes" (2) "Reach the Rhone with 10 fighters".
+- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist and decision**: two tribes, one can be bought (diplomacy, a commander to their village), one must be fought.
 - **Map**: forested hills, two valleys, a village in each.
 - **Troops**: you 8 soldier troops, 4 riders, 3 archers, 2 elephants, 1 commander (18). Tribes 2 x 8 soldier troops (16).
@@ -83,6 +90,7 @@ food up to the limit.
 ### 4.4 The Rhone (218 BC)
 
 - **Goal**: (1) "Get the elephants across" (2) "Beat the Volcae on the far bank".
+- **Defeat**: your commander falls, or no elephant is left; the round limit passes.
 - **Twist**: a detachment crosses upstream; when it arrives, the Gauls are caught from both sides.
 - **Map**: a broad river with one upstream ford and one crossing point (the raft crossing is a narrow ford).
 - **Troops**: you 8 soldier troops, 4 riders, 3 archers, 4 elephants, 1 commander (20). Volcae 20 soldier troops, 4
@@ -94,6 +102,7 @@ food up to the limit.
 ### 4.5 The Alps (218 BC)
 
 - **Goal**: (1) "Reach the pass" (2) "Get down into Italy with 10 fighters" (area: a town below, visible).
+- **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
 - **Twist**: three ambushes (spawn on arrival), snow: a plague-like event once on the pass (health loss).
 - **Map**: a long winding path between mountains, two forks (short and dangerous, long and safe), a village at the pass,
   the plain below.
@@ -106,6 +115,7 @@ food up to the limit.
 ### 4.6 Ticinus (218 BC)
 
 - **Goal**: (1) "Beat the Roman riders" (2) "Force the consul back over the bridge" (hold the bridge).
+- **Defeat**: your commander falls, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: the Numidian riders close in from the side.
 - **Map**: a plain by a river with one bridge, open ground.
 - **Troops**: you 12 riders, 4 soldier troops, 2 archers, 1 commander (19). Rome 8 riders, 6 archers, 4 legionaries (18).
@@ -116,6 +126,7 @@ food up to the limit.
 ### 4.7 Trebia (218 BC): first great ambush
 
 - **Goal**: (1) "Lure the Romans over the river" (area goal of a small force) (2) "Destroy the army".
+- **Defeat**: your commander falls, your camp is lost, or fewer than 12 fighters are left; the round limit passes.
 - **Twist and decision**: Mago's hidden men strike from the stream bed only once the Romans stand between.
 - **Map**: a cold river, a low wood with a gully, a camp on a hill.
 - **Troops**: you 12 soldier troops, 6 riders, 4 archers, 4 elephants, 1 commander, plus the ambush 6 soldier troops, 4 riders
@@ -127,6 +138,7 @@ food up to the limit.
 ### 4.8 Lake Trasimene (217 BC)
 
 - **Goal**: (1) "Take the hill positions unseen" (area) (2) "Close the road behind them" (3) "Destroy the column".
+- **Defeat**: your commander falls, or fewer than 12 fighters are left; the round limit passes.
 - **Twist**: the fog lifts at round 8; before that the enemy does not react.
 - **Map**: a road between a lake and hills; three wooded positions above it. **Fog**: on.
 - **Troops**: you 18 soldier troops, 8 riders, 6 archers, 1 commander (33). Flaminius: 24 legionaries, 12 soldier troops, 4
@@ -138,6 +150,7 @@ food up to the limit.
 ### 4.9 Fabius and the Oxen (217 BC)
 
 - **Goal**: (1) "Break out of the Falernian valley" (area beyond the pass) with 16 fighters.
+- **Defeat**: your commander falls, or fewer than 16 fighters are left; the round limit passes.
 - **Twist and decision**: send the decoy herd (farmers) up the other ridge at night: the guards on the pass leave their post
   to follow. Or storm the pass and pay for it.
 - **Map**: a fertile plain closed by mountains with two passes, the Romans hold the near one.
@@ -154,6 +167,7 @@ See section 5.
 
 - **Goal**: (1) "Hold the centre" (the centre may give way, but must not break) (2) "Close the ring with the cavalry" (3)
   "Destroy the Roman army".
+- **Defeat**: your commander falls, fewer than 6 units of the centre are left before the ring closes, or fewer than 20 fighters are left; the round limit passes.
 - **Twist**: the centre must yield slowly; if it stands too long it breaks, if it runs the legions are through.
 - **Map**: a flat field between a river (one flank closed) and low hills, a long Roman front.
 - **Troops**: you centre 16 soldier troops (Gauls and Spaniards), wings 14 soldier troops (Africans, as legionaries), 12
