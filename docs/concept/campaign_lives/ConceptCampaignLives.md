@@ -103,7 +103,8 @@ The owner gave the go for design and construction (2026-12-25).
 | Term | Meaning |
 |---|---|
 | Chapter | ten missions about one life |
-| Great battle | the last mission of a chapter, three stages |
+| Great battle | a mission in three acts; a chapter may have more than one |
+| Finale | the last mission of a chapter, always a great battle |
 | Order | what a group of a computer side does while a condition holds |
 | Army breaks | the rest of an army flees and leaves the map |
 
@@ -131,7 +132,8 @@ The eras are the plan; each chapter file fixes its own. The missions, story and 
 
 **Orders.** A mission may list orders for its computer sides. For each unit the first order whose side, group and
 condition match applies; without one the side's role (`guard` or `assault`) applies. A side chooses the orders of its
-units once, at the start of its turn (a condition that becomes true during the turn counts from the next). An area is a
+units once, at the start of its turn (a condition that becomes true during the turn counts from the next); where a
+ward or a target stands is looked at when the unit moves. An area is a
 rectangle of tiles. An order does not break walls: a unit without a way stays where it is, and a mission that needs a
 wall broken leaves that group to the `assault` role. `Protect` looks for its ward (the first living unit of the group in
 the order of placement) at each unit's move.
@@ -142,6 +144,7 @@ the order of placement) at each unit's move.
 | `Advance(area)` | attack what is in reach, else move towards the area; also for unarmed units (carts) |
 | `Protect(group)` | keep within reach of the group's first living unit, attack what is in reach |
 | `Flee(area)` | move towards the area without attacking (with a later order: a feigned flight) |
+| `Assault` | storm the nearest enemy, breaking walls, as the `assault` role does (for one group of a `guard` side) |
 
 **New conditions and effects:** `GroupIn(groups, area, min)`, `GroupBroken(groups, fewerThan)` (false while a group was
 never placed or spawned), `Fired(trigger)`, `InStage(stage)`, `ChangeSide(side, to)` (the side takes over every
@@ -178,9 +181,22 @@ army or at the general's death (owner). Maps up to about 48 x 32 (proposal). Rou
 
 ### 6.4 User interface and interaction
 
-Three screen flows for ten chapters are prepared with the UX expert (section 7); the coordinator picks one. They cover
-the chapter choice, the mission list, the briefing, the great battle (acts and army breaking) and the end. Until then no
-screen changes.
+Three screen flows were drawn (section 7). The UX expert's verdict (2026-12-25, on `bbedb27`): flows A and C agreed with
+conditions, B rejected (swiping hides nine chapters, the road hides the names); recommended is this combination, which
+the coordinating session decides:
+
+- **Chapters:** the list of C, vertical in portrait and landscape; the description only at the current chapter.
+- **Missions:** a list in portrait, two columns in landscape (A).
+- **Briefing:** full screen with a map (B), scrolls, "Start mission" stays in place, "Back" goes one level up.
+- **Battle:** the act panel of A (goals, enemy strength), collapsible, at most 25 % of the height; a new act once as a
+  full screen (C, a tap goes on); "the army flees" as a message (B) that blocks nothing.
+- **End:** A (menu, results, next mission); the epilogue (B) only after mission 10.
+
+Conditions: open and locked entries are told apart (all chapters and missions are open, which the screen says by
+showing nothing locked); targets at least 48 dp, text at least 12 sp, stars and win or loss not by colour alone; the
+combination is confirmed with the UX expert before it is built, and real screenshots at 390x844, 844x390, 800x330 and
+360x640 with font scale 1.3 and 2.0 in `en` and `de` before the merge. The enemy strength is shown only in missions
+without fog (finales have none), and the message of a broken army names its cause (general fallen, or half gone).
 
 A mission with an army that breaks or with acts is added to `campaign.dart` only when the message the player sees for it
 (agreed with the UX expert) is in the same pull request.
@@ -230,7 +246,7 @@ briefing, great battle, end.
 | B | `images/flow-b-portrait.png`, `images/flow-b-landscape.png` | one chapter card at a time, road of missions, full-screen briefing with a map, "the army breaks" message, epilogue |
 | C | `images/flow-c-portrait.png`, `images/flow-c-landscape.png` | today's cards and dialog, grown: full-screen act moment |
 
-No flow is chosen yet; the pieces can be mixed.
+The UX verdict and the recommended combination are in 6.4.
 
 ## 8. Where the content of this document lives
 
@@ -301,8 +317,8 @@ the better of the two. A save of a removed mission fails as an unknown definitio
 
 ### 11.3 Interfaces and commands
 
-No new commands: computer sides use the same commands as before. `Rout` and `SideRelation` are effects of the objective
-rules; `SideRelation` settles borders like `SetRelation` does (the existing `TerritoryExpulsion` path).
+No new commands: computer sides use the same commands as before. `Rout` and `ChangeSide` are effects of the objective
+rules; `ChangeSide` settles borders like `SetRelation` does (the existing `TerritoryExpulsion` path).
 
 ### 11.4 Determinism, performance and platform constraints
 
@@ -414,7 +430,7 @@ flowchart TD
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
-| Q-01 | Screen flow for ten chapters | three flows of section 7 | after UX | screens | Open |
+| Q-01 | Screen flow for ten chapters | three flows of section 7 | the combination of 6.4 | screens | Recommended by UX |
 | Q-02 | Enemy army leaves at once or walks off | D-08 | at once, with a message | Alesia | Open |
 
 ## 16. Implementation plan
@@ -422,8 +438,8 @@ flowchart TD
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
 | 1 | Orders, new conditions and effects, army break | tests; determinism green | free game | concept |
-| 2 | Alesia as a great battle (prototype) | test player wins, waiting does not; round time measured | | 1 |
-| 3 | Caesar as a life | all ten won by the test player; stars and saves as D-06, D-07 | | 2 |
+| 2 | Alesia as a great battle (prototype), with the act panel and the break message | test player wins, waiting does not; round time measured; UX agreement | | 1 |
+| 3 | Caesar as a life | all ten won by the test player; stars and saves as D-06, D-07 | | 2, the act panel and break message of 6.4 |
 | 4 | Screens for ten chapters | UX agreement, screen tests | | UX |
 | 5 | Chapters 2, 3, 5 to 10, one pull request each | as stage 3 | | 2, 4 |
 
@@ -441,6 +457,9 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 - Unit tests: each order and condition; army break; save and load in the middle of a finale.
 - Determinism and replay checks: CI `determinism` stays green.
 - Balance: a test player wins every mission; waiting wins none.
+- Per mission, the new-chapter checklist of the campaign concept is binding: played once in the app (on a phone size, a
+  newcomer can tell where to go from the first screen), every bonus star earned by the test player, waiting loses where
+  the briefing promises pressure. The era lock does not force a way to win: training and building stay open.
 - UI checks: screenshots portrait and landscape; the text tests of CLAUDE.md.
 - Acceptance: the owner plays the Alesia battle.
 
@@ -448,6 +467,15 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
+| 2026-12-25 | Haiku (challenge 2) | concept | Caesar ids differ in chapter 4 | D-06 stands; the chapter file is to be aligned |
+| 2026-12-25 | Haiku (challenge 2) | concept | two meanings of great battle | accepted: glossary |
+| 2026-12-25 | Haiku (challenge 2) | concept | order timing, "then assault", names | accepted: 6.2; the relation effect is `ChangeSide` |
+| 2026-12-25 | Haiku (challenge 2) | concept | enemy strength leaks through fog, break message wrong for half | accepted: 6.4 |
+| 2026-12-25 | Haiku (challenge 2) | concept | panel covers the map on a phone | accepted: UX conditions |
+| 2026-12-25 | Haiku (challenge 2) | concept | epilogue on every end screen | accepted: 6.4 |
+| 2026-12-25 | Haiku (challenge 2) | concept | screens needed before Caesar | accepted: section 16 |
+| 2026-12-25 | Haiku (challenge 2) | concept | checklist not in the test plan | accepted: section 17 |
+| 2026-12-25 | UX expert | screen flows | A and C with conditions, B rejected | 6.4 |
 | 2026-12-25 | Haiku (challenge 1) | concept | approval gate unclear | accepted: section 16 |
 | 2026-12-25 | Haiku (challenge 1) | concept | finales before their messages | accepted: 6.4 |
 | 2026-12-25 | Haiku (challenge 1) | concept | changed missions can break saves | accepted: frozen ids |
@@ -471,6 +499,7 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Challenge round 2 and the UX verdict incorporated (`Assault`, `GroupLeft`, great battle vs finale, screens). |
 | 2026-12-25 | Challenge round 1 incorporated (order timing and areas, frozen ids, Caesar id table, finale messages, performance target). |
 | 2026-12-25 | Architecture review incorporated (sets of groups, `GroupBroken`, mission-wide triggers, `ChangeSide`, rout limits, unknown-mission error, performance). |
 | 2026-12-25 | Document created (architecture and plan; chapters added from the authors' files). |

@@ -55,8 +55,10 @@ Names may still change a little; the behaviour will not.
 | Order `Advance(area)` | a group marches to an area, attacking on the way; also works for unarmed carts and columns |
 | Order `Protect(group)` | stays next to a tagged unit (the general) and attacks whoever comes near |
 | Order `Flee(area)` | marches away to an area without fighting (a feigned flight if a later order turns it round) |
+| Order `Assault` | one group storms the nearest enemy, as the `assault` role does |
 | Conditional orders | any order holds `when` a condition is true: "hold until round 9 or the trigger fired, then assault", guards who leave their post, a side that waits for its cue |
 | `GroupIn(groups, area, min)` | at least N units of the groups stand in an area (arrival, escape, breakthrough) |
+| `GroupLeft(groups, min)` | at least N units of the groups are still alive |
 | `GroupBroken(groups, fewerThan)` | fewer than N units of the groups are left (only once they were placed) |
 | `Fired(trigger)`, `InStage(stage)` | orders and conditions that follow what has happened |
 | Army break | a mission-wide trigger: general beaten **or** `GroupBroken`, then `Rout(groups)` removes the rest (they flee) |
@@ -65,6 +67,8 @@ Names may still change a little; the behaviour will not.
 
 Orders are memoryless and follow from the game state, so saving and loading changes nothing. An order works on a tagged
 group (one tag per unit, on pieces and in `Spawn`) or on a whole side.
+
+There is no `SideRelation`: use `ChangeSide`. A captured standard is a tagged unit and `GroupBeaten`.
 
 **The great battle in three acts** needs no engine of its own: three stages (deploy: place your wings and reserve by a
 round or an area goal; battle: the enemy's orders by section, the allied army with its own order; decision: a flank
