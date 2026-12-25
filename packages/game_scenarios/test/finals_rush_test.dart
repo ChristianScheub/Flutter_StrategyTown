@@ -16,19 +16,18 @@ void main() {
     'air': (u) => u.isAir, 'fast': (u) => const {UnitType.dragoon, UnitType.tank, UnitType.mainBattleTank, UnitType.airship}.contains(u.type),
     'all': (u) => u.type != UnitType.commander, 'sea': (u) => u.isNaval,
   };
-  test('varga_10: their general is not on the field before his army has been fought', () {
+  test('varga_10: their general is on the field from the start, and his army is fought before it breaks', () {
     GameRng.seed(5);
     final bot = Bot.of(all.firstWhere((m) => m.id == 'varga_10'));
+    expect(bot.state.scenario!.objectives!.tags['general'], isNotEmpty);
     final smart = sols['varga_10']!();
     bot.play((b) {
-      final tags = b.state.scenario!.objectives!.tags;
+      final objectives = b.state.scenario!.objectives!;
       final living = b.state.units.map((u) => u.id).toSet();
-      if (tags['general'] != null) {
-        expect(tags['ring']!.where(living.contains).length, lessThan(tags['ring']!.length));
-      }
+      if (objectives.fired.contains('break')) return;
+      expect(objectives.tags['general']!.any(living.contains), isTrue, reason: 'round ${b.state.turn}');
       smart(b);
     }, rounds: 95);
-    expect(bot.state.scenario!.objectives!.tags['general'], isNotNull);
   });
 
   for (final id in ['foch_10', 'ike_10', 'varga_10']) {

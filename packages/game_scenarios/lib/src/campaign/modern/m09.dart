@@ -47,16 +47,17 @@ final taskForce = mission(
       Stage('strike', [Goal('strike', AllOf([Not(HeldPlace(_harbour.$1 - 5, _harbour.$2, side: 'base')), const Fired('second'), const GroupBeaten('wave2')]))]),
     ],
     triggers: [
-      Trigger('first', const RoundReached(6), [
-        Spawn('fleet', [...wave(UnitType.warship, 22, 3, 1), ...wave(UnitType.seaDrone, 21, 5, 4)], tag: 'wave1'),
-      ]),
-      Trigger('turncoats', const AnyOf([RoundReached(10), InStage('strike')]), [
-        const ChangeSide('militia', to: 'base'),
-        Spawn('landing', [...wave(UnitType.motorizedInfantry, 1, 19, 6, wide: 3)], tag: 'landers'),
-      ]),
-      Trigger('second', const RoundReached(16), [
-        Spawn('fleet', [...wave(UnitType.submarine, 22, 20, 1), ...wave(UnitType.seaDrone, 22, 17, 3)], tag: 'wave2'),
-      ]),
+      Trigger('first', const RoundReached(4), [
+        Spawn('fleet', [...wave(UnitType.warship, 22, 1, 1), ...wave(UnitType.seaDrone, 18, 1, 4)], tag: 'wave1'),
+      ], warning: 2),
+      const Trigger('turncoats', AnyOf([RoundReached(10), InStage('strike')]), [ChangeSide('militia', to: 'base')]),
+      // Their friends land in the south, at the edge of the map.
+      Trigger('landing', const AnyOf([RoundReached(8), InStage('strike')]), [
+        Spawn('landing', wave(UnitType.motorizedInfantry, 1, 22, 6, wide: 6), tag: 'landers'),
+      ], warning: 2),
+      Trigger('second', const RoundReached(14), [
+        Spawn('fleet', [...wave(UnitType.submarine, 22, 22, 1), ...wave(UnitType.seaDrone, 18, 22, 3)], tag: 'wave2'),
+      ], warning: 2),
     ],
     orders: const [Order('militia', Assault(), when: Fired('turncoats')), Order('militia', Hold(Area(8, 17, 11, 22)))],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.carrier})), Not(Units(types: {UnitType.commander}))],

@@ -42,10 +42,10 @@ final radarIsland = mission(
       Stage('fleet', const [Goal('fleet', GroupBeaten('fleet'))], triggers: [
         Trigger('turn', const InStage('fleet'), [
           Spawn('korr', [
-            ...wave(UnitType.warship, 18, 2, 2, wide: 2), ...wave(UnitType.submarine, 18, 20, 1),
-            ...wave(UnitType.seaDrone, 22, 20, 6, wide: 3),
+            ...wave(UnitType.warship, 18, 1, 2, wide: 2), ...wave(UnitType.submarine, 18, 22, 1),
+            ...wave(UnitType.seaDrone, 22, 22, 6, wide: 6),
           ], tag: 'fleet'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     defeat: const [Not(Units(min: 8)), Not(Units(types: {UnitType.commander}))],

@@ -19,7 +19,19 @@ void battle(Bot bot, Set<String> sides, Position base, {List<(int, int)> otherwi
 
 /// The test players of chapter 10.
 final Map<String, void Function(Bot bot) Function()> modernSolutions = {
-  'varga_01': () => (bot) => battle(bot, {'league'}, at(4, 12), otherwise: [(12, 10)]),
+  'varga_01': () => (bot) {
+        // The submarine out at sea is left alone until it shows itself.
+        if (stageOf(bot) == 'boats') {
+          final boats = [for (final id in group(bot, 'boats')) bot.unit(id)!.position];
+          sortie(bot, boats, at(4, 12));
+          // The ships stay together and take one boat after the other.
+          boats.sort((a, b) => Bot.distance(a, at(12, 10)).compareTo(Bot.distance(b, at(12, 10))));
+          hunt(bot, escorts(bot), boats.isNotEmpty ? [boats.first] : [at(12, 10)]);
+          hunt(bot, ground(bot), boats);
+        } else {
+          battle(bot, {'league'}, at(4, 12), otherwise: [(12, 10)]);
+        }
+      },
   'varga_02': () => (bot) {
         final troops = ground(bot);
         ferry(bot, troops, load: 8, land: 12);
@@ -36,7 +48,15 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         battle(bot, {'ridge', 'ford', 'third'}, at(7, 14), reach: 26, otherwise: [(16, 4), (16, 20)]);
         guardHome(bot, ground(bot));
       },
-  'varga_04': () => (bot) => battle(bot, {'pack', 'boomer', 'boats'}, at(2, 8), otherwise: [(10, 11)]),
+  'varga_04': () => (bot) {
+        // The ships stay between the supply ships and whatever comes; the missile submarine is hunted once it is in.
+        final boomer = [for (final p in foes(bot, {'boomer'})) if (p.x <= 20) p];
+        final enemies = [...foes(bot, {'pack', 'boats'}), if (stageOf(bot) == 'missile') ...boomer];
+        final near = enemies.where((p) => p.x <= 22).toList();
+        sortie(bot, near.isNotEmpty ? near : enemies, at(2, 8));
+        hunt(bot, escorts(bot), near.isNotEmpty ? near : [at(10, 11)]);
+        hunt(bot, ground(bot), near);
+      },
   'varga_05': () => (bot) {
         if (stageOf(bot) == 'check') {
           for (final id in group(bot, 'eyes')) {

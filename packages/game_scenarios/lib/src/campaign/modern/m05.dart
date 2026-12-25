@@ -31,7 +31,11 @@ final wrongStrike = mission(
     scripted('town', 'Market town', SeatRole.guard, [
       house(16, 11), Piece.unit(UnitType.farmer, 15, 10), Piece.unit(UnitType.farmer, 17, 12),
     ], modernTechs, enemyFood),
-    scripted('launchers', 'Launcher group', SeatRole.guard, const [], modernTechs, enemyFood),
+    scripted('launchers', 'Launcher group', SeatRole.guard, [
+      for (final (x, y) in [(18, 3), (18, 20), (20, 6), (20, 17)]) Piece.unit(UnitType.rocketLauncher, x, y, tag: 'launchers'),
+      Piece.unit(UnitType.samLauncher, 19, 4, tag: 'airdefence'), Piece.unit(UnitType.samLauncher, 19, 19, tag: 'airdefence'),
+      Piece.unit(UnitType.mobileFlak, 20, 11, tag: 'airdefence'),
+    ], modernTechs, enemyFood),
     scripted('screen', 'Guard detail', SeatRole.guard, [
       ...block(UnitType.mainBattleTank, 25, 9, 3, wide: 1), ...block(UnitType.motorizedInfantry, 26, 9, 3, wide: 1),
     ], modernTechs, enemyFood),
@@ -41,15 +45,13 @@ final wrongStrike = mission(
   objectives: Objectives(
     stages: [
       const Stage('check', [Goal('check', GroupIn({'eyes'}, _town))]),
-      Stage('real', const [Goal('real', GroupBeaten('launchers'))], triggers: [
-        Trigger('found', const InStage('real'), [
-          const Spawn('launchers', [
-            (UnitType.rocketLauncher, 18, 3), (UnitType.rocketLauncher, 18, 20), (UnitType.rocketLauncher, 20, 6), (UnitType.rocketLauncher, 20, 17),
-          ], tag: 'launchers'),
-          const Spawn('launchers', [(UnitType.samLauncher, 19, 4), (UnitType.samLauncher, 19, 19), (UnitType.mobileFlak, 20, 11)], tag: 'airdefence'),
-          Spawn('flank', [...wave(UnitType.motorizedInfantry, 30, 9, 5, wide: 2), ...wave(UnitType.mainBattleTank, 32, 14, 1, wide: 2)], tag: 'column'),
-        ]),
-      ]),
+      // The flank column has to be there before the strike counts, however early the launchers were hit.
+      const Stage('real', [Goal('real', AllOf([Fired('flank'), GroupBeaten('launchers')]))]),
+    ],
+    triggers: [
+      Trigger('flank', const InStage('real'), [
+        Spawn('flank', [...wave(UnitType.motorizedInfantry, 34, 6, 5, wide: 1), ...wave(UnitType.mainBattleTank, 34, 14, 1, wide: 1)], tag: 'column'),
+      ], warning: 2),
     ],
     defeat: const [
       RelationIs('town', DiplomaticStatus.war),

@@ -9,6 +9,7 @@ import 'kit.dart';
 const _safe = Area(8, 1, 14, 6);
 const _beside = Area(33, 9, 36, 16);
 const _fleesBelow = 14;
+const _foughtBelow = 20;
 
 /// 10. Port Ambry: blind the radar, hold the fleet while the townspeople leave, then land, stop the rocket launchers
 /// and reach the port.
@@ -21,6 +22,10 @@ final portAmbry = mission(
         ..grass(19, 12, 21, 14)
         ..grass(19, 21, 21, 23)
         ..water(36, 18, 42, 26)
+        // No way round by sea: hills close the edge of the map behind the siege.
+        ..mountain(28, 0, 43, 0)
+        ..mountain(43, 0, 43, 17)
+        ..mountain(28, 27, 35, 27)
         ..food(1, 8, 2, 10))
       .rows,
   sides: [
@@ -56,6 +61,11 @@ final portAmbry = mission(
       ...block(UnitType.motorizedInfantry, 30, 7, 16, wide: 2, tag: 'ring'),
       ...block(UnitType.mainBattleTank, 33, 5, 6, wide: 2, tag: 'ring'),
       ...block(UnitType.howitzer, 34, 20, 2, wide: 2, tag: 'ring'),
+      // Their general and his staff, far behind the siege lines: out of reach of a strike from the sea.
+      Piece.building(BuildingType.fortress, 42, 1, level: 6),
+      Piece.unit(UnitType.commander, 42, 1, tag: 'general'),
+      Piece.unit(UnitType.samLauncher, 41, 1, tag: 'staff'), Piece.unit(UnitType.samLauncher, 42, 2, tag: 'staff'),
+      Piece.unit(UnitType.mobileRadar, 41, 2, tag: 'staff'),
     ], modernTechs, enemyFood),
     scripted('battery', 'Rocket battery', SeatRole.guard, [
       for (final y in const [3, 4, 5]) Piece.unit(UnitType.rocketLauncher, 38, y, tag: 'rockets'),
@@ -73,22 +83,21 @@ final portAmbry = mission(
       const Stage('blind', [Goal('blind', GroupBeaten('radar'))]),
       Stage('corridor', const [Goal('corridor', AllOf([GroupIn({'people'}, _safe, min: 6), GroupBeaten('swarm'), GroupBeaten('armada')]))], triggers: [
         Trigger('waves', const InStage('corridor'), [
-          Spawn('navy', [...wave(UnitType.warship, 14, 24, 2, wide: 2), ...wave(UnitType.submarine, 16, 24, 2, wide: 2)], tag: 'armada'),
-          Spawn('navy', [...wave(UnitType.seaDrone, 16, 2, 6, wide: 3)], tag: 'swarm'),
-        ]),
+          Spawn('navy', [...wave(UnitType.warship, 14, 26, 2, wide: 2), ...wave(UnitType.submarine, 16, 26, 2, wide: 2)], tag: 'armada'),
+          Spawn('navy', [...wave(UnitType.seaDrone, 14, 1, 6, wide: 6)], tag: 'swarm'),
+        ], warning: 2),
       ]),
       const Stage('port', [
         Goal('port', AllOf([GroupBeaten('rockets'), Units(types: {UnitType.marines, UnitType.mainBattleTank, UnitType.commander}, area: _beside, min: 3)])),
       ]),
     ],
     triggers: const [
-      // Their general comes up only once his army has been fought, so no strike from the air ends the battle before it
-      // began.
-      Trigger('general', AllOf([InStage('port'), GroupBroken({'ring'}, fewerThan: 20)]), [
-        Spawn('siege', [(UnitType.commander, 34, 3)], tag: 'general'),
-        Spawn('siege', [(UnitType.samLauncher, 34, 4), (UnitType.samLauncher, 35, 3), (UnitType.mobileRadar, 35, 4)], tag: 'staff'),
-      ]),
-      Trigger('break', AllOf([InStage('port'), AnyOf([GroupBeaten('general'), GroupBroken({'ring'}, fewerThan: _fleesBelow)])]), [
+      // The army flees when it is too small, in any act. His fall counts in the last act, and only once the army has
+      // been fought: no strike from the air ends the battle before it began.
+      Trigger('break', AnyOf([
+        GroupBroken({'ring'}, fewerThan: _fleesBelow),
+        AllOf([InStage('port'), GroupBeaten('general'), GroupBroken({'ring'}, fewerThan: _foughtBelow)]),
+      ]), [
         Rout({'ring', 'general'}),
       ]),
     ],
@@ -113,6 +122,7 @@ final portAmbry = mission(
       general: 'general',
       fleesBelow: _fleesBelow,
       breaks: 'break',
+      generalFrom: 'port',
       places: {
         'blind': const [Position(x: 20, y: 5), Position(x: 20, y: 13), Position(x: 20, y: 22)],
         'corridor': const [Position(x: 11, y: 3)],

@@ -7,6 +7,7 @@ import 'kit.dart';
 
 const _compound = (28, 11);
 const _landing = Area(1, 8, 6, 15);
+const _cells = [(27, 10), (27, 11), (27, 12), (26, 11)];
 
 /// 8. Ninety minutes: raid the compound behind the air defences, free the aid workers and bring them to the coast
 /// before the reserve closes the valley.
@@ -34,7 +35,11 @@ final rescue = mission(
       for (final y in const [9, 13]) Piece.unit(UnitType.mobileFlak, 26, y),
       ...block(UnitType.motorizedInfantry, 25, 10, 4, wide: 1, tag: 'guards'),
     ], modernTechs, enemyFood),
-    scripted('pursuit', 'Pursuit', SeatRole.assault, const [], modernTechs, enemyFood),
+    scripted('pursuit', 'Pursuit', SeatRole.assault, [
+      // The reserve waits in the woods on both flanks of the valley.
+      ...block(UnitType.mainBattleTank, 18, 2, 3, wide: 3, tag: 'reserve'),
+      ...block(UnitType.motorizedInfantry, 18, 20, 6, wide: 3, tag: 'reserve'),
+    ], modernTechs, enemyFood),
   ],
   wars: warWith(['screen', 'pursuit']),
   objectives: Objectives(
@@ -42,20 +47,21 @@ final rescue = mission(
       // Taking the tower counts, and so does bringing it down.
       Stage('compound', [Goal('compound', AllOf([Not(HeldPlace(_compound.$1, _compound.$2, side: 'screen')), const GroupBeaten('guards')]))]),
       Stage('out', const [Goal('out', GroupIn({'workers'}, _landing, min: 3))], triggers: [
-        Trigger('freed', const InStage('out'), [
-          const Spawn('you', [(UnitType.farmer, 27, 10), (UnitType.farmer, 27, 11), (UnitType.farmer, 27, 12), (UnitType.farmer, 26, 11)], tag: 'workers'),
-          Spawn('pursuit', [...wave(UnitType.mainBattleTank, 33, 2, 3, wide: 1), ...wave(UnitType.motorizedInfantry, 33, 18, 6, wide: 2)], tag: 'chasers'),
-        ]),
+        // Named like its group: the screens show the workers waiting in the compound until it fires.
+        Trigger('workers', const InStage('out'), [Spawn('you', [for (final (x, y) in _cells) (UnitType.farmer, x, y)], tag: 'workers')]),
+        Trigger('chase', const InStage('out'), [
+          Spawn('pursuit', [...wave(UnitType.mainBattleTank, 34, 2, 3, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 16, 6, wide: 1)], tag: 'chasers'),
+        ], warning: 2),
       ]),
     ],
-    triggers: [
+    waiting: [for (final (x, y) in _cells) Waiting('workers', UnitType.farmer, x, y)],
+    triggers: const [
       // The reserve closes the valley a few rounds after the prisoners are out.
-      Trigger('reserve', const AllOf([InStage('out'), StageAge(5)]), [
-        Spawn('pursuit', [...wave(UnitType.mainBattleTank, 18, 2, 3, wide: 3), ...wave(UnitType.motorizedInfantry, 18, 20, 6, wide: 3)], tag: 'reserve'),
-      ]),
+      Trigger('reserve', AllOf([InStage('out'), StageAge(5)]), []),
     ],
+    orders: const [Order('pursuit', Hold(Area(18, 2, 20, 21)), groups: {'reserve'}, when: Not(Fired('reserve')))],
     defeat: const [
-      AllOf([Fired('freed'), Not(GroupLeft({'workers'}, min: 3))]),
+      AllOf([Fired('workers'), Not(GroupLeft({'workers'}, min: 3))]),
       Not(Units(types: {UnitType.commander})),
     ],
     roundLimit: 55,

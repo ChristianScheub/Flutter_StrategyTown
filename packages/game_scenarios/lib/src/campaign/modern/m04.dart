@@ -5,6 +5,8 @@ import '../sketch.dart';
 import '../ww1/kit.dart';
 import 'kit.dart';
 
+const _lair = (30, 1);
+
 /// 4. Silent depths: hunt the submarine pack, and sink the missile boat that surfaces by the port.
 final depths = mission(
   id: 'varga_04',
@@ -25,25 +27,27 @@ final depths = mission(
       Piece.unit(UnitType.cruiser, 6, 11),
       for (final y in const [8, 10, 12, 14]) Piece.unit(UnitType.fishingBoat, 5, y, tag: 'supply'),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
-    scripted('pack', 'Submarine pack', SeatRole.assault, const [], modernTechs, enemyFood),
-    scripted('boomer', 'Missile sub', SeatRole.guard, const [], modernTechs, enemyFood),
+    scripted('pack', 'Submarine pack', SeatRole.assault, block(UnitType.submarine, 28, 4, 7, wide: 2, tag: 'pack'), modernTechs, enemyFood),
+    scripted('boomer', 'Missile sub', SeatRole.guard, [Piece.unit(UnitType.missileSubmarine, _lair.$1, _lair.$2, tag: 'boomer')], modernTechs, enemyFood),
     scripted('boats', 'Drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['pack', 'boomer', 'boats']),
   objectives: Objectives(
     stages: const [
       Stage('hunt', [Goal('hunt', AllOf([RoundReached(8), GroupBeaten('pack')]))]),
-      Stage('missile', [Goal('missile', GroupBeaten('boomer'))]),
+      Stage('missile', [Goal('missile', AllOf([Fired('surface'), GroupBeaten('boomer')]))]),
     ],
     triggers: [
-      Trigger('first', const RoundReached(1), [Spawn('pack', wave(UnitType.submarine, 28, 4, 7, wide: 2), tag: 'pack')]),
-      Trigger('second', const RoundReached(8), [
-        Spawn('pack', [...wave(UnitType.submarine, 28, 14, 3, wide: 2), ...wave(UnitType.unmannedSubmarine, 28, 17, 4, wide: 3)], tag: 'pack'),
-      ]),
-      Trigger('surface', const RoundReached(18), [
-        const Spawn('boomer', [(UnitType.missileSubmarine, 16, 3)], tag: 'boomer'),
-        Spawn('boats', wave(UnitType.seaDrone, 30, 9, 12, wide: 2), tag: 'drones'),
-      ]),
+      Trigger('second', const RoundReached(6), [
+        Spawn('pack', [...wave(UnitType.submarine, 32, 13, 3, wide: 1), ...wave(UnitType.unmannedSubmarine, 32, 16, 4, wide: 1)], tag: 'pack'),
+      ], warning: 2),
+      // The drone boats come when the missile submarine shows itself.
+      Trigger('surface', const RoundReached(16), [Spawn('boats', wave(UnitType.seaDrone, 32, 3, 12, wide: 1), tag: 'drones')], warning: 2),
+    ],
+    // It lies far out at sea and comes in to the port when its time has come.
+    orders: [
+      Order('boomer', Hold(Area(_lair.$1, _lair.$2, _lair.$1, _lair.$2)), when: const Not(Fired('surface'))),
+      const Order('boomer', Hold(Area(16, 3, 16, 3))),
     ],
     defeat: const [Not(GroupLeft({'supply'}, min: 2)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,

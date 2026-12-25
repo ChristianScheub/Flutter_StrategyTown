@@ -47,12 +47,12 @@ final blindSky = mission(
       Stage('relay', [Goal('relay', Not(HeldPlace(_relay.$1, _relay.$2, side: 'ambush')))]),
       Stage('post', const [Goal('post', AllOf([GroupBeaten('post'), GroupBeaten('brigadeGroup')]))], triggers: [
         Trigger('eyes', const InStage('post'), [
-          Spawn('you', [...wave(UnitType.reconDrone, 4, 8, 5, wide: 3), ...wave(UnitType.combatDrone, 4, 17, 6)], tag: 'drones'),
+          Spawn('you', [...wave(UnitType.reconDrone, 1, 6, 5, wide: 1), ...wave(UnitType.combatDrone, 1, 15, 6, wide: 1)], tag: 'drones'),
           Spawn('brigade', [
-            ...wave(UnitType.mainBattleTank, 34, 2, 10, wide: 2), ...wave(UnitType.motorizedInfantry, 34, 18, 10, wide: 2),
-            ...wave(UnitType.howitzer, 36, 4, 2),
+            ...wave(UnitType.mainBattleTank, 36, 1, 10, wide: 1), ...wave(UnitType.motorizedInfantry, 36, 13, 10, wide: 1),
+            ...wave(UnitType.howitzer, 36, 11, 2, wide: 1),
           ], tag: 'brigadeGroup'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     orders: const [Order('ambush', Assault(), groups: {'ambushers'}, when: GroupIn({'army'}, Area(12, 1, 24, 22)))],

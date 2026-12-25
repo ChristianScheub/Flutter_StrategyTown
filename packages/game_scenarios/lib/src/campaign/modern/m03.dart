@@ -27,7 +27,10 @@ final swarms = mission(
       ...army(UnitType.mainBattleTank, 9, 12, 4, wide: 1),
       ...army(UnitType.antiTankGun, 12, 10, 4, wide: 1),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 6000)),
-    scripted('ridge', 'First column', SeatRole.assault, const [], modernTechs, enemyFood),
+    scripted('ridge', 'First column', SeatRole.assault, [
+      ...block(UnitType.mainBattleTank, 30, 3, 2, wide: 2, tag: 'ridgeColumn'),
+      ...block(UnitType.motorizedInfantry, 30, 5, 4, wide: 2, tag: 'ridgeColumn'),
+    ], modernTechs, enemyFood),
     scripted('ford', 'Second column', SeatRole.assault, const [], modernTechs, enemyFood),
     scripted('third', 'Third column', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
@@ -38,23 +41,23 @@ final swarms = mission(
       Stage('breakout', const [Goal('breakout', GroupBeaten('breakout'))], triggers: [
         Trigger('out', const InStage('breakout'), [
           Spawn('third', [
-            ...wave(UnitType.mainBattleTank, 32, 9, 3, wide: 1), ...wave(UnitType.motorizedInfantry, 33, 9, 4, wide: 1),
-            ...wave(UnitType.howitzer, 34, 11, 2, wide: 1), ...wave(UnitType.mobileFlak, 32, 13, 2),
+            ...wave(UnitType.mainBattleTank, 34, 6, 3, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 9, 4, wide: 1),
+            ...wave(UnitType.howitzer, 34, 13, 2, wide: 1), ...wave(UnitType.mobileFlak, 34, 4, 2, wide: 1),
           ], tag: 'breakout'),
-        ]),
+        ], warning: 2),
         // The column was not alone: a raiding party comes down the western edge for the headquarters.
         Trigger('raid', const AllOf([InStage('breakout'), StageAge(2)]), [
-          Spawn('third', wave(UnitType.motorizedInfantry, 1, 2, 6, wide: 2), tag: 'raid'),
-        ]),
+          Spawn('third', wave(UnitType.motorizedInfantry, 1, 2, 6, wide: 1), tag: 'raid'),
+        ], warning: 2),
       ]),
     ],
     triggers: [
-      Trigger('ridge', const RoundReached(1), [
-        Spawn('ridge', [...wave(UnitType.mainBattleTank, 30, 3, 2, wide: 2), ...wave(UnitType.motorizedInfantry, 30, 5, 4, wide: 2)], tag: 'ridgeColumn'),
-      ]),
-      Trigger('ford', const RoundReached(6), [
-        Spawn('ford', [...wave(UnitType.mainBattleTank, 30, 18, 2, wide: 2), ...wave(UnitType.motorizedInfantry, 30, 20, 4, wide: 2), ...wave(UnitType.mobileFlak, 32, 18, 2)], tag: 'fordColumn'),
-      ]),
+      Trigger('ford', const RoundReached(4), [
+        Spawn('ford', [
+          ...wave(UnitType.mainBattleTank, 34, 17, 2, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 19, 4, wide: 1),
+          ...wave(UnitType.mobileFlak, 34, 15, 2, wide: 1),
+        ], tag: 'fordColumn'),
+      ], warning: 2),
     ],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
