@@ -53,6 +53,9 @@ Mission ids: see section 7.
 Text limits of the UX expert (characters, en and de): briefing 240 / 280, goal 55, star 50, hint 120, card 110, epilogue 140,
 title 22. The main way to lose belongs in the briefing until the new briefing screen shows "How to win".
 
+Orders have no memory: a one-time signal ("once your men stand on the bank or the road") is a trigger plus `Fired(id)`,
+otherwise the enemy goes back as soon as the player leaves the area.
+
 All timed movements (from round N, only in act 3, arrivals) are orders with `when` or a `Spawn`: a side's role never
 starts later, and unarmed units move only by an order. Every defeat line also includes the round limit. The number of
 fighters you start with is well above the defeat threshold, so losses alone do not end the mission early.
@@ -215,7 +218,7 @@ outnumbered; the answer is the hidden line.
 - **Tech**: Roman plus `composite_bows`. **Limit**: 60. **Food**: 5600 (no city).
 - **Stars**: see Texts.
 - **Briefing** en: "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 14, or King Juba joins him. Archers first." / de: „Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 14, sonst stößt König Juba zu ihm. Erst die Bogenschützen.“
-- **Hint** en: "Archers thin out elephants; do not go at them one by one." / de: „Bogenschützen dünnen Elefanten aus. Schick die Legionen nicht einzeln gegen sie.“
+- **Hint** en: "Archers thin out elephants; do not go at them one by one." / de: „Bogenschützen dünnen Elefanten aus. Schick die Legionäre nicht einzeln gegen sie.“
 - **New blocks**: none beyond reinforcement on a condition (`Trigger` + `Spawn`).
 - **Texts**: Ziele de: (1) „Schlage die Elefanten“ (2) „Nimm Scipios Lager“. Sterne en: "Keep your commander, lose at most 4 legionaries"; "Win before round 14, when Juba comes". Sterne de: „Feldherr lebt, höchstens 4 Legionäre verloren“; „Siege vor Runde 14, bevor Juba kommt“.
 
