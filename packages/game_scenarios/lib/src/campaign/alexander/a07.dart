@@ -16,7 +16,7 @@ final alexanderJaxartes = mission(
     player([
       library(2, 10),
       unit(UnitType.commander, 6, 10), ...block(UnitType.pikeman, 11, 7, 8), ...block(UnitType.rider, 9, 12, 6),
-      ...block(UnitType.archer, 12, 8, 6), ...block(UnitType.catapult, 10, 8, 4),
+      ...block(UnitType.archer, 12, 8, 6), ...block(UnitType.catapult, 4, 8, 4),
     ], techs: {...macedonTechs, 'siege_engineering', 'siege_crews'}, stock: stock(wood: 300, stone: 100, iron: 100, food: 4200)),
     scripted('scythians', 'Scythians', SeatRole.guard, [
       ...block(UnitType.rider, 18, 6, 10, tag: 'bank'), ...block(UnitType.archer, 19, 6, 10, tag: 'bank'),
@@ -26,13 +26,19 @@ final alexanderJaxartes = mission(
   wars: warWith(['scythians']),
   objectives: Objectives(
     stages: const [
-      Stage('guns', [Goal('guns', Units(types: {UnitType.catapult}, min: 3, area: Area(12, 4, 14, 17)))]),
+      Stage('guns', [Goal('guns', Units(types: {UnitType.catapult}, min: 3, area: Area(12, 4, 14, 17)))], triggers: [
+        // Riders who crossed lower down go for the catapults on the way.
+        Trigger('raid', RoundReached(2), [
+          Spawn('scythians', [(UnitType.rider, 3, 20), (UnitType.rider, 4, 20), (UnitType.rider, 5, 20), (UnitType.rider, 3, 21)], tag: 'raid'),
+        ]),
+      ]),
       Stage('bank', [Goal('bank', GroupBroken({'bank'}, fewerThan: 8))]),
       Stage('turn', [Goal('turn', GroupBroken({'bank', 'far'}, fewerThan: 6))], triggers: [
         Trigger('turn', StageAge(1), []),
       ]),
     ],
     orders: const [
+      Order('scythians', Assault(), groups: {'raid'}),
       Order('scythians', Assault(), groups: {'bank', 'far'}, when: Fired('turn')),
       Order('scythians', Flee(Area(26, 4, 31, 20)), groups: {'bank'}, when: InStage('turn')),
     ],

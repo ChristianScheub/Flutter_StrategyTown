@@ -36,9 +36,9 @@ final alexanderSpitamenes = mission(
       const Stage('catch', [Goal('catch', GroupBeaten('spit'))]),
     ],
     triggers: const [
-      Trigger('raid1', RoundReached(3), [Spawn('raiders', [(UnitType.rider, 24, 3), (UnitType.rider, 24, 4), (UnitType.rider, 25, 3), (UnitType.rider, 25, 4), (UnitType.rider, 26, 3), (UnitType.rider, 26, 4)], tag: 'raid1')]),
-      Trigger('raid2', RoundReached(8), [Spawn('raiders', [(UnitType.rider, 24, 21), (UnitType.rider, 24, 22), (UnitType.rider, 25, 21), (UnitType.rider, 25, 22), (UnitType.rider, 26, 21), (UnitType.rider, 26, 22)], tag: 'raid2')]),
-      Trigger('raid3', RoundReached(13), [Spawn('raiders', [(UnitType.rider, 24, 11), (UnitType.rider, 24, 12), (UnitType.rider, 25, 11), (UnitType.rider, 25, 12), (UnitType.rider, 26, 11), (UnitType.rider, 26, 12)], tag: 'raid3')]),
+      Trigger('raid1', RoundReached(1), [Spawn('raiders', [(UnitType.rider, 24, 3), (UnitType.rider, 24, 4), (UnitType.rider, 25, 3), (UnitType.rider, 25, 4), (UnitType.rider, 26, 3), (UnitType.rider, 26, 4)], tag: 'raid1')]),
+      Trigger('raid2', RoundReached(3), [Spawn('raiders', [(UnitType.rider, 24, 21), (UnitType.rider, 24, 22), (UnitType.rider, 25, 21), (UnitType.rider, 25, 22), (UnitType.rider, 26, 21), (UnitType.rider, 26, 22)], tag: 'raid2')]),
+      Trigger('raid3', RoundReached(5), [Spawn('raiders', [(UnitType.rider, 24, 11), (UnitType.rider, 24, 12), (UnitType.rider, 25, 11), (UnitType.rider, 25, 12), (UnitType.rider, 26, 11), (UnitType.rider, 26, 12)], tag: 'raid3')]),
     ],
     defeat: const [Not(HeldPlace(5, 12)), commanderLost, Not(Units(min: 6))],
     roundLimit: 60,

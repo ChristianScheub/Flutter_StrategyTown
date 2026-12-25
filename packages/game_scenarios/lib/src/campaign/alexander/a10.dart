@@ -23,6 +23,11 @@ final alexanderHydaspes = mission(
         // The river, with one ford far upriver.
         ..water(18, 1, 20, 2)
         ..water(18, 7, 20, 28)
+        // The king's tents behind his fortress, open only towards it.
+        ..mountain(41, 10, 44, 10)
+        ..mountain(41, 18, 44, 18)
+        ..mountain(41, 11, 41, 12)
+        ..mountain(41, 16, 41, 17)
         ..food(2, 13, 3, 17)
         ..forest(12, 1, 16, 2)
         ..forest(24, 1, 27, 2))
@@ -38,11 +43,12 @@ final alexanderHydaspes = mission(
         [...block(UnitType.pikeman, 14, 18, 12, width: 2), ...block(UnitType.soldierTroop, 12, 18, 6), ...block(UnitType.rider, 11, 18, 4)]),
     scripted('porus', 'King Porus', SeatRole.guard, [
       fortress(40, 14),
-      unit(UnitType.commander, 37, 14, _general),
-      ...block(UnitType.rider, 36, 13, 4, tag: _guard),
+      // The king stays behind his fortress; his guard holds the way in.
+      unit(UnitType.commander, 44, 14, _general),
+      ...block(UnitType.soldierTroop, 41, 13, 3, tag: _guard), ...block(UnitType.soldierTroop, 42, 13, 3, tag: _guard),
       ...block(UnitType.warElephant, 27, 8, 10, tag: _elephants),
       ...block(UnitType.soldierTroop, 29, 6, 14, tag: _front), ...block(UnitType.soldierTroop, 30, 6, 14, tag: _front),
-      ...block(UnitType.archer, 31, 9, 8, tag: _wings), ...block(UnitType.rider, 32, 8, 10, tag: _wings),
+      ...block(UnitType.archer, 31, 9, 8, tag: _wings), ...block(UnitType.rider, 32, 8, 8, tag: _wings),
     ]),
   ],
   wars: const [War([you, 'porus']), War(['craterus', 'porus'])],
@@ -62,7 +68,6 @@ final alexanderHydaspes = mission(
       Trigger('landed', Units(min: 4, area: _bank), []),
     ],
     orders: [
-      Order('porus', Protect(_general), groups: {_guard}),
       Order('porus', Assault(), groups: {_elephants}, when: Fired('landed')),
       Order('porus', Assault(), groups: {_front, _wings}, when: InStage('surrender')),
       Order('porus', Assault(), groups: {_wings}, when: Fired('landed')),
@@ -82,7 +87,7 @@ final alexanderHydaspes = mission(
       places: {
         'cross': [Position(x: 19, y: 4)],
         'elephants': [Position(x: 27, y: 12)],
-        'surrender': [Position(x: 37, y: 14)],
+        'surrender': [Position(x: 40, y: 14)],
       },
     ),
   ),

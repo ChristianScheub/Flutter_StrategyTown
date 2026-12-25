@@ -38,7 +38,7 @@ final alexanderGaugamela = mission(
     ],
     triggers: const [
       // The player's own move opens the gap: the Persians follow the riders out to the far side.
-      Trigger('gap', Units(types: {UnitType.rider}, min: 4, area: Area(12, 1, 26, 7)), []),
+      Trigger('gap', Units(types: {UnitType.rider}, min: 4, area: Area(16, 1, 26, 4)), []),
       Trigger('break', GroupBroken({'centre', 'left', 'flank', 'chariots'}, fewerThan: 34), [Rout({'centre', 'left', 'flank', 'chariots'})]),
     ],
     orders: const [

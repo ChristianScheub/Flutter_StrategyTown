@@ -61,8 +61,11 @@ final Map<String, Policy Function()> alexanderSolutions = {
           for (final (i, id) in guns.indexed) {
             bot.march(id, at(14, 7 + i * 2));
           }
+          // The others meet the riders who go for the guns.
+          final gun = guns.isEmpty ? null : bot.unit(guns.last)?.position;
+          final raider = gun == null ? null : nearestFoe(bot, gun, where: (u) => u.position.x < 15);
           for (final id in fighters(bot)) {
-            if (!guns.contains(id)) bot.march(id, at(12, 10));
+            if (!guns.contains(id)) bot.march(id, raider ?? at(12, 10));
           }
         } else {
           final foe = nearestFoe(bot, at(14, 14));
