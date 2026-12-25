@@ -3,9 +3,10 @@ import 'package:game_scenarios/game_scenarios.dart';
 
 /// Plays a mission as a player would, command by command: the proof that it can be won.
 class Bot {
-  Bot(String id, {int worldSeed = 1}) : this.of(Campaign.byId(id)!, worldSeed: worldSeed);
+  Bot(String id, {int worldSeed = 1})
+      : state = ScenarioStart.build(Campaign.byId(id)!.resolve(const GameSetup()), worldSeed: worldSeed).state;
 
-  /// Plays [mission], which need not be in the campaign's list.
+  /// For a mission that is not in the campaign list yet.
   Bot.of(Scenario mission, {int worldSeed = 1})
       : state = ScenarioStart.build(mission.resolve(const GameSetup()), worldSeed: worldSeed).state;
 

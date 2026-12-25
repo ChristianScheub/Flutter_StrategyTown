@@ -427,10 +427,10 @@ void main() {
       expect(find.byType(CampaignScreen), findsOneWidget);
       expect(container.read(gameStateProvider).scenario!.id, 'caesar_05');
       // A mission chosen there takes the place of the running game.
-      await tester.tap(find.byKey(const ValueKey('mission-foundations_01')));
-      await wait();
-      await tester.tap(find.byKey(const ValueKey('mission-start')));
-      await wait();
+      for (final key in ['open-foundations', 'mission-foundations_01', 'briefing', 'mission-start']) {
+        await tester.tap(find.byKey(ValueKey(key)));
+        await wait();
+      }
       expect(container.read(gameStateProvider).scenario!.id, 'foundations_01');
       await close(tester);
     });
