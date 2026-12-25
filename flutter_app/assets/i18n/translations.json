@@ -7495,6 +7495,7 @@
         "goal": {
           "boats": "Destroy the drone boats",
           "sub": "Sink the submarine",
+          "raid": "Hold out until the raid arrives",
           "marines": "Lose at most 2 marines",
           "fast": "Win by round 24"
         },
@@ -7546,6 +7547,7 @@
         "goal": {
           "hunt": "Destroy the submarine pack",
           "missile": "Sink the missile submarine",
+          "drones": "Hold out until the drone boats arrive",
           "supply": "All 4 supply ships survive",
           "escorts": "Lose at most 5 escorts"
         },
@@ -7563,6 +7565,7 @@
         "goal": {
           "check": "Reach the market town with a drone",
           "real": "Strike called off: destroy the 4 real launchers",
+          "flank": "Hold out until the flank column arrives",
           "bombers": "Lose at most 2 bombers",
           "fast": "Win by round 28"
         },
@@ -7664,7 +7667,7 @@
         },
         "act": {
           "corridor": "The radar is dark. Korr's fleet comes for the townspeople.",
-          "port": "They are out. Now the siege: the rocket launchers are getting ready. Korr's general joins once the fighting starts."
+          "port": "They are out. Now the siege: the rocket launchers are getting ready. Korr's general holds the fortress behind his army."
         }
       }
     },
@@ -15634,6 +15637,7 @@
         "goal": {
           "boats": "Vernichte die Drohnenboote",
           "sub": "Versenke das U-Boot",
+          "raid": "Halte durch, bis der Überfall da ist",
           "marines": "Verliere höchstens 2 Marineinfanteristen",
           "fast": "Siege bis Runde 24"
         },
@@ -15685,6 +15689,7 @@
         "goal": {
           "hunt": "Vernichte das U-Boot-Rudel",
           "missile": "Versenke das Raketen-U-Boot",
+          "drones": "Halte durch, bis die Drohnenboote da sind",
           "supply": "Alle 4 Versorgungsschiffe überleben",
           "escorts": "Verliere höchstens 5 Geleitschiffe"
         },
@@ -15702,6 +15707,7 @@
         "goal": {
           "check": "Erreiche den Marktflecken mit einer Drohne",
           "real": "Abgebrochen: Zerstöre die 4 echten Werfer",
+          "flank": "Halte durch, bis die Flankenkolonne da ist",
           "bombers": "Verliere höchstens 2 Bomber",
           "fast": "Siege bis Runde 28"
         },
@@ -15803,7 +15809,7 @@
         },
         "act": {
           "corridor": "Das Radar ist dunkel. Korrs Flotte hält auf die Einwohner zu.",
-          "port": "Sie sind raus. Jetzt die Belagerung: Die Werfer machen sich feuerbereit. Korrs Feldherr kommt, sobald gekämpft wird."
+          "port": "Sie sind raus. Jetzt die Belagerung: Die Werfer machen sich feuerbereit. Korrs Feldherr sitzt in der Festung hinter seinem Heer."
         }
       }
     },

@@ -46,7 +46,7 @@ final wrongStrike = mission(
     stages: [
       const Stage('check', [Goal('check', GroupIn({'eyes'}, _town))]),
       // The flank column has to be there before the strike counts, however early the launchers were hit.
-      const Stage('real', [Goal('real', AllOf([Fired('flank'), GroupBeaten('launchers')]))]),
+      const Stage('real', [Goal('real', GroupBeaten('launchers')), Goal('flank', Fired('flank'))]),
     ],
     triggers: [
       Trigger('flank', const InStage('real'), [
