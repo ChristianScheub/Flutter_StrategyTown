@@ -9,6 +9,7 @@ import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
 import '../../l10n/player_names.dart';
+import 'allies.dart';
 
 /// The ways to win a game that is not a mission.
 enum VictoryPath { conquest, alliance, research }
@@ -443,7 +444,7 @@ class _VictoryViewState extends State<VictoryView> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Flexible(
-                child: Text(_name(id),
+                child: Text(Allies.named(_state, _me, id, _name(id)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: HudStyle.text, fontSize: 14.5, fontWeight: FontWeight.w700)),

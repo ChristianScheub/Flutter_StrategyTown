@@ -26,6 +26,7 @@ List<SceneLayer> overlayLayers() {
           f.input.territory,
           f.input.map.enemyBuildings,
           f.input.map.enemyUnits,
+          OwnerColors.assigned,
           far = TerritoryPlan.farAt(f.zoom, was: far),
         ],
         planOf: (f) => TerritoryPlan.of(

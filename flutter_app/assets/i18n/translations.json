@@ -1,5 +1,8 @@
 {
   "en": {
+    "allies": {
+      "marked": "{{name}} · Ally"
+    },
     "rally": {
       "title": "Rally point",
       "short": "Rally",
@@ -7497,6 +7500,9 @@
     }
   },
   "de": {
+    "allies": {
+      "marked": "{{name}} · Verbündet"
+    },
     "rally": {
       "title": "Sammelpunkt",
       "short": "Sammeln",
