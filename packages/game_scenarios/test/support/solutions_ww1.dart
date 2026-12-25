@@ -22,6 +22,28 @@ void hunt(Bot bot, Iterable<String> ids, Iterable<Position> places) {
   bot.strike();
 }
 
+/// The fighters nearest to the commander turn on whoever comes close to it: the home guard against raiders.
+List<String> guardHome(Bot bot, List<String> ids, {int reach = 7, int size = 6}) {
+  final commander = bot.mine(UnitType.commander).firstOrNull;
+  if (commander == null) return ids;
+  final raiders = [
+    for (final u in bot.state.units)
+      if (u.ownerID != bot.me && DiplomacyRules.atWar(bot.state, bot.me, u.ownerID) && Bot.distance(u.position, commander.position) <= reach) u.position,
+  ];
+  if (raiders.isEmpty) return ids;
+  // The commander falls back on the army.
+  final army = [for (final id in ids) if (id != commander.id && bot.unit(id) != null) bot.unit(id)!.position];
+  if (army.isNotEmpty) {
+    army.sort((a, b) => Bot.distance(a, commander.position).compareTo(Bot.distance(b, commander.position)));
+    bot.march(commander.id, army[army.length ~/ 2]);
+  }
+  final sorted = [for (final id in ids) if (id != commander.id && bot.unit(id) != null) id]
+    ..sort((a, b) => Bot.distance(bot.unit(a)!.position, commander.position).compareTo(Bot.distance(bot.unit(b)!.position, commander.position)));
+  final guard = sorted.take(size).toList();
+  hunt(bot, guard, raiders);
+  return [for (final id in ids) if (!guard.contains(id)) id];
+}
+
 /// The places of the units of the sides [sides] (their faction ids).
 List<Position> foes(Bot bot, Set<String> sides) => [
       for (final u in bot.state.units)
@@ -66,7 +88,7 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         }
       },
   'foch_03': () => (bot) {
-        final army = fighters(bot);
+        final army = guardHome(bot, fighters(bot));
         if (stageOf(bot) == 'guard') {
           final near = foes(bot, {'second', 'guard'}).where((p) => p.x <= 19).toList();
           hunt(bot, army, near.isEmpty ? [at(16, 5), at(16, 12), at(16, 19)] : near);
@@ -92,7 +114,7 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         }
       },
   'foch_05': () => (bot) {
-        final army = fighters(bot).where((id) => !bot.unit(id)!.isAir).toList();
+        final army = guardHome(bot, fighters(bot).where((id) => !bot.unit(id)!.isAir).toList());
         final stage = stageOf(bot);
         final targets = stage == 'guns'
             ? [for (final id in group(bot, 'battery')) bot.unit(id)!.position]
@@ -102,7 +124,7 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         hunt(bot, army, targets);
       },
   'foch_06': () => (bot) {
-        final army = fighters(bot);
+        final army = guardHome(bot, fighters(bot));
         if (stageOf(bot) == 'reach') {
           hunt(bot, army, foes(bot, {'first'}).where((p) => p.x <= 19));
           var post = 0;

@@ -66,6 +66,8 @@ final saintGond = mission(
         Spawn('guard', [...wave(UnitType.soldierTroop, 15, 21, 9, wide: 3), ...wave(UnitType.dragoon, 12, 22, 3, wide: 3)],
             tag: 'guardDivision'),
       ]),
+      // With the army at the marsh, German horse ride round through the western wood for the headquarters.
+      Trigger('raid', const RoundReached(16), [Spawn('guard', wave(UnitType.dragoon, 1, 2, 4, wide: 2), tag: 'raid')]),
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 8)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
