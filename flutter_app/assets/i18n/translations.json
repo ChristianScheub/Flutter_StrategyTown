@@ -7394,13 +7394,13 @@
         "title": "Marengo",
         "brief": "The battle is going badly and Desaix is far. Give ground slowly. When his drums are heard, attack.",
         "goal": {
-          "back": "Bring 10 units back to the west end of the woods",
+          "back": "Bring 10 units back to the town end of the woods",
           "turn": "Break the Austrian army",
           "line": "Still have 7 units when you win",
           "fast": "Win by round 28"
         },
         "hint": {
-          "back": "Fall back west between the woods. By round 12 Desaix comes anyway."
+          "back": "Fall back between the woods towards your town. By round 12 Desaix comes anyway."
         },
         "lose": {
           "1": "The city is lost",
@@ -15364,13 +15364,13 @@
         "title": "Marengo",
         "brief": "Die Schlacht läuft schlecht, und Desaix ist weit. Weich langsam zurück. Wenn seine Trommeln zu hören sind, greif an.",
         "goal": {
-          "back": "Führ 10 Einheiten zum Westende der Wälder zurück",
+          "back": "Führ 10 Einheiten zurück zum Waldende an der Stadt",
           "turn": "Zerschlage das österreichische Heer",
           "line": "Habe beim Sieg noch 7 Einheiten",
           "fast": "Siege bis Runde 28"
         },
         "hint": {
-          "back": "Weich zwischen den Wäldern nach Westen. Desaix kommt spätestens Runde 12."
+          "back": "Weich zwischen den Wäldern zur Stadt zurück. Desaix kommt spätestens Runde 12."
         },
         "lose": {
           "1": "Die Stadt fällt",
