@@ -11,6 +11,17 @@ void main() {
       expect(ids.toSet(), hasLength(ids.length), reason: '${mission.id}: $ids');
       for (final w in objectives.waiting) {
         expect(ids, contains(w.trigger), reason: mission.id);
+        // The card says what it is needed for, or by when it comes: with the value its trigger uses.
+        expect(w.goal != null || w.byRound != null, isTrue, reason: '${mission.id} ${w.trigger}');
+        if (w.byRound case final round?) {
+          Iterable<int> rounds(Condition c) => switch (c) {
+                RoundReached(:final round) => [round],
+                AnyOf(:final of) => [for (final each in of) ...rounds(each)],
+                _ => const [],
+              };
+          final trigger = objectives.allTriggers.singleWhere((t) => t.id == w.trigger);
+          expect(rounds(trigger.when), contains(round), reason: '${mission.id} ${w.trigger}');
+        }
         if (w.goal case final goal?) {
           expect([for (final s in objectives.stages) for (final g in s.goals) g.id], contains(goal), reason: mission.id);
         }

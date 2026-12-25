@@ -7,7 +7,8 @@ const Color _grey = Color(0xFFC9CCD1);
 /// The grey figure of a unit that is not yet the player's, standing at [at] (the ground of its tile), [size] high: a
 /// ship, a cart or a man, with no colour of any side.
 void paintWaitingFigure(Canvas canvas, Offset at, UnitType type, double size) {
-  final ship = UnitFactory.createUnit(type, const Position(x: 0, y: 0), ownerID: '', currentTurn: 0).isNaval;
+  // (read from the table: making a unit would draw an id of the game)
+  final ship = UnitSpecs.of(type).domain == UnitDomain.water;
   // A cart of any age: the icons only know the lorry.
   if (!ship && (type == UnitType.farmer || type == UnitType.settler)) return _cart(canvas, at, size);
   final icon = ship ? Icons.directions_boat_filled : Icons.person;

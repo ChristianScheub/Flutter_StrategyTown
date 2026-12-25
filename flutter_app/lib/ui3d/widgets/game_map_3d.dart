@@ -1492,7 +1492,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     switch (tap) {
       case TapTile(:final position):
         _foundingNoteFor(position);
-        widget.onTileTap(position);
+        widget.onTileTap(_waitingAt(d.localPosition, position));
       case TapUnit(:final id):
         widget.onUnitTap(id);
       case TapBuilding(:final id):
@@ -1500,6 +1500,20 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       case ChooseAt(:final position):
         _choose(position);
     }
+  }
+
+  /// A waiting unit is small on a map seen from far: with nothing selected, a tap within 48 dp of its figure, or on its
+  /// name, means its tile. Otherwise [tile].
+  Position _waitingAt(Offset at, Position tile) {
+    if (widget.selectedUnitId != null || widget.selectedBuildingId != null || widget.selectedTilePosition != null) return tile;
+    for (final unit in widget.waiting) {
+      final p = unit.place;
+      final ground = _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
+      final figure = Rect.fromCenter(center: ground.translate(0, -10), width: 48, height: 48);
+      final sign = Rect.fromCenter(center: ground.translate(0, 30), width: 96, height: 24);
+      if (figure.contains(at) || (_camera.zoom >= .6 && unit.name.isNotEmpty && sign.contains(at))) return p;
+    }
+    return tile;
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a

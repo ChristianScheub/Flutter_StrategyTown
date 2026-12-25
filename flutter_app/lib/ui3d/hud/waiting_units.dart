@@ -10,6 +10,9 @@ class WaitingUnit {
   final int? byRound;
   final String name;
 
+  /// Which of those waiting this is: one trigger may hand over several.
+  String get id => '$trigger@${place.x},${place.y}';
+
   const WaitingUnit({required this.trigger, required this.type, required this.place, this.goal, this.byRound, this.name = ''});
 
   /// Those still waiting in [state]; [nameOf] gives the name of a trigger's unit.

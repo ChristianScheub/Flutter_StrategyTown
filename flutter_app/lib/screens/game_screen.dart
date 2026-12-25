@@ -1298,39 +1298,67 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
   }
 
-  /// What waited and is handed over now: its tile is marked for a moment, where it stands in the player's colour.
+  /// What waited and is handed over now: the tile it stands on, in the player's colour, is marked for a moment. A game
+  /// that is loaded hands nothing over.
   void _trackWaiting(GameState? previous, GameState next) {
-    if (previous == null || previous.scenario?.id != next.scenario?.id) return;
-    final still = {for (final w in WaitingUnit.of(next)) w.trigger};
-    final gone = WaitingUnit.of(previous).where((w) => !still.contains(w.trigger)).firstOrNull;
-    if (gone == null || next.scenario?.objectives?.verdict != null) return;
-    _spotTimer?.cancel();
+    if (_askedWaiting != null &&
+        previous != null &&
+        (previous.turn != next.turn || previous.currentPlayerId != next.currentPlayerId)) {
+      _askedWaiting = null;
+    }
+    final progress = next.scenario?.objectives;
+    if (previous == null || progress == null || previous.scenario?.id != next.scenario?.id || progress.verdict != null) return;
+    final still = {for (final w in WaitingUnit.of(next)) w.id};
+    final gone = WaitingUnit.of(previous).where((w) => !still.contains(w.id)).firstOrNull;
+    if (gone == null) return;
+    // It may have appeared beside its tile, where that was taken.
+    final old = {for (final u in previous.units) u.id};
+    final made = [
+      for (final u in next.units)
+        if (!old.contains(u.id) && u.ownerID == progress.side && u.type == gone.type) u.position,
+    ]..sort((a, b) => a.manhattanDistance(gone.place).compareTo(b.manhattanDistance(gone.place)));
+    final at = made.firstOrNull ?? gone.place;
+    final game = ref.read(gameGenerationProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _spot = gone.place);
-    });
-    _spotTimer = Timer(const Duration(milliseconds: 2500), () {
-      if (mounted) setState(() => _spot = null);
+      if (!mounted || ref.read(gameGenerationProvider) != game) return;
+      _spotTimer?.cancel();
+      setState(() => _spot = at);
+      _spotTimer = Timer(const Duration(milliseconds: 2500), () {
+        if (mounted) setState(() => _spot = null);
+      });
     });
   }
 
-  /// A tap on a waiting unit (its tile or the empty one behind it, where its figure reaches) asks about it.
+  /// A tap on a waiting unit's tile asks about it. With a unit or troop selected the tap is their order (the caller
+  /// sees to that); whatever else was selected makes way for the card.
   bool _waitingTapped(Position at) {
     final state = ref.read(gameStateProvider);
-    if (state.units.any((u) => u.position == at) || state.buildings.any((b) => b.position == at)) return false;
-    final hit = WaitingUnit.of(state)
-        .where((w) => w.place == at || (w.place.x == at.x + 1 && w.place.y == at.y + 1))
-        .firstOrNull;
-    setState(() => _askedWaiting = hit?.trigger);
+    final hit = state.units.any((u) => u.position == at) || state.buildings.any((b) => b.position == at)
+        ? null
+        : WaitingUnit.of(state).where((w) => w.place == at).firstOrNull;
+    if (hit != null) ref.read(gameControllerProvider).clearSelection();
+    setState(() => _askedWaiting = hit?.id);
     return hit != null;
   }
 
   /// The card of the waiting unit asked about: its name, that it waits and the goal it is needed for. No commands.
   Widget? _waitingCard(GameState state) {
     final asked = _askedWaiting;
-    if (asked == null) return null;
+    final progress = state.scenario?.objectives;
+    if (asked == null || progress == null || state.currentPlayerId != progress.side) return null;
+    // Not over the round report, not while rounds run, and gone as soon as something else is chosen.
+    final selection = ref.read(selectionProvider);
+    if (_troop != null ||
+        selection.unitId != null ||
+        selection.buildingId != null ||
+        selection.tile != null ||
+        ref.read(modeRunnerProvider).running ||
+        (_reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId)))) {
+      return null;
+    }
     final id = state.scenario?.id;
     final unit = WaitingUnit.of(state, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: ''))
-        .where((w) => w.trigger == asked)
+        .where((w) => w.id == asked)
         .firstOrNull;
     if (unit == null || id == null) return null;
     final goal = unit.goal;
@@ -1361,6 +1389,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     final triggers = [for (final c in Coming.of(state)) if (c.place == at) c.trigger];
     if (triggers.isEmpty || !_toldArrivals.any(triggers.contains)) return false;
+    // (a building or tile chosen before makes way for the card, as for any other tap)
+    ref.read(gameControllerProvider).clearSelection();
     setState(() => _toldArrivals.removeAll(triggers));
     return true;
   }
@@ -1641,7 +1671,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
             // (a tip would lie over the buttons of a notice: it comes once that is gone)
-            coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty))
+            coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty || _waitingCard(gameState) != null))
                 ? null
                 : _rankTip && gameState.isCurrentPlayerHuman
                 ? CoachCard(
@@ -3290,6 +3320,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
     // A game that enters (a start, a load) begins its picture, recording and autosaver again. (It comes after the
     // states of the start, so the screen reads the finished game.)
+    ref.listen(selectionProvider, (_, next) {
+      if (_askedWaiting != null && (next.unitId != null || next.buildingId != null || next.tile != null)) {
+        _askedWaiting = null;
+      }
+    });
     ref.listen<int>(gameGenerationProvider, (_, _) {
       _endPicks();
       _onNewGame(ref.read(gameStateProvider));

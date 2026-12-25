@@ -80,6 +80,31 @@ void main() {
     await wait();
     expect(find.textContaining('by round 5 at the latest'), findsOneWidget);
 
+    // Painting the marks draws no id of the game.
+    final ids = GameRng.idCalls;
+    await wait();
+    expect(GameRng.idCalls, ids);
+
+    // Something else chosen puts the card away.
+    map().onTileTap(const Position(x: 9, y: 18));
+    await wait();
+    expect(find.textContaining('Waiting here.'), findsOneWidget);
+    c.read(gameControllerProvider).selectUnit(own.id);
+    await wait();
+    c.read(gameControllerProvider).clearSelection();
+    await wait();
+    expect(find.textContaining('Waiting here.'), findsNothing);
+
+    // A later game where it was handed over already marks nothing.
+    final loaded = c.read(gameStateProvider);
+    c.read(gameStateProvider.notifier).adoptGame(StartedGame(
+        state: loaded.copyWith(
+            scenario: loaded.scenario!.withObjectives(loaded.scenario!.objectives!.copyWith(fired: {'pursuit'})))));
+    await wait();
+    await tester.pump(const Duration(seconds: 3));
+    expect(map().waiting, hasLength(1));
+    expect(c.read(gameStateProvider).scenario!.objectives!.fired, {'pursuit'});
+
     // Handed over: no grey unit any more.
     final state = c.read(gameStateProvider);
     final progress = state.scenario!.objectives!;
