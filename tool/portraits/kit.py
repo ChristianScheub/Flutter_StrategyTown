@@ -93,12 +93,34 @@ def rod(a, b, r, mat, r2=None, seg=10):
     return ob
 
 
-def limb(points, radii, mat):
-    """An arm: rods through [points] with a ball at each joint."""
-    for i in range(len(points) - 1):
-        rod(points[i], points[i + 1], radii[i], mat, radii[i + 1])
-    for p, r in zip(points, radii):
-        ball(p, r, mat)
+def limb(points, radii, mat, seg=12, steps=6):
+    """An arm: one closed skin round the bend through [points], no joints that cut into each other."""
+    pts = [Vector(p) for p in points]
+    path, sizes = [pts[0]], [radii[0]]
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        for k in range(1, steps + 1):
+            t = k / steps
+            path.append(.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                              + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+            sizes.append(radii[i] + (radii[i + 1] - radii[i]) * t)
+    verts, faces, normal = [], [], None
+    for i, (p, r) in enumerate(zip(path, sizes)):
+        along = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        normal = along.orthogonal() if normal is None else (normal - along * normal.dot(along))
+        normal.normalize()
+        side = along.cross(normal)
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            verts.append(p + (normal * math.cos(a) + side * math.sin(a)) * r)
+    for j in range(len(path) - 1):
+        for k in range(seg):
+            a, b = j * seg + k, j * seg + (k + 1) % seg
+            faces.append((a, b, b + seg, a + seg))
+    faces.append(tuple(reversed(range(seg))))
+    faces.append(tuple(range((len(path) - 1) * seg, len(path) * seg)))
+    ball(points[0], radii[0], mat)
+    return mesh('limb', verts, faces, mat)
 
 
 SKIN = 0xC89B78

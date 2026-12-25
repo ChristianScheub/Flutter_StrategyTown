@@ -4,18 +4,17 @@ from figure import *
 
 
 def caesar():
-    bronze, plate = paint(0x9A7B45, .38, .75), paint(0xC3A566, .35, .8)
+    bronze, plate = paint(0x8F7445, .62, .45), paint(0xB59A5E, .55, .6)
     red, leather, linen = 0x7E2B28, paint(0x584029), paint(0xD6CCB8)
     cloak(red)
     torso(bronze)
-    # muscled cuirass
-    for x in (-.22, .22):
-        ball((x, -.24, 1.58), (.27, .18, .2), bronze)
-        for z in (1.32, 1.16):
-            ball((x * .5, -.27, z), (.11, .09, .085), bronze)
-    ball((0, -.415, 1.62), .075, plate)
+    # a smooth cuirass with the general's medallion
+    rod((0, -.375, 1.58), (0, -.415, 1.58), .15, plate, seg=16)
+    rod((0, -.405, 1.58), (0, -.44, 1.58), .085, bronze, seg=8)
+    ball((0, -.44, 1.58), (.04, .02, .04), plate, sub=1)
+    loft([(1.84, .57, .345), (1.9, .46, .3)], plate, seg=18, caps=False, thick=.02)
     # tunic, leather strips, sash of command
-    loft([(.3, .62, .42), (.95, .48, .34)], paint(red), seg=18)
+    loft([(0, .66, .44), (.95, .48, .34)], paint(red), seg=18)
     for i in range(9):
         a = math.radians(205 + i * 16.25)
         for z, k in ((.74, 1.15), ):
@@ -100,7 +99,7 @@ def stars(count, at, step=.09):
         ball((at[0] + i * step, at[1], at[2]), .033, paint(0xC9CED2, .3, .9), sub=1)
 
 
-def legs_of_coat(colour, to=.3, rx=.6):
+def legs_of_coat(colour, to=0, rx=.6):
     loft([(to, rx, .42), (.95, .48, .34)], paint(colour), seg=18)
 
 
@@ -154,7 +153,7 @@ def foundations():
         ob.parent = pivot
     pivot.rotation_euler = (math.radians(24), 0, 0)
     pivot.scale = (.98, .98, .98)
-    pivot.location = (0, 0, 1.4)
+    pivot.location = (0, 0, 1.15)
 
 
 def alexander():

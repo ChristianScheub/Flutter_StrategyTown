@@ -20,9 +20,13 @@ class ChapterPortrait extends StatelessWidget {
   Widget build(BuildContext context) => Stack(children: [
         Positioned.fill(
           child: LayoutBuilder(builder: (context, box) {
-            final free = box.maxHeight - 16;
+            final free = box.maxHeight - 8;
             if (free < minHeight) return const SizedBox.shrink();
-            return Center(
+            // It stands on the text below it.
+            return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+              alignment: Alignment.bottomCenter,
               child: SizedBox(
                 width: box.maxWidth,
                 height: free.clamp(0, maxHeight),
@@ -30,10 +34,12 @@ class ChapterPortrait extends StatelessWidget {
                   chapterPortraitAsset(id),
                   key: ValueKey('portrait-$id'),
                   fit: BoxFit.contain,
+                  alignment: Alignment.bottomCenter,
                   excludeFromSemantics: true,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
+            ),
             );
           }),
         ),

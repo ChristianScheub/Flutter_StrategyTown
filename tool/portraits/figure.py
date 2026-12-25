@@ -12,9 +12,10 @@ def head(skin=SKIN, hair=0x4A3426, brows=True, ears=True):
     dark, white = paint(0x2A211C), paint(0xD8CFC2)
     for x in (-.115, .115):
         ball((x, -.305, HEAD + .025), (.052, .02, .028), white)
-        ball((x, -.325, HEAD + .025), (.024, .012, .024), dark)
+        ball((x + .008, -.325, HEAD + .02), (.026, .012, .026), dark)
+        box((x, -.322, HEAD + .055), (.11, .022, .016), paint(0xA87C62), bevel=.004)
         if brows:
-            box((x, -.325, HEAD + .09), (.13, .03, .028), paint(hair), rot=(0, x * 40, 0), bevel=.008)
+            box((x, -.325, HEAD + .085), (.13, .03, .03), paint(hair), rot=(0, x * -45, 0), bevel=.008)
         if ears:
             ball((x * 2.75, 0, HEAD - .02), (.04, .07, .1), s)
     box((0, -.305, HEAD - .2), (.14, .02, .024), paint(0x8E5A4C), bevel=.006)
@@ -22,7 +23,7 @@ def head(skin=SKIN, hair=0x4A3426, brows=True, ears=True):
 
 
 def torso(mat, shoulders=.78):
-    loft([(.55, .5, .34), (.95, .47, .33), (1.45, .6, .39), (1.72, shoulders * .9, .4),
+    loft([(0, .52, .35), (.55, .5, .34), (.95, .47, .33), (1.45, .6, .39), (1.72, shoulders * .9, .4),
           (1.86, shoulders * .72, .34), (1.98, .25, .22)], mat, seg=18)
 
 
@@ -37,7 +38,7 @@ def arms(mat, hand_left=(-.62, -.42, 1.0), hand_right=(.62, -.42, 1.0),
 
 
 def cloak(colour, back=.3):
-    loft([(.35, .95, .46, 0, back), (1.2, .86, .42, 0, back * .8), (1.78, .84, .35, 0, back * .5),
+    loft([(0, .97, .47, 0, back), (1.2, .86, .42, 0, back * .8), (1.78, .84, .35, 0, back * .5),
           (2.0, .34, .28, 0, .08)], paint(colour), seg=16, arc=(-25, 205), thick=.05)
 
 

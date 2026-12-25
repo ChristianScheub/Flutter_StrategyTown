@@ -9,7 +9,7 @@ import chapters
 W, H = 600, 750
 
 
-def studio(target=(0, 0, 1.8), height=2.85, elevation=8, turn=14):
+def studio(target=(0, 0, 1.8), height=2.85, elevation=8, turn=7):
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 64
@@ -39,7 +39,7 @@ def studio(target=(0, 0, 1.8), height=2.85, elevation=8, turn=14):
     # key from the upper left as in the game, warm; a cool rim from behind
     for name, direction, power, colour in (('key', (-.6, -.7, .8), 2.6, (1, .93, .82)),
                                            ('fill', (.9, -.5, .1), .6, (.75, .83, 1)),
-                                           ('rim', (.6, .8, .5), 3.0, (1, .85, .6))):
+                                           ('rim', (.6, .8, .5), 1.8, (1, .85, .6))):
         light = bpy.data.lights.new(name, 'SUN')
         light.energy, light.color, light.angle = power, colour, .3
         lo = bpy.data.objects.new(name, light)
