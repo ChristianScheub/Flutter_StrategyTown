@@ -3,6 +3,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -23,4 +24,46 @@ void main() {
       expect(insets.right, 34);
     });
   }
+
+  testWidgets('what stands beside the mini map moves in with it', (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<(double, double)> left(double notch) async {
+      final state = GameState.empty();
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(size: const Size(844, 390), padding: EdgeInsets.only(left: notch, right: notch)),
+            child: Scaffold(
+              body: GameHud3D(
+                gameState: state,
+                selection: ResolvedSelection(Selection.none, state),
+                map: const SizedBox(),
+                actions: const SizedBox(),
+                missionPanel: const SizedBox(key: ValueKey('goals'), width: 48, height: 48),
+                report: const SizedBox(key: ValueKey('report'), width: 100, height: 48),
+                onEndTurn: () {},
+                onJumpToFirstCity: () {},
+                onJumpToSettler: () {},
+                onResearch: () {},
+                onSwitchPlayer: () {},
+                onClearSelection: () {},
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      return (
+        tester.getTopLeft(find.byKey(const ValueKey('goals'))).dx,
+        tester.getTopRight(find.byKey(const ValueKey('report'))).dx,
+      );
+    }
+
+    final (goals, report) = await left(0);
+    final (goalsIn, reportIn) = await left(47);
+    expect(goalsIn, goals + 47);
+    expect(reportIn, report - 47);
+  });
 }

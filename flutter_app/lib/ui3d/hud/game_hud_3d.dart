@@ -625,7 +625,7 @@ class _GameHud3DState extends State<GameHud3D> {
             ),
             Positioned(top: 0, left: 0, right: 0, child: _over('top', _topBar(compact))),
             if (_state.researchVictory && _state.research.values.any((r) => r.completed.contains('agi_1')))
-              Positioned(top: 68 + drop + MediaQuery.paddingOf(context).top, left: 10,
+              Positioned(top: 68 + drop + MediaQuery.paddingOf(context).top, left: 10 + MediaQuery.paddingOf(context).left,
                 child: _over('race', ResearchRaceBadge(_state))),
             // Mode chip and the defence tool share one row under the top bar, centred on
             // the same line and flush with the right edge.
@@ -659,20 +659,22 @@ class _GameHud3DState extends State<GameHud3D> {
             if (widget.missionPanel != null)
               Positioned(
                   top: drop + MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
-                  left: 60 + (rail ? HudBar.railWidth : 0),
+                  // (moves in with the world-map button beside it: the notch of a phone held sideways)
+                  left: 60 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left,
                   child: _over('mission', widget.missionPanel!)),
             if (widget.report != null)
               compact
                   ? Positioned(
                       top: 146 + drop + MediaQuery.paddingOf(context).top,
-                      left: 8,
+                      left: 8 + MediaQuery.paddingOf(context).left,
                       child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: size.width - 16, maxHeight: size.height * 0.5),
+                        constraints: BoxConstraints(
+                            maxWidth: size.width - 16 - MediaQuery.paddingOf(context).horizontal, maxHeight: size.height * 0.5),
                         child: _over('report', widget.report!),
                       ))
                   : Positioned(
                       top: 176 + drop + MediaQuery.paddingOf(context).top,
-                      right: 10,
+                      right: 10 + MediaQuery.paddingOf(context).right,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * 0.55 - drop),
                         child: _over('report', widget.report!),

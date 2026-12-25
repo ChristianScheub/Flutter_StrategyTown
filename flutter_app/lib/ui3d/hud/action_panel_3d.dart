@@ -679,7 +679,8 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
       blocked = error == ActionError.cannotAct && actions > 1
           ? _tr(context, 'actionCards:needsActions', args: {'actions': actions})
           : _why(error, context);
-      blockedShort = _short(error, context);
+      // ("Needs 2 actions" has no short form: "No actions" would be wrong with one left.)
+      blockedShort = error == ActionError.cannotAct && actions > 1 ? null : _short(error, context);
       if (blocked == null) break;
     }
     return PanelAction(
@@ -1841,8 +1842,10 @@ class _TileLayout {
     final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
     // (as the tile draws them: its Material sets the body style)
     final base = Theme.of(context).textTheme.bodyMedium ?? DefaultTextStyle.of(context).style;
+    // (the phone's "bold text" makes [Text] draw bold)
+    final bold = MediaQuery.boldTextOf(context) ? const TextStyle(fontWeight: FontWeight.bold) : null;
     void lay(String text, TextStyle style, {double width = double.infinity, int? maxLines}) => painter
-      ..text = TextSpan(text: text, style: base.merge(style))
+      ..text = TextSpan(text: text, style: base.merge(style).merge(bold))
       ..maxLines = maxLines
       ..layout(maxWidth: width);
     double longestWord(String text, TextStyle style) {
