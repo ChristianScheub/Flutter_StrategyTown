@@ -160,6 +160,31 @@ void main() {
     expect(state.diplomacy.relation(friend, foe).status, DiplomaticStatus.alliance);
   });
 
+  test('enemies on the near edge of the area do not stop the march', () {
+    var state = _start(_objectives(orders: const [Order('foe', Advance(Area(2, 1, 6, 6)), groups: {'left'})]));
+    final me = ScenarioStart.humanId;
+    state = state.copyWith(units: [
+      ...state.units,
+      for (final (x, y) in [(6, 1), (6, 2), (6, 3), (5, 1)])
+        UnitFactory.createUnit(UnitType.soldierTroop, Position(x: x, y: y), ownerID: me),
+    ]);
+    final from = _of(state, 'left').position;
+    state = _round(state);
+    expect(_of(state, 'left').position.x, lessThan(from.x));
+  });
+
+  test('a cart never storms the enemy, under Assault or without a ward', () {
+    for (final orders in const [
+      [Order('foe', Assault())],
+      [Order('foe', Protect('gone'))],
+    ]) {
+      var state = _start(_objectives(orders: orders), role: SeatRole.assault);
+      final at = _of(state, 'cart').position;
+      state = _round(state);
+      expect(_of(state, 'cart').position, at);
+    }
+  });
+
   test('assault sends one group of a guard at the enemy, the rest stays', () {
     var state = _start(_objectives(orders: const [Order('foe', Assault(), groups: {'left'})]));
     final from = _of(state, 'left').position, right = _of(state, 'right').position;

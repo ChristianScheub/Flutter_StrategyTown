@@ -51,7 +51,9 @@ final class ScriptedAgent implements PlayerAgent {
     }
   }
 
+  /// What the `assault` role does, for fighters only: a cart with an order of its own never charges the enemy.
   void _storm(AgentSession session, String id) {
+    if (_unit(session, id)?.combatCapability == null) return;
     if (_attackInReach(session, id)) return;
     _march(session, id);
     _attackInReach(session, id);
@@ -156,17 +158,32 @@ final class ScriptedAgent implements PlayerAgent {
         for (var x = area.left; x <= area.right; x++)
           if (_fits(state, unit, Position(x: x, y: y))) Position(x: x, y: y),
     ]..sortSame((a, b) => _nearer(from, a, b));
+    if (goals.contains(unit.position) && near == null) return;
+    final held = _held(state, unit);
     List<Position>? path;
-    for (final goal in goals.take(_tries)) {
+    for (final goal in goals.where((g) => !held.contains(g)).take(_tries)) {
       if (goal == unit.position) return;
       path = PathFinder.path(state, unit, goal);
       if (path != null) break;
     }
+    // All of it is held: march up to it.
+    if (path == null && goals.isNotEmpty && held.contains(goals.first)) path = _wayTo(state, unit, goals.first);
     if (path == null) return;
     final reachable = PathFinder.moveCosts(state, unit);
     for (var i = path.length - 1; i >= 0; i--) {
       if (reachable.containsKey(path[i]) && session.move(id, path[i])) return;
     }
+  }
+
+  /// The tiles [unit] cannot enter because an enemy stands or has built there.
+  Set<Position> _held(GameState state, Unit unit) {
+    bool enemy(String owner) => owner != unit.ownerID && DiplomacyRules.atWar(state, unit.ownerID, owner);
+    return {
+      for (final u in state.units)
+        if (enemy(u.ownerID)) u.position,
+      for (final b in state.buildings)
+        if (enemy(b.ownerID) && (b is Wall || CombatRules.fallsByDamage(b))) b.position,
+    };
   }
 
   /// The first living unit of [group] of this side other than [id].
