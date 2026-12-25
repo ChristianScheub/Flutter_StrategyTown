@@ -85,9 +85,17 @@ class HuntModule {
   static const int searchAfter = 30;
 
   /// With fog of war: the round from which the search over the water starts
-  /// even if no rival city was ever known ([searchFromAlone] without
-  /// 'seaScout', which walks and sails to look at the same time).
+  /// even if no rival city was ever known ([searchFromAlone] for the levels
+  /// that do not walk and sail to look at the same time, see [scouts]).
   static const int searchFrom = 60, searchFromAlone = 120;
+
+  /// A place the boat was to look at is given up after this many rounds: a
+  /// crossing or a harbour that does not get built must not hold the search.
+  static const int searchPatience = 120;
+
+  /// Whether a walker and a boat look at the same time ('seaScout'): from
+  /// Medium on; Easy did worse in games of four with it.
+  bool get scouts => plan.strategicArmy && AiExperiment.onFor('seaScout', me);
 
   /// Boats wait this long at the port for a full load (half a load sails
   /// then; three times as long, whatever is aboard).
@@ -160,24 +168,31 @@ class HuntModule {
         state.fogOfWar &&
         _unfound(state, others) &&
         ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter * mem.knobs.seaPace) ||
-            state.turn >= (AiExperiment.onFor('seaScout', me) ? searchFrom : searchFromAlone) * mem.knobs.seaPace)) {
+            state.turn >= (scouts ? searchFrom : searchFromAlone) * mem.knobs.seaPace)) {
       // Somebody (at war or not) of whom no city is known: look for them,
       // a game is only won with everybody found.
-      if (AiExperiment.onFor('seaScout', me)) {
+      if (scouts) {
         // Land within sight from my shore is looked at by a walker, land
         // beyond from a boat, both at once: the walker crosses the whole
         // continent from one place to the next, and while the boat waited
         // for the last of them, a rival on an island was found very late.
         final near = _searchGoal(v, walk: true);
-        if (near != null && !_peek(v, near) && !_bridge(v, near)) {
+        if (near != null && _peek(v, near) == false) {
+          // No way there: the next place (without a free walker it waits).
           mem.huntLooked.add(near);
           mem.huntPeek = null;
+        }
+        final kept = mem.huntSearch;
+        if (kept != null && state.turn - mem.huntSearchSince > searchPatience) {
+          mem.huntLooked.add(kept);
+          mem.huntSearch = null;
+          mem.huntSearchTurn = -1000;
         }
         goal = _searchGoal(v, walk: false);
       } else {
         goal = _searchGoal(v);
         // Land within sight from my shore is looked at by a walker.
-        if (goal != null && _peek(v, goal)) return;
+        if (goal != null && _peek(v, goal) == true) return;
       }
       // Over narrow water a bridge leads there (and later the army).
       if (goal != null && _bridge(v, goal)) return;
@@ -449,6 +464,7 @@ class HuntModule {
       mem.huntPeek = best;
     } else {
       mem.huntSearch = best;
+      mem.huntSearchSince = state.turn;
     }
     return best;
   }
@@ -507,8 +523,9 @@ class HuntModule {
   }
 
   /// Sends the fastest free land fighter to the tile of my land nearest
-  /// [goal] when that lies within sight of it: true while it walks there.
-  bool _peek(AiView v, Position goal) {
+  /// [goal] when that lies within sight of it: true while it walks there,
+  /// false when it cannot (no such tile, no way), null when no fighter is free.
+  bool? _peek(AiView v, Position goal) {
     final land = mem.huntLand;
     final spot = _shoreSpot(goal);
     if (spot == null) return false;
@@ -530,7 +547,7 @@ class HuntModule {
       walker = free.firstOrNull;
       mem.huntWalker = walker?.id;
     }
-    if (walker == null) return false;
+    if (walker == null) return null;
     mem.drafted.add(walker.id);
     if (!walker.canAct || walker.position == spot) return true;
     final route = PathFinder.path(s.state, walker, spot, maxNodes: _landLimit ~/ 2);

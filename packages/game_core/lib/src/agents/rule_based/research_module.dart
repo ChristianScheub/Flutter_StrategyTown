@@ -442,7 +442,10 @@ class ResearchModule {
     if (type == null) return;
     final cost = ResearchRules.buildCost(s.state, s.playerId, type);
     // A project already under way (the architect is walking to its site).
-    final architects = v.unitsOf(UnitType.architect).where((a) => a.canAct).toList();
+    // The architect the hunt over water is using is left to it (taken and walked away each round, it never built
+    // the harbour).
+    final busy = plan.strategicArmy && AiExperiment.onFor('seaScout', s.playerId) ? mem.homeBusy : const <String>{};
+    final architects = v.unitsOf(UnitType.architect).where((a) => a.canAct && !busy.contains(a.id)).toList();
     if (architects.isEmpty) return;
     final Unit builder = architects.firstWhere(
         (a) => mem.homeProject[a.id] == type, orElse: () => architects.first);

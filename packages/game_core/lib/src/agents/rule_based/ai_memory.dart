@@ -189,7 +189,7 @@ class AiMemory {
   bool huntSailing = false;
   int huntLoadStart = 0, huntQuiet = 0;
   Position? huntSearch;
-  int huntSearchTurn = -1000;
+  int huntSearchTurn = -1000, huntSearchSince = 0;
   final Set<int> huntSeen = {};
 
   /// Settling over water (see SettleWater): the rounds a settler in a row
