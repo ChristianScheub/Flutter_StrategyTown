@@ -1,4 +1,4 @@
-# StrategyTown im Apple App Store: Datenschutz und Händlerstatus
+# Rivalburg im Apple App Store: Datenschutz und Händlerstatus
 
 Stand: 25. Dezember 2026. Apples Regeln ändern sich: vor dem Veröffentlichen die verlinkten Seiten ansehen. Hier steht
 nur, was für App Store Connect zum Datenschutz und zum Händlerstatus zu tun ist, nicht der ganze Release.
