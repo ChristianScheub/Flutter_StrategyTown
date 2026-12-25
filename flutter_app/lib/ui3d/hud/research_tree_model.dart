@@ -36,6 +36,10 @@ abstract final class ResearchTree {
       if (t.era == era) t,
   ];
 
+  /// Whether [me] has neither a library nor a university: research needs both, so the texts then name both.
+  static bool lacksBoth(GameState state, String me) =>
+      !ResearchRules.hasLibrary(state, me) && !state.buildings.any((b) => b.ownerID == me && b.type == BuildingType.university);
+
   /// Whether [t] needs the whole of its era (the last technologies of the tree).
   static bool needsWholeEra(Technology t) => t.chapterCostShare > 0 && t.requires.length > 1;
 

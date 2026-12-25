@@ -37,6 +37,9 @@ class TroopPanel3D extends StatefulWidget with ScrollsItself {
   final MasteryStatus? mastery;
   final VoidCallback? onMastery;
 
+  /// The player has neither a library nor a university: a blocked mastery says both.
+  final bool lacksBoth;
+
   /// How many targets the chosen units can attack now, and what a tap on the chip does (look at the first of them).
   final int targets;
   final VoidCallback? onTargets;
@@ -50,6 +53,7 @@ class TroopPanel3D extends StatefulWidget with ScrollsItself {
     required this.onClose,
     this.mastery,
     this.onMastery,
+    this.lacksBoth = false,
     this.targets = 0,
     this.onTargets,
   });
@@ -110,7 +114,7 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
           if (mastery != null && onMastery != null)
             Padding(
               padding: const EdgeInsets.only(right: 6, bottom: 8),
-              child: _MasteryLink(status: mastery, onTap: onMastery),
+              child: _MasteryLink(status: mastery, lacksBoth: widget.lacksBoth, onTap: onMastery),
             ),
           Padding(
             padding: const EdgeInsets.only(right: 6),
@@ -530,8 +534,9 @@ class TroopMoveCard extends StatelessWidget {
 /// "Infantry 4 -> level 5 buy": a way into the mastery panel from the troop.
 class _MasteryLink extends StatelessWidget {
   final MasteryStatus status;
+  final bool lacksBoth;
   final VoidCallback onTap;
-  const _MasteryLink({required this.status, required this.onTap});
+  const _MasteryLink({required this.status, required this.lacksBoth, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -539,7 +544,7 @@ class _MasteryLink extends StatelessWidget {
     final text = next == null || !status.canBuy
         ? (status.reason == null
             ? context.t('troopPanel:masteryLevel', args: {'name': masteryLineName(status.line), 'level': status.level})
-            : context.t('troopPanel:masteryLevelReason', args: {'name': masteryLineName(status.line), 'level': status.level, 'reason': masteryReason(status) ?? ''}))
+            : context.t('troopPanel:masteryLevelReason', args: {'name': masteryLineName(status.line), 'level': status.level, 'reason': lacksBoth && status.blocker == ActionError.noLibrary ? context.t('mastery:needsLibraryUniversity') : masteryReason(status) ?? ''}))
         : context.t('troopPanel:masteryBuy', args: {'name': masteryLineName(status.line), 'level': status.level, 'next': next});
     return InkWell(
       key: const ValueKey('troopMasteryLink'),
