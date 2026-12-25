@@ -130,7 +130,8 @@ The eras are the plan; each chapter file fixes its own. The missions, story and 
 ### 6.2 Rules
 
 **Orders.** A mission may list orders for its computer sides. For each unit the first order whose side, group and
-condition match applies; without one the side's role (`guard` or `assault`) applies.
+condition match applies; without one the side's role (`guard` or `assault`) applies. A side chooses the orders of its
+units once, at the start of its turn.
 
 | Order | Behaviour |
 |---|---|
@@ -139,11 +140,20 @@ condition match applies; without one the side's role (`guard` or `assault`) appl
 | `Protect(group)` | keep within reach of the group's first living unit, attack what is in reach |
 | `Flee(area)` | move towards the area without attacking (with a later order: a feigned flight) |
 
-**New conditions and effects:** `GroupIn(group, area, min)`, `GroupLeft(group, min)`, `Fired(trigger)`,
-`InStage(stage)`, `SideRelation(a, b, status)`, `Rout(group)`.
+**New conditions and effects:** `GroupIn(groups, area, min)`, `GroupBroken(groups, fewerThan)` (false while a group was
+never placed or spawned), `Fired(trigger)`, `InStage(stage)`, `ChangeSide(side, to)` (the side takes over every
+relation of `to`, and is allied with it), `Rout(groups)`. A unit has one tag, so these take a set of groups ("the army"
+is its wings and general together).
 
-**Army breaks.** A trigger "general beaten or fewer than N left" with the effect `Rout`: the remaining units of the group
-leave the map. Removal by `Rout` counts as beaten for goals, not as a loss for stars.
+**Mission-wide triggers.** `Objectives.triggers` are checked in every stage, after the stage's own, so an army can break
+in any act.
+
+**Army breaks.** A mission-wide trigger "general beaten or fewer than N left" with the effect `Rout`: the remaining
+units of the groups, and what they carry, leave the map. `Rout` works on computer sides with a role only. It counts as
+beaten for goals, not as a loss for stars.
+
+**Computer sides in later eras.** A scripted side can be given technologies (and then needs a library). Its stock is
+large enough that it cannot starve before the round limit.
 
 **Three acts.** Stage 1 deploy (reach areas with named groups, or a round passes), stage 2 battle (the orders of the
 enemy act by section; an allied side fights with its own orders), stage 3 decision (flank attack, fallen general or
@@ -167,9 +177,13 @@ Orders replace nothing of the free game's computer players. A rival (a full comp
 ### 6.6 Special cases and edge cases
 
 - A group with no living unit: its orders match nobody.
-- `Protect` without a living ward falls back to the role.
-- A save of a removed mission: `GameState.fromJson` already throws for an unknown mission; the app gives a clear message
-  instead of "could not load" (text with the UX expert).
+- `Protect` without a living ward falls back to the role; the ward does not guard itself.
+- Orders also move unarmed units (carts); the role alone moves only fighters, as before.
+- A holding group can be shot down from range: a chapter adds "once it has lost N, assault".
+- A content test checks every mission: each order names a side with a role, every group is placed or spawned, every
+  `Fired` and `InStage` names a real id.
+- A save of a removed mission: the map is read first and would fail as "map not loaded". The scenario id is checked
+  before the map, a typed error is thrown and the app says that the mission was rebuilt (text with the UX expert).
 - Orders and air units: scripted sides do not manage fuel; enemy planes stay `guard` next to an airfield.
 - A rout of the player's own side is not offered.
 
@@ -235,7 +249,7 @@ Being prepared with the UX expert: three flows, portrait and landscape.
 | Component | Change |
 |---|---|
 | `rules/objectives/orders.dart` (new) | `Order` and `Behaviour` values |
-| `Objectives` | field `orders` (default empty) |
+| `Objectives` | fields `orders` and `triggers` (mission-wide), both default empty |
 | `rules/objectives/conditions.dart`, `effects.dart` | the new conditions and effects of 6.2 |
 | `agents/scripted/scripted_agents.dart` | one agent that applies the orders, else the role; reads the definition by scenario id |
 | `game_scenarios` | chapter folders, `campaign.dart`, star aliases |
@@ -256,8 +270,9 @@ rules; `SideRelation` settles borders like `SetRelation` does (the existing `Ter
 ### 11.4 Determinism, performance and platform constraints
 
 Orders use no randomness, ties are broken by position, so replays and checksums stay reproducible. The free game calls
-none of the new code (no orders, no mission). Cost per computer unit and turn: at most four path searches, as today;
-finales are measured in a test (N-01).
+none of the new code (no orders, no mission). Today the assault role can cost several dozen path searches per unit
+(four targets, each with walls and moves tried from far to near), too much for 80 units. An order looks up the reachable
+tiles once per unit and shares one path per group and target; finales are measured in a test (N-01).
 
 ### 11.5 Architecture decision records
 
@@ -394,11 +409,22 @@ Feature flags and compatibility: none; a chapter is added to `campaign.dart` whe
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
+| 2026-12-25 | Opus agent | architecture | one tag per unit cannot express sections and army | accepted: sets of groups |
+| 2026-12-25 | Opus agent | architecture | `Not(GroupLeft)` true before a spawn | accepted: `GroupBroken` |
+| 2026-12-25 | Opus agent | architecture | triggers run only in their stage | accepted: mission-wide triggers |
+| 2026-12-25 | Opus agent | architecture | `Rout` can leave cargo ids, must not touch the player or a rival | accepted |
+| 2026-12-25 | Opus agent | architecture | wrong references fail silently | accepted: content test |
+| 2026-12-25 | Opus agent | architecture | changing one relation does not change sides | accepted: `ChangeSide` |
+| 2026-12-25 | Opus agent | architecture | scripted sides have no techs and can starve in finales | accepted |
+| 2026-12-25 | Opus agent | architecture | cost claim of orders was wrong | accepted: 11.4 |
+| 2026-12-25 | Opus agent | architecture | removed mission fails on the map first | accepted: check the id first |
+| 2026-12-25 | Opus agent | architecture | Caesar chapter proposes other ids than D-06 | accepted: D-06 stands, chapter file to align |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | Architecture review incorporated (sets of groups, `GroupBroken`, mission-wide triggers, `ChangeSide`, rout limits, unknown-mission error, performance). |
 | 2026-12-25 | Document created (architecture and plan; chapters added from the authors' files). |
 
 ## 20. References

@@ -14,7 +14,7 @@ about 48 x 32 or less (proposal). No roads or bridge tiles: a bridge or ford is 
 
 **Sides.** The player, any number of computer sides. A computer side is `guard` (stands, attacks what is in reach),
 `assault` (marches on the nearest enemy, breaks walls in the way) or a full computer player (`rival`: builds, trains,
-researches). Scripted sides never starve. An allied computer side is an `Alliance` with the player plus a `War` between
+researches). Scripted sides have a fixed food stock that an army of 80 would use up in about 40 rounds (to be raised). An allied computer side is an `Alliance` with the player plus a `War` between
 it and the enemy (not yet covered by a test).
 
 **Goals and triggers.** Conditions: `Not`, `AllOf`, `AnyOf`, `Buildings`, `Units` (type, count, area, side), `HeldPlace`,
@@ -22,7 +22,8 @@ it and the enemy (not yet covered by a test).
 `Researched`, `RelationIs`, `People`, `FoodAtLeast`, `FoodBalanced`, `RuinFound`, `LandClear`. Effects: `Spawn` (units
 appear, with a group tag: reinforcements, waves, flank attacks), `SetRelation` (player against a side), `Give`,
 `StartEvent` (the random events). Stages (goals one after the other), defeat conditions, round limit, stars, hints,
-locks (only techs after the chapter's era are locked). Fog of war per mission.
+locks (only techs after the chapter's era are locked). Fog of war per mission. A `War` or `Alliance` lists
+sides that are all at war or allied with each other: one `War` per hostile pair.
 
 **Start era.** A side knows the technologies the mission gives it (it then needs a library among its pieces). Any era up to
 the Digital Age can be started directly, with matching cities, buildings and stock.
@@ -30,7 +31,10 @@ the Digital Age can be started directly, with matching cities, buildings and sto
 **Rules that matter for design**
 - Units march and attack together when stacked; a march stops when enemies come into reach.
 - On own land units move twice as far.
-- Ranged units damage units and walls, they do not capture or wreck other buildings.
+- Every fighter can damage towers, fortresses, flak towers and city centres (units that cannot capture demolish them);
+  other buildings are safe from ranged units, siege units wreck them.
+- `Lasting` counts only as a goal of the current stage.
+- A side that loses its library forgets its technologies.
 - Air units need an airfield or a carrier in fuel range; without one they are damaged every round. Scripted sides do not
   manage fuel: give the enemy planes only as `guard` next to its airfield.
 - Scripted sides never board ships: an enemy "landing" is a `Spawn` on the coast. The player can land (boats, marines).
@@ -52,14 +56,15 @@ Names may still change a little; the behaviour will not.
 | Order `Protect(group)` | stays next to a tagged unit (the general) and attacks whoever comes near |
 | Order `Flee(area)` | marches away to an area without fighting (a feigned flight if a later order turns it round) |
 | Conditional orders | any order holds `when` a condition is true: "hold until round 9 or the trigger fired, then assault", guards who leave their post, a side that waits for its cue |
-| `GroupIn(group, area, min)` | at least N units of a group stand in an area (arrival, escape, breakthrough) |
-| `GroupLeft(group, min)` | at least N units of a group are still alive |
+| `GroupIn(groups, area, min)` | at least N units of the groups stand in an area (arrival, escape, breakthrough) |
+| `GroupBroken(groups, fewerThan)` | fewer than N units of the groups are left (only once they were placed) |
 | `Fired(trigger)`, `InStage(stage)` | orders and conditions that follow what has happened |
-| Army break | a trigger: general beaten **or** fewer than N left, then `Rout(group)` removes the rest (they flee) |
-| `SideRelation(a, b, status)` | war or peace between any two sides (an ally changes sides) |
+| Army break | a mission-wide trigger: general beaten **or** `GroupBroken`, then `Rout(groups)` removes the rest (they flee) |
+| `ChangeSide(side, to)` | a side takes over the relations of another and joins it (an ally changes sides) |
+| Techs for scripted sides | give the enemy its era's technologies (with a library) |
 
 Orders are memoryless and follow from the game state, so saving and loading changes nothing. An order works on a tagged
-group (tags on pieces and in `Spawn`) or on a whole side.
+group (one tag per unit, on pieces and in `Spawn`) or on a whole side.
 
 **The great battle in three acts** needs no engine of its own: three stages (deploy: place your wings and reserve by a
 round or an area goal; battle: the enemy's orders by section, the allied army with its own order; decision: a flank
