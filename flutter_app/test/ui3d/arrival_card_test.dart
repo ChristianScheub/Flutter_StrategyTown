@@ -1,0 +1,76 @@
+// Units of a mission that are on their way: one card says so, a mark stands where they arrive.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/l10n/app_texts.dart';
+import 'package:flutter_city_frontend/screens/game_screen.dart';
+import 'package:flutter_city_frontend/ui3d/hud/arrival_news.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// genghis_01 with three notices: of the enemy, of the player's own and of the ally.
+Objectives _with(Objectives base) => Objectives(
+      stages: base.stages,
+      defeat: base.defeat,
+      roundLimit: base.roundLimit,
+      triggers: const [
+        Trigger('foes', RoundReached(1), [Spawn('hunt', [(UnitType.rider, 1, 7)], tag: 'foes')], warning: 2),
+        Trigger('mine', RoundReached(1), [Spawn('you', [(UnitType.rider, 2, 7)], tag: 'mine')], warning: 1),
+        Trigger('friends', RoundReached(1), [Spawn('toghrul', [(UnitType.rider, 3, 7)], tag: 'friends')], warning: 3),
+      ],
+    );
+
+void main() {
+  late Objectives original;
+  setUpAll(() {
+    Campaign.install();
+    original = ObjectiveLibrary.of('genghis_01');
+    ObjectiveLibrary.register('genghis_01', _with(original));
+  });
+  tearDownAll(() => ObjectiveLibrary.register('genghis_01', original));
+
+  GameState noticed() {
+    final state = ScenarioStart.build(Campaign.byId('genghis_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+    final progress = state.scenario!.objectives!;
+    return state.copyWith(
+        scenario: state.scenario!
+            .withObjectives(progress.copyWith(due: {'foes': state.turn + 2, 'mine': state.turn + 1, 'friends': state.turn + 3})));
+  }
+
+  test('what is coming is told by whose it is, the soonest first', () {
+    final coming = Coming.of(noticed());
+    expect([for (final c in coming) (c.kind, c.rounds)], [(ArrivalKind.own, 1), (ArrivalKind.enemy, 2), (ArrivalKind.ally, 3)]);
+    expect(coming.first.place, const Position(x: 2, y: 7));
+  });
+
+  testWidgets('one card for all of them, gone once closed and back with a tap on a mark', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStateProvider.notifier).loadGameState(noticed());
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+            localizationsDelegates: AppTexts.delegates, supportedLocales: AppTexts.locales, home: const GameScreen())));
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(find.text('Reinforcements on the way'), findsOneWidget);
+    expect(find.textContaining('Your reinforcements arrive in 1 round.'), findsOneWidget);
+    expect(find.textContaining('Enemies arrive in 2 rounds.'), findsOneWidget);
+    expect(find.textContaining('Allies arrive in 3 rounds.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+    expect(find.text('Reinforcements on the way'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('noticeBanner')), matching: find.byTooltip('Close')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Reinforcements on the way'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+}

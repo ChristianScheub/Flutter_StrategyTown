@@ -123,6 +123,7 @@ import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/engine_texts.dart';
 import '../l10n/player_names.dart';
 import '../ui3d/hud/allies.dart';
+import '../ui3d/hud/arrival_news.dart';
 
 part 'game_screen_army.dart';
 part 'game_screen_give_up.dart';
@@ -291,6 +292,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final ValueNotifier<BattleView?> _actView = ValueNotifier(null);
   Route<void>? _actRoute;
   Timer? _actTimer;
+
+  /// The arrivals of a mission whose card was closed or used.
+  final Set<String> _toldArrivals = {};
   bool? _fledDue, _fled;
 
   /// The place a tapped goal of a great battle points at, marked on the map for a moment.
@@ -644,6 +648,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   void _onNewGame(GameState game) {
+    _toldArrivals.clear();
     _promos.clear();
     _done.clear();
     _actSeen = BattleView.of(game)?.act;
@@ -1234,14 +1239,61 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       !(_reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId))) &&
       (_promos.containsKey(state.currentPlayerId) || _done.containsKey(state.currentPlayerId));
 
+  /// What is on its way and was not told yet, at a moment that may tell it (none otherwise).
+  List<Coming> _arrivalNews(GameState state) {
+    final progress = state.scenario?.objectives;
+    if (progress == null || progress.verdict != null || state.currentPlayerId != progress.side) return const [];
+    if (_reportOpen || ref.read(modeRunnerProvider).running) return const [];
+    final coming = Coming.of(state);
+    // What has arrived is forgotten.
+    _toldArrivals.removeWhere((id) => !coming.any((c) => c.trigger == id));
+    return [for (final c in coming) if (!_toldArrivals.contains(c.trigger)) c];
+  }
+
+  /// The card of those: one for all of them, a line for each kind.
+  Widget? _arrivalBanner(GameState state) {
+    final news = _arrivalNews(state);
+    if (news.isEmpty) return null;
+    final lines = [
+      for (final kind in ArrivalKind.values)
+        if (news.where((c) => c.kind == kind).firstOrNull case final soonest?)
+          context.t('campaign:arrive.${kind.name}', count: soonest.rounds, args: {'count': soonest.rounds}),
+    ];
+    void told() => setState(() => _toldArrivals.addAll([for (final c in news) c.trigger]));
+    return NoticeBanner(
+      key: ValueKey('arrivals-${news.map((c) => c.trigger).join(',')}'),
+      leading: const Icon(Icons.groups, color: HudStyle.gold, size: 32),
+      title: context.t('campaign:arrive.title'),
+      text: lines.join('\n'),
+      // It stays until it is closed or used.
+      stay: const Duration(days: 1),
+      onClose: told,
+      showLabel: context.t('campaign:showOnMap'),
+      onShow: () {
+        _showGoal(news.first.place);
+        told();
+      },
+    );
+  }
+
+  /// A tap on the mark of units on their way brings their card back.
+  bool _arrivalTapped(Position at) {
+    final triggers = [for (final c in Coming.of(ref.read(gameStateProvider))) if (c.place == at) c.trigger];
+    if (triggers.isEmpty || !_toldArrivals.any(triggers.contains)) return false;
+    setState(() => _toldArrivals.removeAll(triggers));
+    return true;
+  }
+
   /// The banner of a new era under the top bar.
   Widget? _eraBanner(GameState state) {
     final moment = _eraMoment;
     // A notice waits while the round report is open, so it does not lie over it; it comes once the report is closed.
-    if (moment == null && state.isCurrentPlayerHuman && !_noticeUp(state)) return null;
+    if (moment == null && state.isCurrentPlayerHuman && !_noticeUp(state)) return _arrivalBanner(state);
     final me = state.currentPlayerId;
     final promo = _promos[me];
     final done = _done[me];
+    // Units on their way are told once the other notices are through: none of them is lost.
+    if (moment == null && promo == null && done == null) return _arrivalBanner(state);
     if (moment == null && promo != null && state.isCurrentPlayerHuman) {
       final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
       return NoticeBanner(
@@ -1504,7 +1556,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
             // (a tip would lie over the buttons of a notice: it comes once that is gone)
-            coach: choosing || (_eraMoment == null && _noticeUp(gameState))
+            coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty))
                 ? null
                 : _rankTip && gameState.isCurrentPlayerHuman
                 ? CoachCard(
@@ -2073,6 +2125,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       cameraPosition: gameState.cameraPosition,
       explored: _explored,
       rallyFlags: _rallyFlags(gameState),
+      arrivals: Coming.of(gameState),
       rallyPath: _rallyPath(gameState, selection),
       travelDestinations: [
         for (final e in ref.read(autoHarvestProvider).orders.entries)
@@ -2113,6 +2166,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .map(GameState.mineKeyPosition)
           .toList(),
       onTileTap: (position) {
+        if (_arrivalTapped(position)) return;
         if (_rallyTapped(position)) return;
         if (_planSiteTapped(position)) return;
         if (_orphanTapped(position)) return;

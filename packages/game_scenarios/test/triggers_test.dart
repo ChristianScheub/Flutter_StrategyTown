@@ -10,6 +10,12 @@ void main() {
       expect(ids.toSet(), hasLength(ids.length), reason: '${mission.id}: $ids');
       for (final w in objectives.waiting) {
         expect(ids, contains(w.trigger), reason: mission.id);
+        // What waits is what its trigger brings, where it brings it.
+        final brought = [
+          for (final spawn in objectives.allTriggers.singleWhere((t) => t.id == w.trigger).then.whereType<Spawn>())
+            ...spawn.units,
+        ];
+        expect(brought, contains((w.type, w.x, w.y)), reason: '${mission.id} ${w.trigger}');
       }
     }
   });

@@ -165,7 +165,9 @@ mission id.
 remaining units of the groups, and what they carry, leave the map. It can happen in any act. The break satisfies only the goals
 about the broken army (`AnyOf([goal, Fired('break')])`); a goal about a place, a unit of the player or another army still
 has to be reached. Defeat conditions are the mission's, so they hold in every stage. A trigger that spawns enemies holds
-only while it has not (`Not(Fired('break'))`). A mission may keep a last goal on purpose (take the camp). The groups of
+only while it has not (`Not(Fired('break'))`). A trigger with a `warning` checks this only when it gives notice: a
+notice is not taken back, so enemies announced before the break still arrive. A mission that must not let them come
+gives no warning to a group that may be announced just before the break, or routs it again with a later trigger. A mission may keep a last goal on purpose (take the camp). The groups of
 the break name no late reinforcements. A test breaks an army in act 1. `Rout` works on computer sides with a role only. It counts as
 beaten for goals, not as a loss for stars.
 
