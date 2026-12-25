@@ -6027,7 +6027,7 @@
         "goal": {
           "pass": "Reach the pass",
           "italy": "Get 10 fighters down into Italy",
-          "elephants": "Bring 2 elephants to Italy",
+          "elephants": "Have 2 elephants among the first 10 in Italy",
           "fast": "Win by round 40"
         },
         "hint": {
@@ -6044,7 +6044,7 @@
         "goal": {
           "draw": "Draw their riders back to the stones",
           "horse": "Beat the Roman riders",
-          "ford": "Take the crossing of the river",
+          "ford": "Take the river crossing with 4 fighters",
           "riders": "Lose at most 3 riders",
           "fast": "Win by round 20"
         },
@@ -6120,7 +6120,7 @@
         },
         "hint": {
           "wings": "Do not attack early. Your centre yields, your wings wait.",
-          "close": "Now: send your riders to the watch tower behind them."
+          "close": "Now: send your riders to the rocks behind them."
         },
         "lose": {
           "1": "Your commander falls",
@@ -13196,7 +13196,7 @@
           "fast": "Siege bis Runde 25"
         },
         "hint": {
-          "ford": "Schick zuerst Reiter über die obere Furt: Dann wendet sich ein Teil der Gallier ab."
+          "ford": "Schick zuerst Reiter über die obere Furt: Dann wendet sich ein Teil der Gallier gegen sie."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
@@ -13209,7 +13209,7 @@
         "goal": {
           "pass": "Erreiche den Pass",
           "italy": "Bring 10 Kämpfer hinab nach Italien",
-          "elephants": "Bring 2 Elefanten nach Italien",
+          "elephants": "2 Elefanten unter den ersten 10 in Italien",
           "fast": "Siege bis Runde 40"
         },
         "hint": {
@@ -13226,7 +13226,7 @@
         "goal": {
           "draw": "Locke ihre Reiter bis zu den Steinen",
           "horse": "Schlage die römischen Reiter",
-          "ford": "Nimm den Übergang über den Fluss",
+          "ford": "Nimm den Übergang mit 4 Kämpfern",
           "riders": "Verliere höchstens 3 Reiter",
           "fast": "Siege bis Runde 20"
         },
@@ -13302,7 +13302,7 @@
         },
         "hint": {
           "wings": "Greif nicht zu früh an. Die Mitte weicht, die Flügel warten.",
-          "close": "Jetzt: Schick die Reiter zum Wachturm hinter ihnen."
+          "close": "Jetzt: Schick die Reiter zu den Felsen hinter ihnen."
         },
         "lose": {
           "1": "Dein Feldherr fällt",

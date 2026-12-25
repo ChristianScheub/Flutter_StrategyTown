@@ -12,7 +12,7 @@ const _sections = {_legions, _horse, _bows};
 /// The army breaks below this many of the 64 of its sections: half of them.
 const _fleesBelow = 32;
 
-/// The old watch tower behind the Romans, where the ring closes.
+/// The rocks behind the Romans, where the ring closes.
 const _tower = Position(x: 40, y: 13);
 
 /// 10. Cannae, 216 BC: let the centre give way, close the ring with the riders and destroy the army.
