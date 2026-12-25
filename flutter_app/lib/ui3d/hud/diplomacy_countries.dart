@@ -301,7 +301,7 @@ class _DiplomacyCountriesTabState extends ConsumerState<DiplomacyCountriesTab> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(widget.name(id),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 15)),
                     Text(line,

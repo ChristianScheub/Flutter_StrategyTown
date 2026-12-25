@@ -1083,7 +1083,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
       default:
         border = _line;
         icon = const Icon(Icons.lock_outline, size: 18, color: HudStyle.muted);
-        lines.add(Text(_lockedText(n), style: _sub(HudStyle.muted)));
+        lines.add(_lockedLine(_lockedText(n), _sub(HudStyle.muted)));
     }
 
     return _cardFrame(
@@ -1115,6 +1115,30 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     );
   }
 
+  /// Stands in [_lockedText] behind a name that is researched: drawn as a tick, read out as the word.
+  static const String _tick = '\u00a0\uE000';
+
+  Widget _lockedLine(String text, TextStyle style) {
+    if (!text.contains(_tick)) return Text(text, style: style);
+    final parts = text.split('\uE000');
+    return Text.rich(
+      TextSpan(children: [
+        for (final (i, part) in parts.indexed) ...[
+          // As a letter of the icon font, not a widget: a line never breaks between it and its name, and it grows with
+          // the text.
+          if (i > 0)
+            TextSpan(
+                text: String.fromCharCode(Icons.check.codePoint),
+                style: TextStyle(fontFamily: Icons.check.fontFamily)),
+          TextSpan(text: part),
+        ],
+      ]),
+      style: style,
+      // One sentence for the screen reader, the tick has no stop of its own.
+      semanticsLabel: text.replaceAll(_tick, ', ${context.t('techTree:nodeResearched')}'),
+    );
+  }
+
   String _lockedText(ResearchNode n) {
     final t = n.tech;
     if (!t.implemented) return context.t('techTree:nodeNotBuilt');
@@ -1130,7 +1154,7 @@ class _ResearchPhoneViewState extends ConsumerState<ResearchPhoneView> {
     String named(String id) {
       final r = TechTree.standard.byId(id);
       if (r == null) return id;
-      if (_research.completed.contains(id)) return '${r.nameIn(context)} ✓';
+      if (_research.completed.contains(id)) return '${r.nameIn(context)}$_tick';
       return r.era == t.era ? r.nameIn(context) : '${r.nameIn(context)} (${EraRules.romanOf(r.era)})';
     }
 

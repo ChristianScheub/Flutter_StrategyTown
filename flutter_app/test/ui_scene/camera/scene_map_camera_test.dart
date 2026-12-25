@@ -13,6 +13,7 @@ SceneMapCamera _camera() {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized(); // a flight asks whether less motion is wanted
   test('the centre tile is where the camera started and it looks at the middle', () {
     final c = _camera();
     expect(c.centerTile, const Position(x: 10, y: 10));

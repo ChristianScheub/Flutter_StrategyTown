@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../services/save_game_service.dart';
 import '../game_screen.dart';
+import '../../l10n/engine_texts.dart';
 import 'campaign_screen.dart';
 import 'load_game_screen.dart';
 import 'game_setup_screen.dart';
@@ -20,7 +21,7 @@ class StartFlow {
     final choice = await GameSetupScreen.ask(context, Scenario.free);
     if (choice == null || !context.mounted) return;
     final setup = choice.setup;
-    final started = ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless);
+    final started = ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless, leaderName: leaderNameOf);
     if (!context.mounted) return;
     if (!started) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));

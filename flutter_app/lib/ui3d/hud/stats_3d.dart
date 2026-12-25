@@ -22,6 +22,7 @@ import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_sentences.dart';
+import '../../l10n/player_names.dart';
 
 /// The statistics over the 3D map: how the game is won first (while it runs), then the ranking with the score split into its
 /// parts and a tab each for the economy, the military, the buildings,
@@ -125,7 +126,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
   /// The history entry one round back (what "since round" compares with).
   RoundStats? _before;
 
-  String _name(String id) => _state.playerManager.getPlayer(id)?.name ?? id;
+  String _name(String id) => playerNameIn(_state, id);
   Color _color(String id) => _colors.of(id, own: id == _me);
   bool _own(String id) => id == _me;
 
@@ -468,7 +469,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       );
 
   /// Rank, colour, name and a second line (the AI level by default).
-  Widget _who(int place, String id, {String? second}) {
+  Widget _who(int place, String id, {String? second, int nameLines = 1}) {
     return Row(children: [
       _rank(place),
       _dot(id),
@@ -476,7 +477,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_own(id) ? context.t('stats:you', args: {'name': _name(id)}) : _name(id),
-              maxLines: 1,
+              maxLines: nameLines,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   color: HudStyle.text, fontSize: 15, fontWeight: _own(id) ? FontWeight.w800 : FontWeight.w600)),
@@ -594,6 +595,9 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     ];
   }
 
+  /// From this width on a leader card holds name, marks and score in one row.
+  static const double _wideLeaderCard = 420;
+
   Widget _leaderCard(int place, PlayerStats s, int top, Map<String, int> placesBefore) {
     final id = s.playerId;
     final own = _own(id);
@@ -602,21 +606,31 @@ class _Stats3DState extends ConsumerState<Stats3D> {
     return _card(
       own: own,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: _who(place, id)),
-          // How the player stands to me (war, pact, alliance) and its era.
-          if (!own && _relationIcon(id) != null) _relationIcon(id)!,
-          if (EraView.markOf(_state, _me, id) case final mark?)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: Semantics(
-                  label: context.t('stats:eraMark', args: {'mark': mark}),
-                  child: EraBadge(mark, key: ValueKey('eraMark-$id'), size: 20, filled: own)),
-            ),
-          _change(was == null ? null : was - place),
-          const SizedBox(width: 8),
-          _value(_fmt(s.total), before == null ? context.t('stats:points') : context.t('stats:sinceChange', args: {'change': _signed(s.total - before)})),
-        ]),
+        LayoutBuilder(builder: (context, box) {
+          final marks = [
+            // How the player stands to me (war, pact, alliance) and its era.
+            if (!own && _relationIcon(id) != null) _relationIcon(id)!,
+            if (EraView.markOf(_state, _me, id) case final mark?)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Semantics(
+                    label: context.t('stats:eraMark', args: {'mark': mark}),
+                    child: EraBadge(mark, key: ValueKey('eraMark-$id'), size: 20, filled: own)),
+              ),
+            _change(was == null ? null : was - place),
+            const SizedBox(width: 8),
+            _value(_fmt(s.total), before == null ? context.t('stats:points') : context.t('stats:sinceChange', args: {'change': _signed(s.total - before)})),
+          ];
+          if (box.maxWidth >= _wideLeaderCard) {
+            return Row(children: [Expanded(child: _who(place, id)), ...marks]);
+          }
+          // On a narrow card the name has a row of its own; the marks and the score stand right under it.
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _who(place, id, nameLines: 2),
+            const SizedBox(height: 2),
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: marks),
+          ]);
+        }),
         const SizedBox(height: 8),
         _bar(top == 0 ? 0 : s.total / top, [
           for (final c in ScoreCategory.values) (s.score[c]!, Stats3D.categoryColors[c]!),
@@ -1314,7 +1328,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
 
     return [
       switcher,
-      _heading(context.t('stats:shareOf', args: {'metric': _metricLabel(shown).toLowerCase()}),
+      _heading(context.t('stats:shareOf', args: {'metric': inSentence(context, _metricLabel(shown))}),
           trailing: context.t('stats:roundsRange', args: {'from': history.first.round, 'to': last.round})),
       SizedBox(
         height: 220,
@@ -1342,7 +1356,7 @@ class _Stats3DState extends ConsumerState<Stats3D> {
               decoration: BoxDecoration(color: _well, borderRadius: BorderRadius.circular(HudStyle.radius)),
               child: Stack(fit: StackFit.expand, children: [
                 Semantics(
-                  label: context.t('stats:shareSemantic', args: {'metric': _metricLabel(shown).toLowerCase()}),
+                  label: context.t('stats:shareSemantic', args: {'metric': inSentence(context, _metricLabel(shown))}),
                   child: CustomPaint(
                     painter: SharePainter(
                       history: history,

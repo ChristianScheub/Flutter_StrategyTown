@@ -115,12 +115,13 @@ import '../ui_scene/map_renderer.dart';
 import '../ui_scene/map_style.dart';
 import '../ui_scene/realistic/scene_support.dart' show SceneCrashed;
 import '../l10n/engine_texts.dart';
+import '../l10n/player_names.dart';
 
 part 'game_screen_army.dart';
 part 'game_screen_give_up.dart';
 
 /// The name [playerId] is shown by (its id only if it has none).
-String playerName(GameState state, String playerId) => state.playerManager.getPlayer(playerId)?.name ?? playerId;
+String playerName(GameState state, String playerId) => playerNameIn(state, playerId);
 
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key});
@@ -669,7 +670,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         cancellable: cancellable);
     if (choice == null || !mounted) return;
     final setup = choice.setup;
-    if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless)) {
+    if (!ref.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup, drawn: choice.drawn, endless: choice.endless, leaderName: leaderNameOf)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t(choice.drawn == null ? 'start:scenarioNotStarted' : 'editor:notStarted'))));
       // Without a game there is nothing to go back to: ask again.
       if (!cancellable) return _newGame(cancellable: false);
@@ -2266,7 +2267,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (was == null) return null;
     final now = after.buildings.where((b) => b.id == was.id).firstOrNull;
     if (now == null || now.ownerID != me) return null;
-    final owner = before.playerManager.getPlayer(was.ownerID)?.name ?? tr('gameScreenExtra:theEnemy');
+    final owner = playerNameIn(before, was.ownerID, orElse: tr('gameScreenExtra:theEnemy'));
     return tr('gameScreenExtra:cityOf', args: {'owner': owner});
   }
 
@@ -2368,7 +2369,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         key: ValueKey('troop-attack-${plan.target}'),
         attack: plan,
         type: troop.type,
-        defenderName: defender == null ? context.t('gameScreen:target') : state.playerManager.getPlayer(defender)?.name ?? defender,
+        defenderName: defender == null ? context.t('gameScreen:target') : playerNameIn(state, defender),
         defenderColor: defender == null ? HudStyle.bad : _ownerColors(state).of(defender, own: false),
         onConfirm: _confirmTroopAttack,
         onCancel: () => setState(() => _troopAttack = null),

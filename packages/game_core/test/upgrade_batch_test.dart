@@ -77,4 +77,23 @@ void main() {
       expect(batched.$4, single.$4);
     });
   }
+
+  test('the upgrades wait over a step while no claim grows, and go in with the list when one does', () {
+    final start = world();
+    final tower = start.buildings[0].id;
+    final session = AgentSession(start, me);
+    final batch = UpgradeBatch(session);
+    int listLevel() => session.real.buildings[0].level;
+
+    for (var i = 0; i < 3; i++) {
+      expect(batch.upgrade(tower), isTrue);
+      batch.settleBorders();
+    }
+    expect(listLevel(), 1, reason: 'a tower claims the same land up to level 4');
+    expect(batch.current(start.buildings[0]).level, 4);
+
+    expect(batch.upgrade(tower), isTrue);
+    batch.settleBorders();
+    expect(listLevel(), 5, reason: 'level 5 claims further');
+  });
 }

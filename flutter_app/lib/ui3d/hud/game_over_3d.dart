@@ -8,6 +8,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 import 'mission_stars.dart';
+import '../../l10n/player_names.dart';
 
 /// What the end of [state] means for the people at the screen.
 class GameOverText {
@@ -20,7 +21,7 @@ class GameOverText {
   factory GameOverText.of(GameState state) {
     final winners = state.winnerIds;
     final humanWon = winners.any(state.playerManager.isHumanPlayer);
-    final names = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(tr('common:listAnd'));
+    final names = winners.map((id) => playerNameIn(state, id)).join(tr('common:listAnd'));
     switch (state.victoryKind) {
       case VictoryKind.research:
         return GameOverText(
@@ -57,7 +58,7 @@ class GameOverText {
       if (n.kind != CapitalNewsKind.fell || n.round < state.turn - 1 || n.round < n.lastRound) continue;
       if (player != null ? n.loser != player : !state.playerManager.isHumanPlayer(n.loser)) continue;
       return tr('gameEnd:capitalFell',
-          args: {'holder': state.playerManager.getPlayer(n.holder)?.name ?? n.holder, 'turn': state.turn});
+          args: {'holder': playerNameIn(state, n.holder), 'turn': state.turn});
     }
     return null;
   }

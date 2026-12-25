@@ -18,6 +18,7 @@ import 'diplomacy_world.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_labels.dart';
 import '../../l10n/engine_sentences.dart';
+import '../../l10n/player_names.dart';
 
 /// The three tabs of the diplomacy window.
 enum DiplomacyTab { offers, countries, world }
@@ -260,7 +261,7 @@ class Diplomacy3D extends ConsumerStatefulWidget {
   static List<(String, String, bool)> warFacts(GameState game, String me, String other) {
     // With fog of war only what [me] knows: their fighters in sight.
     final state = Perception.of(game, me);
-    String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(state, id);
     final allies = state.diplomacy.alliesOf(other).where((id) => id != other && !state.isEliminated(id)).toList();
     final pacts = [
       for (final id in state.activePlayerIds)
@@ -425,7 +426,7 @@ class _Diplomacy3DState extends ConsumerState<Diplomacy3D> {
   Widget build(BuildContext context) {
     final state = ref.watch(gameStateProvider);
     final me = state.currentPlayerId;
-    String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(state, id);
     final others = [
       for (final id in state.playerManager.playerIds)
         if (id != me && !state.isEliminated(id)) id,

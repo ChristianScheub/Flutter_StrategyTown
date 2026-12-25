@@ -14,6 +14,7 @@ import 'hud_style.dart';
 import 'hud_window.dart';
 import 'more_pages.dart';
 import 'save_load_3d.dart';
+import '../../l10n/player_names.dart';
 
 /// The doors of the bottom bar.
 enum HudDoor { empire, research, diplomacy, more }
@@ -183,7 +184,7 @@ class HudBar extends StatelessWidget {
     // forgotten once the diplomacy window is closed.
     final enemies = [
       for (final p in state.playerManager.activePlayers)
-        if (p.id != me && !state.isEliminated(p.id) && DiplomacyRules.atWar(state, me, p.id)) p.name,
+        if (p.id != me && !state.isEliminated(p.id) && DiplomacyRules.atWar(state, me, p.id)) playerNameIn(state, p.id),
     ];
     final war = enemies.isEmpty ? '' : context.t('hudNav:atWarWith', args: {'names': enemies.join(', ')});
     final noResearch = state.researchOf(me).active.isEmpty;

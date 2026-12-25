@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): the icon's keep, two houses and pennant as one silhouette, inside the 66 dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M51.6,24 h2 v12 h-2 Z M53.6,24 L69,28.2 L53.6,32.4 Z M45,36 h5 v3.5 h2 v-3.5 h4 v3.5 h2 v-3.5 h5 v7 h-1.5 v27 h-15 v-27 h-1.5 Z M52,50 v6 h4 v-6 Z M51.5,70 v-6 a2.5,2.5 0 0,1 5,0 v6 Z M30,62 L37,53.5 L44,62 h-1.5 v10 h-11 v-10 Z M64,62 L71,53.5 L78,62 h-1.5 v10 h-11 v-10 Z M29,73.5 L54,83 L79,73.5 v4 L54,87 L29,77.5 Z" />
+</vector>

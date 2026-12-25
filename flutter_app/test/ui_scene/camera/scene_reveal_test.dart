@@ -6,6 +6,7 @@ import 'package:flutter_city_frontend/ui_scene/camera/camera_handover.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/scene_reveal.dart';
 import 'package:flutter_city_frontend/ui_scene/map_render_input.dart';
+import 'package:flutter_city_frontend/ui_scene/models/objects_layer.dart';
 import 'package:flutter_city_frontend/widgets/map_controller.dart';
 import 'package:flutter_city_frontend/widgets/map_description.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +85,39 @@ void main() {
         }
         expect((Offset.zero & size).contains(foot), isTrue);
       }
+
+      testWidgets('a selected city with an aircraft on it is revealed as without', (tester) async {
+        final city = CityCenter(id: 'c', position: at, unitCosts: const {}, ownerID: 'me');
+        Future<Offset> revealed(List<Unit> units) async {
+          final view = SceneMapCamera(start: at)
+            ..setView(size, EdgeInsets.zero)
+            ..setControllerZoom(1);
+          final r = SceneReveal(
+              camera: view,
+              input: () => MapRenderInput(
+                  map: MapDescription(
+                      map: testMap(size: 40),
+                      units: units,
+                      buildings: [city],
+                      cameraPosition: at,
+                      selectedBuildingId: 'c',
+                      onTileTap: (_) {},
+                      onUnitTap: (_) {},
+                      onBuildingTap: (_) {}),
+                  covered: covered,
+                  blocked: BlockedAreas()..measure = blocked),
+              wake: () {});
+          r.selectionChanged();
+          await tester.pump(const Duration(milliseconds: 250));
+          for (var i = 0; i < 60; i++) {
+            view.tick(1 / 60);
+          }
+          return view.center;
+        }
+
+        final without = await revealed(const []);
+        expect(await revealed([unitAt(UnitType.fighter, at.x, at.y, id: 'p')]), without);
+      });
 
       for (final (where, height) in const [('flat ground', 0.0), ('a mountain', 2.5)]) {
         testWidgets('a covered unit on $where comes into free view, once', (tester) async {
@@ -180,7 +214,8 @@ void main() {
         target = const Position(x: 21, y: 20);
         // (also while the map still glides after a swipe)
         final before = cam.center;
-        cam.fling(const Offset(0.001, 0));
+        cam.fling(const Offset(900, 0));
+        expect(cam.gliding, isTrue);
         reveal.attackChanged();
         await settle(tester);
         if (size.height >= 560) {
@@ -219,6 +254,56 @@ void main() {
         reveal.coveredChanged();
         await settle(tester);
         expect(cam.center, before);
+        reveal.dispose();
+      });
+
+      testWidgets('with reduced motion a jump from a list or the minimap stands there at once', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        final controller = GameMapController();
+        CameraHandover(controller, cam, reveal: reveal);
+        // (after the first moments, in which every jump is one anyway)
+        await tester.runAsync(() => Future<void>.delayed(CameraHandover.settle));
+        for (final go in <void Function()>[
+          () => controller.jumpToPosition!(at), // a list
+          () => cam.flyTo(at), // the minimap
+          () => controller.flyToView!(at, zoom: 1, duration: const Duration(seconds: 1)), // the end of a game
+        ]) {
+          cam.center = const Offset(2, 2);
+          go();
+          expect(cam.moving, isFalse);
+          expect((cam.center - const Offset(20, 20)).distance, lessThan(1e-9));
+        }
+        reveal.dispose();
+      });
+
+      testWidgets('an aircraft comes out from under a panel with its badge, which it wears higher', (tester) async {
+        final plane = unitAt(UnitType.fighter, at.x, at.y, id: 'p');
+        final air = SceneReveal(
+            camera: cam,
+            input: () => MapRenderInput(
+                map: MapDescription(
+                    map: testMap(size: 40),
+                    units: [plane],
+                    buildings: const [],
+                    cameraPosition: at,
+                    selectedUnitId: 'p',
+                    onTileTap: (_) {},
+                    onUnitTap: (_) {},
+                    onBuildingTap: (_) {}),
+                blocked: BlockedAreas()..measure = blocked),
+            wake: () {});
+        // The plane stands just under the top bar.
+        final foot = cam.screenOf(const Offset(20, 20), 0, at: cam.center)!;
+        cam.center = cam.movedBy(cam.center, foot, Offset(0, top + 30 - foot.dy));
+        air.selectionChanged();
+        await settle(tester);
+        final badge = cam.screenOf(const Offset(20, 20), ObjectsLayer.badgeLift + ObjectsLayer.airLift(modelled: true),
+            at: cam.center)!;
+        // (the badge is drawn above its place, at most 20 px high; the gap to a panel is 4, a little less after the move: a figure looks another size from there)
+        expect(badge.dy - 22, greaterThanOrEqualTo(top + 2));
+        air.dispose();
         reveal.dispose();
       });
 
