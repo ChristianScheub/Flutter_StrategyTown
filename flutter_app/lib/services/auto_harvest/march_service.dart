@@ -68,6 +68,11 @@ abstract final class MarchService {
   /// reckons it).
   static int reachOf(Unit u, {int stride = 1}) => (u.maxActions - 1) * stride + (u.combatCapability?.attackRange ?? 1);
 
+  /// 2 while [enemy] stands on its own land, where it goes twice as far, else 1:
+  /// a factor on its stride, taken for the whole way to be on the safe side.
+  static int landFactor(GameState state, Unit enemy) =>
+      Territory.of(state).ownerAt(enemy.position) == enemy.ownerID ? 2 : 1;
+
   /// Whether [enemy] could attack [p] in its next turn.
   static bool canHit(Unit enemy, Position p, {int stride = 1}) =>
       enemy.position.manhattanDistance(p) <= reachOf(enemy, stride: stride);
@@ -155,7 +160,7 @@ abstract final class MarchService {
     final visible = enemies.isEmpty ? const <String>{} : EraRules.visibleRivals(state, playerId);
     bool threatens(Unit enemy, Position p) =>
         canHit(enemy, p,
-            stride: MovementRules.observedStride(state, playerId, enemy, visibleRivals: visible));
+            stride: MovementRules.observedStride(state, playerId, enemy, visibleRivals: visible) * landFactor(state, enemy));
     final near = <Unit>{};
     for (final u in moving) {
       if (!u.canAct) continue;

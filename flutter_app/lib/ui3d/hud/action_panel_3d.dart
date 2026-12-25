@@ -310,7 +310,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     final rested = real
         .copyWith(units: [
           for (final u in real.units)
-            if (u.id == unit.id) u.copyWith(actionsLeft: u.maxActions) else u
+            if (u.id == unit.id) u.resetActions() else u
         ])
         .updatePlayerResources(
             me,
@@ -435,10 +435,15 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     final state = tired
         ? real.copyWith(units: [
             for (final u in real.units)
-              if (u.id == unit.id) u.copyWith(actionsLeft: u.maxActions) else u
+              if (u.id == unit.id) u.resetActions() else u
           ])
         : real;
-    String? why(ActionError? e) => e == null && tired ? _why(ActionError.cannotAct, context) : _why(e, context);
+    String? why(ActionError? e) {
+      final shown = e == null && tired ? ActionError.cannotAct : e;
+      // Half a point only moves: say so instead of "no actions left".
+      if (shown == ActionError.cannotAct && !unit.canAct && unit.halfPoint) return _tr(context, 'actionCards:halfActionLeft');
+      return _why(shown, context);
+    }
     String? foundWhy(ActionError? e) =>
         (e == ActionError.cityGap ? FoundingView.blockedText(real, cb.known ?? real, unit.position) : null) ?? why(e);
     final next = unit.spec.successor;
@@ -1153,7 +1158,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           Text(context.t('actionPanel:enemy'), style: const TextStyle(color: HudStyle.bad, fontSize: 12)),
         ],
         if (rank != UnitRank.recruit) ...[const SizedBox(width: 5), RankMark(rank, size: 14)],
-        if (mine && unit != null) ...[const SizedBox(width: 6), _ActionPips(left: unit.actionsLeft, max: unit.maxActions)],
+        if (mine && unit != null) ...[const SizedBox(width: 6), _ActionPips(left: unit.actionsLeft, half: unit.halfPoint, max: unit.maxActions)],
       ]),
       middle: middle,
       // (a button is 50 wide, the verdict's chip 64 in a narrow line)
@@ -1446,9 +1451,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 Text('${shortAmount(hp)}/${shortAmount(maxHp)}', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
                 if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
-                  _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
-                  if (MovementRules.strideOf(widget.gameState, unit) > 1)
-                    Text(context.t('actionPanel:walks', args: {'tiles': MovementRules.reachBudget(widget.gameState, unit)})),
+                  _ActionPips(left: unit.actionsLeft, half: unit.halfPoint, max: unit.maxActions),
+                  if (unit.canMove && !unit.spec.expendable)
+                    Text(context.t('actionPanel:moves',
+                        count: MovementRules.reachBudget(widget.gameState, unit),
+                        args: {'own': unit.moveHalves * MovementRules.strideOf(widget.gameState, unit)})),
                 ],
               ]),
               if (mine && unit != null && unit.spec.runway)
@@ -1512,11 +1519,14 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
 class _ActionPips extends StatelessWidget {
   final int left, max;
 
-  const _ActionPips({required this.left, required this.max});
+  /// Half a point beside the whole ones: a half-filled dot.
+  final bool half;
+
+  const _ActionPips({required this.left, required this.half, required this.max});
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: context.t('actionPanel:actionsLeft', args: {'left': left, 'max': max}),
+        message: context.t('actionPanel:actionsLeft', args: {'left': half ? '${left == 0 ? '' : left}½' : left, 'max': max}),
         child: Wrap(runSpacing: 2, children: [
           for (var i = 0; i < max.clamp(0, 8); i++)
             Container(
@@ -1525,7 +1535,10 @@ class _ActionPips extends StatelessWidget {
               margin: const EdgeInsets.only(right: 3),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: i < left ? HudStyle.gold : Colors.transparent,
+                color: i < left ? HudStyle.gold : null,
+                gradient: half && i == left
+                    ? const LinearGradient(colors: [HudStyle.gold, HudStyle.gold, Colors.transparent, Colors.transparent], stops: [0, 0.5, 0.5, 1])
+                    : null,
                 border: Border.all(color: HudStyle.gold.withValues(alpha: 0.7)),
               ),
             ),

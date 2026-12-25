@@ -160,7 +160,7 @@ class NavalRules {
     }
     final units = state.units
         .map((u) => u.id == unit.id
-            ? u.copyWith(position: boat.position, actionsLeft: 0)
+            ? u.copyWith(position: boat.position, actionsLeft: 0, halfPoint: false)
             : u)
         .toList();
     return ActionResult.ok(state.copyWith(
@@ -211,7 +211,7 @@ class NavalRules {
     rest.isEmpty ? cargo.remove(boatId) : cargo[boatId] = rest;
     final units = state.units
         .map((u) => u.id == unit.id
-            ? u.copyWith(position: target, actionsLeft: remaining)
+            ? u.copyWith(position: target, actionsLeft: remaining, halfPoint: unit.spec.amphibious && unit.halfPoint)
             : u)
         .toList();
     return ActionResult.ok(state.copyWith(units: units, cargo: cargo));
