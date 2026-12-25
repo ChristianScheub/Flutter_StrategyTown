@@ -33,8 +33,8 @@ final lorraine = mission(
       for (final y in const [8, 10, 13, 15]) Piece.unit(UnitType.machineGunTeam, 31, y, tag: 'mg'),
       ...block(UnitType.soldierTroop, 32, 7, 10, wide: 2),
       Piece.unit(UnitType.cannon, 34, 10), Piece.unit(UnitType.cannon, 34, 13),
-    ], const {}, enemyFood),
-    scripted('flank', 'Flank corps', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
+    scripted('flank', 'Flank corps', SeatRole.assault, const [], ww1Techs, enemyFood),
   ],
   wars: warWith(['ridge', 'flank']),
   objectives: Objectives(

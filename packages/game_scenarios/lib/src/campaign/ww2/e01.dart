@@ -32,8 +32,8 @@ final torch = mission(
       ...block(UnitType.soldierTroop, 17, 8, 8, wide: 2), ...block(UnitType.soldierTroop, 18, 15, 6, wide: 2),
       for (final y in const [10, 14]) Piece.unit(UnitType.machineGunTeam, 16, y),
       Piece.unit(UnitType.antiTankGun, 19, 11), Piece.unit(UnitType.antiTankGun, 19, 13),
-    ], const {}, enemyFood),
-    scripted('axis', 'Relief column', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
+    scripted('axis', 'Relief column', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
   wars: const [War([you, 'vichy']), War([you, 'axis'])],
   objectives: Objectives(

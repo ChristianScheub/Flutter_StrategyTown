@@ -2122,6 +2122,41 @@
         "heights": "Arverni on the heights",
         "aedui": "Aedui"
       },
+      "alexander_01": {
+        "father": "Philip's wing",
+        "greeks": "Athens and Thebes"
+      },
+      "alexander_02": {
+        "persians": "Persian satraps"
+      },
+      "alexander_03": {
+        "darius": "Darius"
+      },
+      "alexander_04": {
+        "tyre": "Tyre"
+      },
+      "alexander_05": {
+        "gates": "Persian defenders"
+      },
+      "alexander_06": {
+        "parmenion": "Parmenion's wing",
+        "persians": "Darius"
+      },
+      "alexander_07": {
+        "scythians": "Scythians"
+      },
+      "alexander_08": {
+        "raiders": "Raiders",
+        "spitamenes": "Spitamenes"
+      },
+      "alexander_09": {
+        "hills": "Hill peoples",
+        "sally": "Hill warriors"
+      },
+      "alexander_10": {
+        "craterus": "Craterus",
+        "porus": "King Porus"
+      },
       "caesar_01": {
         "friends": "Friendly harbours",
         "pirates": "Pirates",
@@ -6043,6 +6078,11 @@
           "title": "Foundations",
           "card": "Your clan has found the valley of the Aar. The house of Varn wants it too."
         },
+        "alexander": {
+          "title": "Alexander",
+          "card": "A king of twenty, a horse nobody else could ride, and a map that stops too early.",
+          "epilogue": "His army would go no farther. Cities burned, people were sold, friends died by his order. Three years on he died in Babylon."
+        },
         "caesar": {
           "title": "Caesar",
           "card": "A young Roman, taken by pirates, laughs at the ransom they ask. It is too low.",
@@ -6271,6 +6311,10 @@
         "hint": {
           "wait": "Keep the men at the watch tower until the riders come."
         },
+        "act": {
+          "horse": "The wing is held. Now stop Pompey's riders.",
+          "camp": "The way to his camp is open. Take it."
+        },
         "lose": {
           "1": "Your commander falls",
           "2": "Fewer than 15 fighters are left"
@@ -6325,9 +6369,197 @@
         "hint": {
           "bogud": "Hold your line until Bogud attacks the camp; then push."
         },
+        "act": {
+          "line": "You are across the stream. Their line waits on the heights.",
+          "camp": "Their line is broken. Only the camp is left."
+        },
         "lose": {
           "1": "Your commander falls",
           "2": "Fewer than 15 fighters are left"
+        }
+      },
+      "alexander_01": {
+        "title": "Chaeronea",
+        "brief": "Your father leads the right wing and watches; the left is yours. There stands the Sacred Band, who have never run. Beat them. If you fall, it is over.",
+        "goal": {
+          "wing": "Break the Greek wing",
+          "band": "Beat the Sacred Band at the stone fort",
+          "fighters": "Lose at most 4 fighters",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "arms": "Riders beat archers; pikes beat riders."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Fewer than 6 fighters are left"
+        }
+      },
+      "alexander_02": {
+        "title": "The Granicus",
+        "brief": "Behind this water waits the first Persian army, looking for your helmet. Cleitus rides beside you. Cross, beat their horse and take their camp.",
+        "goal": {
+          "cross": "Get across the river",
+          "horse": "Beat the Persian cavalry",
+          "camp": "Take their camp",
+          "riders": "Lose at most 4 riders",
+          "fast": "Win by round 25"
+        },
+        "hint": {
+          "ford": "Cross at a ford. Keep your commander covered."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Fewer than 8 fighters are left"
+        }
+      },
+      "alexander_03": {
+        "title": "Issus",
+        "brief": "Darius has cut your road home. But the valley is narrow, and his numbers get in their own way. Break through and take his tent.",
+        "goal": {
+          "narrows": "Break through the narrows",
+          "tent": "Take the royal tent",
+          "pikes": "Lose at most 5 pikemen",
+          "fast": "Win by round 25"
+        },
+        "hint": {
+          "narrow": "Fight in the narrow place; only a few of them can reach you."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Fewer than 10 fighters are left"
+        }
+      },
+      "alexander_04": {
+        "title": "Tyre",
+        "brief": "The city says it cannot be taken, because it stands in the sea. Win the sea first, then bring the land to it. Keep your own town safe.",
+        "goal": {
+          "sea": "Sink the Tyrian galleys",
+          "city": "Take the island city",
+          "ships": "Lose no galley",
+          "fast": "Win by round 45"
+        },
+        "hint": {
+          "engines": "Engines hit walls from three tiles away. Keep guards by them."
+        },
+        "lose": {
+          "1": "Your town falls",
+          "2": "Your commander falls"
+        }
+      },
+      "alexander_05": {
+        "title": "The Persian Gates",
+        "brief": "The gate to Persepolis will cost you many men if you knock. A shepherd knows a path around it. Find it, strike from both sides and take the city.",
+        "goal": {
+          "path": "Get round behind the gate",
+          "gate": "Take the gate tower",
+          "persepolis": "Take Persepolis",
+          "fighters": "Lose at most 4 fighters",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "path": "A shepherd's path leads round the wall."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Fewer than 6 fighters are left"
+        }
+      },
+      "alexander_06": {
+        "title": "Gaugamela",
+        "brief": "Darius has a wider army than yours. Parmenion holds your other side. Lead your riders to the far side, away from him: the Persians follow and a gap opens. Then ride at the Great King's tent.",
+        "goal": {
+          "wings": "Draw the Persians out with your riders",
+          "king": "Break through to the Great King",
+          "tent": "Take the royal tent",
+          "riders": "Lose at most 4 riders",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "gap": "Ride far out to the side. Do not charge the centre before the gap is there."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Parmenion's wing falls before the gap opens",
+          "3": "Fewer than 15 fighters are left"
+        }
+      },
+      "alexander_07": {
+        "title": "The Jaxartes",
+        "brief": "They jeer from the other bank that you dare not cross. Bring your catapults to the river, answer them, then beat their riders when they turn back. Lose your catapults on the way and it is over.",
+        "goal": {
+          "guns": "Bring 3 catapults to the river bank",
+          "bank": "Drive the riders from the other bank",
+          "turn": "Beat the riders when they turn back",
+          "catapults": "Lose no catapult",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "reach": "Catapults reach over the river."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Under 3 catapults before they reach the bank",
+          "3": "Fewer than 8 fighters are left"
+        }
+      },
+      "alexander_08": {
+        "title": "The Raids of Spitamenes",
+        "brief": "He does not stand and fight: he burns a village and is gone. Hold the three villages. He will grow bold, and then you catch him.",
+        "goal": {
+          "villages": "Hold all three villages 8 rounds in a row",
+          "catch": "Catch Spitamenes at his camp",
+          "towers": "Lose no village tower",
+          "fast": "Win by round 35"
+        },
+        "hint": {
+          "smoke": "One fighter on each village; riders to where the smoke rises."
+        },
+        "lose": {
+          "1": "Your town falls",
+          "2": "Your commander falls",
+          "3": "Fewer than 6 fighters are left"
+        }
+      },
+      "alexander_09": {
+        "title": "The Hill Forts",
+        "brief": "Beyond these hills lies the river, and beyond it a king who will not bow. Take the two forts and reach the camp. Keep your carts alive.",
+        "goal": {
+          "forts": "Take the two hill forts",
+          "camp": "Reach the camp on the Hydaspes",
+          "carts": "Lose no cart",
+          "fast": "Win by round 40"
+        },
+        "hint": {
+          "carts": "Guard your carts once the first fort falls."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Both carts are lost",
+          "3": "Fewer than 8 fighters are left"
+        }
+      },
+      "alexander_10": {
+        "title": "The Hydaspes",
+        "brief": "The king waits across the river with elephants, and your horses will not stand against them; even Bucephalus shies. Cross at the upper ford and beat him until he yields.",
+        "goal": {
+          "cross": "Cross at the upper ford",
+          "elephants": "Break the elephants",
+          "surrender": "Beat Porus until he surrenders",
+          "riders": "Lose at most 8 riders",
+          "fast": "Win by round 40"
+        },
+        "hint": {
+          "bows": "Archers weaken elephants. Pikes are the wall they run into."
+        },
+        "act": {
+          "elephants": "You are across. The king sends his elephants.",
+          "surrender": "The elephants are broken. Porus throws in everything."
+        },
+        "lose": {
+          "1": "Your town falls",
+          "2": "Your commander falls",
+          "3": "Fewer than 10 fighters are left"
         }
       },
       "caesar_01": {
@@ -9559,6 +9791,41 @@
       "caesar_19": {
         "heights": "Arverner auf den Höhen",
         "aedui": "Haeduer"
+      },
+      "alexander_01": {
+        "father": "Flügel Philipps",
+        "greeks": "Athen und Theben"
+      },
+      "alexander_02": {
+        "persians": "Persische Satrapen"
+      },
+      "alexander_03": {
+        "darius": "Darius"
+      },
+      "alexander_04": {
+        "tyre": "Tyros"
+      },
+      "alexander_05": {
+        "gates": "Persische Verteidiger"
+      },
+      "alexander_06": {
+        "parmenion": "Flügel Parmenions",
+        "persians": "Darius"
+      },
+      "alexander_07": {
+        "scythians": "Skythen"
+      },
+      "alexander_08": {
+        "raiders": "Plünderer",
+        "spitamenes": "Spitamenes"
+      },
+      "alexander_09": {
+        "hills": "Bergvölker",
+        "sally": "Bergkrieger"
+      },
+      "alexander_10": {
+        "craterus": "Krateros",
+        "porus": "König Poros"
       },
       "caesar_01": {
         "friends": "Befreundete Häfen",
@@ -13481,6 +13748,11 @@
           "title": "Grundlagen",
           "card": "Dein Clan hat das Tal der Aar gefunden. Das Haus Varn will es auch."
         },
+        "alexander": {
+          "title": "Alexander",
+          "card": "Ein König mit zwanzig Jahren, ein Pferd, das sonst keiner reiten konnte, und eine Karte, die zu früh aufhört.",
+          "epilogue": "Sein Heer wollte nicht weiter. Städte brannten, Menschen wurden verkauft, Freunde starben durch ihn. Drei Jahre später starb er in Babylon."
+        },
         "caesar": {
           "title": "Caesar",
           "card": "Ein junger Römer, von Piraten entführt, lacht über das Lösegeld. Es ist ihm zu niedrig.",
@@ -13709,6 +13981,10 @@
         "hint": {
           "wait": "Lass die Männer am Wachturm, bis die Reiter kommen."
         },
+        "act": {
+          "horse": "Der Flügel steht. Jetzt halte die Reiter des Pompeius auf.",
+          "camp": "Der Weg zu seinem Lager ist frei. Nimm es."
+        },
         "lose": {
           "1": "Dein Feldherr fällt",
           "2": "Weniger als 15 Kämpfer sind übrig"
@@ -13763,9 +14039,197 @@
         "hint": {
           "bogud": "Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor."
         },
+        "act": {
+          "line": "Du bist über den Bach. Ihre Linie wartet auf der Höhe.",
+          "camp": "Ihre Linie ist gebrochen. Jetzt bleibt nur das Lager."
+        },
         "lose": {
           "1": "Dein Feldherr fällt",
           "2": "Weniger als 15 Kämpfer sind übrig"
+        }
+      },
+      "alexander_01": {
+        "title": "Chaironeia",
+        "brief": "Dein Vater führt den rechten Flügel und sieht zu; der linke ist deiner. Dort steht die Heilige Schar, die nie geflohen ist. Schlag sie. Fällst du, ist alles aus.",
+        "goal": {
+          "wing": "Brich den griechischen Flügel",
+          "band": "Schlag die Heilige Schar am Steinfort",
+          "fighters": "Verliere höchstens 4 Kämpfer",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "arms": "Reiter schlagen Bogenschützen, Piken schlagen Reiter."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Weniger als 6 Kämpfer sind übrig"
+        }
+      },
+      "alexander_02": {
+        "title": "Der Granikos",
+        "brief": "Hinter diesem Wasser wartet das erste Heer der Perser und sucht deinen Helm. Kleitos reitet neben dir. Setz über, schlag ihre Reiter und nimm ihr Lager.",
+        "goal": {
+          "cross": "Komm über den Fluss",
+          "horse": "Schlag die persische Reiterei",
+          "camp": "Nimm ihr Lager",
+          "riders": "Verliere höchstens 4 Reiter",
+          "fast": "Siege bis Runde 25"
+        },
+        "hint": {
+          "ford": "Überquere an einer Furt. Halte deinen Feldherrn gedeckt."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Weniger als 8 Kämpfer sind übrig"
+        }
+      },
+      "alexander_03": {
+        "title": "Issos",
+        "brief": "Darius hat dir den Rückweg abgeschnitten. Doch das Tal ist eng, und seine Massen stehen sich selbst im Weg. Brich durch und nimm sein Zelt ein.",
+        "goal": {
+          "narrows": "Brich durch die Enge",
+          "tent": "Nimm das Königszelt",
+          "pikes": "Verliere höchstens 5 Pikeniere",
+          "fast": "Siege bis Runde 25"
+        },
+        "hint": {
+          "narrow": "Kämpfe in der Enge; nur wenige von ihnen erreichen dich."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Weniger als 10 Kämpfer sind übrig"
+        }
+      },
+      "alexander_04": {
+        "title": "Tyros",
+        "brief": "Die Stadt sagt, sie sei nicht einzunehmen, weil sie im Meer steht. Gewinne erst das Meer, dann bring das Land zu ihr. Schütze deine Stadt.",
+        "goal": {
+          "sea": "Versenke die Galeeren von Tyros",
+          "city": "Nimm die Inselstadt ein",
+          "ships": "Verliere keine Galeere",
+          "fast": "Siege bis Runde 45"
+        },
+        "hint": {
+          "engines": "Belagerungsgeräte treffen Mauern aus drei Feldern Entfernung. Gib ihnen Wachen."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "alexander_05": {
+        "title": "Das Persische Tor",
+        "brief": "Das Tor nach Persepolis kostet dich viele Männer, wenn du anklopfst. Ein Hirte kennt einen Pfad darum herum. Finde ihn, greif von zwei Seiten an und nimm die Stadt.",
+        "goal": {
+          "path": "Komm hinter das Tor",
+          "gate": "Nimm den Torturm",
+          "persepolis": "Nimm Persepolis",
+          "fighters": "Verliere höchstens 4 Kämpfer",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "path": "Ein Hirtenpfad führt um die Mauer herum."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Weniger als 6 Kämpfer sind übrig"
+        }
+      },
+      "alexander_06": {
+        "title": "Gaugamela",
+        "brief": "Darius hat ein breiteres Heer als du. Parmenion hält deine andere Seite. Führ deine Reiter weit auf die Seite, weg von ihm: Die Perser folgen, und eine Lücke geht auf. Dann reite auf das Zelt des Großkönigs zu.",
+        "goal": {
+          "wings": "Lock die Perser mit deinen Reitern heraus",
+          "king": "Durchbrich bis zum Großkönig",
+          "tent": "Nimm das Königszelt",
+          "riders": "Verliere höchstens 4 Reiter",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "gap": "Reite weit zur Seite hinaus. Stürme die Mitte nicht, bevor die Lücke da ist."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Parmenions Flügel fällt, bevor die Lücke aufgeht",
+          "3": "Weniger als 15 Kämpfer sind übrig"
+        }
+      },
+      "alexander_07": {
+        "title": "Der Jaxartes",
+        "brief": "Vom anderen Ufer spotten sie, du würdest dich nicht hinübertrauen. Bring deine Katapulte ans Ufer, antworte ihnen und schlag ihre Reiter, wenn sie umkehren. Verlierst du unterwegs deine Katapulte, ist alles aus.",
+        "goal": {
+          "guns": "Bring 3 Katapulte ans Flussufer",
+          "bank": "Vertreibe die Reiter vom anderen Ufer",
+          "turn": "Schlag die Reiter, wenn sie umkehren",
+          "catapults": "Verliere kein Katapult",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "reach": "Katapulte reichen über den Fluss."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Unter 3 Katapulte, bevor sie am Ufer stehen",
+          "3": "Weniger als 8 Kämpfer sind übrig"
+        }
+      },
+      "alexander_08": {
+        "title": "Die Überfälle des Spitamenes",
+        "brief": "Er stellt sich nicht: Er brennt ein Dorf nieder und ist fort. Halte die drei Dörfer. Dann wird er leichtsinnig, und du fängst ihn.",
+        "goal": {
+          "villages": "Halte alle drei Dörfer 8 Runden in Folge",
+          "catch": "Fang Spitamenes in seinem Lager",
+          "towers": "Verliere keinen Dorfturm",
+          "fast": "Siege bis Runde 35"
+        },
+        "hint": {
+          "smoke": "Ein Kämpfer in jedes Dorf; die Reiter dorthin, wo Rauch aufsteigt."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt",
+          "3": "Weniger als 6 Kämpfer sind übrig"
+        }
+      },
+      "alexander_09": {
+        "title": "Die Bergfesten",
+        "brief": "Hinter diesen Hügeln liegt der Fluss und dahinter ein König, der sich nicht beugt. Nimm die zwei Festungen und erreiche das Lager. Schütze die Karren.",
+        "goal": {
+          "forts": "Nimm die zwei Bergfestungen",
+          "camp": "Erreiche das Lager am Hydaspes",
+          "carts": "Verliere keinen Karren",
+          "fast": "Siege bis Runde 40"
+        },
+        "hint": {
+          "carts": "Schütze die Karren, sobald die erste Festung fällt."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Beide Karren sind verloren",
+          "3": "Weniger als 8 Kämpfer sind übrig"
+        }
+      },
+      "alexander_10": {
+        "title": "Der Hydaspes",
+        "brief": "Jenseits des Flusses wartet der König mit Elefanten. Deine Pferde halten ihnen nicht stand, selbst Bukephalos scheut. Geh an der oberen Furt hinüber und schlag ihn, bis er sich ergibt.",
+        "goal": {
+          "cross": "Geh an der oberen Furt hinüber",
+          "elephants": "Brich die Elefanten",
+          "surrender": "Schlag Poros, bis er sich ergibt",
+          "riders": "Verliere höchstens 8 Reiter",
+          "fast": "Siege bis Runde 40"
+        },
+        "hint": {
+          "bows": "Bogenschützen schwächen Elefanten. Piken sind die Wand, in die sie laufen."
+        },
+        "act": {
+          "elephants": "Du bist drüben. Der König schickt seine Elefanten.",
+          "surrender": "Die Elefanten sind gebrochen. Poros wirft alles nach vorn."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt",
+          "3": "Weniger als 10 Kämpfer sind übrig"
         }
       },
       "caesar_01": {

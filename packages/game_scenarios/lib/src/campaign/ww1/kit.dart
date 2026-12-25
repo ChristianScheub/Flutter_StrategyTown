@@ -4,11 +4,15 @@ import '../mission_kit.dart';
 
 /// What every mission of the First World War says the same way.
 
-/// What Foch's armies know: the technologies of era IV they start with. Everything after that era stays closed.
-const ww1Techs = {
-  'bronze_weapons', 'ironworking', 'drill', 'masonry', 'writing', 'mathematics', 'gunpowder', 'artillery',
-  'rifled_weapons', 'sharpshooters', 'machine_guns', 'heavy_ordnance', 'combustion', 'motorisation',
-  'protective_equipment', 'airships', 'steel_hulls',
+/// Everything that was known before [era]: a start in [era] knows all of it, or the game would take it for an older one.
+Set<String> erasBefore(int era) => {for (final t in TechTree.standard.technologies) if (t.era < era) t.id};
+
+/// What Foch's armies know: the eras before the industrial one and what their war is fought with. No more of era IV, and
+/// not its key technology (electricity): so the game starts in IV and not already on the way out of it.
+final ww1Techs = {
+  ...erasBefore(4),
+  'rifled_weapons', 'sharpshooters', 'machine_guns', 'heavy_ordnance', 'combustion', 'motorisation', 'airships',
+  'chemical_weapons', 'protective_equipment',
 };
 
 final Locks ww1Locks = Locks(techs: {for (final t in TechTree.standard.technologies) if (t.era > 4) t.id});

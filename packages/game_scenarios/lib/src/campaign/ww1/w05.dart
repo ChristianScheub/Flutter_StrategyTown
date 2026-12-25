@@ -36,12 +36,12 @@ final vimy = mission(
       ...wallLine(25, 6, 18, gaps: {8, 12, 15}),
       for (final y in const [7, 8, 11, 14, 15, 17]) Piece.unit(UnitType.machineGunTeam, 28, y),
       ...block(UnitType.soldierTroop, 30, 7, 6, wide: 1), ...block(UnitType.soldierTroop, 31, 14, 6, wide: 1),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('battery', 'Battery', SeatRole.guard, [
       for (final y in const [8, 14, 19]) Piece.unit(UnitType.howitzer, 34, y, tag: 'battery'),
       ...block(UnitType.soldierTroop, 33, 12, 2, wide: 1),
-    ], const {}, enemyFood),
-    scripted('reserve', 'Reserve', SeatRole.assault, [house(41, 3)], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
+    scripted('reserve', 'Reserve', SeatRole.assault, [house(41, 3)], ww1Techs, enemyFood),
   ],
   wars: warWith(['line', 'battery', 'reserve']),
   objectives: Objectives(

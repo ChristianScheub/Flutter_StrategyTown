@@ -31,8 +31,8 @@ final sicily = mission(
       house(_town.$1, _town.$2), tower(28, 11), tower(28, 14),
       ...block(UnitType.soldierTroop, 31, 8, 12, wide: 3), ...block(UnitType.machineGunTeam, 27, 9, 3, wide: 1),
       ...block(UnitType.antiTankGun, 29, 15, 3, wide: 3),
-    ], const {}, enemyFood),
-    scripted('axis', 'Panzer counter-attack', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
+    scripted('axis', 'Panzer counter-attack', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
   wars: warWith(['italy', 'axis']),
   objectives: Objectives(

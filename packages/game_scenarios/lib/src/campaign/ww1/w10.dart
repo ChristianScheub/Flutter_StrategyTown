@@ -45,10 +45,10 @@ final lastOffensive = mission(
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
     scripted('british', 'British Fourth Army', SeatRole.guard, [
       house(_haig.$1, _haig.$2), ...block(UnitType.soldierTroop, 11, 1, 14, wide: 7), ...block(UnitType.tank, 18, 1, 3), ...block(UnitType.cannon, 11, 3, 2),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('americans', 'American First Army', SeatRole.guard, [
       house(_pershing.$1, _pershing.$2), ...block(UnitType.soldierTroop, 11, 27, 18, wide: 9), ...block(UnitType.machineGunTeam, 9, 28, 2, wide: 2),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('army', 'Army Group', SeatRole.guard, [
       for (final (x, y) in _pillboxes) tower(x, y),
       for (final (x, y) in _pillboxes) ...[Piece.unit(UnitType.machineGunTeam, x + 1, y - 1, tag: 'amiens'), Piece.unit(UnitType.machineGunTeam, x + 1, y + 1, tag: 'amiens')],
@@ -61,7 +61,7 @@ final lastOffensive = mission(
       ...block(UnitType.soldierTroop, 40, 12, 8, wide: 1, tag: 'garrison'),
       ...block(UnitType.soldierTroop, 42, 17, 6, wide: 2, tag: 'garrison'),
       for (final y in const [10, 20]) Piece.unit(UnitType.gasArtillery, 42, y, tag: 'garrison'),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
   ],
   wars: const [War([you, 'army']), War(['british', 'army']), War(['americans', 'army'])],
   alliances: const [Alliance([you, 'british']), Alliance([you, 'americans']), Alliance(['british', 'americans'])],

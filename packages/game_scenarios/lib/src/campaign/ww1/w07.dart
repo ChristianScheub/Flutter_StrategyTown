@@ -31,14 +31,14 @@ final amiens = mission(
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 6000)),
     scripted('british', 'British Fifth Army', SeatRole.guard, [
       house(18, 24), ...block(UnitType.soldierTroop, 16, 22, 10, wide: 5), Piece.unit(UnitType.cannon, 16, 24), Piece.unit(UnitType.cannon, 17, 24),
-    ], const {}, enemyFood),
-    scripted('australians', 'Australians', SeatRole.guard, const [], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
+    scripted('australians', 'Australians', SeatRole.guard, const [], ww1Techs, enemyFood),
     scripted('villages', 'Village garrisons', SeatRole.guard, [
       for (final (x, y) in _villages) house(x, y),
       ...block(UnitType.soldierTroop, 23, 6, 5, wide: 1), ...block(UnitType.soldierTroop, 23, 18, 5, wide: 1),
       for (final (x, y) in _villages) ...[Piece.unit(UnitType.machineGunTeam, x + 2, y - 1), Piece.unit(UnitType.machineGunTeam, x + 2, y + 1)],
-    ], const {}, enemyFood),
-    scripted('eighteenth', 'Eighteenth Army', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
+    scripted('eighteenth', 'Eighteenth Army', SeatRole.assault, const [], ww1Techs, enemyFood),
   ],
   wars: const [
     War([you, 'villages']), War([you, 'eighteenth']), War(['british', 'villages']), War(['british', 'eighteenth']),
@@ -58,7 +58,7 @@ final amiens = mission(
         Trigger('last', const InStage('wave'), [
           Spawn('eighteenth', [
             ...wave(UnitType.soldierTroop, 38, 8, 22, wide: 2), ...wave(UnitType.machineGunTeam, 40, 16, 3),
-            ...wave(UnitType.howitzer, 41, 12, 3, wide: 1),
+            ...wave(UnitType.howitzer, 41, 12, 2, wide: 1),
           ], tag: 'last'),
           const Spawn('australians', [
             (UnitType.soldierTroop, 2, 22), (UnitType.soldierTroop, 3, 22), (UnitType.soldierTroop, 4, 22),

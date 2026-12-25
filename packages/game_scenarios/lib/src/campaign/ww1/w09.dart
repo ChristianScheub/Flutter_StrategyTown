@@ -33,19 +33,19 @@ final forest = mission(
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
     scripted('corps', 'British and Italian corps', SeatRole.guard, [
       house(13, 23), ...block(UnitType.soldierTroop, 14, 22, 14, wide: 7), ...block(UnitType.machineGunTeam, 14, 25, 2),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('spear', 'Spearhead', SeatRole.guard, [
       ...block(UnitType.soldierTroop, 20, 6, 28, wide: 4, tag: 'spear'),
       ...block(UnitType.machineGunTeam, 24, 8, 4, wide: 1, tag: 'spear'),
       ...block(UnitType.cannon, 25, 16, 3, wide: 1, tag: 'spear'),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('field', 'Airfield guard', SeatRole.guard, [
       Piece.building(BuildingType.airfield, _airfield.$1, _airfield.$2),
       ...block(UnitType.soldierTroop, 34, 6, 8, wide: 2),
       ...block(UnitType.machineGunTeam, 38, 6, 3, wide: 1),
       Piece.unit(UnitType.howitzer, 38, 10), Piece.unit(UnitType.howitzer, 38, 11),
-    ], const {}, enemyFood),
-    scripted('relief', 'Relief', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
+    scripted('relief', 'Relief', SeatRole.assault, const [], ww1Techs, enemyFood),
   ],
   wars: const [
     War([you, 'spear']), War([you, 'field']), War([you, 'relief']), War(['corps', 'spear']), War(['corps', 'field']),

@@ -30,18 +30,18 @@ final somme = mission(
       house(24, 13),
       ...block(UnitType.soldierTroop, 22, 11, 14, wide: 5),
       Piece.unit(UnitType.cannon, 24, 15), Piece.unit(UnitType.cannon, 26, 15),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('first', 'First line', SeatRole.guard, [
       tower(15, 9), tower(15, 17),
       ...wallLine(14, 4, 22, gaps: {11, 15}),
       for (final y in const [7, 10, 16, 19]) Piece.unit(UnitType.machineGunTeam, 16, y),
       ...block(UnitType.soldierTroop, 17, 8, 7, wide: 1), ...block(UnitType.soldierTroop, 18, 13, 7, wide: 1),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
     scripted('second', 'Second line', SeatRole.assault, [
       ...block(UnitType.soldierTroop, 34, 7, 14, wide: 2, tag: 'ring'),
       ...block(UnitType.machineGunTeam, 36, 8, 2, wide: 1, tag: 'ring'),
       Piece.unit(UnitType.cannon, 37, 12), Piece.unit(UnitType.cannon, 37, 15),
-    ], const {}, enemyFood),
+    ], ww1Techs, enemyFood),
   ],
   wars: const [
     War([you, 'first']), War([you, 'second']), War(['british', 'first']), War(['british', 'second']),

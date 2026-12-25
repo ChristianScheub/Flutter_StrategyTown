@@ -33,14 +33,14 @@ final nightDrop = mission(
       Piece.unit(UnitType.bomber, 6, 14), Piece.unit(UnitType.bomber, 6, 15), Piece.unit(UnitType.bomber, 6, 16),
       Piece.unit(UnitType.fighter, 6, 17), Piece.unit(UnitType.fighter, 6, 18),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6000)),
-    scripted('sea', 'Seaborne troops', SeatRole.guard, const [], const {}, enemyFood),
+    scripted('sea', 'Seaborne troops', SeatRole.guard, const [], ww2Techs, enemyFood),
     scripted('division', 'Coastal division', SeatRole.guard, [
       // Strong towers: a few bombs do not fell them.
       for (final (x, y) in _towers) Piece.building(BuildingType.defensiveTower, x, y, level: 5),
       ...block(UnitType.soldierTroop, 22, 7, 4, wide: 1), ...block(UnitType.soldierTroop, 22, 14, 4, wide: 1),
       Piece.unit(UnitType.machineGunTeam, 20, 7), Piece.unit(UnitType.machineGunTeam, 20, 17),
-    ], const {}, enemyFood),
-    scripted('panzer', 'Panzer reserve', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
+    scripted('panzer', 'Panzer reserve', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
   wars: const [War([you, 'division']), War([you, 'panzer']), War(['sea', 'panzer']), War(['sea', 'division'])],
   alliances: const [Alliance([you, 'sea'])],

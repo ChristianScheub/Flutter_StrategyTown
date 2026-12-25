@@ -33,12 +33,12 @@ final raceForTunis = mission(
       ...block(UnitType.motorizedInfantry, 30, 8, 14, wide: 2, tag: 'corps'),
       ...block(UnitType.tank, 33, 9, 4, wide: 1, tag: 'corps'),
       Piece.unit(UnitType.antiTankGun, 29, 11), Piece.unit(UnitType.antiTankGun, 29, 14),
-    ], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
     scripted('field', 'Airfield guard', SeatRole.guard, [
       Piece.building(BuildingType.airfield, _theirField.$1, _theirField.$2),
       ...block(UnitType.soldierTroop, 36, 10, 4, wide: 1), Piece.unit(UnitType.antiTankGun, 37, 14),
-    ], const {}, enemyFood),
-    scripted('paras', 'Paratroopers', SeatRole.assault, const [], const {}, enemyFood),
+    ], ww2Techs, enemyFood),
+    scripted('paras', 'Paratroopers', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
   wars: warWith(['corps', 'field', 'paras']),
   objectives: Objectives(
