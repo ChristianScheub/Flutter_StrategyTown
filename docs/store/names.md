@@ -1,6 +1,28 @@
-# Name: zehn Vorschläge
+# Name: Vorschläge
 
-Stand 25.12.2026. **Empfehlung: Erastead.**
+Stand 25.12.2026. **Favoriten aus der zweiten Runde: 1. Claimfield, 2. Hilltop Rivals, 3. Border Rise.**
+
+## Runde 2 (auf Wunsch: andere Richtungen, international)
+
+| Nr. | Name | Warum | Websuche | ehrliche Schwäche |
+|---|---|---|---|---|
+| 1 | **Claimfield** | Land beanspruchen auf der Feldkarte | nichts gefunden (nah: *ClaimLand*, Kartenspiel *Claim*) | kann nach Versicherung oder Landwirtschaft klingen; „ld-f“ etwas sperrig |
+| 2 | **Hilltop Rivals** | Rivalen um die Anhöhe | nichts gefunden | klingt locker-sportlich, ohne Städte und Zeitalter |
+| 3 | **Border Rise** | Grenzen wachsen, Aufstieg | nichts gefunden (nah: *Border Pioneer*, *Borders RTS*) | viele „Border …“-Apps, erinnert an Grenzkontrolle |
+| 4 | Rival Acres | um Land gegen Computergegner | nichts gefunden (nah: *ACRES*, Farmspiel) | „Acres“ für Deutsche ungewohnt, klingt nach Landwirtschaft |
+| 5 | Rivalburg | Rivalen und Stadt | nichts gefunden | „-burg“ wirkt halb deutsch |
+| 6 | Fieldcrown | die Karte gewinnen | nichts gefunden (nah: Brettspiel *Crownfell*) | klingt nach Fantasy, wenig Städtebau |
+| 7 | Outclaim | mehr beanspruchen als die Rivalen | nichts gefunden | Kunstverb, für Deutsche nicht sofort klar |
+| 8 | Flagrise | Fahne setzen und aufsteigen | nichts gefunden | klingt nach Flaggen-Quiz, leicht falsch gelesen |
+| 9 | Plotlord | Herr über die Parzellen | nichts gefunden | erinnert an „Landlord“ (Vermieter) |
+| 10 | Townfront | Stadt und Front | kein Spiel; townfront.com ist eine US-Firma für Gemeinde-Websites | Name ist geschäftlich belegt |
+
+**Nicht geprüft:** Google Play, App Store, DPMA, EUIPO, TMview, US-Register, Domains. Die Suche lief nur im US-Index.
+
+## Runde 1
+
+Gemessen am internationalen Kriterium: *Hearth & Epoch*, *Tile & Throne* („&“, „th“) und *Founders' Round* (Apostroph)
+fallen durch, die -stead-Namen sind für Deutsche beim Sprechen unsicher, *Epochenreich* und *Talgründer* sind deutsch.
 
 **Geprüft wurde nur per Websuche** (US-Index, gleichnamige Spiele und Apps). **Nicht geprüft:** die Markenregister
 DPMA und EUIPO (auch TMview) in den Klassen 9, 28 und 41, die Suche in Google Play, App Store und Steam selbst und

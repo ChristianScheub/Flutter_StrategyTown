@@ -4,7 +4,8 @@ import re, sys
 from pathlib import Path
 
 NAMES = ['StrategyTown', 'Erastead', 'Epochstead', 'Ageward', 'Aeonstead', 'Hearth & Epoch', 'Tile & Throne',
-         "Founders' Round", 'Epochenreich', 'Talgründer']
+         "Founders' Round", 'Epochenreich', 'Talgründer', 'Claimfield',
+         'Hilltop Rivals', 'Border Rise', 'Rival Acres', 'Rivalburg', 'Fieldcrown', 'Outclaim', 'Flagrise', 'Plotlord', 'Townfront']
 LIMITS = {'play.title': 30, 'play.short': 80, 'play.full': 4000, 'apple.name': 30, 'apple.subtitle': 30,
           'apple.promo': 170, 'apple.keywords': 100}
 bad = 0
