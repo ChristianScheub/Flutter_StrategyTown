@@ -7442,7 +7442,7 @@
           "fast": "Win by round 24"
         },
         "hint": {
-          "tower": "Early: few boats, submarines close. Later: more boats and help."
+          "tower": "Early: fewer ships, but submarines close. From round 12: more ships, and reinforcements for you."
         },
         "lose": {
           "1": "Fewer than 5 ships are left",
@@ -15581,7 +15581,7 @@
           "fast": "Siege bis Runde 24"
         },
         "hint": {
-          "tower": "Früh: wenige Boote, U-Boote nah. Später: mehr Boote und Hilfe."
+          "tower": "Früh: weniger Schiffe, aber U-Boote nah. Ab Runde 12: mehr Schiffe, und du bekommst Verstärkung."
         },
         "lose": {
           "1": "Weniger als 5 Schiffe übrig sind",

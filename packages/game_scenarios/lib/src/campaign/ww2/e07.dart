@@ -52,8 +52,8 @@ final airWar = mission(
     ],
     triggers: [
       Trigger('raid', AnyOf([for (final (x, y) in _fields) Not(HeldPlace(x, y, side: 'coast'))]), [
-        Spawn('boats', wave(UnitType.warship, 12, 3, 4, wide: 2), tag: 'raid'),
-      ]),
+        Spawn('boats', wave(UnitType.warship, 10, 0, 4), tag: 'raid'),
+      ], warning: 2),
     ],
     orders: const [Order('boats', Advance(Area(10, 14, 11, 18)))],
     defeat: const [Not(HeldPlace(9, 16)), Not(HeldPlace(7, 12)), Not(Units(types: {UnitType.commander}))],

@@ -80,6 +80,16 @@ List<String> ashore(Bot bot, List<String> ids, int shore) {
   return [for (final id in ids) if (bot.unit(id) != null && !aboard.contains(id) && bot.unit(id)!.position.x > shore) id];
 }
 
+/// Hunts with those of [ids] that are fit; the hurt (less than [share] of their health) only shoot and fall back to [rear].
+void wary(Bot bot, List<String> ids, List<Position> targets, Position rear, double share) {
+  final hurt = [for (final id in ids) if (bot.unit(id)!.currentHealth < bot.unit(id)!.maxHealth * share) id];
+  hunt(bot, [for (final id in ids) if (!hurt.contains(id)) id], targets);
+  for (final id in hurt) {
+    bot.strike([id]);
+    if (bot.unit(id) != null) bot.march(id, rear);
+  }
+}
+
 /// The test players of chapter 9.
 final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
   'ike_02': () => (bot) {
@@ -105,7 +115,7 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
           bot.strike();
         } else {
           final near = foes(bot, {'africa'}).where((p) => p.x <= 22).toList();
-          hunt(bot, ground(bot), near.isNotEmpty ? near : foes(bot, {'africa'}));
+          wary(bot, ground(bot), near.isNotEmpty ? near : foes(bot, {'africa'}), at(10, 12), 0.7);
         }
       },
   'ike_04': () => (bot) {
@@ -154,6 +164,15 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         ferry(bot, troops, load: 7, land: 10);
         final landed = ashore(bot, troops, 10);
         final relief = foes(bot, {'axis'});
+        // The column storms on by itself: it is met together at the fort, not one by one on the road.
+        if (stageOf(bot) == 'road' && !relief.any((p) => Bot.distance(p, at(20, 12)) <= 7)) {
+          bot.strike(landed);
+          for (final (i, id) in landed.indexed) {
+            bot.march(id, at(19 + i % 3, 9 + i % 7));
+          }
+          bot.strike(landed);
+          return;
+        }
         hunt(bot, landed, relief.isNotEmpty ? relief : [...foes(bot, {'vichy'}), ...buildingsAt(bot, [(20, 12)])]);
       },
   'ike_05': () => (bot) {

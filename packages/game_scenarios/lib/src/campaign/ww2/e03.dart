@@ -30,7 +30,11 @@ final kasserine = mission(
       ...army(UnitType.selfPropelledGun, 24, 18, 1),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
     scripted('british', 'British reinforcements', SeatRole.assault, const [], ww2Techs, enemyFood),
-    scripted('africa', 'Panzer Army Africa', SeatRole.assault, const [], ww2Techs, enemyFood),
+    scripted('africa', 'Panzer Army Africa', SeatRole.assault, [
+      ...block(UnitType.motorizedInfantry, 36, 10, 16, wide: 2, tag: 'columns'),
+      ...block(UnitType.howitzer, 40, 12, 3, wide: 1, tag: 'columns'),
+      ...block(UnitType.tank, 38, 9, 12, wide: 2, tag: 'panzer'),
+    ], ww2Techs, enemyFood),
   ],
   wars: const [War([you, 'africa']), War(['british', 'africa'])],
   alliances: const [Alliance([you, 'british'])],
@@ -40,16 +44,10 @@ final kasserine = mission(
       Stage('turn', const [Goal('turn', GroupBroken({'panzer'}, fewerThan: 5))], triggers: [
         Trigger('relief', const InStage('turn'), [
           Spawn('british', [
-            ...wave(UnitType.motorizedInfantry, 5, 4, 8, wide: 2), ...wave(UnitType.tank, 5, 18, 4, wide: 2),
-            ...wave(UnitType.howitzer, 8, 12, 2, wide: 1),
+            ...wave(UnitType.motorizedInfantry, 1, 13, 8, wide: 2), ...wave(UnitType.tank, 1, 18, 4, wide: 2),
+            ...wave(UnitType.howitzer, 1, 11, 2, wide: 1),
           ], tag: 'relief'),
-        ]),
-      ]),
-    ],
-    triggers: [
-      Trigger('rommel', const RoundReached(1), [
-        Spawn('africa', [...wave(UnitType.motorizedInfantry, 36, 10, 16, wide: 2), ...wave(UnitType.howitzer, 40, 12, 3, wide: 1)], tag: 'columns'),
-        Spawn('africa', wave(UnitType.tank, 38, 9, 12, wide: 2), tag: 'panzer'),
+        ], warning: 2),
       ]),
     ],
     defeat: const [

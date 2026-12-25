@@ -32,7 +32,9 @@ final sicily = mission(
       ...block(UnitType.soldierTroop, 31, 8, 12, wide: 3), ...block(UnitType.machineGunTeam, 27, 9, 3, wide: 1),
       ...block(UnitType.antiTankGun, 29, 15, 3, wide: 3),
     ], ww2Techs, enemyFood),
-    scripted('axis', 'Panzer counter-attack', SeatRole.assault, const [], ww2Techs, enemyFood),
+    scripted('axis', 'Panzer counter-attack', SeatRole.assault, [
+      ...block(UnitType.motorizedInfantry, 20, 2, 4, wide: 2, tag: 'counter'), ...block(UnitType.tank, 20, 19, 3, wide: 1, tag: 'counter'),
+    ], ww2Techs, enemyFood),
   ],
   wars: warWith(['italy', 'axis']),
   objectives: Objectives(
@@ -42,12 +44,9 @@ final sicily = mission(
     ],
     triggers: [
       // The counter-attack rolls in when the first troops stand on the far shore, at the latest in round 6.
-      Trigger('landed', const AnyOf([GroupIn({'army'}, Area(11, 1, 23, 22)), RoundReached(6)]), [
-        Spawn('axis', [
-          ...wave(UnitType.motorizedInfantry, 20, 2, 4, wide: 2), ...wave(UnitType.tank, 20, 19, 3, wide: 1),
-        ], tag: 'counter'),
-      ]),
+      Trigger('landed', const AnyOf([GroupIn({'army'}, Area(11, 1, 23, 22)), RoundReached(6)]), const []),
     ],
+    orders: const [Order('axis', Hold(Area(20, 2, 21, 21)), groups: {'counter'}, when: Not(Fired('landed')))],
     defeat: const [Not(Units(min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [Goal('marines', LostAtMost(6, units: [UnitType.marines])), Goal('fast', ByRound(28))],

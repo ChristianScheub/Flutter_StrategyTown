@@ -28,7 +28,7 @@ final decision = mission(
       Piece.unit(UnitType.scoutBoat, 8, 9, tag: 'fleet'), Piece.unit(UnitType.scoutBoat, 8, 15, tag: 'fleet'),
       Piece.unit(UnitType.fighter, 6, 5), Piece.unit(UnitType.fighter, 6, 4), Piece.unit(UnitType.fighter, 5, 5), Piece.unit(UnitType.fighter, 7, 5),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
-    scripted('boats', 'Channel boats', SeatRole.assault, const [], ww2Techs, enemyFood),
+    scripted('boats', 'Channel boats', SeatRole.assault, [...block(UnitType.submarine, 12, 2, 4, tag: 'subs')], ww2Techs, enemyFood),
     scripted('battery', 'Coast battery', SeatRole.guard, [
       fortress(_coastGun.$1, _coastGun.$2),
       for (final y in const [8, 10, 14, 16]) Piece.unit(UnitType.howitzer, 36, y, tag: 'guns'),
@@ -40,26 +40,26 @@ final decision = mission(
     stages: [
       const Stage('order', [Goal('order', GroupIn({'commander'}, _tower))]),
       Stage('lane', [
-        const Goal('lane', GroupBeaten('wave1')),
+        const Goal('lane', AllOf([GroupBeaten('wave1'), GroupBeaten('subs')])),
         Goal('coast', Not(HeldPlace(_coastGun.$1, _coastGun.$2, side: 'battery'))),
       ]),
     ],
     triggers: [
-      // Ordered before round 12 the fleet sails at once and submarines lie in wait behind it; ordered later the
-      // battleships and bombers are there, and the boats come twice.
-      Trigger('early', const AllOf([InStage('lane'), Not(RoundReached(12))]), [
-        Spawn('boats', [...wave(UnitType.warship, 27, 4, 4, wide: 2), ...wave(UnitType.submarine, 12, 2, 4, wide: 4)], tag: 'wave1'),
-      ]),
-      Trigger('late', const AllOf([InStage('lane'), RoundReached(12), Not(Fired('early'))]), [
-        const Spawn('you', [
-          (UnitType.galleon, 11, 9), (UnitType.galleon, 11, 14),
-        ], tag: 'fleet'),
+      // Ordered before round 12 the fleet sails at once against few boats; ordered later the battleships and bombers
+      // are there, and more boats come. The submarines lie in wait either way.
+      const Trigger('early', AllOf([InStage('lane'), Not(RoundReached(12))]), []),
+      const Trigger('late', AllOf([InStage('lane'), RoundReached(12), Not(Fired('early'))]), []),
+      Trigger('earlyBoats', const Fired('early'), [
+        Spawn('boats', wave(UnitType.warship, 30, 0, 4), tag: 'wave1'),
+      ], warning: 2),
+      Trigger('lateBoats', const Fired('late'), [
+        const Spawn('you', [(UnitType.galleon, 10, 0), (UnitType.galleon, 10, 23)], tag: 'fleet'),
         // Bombers are no ships: they do not count for the fleet.
-        const Spawn('you', [(UnitType.bomber, 6, 6), (UnitType.bomber, 5, 6), (UnitType.bomber, 7, 6)], tag: 'wing'),
-        Spawn('boats', wave(UnitType.warship, 27, 4, 6, wide: 2), tag: 'wave1'),
-        Spawn('boats', wave(UnitType.submarine, 27, 16, 4, wide: 2), tag: 'wave1'),
-      ]),
+        const Spawn('you', [(UnitType.bomber, 0, 4), (UnitType.bomber, 0, 5), (UnitType.bomber, 0, 6)], tag: 'wing'),
+        Spawn('boats', wave(UnitType.warship, 27, 0, 6, wide: 6), tag: 'wave1'),
+      ], warning: 2),
     ],
+    orders: const [Order('boats', Hold(Area(12, 2, 15, 2)), groups: {'subs'}, when: Not(AnyOf([Fired('early'), Fired('late')])))],
     defeat: const [Not(GroupLeft({'fleet'}, min: 5)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 60,
     stars: const [Goal('destroyers', LostAtMost(0, units: [UnitType.destroyer])), Goal('fast', ByRound(24))],

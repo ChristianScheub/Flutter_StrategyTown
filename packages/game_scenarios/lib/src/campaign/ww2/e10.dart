@@ -10,6 +10,9 @@ const _bunkers = [(14, 4), (14, 7), (14, 14), (14, 17), (14, 24), (14, 27)];
 const _port = (26, 4);
 const _gap = Area(37, 20, 40, 26);
 
+/// The British and Canadians: shown from the first round where they land.
+final _british = [...wave(UnitType.motorizedInfantry, 12, 20, 14, wide: 2), ...wave(UnitType.tank, 12, 28, 6, wide: 2)];
+
 /// The army that breaks: fewer of the hedgerow army and the armoured reserve than this and they flee.
 const _fleesBelow = 12;
 
@@ -49,6 +52,8 @@ final normandy = mission(
       Piece.unit(UnitType.antiTankGun, 16, 6), Piece.unit(UnitType.antiTankGun, 16, 15), Piece.unit(UnitType.antiTankGun, 16, 25),
     ], ww2Techs, enemyFood),
     scripted('seventh', 'Seventh Army', SeatRole.guard, [
+      ...block(UnitType.tank, 30, 10, 8, wide: 2, tag: 'armour'), ...block(UnitType.heavyTank, 33, 10, 3, wide: 1, tag: 'armour'),
+      ...block(UnitType.motorizedInfantry, 30, 27, 6, wide: 2, tag: 'armour'),
       ...block(UnitType.motorizedInfantry, 21, 5, 6, wide: 1, tag: 'hedge'),
       ...block(UnitType.motorizedInfantry, 21, 13, 8, wide: 1, tag: 'hedge'),
       ...block(UnitType.motorizedInfantry, 21, 23, 6, wide: 1, tag: 'hedge'),
@@ -71,32 +76,27 @@ final normandy = mission(
   objectives: Objectives(
     stages: [
       Stage('beaches', [Goal('beaches', AllOf([for (final (x, y) in _bunkers) Not(HeldPlace(x, y, side: 'beach'))]))], triggers: [
-        Trigger('british', const RoundReached(3), [
-          Spawn('british', [...wave(UnitType.motorizedInfantry, 12, 20, 14, wide: 2), ...wave(UnitType.tank, 12, 28, 6, wide: 2)], tag: 'british'),
-        ]),
+        Trigger('british', const RoundReached(3), [Spawn('british', _british, tag: 'british')]),
       ]),
       Stage('port', [Goal('port', Not(HeldPlace(_port.$1, _port.$2, side: 'seventh')))], triggers: [
-        Trigger('reserve', const InStage('port'), [
-          Spawn('seventh', [
-            ...wave(UnitType.tank, 30, 10, 8, wide: 2), ...wave(UnitType.heavyTank, 33, 10, 3, wide: 1),
-            ...wave(UnitType.motorizedInfantry, 30, 27, 6, wide: 2),
-          ], tag: 'armour'),
-        ]),
+        const Trigger('reserve', InStage('port'), []),
       ]),
       Stage('pocket', const [
         Goal('pocket', Units(types: {UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.howitzer, UnitType.commander}, area: _gap, min: 8)),
       ], triggers: [
         Trigger('allies', const InStage('pocket'), [
-          Spawn('french', [(UnitType.tank, 17, 29), (UnitType.tank, 18, 29), (UnitType.motorizedInfantry, 19, 29), (UnitType.motorizedInfantry, 20, 29)], tag: 'french'),
-          Spawn('polish', [(UnitType.tank, 22, 29), (UnitType.tank, 23, 29), (UnitType.motorizedInfantry, 24, 29), (UnitType.motorizedInfantry, 25, 29)], tag: 'polish'),
-        ]),
+          Spawn('french', [(UnitType.tank, 17, 30), (UnitType.tank, 18, 30), (UnitType.motorizedInfantry, 19, 30), (UnitType.motorizedInfantry, 20, 30)], tag: 'french'),
+          Spawn('polish', [(UnitType.tank, 22, 30), (UnitType.tank, 23, 30), (UnitType.motorizedInfantry, 24, 30), (UnitType.motorizedInfantry, 25, 30)], tag: 'polish'),
+        ], warning: 2),
       ]),
     ],
     triggers: const [
-      Trigger('break', AllOf([InStage('pocket'), AnyOf([GroupBeaten('general'), GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow)])]), [Rout({'hedge', 'armour', 'general'})]),
+      // The size counts in every act, the general's fall from the last one.
+      Trigger('break', AnyOf([GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow), AllOf([InStage('pocket'), GroupBeaten('general')])]), [Rout({'hedge', 'armour', 'general'})]),
     ],
     orders: const [
       Order('british', Advance(Area(24, 20, 30, 26))),
+      Order('seventh', Hold(Area(30, 10, 33, 29)), groups: {'armour'}, when: Not(Fired('reserve'))),
       Order('seventh', Assault(), groups: {'armour'}),
       Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
       Order('french', Advance(_gap)),
@@ -108,6 +108,7 @@ final normandy = mission(
       Goal('columns', GroupBroken({'columns'}, fewerThan: 5)),
       Goal('fast', ByRound(60)),
     ],
+    waiting: [for (final (type, x, y) in _british) Waiting('british', type, x, y)],
     locks: ww2Locks,
     hints: const [Hint('ships', InStage('beaches'))],
     battle: Battle(
