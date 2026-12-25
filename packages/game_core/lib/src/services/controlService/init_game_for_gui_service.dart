@@ -28,8 +28,9 @@ class InitGameForGuiService {
     String aiPlayerName = "Computer",
     GameSetup setup = const GameSetup(levels: ['easy'], distance: StartDistance.near),
     DrawnMap? drawn,
+    bool endless = false,
   }) {
-    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, defaultProfile: _notifier.aiProfile, drawn: drawn));
+    return _start(CirclePlan.free(setup, humanName: humanPlayerName, aiName: aiPlayerName, defaultProfile: _notifier.aiProfile, drawn: drawn, endless: endless));
   }
 
   /// Starts a game of computer players only (the trainer, the tools, the tests).
