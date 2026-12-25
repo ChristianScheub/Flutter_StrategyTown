@@ -77,10 +77,25 @@ void main() {
     }
   });
 
-  test('the Android app asks for no permission: the privacy policy says it cannot go online', () {
+  // One wording for every store: Apple refuses names of other mobile platforms in an app (guideline 2.3.10).
+  test('no text of the app and no line of web/privacy.html names a platform or its store', () {
+    final names = RegExp(r'android|google[\s-]*(play|konto|account)', caseSensitive: false);
+    for (final path in ['assets/i18n/translations.json', 'web/privacy.html']) {
+      expect(names.allMatches(File(path).readAsStringSync()).map((m) => m[0]), isEmpty, reason: path);
+    }
+  });
+
+  // What the privacy policy says about the internet; a change also changes web/privacy.html, the texts of "privacy"
+  // and docs/store/.
+  test('the Android app asks for no permission, and no code of the app opens a connection', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    expect(manifest, isNot(contains('uses-permission')),
-        reason: 'a new permission changes what web/privacy.html, the texts of "privacy" and docs/store/play-store.md say');
+    expect(manifest, isNot(contains('uses-permission')));
+    final network = RegExp(r'\b(HttpClient|Socket|WebSocket|NetworkImage|NetworkAssetBundle)\b|Image\.network|package:(http|shelf)');
+    final sources = [
+      Directory('lib'),
+      for (final package in Directory('../packages').listSync().whereType<Directory>()) Directory('${package.path}/lib'),
+    ].expand((folder) => folder.listSync(recursive: true)).whereType<File>().where((f) => f.path.endsWith('.dart'));
+    expect([for (final file in sources) if (network.hasMatch(file.readAsStringSync())) file.path], isEmpty);
   });
 
   testWidgets('the licences of the fonts are listed with those of the packages', (tester) async {

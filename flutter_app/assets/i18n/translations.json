@@ -6246,7 +6246,7 @@
         "title": "Datenschutzerklärung",
         "intro": {
           "title": "Kurz gesagt",
-          "text": "StrategyTown hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Die App schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
+          "text": "StrategyTown hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Die App braucht keine Internetverbindung und schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
         },
         "controller": {
           "title": "Verantwortlich",
@@ -6254,15 +6254,11 @@
         },
         "device": {
           "title": "Was auf deinem Gerät bleibt",
-          "text": "Spielstände und Einstellungen werden nur auf deinem Gerät gespeichert, in der Web-Version im Speicher deines Browsers. Du löschst sie im Spiel (Spielstände), über die App-Daten oder Browserdaten oder durch Deinstallieren; eine Sicherung in deinem Google-Konto bleibt dabei bestehen. Eine Spielaufzeichnung kommt nur dann in die Zwischenablage, wenn du sie selbst kopierst."
+          "text": "Spielstände und Einstellungen werden auf deinem Gerät gespeichert, in der Web-Version im Speicher deines Browsers. Wir haben darauf keinen Zugriff; sie bleiben dort, bis sie gelöscht oder überschrieben werden. Spielstände löschst du im Spiel, alles zusammen durch Deinstallieren der App oder über die Browserdaten. Eine Spielaufzeichnung kommt nur dann in die Zwischenablage, wenn du sie selbst kopierst.\n\nIst die Datensicherung deines Betriebssystems eingeschaltet, kann es Spielstände und Einstellungen in deinem Konto beim Anbieter sichern. Das macht das System, nicht die App; es gelten die Bedingungen des Anbieters. Eine Sicherung kann noch bestehen, wenn du etwas gelöscht oder die App deinstalliert hast; du verwaltest sie in den Einstellungen deines Geräts oder Kontos."
         },
-        "android": {
-          "title": "Android-App",
-          "text": "Die Android-App hat keine Berechtigung für den Internetzugriff. Wenn du in Android die Sicherung eingeschaltet hast, kann das System Spielstände und Einstellungen in deinem Google-Konto sichern. Das macht Android, nicht die App; es gelten die Bedingungen von Google."
-        },
-        "play": {
-          "title": "Kauf über Google Play",
-          "text": "Kauf und Download wickelt Google nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Google zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte.\n\nhttps://policies.google.com/privacy"
+        "store": {
+          "title": "Kauf und Download",
+          "text": "Kauf und Download der App wickelt der App-Store nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Der Store zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte. Wie lange er diese Daten speichert, steht in seiner Erklärung."
         },
         "web": {
           "title": "Web-Version",
@@ -6282,14 +6278,14 @@
         },
         "changes": {
           "title": "Stand",
-          "text": "Stand: 24. Dezember 2026. Ändert sich die App, passen wir diese Erklärung an."
+          "text": "Stand: 25. Dezember 2026. Ändert sich die App, passen wir diese Erklärung an."
         }
       },
       "en": {
         "title": "Privacy policy",
         "intro": {
           "title": "In short",
-          "text": "StrategyTown has no user account, no advertising, no analytics and no tracking. The app sends us no data. This policy covers the app and the web version."
+          "text": "StrategyTown has no user account, no advertising, no analytics and no tracking. The app needs no internet connection and sends us no data. This policy covers the app and the web version."
         },
         "controller": {
           "title": "Controller",
@@ -6297,15 +6293,11 @@
         },
         "device": {
           "title": "What stays on your device",
-          "text": "Saved games and settings are stored only on your device, in the web version in your browser’s storage. You delete them in the game (saved games), through the app data or browser data, or by uninstalling; a backup in your Google account remains. A game recording goes to the clipboard only when you copy it yourself."
+          "text": "Saved games and settings are stored on your device, in the web version in your browser’s storage. We have no access to them; they stay there until they are deleted or overwritten. You delete saved games in the game, and everything by uninstalling the app or through the browser data. A game recording goes to the clipboard only when you copy it yourself.\n\nIf your operating system’s backup is turned on, it may back up saved games and settings to your account with its provider. The system does this, not the app; the provider’s terms apply. A backup can still exist after you have deleted something or uninstalled the app; you manage it in your device or account settings."
         },
-        "android": {
-          "title": "Android app",
-          "text": "The Android app has no permission to access the internet. If you have turned on backup in Android, the system may back up saved games and settings to your Google account. Android does this, not the app; Google’s terms apply."
-        },
-        "play": {
-          "title": "Buying on Google Play",
-          "text": "Google handles purchase and download under its own privacy policy. We receive no payment data. Google shows us statistics and, if you have allowed sharing of diagnostics, crash reports.\n\nhttps://policies.google.com/privacy"
+        "store": {
+          "title": "Purchase and download",
+          "text": "The app store handles purchase and download of the app under its own privacy policy. We receive no payment data. The store shows us statistics and, if you have allowed sharing of diagnostics, crash reports. Its policy says how long it keeps these data."
         },
         "web": {
           "title": "Web version",
@@ -6325,7 +6317,7 @@
         },
         "changes": {
           "title": "Date",
-          "text": "As of 24 December 2026. When the app changes, we update this policy."
+          "text": "As of 25 December 2026. When the app changes, we update this policy."
         }
       }
     },
