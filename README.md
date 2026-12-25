@@ -1,162 +1,117 @@
-# Strategy Simulation Game Project
+# StrategyTown
 
-A comprehensive turn-based strategy simulation game built with Flutter, featuring modular architecture, multiplayer capabilities, and an AI opponent system.
+Language: Dart / Flutter (Android, iOS, web)<br>
+[![tests](https://github.com/ChristianScheub/Flutter_StrategyTown/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ChristianScheub/Flutter_StrategyTown/actions/workflows/tests.yml)
 
-## Project Overview
+A turn-based strategy game for the phone. Found cities, feed your people, research your way through six eras from
+Antiquity to the Digital Age and hold your own against computer rivals: in a campaign with 20 missions, in two Europe
+scenarios (today and around 1300) or on random maps with up to eight computer players. No ads, no account, playable
+without an internet connection.
 
-This repository contains a sophisticated Flutter-based strategy simulation game with a modular architecture:
+Web version: <https://christianscheub.github.io/Flutter_StrategyTown/>
 
-- `flutter_app/` - The main Flutter frontend application providing the game UI
-- `backend_service/` - Multiplayer backend server with REST API support
-- `packages/game_core/` - Core game engine with shared logic, models, and simulation mechanics
+Deutsche Kurzbeschreibung: StrategyTown ist ein rundenbasiertes Aufbau-Strategiespiel fürs Handy. Gründe Städte,
+versorge dein Volk, forsche dich durch sechs Zeitalter und behaupte dich gegen Computergegner, in der Kampagne, in
+Europa-Szenarien oder auf zufälligen Karten. Die Spieloberfläche ist derzeit englisch.
 
-## Architecture Highlights
+## Screens
 
-The project uses a modern, modular architecture that separates concerns across multiple layers:
+| Your realm | Europe around 1300 | Research |
+|---|---|---|
+| <img src="docs/store/screenshots/play/phone/en/1-empire.jpg" alt="The map of a grown realm" width="240"> | <img src="docs/store/screenshots/play/phone/en/2-europe.jpg" alt="Scenario map of medieval Europe" width="240"> | <img src="docs/store/screenshots/play/phone/en/3-research.jpg" alt="Research window" width="240"> |
 
-- **Presentation Layer** - Flutter UI components in `flutter_app/`
-- **Game Logic Layer** - Core simulation mechanics in `packages/game_core/`
-- **Backend Services** - Multiplayer and persistence in `backend_service/`
-- **Data Layer** - Shared models and data structures throughout
+| Diplomacy | Rivals | Campaign |
+|---|---|---|
+| <img src="docs/store/screenshots/play/phone/en/4-diplomacy.jpg" alt="Diplomacy window with two trade offers" width="240"> | <img src="docs/store/screenshots/play/phone/en/5-empire-window.jpg" alt="Ranking of the players" width="240"> | <img src="docs/store/screenshots/play/phone/en/6-campaign.jpg" alt="Campaign missions" width="240"> |
 
-### Key Architectural Patterns
-
-1. **Modular Monolith** - Organized as separate modules that can evolve independently
-2. **Event-Driven** - State updates propagate through Riverpod providers
-3. **Domain-Driven Design** - Game entities and models follow DDD principles
-4. **Repository Pattern** - Clean separation between data sources and business logic
-5. **Provider-Based State Management** - Using Riverpod for reactive state management
-
-## Directory Structure
-- `flutter_app/` - Flutter UI application
-- `backend_service/` - Backend server for multiplayer support
-- `packages/game_core/` - Core game engine library
-- `assets/` - Shared images and static assets
-- `BACKEND_API.md` - Backend API documentation
-- `REFACTORING_SUMMARY.md` - Notes on project refactoring
-
-## Getting Started
-
-1. Clone the repository:
-   ```bash
-   git clone https://your-repository-url.git
-   cd project-directory
-   ```
-
-2. Install dependencies for all modules:
-   ```bash
-   # Core library
-   cd packages/game_core
-   flutter pub get
-   
-   # Flutter app
-   cd ../../flutter_app
-   flutter pub get
-   
-   # Backend (if needed)
-   cd ../backend_service
-   dart pub get
-   ```
-
-3. Start the backend server (for multiplayer):
-   ```bash
-   cd backend_service
-   ./run_server.sh
-   ```
-
-4. Launch the Flutter app:
-   ```bash
-   cd ../flutter_app
-   flutter run
-   ```
-   Add `--dart-define=EVENT_LOG=true` for the game's console log (`[EVENT]` and `[AI]` lines; off by default).
-
-See individual READMEs in each directory for more detailed instructions and information.
-
-## Development Guidelines
-
-- Keep code organized in the appropriate modules
-- Use Riverpod for state management
-- Follow the established architectural patterns
-- Write tests for critical functionality
-- Update documentation when making significant changes
-
-# Flutter Simulation Game
-
-A strategy simulation game built with Flutter, featuring a robust object-oriented architecture.
-
-## Description
-
-This project is a turn-based simulation game inspired by classics like Civilization. Players can build cities, manage resources, train units, and develop their empire.
+Store texts, name proposals, icon drafts and all store pictures: [docs/store/](docs/store/README.md).
 
 ## Architecture
 
-The project uses a well-structured object-oriented architecture with interfaces and the following key elements:
+The rules of the game are pure Dart packages without Flutter; the app and the backend use them.
 
-### Interfaces
-
-Unit abilities are defined through interfaces:
-
-- **BuilderUnit** - For units that can build structures
-- **CombatCapable** - For units with combat abilities
-- **HarvesterUnit** - For units that gather resources
-- **SettlerCapable** - For units that can found cities
-
-### Base Classes
-
-Units are organized into a class hierarchy:
-
-- **Unit** - Base class for all units
-  - **CivilianUnit** - Non-combat units (extends Unit)
-  - **MilitaryUnit** - Combat units (extends Unit, implements CombatCapable)
-
-### Design Patterns
-
-The project implements several design patterns:
-
-- **Factory Pattern** - UnitFactory creates different types of units
-- **Strategy Pattern** - Different unit behaviors are encapsulated in interfaces
-- **State Pattern** - GameState manages the overall game state
-
-## Key Features
-
-- **Resource Management** - Collect and manage wood, food, stone, and iron
-- **City Building** - Found cities and construct buildings
-- **Unit Training** - Train different types of units with unique abilities
-- **Turn-Based Gameplay** - Plan your moves carefully in a turn-based system
-
-## Game Units
-
-### Civilian Units
-- **Settler** - Founds new cities
-- **Farmer** - Builds farms and harvests food
-- **Lumberjack** - Builds lumber camps and harvests wood
-- **Miner** - Builds mines and harvests stone/iron
-
-### Military Units
-- **Commander** - Can build barracks and lead other units
-- **Knight** - Powerful cavalry unit with high attack
-- **Archer** - Ranged unit with special attack capabilities
-- **Soldier Troop** - Basic combat unit with defensive bonuses
-
-## Building Types
-- **City Center** - Trains civilian units
-- **Farm** - Produces food
-- **Lumber Camp** - Produces wood
-- **Mine** - Produces stone or iron
-- **Barracks** - Trains military units
-
-## Project Structure
-
+```mermaid
+flowchart TD
+    app["flutter_app<br>screens, 3D map, texts, saves"]
+    backend["backend_service<br>REST API with Shelf"]
+    scenarios["packages/game_scenarios<br>campaign, Europe scenarios"]
+    core["packages/game_core<br>rules, commands, computer players"]
+    world["packages/game_world<br>terrain, maps"]
+    app --> scenarios
+    app --> core
+    backend --> core
+    scenarios --> core
+    scenarios --> world
+    core --> world
 ```
-lib/
-├── main.dart                 # App entry point
-├── models/                   # Data models
-│   ├── unit_abilities.dart   # Interface definitions
-│   ├── unit_base_classes.dart # Base class definitions
-│   ├── unit_factory.dart     # Factory for creating units
-│   └── units/                # Unit implementations
-├── screens/                  # UI screens
-├── services/                 # Game logic and state management
-└── widgets/                  # Reusable UI components
+
+- **`packages/game_world`**: the world below the engine (terrain sources, built-in maps).
+- **`packages/game_core`**: the engine (models, rules, commands, services, computer players). No Flutter.
+- **`packages/game_scenarios`**: the campaign missions and the Europe scenarios.
+- **`flutter_app`**: the game on screen. State with Riverpod, the map drawn with `flutter_scene`, texts from
+  `assets/i18n/translations.json` ([docs/i18n.md](docs/i18n.md)).
+- **`backend_service`**: a REST server around the engine ([README](backend_service/README_BACKEND.md)). The app does
+  not need it.
+- **`tool/arch`**: the package boundaries as tests ([README](tool/arch/README.md)).
+
+### Units
+
+Unit abilities are interfaces in `game_core`: `BuilderUnit`, `CombatCapable`, `HarvesterUnit` and `SettlerCapable`.
+The classes build on `Unit` (`CivilianUnit`, `MilitaryUnit`), and `UnitFactory` creates them. All units, buildings,
+technologies and rules are listed in the game's [encyclopedia](docs/encyclopedia.md).
+
+## Getting started
+
+```bash
+git clone https://github.com/ChristianScheub/Flutter_StrategyTown.git
+cd Flutter_StrategyTown/flutter_app
+flutter pub get
+flutter run
 ```
+
+Add `--dart-define=EVENT_LOG=true` for the game's console log (`[EVENT]` and `[AI]` lines; off by default).
+
+The Flutter and Dart versions of CI are in [tool/sdk_versions.env](tool/sdk_versions.env); in a Linux container without
+them, `. tool/sdk_env.sh` installs them.
+
+Optional backend:
+
+```bash
+cd backend_service
+dart pub get
+./run_server.sh
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `tool/check.sh` | every check of CI (`tool/check.sh architecture flutter-app` for some of them) |
+| `cd flutter_app && flutter test` | tests of the app |
+| `cd packages/game_core && dart test` | tests of the engine |
+| `cd flutter_app && flutter build web --release` | web build |
+| `cd flutter_app && flutter build appbundle` | Android App Bundle for Google Play |
+| `tool/pr_screenshots.sh` | screenshots of the real screens for pull requests |
+| `docs/store/screenshots/src/capture.sh` | all store pictures |
+
+## Development guidelines
+
+- Keep code in the module it belongs to; the engine stays free of Flutter.
+- Use Riverpod for state management in the app.
+- Text the player sees goes into `translations.json`, not into the widget.
+- Write tests for new behaviour and update the documentation with significant changes.
+
+## Used packages
+
+| Package | Used for |
+|---|---|
+| `flutter_riverpod`, `riverpod` | state management |
+| `flutter_scene`, `vector_math` | the realistic 3D map |
+| `i18next` | translations |
+| `shared_preferences`, `path_provider`, `web` | settings and saved games (preferences, files, IndexedDB) |
+| `archive` | compression |
+| `equatable`, `uuid`, `json_annotation` | models |
+| `shelf`, `shelf_router`, `http` | backend and its API |
+
+The licences of the packages are in the app under ⓘ → Open-source licences. 3D models and textures are made for the
+game ([tools/models](tools/models/README.md)).
