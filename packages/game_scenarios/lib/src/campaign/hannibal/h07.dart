@@ -49,11 +49,11 @@ final hannibalTrebia = mission(
     ],
     // Mago and his men in the gully.
     waiting: const [
-      Waiting('mago', UnitType.soldierTroop, 26, 19), Waiting('mago', UnitType.soldierTroop, 27, 19),
-      Waiting('mago', UnitType.soldierTroop, 28, 19), Waiting('mago', UnitType.soldierTroop, 26, 20),
-      Waiting('mago', UnitType.soldierTroop, 27, 20), Waiting('mago', UnitType.soldierTroop, 28, 20),
-      Waiting('mago', UnitType.rider, 29, 19), Waiting('mago', UnitType.rider, 30, 19),
-      Waiting('mago', UnitType.rider, 29, 20), Waiting('mago', UnitType.rider, 30, 20),
+      Waiting('mago', UnitType.soldierTroop, 26, 19, goal: 'lure'), Waiting('mago', UnitType.soldierTroop, 27, 19, goal: 'lure'),
+      Waiting('mago', UnitType.soldierTroop, 28, 19, goal: 'lure'), Waiting('mago', UnitType.soldierTroop, 26, 20, goal: 'lure'),
+      Waiting('mago', UnitType.soldierTroop, 27, 20, goal: 'lure'), Waiting('mago', UnitType.soldierTroop, 28, 20, goal: 'lure'),
+      Waiting('mago', UnitType.rider, 29, 19, goal: 'lure'), Waiting('mago', UnitType.rider, 30, 19, goal: 'lure'),
+      Waiting('mago', UnitType.rider, 29, 20, goal: 'lure'), Waiting('mago', UnitType.rider, 30, 20, goal: 'lure'),
     ],
     orders: const [Order('rome', Assault(), when: Fired('march'))],
     defeat: const [commanderLost, Not(Buildings(BuildingType.cityCenter)), Not(Units(min: 10))],

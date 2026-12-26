@@ -44,8 +44,8 @@ final hannibalTicinus = mission(
       ]),
     ],
     waiting: const [
-      Waiting('numidians', UnitType.rider, 18, 16), Waiting('numidians', UnitType.rider, 19, 16),
-      Waiting('numidians', UnitType.rider, 18, 17), Waiting('numidians', UnitType.rider, 19, 17),
+      Waiting('numidians', UnitType.rider, 18, 16, byRound: 5), Waiting('numidians', UnitType.rider, 19, 16, byRound: 5),
+      Waiting('numidians', UnitType.rider, 18, 17, byRound: 5), Waiting('numidians', UnitType.rider, 19, 17, byRound: 5),
     ],
     orders: const [
       Order('rome', Assault(), groups: {'horse'}),
