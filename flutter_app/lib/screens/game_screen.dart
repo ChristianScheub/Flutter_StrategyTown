@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
+import '../ui3d/render/place_signs.dart';
 import '../ui3d/hud/waiting_units.dart';
 import '../l10n/app_texts.dart';
 import '../services/music/music_director.dart';
@@ -2310,6 +2311,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       rallyFlags: _rallyFlags(gameState),
       arrivals: Coming.of(gameState),
       goalAreas: PartNews.goalAreas(gameState),
+      places: PlaceSigns.of(gameState, (mission, place) => context.t('campaign:$mission.place.$place', fallback: '')),
       unitName: (type, units) => nameOfUnits(context, gameState, type, units, count: units.length),
       named: WaitingUnit.named(gameState,
           (mission, tag, count) => context.t('campaign:$mission.unit.$tag', count: count, fallback: '')),

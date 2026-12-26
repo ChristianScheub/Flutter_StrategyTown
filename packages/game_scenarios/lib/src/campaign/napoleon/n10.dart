@@ -122,6 +122,13 @@ final napoleonWaterloo = mission(
       Hint('grouchy', AllOf([AnyOf([InStage('centre'), InStage('home')]), Not(Fired('secondCalled')), Not(Fired('secondSmall'))]),
           at: Position(x: 45, y: 17), done: Fired('grouchy')),
     ],
+    places: const [
+      NamedPlace('hougoumont', 28, 6),
+      NamedPlace('lahaye', 33, 17),
+      NamedPlace('plancenoit', 14, 25),
+      NamedPlace('inn', 3, 16),
+      NamedPlace('mill', 45, 17),
+    ],
     battle: Battle(
       side: 'wellington',
       army: {'hougoumont', 'ridge', 'lahaye'},

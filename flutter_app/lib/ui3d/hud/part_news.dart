@@ -113,12 +113,13 @@ class PartNews {
         _ => const [],
       };
 
-  /// The ground of the goals that are still to do in the part being played; a great battle marks its own.
+  /// The ground of the goals that are still to do in the part being played; a great battle marks its own, unless its
+  /// mission names places.
   static List<Area> goalAreas(GameState state) {
     final progress = state.scenario?.objectives;
     if (progress == null || progress.verdict != null) return const [];
     final mission = ObjectiveLibrary.of(state.scenario!.id);
-    if (mission.battle != null) return const [];
+    if (mission.battle != null && mission.places.isEmpty) return const [];
     final view = ObjectiveView(state, progress, state.turn);
     return [
       for (final goal in mission.stages.firstWhere((s) => s.id == progress.stage).goals)

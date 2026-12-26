@@ -7594,6 +7594,13 @@
       },
       "napoleon_10": {
         "title": "Waterloo",
+        "place": {
+          "hougoumont": "Hougoumont",
+          "lahaye": "La Haye Sainte",
+          "plancenoit": "Plancenoit",
+          "inn": "Inn",
+          "mill": "Mill"
+        },
         "brief": "This battle was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.",
         "goal": {
           "farms": "Drive off the guard, put 8 units around Hougoumont",
@@ -16553,6 +16560,13 @@
       },
       "napoleon_10": {
         "title": "Waterloo",
+        "place": {
+          "hougoumont": "Hougoumont",
+          "lahaye": "La Haye Sainte",
+          "plancenoit": "Plancenoit",
+          "inn": "Gasthof",
+          "mill": "Mühle"
+        },
         "brief": "Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.",
         "goal": {
           "farms": "Vertreib die Wache, stell 8 Einheiten um Hougoumont",

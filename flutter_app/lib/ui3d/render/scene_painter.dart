@@ -1,3 +1,4 @@
+import 'place_signs.dart';
 import '../hud/waiting_units.dart';
 import '../widgets/waiting_mark.dart';
 import '../hud/arrival_news.dart';
@@ -140,6 +141,10 @@ class SceneOverlay {
 
   /// See [GameMap3D.named]; [occupied] are the tiles a unit stands on, which their signs keep clear.
   final List<WaitingUnit> named;
+
+  /// The signs of the places a mission names, written in the size [textScaler] gives.
+  final List<PlaceSign> places;
+  final TextScaler textScaler;
   final List<Position> occupied;
 
   /// See [GameMap3D.goalAreas].
@@ -194,6 +199,8 @@ class SceneOverlay {
     this.arrivals = const [],
     this.goalAreas = const [],
     this.named = const [],
+    this.places = const [],
+    this.textScaler = TextScaler.noScaling,
     this.occupied = const [],
     this.waiting = const [],
     this.rallyPath = const [],
@@ -466,6 +473,7 @@ class ScenePainter extends CustomPainter {
       }
       if (!_drawsMoving) return;
       // The counts above everything, so no model covers them.
+      _taken.clear();
       _troopBadges(canvas, badges, buildingBadges);
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
       if (overlay.events case final marks?) _battleMarks(canvas, marks);
@@ -475,6 +483,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.named.isNotEmpty) _named(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
+      if (overlay.places.isNotEmpty) _places(canvas, buildingBadges);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -1372,8 +1381,28 @@ class ScenePainter extends CustomPainter {
     }
   }
 
+  /// What the counts and signs of this picture cover, in screen pixels: the place signs keep clear of it.
+  final List<Rect> _taken = [];
+
+  void _take(Rect base, double zoom) => _taken.add(Rect.fromPoints(base.topLeft * zoom, base.bottomRight * zoom));
+
+  /// The signs of the named places, over everything that is written on the map.
+  void _places(Canvas canvas, List<Rect> buildingBadges) {
+    final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
+    final shown = [for (final p in overlay.places) if (_shows(p.at.x, p.at.y)) p];
+    for (final badge in buildingBadges) {
+      _take(badge, zoom);
+    }
+    canvas.save();
+    canvas.scale(1 / zoom);
+    PlaceSigns.paint(canvas, [for (final p in shown) p.name], [for (final p in shown) _groundOf(p.at) * zoom],
+        scaler: overlay.textScaler, keepClear: _taken);
+    canvas.restore();
+  }
+
   /// A dark name sign with the text [name] at [rect], given in screen pixels.
   void _sign(Canvas canvas, TextPainter name, Rect rect, double zoom) {
+    _taken.add(Rect.fromCenter(center: rect.center, width: rect.width, height: name.height + 6));
     final box = Rect.fromCenter(center: Offset.zero, width: rect.width, height: name.height + 6);
     canvas.save();
     canvas.translate(rect.center.dx / zoom, rect.center.dy / zoom);
@@ -1546,6 +1575,9 @@ class ScenePainter extends CustomPainter {
         }()
     ];
     final at = TroopBadge.place(wanted, keepClear: keepClear, k: k);
+    for (var i = 0; i < order.length; i++) {
+      _take(Rect.fromCenter(center: at[i], width: wanted[i].$2.width, height: wanted[i].$2.height), zoom);
+    }
     // The most important on top.
     for (var i = order.length - 1; i >= 0; i--) {
       final (o, dim) = order[i];
@@ -1746,6 +1778,7 @@ class ScenePainter extends CustomPainter {
         if (taken.any(room.overlaps)) continue;
         taken.add(room);
       }
+      _take(Rect.fromLTWH(ground.dx - w / 2 * inv, ground.dy - (22 + h) * inv, w * inv, h * inv), camera.zoom);
       canvas.save();
       canvas.translate(ground.dx, ground.dy - 22 * inv);
       canvas.scale(inv);
