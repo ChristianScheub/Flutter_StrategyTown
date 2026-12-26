@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../ui3d/hud/waiting_units.dart';
 import '../l10n/app_texts.dart';
+import '../services/music/music_director.dart';
 import '../services/known_game.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import '../services/rally/rally_provider.dart';
@@ -143,6 +144,14 @@ class GameScreen extends ConsumerStatefulWidget {
 }
 
 class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObserver {
+  late final MusicDirector _music = ref.read(musicProvider);
+
+  /// The game shown is a great battle of the campaign: it has its own music.
+  static bool _greatBattle(GameState state) {
+    final scenario = state.scenario;
+    return scenario?.objectives != null && ObjectiveLibrary.of(scenario!.id).battle != null;
+  }
+
   // Create a controller
   final GameMapController _gameMapController = GameMapController();
 
@@ -605,6 +614,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void initState() {
     super.initState();
     _mapControllerHolder = ref.read(mapJumpTargetProvider.notifier);
+    _music.enterGame(this, battle: _greatBattle(ref.read(gameStateProvider)));
     WidgetsBinding.instance.addObserver(this);
     _autoSaveTimer = Timer.periodic(const Duration(minutes: 15), (_) => _autoSaver.tick());
     _blueprint.addListener(_onBlueprint);
@@ -738,6 +748,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   
   @override
   void dispose() {
+    _music.leaveGame(this);
     _verdictAt.dispose();
     _actTimer?.cancel();
     _partTimer?.cancel();
@@ -3425,6 +3436,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.watch(autopilotHubProvider);
     ref.watch(rallyProvider);
     ref.watch(rallyPickProvider);
+    ref.listen(gameStateProvider.select(_greatBattle), (_, battle) => _music.updateGame(this, battle: battle));
     ref.listen(rallyProvider, (_, _) => _mapRevision++);
     ref.listen(rallyPickProvider, (_, _) => _mapRevision++);
     // What the player picks for the map counts as a change of it, also while rounds run.

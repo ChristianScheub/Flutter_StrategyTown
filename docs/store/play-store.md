@@ -7,7 +7,7 @@ Stand: Dezember 2026. Googles Regeln ändern sich: vor dem Veröffentlichen die 
 | | |
 |---|---|
 | Paketname | `de.scheub.rivalburg` |
-| Preis | kostenlos, mit einem In-App-Kauf „Vollversion“ für 2,99 € ([monetarisierung.md](monetarisierung.md)) |
+| Preis | kostenlos, mit einmaligem Kauf „Vollversion“ (`full_version`) für 2,99 € ([monetarisierung.md](monetarisierung.md)) |
 | Werbung | keine („Enthält Werbung“: **Nein**) |
 | Datenschutzerklärung (URL) | `https://christianscheub.github.io/Flutter_StrategyTown/privacy.html` |
 
@@ -46,7 +46,8 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
 ## Weitere Angaben unter „App-Inhalte“
 
 - Werbung: Nein.
-- App-Zugriff: alle Funktionen ohne Anmeldung.
+- App-Zugriff: alle Funktionen ohne Anmeldung, keine Zugangsdaten nötig. Was die Vollversion braucht, öffnet der
+  In-App-Kauf (Lizenztester kaufen ohne Abbuchung).
 - Inhaltseinstufung: Fragebogen ausfüllen (Strategiespiel mit Kriegsdarstellung ohne Blut, auch Atomraketen).
 - Zielgruppe: selbst festlegen. Sind Kinder unter 13 ausgewählt, gelten zusätzlich die Familienrichtlinien.
 - Behörden-App, Finanzfunktionen, Gesundheit, Nachrichten: Nein.
@@ -55,7 +56,9 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
 
 1. **Die App als kostenlos anlegen.** Aus kostenlos wird nie kostenpflichtig, nur unter neuem Paketnamen
    ([Hilfe](https://support.google.com/googleplay/android-developer/answer/6334373)).
-2. Zahlungsprofil anlegen und den In-App-Kauf einrichten: Schritt für Schritt in [monetarisierung.md](monetarisierung.md).
+2. Händlerkonto (Zahlungsprofil) in der Play Console anlegen, Steuerangaben ausfüllen, die App als kostenlos anlegen, den
+   einmaligen Kauf `full_version` („Vollversion“, 2,99 €) einrichten und die Länder wählen. Schritt für
+   Schritt: [monetarisierung.md](monetarisierung.md).
 3. **Händlerstatus (EU, Digital Services Act) angeben**, siehe unten. Wer eine App verkauft, ist in der Regel Händler;
    Google trifft diese Einordnung nicht für dich.
 4. Bei einem **persönlichen** Entwicklerkonto, das nach dem 13.11.2023 angelegt wurde: geschlossener Test mit
@@ -68,7 +71,7 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
    Funktionsgrafik 1024×500 und Screenshots ([screenshots/](screenshots/)).
 7. Die Datenschutzerklärung lesen und bestätigen. Sie beschreibt, was der Code tut; sie ist keine Rechtsberatung.
 
-## Was Google öffentlich anzeigt (App mit Käufen)
+## Was Google öffentlich anzeigt (App mit Kauf)
 
 Google hat die Regeln im November 2026 angekündigt bzw. geändert und prüft laut Berichten noch, weniger anzuzeigen.
 Vor dem Anlegen in der Play Console nachsehen.
