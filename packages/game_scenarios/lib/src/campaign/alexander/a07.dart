@@ -28,9 +28,9 @@ final alexanderJaxartes = mission(
     stages: const [
       Stage('guns', [Goal('guns', Units(types: {UnitType.catapult}, min: 3, area: Area(12, 4, 14, 17)))], triggers: [
         // Riders who crossed lower down go for the catapults on the way.
-        Trigger('raid', RoundReached(2), [
-          Spawn('scythians', [(UnitType.rider, 3, 20), (UnitType.rider, 4, 20), (UnitType.rider, 5, 20), (UnitType.rider, 3, 21)], tag: 'raid'),
-        ]),
+        Trigger('raid', RoundReached(1), [
+          Spawn('scythians', [(UnitType.rider, 8, 21), (UnitType.rider, 8, 22), (UnitType.rider, 9, 22), (UnitType.rider, 10, 22)], tag: 'raid'),
+        ], warning: 2),
       ]),
       Stage('bank', [Goal('bank', GroupBroken({'bank'}, fewerThan: 8))]),
       Stage('turn', [Goal('turn', GroupBroken({'bank', 'far'}, fewerThan: 6))], triggers: [

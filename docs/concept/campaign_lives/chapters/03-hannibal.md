@@ -128,7 +128,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 
 - **Goal**: (1) "Reach the pass" (2) "Get down into Italy with 10 fighters" (area: a town below, visible).
 - **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
-- **Twist**: three ambushes (spawn on arrival); snow is told in the briefing, not as a game event.
+- **Twist**: four ambushes (in place from the start; they move once the march reaches them or they are hit); snow is told in the briefing, not as a game event.
 - **Map**: a long winding path between mountains, two forks (short and dangerous, long and safe), a village at the pass,
   the plain below.
 - **Troops**: you 12 soldier troops, 4 riders, 3 archers, 4 elephants, 1 commander, 2 farmers (26). Tribes 3 x 6 (18).

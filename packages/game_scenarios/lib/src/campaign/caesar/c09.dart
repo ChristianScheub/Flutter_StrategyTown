@@ -38,10 +38,10 @@ final caesarThapsus = mission(
       Stage('camp', [Goal('camp', Not(HeldPlace(33, 12, side: 'scipio')))]),
     ],
     triggers: const [
-      Trigger('juba', AllOf([RoundReached(20), HeldPlace(33, 12, side: 'scipio')]), [
-        Spawn('juba', [(UnitType.rider, 36, 6), (UnitType.rider, 36, 7), (UnitType.rider, 36, 8), (UnitType.rider, 36, 9), (UnitType.rider, 36, 10),
-          (UnitType.rider, 37, 6), (UnitType.rider, 37, 7), (UnitType.rider, 37, 8), (UnitType.rider, 37, 9), (UnitType.rider, 37, 10)], tag: 'juba'),
-      ]),
+      Trigger('juba', AllOf([RoundReached(18), HeldPlace(33, 12, side: 'scipio')]), [
+        Spawn('juba', [(UnitType.rider, 37, 6), (UnitType.rider, 37, 7), (UnitType.rider, 37, 8), (UnitType.rider, 37, 9), (UnitType.rider, 37, 10),
+          (UnitType.rider, 38, 6), (UnitType.rider, 38, 7), (UnitType.rider, 38, 8), (UnitType.rider, 38, 9), (UnitType.rider, 38, 10)], tag: 'juba'),
+      ], warning: 2),
     ],
     orders: const [
       Order('scipio', Assault(), groups: {'elephants'}, when: RoundReached(3)),

@@ -75,6 +75,14 @@ final Map<String, Policy Function()> lifeSolutions = {
           go(bot, member(bot, 'squadron') ?? at(24, 12), boats);
           return;
         }
+        // Raiders are announced: nobody is put to sea before they are sunk.
+        final objectives = bot.state.scenario!.objectives!;
+        final raid = member(bot, 'raid');
+        if (!objectives.fired.contains('raid') || raid != null) {
+          go(bot, raid ?? at(18, 12), boats);
+          bot.strike();
+          return;
+        }
         ferry(bot, at(14, 10), at(13, 10), at(26, 10), (u) => u.position.x >= 27 && !bot.state.isEmbarked(u.id));
         final ashore = [for (final id in men) if (!bot.state.isEmbarked(id) && bot.unit(id)!.position.x >= 27) id];
         go(bot, at(32, 12), ashore);

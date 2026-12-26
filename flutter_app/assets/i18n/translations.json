@@ -6218,6 +6218,9 @@
           "1": "Your commander falls",
           "2": "Your town falls",
           "3": "The silver cart is lost"
+        },
+        "waiting": {
+          "cart": "Silver cart"
         }
       },
       "hannibal_02": {
@@ -6335,6 +6338,9 @@
           "1": "Your commander falls",
           "2": "Your camp falls",
           "3": "Fewer than 10 fighters are left"
+        },
+        "waiting": {
+          "mago": "Mago's men"
         }
       },
       "hannibal_08": {
@@ -6958,6 +6964,10 @@
           "1": "Your town falls",
           "2": "Your commander falls",
           "3": "Fewer than 3 fighters are left"
+        },
+        "waiting": {
+          "first": "Friendly galley",
+          "second": "Friendly galley"
         }
       },
       "caesar_02": {
@@ -6973,7 +6983,7 @@
           "fast": "Win by round 30"
         },
         "hint": {
-          "wood": "Watch the wood beside the hill."
+          "wood": "Keep a guard back for your flank: a second force is coming."
         },
         "lose": {
           "1": "The hill camp falls",
@@ -14563,6 +14573,9 @@
           "1": "Dein Feldherr fällt",
           "2": "Deine Stadt fällt",
           "3": "Der Silberkarren ist verloren"
+        },
+        "waiting": {
+          "cart": "Silberkarren"
         }
       },
       "hannibal_02": {
@@ -14680,6 +14693,9 @@
           "1": "Dein Feldherr fällt",
           "2": "Dein Lager fällt",
           "3": "Weniger als 10 Kämpfer übrig"
+        },
+        "waiting": {
+          "mago": "Magos Trupp"
         }
       },
       "hannibal_08": {
@@ -15303,6 +15319,10 @@
           "1": "Deine Stadt fällt",
           "2": "Dein Feldherr fällt",
           "3": "Weniger als 3 Kämpfer sind übrig"
+        },
+        "waiting": {
+          "first": "Befreundete Galeere",
+          "second": "Befreundete Galeere"
         }
       },
       "caesar_02": {
@@ -15318,7 +15338,7 @@
           "fast": "Siege bis Runde 30"
         },
         "hint": {
-          "wood": "Behalte den Wald neben dem Hügel im Auge."
+          "wood": "Halte eine Wache für die Flanke zurück: Ein zweiter Trupp kommt."
         },
         "lose": {
           "1": "Das Lager auf dem Hügel fällt",

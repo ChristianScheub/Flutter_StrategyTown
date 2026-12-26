@@ -56,6 +56,9 @@ void main() {
       });
     }
   }
+  for (final ambush in const ['first', 'long', 'second', 'third']) {
+    ridesWhenStruck('hannibal_05', ambush, ambush);
+  }
   ridesWhenStruck('frederick_07', 'battery', 'batteryStruck');
   ridesWhenStruck('frederick_07', 'ridge', 'ridgeStruck');
   ridesWhenStruck('frederick_07', 'horse', 'horseStruck');
