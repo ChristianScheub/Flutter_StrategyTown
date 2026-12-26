@@ -33,7 +33,7 @@ final napoleonPyramids = mission(
   objectives: Objectives(
     stages: const [
       // First the road to the river is barred: whoever only runs at the enemy leaves it open.
-      Stage('road', [Goal('road', Units(min: 4, area: Area(3, 8, 5, 16)))]),
+      Stage('road', [Goal('road', Units(min: 4, area: Area(3, 8, 5, 16)), at: Position(x: 4, y: 12))]),
       Stage('charges', [Goal('charges', GroupBroken({'charge1', 'charge2', 'charge3'}, fewerThan: 6))]),
       Stage('camp', [Goal('camp', GroupBroken({'camp'}, fewerThan: 5))]),
     ],

@@ -32,9 +32,12 @@ abstract interface class Effect {
 
 /// A condition shown to the player under its [id].
 final class Goal {
-  const Goal(this.id, this.when);
+  const Goal(this.id, this.when, {this.at});
   final String id;
   final Condition when;
+
+  /// The place the goal is about, outside a great battle (whose [Battle.places] say it): tapping the goal shows it.
+  final Position? at;
 }
 
 /// Fires once, when [when] holds while its stage is the current one. With a [warning] it gives notice then and acts

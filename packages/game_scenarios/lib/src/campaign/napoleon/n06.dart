@@ -38,7 +38,7 @@ final napoleonJena = mission(
       // Ruechel is coming up behind the army: whoever throws everything forward has not secured the camp.
       Stage('first', [
         Goal('first', GroupBroken({'first'}, fewerThan: 7)),
-        Goal('camp', Units(min: 6, area: Area(2, 6, 5, 12))),
+        Goal('camp', Units(min: 6, area: Area(2, 6, 5, 12)), at: Position(x: 3, y: 9)),
       ]),
       Stage('second', [Goal('second', GroupBroken({'second'}, fewerThan: 7))], triggers: [
         Trigger('ruechel', StageAge(0), [

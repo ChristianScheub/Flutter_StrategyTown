@@ -42,7 +42,7 @@ final napoleonBorodino = mission(
       // Their horse makes for the rear: the camp must not be left empty.
       Stage('redoubt', [
         Goal('redoubt', AllOf([StageAge(6), Not(HeldPlace(31, 12, side: 'redoubts'))])),
-        Goal('camp', Units(min: 4, area: Area(2, 10, 6, 16))),
+        Goal('camp', Units(min: 4, area: Area(2, 10, 6, 16)), at: Position(x: 4, y: 13)),
       ], triggers: [
         Trigger('cossacks', StageAge(0), [
           Spawn('platov', [(UnitType.rider, 19, 1), (UnitType.rider, 20, 1), (UnitType.rider, 21, 1), (UnitType.rider, 22, 1), (UnitType.rider, 23, 1), (UnitType.rider, 18, 2), (UnitType.rider, 19, 2), (UnitType.rider, 20, 2), (UnitType.rider, 21, 2), (UnitType.dragoon, 22, 2), (UnitType.dragoon, 23, 2), (UnitType.dragoon, 25, 2)], tag: 'platov'),
