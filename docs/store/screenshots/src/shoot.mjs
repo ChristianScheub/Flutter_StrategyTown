@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [url, saveDir, out, lang = 'en', ...only] = process.argv.slice(2);
-const saves = Object.fromEntries(['realm', 'front', 'europe'].map((n) => [n, JSON.parse(readFileSync(`${saveDir}/${n}_${lang}.json`, 'utf8'))]));
+const saves = Object.fromEntries(['realm', 'front', 'europe', 'campaign', 'waterloo'].map((n) => [n, JSON.parse(readFileSync(`${saveDir}/${n}_${lang}.json`, 'utf8'))]));
 // The buttons are found by their words, taken from the app's own translations.
 const words = JSON.parse(readFileSync(new URL('../../../../flutter_app/assets/i18n/translations.json', import.meta.url), 'utf8'))[lang];
 const t = (key) => key.split(/[:.]/).reduce((o, k) => o[k], words);
@@ -50,6 +50,16 @@ const scenes = {
   '3-europe': ['europe', async () => { await resume(); await wait(60); }, realistic],
   '4-diplomacy': ['realm', async () => { await resume(); await press(starts('hudNav:diplomacy'), 5); }],
   '5-editor': ['realm', async () => { await press(starts('start:newFreeGame'), 3); await press(t('editor:worldMine'), 3); await press(t('editor:newMap'), 4); }],
+  // The card of a chapter with its commander.
+  '6-campaign': ['campaign', async () => { await press(starts('start:campaign'), 6); }],
+  // The last battle of that chapter as it begins, the goals folded away.
+  '7-battle': ['waterloo', async () => {
+    await resume();
+    // On a tablet the goals are open from the start: a tap on their head folds them away.
+    await maybe(/^(Akt|Act) 1:/, 2);
+    for (let i = 0; i < 1; i++) await press(starts('sceneMapControls:zoomOut'), 3);
+    await wait(60);
+  }, realistic],
 };
 
 for (const [device, size] of Object.entries(devices)) {

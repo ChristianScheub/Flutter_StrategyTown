@@ -37,8 +37,12 @@ FIGHT AND NEGOTIATE
 • Make non-aggression pacts and alliances, trade, spy or declare war.
 • Lose your capital and you have 15 rounds to win it back or name a new one.
 
+CAMPAIGN
+• 100 missions in ten chapters, from Antiquity to the modern age.
+• After the basics come nine commanders’ lives, from Alexander and Hannibal through Napoleon to Eisenhower and Elin Varga, a fictional figure of the modern age.
+• Each of these nine chapters ends with a great battle.
+
 PLAY YOUR WAY
-• Campaign with 100 missions in ten chapters, from the Foundations to the modern age.
 • Europe scenarios: today, or around 1300.
 • Map editor: shape your own maps, place the starts, export and import them.
 • Free games on random maps against up to eight rivals named after figures of history and legend, six difficulty levels and different playstyles.
