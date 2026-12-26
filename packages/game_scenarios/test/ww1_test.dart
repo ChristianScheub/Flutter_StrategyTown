@@ -7,8 +7,7 @@ import 'support/bot.dart';
 import 'support/sniper.dart';
 import 'support/solutions_ww1.dart';
 
-/// Chapter 8 is built but not in the campaign's list yet: its missions are registered here and proven the same way as
-/// the others, by a test player that wins each one and by waiting, which wins none.
+/// Chapter 8: every mission is won by a test player and not by waiting or by stupid play.
 void main() {
   setUpAll(() {
     Campaign.install();

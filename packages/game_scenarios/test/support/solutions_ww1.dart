@@ -58,16 +58,19 @@ String stageOf(Bot bot) => bot.state.scenario!.objectives!.stage;
 
 /// The test players of chapter 8.
 final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
-  // The horse stays behind before the crossing, so the flank corps cannot close it; the foot and guns storm the ridge,
-  // and then everybody goes home, past whatever is left of the corps.
+  // The horse and two troops stay behind before the crossing, so the flank corps cannot close it; the foot and guns
+  // storm the ridge, and then everybody goes home, past whatever is left of the corps.
   'foch_01': () => (bot) {
         final stage = stageOf(bot);
         bot.strike();
-        final rear = [for (final id in fighters(bot)) if (bot.unit(id)!.type == UnitType.dragoon) id];
+        final rear = [
+          for (final id in fighters(bot)) if (bot.unit(id)!.type == UnitType.dragoon) id,
+          ...[for (final id in fighters(bot)) if (bot.unit(id)!.type == UnitType.soldierTroop) id].reversed.take(2),
+        ];
         final army = [for (final id in fighters(bot)) if (!rear.contains(id)) id];
         if (stage == 'guns') {
           // The corps that comes too near is met by the horse.
-          hunt(bot, rear, [...foes(bot, {'flank'}).where((p) => p.y >= 6 && p.x <= 20), at(12, 12)].take(1));
+          hunt(bot, rear, [...foes(bot, {'flank'}).where((p) => p.y >= 6 && p.x <= 20), at(12, 9)].take(1));
           hunt(bot, army, [for (final id in group(bot, 'mg')) bot.unit(id)!.position]);
         } else {
           for (final u in [...bot.mine()]) {
