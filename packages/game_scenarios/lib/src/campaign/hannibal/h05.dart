@@ -43,12 +43,12 @@ final hannibalAlps = mission(
       Stage('italy', [Goal('italy', Units(min: 10, area: Area(36, 7, 44, 18)))]),
     ],
     triggers: const [
-      Trigger('first', Units(area: Area(12, 11, 14, 12)), []),
-      Trigger('long', Units(area: Area(11, 4, 14, 5)), []),
-      Trigger('second', Units(area: Area(23, 10, 27, 13)), []),
-      Trigger('third', Units(area: Area(33, 11, 35, 13)), []),
+      Trigger('first', AnyOf([Units(area: Area(12, 11, 14, 12)), GroupStruck({'first'})]), []),
+      Trigger('long', AnyOf([Units(area: Area(11, 4, 14, 5)), GroupStruck({'long'})]), []),
+      Trigger('second', AnyOf([Units(area: Area(23, 10, 27, 13)), GroupStruck({'second'})]), []),
+      Trigger('third', AnyOf([Units(area: Area(33, 11, 35, 13)), GroupStruck({'third'})]), []),
     ],
-    // An ambush moves once the march reaches it.
+    // An ambush moves once the march reaches it, or it is hit from afar.
     orders: const [
       Order('tribes', Assault(), groups: {'first'}, when: Fired('first')),
       Order('tribes', Assault(), groups: {'long'}, when: Fired('long')),

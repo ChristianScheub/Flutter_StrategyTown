@@ -31,7 +31,9 @@ final alexanderSpitamenes = mission(
   objectives: Objectives(
     stages: [
       Stage('hold', const [
-        Goal('villages', Lasting('villages', 8, AllOf([HeldPlace(14, 4), HeldPlace(14, 12), HeldPlace(14, 21)]))),
+        Goal('villages', Lasting('villages', 8, AllOf([HeldPlace(14, 4), HeldPlace(14, 12), HeldPlace(14, 21)]),
+            // The count starts when the first raid is there.
+            paused: Not(Fired('raid1')))),
       ]),
       const Stage('catch', [Goal('catch', GroupBeaten('spit'))]),
     ],
