@@ -26,7 +26,10 @@ class MiniMapView {
   /// Whether the outline is cut to the shown world (a perspective view reaches
   /// far beyond it and would run out of the box).
   final bool bounded;
-  const MiniMapView(this.centre, this.corners, {this.bounded = false});
+
+  /// Whether the mini map stays on the shown world wherever the camera looks (else it reaches to where it looks).
+  final bool held;
+  const MiniMapView(this.centre, this.corners, {this.bounded = false, this.held = false});
 
   /// [polygon] cut to the rectangle [to] (Sutherland-Hodgman, one side after the other).
   static List<Offset> cut(List<Offset> polygon, Rect to) {
@@ -52,7 +55,8 @@ class MiniMapView {
   }
 
   /// The view of the classic map.
-  factory MiniMapView.iso(IsoCamera camera) {
+  /// With [held] (an endless world whose shown part grows with looking around) the outline is cut to the shown world.
+  factory MiniMapView.iso(IsoCamera camera, {bool held = false}) {
     final v = camera.viewport;
     Offset corner(double sx, double sy) {
       final (x, y) = IsoProjection.toWorld(camera.screenToBase(Offset(sx, sy)));
@@ -60,8 +64,63 @@ class MiniMapView {
     }
 
     return MiniMapView(Offset(camera.centerX, camera.centerY),
-        v.width > 0 ? [corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)] : const []);
+        v.width > 0 ? [corner(0, 0), corner(v.width, 0), corner(v.width, v.height), corner(0, v.height)] : const [],
+        bounded: held,
+        held: held);
   }
+}
+
+/// The player's cities (squares) and troops (discs) on the main map seen from far out, each of a fixed size on the screen
+/// in the player's colour with a light rim; [strength] fades them in as the far view takes over.
+class OwnMarksPainter extends CustomPainter {
+  const OwnMarksPainter({required this.camera, required this.cities, required this.troops, required this.strength});
+
+  final IsoCamera camera;
+  final List<Position> cities, troops;
+  final double strength;
+
+  /// The side of a city's square and the width of a troop's disc.
+  static const double citySide = 11, troopWidth = 9;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fill = Paint()..color = const Color(0xFF5B9BE6).withValues(alpha: strength);
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = const Color(0xFFF4F1E8).withValues(alpha: strength);
+    final seen = (Offset.zero & size).inflate(citySide);
+    for (final p in troops) {
+      final at = camera.worldToScreen(p.x + 0.5, p.y + 0.5);
+      if (!seen.contains(at)) continue;
+      canvas.drawCircle(at, troopWidth / 2, fill);
+      canvas.drawCircle(at, troopWidth / 2, rim);
+    }
+    for (final p in cities) {
+      final at = camera.worldToScreen(p.x + 0.5, p.y + 0.5);
+      if (!seen.contains(at)) continue;
+      final square = RRect.fromRectAndRadius(Rect.fromCenter(center: at, width: citySide, height: citySide), const Radius.circular(2));
+      canvas.drawRRect(square, fill);
+      canvas.drawRRect(square, rim);
+    }
+  }
+
+  @override
+  bool shouldRepaint(OwnMarksPainter old) => true;
+}
+
+/// The place of [marks] whose point on the screen is nearest to [tap], within [reach] (null: none).
+Position? nearestMark(List<Position> marks, Offset tap, Offset Function(Position) onScreen, double reach) {
+  Position? best;
+  var near = reach;
+  for (final m in marks) {
+    final d = (onScreen(m) - tap).distance;
+    if (d < near || (d == near && best == null)) {
+      best = m;
+      near = d;
+    }
+  }
+  return best;
 }
 
 /// The mini map of the maps: the known world turned like the main view
@@ -178,17 +237,43 @@ class _MiniMap3DState extends State<MiniMap3D> {
     _picture.ensure(widget.map, e, land: widget.land, borders: false, markOwn: false, background: !first || large);
   }
 
+  /// How the world is laid into the box (for tests).
+  @visibleForTesting
+  MiniMapFit debugFit() => _fit();
+
   MiniMapFit _fit() {
     final e = widget.explored;
     final c = widget.view.centre;
     var x0 = c.dx - 12, x1 = c.dx + 12, y0 = c.dy - 12, y1 = c.dy + 12;
-    if (e.count > 0) {
+    if (widget.view.held && (e.count > 0 || e.showAll)) {
+      x0 = e.frameMinX.toDouble();
+      y0 = e.frameMinY.toDouble();
+      x1 = e.frameMaxX + 1.0;
+      y1 = e.frameMaxY + 1.0;
+    } else if (e.count > 0) {
       x0 = x0 < e.frameMinX ? x0 : e.frameMinX.toDouble();
       y0 = y0 < e.frameMinY ? y0 : e.frameMinY.toDouble();
       x1 = x1 > e.frameMaxX + 1 ? x1 : e.frameMaxX + 1.0;
       y1 = y1 > e.frameMaxY + 1 ? y1 : e.frameMaxY + 1.0;
     }
     return MiniMapFit.of(x0 - 2, y0 - 2, x1 + 2, y1 + 2, widget.size);
+  }
+
+  /// How near to one of the player's own marks a tap goes to it, and from how many tiles across the shown world on (in a
+  /// smaller one the land beside a city can be hit).
+  static const double _nearMark = 24;
+  static const int _wide = 512;
+
+  /// After a tap: onto the player's own city or troop it was near.
+  void _snap(Offset local, MiniMapFit fit) {
+    final e = widget.explored;
+    if (!widget.view.held || e.frameMaxX - e.frameMinX <= _wide) return;
+    final own = nearestMark([
+      for (final b in widget.myBuildings)
+        if (b.type == BuildingType.cityCenter) b.position,
+      for (final u in widget.myUnits) u.position,
+    ], local, (p) => fit.toBox(p.x + 0.5, p.y + 0.5), _nearMark);
+    if (own != null) widget.onJump(own);
   }
 
   void _jump(Offset local, MiniMapFit fit) {
@@ -222,6 +307,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (d) => _jump(d.localPosition, fit),
+        onTapUp: (d) => _snap(d.localPosition, fit),
         onPanUpdate: (d) => _jump(d.localPosition, fit),
         child: RepaintBoundary(
           child: CustomPaint(
@@ -321,6 +407,19 @@ class _MiniMap3DPainter extends CustomPainter {
           outline,
           Rect.fromLTRB(explored.frameMinX.toDouble(), explored.frameMinY.toDouble(), explored.frameMaxX + 1.0,
               explored.frameMaxY + 1.0));
+    }
+    if (outline.isNotEmpty && view.held) {
+      // In a world seen very wide the frame stays something to see: at least 6 px.
+      final shape = Path()..addPolygon([for (final c in outline) fit.toBox(c.dx, c.dy)], true);
+      final box = shape.getBounds();
+      if (box.longestSide < 6) {
+        canvas.drawRect(
+            Rect.fromCenter(center: box.center, width: 6, height: 6),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.4
+              ..color = const Color(0xFFE3C27E));
+      }
     }
     if (outline.isNotEmpty) {
       canvas.drawPath(

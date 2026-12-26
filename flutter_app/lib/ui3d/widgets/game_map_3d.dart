@@ -828,6 +828,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     _flight.dispose();
     _motionTicker.dispose();
     _paceTimer?.cancel();
+    _lookTimer?.cancel();
     _settleTimer?.cancel();
     if (_paceFrame != null) SchedulerBinding.instance.cancelFrameCallbackWithId(_paceFrame!);
     _glide.dispose();
@@ -1006,14 +1007,54 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   /// A tap far out (where there is nothing to select): zooms in on the place.
   void _zoomInOn(Offset screen) {
+    // In a world seen very wide a finger near one of the player's own goes exactly there.
+    final own = widget.explored?.limit == null
+        ? null
+        : nearestMark([
+            for (final b in widget.buildings)
+              if (b.type == BuildingType.cityCenter) b.position,
+            for (final u in widget.units) u.position,
+          ], screen, (p) => _camera.worldToScreen(p.x + 0.5, p.y + 0.5), 24);
+    if (own != null) return _flyToWorld(own.x + 0.5, own.y + 0.5, zoom: _tapZoom);
     final (x, y) = _camera.screenToGround(screen);
     _flyToWorld(x, y, zoom: _tapZoom);
   }
 
   /// Zoomed far out the world is on the screen as a whole: a drag or a flight must not lose it.
   void _keepInView() {
-    final r = _frameRect;
+    // Looking around in an endless world ends at its limit: the middle of the screen does not leave it.
+    final limit = widget.explored?.limit;
+    if (limit != null) {
+      _camera.centerX = _camera.centerX.clamp(limit.minX.toDouble(), limit.maxX + 1.0);
+      _camera.centerY = _camera.centerY.clamp(limit.minY.toDouble(), limit.maxY + 1.0);
+    }
+    final r = limit == null ? _frameRect : _limitRect(limit);
     if (r != null && _camera.zoom < IsoCamera.detailStart) _camera.keepWorldInView(r);
+  }
+
+  static Rect _limitRect(({int minX, int minY, int maxX, int maxY}) l) =>
+      Rect.fromLTRB(l.minX.toDouble(), l.minY.toDouble(), l.maxX + 1.0, l.maxY + 1.0);
+
+  Timer? _lookTimer;
+
+  void _lookSoon() {
+    _lookTimer?.cancel();
+    _lookTimer = Timer(_settle, () {
+      if (mounted) _lookAround();
+    });
+  }
+
+  /// What is on the screen, once the camera rests, belongs to the shown world (an endless one without fog of war).
+  void _lookAround() {
+    final explored = widget.explored;
+    if (_gesturing || explored?.limit == null) return;
+    final corners = MiniMapView.iso(_camera).corners;
+    if (corners.isEmpty) return;
+    explored!.view = [for (final c in corners) (c.dx, c.dy)];
+    final xs = [for (final c in corners) c.dx], ys = [for (final c in corners) c.dy];
+    if (explored.lookAt(xs.reduce(math.min).floor(), ys.reduce(math.min).floor(), xs.reduce(math.max).ceil(), ys.reduce(math.max).ceil())) {
+      setState(() {});
+    }
   }
 
 
@@ -1150,6 +1191,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
 
   void _onScaleEnd(ScaleEndDetails d) {
     _gesturing = false;
+    // Held still before lifting: nothing is built any more that would ask.
+    _lookSoon();
     if (_drawing) {
       _drawing = false;
       widget.planInput?.onDragEnd?.call();
@@ -1385,6 +1428,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final view = (_camera.centerX, _camera.centerY, _camera.zoom, size);
     final rested = view == _builtView;
     _builtView = view;
+    // Its own timer: a build that sees the same view must not call off looking around.
+    if (!rested) _lookSoon();
     _settleTimer?.cancel();
     _settleTimer = rested
         ? null
@@ -1738,7 +1783,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       // The map zooms out until the whole shown world is on the screen (and no less far than it
       // always did); where the world is small that is the old limit.
       _frameRect = _worldFrame(explored);
-      _camera.zoomFloor = _frameRect == null ? IsoCamera.minZoom : _camera.fitZoom(_frameRect!);
+      // In an endless world without fog of war it zooms out further, to as far as looking around may take it.
+      final reach = explored?.limit == null ? _frameRect : _limitRect(explored!.limit!);
+      _camera.zoomFloor = reach == null ? IsoCamera.minZoom : _camera.fitZoom(reach);
       if (_camera.zoom < _camera.zoomFloor) {
         _camera.zoom = _camera.zoomFloor;
         _keepInView();
@@ -1925,7 +1972,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                             painter: TerrainCoarsePainter(
                               coarse: _coarse,
                               camera: _camera.copy(),
-                              typeAt: widget.map.terrainAt,
+                              // An endless world is made as it is looked at: nothing past its end, and spread over frames.
+                              typeAt: explored?.limit == null ? widget.map.terrainAt : TerrainCoarse.within(widget.map.terrainAt, ExploredArea.worldEdge),
+                              waits: explored?.limit != null,
                               seen: seen,
                               mapStamp: farStamp,
                               seenStamp: _seenVersion,
@@ -2023,6 +2072,21 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               // Nothing known yet (before the first game starts): no mini map,
               // else only its view frame would stand there, like a broken sign.
               // While a plan is drawn on the map, the mini map and its buttons give it their room.
+              // Far out in an endless world the player's own are too small to see: marks of a fixed size show them.
+              if (explored?.limit != null && coarseAmount > 0)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      key: const ValueKey('own-marks'),
+                      painter: OwnMarksPainter(
+                        camera: _camera.copy(),
+                        cities: [for (final b in widget.buildings) if (b.type == BuildingType.cityCenter) b.position],
+                        troops: [for (final u in widget.units) u.position],
+                        strength: coarseAmount,
+                      ),
+                    ),
+                  ),
+                ),
               if (explored != null && explored.count > 0 && !widget.ending && widget.planInput == null) _miniMap(explored),
               if (_foundingNote != null) FoundingNote(_foundingNote!),
             ],
@@ -2075,13 +2139,25 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           myBuildings: widget.buildings,
           myUnits: widget.units,
           enemyBuildings: widget.enemyBuildings ?? const [],
-          view: MiniMapView.iso(_camera),
+          view: MiniMapView.iso(_camera, held: explored.limit != null),
           arrivals: widget.arrivals,
           waiting: widget.waiting,
           size: size,
           onJump: (p) {
             _queue.playerMoved();
-            flyTo(p);
+            // With the whole of an endless world on the screen it stands in the middle: a jump has to come nearer.
+            if (explored.limit != null && _camera.zoom < IsoCamera.detailStart) {
+              // At once: a flight begun anew with every step of a drag would not get anywhere.
+              _flight.stop();
+              setState(() {
+                _camera.zoom = _tapZoom;
+                _camera.centerX = p.x + 0.5;
+                _camera.centerY = p.y + 0.5;
+                _keepInView();
+              });
+            } else {
+              flyTo(p);
+            }
           },
           land: _worldLand(_ownerColorsNow),
         ),
