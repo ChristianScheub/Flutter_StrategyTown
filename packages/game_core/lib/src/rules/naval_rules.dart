@@ -97,14 +97,19 @@ class NavalRules {
     return true;
   }
 
+  /// Like [canLandOn], on a tile no unit stands on: where the computer players put their troops ashore, so that a
+  /// landing spreads along the beach instead of piling up on one tile.
+  static bool canLandAlone(GameState state, String playerId, Position target) =>
+      !_occupied(state, target) && canLandOn(state, playerId, target);
+
   /// [canLandOn] for many tiles of one state: who stands where (and the
   /// dams) is collected once.
-  static bool Function(Position) landing(GameState state, String playerId) {
+  static bool Function(Position) landing(GameState state, String playerId, {bool alone = false}) {
     int key(Position p) => (p.x + 16384) * 32768 + (p.y + 16384);
     final aboard = {for (final ids in state.cargo.values) ...ids};
     final standing = {
       for (final u in state.units)
-        if (!_sharesTile(state, playerId, u.ownerID) && !aboard.contains(u.id)) key(u.position),
+        if ((alone || !_sharesTile(state, playerId, u.ownerID)) && !aboard.contains(u.id)) key(u.position),
     };
     final foreign = <int>{}, dams = <int>{};
     for (final b in state.buildings) {
