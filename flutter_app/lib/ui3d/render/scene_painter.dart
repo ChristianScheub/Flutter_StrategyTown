@@ -1,3 +1,5 @@
+import '../hud/waiting_units.dart';
+import '../widgets/waiting_mark.dart';
 import '../hud/arrival_news.dart';
 import '../widgets/arrival_mark.dart';
 import '../hud/hud_style.dart';
@@ -135,6 +137,9 @@ class SceneOverlay {
 
   /// Units of a mission on their way: a mark on the tile where each arrives.
   final List<Coming> arrivals;
+
+  /// Units waiting to be handed over: grey, with their name.
+  final List<WaitingUnit> waiting;
   final List<Position> rallyPath;
 
   /// The zones round the cities and the free sites for a selected settler
@@ -180,6 +185,7 @@ class SceneOverlay {
     this.settlerSites = const [],
     this.rallyFlags = const [],
     this.arrivals = const [],
+    this.waiting = const [],
     this.rallyPath = const [],
     this.founding,
     this.zones,
@@ -455,6 +461,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.events case final marks?) _battleMarks(canvas, marks);
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
       if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
+      if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
@@ -1283,6 +1290,34 @@ class ScenePainter extends CustomPainter {
         canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
         name.paint(canvas, back.topLeft + const Offset(7, 3));
       }
+      canvas.restore();
+    }
+  }
+
+  /// What waits to be handed over: a broken frame on its tile, a grey figure and, not too far out, its name.
+  void _waiting(Canvas canvas) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    for (final unit in overlay.waiting) {
+      final p = unit.place;
+      if (!_shows(p.x, p.y)) continue;
+      final h = field.standHeight(p.x, p.y);
+      paintWaitingFrame(canvas, [
+        IsoProjection.toBase(p.x.toDouble(), p.y.toDouble(), h),
+        IsoProjection.toBase(p.x + 1.0, p.y.toDouble(), h),
+        IsoProjection.toBase(p.x + 1.0, p.y + 1.0, h),
+        IsoProjection.toBase(p.x.toDouble(), p.y + 1.0, h),
+      ], 2.5 * k);
+      final base = _groundOf(p);
+      paintWaitingFigure(canvas, base, unit.type, 30);
+      // Far out only the mark stays.
+      if (camera.zoom < .6 || unit.name.isEmpty) continue;
+      canvas.save();
+      canvas.translate(base.dx, base.dy);
+      canvas.scale(k);
+      final name = _signText(unit.name, 12, FontWeight.w700, HudStyle.text);
+      final back = Rect.fromCenter(center: const Offset(0, 30), width: name.width + 14, height: name.height + 6);
+      canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
+      name.paint(canvas, back.topLeft + const Offset(7, 3));
       canvas.restore();
     }
   }

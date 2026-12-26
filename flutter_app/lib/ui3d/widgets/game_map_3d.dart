@@ -13,6 +13,7 @@ import 'package:game_core/game_core.dart';
 
 import 'free_view.dart';
 import 'reveal_queue.dart';
+import '../hud/waiting_units.dart';
 import '../hud/arrival_news.dart';
 import '../../widgets/map_controller.dart';
 import '../../widgets/map_description.dart';
@@ -113,6 +114,10 @@ class GameMap3D extends StatefulWidget {
   final List<SettlerSite> settlerSites;
   final List<RallyFlag> rallyFlags;
   final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
+
+  /// Before [onTileTap]: the waiting unit the tap was near (null: none).
+  final void Function(Position?)? onNearWaiting;
   final List<Position> rallyPath;
 
   /// While a settler is selected in a game with a city gap: the zones round
@@ -225,6 +230,8 @@ class GameMap3D extends StatefulWidget {
     this.settlerSites = const [],
     this.rallyFlags = const [],
     this.arrivals = const [],
+    this.waiting = const [],
+    this.onNearWaiting,
     this.rallyPath = const [],
     this.founding,
     this.onOverview,
@@ -314,6 +321,8 @@ class GameMap3D extends StatefulWidget {
         settlerSites: map.settlerSites,
         rallyFlags: map.rallyFlags,
         arrivals: map.arrivals,
+        waiting: map.waiting,
+        onNearWaiting: map.onNearWaiting,
         rallyPath: map.rallyPath,
         founding: map.founding,
         onOverview: map.onOverview,
@@ -1488,6 +1497,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     switch (tap) {
       case TapTile(:final position):
         _foundingNoteFor(position);
+        // (the tile tapped stays what it is: who asks for a command gets this one)
+        widget.onNearWaiting?.call(_waitingAt(d.localPosition, position));
         widget.onTileTap(position);
       case TapUnit(:final id):
         widget.onUnitTap(id);
@@ -1496,6 +1507,30 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       case ChooseAt(:final position):
         _choose(position);
     }
+  }
+
+  /// A waiting unit is small on a map seen from far: a tap within 48 dp of its figure, or on its name, is near it. Null
+  /// where something stands on the tile tapped or on the waiting one.
+  Position? _waitingAt(Offset at, Position tile) {
+    bool taken(Position p) =>
+        widget.units.any((u) => u.position == p) ||
+        widget.buildings.any((b) => b.position == p) ||
+        (widget.enemyUnits?.any((u) => u.position == p) ?? false) ||
+        (widget.enemyBuildings?.any((b) => b.position == p) ?? false);
+    // A tap on a waiting unit's own tile means that one, whatever figure of a neighbour reaches over it.
+    if (taken(tile) || widget.waiting.any((u) => u.place == tile)) return null;
+    Position? nearest;
+    var best = double.infinity;
+    for (final unit in widget.waiting) {
+      final p = unit.place;
+      final ground = _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
+      final figure = Rect.fromCenter(center: ground.translate(0, -10), width: 48, height: 48);
+      final sign = Rect.fromCenter(center: ground.translate(0, 30), width: 96, height: 24);
+      if (taken(p) || !(figure.contains(at) || (_camera.zoom >= .6 && unit.name.isNotEmpty && sign.contains(at)))) continue;
+      final distance = (at - figure.center).distanceSquared;
+      if (distance < best) (nearest, best) = (p, distance);
+    }
+    return nearest;
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a
@@ -1826,6 +1861,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           settlerSites: widget.settlerSites,
           rallyFlags: widget.rallyFlags,
           arrivals: widget.arrivals,
+          waiting: widget.waiting,
           rallyPath: widget.rallyPath,
           zones: widget.cityZones,
           // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
@@ -2041,6 +2077,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           enemyBuildings: widget.enemyBuildings ?? const [],
           view: MiniMapView.iso(_camera),
           arrivals: widget.arrivals,
+          waiting: widget.waiting,
           size: size,
           onJump: (p) {
             _queue.playerMoved();
