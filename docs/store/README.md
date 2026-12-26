@@ -8,6 +8,7 @@
 | Screenshots und Feature-Grafik | [screenshots/](screenshots/) |
 | Play-Console-Angaben (Datensicherheit, Konto) | [play-store.md](play-store.md) |
 | App Bundle bauen und zu Play hochladen | [play-upload.md](play-upload.md) |
+| iOS-Build bauen und nach TestFlight bringen | [ios-upload.md](ios-upload.md) |
 
 ## Icons
 
