@@ -13,7 +13,7 @@ const _sections = {_front, _elephants, _wings, _guard};
 const _fleesBelow = 30;
 
 /// The far bank beyond the upper ford.
-const _bank = Area(22, 1, 27, 9);
+const _bank = Area(22, 1, 26, 9);
 
 /// The Hydaspes, 326 BC: cross upriver, break the elephants, beat the king until he yields.
 final alexanderHydaspes = mission(
@@ -66,6 +66,8 @@ final alexanderHydaspes = mission(
       ]),
       // Porus moves only once men stand on his bank.
       Trigger('landed', Units(min: 4, area: _bank), []),
+      // Pushing on past the bank into his lines while his elephants stand: it costs a star, nothing else.
+      Trigger('forward', AllOf([Not(GroupBroken({_elephants}, fewerThan: 3)), Units(min: 4, area: Area(27, 1, 44, 28))]), []),
     ],
     orders: [
       Order('porus', Assault(), groups: {_elephants}, when: Fired('landed')),
@@ -75,7 +77,7 @@ final alexanderHydaspes = mission(
     ],
     defeat: [Not(HeldPlace(6, 16)), commanderLost, Not(Units(min: 10))],
     roundLimit: 90,
-    stars: [Goal('riders', LostAtMost(8, units: {UnitType.rider})), Goal('fast', ByRound(40))],
+    stars: [Goal('riders', LostAtMost(8, units: {UnitType.rider})), Goal('ford', Not(Fired('forward')))],
     locks: antiquity,
     hints: [Hint('bows', InStage('elephants'))],
     battle: Battle(
