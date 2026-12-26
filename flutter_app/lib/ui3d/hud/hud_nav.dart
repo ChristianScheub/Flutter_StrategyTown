@@ -455,7 +455,7 @@ class MoreMenuData {
   final bool canLeaveToMenu;
 
   /// Asked before a save chosen in the list replaces the running game (see [SaveLoad3D.beforeLoad]).
-  final Future<bool> Function(String key)? beforeLoad;
+  final Future<bool> Function()? beforeLoad;
 
   /// The game is over: leaving it or starting another asks nothing.
   final bool over;

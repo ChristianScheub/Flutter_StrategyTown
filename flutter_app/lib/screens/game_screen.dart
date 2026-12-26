@@ -224,13 +224,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The game saves itself every 15 minutes (and when the app goes to the
   /// background), with its recording.
-  /// A save that is about to be loaded: an autosave made meanwhile does not push it out.
-  String? _spare;
-
   late final AutoSaver _autoSaver = AutoSaver(
     read: () => ref.read(gameStateProvider),
     save: (state) async {
-      final ok = await SaveGameService.autoSave(state, spare: _spare);
+      final ok = await SaveGameService.autoSave(state);
       if (ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.t('gameScreen:autosaved')), duration: const Duration(seconds: 2)));
@@ -803,7 +800,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (!mounted) return;
       final title = context.t('gameScreen:loadAutosaveTitle');
       final (state: gameState, :stayed) =
-          await loadInPlace(_dialogContext, latest['key'], (key) => _keepRunningGame(key, title));
+          await loadInPlace(_dialogContext, latest['key'], () => _keepRunningGame(title));
+      // (left for the main menu while the save was read: nothing of it may wait for the next game)
+      if (!mounted) return SaveGameService.dropLoaded();
       if (stayed) return;
       if (gameState != null) {
         // Update the game state - use prefixed provider
@@ -829,19 +828,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
   }
 
-  /// Before the save [key] takes the place of a running game: asks, then keeps that game as an autosave. False: stay
-  /// with it (the player said so, or it could not be saved). A finished game is let go without a question.
-  Future<bool> _keepRunningGame(String key, String title) async {
+  /// Before a save takes the place of a running game: asks, then keeps that game as an autosave. False: stay with it
+  /// (the player said so, or it could not be saved). A finished game is let go without a question.
+  Future<bool> _keepRunningGame(String title) async {
     if (ref.read(gameStateProvider).isGameOver) return true;
     if (!await _askToGo(title, context.t('gameScreen:loadAutosaveText'), context.t('gameScreen:load'))) return false;
     if (!mounted) return false;
-    _spare = key;
-    final bool saved;
-    try {
-      saved = await _autoSaver.tick(force: true);
-    } finally {
-      _spare = null;
-    }
+    // (a round that ran meanwhile may have ended the game: there is nothing left to keep)
+    if (ref.read(gameStateProvider).isGameOver) return true;
+    final saved = await _autoSaver.tick(force: true);
     if (!saved && mounted) _say(SaveGameService.saveMessage(false, ''));
     return saved && mounted;
   }
@@ -2075,7 +2070,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MoreMenuData(
       onAction: (key) => _menuAction(key),
       canLeaveToMenu: Navigator.of(context).canPop(),
-      beforeLoad: (key) => _keepRunningGame(key, context.t('gameScreen:loadSaveTitle')),
+      beforeLoad: () => _keepRunningGame(context.t('gameScreen:loadSaveTitle')),
       over: gameState.isGameOver,
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
       defenseView: _defenseView,

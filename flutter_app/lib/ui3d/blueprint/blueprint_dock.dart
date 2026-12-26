@@ -19,9 +19,6 @@ import 'blueprint_card.dart' show confirmBlueprint;
 import 'blueprint_ui.dart';
 import 'step_strip.dart';
 
-/// The panel of the blueprint mode, in place of the action panel: the steps,
-/// what can be done with the chosen one or with the brush, the brushes, and
-/// Undo and Done within the thumb's reach. The map stays free above it.
 /// Out of the blueprint mode without building (the "X", and Back): asks first if something was changed.
 Future<void> leaveBlueprint(BuildContext context, BlueprintUi ui) async {
   if (!ui.changed ||
@@ -32,6 +29,9 @@ Future<void> leaveBlueprint(BuildContext context, BlueprintUi ui) async {
   }
 }
 
+/// The panel of the blueprint mode, in place of the action panel: the steps,
+/// what can be done with the chosen one or with the brush, the brushes, and
+/// Undo and Done within the thumb's reach. The map stays free above it.
 class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
   final BlueprintUi ui;
   const BlueprintDock({super.key, required this.ui});

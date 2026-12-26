@@ -155,6 +155,9 @@ void main() {
 
     await tester.tap(find.byKey(ValueKey('save:$oldest')));
     await settle(tester);
+    // The game saves itself while the question is open (the app goes to the background).
+    expect(await tester.runAsync(() => SaveGameService.autoSave(c.read(gameStateProvider))), isTrue);
+    expect((await autos()).map((s) => s['key']), contains(oldest), reason: 'the chosen save stays meanwhile');
     await tester.tap(find.widgetWithText(FilledButton, 'Load'));
     await settle(tester);
     expect(c.read(gameStateProvider).turn, running - SaveGameService.autoSavesKept);
@@ -171,6 +174,17 @@ void main() {
     await choose(broken);
     expect(find.text('Load this save?'), findsNothing);
     expect(c.read(gameStateProvider).turn, now);
+  });
+
+  testWidgets('the check before the question lays nothing of the save aside', (tester) async {
+    final c = await start(tester);
+    expect(await tester.runAsync(() => SaveGameService.saveGame(c.read(gameStateProvider), name: 'walking')), isTrue);
+    final key = (await tester.runAsync(SaveGameService.getSaveList))!.single['key'] as String;
+    expect(await tester.runAsync(() => SaveGameService.checkGame(key)), isNotNull);
+    expect(AutoHarvestSave.pendingOrders, isNull);
+    expect(AutoHarvestSave.pendingUpgrade, isNull);
+    expect(AutoHarvestSave.pendingAreas, isNull);
+    expect(RecordingSave.pending, isNull);
   });
 
   testWidgets('back closes a window, then what is being chosen, then the selection, and only then asks', (tester) async {

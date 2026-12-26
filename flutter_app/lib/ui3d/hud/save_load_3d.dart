@@ -59,20 +59,26 @@ class SaveEntry {
   }
 }
 
+/// Reads the save [key] to take the place of the game on the screen. Where [keep] is given (a game is running) it is
+/// asked only for a save that can be loaded; until the answer nothing of the save is laid aside and no autosave pushes
+/// it out. [stayed]: the running game stays. Else [state] null: it could not be loaded (see
+/// [SaveGameService.lastLoadProblem]).
+Future<({GameState? state, bool stayed})> loadInPlace(BuildContext context, String key, Future<bool> Function()? keep) async {
+  if (keep == null) return (state: await FullVersionWindow.loadSave(context, key), stayed: false);
+  SaveGameService.spared = key;
+  try {
+    final found = await FullVersionWindow.loadSave(context, key, read: SaveGameService.checkGame);
+    if (found == null || !context.mounted) return (state: null, stayed: false);
+    if (!await keep() || !context.mounted) return (state: null, stayed: true);
+    return (state: await FullVersionWindow.loadSave(context, key), stayed: false);
+  } finally {
+    SaveGameService.spared = null;
+  }
+}
+
 /// Saving and loading in the style of the 3D interface: big rows that are
 /// easy to hit with a finger. Loading is one tap on a save; saving can
 /// replace an existing save.
-/// Reads the save [key] to take the place of the game on the screen. Where [keep] is given (a game is running) it is
-/// asked only for a save that can be loaded, and nothing of the save is laid aside while the question is open.
-/// [stayed]: the running game stays. Else [state] null: it could not be loaded (see [SaveGameService.lastLoadProblem]).
-Future<({GameState? state, bool stayed})> loadInPlace(BuildContext context, String key, Future<bool> Function(String key)? keep) async {
-  final first = await FullVersionWindow.loadSave(context, key);
-  if (first == null || keep == null) return (state: first, stayed: false);
-  SaveGameService.dropLoaded();
-  if (!await keep(key) || !context.mounted) return (state: null, stayed: true);
-  return (state: await FullVersionWindow.loadSave(context, key), stayed: false);
-}
-
 class SaveLoad3D extends ConsumerStatefulWidget {
   final bool saving;
 
@@ -80,8 +86,8 @@ class SaveLoad3D extends ConsumerStatefulWidget {
   /// called instead of closing once the game is saved or loaded.
   final VoidCallback? onDone;
 
-  /// Asked before the save with the key replaces the running game, which it keeps; false: do not load.
-  final Future<bool> Function(String key)? beforeLoad;
+  /// Asked before a save replaces the running game, which it keeps; false: do not load.
+  final Future<bool> Function()? beforeLoad;
 
   const SaveLoad3D({super.key, required this.saving, this.onDone, this.beforeLoad});
 
@@ -154,7 +160,8 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (_busy) return;
     setState(() => _busy = true);
     final (:state, :stayed) = await loadInPlace(context, save.key, widget.beforeLoad);
-    if (!mounted) return;
+    // The window was closed while the save was read: the game goes on, and nothing of the save may wait for it.
+    if (!mounted) return SaveGameService.dropLoaded();
     setState(() => _busy = false);
     if (stayed) return;
     if (state == null) {

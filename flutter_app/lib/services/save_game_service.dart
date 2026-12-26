@@ -275,7 +275,13 @@ class SaveGameService {
 
   /// Loads a game state by its key
   /// Returns the loaded GameState if successful, null otherwise
-  static Future<GameState?> loadGame(String saveKey) async {
+  static Future<GameState?> loadGame(String saveKey) => _read(saveKey, handOver: true);
+
+  /// The game of [saveKey] as [loadGame] would give it (null and [lastLoadProblem] alike), with nothing of the save laid
+  /// aside for the game screen: whether it can be loaded, asked while another game goes on.
+  static Future<GameState?> checkGame(String saveKey) => _read(saveKey, handOver: false);
+
+  static Future<GameState?> _read(String saveKey, {required bool handOver}) async {
     lastLoadProblem = null;
     try {
       final store = await SaveStore.instance();
@@ -297,6 +303,7 @@ class SaveGameService {
         lastLoadProblem = LoadProblem.needsFullVersion;
         return null;
       }
+      if (!handOver) return loaded;
       await AutoHarvestSave.loadFor(store, saveKey);
       await RecordingSave.loadFor(store, saveKey);
       // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).
@@ -354,6 +361,9 @@ class SaveGameService {
     pendingViewed = null;
   }
 
+  /// A save that is about to be loaded: no autosave pushes it out, one that is being written already included.
+  static String? spared;
+
   /// The name of the saves the game makes by itself.
   static const String autoSaveName = 'Autosave';
 
@@ -364,16 +374,16 @@ class SaveGameService {
   /// Saves the game as an autosave and deletes the autosaves beyond the latest
   /// [autoSavesKept]. If the storage is full, the oldest ones go first and it is
   /// tried once more. True if the game was saved.
-  static Future<bool> autoSave(GameState gameState, {String? spare}) async {
+  static Future<bool> autoSave(GameState gameState) async {
     const name = autoSaveName;
     var ok = false;
     try {
       ok = await saveGame(gameState, name: name);
       if (!ok) {
-        await _pruneAutoSaves(keep: 1, spare: spare);
+        await _pruneAutoSaves(keep: 1);
         ok = await saveGame(gameState, name: name);
       }
-      if (ok) await _pruneAutoSaves(keep: autoSavesKept, spare: spare);
+      if (ok) await _pruneAutoSaves(keep: autoSavesKept);
     } catch (e) {
       // The list of saves cannot be read or written. Whoever saves on the way out must get an answer, not an error.
       debugPrint('Error autosaving: $e');
@@ -383,12 +393,12 @@ class SaveGameService {
 
   static bool _isAutoSave(Map<String, dynamic> save) => (save['name'] as String? ?? '').startsWith(autoSaveName);
 
-  static Future<void> _pruneAutoSaves({required int keep, String? spare}) async {
+  static Future<void> _pruneAutoSaves({required int keep}) async {
     final autos = (await getSaveList()).where(_isAutoSave).toList()
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
     for (final old in autos.take(autos.length > keep ? autos.length - keep : 0)) {
       final key = old['key'] as String;
-      if (key == spare) continue; // about to be loaded
+      if (key == spared) continue; // about to be loaded
       // A save that can no longer be loaded is not thrown away behind the player's back.
       if (await _isNoLongerLoadable(key)) continue;
       await deleteSave(key);
