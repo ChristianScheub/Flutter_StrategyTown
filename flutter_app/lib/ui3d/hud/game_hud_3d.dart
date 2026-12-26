@@ -29,6 +29,7 @@ import 'keys_window.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/player_names.dart';
+import '../widgets/mini_map_3d.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -1062,12 +1063,13 @@ class _GameHud3DState extends State<GameHud3D> {
     final battle = mission && ObjectiveLibrary.of(scenario!.id).battle != null;
     final sideways = size.width > size.height;
     final bar = rail ? 0.0 : HudBar.height;
-    final under = drop + safe.top + (compact ? 146 : 190);
+    // As high as the mini map and its button are: it grows at its own width, not where the screen stops being narrow.
+    final under = drop + safe.top + (size.width < MiniMap3D.largeFrom ? 146 : 190);
     // Below the mini map there is no room in a low window: the act panel and open goals stand beside it.
     final beside = mission && sideways && size.height < 560 && (battle || _goalsOpen);
     const key = ValueKey('missionSpot');
     final top = beside ? drop + safe.top + 64 : under;
-    final left = (rail ? HudBar.railWidth : 0.0) + safe.left + (beside ? (size.width < 600 ? 134.0 : 200.0) : 60);
+    final left = (rail ? HudBar.railWidth : 0.0) + safe.left + (beside ? (size.width < MiniMap3D.largeFrom ? 134.0 : 200.0) : 60);
     if (!mission) return Positioned(key: key, top: top, left: left, child: panel);
     final room = size.height - top - bar - safe.bottom - 8;
     return Positioned(
