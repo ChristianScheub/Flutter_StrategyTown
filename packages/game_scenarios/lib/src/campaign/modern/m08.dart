@@ -62,7 +62,7 @@ final rescue = mission(
       // The reserve closes the valley a few rounds after the prisoners are out.
       Trigger('reserve', AllOf([InStage('out'), StageAge(5)]), []),
     ],
-    orders: const [Order('pursuit', Hold(Area(18, 2, 20, 21)), groups: {'reserve'}, when: Not(Fired('reserve')))],
+    orders: const [Order('pursuit', Hold(Area(18, 2, 20, 21)), groups: {'reserve'}, when: Not(AnyOf([Fired('reserve'), GroupHit({'reserve'})])))],
     defeat: const [
       AllOf([Fired('workers'), Not(GroupLeft({'workers'}, min: 3))]),
       Not(Units(types: {UnitType.commander})),
