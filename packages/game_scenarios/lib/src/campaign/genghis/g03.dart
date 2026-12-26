@@ -46,7 +46,7 @@ final genghisTatars = mission(
             (UnitType.rider, 1, 2), (UnitType.rider, 2, 2), (UnitType.rider, 3, 2), (UnitType.rider, 4, 2),
             (UnitType.rider, 1, 3), (UnitType.rider, 2, 3), (UnitType.rider, 3, 3), (UnitType.rider, 4, 3),
           ], tag: 'band'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     triggers: const [

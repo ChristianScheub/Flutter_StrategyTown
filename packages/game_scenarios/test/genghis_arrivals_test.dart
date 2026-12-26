@@ -1,0 +1,62 @@
+import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
+import 'package:test/test.dart';
+
+import 'support/bot.dart';
+
+/// No unit of Genghis Khan's chapter appears from nowhere, and the troops that wait do not let themselves be shot.
+void main() {
+  setUpAll(() {
+    Campaign.install();
+    TurnOrchestrator.verbose = false;
+  });
+  setUp(() => GameRng.seed(5));
+
+  final chapter = Campaign.chapters.firstWhere((c) => c.id == 'genghis');
+
+  test('every arrival is given notice, or is the unit that waits on the map', () {
+    for (final m in chapter.missions) {
+      final o = m.objectives!;
+      for (final trigger in o.allTriggers) {
+        for (final spawn in trigger.then.whereType<Spawn>()) {
+          if (trigger.warning >= 2) continue;
+          for (final (type, x, y) in spawn.units) {
+            expect(o.waiting.any((w) => w.trigger == trigger.id && w.type == type && w.x == x && w.y == y), isTrue,
+                reason: '${m.id} ${trigger.id}');
+          }
+        }
+      }
+    }
+  });
+
+  for (final (id, side, fired) in const [
+    ('genghis_01', 'hunt', 'huntStruck'),
+    ('genghis_02', 'ambush', 'ambushStruck'),
+    ('genghis_09', 'gate', 'gateStruck'),
+  ]) {
+    test('$id: the waiting $side rides as soon as one of them is wounded', () {
+      final bot = Bot(id);
+      final ids = bot.state.scenario!.objectives!.tags[side]!.toSet();
+      bot.play((_) {}, rounds: 1);
+      expect(bot.state.scenario!.objectives!.fired, isNot(contains(fired)));
+      // An archer shoots at one of them from as far as the bow reaches.
+      final archer = bot.mine().firstWhere((u) => u.type == UnitType.archer);
+      var shot = false;
+      for (final target in [for (final u in bot.state.units) if (ids.contains(u.id)) u]) {
+        for (final (dx, dy) in const [(-3, 0), (3, 0), (0, -3), (0, 3), (-2, 0), (2, 0), (0, -2), (0, 2)]) {
+          final from = Position(x: target.position.x + dx, y: target.position.y + dy);
+          if (shot || !bot.state.map.getTile(from).isWalkable || bot.state.units.any((u) => u.position == from)) continue;
+          final kept = bot.state;
+          bot.state = kept.copyWith(units: [for (final u in kept.units) u.id == archer.id ? u.copyWith(position: from) : u]);
+          shot = bot.run(Attack(bot.me, archer.id, target.position));
+          if (!shot) bot.state = kept;
+        }
+      }
+      expect(shot, isTrue);
+      final before = {for (final u in bot.state.units) if (ids.contains(u.id)) u.id: u.position};
+      bot.play((_) {}, rounds: 2);
+      expect(bot.state.scenario!.objectives!.fired, contains(fired));
+      expect(bot.state.units.any((u) => before[u.id] != null && before[u.id] != u.position), isTrue);
+    });
+  }
+}
