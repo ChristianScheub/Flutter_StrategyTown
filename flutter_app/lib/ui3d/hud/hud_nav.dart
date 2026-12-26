@@ -452,6 +452,9 @@ class MoreMenuData {
   final void Function(String key) onAction;
   final bool canLeaveToMenu;
 
+  /// The game is over: leaving it or starting another asks nothing.
+  final bool over;
+
   /// Whether the player has a city to jump to.
   final bool hasCity;
 
@@ -474,6 +477,7 @@ class MoreMenuData {
   const MoreMenuData({
     required this.onAction,
     required this.canLeaveToMenu,
+    this.over = false,
     this.hasCity = true,
     this.limited = false,
     required this.defenseView,
@@ -671,9 +675,9 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-autosave'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
         _Entry(const ValueKey('more-load_autosave'), Icons.restore, context.t('hudNav:loadLastAutosave'), '', () => d.onAction('load_autosave')),
         _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
-        _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
+        _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
         if (d.canLeaveToMenu)
-          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), context.t('hudNav:asksFirst'), () => d.onAction('main_menu'), danger: true),
+          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('main_menu'), danger: true),
         if (d.onGiveUp != null)
           _Entry(const ValueKey('more-give_up'), Icons.flag, context.t('giveUp:menu'), context.t('giveUp:menuStatus'), d.onGiveUp!,
               danger: true, apart: true, words: context.t('giveUp:searchWords')),

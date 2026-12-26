@@ -391,6 +391,8 @@ void main() {
     await wait();
     final entry = find.byKey(const ValueKey('more-new_game'));
     await tester.ensureVisible(entry);
+    // Nothing asks any more, and the entry does not say so.
+    expect(find.text('asks first'), findsNothing);
     await tester.tap(entry);
     await wait(12);
     expect(find.byType(AlertDialog), findsNothing);
