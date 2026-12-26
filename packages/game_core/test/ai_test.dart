@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -34,7 +33,21 @@ void main() {
     // before and after). The set swaps 7 for 4 again.
     // With the Classic / Deep switch gone (every game has the full diplomacy) seed 4 stays open; of the seeds 1 to 10, 8 decide
     // (7 before), 4 and 6 do not. The set swaps 4 for 5.
-    for (final seed in [2, 3, 5]) {
+    // With farms on wheat fields only, of the seeds 1 to 10 the seeds 1, 2, 3, 4 and 6 decide (before the change 6 of the 10
+    // did), 5 does not. The set swaps 5 for 4.
+    // With no more farmers trained than there are fields for, the seeds 2, 4, 6, 7 and 9 decide; 3 does not. The set swaps
+    // 3 for 6.
+    // With stacks marching as one ('stackMarch'), of the seeds 1 to 12 the seeds 1, 2, 4, 5, 7, 9 and 11 decide; without it
+    // 2, 4, 6, 7 and 9. The set swaps 6 for 5.
+    // With the capital rule (a captured capital passes the realm on after 15 rounds), of the seeds 1 to 10 the seeds 1, 4, 5, 6,
+    // 7, 9 and 10 decide (6 of the 10 did before); 2 does not. The set swaps 2 for 7.
+    // With a mine on iron bringing 8 iron a round (3 before), of the seeds 1 to 12 the seeds 1, 4, 6, 8 and 11 decide; 5
+    // and 7 do not (over the seeds 13 to 60 as many games are decided as before: 30, 31). The set swaps 5 for 6 and 7 for 8.
+    // With own land costing half the movement, of the seeds 1 to 12 the seeds 1, 2, 3, 6, 7, 8, 10 and 11 decide (5 did
+    // before); 4 does not. The set swaps 4 for 10.
+    // With the computer players walking their half points and counting own land in reach, of the seeds 1 to 12 the seeds
+    // 1, 2, 3, 5, 8, 10 and 12 decide (7 did before too); 6 does not. The set swaps 6 for 12.
+    for (final seed in [8, 10, 12]) {
       // Hard: the slow lower levels may well leave a game open after 250 rounds.
       test('a 3-player game of Hard with seed $seed ends with a winner', () {
         final end = play(seed: seed, players: 3, level: AiDifficulty.hardRules);

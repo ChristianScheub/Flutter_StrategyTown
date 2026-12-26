@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/episode.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'overseas_layout.dart';
@@ -20,7 +19,7 @@ import 'overseas_layout.dart';
 ///
 ///   dart run tool/acceptance_sim.dart [--games 4] [--seed 1] [--players 4] [--turns 200]
 ///       [--distance near|medium|far] [--levels mediumEnhanced,...] [--modes off,on]
-///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--events normal] [--sky normal] [--classic] [--only coast]
+///       [--shard 0/1] [--out file.jsonl] [--seesall 2,4] [--trial 1,3] [--radius 70] [--gap 12] [--events normal] [--sky normal] [--only coast]
 ///
 /// `--radius` puts the starts on a circle of that radius instead of the one
 /// of `--distance` (for maps larger than the game offers yet). A level may
@@ -30,6 +29,10 @@ import 'overseas_layout.dart';
 /// `--events off|rare|normal|wild` the random events (off by default), and
 /// `--sky off|rare|normal|wild` the meteors among them.
 ///
+/// `--price-ranked` names slots (1-based) that train by price also when rich,
+/// as before 'richArmy' (AiExperiment.priceRanked).
+/// `--without 1,3 --parts raceUni,raceFocus`: these slots play without the
+/// named parts (AiExperiment.offFor), old against new in one game.
 /// `--trial` names slots (1-based) that play with the improvement on trial
 /// under fog of war (see AiExperiment.fogTrial); the others play without it.
 /// `--seesall` names slots (1-based) whose computer players see the whole
@@ -81,6 +84,11 @@ void main(List<String> args) {
   _island = int.tryParse(opt('island', '')) ?? 0;
   _inner = int.parse(opt('inner', '28'));
   _water = int.parse(opt('water', '20'));
+  // `--price-ranked 1,3`: these slots play without 'richArmy' (AiExperiment.priceRanked).
+  _priceRanked = [for (final s in opt('price-ranked', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  // `--without 1,3 --parts a,b`: these slots play without the parts (AiExperiment.offFor).
+  _without = [for (final s in opt('without', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
+  _parts = [for (final s in opt('parts', '').split(',')) if (s.isNotEmpty) s];
   _boost = [for (final s in opt('boost', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   _rich = [for (final s in opt('rich', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
 
@@ -101,7 +109,6 @@ void main(List<String> args) {
         distance: distance,
         radius: radius,
         gap: gap,
-        classic: args.contains('--classic'),
         events: events,
         levels: levels,
         seesAll: seesAll,
@@ -122,7 +129,8 @@ void main(List<String> args) {
 /// `--boost` and `--rich` (0-based slots).
 var _layout = '';
 var _island = 0, _inner = 28, _water = 20;
-var _boost = <int>[], _rich = <int>[];
+var _boost = <int>[], _rich = <int>[], _priceRanked = <int>[], _without = <int>[];
+var _parts = <String>[];
 
 /// Every how many rounds `--trace` writes (0: never).
 var _trace = 0;
@@ -322,7 +330,6 @@ Map<String, Object?> _play({
   required StartDistance distance,
   required int? radius,
   required int gap,
-  required bool classic,
   required EventFrequency events,
   required List<String> levels,
   required List<int> seesAll,
@@ -335,8 +342,7 @@ Map<String, Object?> _play({
       aiPlayerCount: players,
       distance: distance,
       radius: radius,
-      cityGap: gap,
-      worldStyle: classic ? WorldStyle.classic : WorldStyle.realistic);
+      cityGap: gap);
   final notifier = c.read(gameStateProvider.notifier);
   final ctl = c.read(gameControllerProvider);
   final ids = c.read(gameStateProvider).playerManager.playerIds.toList();
@@ -370,6 +376,12 @@ Map<String, Object?> _play({
   PerceptionTracker.seesAll
     ..clear()
     ..addAll([for (final i in seesAll) ids[i]]);
+  AiExperiment.offFor
+    ..clear()
+    ..addAll({for (final p in _parts) p: {for (final i in _without) ids[i]}});
+  AiExperiment.priceRanked
+    ..clear()
+    ..addAll([for (final i in _priceRanked) ids[i]]);
   AiExperiment.fogTrial
     ..clear()
     ..addAll([for (final i in trial) ids[i]]);
@@ -509,6 +521,9 @@ Map<String, Object?> _play({
     if (_boost.isNotEmpty) 'boost': _boost,
     if (_rich.isNotEmpty) 'rich': _rich,
     'trial': trial,
+    if (_priceRanked.isNotEmpty) 'priceRanked': _priceRanked,
+    if (_without.isNotEmpty) 'without': _without,
+    if (_parts.isNotEmpty) 'parts': _parts,
     'end': end.turn,
     'winners': [for (final w in winners) ids.indexOf(w)],
     'seconds': (watch.elapsedMilliseconds / 1000).round(),

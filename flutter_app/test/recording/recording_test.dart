@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_city_frontend/services/recording/auto_saver.dart';
 import 'package:flutter_city_frontend/services/recording/recording_codec.dart';
 import 'package:flutter_city_frontend/services/recording/recording_save.dart';
@@ -20,7 +22,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     SaveGameService.exploredToSave = null;
     SaveGameService.pendingExplored = null;
-    RecordingSave.textToSave = () => RecordingSession.text;
+    RecordingSave.textToSave = () => RecordingSession.chunks;
     RecordingSave.pending = null;
     RecordingSession.closed = [];
     RecordingSession.current?.stop();
@@ -74,6 +76,179 @@ void main() {
     });
   });
 
+  test('a long recording stays packed when loaded and reads like the unpacked one', () async {
+    final from = RecordingSave.leavePackedFrom;
+    addTearDown(() => RecordingSave.leavePackedFrom = from);
+    RecordingSession.start(game);
+    await SaveGameService.saveGame(game, name: 'one');
+    final key = (await saves()).single['key'] as String;
+    // Two parts and some lines, loaded once unpacked and once left packed.
+    RecordingSession.start(game, previous: RecordingSave.splitParts(RecordingSession.text));
+    RecordingSession.current!.lines.add('{"e":"cmd","t":1}');
+    await SaveGameService.saveGame(game, name: 'two');
+    final two = (await saves()).last['key'] as String;
+    expect(two, isNot(key));
+
+    Future<(String, int, int, int)> load(int leavePackedFrom) async {
+      RecordingSave.leavePackedFrom = leavePackedFrom;
+      await SaveGameService.loadGame(two);
+      RecordingSession.start(game, previous: RecordingSave.pending);
+      final earlier = RecordingSession.closed.map((c) => c.text).join();
+      return (earlier, RecordingSession.parts, RecordingSession.entries, RecordingSession.length - RecordingSession.current!.toText().length);
+    }
+
+    final unpacked = await load(1 << 30);
+    final packed = await load(0);
+    expect(RecordingSave.pending!.single, isA<Uint8List>());
+    expect(packed, unpacked);
+    expect(unpacked.$2, 3);
+    final again = await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks);
+    expect(RecordingCodec.decode(again), RecordingSession.text);
+  });
+
+  test('a damaged long recording does not take what is played after the load with it', () async {
+    final from = RecordingSave.leavePackedFrom;
+    addTearDown(() => RecordingSave.leavePackedFrom = from);
+    RecordingSave.leavePackedFrom = 0;
+    final random = Random(3);
+    final lines = [for (var i = 0; i < 4000; i++) '{"e":"cmd","t":$i,"v":${random.nextInt(1 << 30)}}\n'].join();
+    final text = '{"e":"start"}\n$lines';
+    final sound = base64Decode(RecordingCodec.encode(text));
+    final half = sound.length ~/ 2;
+    final damaged = <String, List<int>>{
+      'cut short': sound.sublist(0, half),
+      'cut before the trailer': sound.sublist(0, sound.length - 8),
+      'a byte changed': [...sound]..[half] ^= 0xff,
+      'a stretch emptied': [...sound]..fillRange(half, half + 400, 0),
+      'wrong checksum': [...sound]..[sound.length - 8] ^= 0xff,
+      'nothing of it': List.filled(64, 7),
+    };
+    await SaveGameService.saveGame(game, name: 'one');
+    final key = (await saves()).single['key'] as String;
+    for (final entry in damaged.entries) {
+      // At once, before the check is through, and after it.
+      for (final checked in [false, true]) {
+        final reason = '${entry.key}, ${checked ? 'checked' : 'at once'}';
+        await (await SharedPreferences.getInstance()).setString(RecordingSave.keyFor(key), base64Encode(entry.value));
+        await SaveGameService.loadGame(key);
+        RecordingSession.start(game, previous: RecordingSave.pending);
+        RecordingSession.current!.lines.add('{"e":"cmd","t":"after the load"}');
+        if (checked) {
+          for (var i = 0; i < 200 && RecordingSession.chunks.any((c) => c is UncheckedRecording); i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          expect(RecordingSession.chunks.whereType<UncheckedRecording>(), isEmpty, reason: reason);
+        }
+        final stored = await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks);
+        final read = RecordingCodec.whole(base64Decode(stored));
+        expect(read, isNotNull, reason: reason);
+        expect(read, contains('after the load'), reason: reason);
+        expect(read, RecordingSession.text, reason: reason);
+      }
+    }
+    // A sound one is kept to the byte.
+    await (await SharedPreferences.getInstance()).setString(RecordingSave.keyFor(key), base64Encode(sound));
+    await SaveGameService.loadGame(key);
+    RecordingSession.start(game, previous: RecordingSave.pending);
+    final again = base64Decode(await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks));
+    expect(again.sublist(0, sound.length), sound);
+  });
+
+  group('packing finished rounds', () {
+    late int packFrom;
+    setUp(() {
+      packFrom = RecordingSession.packFrom;
+      RecordingSession.packFrom = 1;
+    });
+    tearDown(() => RecordingSession.packFrom = packFrom);
+
+    test('the text and the counters are those of the unpacked recording, the stored string holds that text', () async {
+      RecordingSession.start(game, previous: ['{"e":"start","note":"Straße 城市"}\n{"e":"cmd","t":1}\n']);
+      final earlier = RecordingSession.text;
+      final written = <String>[];
+      void record(int round) {
+        final line = '{"e":"round","t":$round,"name":"Zürich"}';
+        written.add(line);
+        RecordingSession.current!.lines.add(line);
+      }
+
+      record(1);
+      record(2);
+      await RecordingSession.pack();
+      record(3);
+      final packing = RecordingSession.pack();
+      record(4); // while the packing runs
+      await packing;
+      record(5);
+      final expected = '$earlier${written.join('\n')}\n';
+      expect(RecordingSession.current!.lines, hasLength(3), reason: 'the start and the lines since the last packing');
+      expect(RecordingSession.chunks.whereType<String>(), hasLength(2), reason: 'the rest is held packed');
+      expect(RecordingSession.text, expected);
+      expect(RecordingSession.length, expected.length);
+      expect(RecordingSession.entries, 1 + written.length);
+      expect(RecordingCodec.decode(await RecordingCodec.encodeChunksInBackground(RecordingSession.chunks)), expected);
+    });
+
+    test('a saved game gets the whole packed recording', () async {
+      RecordingSession.start(game);
+      RecordingSession.current!.lines.add('{"e":"cmd","t":1}');
+      await RecordingSession.pack();
+      final text = RecordingSession.text;
+      expect(await SaveGameService.saveGame(game, name: 'packed'), isTrue);
+      final key = (await saves()).single['key'] as String;
+      expect(RecordingCodec.decode((await SharedPreferences.getInstance()).getString(RecordingSave.keyFor(key))!), text);
+    });
+
+    test('without a packed chunk the stored string is that of the whole text', () async {
+      const chunks = ['{"e":"start"}\n', '{"e":"cmd","note":"Zürich"}\n'];
+      expect(await RecordingCodec.encodeChunksInBackground(chunks), RecordingCodec.encode(chunks.join()));
+    });
+
+    test('a recording of several packed pieces is saved, loaded and replayed', () async {
+      var state = game;
+      var x = 5;
+      Future<void> playRound() async {
+        x = x == 5 ? 6 : 5;
+        state = applyAll(state, [MoveUnit('player', 'lj', Position(x: x, y: 5))]);
+        state = TurnService.finishRound(state, recordRound: true);
+        await RecordingSession.pack();
+      }
+
+      RecordingSession.start(state);
+      await playRound();
+      await playRound();
+      await playRound();
+      final first = state;
+      expect(RecordingSession.chunks.whereType<Uint8List>(), hasLength(3));
+      expect(await SaveGameService.saveGame(state, name: 'first'), isTrue);
+      var key = (await saves()).single['key'] as String;
+
+      // Loaded and played on: the earlier part is packed, and more pieces follow it.
+      state = (await SaveGameService.loadGame(key))!;
+      RecordingSession.start(state, previous: RecordingSave.pending);
+      await pumpEventQueue();
+      await playRound();
+      await playRound();
+      await RecordingSession.closed.single.pack();
+      expect(RecordingSession.chunks.whereType<Uint8List>(), hasLength(3));
+      final text = RecordingSession.text;
+      await SaveGameService.deleteSave(key);
+      expect(await SaveGameService.saveGame(state, name: 'second'), isTrue);
+      key = (await saves()).single['key'] as String;
+
+      // The decoder of the browser reads the pieces as the one of the phone does.
+      final stored = (await SharedPreferences.getInstance()).getString(RecordingSave.keyFor(key))!;
+      expect(utf8.decode(const GZipDecoderWeb().decodeBytes(base64Decode(stored))), text);
+      expect(await SaveGameService.loadGame(key), isNotNull);
+      expect(RecordingSave.pending!.join(), text); // (short enough to be unpacked at the load)
+      final replays = [for (final part in RecordingSave.pending!.cast<String>()) GameRecorder.replay(part)];
+      expect(replays.map((r) => r.exact), [true, true]);
+      expect(replays.map((r) => r.rounds), [3, 2]);
+      expect(replays.first.state.turn, first.turn);
+      expect(GameRecorder.checksum(replays.last.state), GameRecorder.checksum(state));
+    });
+  });
+
   group('saving with the game', () {
     test('the recording is saved with the game and comes back when it is loaded', () async {
       RecordingSession.start(game);
@@ -120,12 +295,12 @@ void main() {
     test('a long recording is kept whole, however large', () async {
       final random = Random(7); // random text does not pack: a recording that stays large
       final big = '{"e":"start"}\n${String.fromCharCodes(List.generate(3500000, (_) => 33 + random.nextInt(90)))}\n';
-      RecordingSave.textToSave = () => big;
+      RecordingSave.textToSave = () => [big];
       expect(await SaveGameService.saveGame(game, name: 'big'), isTrue);
       expect(SaveGameService.lastProblem, isNull);
       final key = (await saves()).single['key'] as String;
       await SaveGameService.loadGame(key);
-      expect(RecordingSave.pending!.join(), big);
+      expect(RecordingCodec.expand(RecordingSave.pending!.single as Uint8List), big); // a long one stays packed
     });
 
     test('deleting a save deletes its recording', () async {

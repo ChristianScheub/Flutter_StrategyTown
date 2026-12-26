@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'era_ui_scenario.dart';
 import 'scenario.dart';
 import 'shot_tools.dart';
+import '../diplomacy_window.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 
@@ -122,11 +123,11 @@ void main() {
   }
 
   shotTest('research tree, a rival knows a technology (catch-up), side column folded', (tester) async {
-    await open(tester, base, size: landscape);
+    await open(tester, base, size: wide);
     TechTree3D.show(screen(tester));
     await settle(tester, frames: 8);
     await tapKey(tester, 'techClose');
-    await shoot(tester, 'era-ui/01b-research-tree-folded-phone-landscape');
+    await shoot(tester, 'era-ui/01b-research-tree-folded-desktop');
   });
 
   shotTest('research tree at text scale 1.3', (tester) async {
@@ -137,7 +138,7 @@ void main() {
   });
 
   shotTest('research tree, other era with filter', (tester) async {
-    await open(tester, base, size: landscape);
+    await open(tester, base, size: wide);
     TechTree3D.show(screen(tester));
     await settle(tester, frames: 8);
     await tapKey(tester, 'eraTab-IV');
@@ -145,7 +146,7 @@ void main() {
     await settle(tester, frames: 4);
     await tester.tap(find.byKey(const ValueKey('filter-military')));
     await settle(tester, frames: 4);
-    await shoot(tester, 'era-ui/01d-research-tree-era-iv-military-filter-phone-landscape');
+    await shoot(tester, 'era-ui/01d-research-tree-era-iv-military-filter-desktop');
   });
 
   // 02 The header chip and the comparison ---------------------------------------------------
@@ -312,9 +313,8 @@ void main() {
     if (!show) return c;
     Diplomacy3D.show(screen(tester));
     await settle(tester, frames: 8);
+    await about(tester, EraScenario.rival3, 'era');
     final f = find.byKey(ValueKey('rival-era-${EraScenario.rival3}'));
-    await tester.scrollUntilVisible(f, 150,
-        scrollable: find.descendant(of: find.byType(Diplomacy3D), matching: find.byType(Scrollable)).first);
     Scrollable.ensureVisible(tester.element(f), alignment: 0.0, duration: Duration.zero);
     await settle(tester, frames: 4);
     return c;

@@ -137,22 +137,23 @@ void main() {
     expect(Ui3dProfile.scenePaints, settled, reason: 'nothing keeps repainting once it is over');
   });
 
-  testWidgets('the clock ticks at half the rate far out', (tester) async {
+  testWidgets('the clock ticks ten times a second, close up and far out', (tester) async {
     Future<int> ticks(double zoom) async {
       final controller = GameMapController();
       await tester.pumpWidget(host(controller, [unitAt(10, 10)], selected: 'u'));
       controller.setZoom!(zoom / 1.8);
       await tester.pump(const Duration(milliseconds: 300));
-      final before = Ui3dProfile.scenePaints;
+      // (the map is at rest and split: a tick paints the moving layer only)
+      final before = Ui3dProfile.movingPaints;
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      return Ui3dProfile.scenePaints - before;
+      return Ui3dProfile.movingPaints - before;
     }
 
     final near = await ticks(1.2);
     final far = await ticks(0.3);
-    expect(near, inInclusiveRange(17, 21));
+    expect(near, inInclusiveRange(8, 11));
     expect(far, inInclusiveRange(8, 11));
   });
 }

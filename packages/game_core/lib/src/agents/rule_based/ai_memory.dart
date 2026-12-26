@@ -189,7 +189,7 @@ class AiMemory {
   bool huntSailing = false;
   int huntLoadStart = 0, huntQuiet = 0;
   Position? huntSearch;
-  int huntSearchTurn = -1000;
+  int huntSearchTurn = -1000, huntSearchSince = 0;
   final Set<int> huntSeen = {};
 
   /// Settling over water (see SettleWater): the rounds a settler in a row
@@ -215,6 +215,10 @@ class AiMemory {
 
   /// For how many rounds in a row (up to [turn]) a settler found no site.
   int noSiteRounds(int turn) => noSiteLast >= 0 && turn - noSiteLast <= 1 ? turn - noSiteSince : 0;
+
+  /// Where the walker of the search looks next, and when it was last chosen.
+  Position? huntPeek;
+  int huntPeekTurn = -1000;
 
   /// Technologies another module needs now (the hunt: dams, the harbour);
   /// the research side learns them before its usual order.

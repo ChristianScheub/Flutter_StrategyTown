@@ -2,21 +2,22 @@ import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/services/stats_service.dart';
+import '../models/same_sort.dart';
 
 /// The score. What a player has now is counted by [StatsService] (economy,
 /// military, cities, buildings, research); this service keeps the part a
 /// snapshot cannot see, the glory of a player ([Player.glory]), and its
 /// kills and losses:
-///  * a kill: +[UNIT_KILL_POINTS] glory, a kill for the killer and a loss for
+///  * a kill: +[unitKillPoints] glory, a kill for the killer and a loss for
 ///    the owner of the unit
-///  * a captured building: +[BUILDING_CAPTURE_POINTS] + its level, a city
-///    +[CITY_CAPTURE_POINTS] + its level (what the city itself was worth moves
+///  * a captured building: +[buildingCapturePoints] + its level, a city
+///    +[cityCapturePoints] + its level (what the city itself was worth moves
 ///    over with it in the snapshot)
 /// Founding cities, training units and upgrades count through the snapshot.
 class ScoreService {
-  static const int UNIT_KILL_POINTS = 5;
-  static const int BUILDING_CAPTURE_POINTS = 5;
-  static const int CITY_CAPTURE_POINTS = 25;
+  static const int unitKillPoints = 5;
+  static const int buildingCapturePoints = 5;
+  static const int cityCapturePoints = 25;
 
   /// A city was founded: counted by the snapshot, no glory.
   static GameState addCityFoundationPoints(GameState state, String playerID) => state;
@@ -30,7 +31,7 @@ class ScoreService {
     final killer = players.getPlayer(killerPlayerID);
     if (killer != null && killerPlayerID != killedUnit.ownerID) {
       players = players.updatePlayer(
-          killer.copyWith(glory: killer.glory + UNIT_KILL_POINTS, kills: killer.kills + 1));
+          killer.copyWith(glory: killer.glory + unitKillPoints, kills: killer.kills + 1));
     }
     final victim = players.getPlayer(killedUnit.ownerID);
     if (victim != null) {
@@ -44,7 +45,7 @@ class ScoreService {
   static GameState handleBuildingCapture(GameState state, Building capturedBuilding, String newOwnerID) {
     final newOwner = state.playerManager.getPlayer(newOwnerID);
     if (newOwner == null) return state;
-    final base = capturedBuilding.type == BuildingType.cityCenter ? CITY_CAPTURE_POINTS : BUILDING_CAPTURE_POINTS;
+    final base = capturedBuilding.type == BuildingType.cityCenter ? cityCapturePoints : buildingCapturePoints;
     return state.copyWith(
         playerManager:
             state.playerManager.updatePlayer(newOwner.copyWith(glory: newOwner.glory + base + capturedBuilding.level)));
@@ -80,7 +81,7 @@ class ScoreService {
     final points = getAllPlayerPoints(state);
     final ranking = points.entries.toList();
     // best first; ties by id so the order stays the same
-    ranking.sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
+    ranking.sortSame((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
     return ranking;
   }
 

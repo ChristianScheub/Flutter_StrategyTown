@@ -11,6 +11,7 @@ import '../rule_based/ai_memory.dart';
 import '../rule_based/ai_plan.dart';
 import '../rule_based/ai_view.dart';
 import 'legacy_techs.dart';
+import '../../models/same_sort.dart';
 
 /// What a network sees of the game: a fixed list of numbers, mostly between
 /// -1 and 1, about one player's empire, the research, the diplomacy and the
@@ -76,7 +77,8 @@ class Observation {
       others.where((o) => d.status(me, o) == DiplomaticStatus.alliance).length / 3,
       others.any((o) => d.traitors.contains(o)) ? 1 : 0,
       others.length / 8,
-      (state.roundsToTakeCity(me) ?? 10) / 10,
+      // 1 when not homeless or just become so, falling to 0 (a captured capital can stretch the count past the limit).
+      min(1, (state.roundsToTakeCity(me) ?? GameState.homelessLimit) / GameState.homelessLimit),
     ]);
 
     // The opponents that matter: nearest, weakest, strongest.
@@ -97,8 +99,8 @@ class Observation {
 
     final pick = <String?>[null, null, null];
     if (others.isNotEmpty) {
-      final byDistance = [...others]..sort((a, b) => distance(a).compareTo(distance(b)));
-      final byStrength = [...others]..sort((a, b) => strength(a).compareTo(strength(b)));
+      final byDistance = [...others]..sortSame((a, b) => distance(a).compareTo(distance(b)));
+      final byStrength = [...others]..sortSame((a, b) => strength(a).compareTo(strength(b)));
       pick[0] = byDistance.first;
       pick[1] = byStrength.first;
       pick[2] = byStrength.last;

@@ -337,7 +337,8 @@ class LookPreset {
   static const LookPreset day = LookPreset(
     name: 'day',
     sun: SunLook(
-      direction: LookVec3(-0.62, -0.52, -0.48),
+      // (turned with the camera by [ViewGeometry.yaw]: the light keeps coming from the same side of the screen)
+      direction: LookVec3(-0.78, -0.52, 0.10),
       color: LookRgb(1.0, 0.86, 0.68),
       intensity: 3.6,
       castsShadows: true,

@@ -1,0 +1,80 @@
+# Store texts English
+
+Name: Rivalburg (the owner's choice). Check the limits: `python3 docs/store/listing/check.py`.
+
+## Google Play
+
+### App name (30)
+```text play.title
+Rivalburg: Strategy
+```
+
+### Short description (80)
+```text play.short
+Found cities, research through six eras and outlast your rivals.
+```
+
+### Full description (4000)
+```text play.full
+From one settler to an empire. In Rivalburg you found cities, feed your people, research your way from Antiquity to the Digital Age and hold your own against computer rivals. It is all turn-based: take your time, give your orders, end the turn.
+
+BUILD
+• Found cities and grow them from village to capital.
+• Farmers, lumberjacks and miners gather food, wood, stone and iron.
+• Farms, lumber camps and mines deliver supplies every round.
+• 30 buildings, among them library, university, market, harbour, dam and space centre.
+• Your units eat. Forget your stores and you lose soldiers.
+
+RESEARCH
+• Six eras: Antiquity, Middle Ages, Gunpowder Age, Industrialisation, Modern, Digital Age.
+• Over 100 technologies unlock new units and buildings.
+• Win by research, if you like.
+
+FIGHT AND NEGOTIATE
+• Over 70 units: from archers and catapults through tanks and submarines to aircraft and drones.
+• Every unit has strengths and weaknesses. The right choice beats sheer numbers.
+• Towers, walls and fortresses protect your cities.
+• Make non-aggression pacts and alliances, trade, spy or declare war.
+• Lose your capital and you have 15 rounds to win it back or name a new one.
+
+PLAY YOUR WAY
+• Campaign with 20 missions in two chapters: Foundations and Caesar in Gaul.
+• Europe scenarios: today, or around 1300.
+• Map editor: shape your own maps, place the starts, export and import them.
+• Free games on random maps against up to eight rivals named after figures of history and legend, six difficulty levels and different playstyles.
+• Fog of war and random events such as drought or plague: your choice.
+• Classic map or realistic 3D map (beta), portrait and landscape.
+• Autopilots take over routine work as your empire grows.
+• English and German.
+• A built-in encyclopedia explains units, buildings, research and rules.
+
+FAIR
+• No ads. No in-app purchases. No account.
+• Playable without an internet connection.
+• Saved games stay on your device, and the game saves itself regularly.
+```
+
+## Apple App Store
+
+### Name (30)
+```text apple.name
+Rivalburg
+```
+
+### Subtitle (30)
+```text apple.subtitle
+Cities, research and rivals
+```
+
+### Promotional text (170)
+```text apple.promo
+Found cities, research through six eras and hold your own against up to eight computer players. Turn-based, at your pace, with no ads.
+```
+
+### Keywords (100 bytes, no spaces after commas)
+```text apple.keywords
+turn based,empire,strategy,tactics,build,conquest,history,medieval,war,offline,settle,4x
+```
+
+### Description (4000)
+Same as the “Full description” above (names no other platform).

@@ -100,8 +100,9 @@ void main() {
         for (final b in cities) {
           expect(state.map.nationIndexAt(b.position.x, b.position.y), europeNations.indexOf(n), reason: n.name);
         }
-        // The capital is the first city, near the real one.
+        // The capital is the first city, near the real one, and it is the capital from the first moment.
         expect(cities.first.position.manhattanDistance(Position(x: n.capital.x, y: n.capital.y)), lessThanOrEqualTo(CityFounder.capitalReach), reason: n.name);
+        expect(state.capitals[owner], cities.first.id, reason: n.name);
       }
     });
 
@@ -531,6 +532,8 @@ void main() {
             final p = Position(x: capital.x + dx, y: capital.y + dy);
             final was = base.getTile(p), now = state.map.getTile(p);
             if (was.type == now.type && was.resourceType == now.resourceType) continue;
+            // A start farm on plain grass stands on a ploughed, empty field.
+            if (now.isFarmland && now.resourceAmount == 0 && state.getBuildingAt(p) is Farm) continue;
             added++;
             expect(now.type, TileType.mountain);
             expect(now.resourceType, ResourceType.iron);

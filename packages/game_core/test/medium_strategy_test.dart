@@ -1,10 +1,7 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/defence_module.dart';
 import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);

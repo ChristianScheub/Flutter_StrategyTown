@@ -5,6 +5,7 @@ import '../../rules/movement_rules.dart';
 import '../../commands/game_command.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
+import '../../models/game/type_counts.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
 import '../../models/map/tile_map.dart';
@@ -32,6 +33,7 @@ import 'map_scan.dart';
 import 'military_module.dart';
 import 'settle_water.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// The hunt for a rival that can only be reached over water ('overseas';
 /// every level plays it, see RuleBasedAgent). A game ends only when the last rival is beaten, and a rival
@@ -83,8 +85,17 @@ class HuntModule {
   static const int searchAfter = 30;
 
   /// With fog of war: the round from which the search over the water starts
-  /// even if no rival city was ever known.
-  static const int searchFrom = 120;
+  /// even if no rival city was ever known ([searchFromAlone] for the levels
+  /// that do not walk and sail to look at the same time, see [scouts]).
+  static const int searchFrom = 60, searchFromAlone = 120;
+
+  /// A place the boat was to look at is given up after this many rounds: a
+  /// crossing or a harbour that does not get built must not hold the search.
+  static const int searchPatience = 120;
+
+  /// Whether a walker and a boat look at the same time ('seaScout'): from
+  /// Hard on; in games of four Easy and Medium did worse with it.
+  bool get scouts => plan.playsToWin && AiExperiment.onFor('seaScout', me);
 
   /// Boats wait this long at the port for a full load (half a load sails
   /// then; three times as long, whatever is aboard).
@@ -145,7 +156,7 @@ class HuntModule {
     var attack = false, settle = false;
     if (cities.isNotEmpty && ready) {
       final home = v.myCities.first.position;
-      if (labs.isEmpty) cities.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+      if (labs.isEmpty) cities.sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
       goal = cities.first.position;
       attack = true;
       mem.huntQuiet = state.turn;
@@ -156,14 +167,37 @@ class HuntModule {
     } else if (cities.isEmpty &&
         state.fogOfWar &&
         _unfound(state, others) &&
-        ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter * mem.knobs.seaPace) || state.turn >= searchFrom * mem.knobs.seaPace)) {
+        ((mem.huntQuiet > 0 && state.turn - mem.huntQuiet >= searchAfter * mem.knobs.seaPace) ||
+            state.turn >= (scouts ? searchFrom : searchFromAlone) * mem.knobs.seaPace)) {
       // Somebody (at war or not) of whom no city is known: look for them,
       // a game is only won with everybody found.
-      goal = _searchGoal(v);
-      // Land within sight from my shore is looked at by a walker.
-      if (goal != null && _peek(v, goal)) return;
-      // Over narrow water a bridge leads there (and later the army).
-      if (goal != null && _bridge(v, goal)) return;
+      if (scouts) {
+        // Land within sight from my shore is looked at by a walker, land
+        // beyond from a boat, both at once: the walker crosses the whole
+        // continent from one place to the next, and while the boat waited
+        // for the last of them, a rival on an island was found very late.
+        final near = _searchGoal(v, walk: true);
+        if (near != null && _peek(v, near) == false) {
+          // No way there: the next place (without a free walker it waits).
+          mem.huntLooked.add(near);
+          mem.huntPeek = null;
+        }
+        final kept = mem.huntSearch;
+        if (kept != null && state.turn - mem.huntSearchSince > searchPatience) {
+          mem.huntLooked.add(kept);
+          mem.huntSearch = null;
+          mem.huntSearchTurn = -1000;
+        }
+        goal = _searchGoal(v, walk: false);
+      } else {
+        goal = _searchGoal(v);
+        // Land within sight from my shore is looked at by a walker.
+        if (goal != null && _peek(v, goal) == true) return;
+      }
+      // Over narrow water a bridge leads there (and later the army). With a
+      // boat to look as well, only a bridge near home: on the long walk of an
+      // architect to a far one no harbour was started.
+      if (goal != null && _bridge(v, goal, within: scouts ? _builderReach : null)) return;
     }
     if (goal == null) {
       _stop();
@@ -325,26 +359,40 @@ class HuntModule {
       for (final b in state.buildings)
         if (b.type == BuildingType.dam) _key(b.position.x, b.position.y),
     };
-    bool sails(int x, int y) => map.getTileAt(x, y).type == TileType.water && !dams.contains(_key(x, y));
+    bool sails(int x, int y) => map.isWater(x, y) && !dams.contains(_key(x, y));
     final seen = <int>{};
-    final queue = <Position>[];
-    for (var r = 1; r <= 16 && queue.isEmpty; r++) {
+    final xs = <int>[], ys = <int>[];
+    // A tile is asked about once: a byte per tile of the square round the goal says it was, so that the set is not asked
+    // for every neighbour. Outside the square the set answers.
+    const reach = 256, side = 2 * reach + 1;
+    final asked = Uint8List(side * side);
+    void look(int x, int y) {
+      final a = x - goal.x + reach, b = y - goal.y + reach;
+      if (a >= 0 && a < side && b >= 0 && b < side) {
+        if (asked[a * side + b] != 0) return;
+        asked[a * side + b] = 1;
+      } else if (seen.contains(_key(x, y))) {
+        return;
+      }
+      if (!sails(x, y)) return;
+      seen.add(_key(x, y));
+      xs.add(x);
+      ys.add(y);
+    }
+
+    for (var r = 1; r <= 16 && xs.isEmpty; r++) {
       for (var dx = -r; dx <= r; dx++) {
         for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
-          final x = goal.x + dx, y = goal.y + dy;
-          if (sails(x, y) && seen.add(_key(x, y))) queue.add(Position(x: x, y: y));
+          look(goal.x + dx, goal.y + dy);
         }
       }
     }
-    for (var i = 0; i < queue.length && seen.length < _waterLimit; i++) {
-      final p = queue[i];
-      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-        final x = p.x + d.$1, y = p.y + d.$2;
-        final k = _key(x, y);
-        if (seen.contains(k) || !sails(x, y)) continue;
-        seen.add(k);
-        queue.add(Position(x: x, y: y));
-      }
+    for (var i = 0; i < xs.length && seen.length < _waterLimit; i++) {
+      final x = xs[i], y = ys[i];
+      look(x + 1, y);
+      look(x - 1, y);
+      look(x, y + 1);
+      look(x, y - 1);
     }
     return mem.huntWater = seen;
   }
@@ -353,21 +401,26 @@ class HuntModule {
 
   /// With fog of war and no rival city known: the nearest land that cannot be
   /// walked to and has not been looked at yet (sampled every few tiles
-  /// within reach of home), or null.
-  Position? _searchGoal(AiView v) {
+  /// within reach of home), or null. With [walk] only land that is (true) or
+  /// is not (false) in sight from my own shore.
+  Position? _searchGoal(AiView v, {bool? walk}) {
     final state = s.state;
     final home = v.myCities.first.position;
     // What my units see now counts as looked at.
     final eyes = [
       for (final u in v.myUnits) u.position,
     ];
-    final kept = mem.huntSearch;
+    final kept = walk == true ? mem.huntPeek : mem.huntSearch;
     if (kept != null && !_lookedAt(kept, eyes)) return kept;
     if (kept != null) mem.huntLooked.add(kept);
     // Nothing left to look at: asked again only now and then (land can be
     // changed by the events, and my land grows).
-    if (kept == null && state.turn - mem.huntSearchTurn < _refresh) return null;
-    mem.huntSearchTurn = state.turn;
+    if (kept == null && state.turn - (walk == true ? mem.huntPeekTurn : mem.huntSearchTurn) < _refresh) return null;
+    if (walk == true) {
+      mem.huntPeekTurn = state.turn;
+    } else {
+      mem.huntSearchTurn = state.turn;
+    }
     final land = mem.huntLand;
     final map = state.map;
     // The players start on a circle round the middle of the map (as every
@@ -395,18 +448,46 @@ class HuntModule {
         candidates.add((d + circleWeight * off, p));
       }
     }
-    candidates.sort((a, b) => a.$1.compareTo(b.$1));
+    candidates.sortSame((a, b) => a.$1.compareTo(b.$1));
     // Land with room for a realm before small pockets (a few are measured).
-    Position? best;
-    for (final (_, p) in candidates.take(_sized)) {
+    Position? best, any;
+    var sized = 0;
+    var nearest = 0.0;
+    for (final (score, p) in candidates) {
+      if (walk != null && (_shoreSpot(p) != null) != walk) continue;
+      // With the two looking apart, room counts only near the nearest place: else the boat left a small island next
+      // door for wide land far behind it, and founded its port out there.
+      if (walk != null && any != null && score > nearest + roomReach) break;
+      if (any == null) nearest = score;
+      any ??= p;
       if (_room(p, land) >= roomy) {
         best = p;
         break;
       }
+      if (++sized >= _sized) break;
     }
-    best ??= candidates.firstOrNull?.$2;
-    mem.huntSearch = best;
+    best ??= any;
+    if (walk == true) {
+      mem.huntPeek = best;
+    } else {
+      mem.huntSearch = best;
+      mem.huntSearchSince = state.turn;
+    }
     return best;
+  }
+
+  /// The tile of my land nearest [goal] from which it is in sight, or null.
+  Position? _shoreSpot(Position goal) {
+    final land = mem.huntLand;
+    for (var r = 0; r <= _lookReach; r++) {
+      for (var dx = -r; dx <= r; dx++) {
+        for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
+          final x = goal.x + dx, y = goal.y + dy;
+          if (land.contains(_key(x, y)) && s.state.map.isWalkableAt(x, y)) return Position(x: x, y: y);
+        }
+      }
+    }
+    return null;
   }
 
   /// How much a tile off the circle of the starts counts against a sample,
@@ -416,6 +497,9 @@ class HuntModule {
   /// Land of at least this many tiles has room for a realm; of the best
   /// samples this many are measured.
   static const int roomy = 80, _sized = 24;
+
+  /// How much farther than the nearest candidate roomy land may be preferred to it (see [_searchGoal]).
+  static const int roomReach = 24;
 
   /// The land round [p] that is not mine, counted up to [roomy] tiles.
   int _room(Position p, LandSet land) {
@@ -449,22 +533,11 @@ class HuntModule {
   }
 
   /// Sends the fastest free land fighter to the tile of my land nearest
-  /// [goal] when that lies within sight of it: true while it walks there.
-  bool _peek(AiView v, Position goal) {
+  /// [goal] when that lies within sight of it: true while it walks there,
+  /// false when it cannot (no such tile, no way), null when no fighter is free.
+  bool? _peek(AiView v, Position goal) {
     final land = mem.huntLand;
-    Position? spot;
-    search:
-    for (var r = 0; r <= _lookReach; r++) {
-      for (var dx = -r; dx <= r; dx++) {
-        for (final dy in {r - dx.abs(), -(r - dx.abs())}) {
-          final x = goal.x + dx, y = goal.y + dy;
-          if (land.contains(_key(x, y)) && s.state.map.isWalkableAt(x, y)) {
-            spot = Position(x: x, y: y);
-            break search;
-          }
-        }
-      }
-    }
+    final spot = _shoreSpot(goal);
     if (spot == null) return false;
     var walker = mem.huntWalker == null ? null : UnitPlaces.find(s.state.units, mem.huntWalker!);
     if (walker == null || walker.ownerID != me) {
@@ -478,13 +551,13 @@ class HuntModule {
               mem.scouts.values.every((id) => id != u.id) &&
               land.contains(_key(u.position.x, u.position.y)))
             u,
-      ]..sort((a, b) => a.maxActions != b.maxActions
+      ]..sortSame((a, b) => a.maxActions != b.maxActions
           ? b.maxActions.compareTo(a.maxActions)
-          : a.position.manhattanDistance(spot!).compareTo(b.position.manhattanDistance(spot)));
+          : a.position.manhattanDistance(spot).compareTo(b.position.manhattanDistance(spot)));
       walker = free.firstOrNull;
       mem.huntWalker = walker?.id;
     }
-    if (walker == null) return false;
+    if (walker == null) return null;
     mem.drafted.add(walker.id);
     if (!walker.canAct || walker.position == spot) return true;
     final route = PathFinder.path(s.state, walker, spot, maxNodes: _landLimit ~/ 2);
@@ -520,8 +593,9 @@ class HuntModule {
 
   /// Builds a line of dams from my land to the land of [goal] where the
   /// water between is narrow: true while there is such a crossing to build
-  /// (then no port is needed).
-  bool _bridge(AiView v, Position goal) {
+  /// (then no port is needed). With [within] only a crossing that starts that
+  /// near a city of mine.
+  bool _bridge(AiView v, Position goal, {int? within}) {
     final state = s.state;
     var crossing = mem.huntBridge;
     if (crossing == null || mem.huntBridgeGoal != goal || state.turn - mem.huntBridgeTurn >= _refresh) {
@@ -531,6 +605,10 @@ class HuntModule {
       mem.huntBridgeTurn = state.turn;
     }
     if (crossing == null || crossing.isEmpty) return false;
+    if (within != null) {
+      final shore = crossing.first.$2;
+      if (v.myCities.every((c) => c.position.manhattanDistance(shore) > within)) return false;
+    }
     if (!state.researchOf(me).completed.contains('hydraulics')) {
       // The dams first: the research side learns them next.
       mem.urgentTechs.addAll(const ['hydraulics', 'masonry', 'mathematics']);
@@ -646,6 +724,9 @@ class HuntModule {
     final state = s.state;
     final map = state.map;
     final land = mem.huntLand;
+    final goalKey = _key(goal.x, goal.y);
+    final dry = _dry[land]?[goalKey];
+    if (dry != null && TileMap.sameLand(dry, map) && TileMap.sameBy(dry, map, _isWater)) return null;
     // The rival's land round the goal.
     final (xs, ys) = _landAt(map, goal);
     // The few tiles asked about are looked up in the index of the buildings by tile (a set of all of them was made for
@@ -654,13 +735,18 @@ class HuntModule {
     // Over the water from their shore, nearest the goal first, until my shore.
     final shore = <Position>[];
     final parent = <int, Position?>{};
+    // Whether only the ground decided: no building was in the way over the water and no tile of my land was reached.
+    var ground = true;
     for (final p in _waterBeside(map, xs, ys)) {
       final k = Position.hashKey(p.x, p.y);
-      if (built(p.x, p.y)) continue;
+      if (built(p.x, p.y)) {
+        ground = false;
+        continue;
+      }
       parent[k] = null;
       shore.add(p);
     }
-    shore.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+    shore.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
     var layer = shore;
     for (var depth = 1; depth <= bridgeMax && layer.isNotEmpty; depth++) {
       final next = <Position>[];
@@ -668,7 +754,9 @@ class HuntModule {
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
           final x = w.x + d.$1, y = w.y + d.$2;
           final k = Position.hashKey(x, y);
-          if (land.contains(_key(x, y)) && map.isWalkableAt(x, y) && !built(x, y)) {
+          final mine = land.contains(_key(x, y)) && map.isWalkableAt(x, y);
+          if (mine) ground = false;
+          if (mine && !built(x, y)) {
             // Found: from my shore tile over to theirs.
             final out = <(Position, Position)>[];
             var stand = Position(x: x, y: y);
@@ -682,15 +770,25 @@ class HuntModule {
             if (out.every((e) => BuildRules.zoneError(state, me, BuildingType.dam, e.$1) == null)) return out;
             continue;
           }
-          if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water || built(x, y)) continue;
+          if (parent.containsKey(k) || map.getTileAt(x, y).type != TileType.water) continue;
+          if (built(x, y)) {
+            ground = false;
+            continue;
+          }
           parent[k] = w;
           next.add(Position(x: x, y: y));
         }
       }
       layer = next;
     }
+    // Buildings only take tiles away, so there is no way over as long as the ground stays.
+    if (ground) (_dry[land] ??= {})[goalKey] = map;
     return null;
   }
+
+  /// The goals with no water narrow enough between their land and a land of mine, whatever is built, with the map that
+  /// was looked at. Without this the same search over the water was made again every turn.
+  static final Expando<Map<int, TileMap>> _dry = Expando();
 
   // ---- dams ---------------------------------------------------------------------
 
@@ -701,6 +799,10 @@ class HuntModule {
   /// [damColumn] on the nearest (each one taken touches my land, and the
   /// column goes on along the line; a few at a time were picked off).
   void _takeDams(AiView v, Set<String> rivals) {
+    // With no rival there is no dam of one: the buildings of all opponents need not be picked out to find none.
+    if (rivals.isEmpty) return;
+    // Nor when no rival has a dam at all.
+    if (!rivals.any((r) => TypeCounts.buildings(s.state.buildings, r, BuildingType.dam) > 0)) return;
     final land = mem.huntLand;
     final dams = [
       for (final b in v.enemyBuildings)
@@ -710,13 +812,13 @@ class HuntModule {
     final scan = MapScan(s.state);
     final used = <String>{};
     final home = v.myCities.first.position;
-    dams.sort((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
+    dams.sortSame((a, b) => a.position.manhattanDistance(home).compareTo(b.position.manhattanDistance(home)));
     for (final dam in dams.take(1)) {
       final soldiers = [
         for (final u in v.army)
           if (!u.isNaval && !u.isAir && !u.isSiege && u.canAct && !mem.drafted.contains(u.id) && !used.contains(u.id))
             u,
-      ]..sort(
+      ]..sortSame(
           (a, b) => a.position.manhattanDistance(dam.position).compareTo(b.position.manhattanDistance(dam.position)));
       for (final u in soldiers.take(damColumn)) {
         used.add(u.id);
@@ -751,10 +853,16 @@ class HuntModule {
     final harbours = [
       for (final b in v.myBuildings)
         if (b.type == BuildingType.harbour && onWater(b.position) && launches(b.position)) b,
-    ]..sort((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
+    ]..sortSame((a, b) => a.position.manhattanDistance(goal).compareTo(b.position.manhattanDistance(goal)));
     // A harbour far from the goal is used while a nearer one comes (the way
     // over the sea from it may be long, or beyond the search of a boat).
     final far = harbours.firstOrNull;
+    // A transport boat needs more than a harbour: each step to it is urgent as soon as it is open (the last two
+    // only from era III, whose era keys are not made urgent), or the boats wait for the ordinary order of research
+    // while the rival sits safe behind the water.
+    if (plan.playsToWin && AiExperiment.onFor('seaChain', me) && !ResearchRules.canTrain(s.state, me, UnitType.scoutBoat)) {
+      mem.urgentTechs.addAll(const ['sawmilling', 'seafaring', 'forestry', 'shipbuilding']);
+    }
     final farD = far == null ? 1 << 30 : far.position.manhattanDistance(goal);
     if (farD <= portReach) return far;
     if (!ResearchRules.canBuild(s.state, me, BuildingType.harbour)) {
@@ -834,7 +942,7 @@ class HuntModule {
     final free = [
       for (final a in v.unitsOf(UnitType.architect))
         if (!mem.homeBusy.contains(a.id) && !mem.buildSites.containsKey(a.id) && !mem.siegeArchitects.contains(a.id)) a,
-    ]..sort((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
+    ]..sortSame((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
     final city = v.nearestCity(site);
     final cityNear = city != null && city.position.manhattanDistance(site) <= _builderReach;
     var builder = free.firstOrNull;
@@ -845,6 +953,29 @@ class HuntModule {
     }
     return builder;
   }
+
+  /// The open water of [water] beside [land], in the order of [water] (read only). Kept while water, land and ground
+  /// stay: a turn without a site for a harbour asked the whole water again.
+  static List<Position> _coast(TileMap map, Set<int> water, LandSet land) {
+    final kept = _coasts[water];
+    if (kept != null && identical(kept.$1, land) && TileMap.sameBy(kept.$2, map, _isWater)) return kept.$3;
+    final out = <Position>[];
+    for (final k in water) {
+      final x = k ~/ 32768 - 16384, y = k % 32768 - 16384;
+      // A harbour needs open water beside it.
+      if (!map.isOpenWater(x, y)) continue;
+      for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        if (land.contains(_key(x + d.$1, y + d.$2))) {
+          out.add(Position(x: x, y: y));
+          break;
+        }
+      }
+    }
+    _coasts[water] = (land, map, out);
+    return out;
+  }
+
+  static final Expando<(LandSet, TileMap, List<Position>)> _coasts = Expando();
 
   void _foundPort(AiView v, Set<int> water, Position goal, int better) {
     final state = s.state;
@@ -860,19 +991,8 @@ class HuntModule {
     if (site == null || !ok(site)) {
       site = null;
       // The coast of that water within my land, nearest the goal first.
-      final shore = <Position>[];
-      for (final k in water) {
-        final x = k ~/ 32768 - 16384, y = k % 32768 - 16384;
-        // A harbour needs open water beside it.
-        if (!state.map.isOpenWater(x, y)) continue;
-        for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-          if (land.contains(_key(x + d.$1, y + d.$2))) {
-            shore.add(Position(x: x, y: y));
-            break;
-          }
-        }
-      }
-      shore.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+      final shore = [..._coast(state.map, water, land)];
+      shore.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
       search:
       for (final w in shore.take(400)) {
         for (var r = 1; r <= 2; r++) {
@@ -896,9 +1016,9 @@ class HuntModule {
     var settler = mem.huntSettler == null ? null : GameState.unitById(state.units, mem.huntSettler!);
     if (settler == null || settler.ownerID != me) {
       final settlers = v.unitsOf(UnitType.settler).toList()
-        ..sort((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
+        ..sortSame((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
       final cities = v.myCities.toList()
-        ..sort((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
+        ..sortSame((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
       settler = settlers.firstOrNull;
       // One far away walks for ages: a city nearer the site trains a new one.
       final nearest = cities.firstOrNull?.position.manhattanDistance(site) ?? 0;
@@ -907,7 +1027,7 @@ class HuntModule {
     }
     if (settler == null) {
       final cities = v.myCities.toList()
-        ..sort((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
+        ..sortSame((a, b) => a.position.manhattanDistance(site!).compareTo(b.position.manhattanDistance(site)));
       for (final c in cities.take(3)) {
         if (_train(v, c.id, UnitType.settler)) return;
       }
@@ -1049,7 +1169,7 @@ class HuntModule {
         ? scan.stepToward(boat, to)
         : route.isEmpty
             ? null
-            : route[min(boat.actionsLeft, route.length) - 1];
+            : MovementRules.legEnd(s.state, boat, route);
     if (step != null && step != boat.position) s.move(boat.id, step);
   }
 
@@ -1107,7 +1227,7 @@ class HuntModule {
     final spots = [
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) Position(x: boat.x + d.$1, y: boat.y + d.$2),
     ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandOn(s.state, me, p)).toList();
-    spots.sort((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+    spots.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
     return spots;
   }
 
@@ -1127,7 +1247,7 @@ class HuntModule {
             mem.scouts.values.every((id) => id != u.id) &&
             land.contains(_key(u.position.x, u.position.y)))
           u,
-    ]..sort((a, b) => a.position.manhattanDistance(port).compareTo(b.position.manhattanDistance(port)));
+    ]..sortSame((a, b) => a.position.manhattanDistance(port).compareTo(b.position.manhattanDistance(port)));
     // The crew chosen in earlier rounds walks on (the nearest by the map are
     // not always the nearest by the road; choosing anew each round sent
     // soldiers to and fro); new soldiers fill the places left.

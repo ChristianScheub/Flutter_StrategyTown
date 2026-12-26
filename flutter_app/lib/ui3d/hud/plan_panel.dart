@@ -77,11 +77,6 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
   void _pickOnMap(BuildingType type, {int? jobId}) {
     ref.read(planSitePickProvider.notifier).state = PlanSitePick(widget.cityId, type, jobId: jobId);
     Navigator.of(context).pop();
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-          duration: const Duration(seconds: 4),
-          content: Text(context.t('planPanel:tapCityTile', args: {'name': type.nameIn(context)}))));
   }
 
   @override
@@ -115,7 +110,8 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
           costLine(state, me, cost,
               prefix: [
                 if (job.site != null) '(${job.site!.x}, ${job.site!.y})${job.chosen ? '' : context.t('planPanel:auto')}',
-                if (job.source != 'player') job.source,
+                if (job.source != 'player')
+                  job.source == ArchitectRunner.researchSource ? context.t('planPanel:sourceResearch') : job.source,
               ].join(' · ')),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             _iconButton(ValueKey('planUp-${job.id}'), Icons.arrow_upward, context.t('planPanel:earlier'),

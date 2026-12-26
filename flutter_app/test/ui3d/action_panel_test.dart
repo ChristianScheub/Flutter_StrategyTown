@@ -61,7 +61,16 @@ void main() {
       final state = stateWith([unit], map: grass(), buildings: [if (atBase) field]);
       await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
         body: Align(alignment: Alignment.bottomCenter, child: panel(state, Selection(unitId: unit.id))))));
+      if (text != 'Only paratroopers') {
+        // (why it cannot fly is said at once; the rest is under "Info")
+        await tester.tap(find.byKey(const ValueKey('info')));
+        await tester.pumpAndSettle();
+      }
       expect(find.textContaining(text), findsOneWidget);
+      if (text == 'Only paratroopers') {
+        await tester.tap(find.byKey(const ValueKey('info')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('Details'));
       await tester.pumpAndSettle();
       expect(find.text('CLASSIC'), findsOneWidget);
@@ -80,7 +89,12 @@ void main() {
     ]) {
       await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
         body: Align(alignment: Alignment.bottomCenter, child: panel(state, selection)))));
+      if (find.textContaining(label).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const ValueKey('info')));
+        await tester.pumpAndSettle();
+      }
       expect(find.textContaining(label), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
     }
   });
 
@@ -321,9 +335,11 @@ void main() {
     await tester.tap(harvest);
     expect(calls, ['harvest']);
     expect(find.text('CLASSIC'), findsNothing);
-    // On a phone, Details is an icon so the name keeps its room.
+    // Details stand under "Info", so the bar keeps its room.
     expect(find.text('Details'), findsNothing);
-    await tester.tap(find.byTooltip('Details'));
+    await tester.tap(find.byKey(const ValueKey('info')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('details')));
     await tester.pump();
     expect(find.text('CLASSIC'), findsOneWidget);
     await tester.tap(find.byTooltip(RegExp(r'^Close')));

@@ -11,6 +11,7 @@ import 'cyber_panel.dart' show CyberView;
 import 'hud_style.dart';
 import 'rank_widgets.dart' show rankColor;
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// The sections of the round report, in the order shown.
 enum ReportSection { underAttack, needsYou, done }
@@ -36,8 +37,11 @@ class ReportEntry {
   /// A button at the end of the line: its label and what it opens ("gift").
   final String? actLabel, act;
 
+  /// A research of the player that was finished: the report offers to choose the next one.
+  final bool researched;
+
   const ReportEntry(this.section, this.icon, this.color, this.text,
-      {this.at, this.place, this.hit = false, this.lost = false, this.needs = false, this.actLabel, this.act});
+      {this.at, this.place, this.hit = false, this.lost = false, this.needs = false, this.actLabel, this.act, this.researched = false});
 }
 
 /// What happened while the player waited (the other players' turns and the
@@ -106,7 +110,9 @@ class RoundReport {
     }
 
     // My units: lost, or hurt on balance (grouped by tile and kind).
-    final nowById = {for (final u in after.units) u.id: u};
+    // Only my own are looked up: a late game has many thousand units and buildings of others.
+    final mine = {for (final u in before.units) if (u.ownerID == me) u.id};
+    final nowById = {for (final u in after.units) if (mine.contains(u.id)) u.id: u};
     final hurt = <(Position, UnitType), (int, int)>{};
     final gone = <(Position, UnitType), int>{};
     for (final u in before.units) {
@@ -147,7 +153,8 @@ class RoundReport {
     }
 
     // My buildings: taken, destroyed or damaged on balance.
-    final bNow = {for (final b in after.buildings) b.id: b};
+    final myBuildings = {for (final b in before.buildings) if (b.ownerID == me) b.id};
+    final bNow = {for (final b in after.buildings) if (myBuildings.contains(b.id)) b.id: b};
     for (final b in before.buildings) {
       if (b.ownerID != me) continue;
       if (fallenIds.contains(b.id)) continue;
@@ -158,7 +165,7 @@ class RoundReport {
         out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, tr('roundReportNews:buildingDestroyed', args: {'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.ownerID != me) {
-        final who = after.playerManager.getPlayer(now.ownerID)?.name ?? now.ownerID;
+        final who = playerNameIn(after, now.ownerID);
         out.add(ReportEntry(ReportSection.underAttack, Icons.flag, HudStyle.bad, tr('roundReportNews:buildingTaken', args: {'who': who, 'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.currentHealth < b.currentHealth) {
@@ -192,6 +199,7 @@ class RoundReport {
     out.addAll(researchNews(before, after, me));
     out.addAll(rankNews(before, after, me));
     out.addAll(_diplomacyNews(before, after, me));
+    out.addAll(capitalNews(before, after, me));
     out.addAll(borderNews(before, after, me, visible: visible));
     out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
@@ -203,16 +211,16 @@ class RoundReport {
   static List<ReportEntry> landNews(GameState before, GameState after, String me) {
     final was = Territory.of(before), now = Territory.of(after);
     if (identical(was, now)) return const [];
-    Set<int> tilesOf(Territory t) {
-      final out = <int>{};
+    // My tiles of one territory that are not mine in the other.
+    int only(Territory t, Territory other) {
+      var n = 0;
       t.forEachClaimed((x, y, owner) {
-        if (owner == me) out.add(Position.hashKey(x, y));
+        if (owner == me && other.ownerIdAt(x, y) != me) n++;
       });
-      return out;
+      return n;
     }
 
-    final before0 = tilesOf(was), after0 = tilesOf(now);
-    final gained = after0.difference(before0).length, lost = before0.difference(after0).length;
+    final gained = only(now, was), lost = only(was, now);
     // Neutral words: the states are what the player knows, so a rival's land that is discovered can take tiles that were thought free.
     return [
       if (gained > 0)
@@ -230,7 +238,7 @@ class RoundReport {
     if (!StealthRules.anyStealth(after.units)) return const [];
     final out = <ReportEntry>[];
     final was = {for (final u in before.units) u.id: u};
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     for (final u in after.units) {
       if (u.spec.stealth == null) continue;
       final old = was[u.id];
@@ -264,7 +272,7 @@ class RoundReport {
       for (final e in after.events.expulsions)
         if (!before.events.expulsions.contains(e)) e,
     ];
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     final out = <ReportEntry>[];
     for (final byLand in _groupBy(fresh.where((e) => e.owner == me && e.to != null), (e) => e.landOwner).entries) {
       out.add(ReportEntry(ReportSection.done, Icons.exit_to_app, HudStyle.gold,
@@ -296,7 +304,7 @@ class RoundReport {
   /// The line for a city of mine that was taken: who took it, what it is now,
   /// how many buildings went with it and what was looted.
   static ReportEntry cityFallEntry(GameState state, CityCapture c) {
-    final who = state.playerManager.getPlayer(c.taker)?.name ?? c.taker;
+    final who = playerNameIn(state, c.taker);
     final loot = BuildingFall.lootText(c.loot);
     final parts = [
       tr('roundReportNews:nowLevel', args: {'level': c.newLevel}),
@@ -308,6 +316,53 @@ class RoundReport {
             args: {'who': who, 'city': c.cityName, 'oldLevel': c.oldLevel, 'details': parts.join(' · ')}),
         at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName}), lost: true);
   }
+
+  /// What happened to capitals in the round: what concerns [me] and, where
+  /// everything is known (no fog of war), who took whose capital and whose
+  /// realm passed on.
+  static List<ReportEntry> capitalNews(GameState before, GameState after, String me) {
+    final out = <ReportEntry>[];
+    String nameOf(String id) => playerNameIn(after, id);
+    for (final n in after.events.capitalNews) {
+      if (before.events.capitalNews.contains(n)) continue;
+      final mine = n.loser == me, held = n.holder == me;
+      // My countdown on another's capital ended or went to somebody else.
+      final had = n.former == me && !mine && !held;
+      if (!mine && !held && !had && (after.fogOfWar || (n.kind != CapitalNewsKind.taken && n.kind != CapitalNewsKind.fell))) {
+        continue;
+      }
+      // The rounds left, as of the round that begins now.
+      final rounds = n.lastRound == 0 ? 0 : (n.lastRound - after.turn + 1).clamp(0, 1 << 20);
+      final args = {'holder': nameOf(n.holder), 'loser': nameOf(n.loser), 'city': n.cityName};
+      final (String key, int? count) = switch (n.kind) {
+        CapitalNewsKind.taken => mine ? ('takenMine', rounds) : (held ? ('takenByMe', rounds) : ('takenOther', null)),
+        CapitalNewsKind.passedOn => mine ? ('passedMine', rounds) : (had ? ('passedFromMe', null) : ('passedToMe', rounds)),
+        CapitalNewsKind.regained => mine ? ('regainedMine', null) : (had ? ('regainedFromMe', null) : ('regainedOther', null)),
+        CapitalNewsKind.moved => mine ? ('movedMine', null) : ('movedOther', null),
+        CapitalNewsKind.fell => mine ? ('fellMine', null) : (held ? ('fellToMe', n.cities) : ('fellOther', null)),
+      };
+      final good = n.kind == CapitalNewsKind.regained && mine ||
+          n.kind == CapitalNewsKind.moved && mine ||
+          held && !mine && (n.kind == CapitalNewsKind.taken || n.kind == CapitalNewsKind.fell);
+      final bad = mine && !good;
+      out.add(ReportEntry(
+          bad ? ReportSection.underAttack : (good ? ReportSection.done : ReportSection.needsYou),
+          Icons.workspace_premium_rounded,
+          bad ? HudStyle.bad : (good ? HudStyle.good : HudStyle.gold),
+          tr('capital:$key', args: args, count: count),
+          needs: bad));
+    }
+    return out;
+  }
+
+  /// For a player whose Combat AI only defends: each city lost in the round says that the AI leaves it lost.
+  static List<ReportEntry> notRetakenNews(GameState before, GameState after, String me) => [
+        for (final c in after.events.captures)
+          if (c.victim == me && !before.events.captures.contains(c))
+            ReportEntry(ReportSection.underAttack, Icons.shield_outlined, HudStyle.bad,
+                tr('roundReportNews:notRetaken', args: {'city': c.cityName}),
+                at: Position(x: c.x, y: c.y), place: tr('roundReportNews:near', args: {'place': c.cityName})),
+      ];
 
   /// Promotions of my units in the round, and the era gift that waits for a
   /// choice. Only a display.
@@ -347,7 +402,7 @@ class RoundReport {
   /// deal. Only a display: compares the two states.
   static List<ReportEntry> researchNews(GameState before, GameState after, String me) {
     final out = <ReportEntry>[];
-    String name(String id) => after.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(after, id);
     final era = EraRules.eraOf(after, me);
     if (era > EraRules.eraOf(before, me)) {
       out.add(ReportEntry(ReportSection.done, Icons.flag, HudStyle.gold,
@@ -366,7 +421,7 @@ class RoundReport {
         CatchUp.rival => 'roundReportNews:researchDoneRival',
         CatchUp.ally => 'roundReportNews:researchDoneAlly',
       };
-      out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, tr(key, args: {'tech': tech.nameIn(null)})));
+      out.add(ReportEntry(ReportSection.done, Icons.science, HudStyle.good, tr(key, args: {'tech': tech.nameIn(null)}), researched: true));
     }
     // A hack on the player's research (stage 4): it began, or was renewed, since the round before.
     if (after.researchOf(me).hackedUntil > before.researchOf(me).hackedUntil) {
@@ -400,7 +455,7 @@ class RoundReport {
     for (final other in after.playerManager.playerIds) {
       if (other == me) continue;
       final was = before.diplomacy.status(me, other), now = after.diplomacy.status(me, other);
-      final name = after.playerManager.getPlayer(other)?.name ?? other;
+      final name = playerNameIn(after, other);
       if (was == DiplomaticStatus.pact && now == DiplomaticStatus.peace) {
         out.add(ReportEntry(ReportSection.needsYou, Icons.handshake_outlined, HudStyle.gold,
             tr('roundReportNews:pactEnded', args: {'player': name}), needs: true));
@@ -419,7 +474,7 @@ class RoundReport {
       if (!d.terms.passage || !d.involves(me) || left < 1 || left > DealRules.passageWarning) continue;
       // Between allies there is nothing to leave.
       if (after.diplomacy.status(me, d.otherOf(me)) == DiplomaticStatus.alliance) continue;
-      final name = after.playerManager.getPlayer(d.otherOf(me))?.name ?? d.otherOf(me);
+      final name = playerNameIn(after, d.otherOf(me));
       out.add(ReportEntry(ReportSection.needsYou, Icons.exit_to_app, HudStyle.gold,
           tr('roundReportNews:passageEnds', count: left, args: {'player': name}),
           needs: true));
@@ -466,7 +521,7 @@ class RoundReport {
       merged.add(count == 1 ? n : AutoNotice(n.unitId, n.kind, tr('roundReportNews:repeated', args: {'text': n.text, 'times': count})));
     }
     for (final n in merged) {
-      final at = GameState.unitById(state.units, n.unitId)?.position;
+      final at = GameState.unitById(state.units, n.unitId)?.position ?? n.at;
       switch (n.kind) {
         case AutoNoticeKind.arrived:
         case AutoNoticeKind.built:
@@ -482,6 +537,10 @@ class RoundReport {
           out.add(ReportEntry(ReportSection.done, Icons.school_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.architect:
           out.add(ReportEntry(ReportSection.done, Icons.architecture, HudStyle.good, n.text));
+        case AutoNoticeKind.settling:
+          out.add(ReportEntry(ReportSection.done, Icons.add_location_alt_outlined, HudStyle.good, n.text, at: at));
+        case AutoNoticeKind.settlerWaits:
+          out.add(ReportEntry(ReportSection.needsYou, Icons.add_location_alt_outlined, HudStyle.gold, n.text, at: at, needs: true));
         case AutoNoticeKind.rotation:
           out.add(ReportEntry(ReportSection.done, Icons.healing_outlined, HudStyle.good, n.text));
         case AutoNoticeKind.repair:
@@ -546,7 +605,7 @@ class ReportChips extends StatelessWidget {
         chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
       if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad),
       if (r.losses > 0) chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad),
-      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', args: {'count': r.needs}), HudStyle.gold),
+      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', count: r.needs), HudStyle.gold),
     ]);
   }
 }
@@ -565,6 +624,9 @@ class RoundReportView extends StatefulWidget {
   /// What an entry's button opens (its `act`).
   final ValueChanged<ReportEntry>? onAct;
 
+  /// Opens the research screen after a finished research (null: no button).
+  final VoidCallback? onResearch;
+
   /// The weather section (events), shown first; null without events.
   final Widget? weather;
 
@@ -581,6 +643,7 @@ class RoundReportView extends StatefulWidget {
     this.weather,
     this.weatherCount = 0,
     this.onAct,
+    this.onResearch,
   });
 
   @override
@@ -700,6 +763,20 @@ class _RoundReportViewState extends State<RoundReportView> {
           ]),
         ),
       ),
+      if (widget.onResearch != null && _back == 0 && done.any((e) => e.researched))
+        Padding(
+          padding: const EdgeInsets.only(top: 6, right: 6),
+          child: FilledButton(
+            key: const ValueKey('chooseNextResearch'),
+            style: FilledButton.styleFrom(
+                backgroundColor: HudStyle.gold,
+                foregroundColor: const Color(0xFF241A08),
+                minimumSize: const Size(HudStyle.touch, 48),
+                shape: const StadiumBorder()),
+            onPressed: widget.onResearch,
+            child: Text(context.t('roundReport:chooseResearch'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ),
       const SizedBox(height: 4),
       Row(children: [
         if (first != null)

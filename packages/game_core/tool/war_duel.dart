@@ -2,8 +2,10 @@
 /// same games: two players, each map played twice with the
 /// seats swapped.
 ///
+/// ```
 ///   dart run tool/war_duel.dart --binary <tournament> --out <dir>
 ///       [--maps 40] [--level hardRules] [--turns 1000] [--workers 7] [--levy 12] [--off breakPeace]
+/// ```
 library;
 
 import 'dart:convert';

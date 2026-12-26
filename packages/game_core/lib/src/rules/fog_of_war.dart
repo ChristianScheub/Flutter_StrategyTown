@@ -1,3 +1,4 @@
+import '../models/same_entry.dart';
 import 'dart:typed_data';
 
 import '../commands/game_command.dart';
@@ -10,6 +11,7 @@ import '../models/id_table.dart';
 import '../models/list_changes.dart';
 import '../models/units/unit.dart';
 import 'combat_rules.dart';
+import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 
 /// What one player sees now in a game with fog of war: everything within
@@ -33,13 +35,16 @@ class Vision {
   final int _range;
   final bool _reveal;
 
-  /// The tiles eyes stand on, by cell of [sight] tiles, and how many eyes
-  /// stand on each tile.
+  /// The tiles eyes stand on, by cell of [sight] tiles (a cell also counts how
+  /// many eyes stand on each of its tiles).
   final _EyeCells _cells;
-  final Map<int, int> _eyes;
   final List<(Position, int)> _far;
 
-  Vision._(this._cells, this._eyes, this._far, this._range, this._reveal);
+  Vision._(this._cells, this._far, this._range, this._reveal);
+
+  /// The cell an eye was added to last (buildings of a city follow each other).
+  _Eyes? _lastEyes;
+  int _lastCellX = 0, _lastCellY = 0;
 
   /// A box around every eye of [_cells] there has been (it only grows: a tile
   /// farther than [_range] from it is in reach of none of them). Most tiles a
@@ -104,22 +109,48 @@ class Vision {
 
   /// The space centre's reveal is personal and does not change ordinary sight.
   static bool spaceReveal(GameState state, String player) =>
-      state.fogOfWar && state.turn % 20 == 0 &&
-      state.buildings.any((b) => b.type == BuildingType.spaceCentre && b.ownerID == player);
+      state.fogOfWar && state.turn % 20 == 0 && _spaceCentreOwners(state.buildings).contains(player);
+
+  /// Who has a space centre in [buildings], kept for the list it was found in (a state's list never changes): asked
+  /// after every command in those rounds.
+  static Set<String> _spaceCentreOwners(List<Building> buildings) => _spaceCentres[buildings] ??= {
+        for (final b in buildings)
+          if (b.type == BuildingType.spaceCentre) b.ownerID,
+      };
+
+  static final Expando<Set<String>> _spaceCentres = Expando();
 
   factory Vision.of(GameState state, String player, {bool reveal = false}) {
     final side = sideOf(state, player);
     final range = sightOf(state);
-    final vision = Vision._(_EyeCells(), {}, [], range, sideHasAgi(state, side) || (reveal && spaceReveal(state, player)));
-    for (final b in state.buildings) {
-      if (side.contains(b.ownerID)) vision._add(b.position);
+    final vision = Vision._(_EyeCells(), [], range, sideHasAgi(state, side) || (reveal && spaceReveal(state, player)));
+    // Buildings of one owner follow each other (mostly one string): the side is asked once for a run of them.
+    String? owner;
+    var ours = false;
+    // (By index: an iterator costs more than the question, for every building
+    // and unit of the game.)
+    final buildings = state.buildings;
+    for (var i = 0, n = buildings.length; i < n; i++) {
+      final b = buildings[i];
+      if (!identical(b.ownerID, owner)) ours = side.contains(owner = b.ownerID);
+      if (ours) vision._add(b.position);
     }
-    for (final u in state.units) {
-      if (!side.contains(u.ownerID)) continue;
-      vision._add(u.position);
-      if (u.spec.vision > 0) vision._far.add((u.position, range + u.spec.vision));
-    }
+    vision._addUnits(state.units, side);
     return vision;
+  }
+
+  /// The eyes of the units of [side] (units of one owner mostly follow each
+  /// other: the side is asked once for a run of them).
+  void _addUnits(List<Unit> units, Set<String> side) {
+    String? owner;
+    var ours = false;
+    for (var i = 0, n = units.length; i < n; i++) {
+      final u = units[i];
+      if (!identical(u.ownerID, owner)) ours = side.contains(owner = u.ownerID);
+      if (!ours) continue;
+      _add(u.position);
+      if (u.spec.vision > 0) _far.add((u.position, _range + u.spec.vision));
+    }
   }
 
   /// [Vision.of] with `reveal` for the end of a round, where every player is
@@ -129,7 +160,7 @@ class Vision {
   factory Vision._ofOwned(GameState state, String player, Map<String, List<Position>> owned) {
     final side = sideOf(state, player);
     final range = sightOf(state);
-    final vision = Vision._(_EyeCells(), {}, [], range, sideHasAgi(state, side) || spaceReveal(state, player));
+    final vision = Vision._(_EyeCells(), [], range, sideHasAgi(state, side) || spaceReveal(state, player));
     for (final id in side) {
       final places = owned[id];
       if (places == null) continue;
@@ -137,25 +168,27 @@ class Vision {
         vision._add(places[i]);
       }
     }
-    for (final u in state.units) {
-      if (!side.contains(u.ownerID)) continue;
-      vision._add(u.position);
-      if (u.spec.vision > 0) vision._far.add((u.position, range + u.spec.vision));
-    }
+    vision._addUnits(state.units, side);
     return vision;
   }
 
   // floor(v / sight) in whole numbers (a division in floating point was a large part of every look)
   static int _cell(int v) => v >= 0 ? v ~/ sight : -((-v + sight - 1) ~/ sight);
-  static int _key(int x, int y) => (x + 100000) * 200001 + (y + 100000);
+  /// The place of the tile (x, y) among those of its cell (cx, cy).
+  static int _tile(int x, int y, int cx, int cy) => (x - cx * sight) * sight + (y - cy * sight);
 
   void _add(Position p) {
-    final k = _key(p.x, p.y);
-    final n = _eyes[k] ?? 0;
-    _eyes[k] = n + 1;
-    if (n != 0) return;
     final x = p.x, y = p.y;
-    _cells.ensure(_cell(x), _cell(y)).add(x, y);
+    final cx = _cell(x), cy = _cell(y);
+    var eyes = _lastEyes;
+    if (eyes == null || cx != _lastCellX || cy != _lastCellY) {
+      eyes = _lastEyes = _cells.ensure(cx, cy);
+      _lastCellX = cx;
+      _lastCellY = cy;
+    }
+    final k = _tile(x, y, cx, cy);
+    if (eyes.onTile[k]++ != 0) return;
+    eyes.add(x, y);
     if (x < _minX) _minX = x;
     if (x > _maxX) _maxX = x;
     if (y < _minY) _minY = y;
@@ -163,14 +196,15 @@ class Vision {
   }
 
   void _remove(Position p) {
-    final k = _key(p.x, p.y);
-    final n = _eyes[k] ?? 0;
-    if (n <= 1) {
-      _eyes.remove(k);
-      _cells.at(_cell(p.x), _cell(p.y))?.remove(p.x, p.y);
-    } else {
-      _eyes[k] = n - 1;
-    }
+    final x = p.x, y = p.y;
+    final cx = _cell(x), cy = _cell(y);
+    final eyes = _cells.at(cx, cy);
+    if (eyes == null) return;
+    final k = _tile(x, y, cx, cy);
+    final n = eyes.onTile[k];
+    if (n == 0) return;
+    eyes.onTile[k] = n - 1;
+    if (n == 1) eyes.remove(x, y);
   }
 
   /// One eye went from [from] to [to] (a unit of the side moved).
@@ -201,6 +235,33 @@ class Vision {
         _far.removeAt(i);
         return true;
       }
+    }
+    return false;
+  }
+
+  /// Whether a tile of the box from (x0, y0) to (x1, y1) may be in sight: false only when none is.
+  bool seesInto(int x0, int y0, int x1, int y1) {
+    if (_reveal) return true;
+    final range = _range;
+    if (x1 >= _minX - range && x0 <= _maxX + range && y1 >= _minY - range && y0 <= _maxY + range) {
+      final cx1 = _cell(x1 + range), cy0 = _cell(y0 - range), cy1 = _cell(y1 + range);
+      for (var cx = _cell(x0 - range); cx <= cx1; cx++) {
+        for (var cy = cy0; cy <= cy1; cy++) {
+          final eyes = _cells.at(cx, cy);
+          if (eyes == null) continue;
+          final exs = eyes.xs, eys = eyes.ys;
+          for (var j = 0, count = eyes.n; j < count; j++) {
+            final x = exs[j], y = eys[j];
+            if ((x < x0 ? x0 - x : (x > x1 ? x - x1 : 0)) + (y < y0 ? y0 - y : (y > y1 ? y - y1 : 0)) <= range) return true;
+          }
+        }
+      }
+    }
+    final far = _far;
+    for (var j = 0, count = far.length; j < count; j++) {
+      final (e, r) = far[j];
+      final x = e.x, y = e.y;
+      if ((x < x0 ? x0 - x : (x > x1 ? x - x1 : 0)) + (y < y0 ? y0 - y : (y > y1 ? y - y1 : 0)) <= r) return true;
     }
     return false;
   }
@@ -325,7 +386,7 @@ class Perception {
     var before = 0; // hidden places before the entry at hand (both lists of places ascend)
     for (final i in changed) {
       final was = last.baseUnits[i], now = units[i];
-      if (identical(was, now)) continue;
+      if (sameEntry(was, now)) continue;
       while (before < hidden.length && hidden[before] < i) {
         before++;
       }
@@ -378,19 +439,23 @@ class Perception {
       }
     }
     final allBuildings = state.buildings;
-    final shown = IdTable(allBuildings.length);
+    final inSight = FogRules._inSight(allBuildings, vision, onSide, own: true);
     final buildings = <Building>[];
     for (var i = 0; i < allBuildings.length; i++) {
-      final b = allBuildings[i];
-      if (onSide(b.ownerID) || _seesAt(vision, b.position)) {
+      if (inSight[i] != 0) {
         buildingPlaces?[i] = buildings.length;
-        buildings.add(b);
-        shown.put(b.id, 0);
+        buildings.add(allBuildings[i]);
       }
     }
     // Each remembered building is once in the list (by id): only the shown
     // ones need to be looked for.
     final memory = remembered(state, player);
+    final shown = IdTable(memory.isEmpty ? 0 : buildings.length);
+    if (memory.isNotEmpty) {
+      for (var i = 0; i < buildings.length; i++) {
+        shown.put(buildings[i].id, 0);
+      }
+    }
     for (var i = 0; i < memory.length; i++) {
       final b = memory[i].building;
       // A tile in sight shows what stands there now.
@@ -436,17 +501,51 @@ class Perception {
     ];
     final kept = _rememberedKept[player];
     if (kept != null && identical(kept.side, side) && kept.sameMemories(memories)) return kept.result;
-    final out = <String, RememberedBuilding>{};
-    var k = 0;
-    for (final _ in side) {
-      for (final e in memories[k++].buildings.entries) {
-        final had = out[e.key];
-        if (had == null || e.value.round > had.round) out[e.key] = e.value;
+    var out = memories.first.buildings;
+    if (memories.length > 1) {
+      out = <String, RememberedBuilding>{};
+      for (final memory in memories) {
+        for (final e in memory.buildings.entries) {
+          final had = out[e.key];
+          if (had == null || e.value.round > had.round) out[e.key] = e.value;
+        }
       }
     }
-    final ids = out.keys.toList()..sort();
-    final result = [for (final id in ids) out[id]!];
-    _rememberedKept[player] = _RememberedKept(side, memories, result);
+    // The ids in their order: those of the last answer are in order already
+    // (the memory changes by a few buildings at a time), so only the new ones
+    // are sorted and put in between.
+    final was = kept?.ids ?? const <String>[];
+    final held = kept?.held ?? <String>{};
+    final fresh = <String>[
+      for (final id in out.keys)
+        if (!held.contains(id)) id,
+    ]..sort();
+    final ids = <String>[];
+    final result = <RememberedBuilding>[];
+    var next = 0;
+    void take(String id, RememberedBuilding r) {
+      ids.add(id);
+      result.add(r);
+    }
+
+    for (var i = 0; i < was.length; i++) {
+      final id = was[i];
+      final r = out[id];
+      if (r == null) {
+        held.remove(id);
+        continue;
+      }
+      while (next < fresh.length && fresh[next].compareTo(id) < 0) {
+        take(fresh[next], out[fresh[next]]!);
+        next++;
+      }
+      take(id, r);
+    }
+    for (; next < fresh.length; next++) {
+      take(fresh[next], out[fresh[next]]!);
+    }
+    held.addAll(fresh);
+    _rememberedKept[player] = _RememberedKept(side, memories, result, ids, held);
     return result;
   }
 
@@ -512,21 +611,12 @@ class PerceptionTracker {
 
   static int _cellKey(int x, int y) => (Position.floorShift(x, 4) + 4096) * 8192 + (Position.floorShift(y, 4) + 4096);
 
-  _UnitCell _cellOf(int x, int y) => _unitCells[_cellKey(x, y)] ??= _UnitCell();
-
-  /// The others' buildings in sight at the last look (the rest of the known
-  /// ones are remembered), made when first asked: of the first [_shownCount]
-  /// buildings of [_shownList] (those shown as they are then) the ones not of
-  /// [_shownSide].
-  Set<String>? _inSight;
-  List<Building> _shownList = const [];
+  /// How many of the known buildings are shown as they are now: they come
+  /// first, the remembered ones follow.
   int _shownCount = 0;
-  Set<String> _shownSide = const {};
 
-  Set<String> get _inSightNow => _inSight ??= {
-        for (var i = 0; i < _shownCount; i++)
-          if (!_shownSide.contains(_shownList[i].ownerID)) _shownList[i].id,
-      };
+  /// The side the last look was made with.
+  Set<String> _shownSide = const {};
 
   /// For each building of the game itself: its place in the known buildings
   /// when it is shown as it is now (-1: not shown, or as remembered).
@@ -591,18 +681,27 @@ class PerceptionTracker {
     final known = Perception._of(real, player, vision, side, places, buildingPlaces);
     _place = places;
     _unitCells.clear();
-    for (var i = 0; i < places.length; i++) {
-      final u = real.units[i];
-      if (side.contains(u.ownerID)) continue;
+    // Units stand in stacks, and those of one owner follow each other: the
+    // cell and the owner of the last one are kept at hand.
+    final all = real.units;
+    String? owner;
+    var ours = false;
+    var lastKey = -1;
+    _UnitCell? cell;
+    for (var i = 0, n = all.length; i < n; i++) {
+      final u = all[i];
+      if (!identical(u.ownerID, owner)) ours = side.contains(owner = u.ownerID);
+      if (ours) continue;
       final p = u.position;
-      _cellOf(p.x, p.y).add(i, p.x, p.y);
+      final x = p.x, y = p.y;
+      final key = _cellKey(x, y);
+      if (cell == null || key != lastKey) cell = _unitCells[lastKey = key] ??= _UnitCell();
+      cell.add(i, x, y);
     }
     var shownCount = 0;
     for (var i = 0; i < buildingPlaces.length; i++) {
       if (buildingPlaces[i] >= 0) shownCount++;
     }
-    _inSight = null;
-    _shownList = known.buildings;
     _shownCount = shownCount;
     _shownSide = side;
     _buildingPlace = buildingPlaces;
@@ -658,11 +757,16 @@ class PerceptionTracker {
     if (vision?._reveal == true || Vision.spaceReveal(real, player)) return null;
     if (before == null || known == null || vision == null) return null;
     // The memories change in a turn only on tiles in sight (which show what
-    // is there now), and resources do not count here: the alliances and the
-    // round must be the same.
-    if (!identical(before.diplomacy, real.diplomacy) || before.turn != real.turn) return null;
+    // is there now), and resources do not count here: the round must be the
+    // same, and so must those who share their sight. (Of diplomacy nothing else
+    // counts: most changes, an offer or a war declared, leave the side as it is.)
+    if (before.turn != real.turn) return null;
     if (Vision.sightOf(before) != Vision.sightOf(real)) return null;
     final side = Vision.sideOf(real, player);
+    if (!identical(before.diplomacy, real.diplomacy) &&
+        (side.length != _shownSide.length || !side.containsAll(_shownSide))) {
+      return null;
+    }
 
     // Buildings that only changed (a level, health, a unit trained): the
     // ones shown as they are now change with them; remembered ones stay.
@@ -691,7 +795,7 @@ class PerceptionTracker {
       final n = beforeUnits.length;
       if (realUnits.length == n + 1) {
         for (var i = 0; i < n; i++) {
-          if (!identical(beforeUnits[i], realUnits[i])) return null;
+          if (!sameEntry(beforeUnits[i], realUnits[i])) return null;
         }
         added = realUnits.last;
         if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
@@ -701,7 +805,7 @@ class PerceptionTracker {
         if (gone < 0) return null;
         changed = [
           for (var i = 0; i < n - 1; i++)
-            if (!identical(beforeUnits[i < gone ? i : i + 1], realUnits[i])) i,
+            if (!sameEntry(beforeUnits[i < gone ? i : i + 1], realUnits[i])) i,
         ];
       } else {
         return null;
@@ -842,7 +946,10 @@ class PerceptionTracker {
       }
       // The buildings by cell around the moves (whether any is found does
       // not depend on the order they are looked at in).
-      if (FogRules._gameCells.anyIn(real.buildings, minX, maxX, minY, maxY, (b) {
+      // (One shown as it is now is known: nothing to ask.)
+      final buildingPlace = _buildingPlace;
+      if (FogRules._gameCells.anyIn(real.buildings, minX, maxX, minY, maxY, (i, b) {
+        if (buildingPlace[i] >= 0) return false;
         final p = b.position;
         return !side.contains(b.ownerID) &&
             _within(p.x, p.y, xs, ys, rs, count) &&
@@ -853,14 +960,16 @@ class PerceptionTracker {
       }
       // A known building that comes into sight or goes out of it is shown
       // as it is now or as remembered: all anew.
-      if (_knownCells.anyIn(buildings, minX, maxX, minY, maxY, (b) {
+      final shownCount = _shownCount;
+      if (_knownCells.anyIn(buildings, minX, maxX, minY, maxY, (i, b) {
         final p = b.position;
-        return _within(p.x, p.y, xs, ys, rs, count) && seesNow(p) != _inSightNow.contains(b.id);
+        return _within(p.x, p.y, xs, ys, rs, count) && seesNow(p) != (i < shownCount);
       })) {
         return _restart();
       }
     }
-    final units = known.units.sublist(0); // a copy (sublist copies in one go)
+    // A copy in one go, with a new unit in it at once (growing a long copy afterwards costs far more than the copy).
+    final units = added == null ? known.units.sublist(0) : known.units + [added];
     final places = <int>[];
     for (final i in changed) {
       final at = _place[wasAt(i)];
@@ -871,9 +980,8 @@ class PerceptionTracker {
     final goneAt = gone >= 0 ? _place[gone] : -1;
     if (added != null) {
       final grown = Int32List(_place.length + 1)..setRange(0, _place.length, _place);
-      grown[_place.length] = units.length;
+      grown[_place.length] = units.length - 1;
       _place = grown;
-      units.add(added);
     } else if (gone >= 0) {
       // The places after the unit gone move up by one, as do the known ones
       // after it when it was known.
@@ -921,7 +1029,7 @@ class PerceptionTracker {
     return gone;
   }
 
-  static bool _sameId(Unit a, Unit b) => identical(a, b) || identical(a.id, b.id) || a.id == b.id;
+  static bool _sameId(Unit a, Unit b) => sameEntry(a, b) || identical(a.id, b.id) || a.id == b.id;
 
   GameState? _restart() {
     _real = null;
@@ -956,7 +1064,7 @@ class PerceptionTracker {
       throw StateError('PerceptionTracker of $player has $inCells units in cells, the game ${real.units.length} ($others not of the side)');
     }
     final full = Perception.of(real, player);
-    String ids(List<Object> l) => l.map((o) => o is Unit ? '${o.id}@${o.position}:${o.currentHealth}' : '${(o as Building).id}').join(',');
+    String ids(List<Object> l) => l.map((o) => o is Unit ? '${o.id}@${o.position}:${o.currentHealth}' : (o as Building).id).join(',');
     if (ids(full.units) != ids(known.units) || ids(full.buildings) != ids(known.buildings)) {
       final a = ids(full.units).split(','), b = ids(known.units).split(',');
       final fa = ids(full.buildings).split(','), fb = ids(known.buildings).split(',');
@@ -1033,9 +1141,10 @@ class FogRules {
     Map<String, RememberedBuilding>? next;
     Map<String, RememberedBuilding> edit() => next ??= Map.of(old.buildings);
     final all = state.buildings;
+    final inSight = _inSight(all, vision, side.contains, own: false);
     for (var i = 0; i < all.length; i++) {
+      if (inSight[i] == 0) continue;
       final b = all[i];
-      if (side.contains(b.ownerID) || !vision.sees(b.position)) continue;
       final had = old.buildings[b.id];
       if (had == null || had.round != seenIn || !identical(had.building, b)) {
         edit()[b.id] = RememberedBuilding(b, seenIn);
@@ -1053,6 +1162,28 @@ class FogRules {
     final changed = next;
     if (changed == null) return state;
     return state.copyWith(fogMemory: {...state.fogMemory, player: FogMemory(changed)});
+  }
+
+  /// 1 at the place of every building of [all] in sight of [vision]; those of the side ([onSide]) are in as well
+  /// when [own] is set and left out when it is not. A side sees a small part of a large map: only the buildings in
+  /// cells that sight reaches are asked about.
+  static Uint8List _inSight(List<Building> all, Vision vision, bool Function(String owner) onSide, {required bool own}) {
+    final out = Uint8List(all.length);
+    for (final cell in _gameCells._of(all).values) {
+      final x0 = Position.floorShift(cell.xs[0], _BuildingCells._shift) * (1 << _BuildingCells._shift);
+      final y0 = Position.floorShift(cell.ys[0], _BuildingCells._shift) * (1 << _BuildingCells._shift);
+      // (Multiplied, not shifted: compiled to JavaScript a shifted negative number comes out unsigned.)
+      const last = (1 << _BuildingCells._shift) - 1;
+      // (A building of the side is an eye: its cell is always reached.)
+      if (!vision.seesInto(x0, y0, x0 + last, y0 + last)) continue;
+      final at = cell.at;
+      for (var j = 0, count = at.length; j < count; j++) {
+        final i = at[j];
+        final b = all[i];
+        if (onSide(b.ownerID) ? own : vision.sees(b.position)) out[i] = 1;
+      }
+    }
+    return out;
   }
 
   /// How far [player] sees from [at] (farther with a scout plane there).
@@ -1095,9 +1226,14 @@ class FogRules {
     }
     return switch (command) {
       BuildAt c => c.position,
-      TrainUnit c => after.buildings.where((b) => b.id == c.buildingId).firstOrNull?.position,
+      TrainUnit c => _positionOfBuilding(after.buildings, c.buildingId),
       _ => null,
     };
+  }
+
+  static Position? _positionOfBuilding(List<Building> buildings, String id) {
+    final at = RuleLookup.placeOfBuilding(buildings, id);
+    return at < 0 ? null : buildings[at].position;
   }
 
   /// The cells of the game's buildings (see [afterCommand]).
@@ -1119,6 +1255,8 @@ class FogRules {
     final old = state.fogMemory[player] ?? FogMemory.empty;
     Map<String, RememberedBuilding>? next;
     Map<String, RememberedBuilding> edit() => next ??= Map.of(old.buildings);
+    // The ids put or taken out.
+    final touched = <String>[];
     final all = state.buildings;
     // Within reach of [at]: only the buildings of the cells around it, in
     // list order.
@@ -1135,13 +1273,17 @@ class FogRules {
       final had = old.buildings[b.id];
       if (had == null || had.round != seenIn || !identical(had.building, b)) {
         edit()[b.id] = RememberedBuilding(b, seenIn);
+        touched.add(b.id);
       }
     }
     void forget(String key, RememberedBuilding r) {
       final b = r.building;
       if (!sees(b.position)) return;
       final now = _SeenNow.get(key);
-      if (now == null || now.position != b.position || side.contains(now.ownerID)) edit().remove(key);
+      if (now == null || now.position != b.position || side.contains(now.ownerID)) {
+        edit().remove(key);
+        touched.add(key);
+      }
     }
 
     if (inSight == null) {
@@ -1154,7 +1296,13 @@ class FogRules {
     }
     final changed = next;
     if (changed == null) return state;
-    return state.copyWith(fogMemory: {...state.fogMemory, player: FogMemory(changed)});
+    final memory = FogMemory(changed);
+    // After a command: the cells of the new memory are those of the old one
+    // with the buildings around the actor replaced (made anew, they cost far
+    // more than the look).
+    final cells = inSight == null ? _memoryCells[old] : null;
+    if (cells != null) _memoryCells[memory] = cells.changed(touched, old.buildings, changed);
+    return state.copyWith(fogMemory: {...state.fogMemory, player: memory});
   }
 }
 
@@ -1223,7 +1371,13 @@ final class _RememberedKept {
   final Set<String> side;
   final List<FogMemory> memories;
   final List<RememberedBuilding> result;
-  _RememberedKept(this.side, this.memories, this.result);
+
+  /// The ids of [result], in its order.
+  final List<String> ids;
+
+  /// The same ids as a set; the next answer takes it over and changes it.
+  final Set<String> held;
+  _RememberedKept(this.side, this.memories, this.result, this.ids, this.held);
 
   bool sameMemories(List<FogMemory> now) {
     if (now.length != memories.length) return false;
@@ -1290,7 +1444,7 @@ class _BuildingCells {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = was[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final p = a.position, q = b.position;
       if (p.x != q.x || p.y != q.y) return false;
       if (owners && a.ownerID != b.ownerID) return false;
@@ -1306,7 +1460,7 @@ class _BuildingCells {
     final owners = _skip != null;
     for (var i = 0; i < was.length; i++) {
       final a = was[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final p = a.position, q = b.position;
       if (p.x != q.x || p.y != q.y) return false;
       if (owners && a.ownerID != b.ownerID) return false;
@@ -1454,7 +1608,7 @@ class _BuildingCells {
 
   /// Whether [test] holds for a building of [buildings] in the box from
   /// (x0, y0) to (x1, y1), in no order (those outside the box are not asked).
-  bool anyIn(List<Building> buildings, int x0, int x1, int y0, int y1, bool Function(Building b) test) {
+  bool anyIn(List<Building> buildings, int x0, int x1, int y0, int y1, bool Function(int i, Building b) test) {
     final cells = _of(buildings);
     for (var cx = Position.floorShift(x0, _shift), cx1 = Position.floorShift(x1, _shift); cx <= cx1; cx++) {
       for (var cy = Position.floorShift(y0, _shift), cy1 = Position.floorShift(y1, _shift); cy <= cy1; cy++) {
@@ -1464,7 +1618,7 @@ class _BuildingCells {
         for (var j = 0, count = at.length; j < count; j++) {
           final bx = xs[j], by = ys[j];
           if (bx < x0 || bx > x1 || by < y0 || by > y1) continue;
-          if (test(buildings[at[j]])) return true;
+          if (test(at[j], buildings[at[j]])) return true;
         }
       }
     }
@@ -1481,16 +1635,55 @@ final class _CellPlaces {
 /// The ids of a memory's buildings by cell of 16 by 16 tiles (with what is
 /// remembered of each).
 class _MemoryCells {
-  _MemoryCells(Map<String, RememberedBuilding> buildings) {
+  _MemoryCells(Map<String, RememberedBuilding> buildings) : _cells = {} {
     buildings.forEach((id, r) {
-      final p = r.building.position;
-      final cell = _cells[_BuildingCells._key(Position.floorShift(p.x, _BuildingCells._shift), Position.floorShift(p.y, _BuildingCells._shift))] ??= _MemoryCell();
+      final cell = _cells[_cellKey(r)] ??= _MemoryCell();
       cell.ids.add(id);
       cell.remembered.add(r);
     });
   }
 
-  final Map<int, _MemoryCell> _cells = {};
+  _MemoryCells._(this._cells);
+
+  final Map<int, _MemoryCell> _cells;
+
+  static int _cellKey(RememberedBuilding r) {
+    final p = r.building.position;
+    return _BuildingCells._key(
+        Position.floorShift(p.x, _BuildingCells._shift), Position.floorShift(p.y, _BuildingCells._shift));
+  }
+
+  /// The cells of [now], which differs from [before] (the buildings these cells
+  /// are of) in the ids [touched] only. Cells without one of them are shared.
+  _MemoryCells changed(
+      List<String> touched, Map<String, RememberedBuilding> before, Map<String, RememberedBuilding> now) {
+    final cells = Map<int, _MemoryCell>.of(_cells);
+    final own = <int>{};
+    _MemoryCell edit(int key) => own.add(key) ? cells[key] = _MemoryCell.of(cells[key]) : cells[key]!;
+    for (final id in touched) {
+      final was = before[id], r = now[id];
+      if (was != null) {
+        final cell = edit(_cellKey(was));
+        // (Twice in [touched]: gone from its old cell already.)
+        final at = cell.ids.indexOf(id);
+        if (at >= 0) {
+          cell.ids.removeAt(at);
+          cell.remembered.removeAt(at);
+        }
+      }
+      if (r != null) {
+        final cell = edit(_cellKey(r));
+        final at = cell.ids.indexOf(id);
+        if (at >= 0) {
+          cell.remembered[at] = r;
+        } else {
+          cell.ids.add(id);
+          cell.remembered.add(r);
+        }
+      }
+    }
+    return _MemoryCells._(cells);
+  }
 
   /// Calls [visit] with the id and the memory of every building in the cells
   /// touched by the box of [reach] tiles around (x, y) (a few more than
@@ -1513,8 +1706,14 @@ class _MemoryCells {
 }
 
 final class _MemoryCell {
-  final List<String> ids = [];
-  final List<RememberedBuilding> remembered = [];
+  _MemoryCell()
+      : ids = [],
+        remembered = [];
+  _MemoryCell.of(_MemoryCell? from)
+      : ids = from == null ? [] : [...from.ids],
+        remembered = from == null ? [] : [...from.remembered];
+  final List<String> ids;
+  final List<RememberedBuilding> remembered;
 }
 
 /// The eyes of a [Vision] by cell, in an open-addressing table over the cell's
@@ -1588,6 +1787,9 @@ final class _EyeCells {
 final class _Eyes {
   Int32List xs = Int32List(4), ys = Int32List(4);
   int n = 0;
+
+  /// How many eyes stand on each tile of the cell (see [Vision._tile]).
+  final Int32List onTile = Int32List(Vision.sight * Vision.sight);
 
   void add(int x, int y) {
     if (n == xs.length) {

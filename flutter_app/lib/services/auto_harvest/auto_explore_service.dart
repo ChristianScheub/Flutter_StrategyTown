@@ -10,6 +10,7 @@ import 'auto_order.dart';
 import 'auto_travel_service.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// Whether a unit is offered "Auto-explore".
 enum ExploreOffer {
@@ -236,7 +237,7 @@ class AutoExploreService {
     for (final b in state.buildings) {
       if (b.type != BuildingType.cityCenter || side.contains(b.ownerID)) continue;
       if (!memory.reported.add(b.id)) continue;
-      final owner = state.playerManager.getPlayer(b.ownerID)?.name ?? b.ownerID;
+      final owner = playerNameIn(state, b.ownerID);
       notices.add(AutoNotice(
           unit.id,
           AutoNoticeKind.found,

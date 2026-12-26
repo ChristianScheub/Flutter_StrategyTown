@@ -6,7 +6,10 @@ import '../troops/troop.dart';
 import 'combat_3d.dart' show CombatPreview;
 import 'fire_stats.dart';
 import 'building_fall.dart';
+import 'game_hud_3d.dart' show ScrollsItself;
 import 'hud_style.dart';
+import 'scroll_hint.dart';
+import 'selection_bar.dart';
 import 'model_icon.dart';
 import 'rank_widgets.dart';
 import '../../utils/amounts.dart';
@@ -18,7 +21,7 @@ import '../../l10n/engine_labels.dart';
 /// are and can still act, how many the next order goes to, and what tapping
 /// the map does with them. One tap on a target or a tile gives the order to
 /// all of them, so a large army is moved like one unit.
-class TroopPanel3D extends StatelessWidget {
+class TroopPanel3D extends StatefulWidget with ScrollsItself {
   final Troop troop;
 
   /// How many units the next order goes to (null: all ready ones).
@@ -34,6 +37,13 @@ class TroopPanel3D extends StatelessWidget {
   final MasteryStatus? mastery;
   final VoidCallback? onMastery;
 
+  /// The player has neither a library nor a university: a blocked mastery says both.
+  final bool lacksBoth;
+
+  /// How many targets the chosen units can attack now, and what a tap on the chip does (look at the first of them).
+  final int targets;
+  final VoidCallback? onTargets;
+
   const TroopPanel3D({
     super.key,
     required this.troop,
@@ -43,52 +53,55 @@ class TroopPanel3D extends StatelessWidget {
     required this.onClose,
     this.mastery,
     this.onMastery,
+    this.lacksBoth = false,
+    this.targets = 0,
+    this.onTargets,
   });
 
   @override
+  State<TroopPanel3D> createState() => _TroopPanel3DState();
+}
+
+class _TroopPanel3DState extends State<TroopPanel3D> {
+  /// Everything about the troop is unfolded above the bar.
+  bool _info = false;
+
+  @override
   Widget build(BuildContext context) {
+    final troop = widget.troop;
+    final count = widget.count;
+    final onCount = widget.onCount;
+    final mastery = widget.mastery;
+    final onMastery = widget.onMastery;
     final ready = troop.ready.length;
     final chosen = troop.chosen(count).length;
     final health = troop.maxHealth == 0 ? 0.0 : troop.health / troop.maxHealth;
-    return HudPanel(
-      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+    final health_ = (health * 100).round();
+    final infoPanel = Container(
+      key: const ValueKey('infoPanel'),
+      decoration: HudStyle.box(color: HudStyle.panelSolid),
+      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      margin: const EdgeInsets.only(bottom: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            ModelIcon.unit(troop.type, size: 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${troop.size} ${troop.type.nameIn(context, count: troop.size)}',
-                    style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 17)),
-                const SizedBox(height: 2),
-                Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
-                        text: context.t('troopPanel:readyOf', args: {'ready': ready, 'size': troop.size}),
-                        style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontWeight: FontWeight.w600)),
-                    TextSpan(
-                        text:
-                            context.t('troopPanel:healthPercent', args: {'health': shortAmount(troop.health), 'max': shortAmount(troop.maxHealth), 'percent': (health * 100).round()})),
-                  ]),
-                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
-                ),
-                // What the whole troop strikes and holds with.
-                if (troop.lead?.isCombatUnit ?? false) ...[
-                  const SizedBox(height: 3),
-                  FireStats.troop(troop.units, color: HudStyle.muted),
-                ],
-              ]),
-            ),
-            IconButton(
-              tooltip: context.t('common:close'),
-              onPressed: onClose,
-              icon: const Icon(Icons.close, color: HudStyle.muted),
-              constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
-            ),
-          ]),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: context.t('troopPanel:readyOf', args: {'ready': ready, 'size': troop.size}),
+                  style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontWeight: FontWeight.w600)),
+              TextSpan(
+                  text: context.t('troopPanel:healthPercent',
+                      args: {'health': shortAmount(troop.health), 'max': shortAmount(troop.maxHealth), 'percent': health_})),
+            ]),
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
+          ),
+          // What the whole troop strikes and holds with.
+          if (troop.lead?.isCombatUnit ?? false) ...[
+            const SizedBox(height: 3),
+            FireStats.troop(troop.units, color: HudStyle.muted),
+          ],
           const SizedBox(height: 8),
           if (troop.lead != null && VeteranRules.canRank(troop.lead!)) ...[
             Padding(
@@ -101,7 +114,7 @@ class TroopPanel3D extends StatelessWidget {
           if (mastery != null && onMastery != null)
             Padding(
               padding: const EdgeInsets.only(right: 6, bottom: 8),
-              child: _MasteryLink(status: mastery!, onTap: onMastery!),
+              child: _MasteryLink(status: mastery, lacksBoth: widget.lacksBoth, onTap: onMastery),
             ),
           Padding(
             padding: const EdgeInsets.only(right: 6),
@@ -118,7 +131,6 @@ class TroopPanel3D extends StatelessWidget {
           if (ready > 1) ...[
             const SizedBox(height: 6),
             Row(children: [
-              Text(context.t('troopPanel:unitsToSend'), style: TextStyle(color: HudStyle.muted, fontSize: 12.5)),
               Expanded(
                 child: Slider(
                   value: chosen.toDouble(),
@@ -131,40 +143,92 @@ class TroopPanel3D extends StatelessWidget {
                   onChanged: (v) => onCount(v.round() >= ready ? null : v.round()),
                 ),
               ),
-              SizedBox(
-                width: 64,
-                child: Text('$chosen / $ready',
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
-              ),
               const SizedBox(width: 6),
             ]),
           ],
           const SizedBox(height: 4),
-          Row(children: [
-            Icon(ready > 0 ? Icons.touch_app : Icons.hourglass_bottom, size: 16, color: HudStyle.muted),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                ready == 0
-                    ? context.t('troopPanel:allActed')
-                    : troop.lead?.isCombatUnit ?? false
-                        ? context.t('troopPanel:tapRedGreen')
-                        : context.t('troopPanel:tapGreen'),
-                style: const TextStyle(color: HudStyle.muted, fontSize: 12),
-              ),
-            ),
-            // What a single unit can do besides (build, harvest, ...).
-            if (ready > 0)
-              TextButton.icon(
-                onPressed: onSingle,
-                style: TextButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-                icon: const Icon(Icons.person_outline, size: 18),
-                label: Text(context.t('troopPanel:unitActions')),
-              ),
-          ]),
+          Text(
+            ready == 0
+                ? context.t('troopPanel:allActed')
+                : troop.lead?.isCombatUnit ?? false
+                    ? context.t('troopPanel:tapRedGreen')
+                    : context.t('troopPanel:tapGreen'),
+            style: const TextStyle(color: HudStyle.muted, fontSize: 12),
+          ),
         ],
       ),
+    );
+    Widget step(IconData icon, String key, String tip, int? to) => IconButton(
+          key: ValueKey(key),
+          tooltip: tip,
+          onPressed: to == null ? null : () => onCount(to >= ready ? null : to),
+          icon: Icon(icon),
+          color: HudStyle.gold,
+          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
+        );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_info) Flexible(child: ScrollHint(child: infoPanel)),
+        // How many of the ready ones go.
+        if (ready > 1)
+          Container(
+            key: const ValueKey('troopStepper'),
+            decoration: HudStyle.box(color: HudStyle.panelSolid),
+            padding: const EdgeInsets.only(left: 12, right: 4),
+            margin: const EdgeInsets.only(bottom: 4),
+            child: Row(children: [
+              Expanded(
+                child: Text(context.t('troopPanel:unitsToSend'),
+                    style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+              step(Icons.remove_circle_outline, 'troopLess', context.t('troopPanel:less'), chosen > 1 ? chosen - 1 : null),
+              Text('$chosen / $ready',
+                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
+              step(Icons.add_circle_outline, 'troopMore', context.t('troopPanel:more'), chosen < ready ? chosen + 1 : null),
+            ]),
+          ),
+        SelectionBar(
+          portrait: SizedBox.square(dimension: 38, child: ModelIcon.unit(troop.type, size: 38)),
+          name: '${troop.size} ${troop.type.nameIn(context, count: troop.size)}',
+          under: Text(
+              ready == 0
+                  ? context.t('troopPanel:noneReady')
+                  : context.t('troopPanel:readyShort', args: {'ready': ready, 'percent': health_}),
+              style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontSize: 12)),
+          buttonsWidth: (narrow) =>
+              (widget.targets > 0 ? BarChip.widthOf(context, narrow) : 0) + BarButton.widthOf(context) * (ready > 0 ? 2 : 1),
+          buttons: (narrow) => [
+            if (widget.targets > 0 && widget.onTargets != null)
+              BarChip(
+                key: const ValueKey('troopTargets'),
+                icon: Icons.gps_fixed,
+                label: context.t('combatVerdict:targets', count: widget.targets),
+                color: HudStyle.bad,
+                narrow: narrow,
+                onTap: widget.onTargets!,
+              ),
+            // What a single unit can do besides (build, harvest, ...).
+            if (ready > 0)
+              BarButton(
+                key: const ValueKey('troopSingle'),
+                icon: Icons.person_outline,
+                label: context.t('troopPanel:single'),
+                tooltip: context.t('troopPanel:unitActions'),
+                onTap: widget.onSingle,
+              ),
+            BarButton(
+              key: const ValueKey('info'),
+              icon: Icons.info_outline,
+              label: context.t('actionPanel:info'),
+              lit: _info,
+              onTap: () => setState(() => _info = !_info),
+            ),
+          ],
+          onClose: widget.onClose,
+        ),
+      ],
     );
   }
 }
@@ -366,7 +430,7 @@ class TroopAttackCard extends StatelessWidget {
 /// A troop move that asks first: not all chosen units can get there this
 /// turn, or my other units stand there (tapping them may have meant to select
 /// them).
-class TroopMoveCard extends StatelessWidget {
+class TroopMoveCard extends StatelessWidget with ScrollsItself {
   final UnitType type;
   final int movers;
   final int chosen;
@@ -380,6 +444,12 @@ class TroopMoveCard extends StatelessWidget {
   /// The troop would stand next to the enemy.
   final bool exposed;
   final List<Unit> displaced;
+
+  /// The ship or transport plane the units board there (null: an ordinary move).
+  final Unit? carrier;
+
+  /// The rounds the way to a ship farther off takes (null: they board at once).
+  final int? rounds;
   final VoidCallback onMove;
   final VoidCallback? onSelectThere;
   final VoidCallback onCancel;
@@ -393,6 +463,8 @@ class TroopMoveCard extends StatelessWidget {
     this.building,
     this.exposed = false,
     this.displaced = const [],
+    this.carrier,
+    this.rounds,
     required this.onMove,
     required this.onSelectThere,
     required this.onCancel,
@@ -401,65 +473,84 @@ class TroopMoveCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final names = [for (final (t, n) in there) '$n ${t.nameIn(context, count: n)}'].join(', ');
+    final ship = carrier;
+    final plane = ship != null && !ship.isNaval;
+    final stay = chosen - movers;
+    final cancel = OutlinedButton(
+      onPressed: onCancel,
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+      child: Text(context.t('common:cancel')),
+    );
+    final select = onSelectThere == null
+        ? null
+        : OutlinedButton(
+            onPressed: onSelectThere,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+            child: Text(context.t('troopPanel:selectThem')),
+          );
+    final mainLabel = context.t(
+        ship == null ? 'troopPanel:moveButton' : plane ? 'troopPanel:boardPlaneButton' : 'troopPanel:boardButton',
+        args: {'movers': movers});
+    final main = FilledButton(
+      onPressed: onMove,
+      style: FilledButton.styleFrom(
+        backgroundColor: HudStyle.gold,
+        foregroundColor: const Color(0xFF1A1408),
+        minimumSize: const Size(0, HudStyle.touch),
+      ),
+      child: Text(mainLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+    );
+    // The words scroll where the screen is low; the buttons stay in view.
+    final words = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+      Row(children: [
+        const Icon(Icons.flag_outlined, size: 18, color: HudStyle.gold),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(context.t(
+              ship == null ? 'troopPanel:moveHere' : plane ? 'troopPanel:boardPlaneHere' : 'troopPanel:boardHere',
+              args: {'movers': movers, 'troop': type.nameIn(context, count: movers)}),
+              style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
+        ),
+      ]),
+      const SizedBox(height: 6),
+      if (movers < chosen)
+        Text(
+            ship == null
+                ? context.t('troopPanel:onlyOf', args: {'movers': movers, 'chosen': chosen, 'stay': stay})
+                : [
+                    context.t(plane ? 'troopPanel:fitPlane' : 'troopPanel:fitShip', count: movers, args: {'chosen': chosen}),
+                    context.t(plane ? 'troopPanel:staysBehind' : 'troopPanel:staysAshore', count: stay),
+                  ].join(' '),
+            style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+      if (rounds != null)
+        Text(context.t('troopPanel:wayShip', count: rounds), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+      if (there.isNotEmpty)
+        Text(context.t('troopPanel:alreadyThere', args: {'names': names}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+      if (building != null)
+        Text(context.t('troopPanel:buildingThere', args: {'building': building ?? ''}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+      for (final u in displaced)
+        Text(context.t('troopPanel:seat', args: {'name': u.type.nameIn(context), 'x': u.position.x, 'y': u.position.y}),
+            style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
+      if (exposed)
+        Text(context.t('troopPanel:nextToEnemy'),
+            style: TextStyle(color: HudStyle.bad, fontSize: 12.5)),
+      ],
+    );
     return HudPanel(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            const Icon(Icons.flag_outlined, size: 18, color: HudStyle.gold),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(context.t('troopPanel:moveHere', args: {'movers': movers, 'troop': type.nameIn(context, count: movers)}),
-                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
-            ),
-          ]),
-          const SizedBox(height: 6),
-          if (movers < chosen)
-            Text(context.t('troopPanel:onlyOf', args: {'movers': movers, 'chosen': chosen, 'stay': chosen - movers}),
-                style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
-          if (there.isNotEmpty)
-            Text(context.t('troopPanel:alreadyThere', args: {'names': names}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-          if (building != null)
-            Text(context.t('troopPanel:buildingThere', args: {'building': building ?? ''}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-          for (final u in displaced)
-            Text(context.t('troopPanel:seat', args: {'name': u.type.nameIn(context), 'x': u.position.x, 'y': u.position.y}),
-                style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
-          if (exposed)
-            Text(context.t('troopPanel:nextToEnemy'),
-                style: TextStyle(color: HudStyle.bad, fontSize: 12.5)),
+          Flexible(child: ScrollHint(child: words)),
           const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: onCancel,
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-                child: Text(context.t('common:cancel')),
-              ),
-            ),
-            if (onSelectThere != null) ...[
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onSelectThere,
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-                  child: Text(context.t('troopPanel:selectThem')),
-                ),
-              ),
-            ],
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton(
-                onPressed: onMove,
-                style: FilledButton.styleFrom(
-                  backgroundColor: HudStyle.gold,
-                  foregroundColor: const Color(0xFF1A1408),
-                  minimumSize: const Size(0, HudStyle.touch),
-                ),
-                child: Text(context.t('troopPanel:moveButton', args: {'movers': movers}), style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
-            ),
+          CardButtons(cancel: cancel, other: select, main: main, labels: [
+            context.t('common:cancel'),
+            if (select != null) context.t('troopPanel:selectThem'),
+            mainLabel,
           ]),
         ],
       ),
@@ -467,11 +558,58 @@ class TroopMoveCard extends StatelessWidget {
   }
 }
 
+/// The buttons of a card: side by side; where a word of a label would have to
+/// be broken, one below the other, the main one on top and "Cancel" last.
+class CardButtons extends StatelessWidget {
+  final Widget cancel;
+  final Widget? other;
+  final Widget main;
+
+  /// The labels of the buttons, for measuring their longest words.
+  final List<String> labels;
+
+  const CardButtons({super.key, required this.cancel, this.other, required this.main, required this.labels});
+
+  /// The room a button takes besides its label.
+  static const double _padding = 40;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final count = other == null ? 2 : 3;
+        final each = (box.maxWidth - 8 * (count - 1)) / count - _padding;
+        final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
+        final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
+        var fits = true;
+        for (final word in labels.expand((l) => l.split(' '))) {
+          painter
+            ..text = TextSpan(text: word, style: style)
+            ..layout();
+          if (painter.width > each) fits = false;
+        }
+        painter.dispose();
+        if (!fits) {
+          return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            main,
+            if (other != null) ...[const SizedBox(height: 4), other!],
+            const SizedBox(height: 4),
+            cancel,
+          ]);
+        }
+        return Row(children: [
+          Expanded(child: cancel),
+          if (other != null) ...[const SizedBox(width: 8), Expanded(child: other!)],
+          const SizedBox(width: 8),
+          Expanded(child: main),
+        ]);
+      });
+}
+
 /// "Infantry 4 -> level 5 buy": a way into the mastery panel from the troop.
 class _MasteryLink extends StatelessWidget {
   final MasteryStatus status;
+  final bool lacksBoth;
   final VoidCallback onTap;
-  const _MasteryLink({required this.status, required this.onTap});
+  const _MasteryLink({required this.status, required this.lacksBoth, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -479,7 +617,7 @@ class _MasteryLink extends StatelessWidget {
     final text = next == null || !status.canBuy
         ? (status.reason == null
             ? context.t('troopPanel:masteryLevel', args: {'name': masteryLineName(status.line), 'level': status.level})
-            : context.t('troopPanel:masteryLevelReason', args: {'name': masteryLineName(status.line), 'level': status.level, 'reason': masteryReason(status) ?? ''}))
+            : context.t('troopPanel:masteryLevelReason', args: {'name': masteryLineName(status.line), 'level': status.level, 'reason': lacksBoth && status.blocker == ActionError.noLibrary ? context.t('mastery:needsLibraryUniversity') : masteryReason(status) ?? ''}))
         : context.t('troopPanel:masteryBuy', args: {'name': masteryLineName(status.line), 'level': status.level, 'next': next});
     return InkWell(
       key: const ValueKey('troopMasteryLink'),

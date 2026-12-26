@@ -1,5 +1,7 @@
 import 'package:game_core/game_core.dart';
 
+import 'age_kit.dart';
+
 /// What every mission file says the same way.
 
 /// The side the player leads.
@@ -16,6 +18,7 @@ Scenario mission({
   List<Alliance> alliances = const [],
   List<(int, int)> ruins = const [],
   bool fogOfWar = false,
+  int age = 1,
 }) =>
     Scenario(
       id: id,
@@ -24,16 +27,18 @@ Scenario mission({
       objectives: objectives,
       wars: wars,
       alliances: alliances,
-      start: PlacedStart(mapId: id, rows: rows, sides: sides, ruins: ruins, fogOfWar: fogOfWar),
+      start: PlacedStart(mapId: id, rows: rows, sides: inAge(age, rows, sides), ruins: ruins, fogOfWar: fogOfWar),
     );
 
 /// The player's side.
 Side player(List<Piece> pieces, {Set<String> techs = const {}, Map<ResourceType, int>? stock}) =>
     Side(const Seat.human('You', id: you), pieces, techs: techs, stock: stock);
 
-/// A side that follows a script; it never runs out of food.
-Side scripted(String id, String name, SeatRole role, [List<Piece> pieces = const []]) =>
-    Side(Seat.ai(name, id: id), pieces, role: role, stock: const {ResourceType.food: 9999});
+/// A side that follows a script; it never runs out of food ([food] must cover its army up to the round limit). One with
+/// [techs] needs a library among its [pieces].
+Side scripted(String id, String name, SeatRole role,
+        [List<Piece> pieces = const [], Set<String> techs = const {}, int food = 99999]) =>
+    Side(Seat.ai(name, id: id), pieces, role: role, techs: techs, stock: {ResourceType.food: food});
 
 /// A side played by the computer player, with its level and play style (names of `AiDifficulty` and `Doctrine`).
 Side rival(String id, String name, String level, List<Piece> pieces,
@@ -52,6 +57,7 @@ Piece farm(int x, int y) => Piece.building(BuildingType.farm, x, y);
 Piece barracks(int x, int y) => Piece.building(BuildingType.barracks, x, y);
 Piece tower(int x, int y) => Piece.building(BuildingType.defensiveTower, x, y);
 Piece wall(int x, int y) => Piece.building(BuildingType.wall, x, y);
+Piece fortress(int x, int y) => Piece.building(BuildingType.fortress, x, y);
 Piece library(int x, int y) => Piece.building(BuildingType.library, x, y);
 Piece house(int x, int y) => Piece.building(BuildingType.housing, x, y);
 Piece unit(UnitType type, int x, int y, [String? tag]) => Piece.unit(type, x, y, tag: tag);
@@ -59,7 +65,11 @@ Piece unit(UnitType type, int x, int y, [String? tag]) => Piece.unit(type, x, y,
 /// Chapter 2 is set before the middle ages: what comes later in the tree stays closed.
 final Set<String> laterTechs = {for (final t in TechTree.standard.technologies) if (t.era > 2) t.id};
 
-/// What a Roman army of chapter 2 knows.
+/// What every mission of chapter 2 closes. Training and building stay open: the player may buy their way through.
+final Locks antiquity = Locks(techs: laterTechs);
+
+/// What a Roman army of chapter 2 knows. A mission that adds to it takes something out: with nine technologies of
+/// antiquity a side would start in the Middle Ages (`campaign_test.dart`).
 const romanTechs = {'bronze_weapons', 'legions', 'horseback_riding', 'archery', 'tools', 'writing', 'mathematics'};
 
 Piece legion(int x, int y, [String? tag]) => Piece.unit(UnitType.legionary, x, y, tag: tag);

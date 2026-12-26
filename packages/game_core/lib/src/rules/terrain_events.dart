@@ -17,6 +17,7 @@ import 'event_rules.dart';
 import 'nearest_tile.dart';
 import 'path_finder.dart';
 import 'territory_rules.dart';
+import '../models/same_sort.dart';
 
 /// What a flood (or a drought) knows about one player: the land that will lie
 /// under water, ring by ring, and the water it comes from.
@@ -196,7 +197,7 @@ class TerrainEvents {
   /// if the game has one), so it never depends on what has happened to the real
   /// one, and the same on every run.
   static ({List<Position> rivers, List<Position> coast}) scan(GameState state, Position home) {
-    final k = '${state.map.seed}|${state.map.style.name}|${state.map.mapId}|${home.x},${home.y}';
+    final k = '${state.map.seed}|${state.map.mapId}|${home.x},${home.y}';
     final known = _scans[k];
     if (known != null) return known;
     final fresh = state.map.pristine();
@@ -219,8 +220,8 @@ class TerrainEvents {
       }
     }
     int order(Position a, Position b) => a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
-    rivers.sort(order);
-    coast.sort(order);
+    rivers.sortSame(order);
+    coast.sortSame(order);
     if (_scans.length > 48) _scans.remove(_scans.keys.first);
     return _scans[k] = (rivers: rivers, coast: coast);
   }
@@ -236,7 +237,7 @@ class TerrainEvents {
     if (home == null) return FloodPlan.none;
     final dams = damsOf(state);
     final cities = [for (final b in state.buildings) if (b is CityCenter) b.position];
-    final k = '${state.map.seed}|$player|$round|${home.position.x},${home.position.y}|'
+    final k = '${state.map.seed}|${state.map.mapId}|$player|$round|${home.position.x},${home.position.y}|'
         '${[for (final d in dams) '${d.x},${d.y}'].join(';')}|'
         '${[for (final c in cities) '${c.x},${c.y}'].join(';')}|${state.events.terrain.length}';
     final known = _plans[k];
@@ -312,7 +313,7 @@ class TerrainEvents {
       }
       frontier = next;
     }
-    out.sort((a, b) {
+    out.sortSame((a, b) {
       if (a.$2 != b.$2) return a.$2.compareTo(b.$2);
       return a.$1.y != b.$1.y ? a.$1.y.compareTo(b.$1.y) : a.$1.x.compareTo(b.$1.x);
     });
@@ -405,9 +406,9 @@ class TerrainEvents {
     for (final (p, ring) in plan.tiles) {
       if (taken.contains(key(p.x, p.y))) continue;
       final t = state.map.getTile(p);
-      final farmland = t.type == TileType.grass &&
-          t.resourceType == null &&
-          (!t.hasBuilding || farms.contains(key(p.x, p.y))) &&
+      // Where a farm stands (an old save may have one on plain grass) or may
+      // be built.
+      final farmland = (farms.contains(key(p.x, p.y)) || t.canBuildFarm()) &&
           area.cityAt(p) == null;
       changes.add(TerrainChange(
           x: p.x,
@@ -558,7 +559,7 @@ class TerrainEvents {
       }
     }
     if (found.isEmpty) return state;
-    found.sort((a, b) {
+    found.sortSame((a, b) {
       if (a.$2 != b.$2) return a.$2.compareTo(b.$2);
       return a.$1.y != b.$1.y ? a.$1.y.compareTo(b.$1.y) : a.$1.x.compareTo(b.$1.x);
     });

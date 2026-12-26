@@ -252,6 +252,7 @@ class SceneMotion {
     if (_hit.isNotEmpty) _hit.removeWhere((id, t) => now >= t + hitTime);
     if (_lunges.isNotEmpty) _lunges.removeWhere((id, l) => now >= l.start + lungeTime);
     if (_work.isNotEmpty) _work.removeWhere((id, t) => now >= t + workTime);
+    if (_effects.isNotEmpty) _effects.removeWhere((e) => now >= e.start + e.duration);
   }
 
   bool busy(double now) =>

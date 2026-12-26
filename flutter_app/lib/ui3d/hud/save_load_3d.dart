@@ -1,10 +1,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../services/first_steps/first_steps.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../screens/start/removed_mission_dialog.dart';
 import '../../services/save_game_service.dart';
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
@@ -64,7 +64,11 @@ class SaveEntry {
 class SaveLoad3D extends ConsumerStatefulWidget {
   final bool saving;
 
-  const SaveLoad3D({super.key, required this.saving});
+  /// Set when this is a page of another window: the content alone, without frame and title;
+  /// called instead of closing once the game is saved or loaded.
+  final VoidCallback? onDone;
+
+  const SaveLoad3D({super.key, required this.saving, this.onDone});
 
   static Future<void> show(BuildContext context, {required bool saving}) {
     final theme = HudStyle.theme(Theme.of(context));
@@ -73,8 +77,8 @@ class SaveLoad3D extends ConsumerStatefulWidget {
       barrierColor: const Color(0x99000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: SaveLoad3D(saving: saving)),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(
+      pageBuilder: (_, _, _) => Theme(data: theme, child: SaveLoad3D(saving: saving)),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
         opacity: a,
         child: ScaleTransition(scale: Tween(begin: 0.97, end: 1.0).animate(a), child: child),
       ),
@@ -116,6 +120,8 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
 
   void _tell(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
 
+  void _done() => widget.onDone == null ? Navigator.of(context).pop() : widget.onDone!();
+
   Future<void> _save() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -126,7 +132,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (!mounted) return;
     setState(() => _busy = false);
     _tell(SaveGameService.saveMessage(ok, context.t('saveLoad:gameSaved')));
-    if (ok) Navigator.of(context).pop();
+    if (ok) _done();
   }
 
   Future<void> _load(SaveEntry save) async {
@@ -136,13 +142,16 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (state == null) {
-      _tell(context.t('saveLoad:couldNotLoad', args: {'name': save.name}));
+      if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
+        if (await RemovedMissionDialog.showInGame(context, ref) && mounted) _done();
+        return;
+      }
+      _tell(SaveGameService.loadMessage(context.t('saveLoad:couldNotLoad', args: {'name': save.name})));
       return;
     }
     ref.read(gameStateProvider.notifier).loadGameState(state);
-    ref.read(firstStepsProvider).loadedGame();
     _tell(context.t('saveLoad:loaded', args: {'name': save.name}));
-    Navigator.of(context).pop();
+    _done();
   }
 
   Future<void> _delete(SaveEntry save) async {
@@ -181,10 +190,46 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
         }
       });
 
+  List<Widget> _content(List<SaveEntry>? saves, DateTime now) => [
+      if (widget.saving) _saveBar(),
+      Flexible(
+        child: saves == null
+            ? const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
+            : saves.isEmpty
+                ? Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(context.t('saveLoad:noSaves'), style: TextStyle(color: HudStyle.muted)),
+                  )
+                : ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.fromLTRB(12, widget.saving ? 4 : 12, 12, 12),
+                    children: [
+                      if (widget.saving)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(4, 8, 4, 6),
+                          child: Text(context.t('saveLoad:tapToReplace'),
+                              style: TextStyle(
+                                  color: HudStyle.muted,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.1)),
+                        ),
+                      for (final s in saves) _row(s, now),
+                    ],
+                  ),
+      ),
+      ];
+
   @override
   Widget build(BuildContext context) {
     final saves = _saves;
     final now = DateTime.now();
+    if (widget.onDone != null) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: Column(mainAxisSize: MainAxisSize.min, children: _content(saves, now)),
+      );
+    }
     final title = widget.saving ? context.t('saveLoad:saveGame') : context.t('saveLoad:loadGame');
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).pop()},
@@ -219,33 +264,7 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
                       ]),
                     ),
                     const Divider(height: 1, color: HudStyle.rim),
-                    if (widget.saving) _saveBar(),
-                    Flexible(
-                      child: saves == null
-                          ? const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
-                          : saves.isEmpty
-                              ? Padding(
-                                  padding: EdgeInsets.all(32),
-                                  child: Text(context.t('saveLoad:noSaves'), style: TextStyle(color: HudStyle.muted)),
-                                )
-                              : ListView(
-                                  shrinkWrap: true,
-                                  padding: EdgeInsets.fromLTRB(12, widget.saving ? 4 : 12, 12, 12),
-                                  children: [
-                                    if (widget.saving)
-                                      Padding(
-                                        padding: EdgeInsets.fromLTRB(4, 8, 4, 6),
-                                        child: Text(context.t('saveLoad:tapToReplace'),
-                                            style: TextStyle(
-                                                color: HudStyle.muted,
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                letterSpacing: 1.1)),
-                                      ),
-                                    for (final s in saves) _row(s, now),
-                                  ],
-                                ),
-                    ),
+                    ..._content(saves, now),
                   ]),
                 ),
               ),

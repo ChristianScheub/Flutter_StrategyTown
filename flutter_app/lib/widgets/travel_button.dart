@@ -9,13 +9,46 @@ import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
 import '../ui3d/hud/hud_style.dart';
 import '../ui3d/hud/model_icon.dart';
+import '../ui3d/hud/selection_bar.dart';
 import '../l10n/app_texts.dart';
 import '../l10n/engine_texts.dart';
 
-/// "Send to…" for a selected unit of the human player: after a tap on it,
-/// the next tap on the map is the unit's destination, which it then walks to
-/// by itself over as many turns as it takes. While it travels, the chip shows
-/// where to and about how long; its cross stops the trip.
+/// The bar buttons of a unit that can be sent: "Send to…" (the next tap on the map is the unit's destination,
+/// which it then walks to by itself over as many turns as it takes) and, under way, "Stop".
+class TravelBarButtons extends ConsumerWidget {
+  final Unit unit;
+
+  const TravelBarButtons({super.key, required this.unit});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final under = ref.watch(autoHarvestProvider).orderOf(unit.id)?.destination != null;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (under)
+        BarButton(
+          key: const ValueKey('travel-stop'),
+          icon: Icons.stop_rounded,
+          label: context.t('travelButton:stop'),
+          onTap: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
+        ),
+      BarButton(
+        key: ValueKey(under ? 'travel-send' : 'travel'),
+        icon: Icons.flag_outlined,
+        label: context.t('travelButton:send'),
+        tooltip: context.t('travelButton:sendTip'),
+        onTap: () {
+          ref.read(travelPickProvider.notifier).state = unit.id;
+          ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+        },
+      ),
+    ]);
+  }
+}
+
+/// Where a sent unit of the human player is heading: the chip shows where to
+/// and about how long (a tap picks another destination), and why it waits.
+/// Nothing while it is not under way. "Send to…" and "Stop" are buttons of the
+/// selection's bar ([TravelBarButtons]).
 class TravelButton extends ConsumerWidget {
   final GameState gameState;
   final Unit unit;
@@ -32,7 +65,6 @@ class TravelButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!offeredFor(gameState, unit)) return const SizedBox.shrink();
     final runner = ref.watch(autoHarvestProvider);
-    final picking = ref.watch(travelPickProvider) == unit.id;
     final order = runner.orderOf(unit.id);
     final goal = order?.destination;
     if (goal != null) {
@@ -66,9 +98,7 @@ class TravelButton extends ConsumerWidget {
         tooltip = context.t('travelButton:atDestination');
       }
       const amber = Color(0xFFE3A84E);
-      final row = Row(mainAxisSize: MainAxisSize.min, children: [
-        Flexible(
-          child: InputChip(
+      final row = InputChip(
             key: const ValueKey('travel'),
             avatar: build == null
                 ? const Icon(Icons.flag, size: 18)
@@ -90,80 +120,46 @@ class TravelButton extends ConsumerWidget {
             side: waiting ? const BorderSide(color: amber) : null,
             selectedColor: waiting ? amber.withValues(alpha: 0.18) : null,
             onPressed: () => ref.read(travelPickProvider.notifier).state = unit.id,
-          ),
-        ),
-        // Its own button, big enough to hit and unlike the panel's close
-        // cross: it ends a trip of many turns.
-        const SizedBox(width: 6),
-        OutlinedButton.icon(
-          key: const ValueKey('travel-stop'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-          icon: const Icon(Icons.stop_rounded, size: 18),
-          label: Text(context.t('travelButton:stop')),
-          onPressed: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
-        ),
-      ]);
-      if (enemy == null) return row;
-      // It stays put: say why, and let the player send it on regardless.
-      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        row,
-        const SizedBox(height: 4),
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.warning_amber_rounded, size: 18, color: amber),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(context.t('travelButton:waits', args: {'name': enemy.type.nameIn(context)}),
-                key: const ValueKey('travel-waits'), style: const TextStyle(fontSize: 13, color: amber)),
-          ),
-          const SizedBox(width: 8),
-          OutlinedButton(
-            key: const ValueKey('travel-anyway'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          );
+      return Container(
+        decoration: HudStyle.box(color: HudStyle.panelSolid),
+        padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
+        margin: const EdgeInsets.only(bottom: 4),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (enemy == null)
+            row
+          else
+            // It stays put: why, and the trip it is on, in one box with "Go anyway".
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(children: [
+                const Icon(Icons.warning_amber_rounded, size: 18, color: amber),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(context.t('travelButton:waits', args: {'name': enemy.type.nameIn(context)}),
+                        key: const ValueKey('travel-waits'), style: const TextStyle(fontSize: 13, color: amber)),
+                    Text(label,
+                        key: const ValueKey('travel-label'), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
+                  ]),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  key: const ValueKey('travel-anyway'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(HudStyle.touch, HudStyle.touch),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  onPressed: () => ref.read(autoHarvestProvider).goAnyway(unit.id),
+                  child: Text(context.t('travelButton:goAnyway')),
+                ),
+              ]),
             ),
-            onPressed: () => ref.read(autoHarvestProvider).goAnyway(unit.id),
-            child: Text(context.t('travelButton:goAnyway')),
-          ),
         ]),
-      ]);
+      );
     }
-    return ActionChip(
-      key: const ValueKey('travel'),
-      avatar: Icon(picking ? Icons.touch_app : Icons.flag_outlined, size: 18),
-      label: Text(picking ? context.t('travelButton:pickingLabel') : context.t('travelButton:sendTo')),
-      tooltip: HudStyle.hoverTip(
-          context,
-          picking
-              ? context.t('travelButton:pickingTip')
-              : context.t('travelButton:sendTip')),
-      backgroundColor: picking ? Theme.of(context).colorScheme.primaryContainer : null,
-      onPressed: () {
-        ref.read(travelPickProvider.notifier).state = picking ? null : unit.id;
-        final messenger = ScaffoldMessenger.maybeOf(context);
-        messenger?.hideCurrentSnackBar();
-        if (!picking) {
-          // It lies over the panel: it has the cancel button itself.
-          final pick = ref.read(travelPickProvider.notifier);
-          messenger?.showSnackBar(SnackBar(
-            key: const ValueKey('travel-hint'),
-            duration: const Duration(seconds: 10),
-            content: Text(context.t('travelButton:tapDestination', args: {'max': AutoTravelService.maxDistance})),
-            action: SnackBarAction(
-              label: context.t('common:cancel'),
-              onPressed: () {
-                if (pick.state == unit.id) pick.state = null;
-              },
-            ),
-          ));
-        }
-      },
-    );
+    return const SizedBox.shrink();
   }
 
   /// What to tell the player about a refused destination.
@@ -174,6 +170,8 @@ class TravelButton extends ConsumerWidget {
         TravelRefusal.closedLand => tr('travelOrders:refusalClosedLand'),
         TravelRefusal.tooFar => tr('travelOrders:refusalTooFar', args: {'max': AutoTravelService.maxDistance}),
         TravelRefusal.alreadyThere => tr('travelOrders:refusalAlreadyThere', args: {'name': name}),
+        TravelRefusal.shipFull => tr('travelOrders:refusalShipFull'),
+        TravelRefusal.shipOutOfReach => tr('autoTravel:shipOutOfReach', args: {'name': name}),
       };
 
   /// A tap on the map at [position] while "Send to…" waits ([pick] holds the
@@ -193,6 +191,7 @@ class TravelButton extends ConsumerWidget {
       {BuildingType? build}) {
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return null;
+    final boarding = !AutoTravelService.canStandOn(state, unit, position) && AutoTravelService.shipAt(state, unit, position) != null;
     final refused = runner.setTravel(unitId, position, build: build);
     final name = unit.type.nameIn(null);
     if (refused != null) return refusalText(name, refused);
@@ -200,6 +199,10 @@ class TravelButton extends ConsumerWidget {
     final what = build == null ? null : SendBuild.nameOf(build);
     final now = runner.read();
     if (!runner.hasOrder(unitId)) {
+      // (an order to board that ended without the unit on board: never "arrived")
+      if (boarding) {
+        return tr(now.isEmbarked(unitId) ? 'travelOrders:aboard' : 'autoTravel:shipOutOfReach', args: {'name': name});
+      }
       if (what == null) return tr('travelOrders:arrived', args: {'name': name, 'at': at});
       final built = now.getBuildingAt(position);
       return built != null && built.type == build && built.ownerID == unit.ownerID
@@ -225,6 +228,7 @@ class TravelButton extends ConsumerWidget {
           ? tr('travelOrders:noRoute', args: {'name': name, 'at': at})
           : tr('travelOrders:noRouteBuild', args: {'name': name, 'at': at, 'building': what});
     }
+    if (boarding) return tr('travelOrders:toShip', count: turns, args: {'name': name});
     return what == null
         ? tr('travelOrders:onTheWayDone', count: turns, args: {'name': name})
         : tr('travelOrders:headingBuild', count: turns, args: {'name': name, 'at': at, 'building': what});

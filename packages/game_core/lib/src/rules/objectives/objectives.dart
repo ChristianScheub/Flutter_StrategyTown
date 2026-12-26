@@ -2,7 +2,10 @@ import '../../models/buildings/building.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/objective_state.dart';
 import '../../models/map/position.dart';
+import '../../models/same_sort.dart';
 import '../../models/units/unit.dart';
+import 'effects.dart';
+import 'orders.dart';
 
 /// What a [Condition] or an [Effect] may look at. [round] is the round the check counts for: the current one
 /// after a command, the one that just ended at the end of a round.
@@ -34,12 +37,44 @@ final class Goal {
   final Condition when;
 }
 
-/// Fires once, when [when] holds while its stage is the current one.
+/// Fires once, when [when] holds while its stage is the current one. With a [warning] it gives notice then and acts
+/// later, even if the mission has moved on to another stage: the screens show what is coming. The player has at least
+/// [warning] turns that begin or go on with the notice before it acts.
+///
+/// Its [id] is unique in the mission. Until it has acted nothing it spawns is there, so a condition that holds
+/// without them (`Not(Units(side: ...))`, `Not(GroupLeft(...))`, an empty land) must not decide the mission;
+/// [GroupBeaten] and [GroupBroken] are safe for a tag of their own. A notice is not taken back.
 final class Trigger {
-  const Trigger(this.id, this.when, this.then);
+  const Trigger(this.id, this.when, this.then, {this.warning = 0});
   final String id;
   final Condition when;
   final List<Effect> then;
+  final int warning;
+}
+
+/// Something the player will be given, shown where it waits from the first round: a unit of [type] that becomes real
+/// when the trigger [trigger] acts (whose [Spawn] names this type and tile; it appears there or, if that is taken, on
+/// the nearest free one). Only for the screens: no rule reads it, nobody
+/// can attack it and it is in nobody's way.
+final class Waiting {
+  const Waiting(this.trigger, this.type, this.x, this.y, {this.goal, this.byRound});
+  final String trigger;
+  final UnitType type;
+  final int x, y;
+
+  /// The id of the goal this unit is needed for, told when the player asks about it.
+  final String? goal;
+
+  /// For a unit no goal names: the round by which it has joined at the latest. Give it the value the trigger uses.
+  final int? byRound;
+}
+
+/// What a trigger that gave notice will bring: at the start of round [round].
+final class Arrival {
+  const Arrival(this.trigger, this.round, this.spawns);
+  final String trigger;
+  final int round;
+  final List<Spawn> spawns;
 }
 
 /// All [goals] must hold, then the next stage begins.
@@ -56,6 +91,33 @@ final class Hint {
   final String id;
   final Condition when;
   final Position? at;
+}
+
+/// What the app shows of a great battle, a mission played in acts (its stages) against an army that breaks.
+/// Only for the screens: nothing in the rules reads it.
+final class Battle {
+  const Battle(
+      {required this.side, required this.army, required this.general, required this.fleesBelow, required this.breaks, required this.places, this.generalFrom});
+
+  /// The enemy side whose army it is.
+  final String side;
+
+  /// The groups that are counted, and the group of its general.
+  final Set<String> army;
+  final String general;
+
+  /// Fewer units of [army] than this and the army flees.
+  final int fleesBelow;
+
+  /// The id of the trigger that breaks the army.
+  final String breaks;
+
+  /// The places of each goal on the map: goal id -> tiles.
+  final Map<String, List<Position>> places;
+
+  /// The id of the stage from which the general's fall breaks the army; null: from the start. Before it the screens say
+  /// that he does not count yet.
+  final String? generalFrom;
 }
 
 /// What the mission side may not build, train or research.
@@ -75,11 +137,16 @@ final class Objectives {
     this.stars = const [],
     this.locks = const Locks(),
     this.hints = const [],
+    this.triggers = const [],
+    this.orders = const [],
+    this.battle,
+    this.waiting = const [],
   });
 
   final List<Stage> stages;
 
-  /// Any of these ends the mission as lost.
+  /// Any of these ends the mission as lost. The app's briefing names them by position (`campaign:<mission>.lose.1`,
+  /// `lose.2` ... in its translations): a change of the order or number changes those texts too.
   final List<Condition> defeat;
 
   /// The end of this round without a win is a defeat.
@@ -89,4 +156,27 @@ final class Objectives {
   final List<Goal> stars;
   final Locks locks;
   final List<Hint> hints;
+
+  /// Triggers of the whole mission, checked in every stage after the stage's own (an army that breaks).
+  final List<Trigger> triggers;
+
+  /// What the computer sides do, the first order that applies to a unit counting.
+  final List<Order> orders;
+
+  /// Set for a great battle (null: any other mission).
+  final Battle? battle;
+
+  final List<Waiting> waiting;
+
+  /// The triggers of every stage and of the whole mission.
+  Iterable<Trigger> get allTriggers => [for (final s in stages) ...s.triggers, ...triggers];
+
+  /// What has been given notice of and is still to come, the soonest first. Nothing comes after the end.
+  List<Arrival> arrivals(ObjectiveState progress) => [
+        for (final t in progress.verdict == null ? allTriggers : const <Trigger>[])
+          if (progress.due[t.id] case final round?) Arrival(t.id, round, [...t.then.whereType<Spawn>()]),
+      ]..sortSame((a, b) => a.round != b.round ? a.round.compareTo(b.round) : a.trigger.compareTo(b.trigger));
+
+  /// What still waits to be given to the player.
+  Iterable<Waiting> stillWaiting(ObjectiveState progress) => waiting.where((w) => !progress.fired.contains(w.trigger));
 }

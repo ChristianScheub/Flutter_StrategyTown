@@ -13,11 +13,34 @@ class UnitPlaces {
 
   static final Map<String, int> _last = {};
 
+  /// How far down the first look goes.
+  static const _near = 512;
+
   /// The unit with [id] in [units] (ids are unique in a game), or null.
   static Unit? find(List<Unit> units, String id) {
     final n = units.length;
-    var from = _last[id] ?? 0;
+    final noted = _last[id];
+    if (noted == null) {
+      // Not asked before: most often a new unit, at the end. The whole list is looked through from there for the very string
+      // first, as comparing text costs a call per unit passed (thousands before a new one is reached from the front).
+      for (var at = n - 1; at >= 0; at--) {
+        if (identical(units[at].id, id)) {
+          _last[id] = at;
+          return units[at];
+        }
+      }
+    }
+    var from = noted ?? 0;
     if (from >= n) from = n - 1;
+    // Nearly always it is where it was, or a little further down (units before
+    // it died), and the id asked for is the very string of the unit: look there
+    // first without comparing text, which costs a call per unit passed.
+    for (var at = from; at >= 0 && at > from - _near; at--) {
+      if (identical(units[at].id, id)) {
+        _last[id] = at;
+        return units[at];
+      }
+    }
     for (var step = 0; from - step >= 0 || from + step < n; step++) {
       var at = from - step;
       if (at >= 0 && units[at].id == id) {

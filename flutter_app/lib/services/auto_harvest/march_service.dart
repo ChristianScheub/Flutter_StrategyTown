@@ -68,9 +68,45 @@ abstract final class MarchService {
   /// reckons it).
   static int reachOf(Unit u, {int stride = 1}) => (u.maxActions - 1) * stride + (u.combatCapability?.attackRange ?? 1);
 
-  /// Whether [enemy] could attack [p] in its next turn.
-  static bool canHit(Unit enemy, Position p, {int stride = 1}) =>
-      enemy.position.manhattanDistance(p) <= reachOf(enemy, stride: stride);
+  /// Whether [enemy] could attack [p] in its next turn. With [state] its own land counts (see [canCover]).
+  static bool canHit(Unit enemy, Position p, {int stride = 1, GameState? state}) => canCover(state, enemy, p,
+      tiles: (enemy.maxActions - 1) * stride, range: enemy.combatCapability?.attackRange ?? 1);
+
+  /// Whether [enemy], walking [tiles] of other than own land and then striking [range] tiles far, gets at [p]. Its own land counts half:
+  /// standing on it, the whole way counts double (to be on the safe side); outside it, the way over it is worked out, without regard
+  /// to what else is in the way.
+  static bool canCover(GameState? state, Unit enemy, Position p, {required int tiles, required int range}) {
+    final from = enemy.position;
+    final line = from.manhattanDistance(p);
+    if (line <= tiles + range) return true;
+    if (state == null || line > 2 * tiles + range) return false;
+    final land = Territory.of(state);
+    if (land.ownerAt(from) == enemy.ownerID) return true;
+    if (!land.owners.contains(enemy.ownerID)) return false;
+    // Tiles by their cost in half tiles, cheapest first (a step costs 1 or 2).
+    final budget = 2 * tiles;
+    final at = List.generate(budget + 1, (_) => <Position>[]);
+    final best = <Position, int>{from: 0};
+    at[0].add(from);
+    for (var c = 0; c < budget; c++) {
+      for (final q in at[c]) {
+        if (best[q]! < c) continue;
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final n = Position(x: q.x + dx, y: q.y + dy);
+          final cost = c + (land.ownerIdAt(n.x, n.y) == enemy.ownerID ? 1 : 2);
+          final rest = n.manhattanDistance(p) - range;
+          // Every step costs at least 1: a tile too far from [p] for what is left is of no use.
+          if (cost + (rest > 0 ? rest : 0) > budget) continue;
+          if (rest <= 0) return true;
+          final known = best[n];
+          if (known != null && known <= cost) continue;
+          best[n] = cost;
+          at[cost].add(n);
+        }
+      }
+    }
+    return false;
+  }
 
   /// Whether [unit] can join a march (aircraft and units on board cannot).
   static bool supports(GameState state, Unit unit) => AutoTravelService.supports(state, unit);
@@ -153,9 +189,8 @@ abstract final class MarchService {
     ];
     // Enemies in reach: the group stops and the player decides.
     final visible = enemies.isEmpty ? const <String>{} : EraRules.visibleRivals(state, playerId);
-    bool threatens(Unit enemy, Position p) =>
-        canHit(enemy, p,
-            stride: MovementRules.observedStride(state, playerId, enemy, visibleRivals: visible));
+    bool threatens(Unit enemy, Position p) => canHit(enemy, p,
+        stride: MovementRules.observedStride(state, playerId, enemy, visibleRivals: visible), state: state);
     final near = <Unit>{};
     for (final u in moving) {
       if (!u.canAct) continue;
@@ -177,10 +212,14 @@ abstract final class MarchService {
     // destination excepted: the player chose it).
     final danger = enemies.isEmpty ? null : (Position p) => p != goal && enemies.any((e) => threatens(e, p));
     final local = AutoTravelService.waypointFor(state, lead, goal, routes) ?? goal;
-    final step = MapScan(state, danger: danger).stepToward(lead, local);
+    // A march never goes covert (its moves are plain ones).
+    final kept = MovementRules.continuesCovertly(state, lead)
+        ? null
+        : AutoTravelService.plannedRoute(state, lead, goal, routes ?? TravelRoutes())?.tiles;
+    final step = AutoTravelService.stepAlong(MapScan(state, danger: danger), lead, local, kept);
     if (step == null || step == lead.position) {
       if (danger != null) {
-        final route = PathFinder.path(state, lead, local);
+        final route = kept ?? PathFinder.path(state, lead, local);
         if (route != null && route.isNotEmpty) {
           final blocking = {
             for (final e in enemies)
@@ -207,7 +246,8 @@ abstract final class MarchService {
       if (u == null || !u.canAct || u.position == step) continue;
       final target = u.id == lead.id
           ? step
-          : MapScan(s, danger: danger == null ? null : (p) => p != step && danger(p)).stepToward(u, step);
+          : AutoTravelService.stepAlong(MapScan(s, danger: danger == null ? null : (p) => p != step && danger(p)), u, step,
+              AutoTravelService.routeFor(s, u, step, covert: false));
       if (target == null || target == u.position) continue;
       final r = MovementRules.moveUnit(s, playerId, u.id, target);
       if (!r.ok) continue;

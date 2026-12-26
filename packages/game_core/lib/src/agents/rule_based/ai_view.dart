@@ -1,6 +1,9 @@
+import '../../models/same_entry.dart';
 import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
 import '../../rules/rule_helpers.dart';
+import '../../rules/capital_rules.dart';
+import 'ai_plan.dart';
 import '../../models/buildings/buildings_by_owner.dart';
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
@@ -12,6 +15,7 @@ import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/fog_of_war.dart';
+import '../../rules/territory.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/type_counts.dart';
@@ -29,6 +33,7 @@ import '../../rules/tile_area.dart';
 import '../../rules/veteran_rules.dart';
 import 'cell_index.dart';
 import 'counter_picker.dart';
+import '../../models/same_sort.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///
@@ -148,17 +153,17 @@ class AiView {
     final after = now;
     if (after.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], after[i])) return false;
+        if (!sameEntry(before[i], after[i])) return false;
       }
       return _listed(last.owners, owner(now[now.length - 1]));
     }
     if (after.length + 1 == before.length) {
       var k = 0;
-      while (k < after.length && identical(before[k], after[k])) {
+      while (k < after.length && sameEntry(before[k], after[k])) {
         k++;
       }
       for (var i = k; i < after.length; i++) {
-        if (!identical(before[i + 1], after[i])) return false;
+        if (!sameEntry(before[i + 1], after[i])) return false;
       }
       final gone = owner(before[k] as T);
       for (var i = 0; i < k; i++) {
@@ -209,7 +214,7 @@ class AiView {
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (identical(before[i] as Equatable, now[i])) continue;
+      if (sameEntry(before[i], now[i])) continue;
       final was = owner(before[i] as T), current = owner(now[i]);
       if (!identical(was, current) && was != current) return false;
     }
@@ -282,6 +287,49 @@ class AiView {
   static final List<_Parts?> _partsRecentParts = List.filled(16, null);
   static int _partsSlot = 0;
 
+  /// The parts of the buildings by kind that nearly every view asks for, worked out in one walk over a list that none of
+  /// them can be followed to from the one before (see [_part]).
+  static void _kindParts(List<Building> buildings) {
+    final parts = _partsFor(buildings).byKey;
+    if (parts.containsKey('anyCity')) return;
+    final kinds = <String, bool Function(Building)>{
+      'anyCity': _isCity,
+      'anyBarracks': _isBarracks,
+      'anyTower': _isTower,
+      'anyLibrary': _isLibrary,
+      'anyWall': _isWall,
+    };
+    final missing = <String>[];
+    for (final MapEntry(:key, value: test) in kinds.entries) {
+      final last = _lastPart[(Building, key)];
+      final after = last == null ? null : _partAfter(buildings, last, test);
+      if (after == null) {
+        missing.add(key);
+        continue;
+      }
+      _lastPart[(Building, key)] = _LastPart(buildings, after);
+      parts[key] = after;
+    }
+    if (missing.isEmpty) return;
+    final cities = <Building>[], barracks = <Building>[], towers = <Building>[], libraries = <Building>[], walls = <Building>[];
+    for (var i = 0; i < buildings.length; i++) {
+      final b = buildings[i];
+      if (_isCity(b)) cities.add(b);
+      if (_isBarracks(b)) barracks.add(b);
+      if (_isTower(b)) towers.add(b);
+      if (_isLibrary(b)) libraries.add(b);
+      if (_isWall(b)) walls.add(b);
+    }
+    final found = {'anyCity': cities, 'anyBarracks': barracks, 'anyTower': towers, 'anyLibrary': libraries, 'anyWall': walls};
+    for (final key in missing) {
+      _lastPart[(Building, key)] = _LastPart(buildings, found[key]!);
+      parts[key] = found[key]!;
+    }
+  }
+
+  static bool _isLibrary(Building b) => b.type == BuildingType.library;
+  static bool _isWall(Building b) => b is Wall;
+
   static List<T> _part<T>(List<T> items, String key, bool Function(T) test) {
     final parts = _partsFor(items).byKey;
     final known = parts[key];
@@ -310,6 +358,13 @@ class AiView {
   /// with the part.
   static final Map<(Type, String), _LastPart> _lastPart = {};
 
+  /// Forgets the lists the parts were last filtered from (called at the start
+  /// of each turn). An entry holds a whole list of units or buildings, and
+  /// with it what is kept per list (the territory, indexes): hundreds of
+  /// entries no later turn could follow from kept half a gigabyte alive late
+  /// in a large game. The parts are the same with or without them.
+  static void forgetLists() => _lastPart.clear();
+
   /// The part of [items] worked out from the part of the list it was last
   /// filtered from, when that list differs in a few entries only (a command
   /// replaces the unit it moved). Entries that are the same object pass the
@@ -323,7 +378,7 @@ class AiView {
     final hint = ListChanges.between(before, items);
     for (var k = 0, count = hint?.length ?? items.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (identical(before[i] as Equatable, items[i])) continue;
+      if (sameEntry(before[i], items[i])) continue;
       (changed ??= []).add(i);
       if (changed.length > 64) return null;
     }
@@ -365,7 +420,7 @@ class AiView {
       // Typed once for the whole list (it holds units or buildings) instead of at every entry.
       final old = before as List<Equatable>;
       for (var i = 0; i < old.length; i++) {
-        if (!identical(old[i], items[i])) return null;
+        if (!sameEntry(old[i], items[i])) return null;
       }
       final added = items[before.length];
       return test(added) ? [...part, added] : part;
@@ -385,11 +440,11 @@ class AiView {
     var gone = -1, replaced = 0;
     final changed = <int>[];
     for (var i = 0, j = 0; i < now.length; i++, j++) {
-      if (identical(old[j], now[i])) continue;
+      if (sameEntry(old[j], now[i])) continue;
       if (_idOf(old[j]) != _idOf(now[i])) {
         if (gone >= 0 || _idOf(old[j + 1]) != _idOf(now[i])) return null;
         gone = j++;
-        if (identical(old[j], now[i])) continue;
+        if (sameEntry(old[j], now[i])) continue;
       }
       if (++replaced > 64) return null;
       final was = test(old[j] as T);
@@ -445,7 +500,10 @@ class AiView {
   static final Expando<_Holdings> _holdingsFor = Expando();
 
   /// All cities of the state, whoever owns them (filtered once per list).
-  List<Building> get _allCities => _part(state.buildings, 'anyCity', _isCity);
+  List<Building> get _allCities {
+    _kindParts(state.buildings);
+    return _part(state.buildings, 'anyCity', _isCity);
+  }
 
   /// [_allCities] that belong to [owner]: grouped once per list of cities (the same object while no city is built,
   /// taken or lost), so that a distance asked of one player does not walk over everybody's cities.
@@ -740,7 +798,7 @@ class AiView {
       for (var k = 0, count = hint?.length ?? enemies.length; k < count; k++) {
         final i = hint == null ? k : hint[k];
         final a = was[i], b = enemies[i];
-        if (identical(a, b)) continue;
+        if (sameEntry(a, b)) continue;
         if (hit.length >= 8 ||
             a.position != b.position ||
             (a.type == UnitType.commander) != (b.type == UnitType.commander)) {
@@ -757,7 +815,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (++changed > 16 || a.spec.vision > 0 || b.spec.vision > 0) return null;
       if (a.position != b.position) {
         left.add(a.position);
@@ -857,7 +915,7 @@ class AiView {
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (!identical(before[i], now[i]) && at(before[i]) != at(now[i])) return false;
+      if (!sameEntry(before[i], now[i]) && at(before[i]) != at(now[i])) return false;
     }
     return true;
   }
@@ -874,7 +932,7 @@ class AiView {
     final at = Int32List(enemies.length)..fillRange(0, enemies.length, -1);
     var j = 0;
     for (var i = 0; i < enemies.length && j < seen.length; i++) {
-      if (identical(seen[j], enemies[i])) at[i] = j++;
+      if (sameEntry(seen[j], enemies[i])) at[i] = j++;
     }
     return at;
   }
@@ -1010,7 +1068,7 @@ class AiView {
     if (before.length != now.length) return false;
     for (var i = 0; i < now.length; i++) {
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (a.isCombatUnit != b.isCombatUnit ||
           a.position.x != b.position.x ||
           a.position.y != b.position.y) {
@@ -1029,7 +1087,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (a.type != b.type || a.position.x != b.position.x || a.position.y != b.position.y) return false;
     }
     return true;
@@ -1076,7 +1134,7 @@ class AiView {
     // Each city's safety once, not once per comparison (same values, same order).
     final safety = Map<Building, double>.identity();
     double safe(Building c) => safety[c] ??= citySafety(c);
-    final sorted = [...usable]..sort((a, b) => safe(a).compareTo(safe(b)));
+    final sorted = [...usable]..sortSame((a, b) => safe(a).compareTo(safe(b)));
     return sorted.first;
   }
 
@@ -1098,7 +1156,7 @@ class AiView {
           buildingsNear(c.position, type: type) * 0x100000 +
           c.position.manhattanDistance(from);
     }
-    order.sort((a, b) => keys[a].compareTo(keys[b]));
+    order.sortSame((a, b) => keys[a].compareTo(keys[b]));
     return [for (var i = 0; i < n; i++) list[order[i]]];
   }
 
@@ -1173,7 +1231,7 @@ class AiView {
     final hint = ListChanges.between(before, now);
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
-      if (identical(before[i], now[i])) continue;
+      if (sameEntry(before[i], now[i])) continue;
       (changed ??= []).add(i);
       if (changed.length > 4) return null;
     }
@@ -1190,7 +1248,7 @@ class AiView {
       // Where the old entry stood in the army (it must stand there once).
       var at = -1;
       for (var j = 0; j < part.length; j++) {
-        if (!identical(part[j], before[i])) continue;
+        if (!sameEntry(part[j], before[i])) continue;
         if (at >= 0) return null;
         at = j;
       }
@@ -1342,7 +1400,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (++changed > 4) return null;
       final inA = _inArmy(a), inB = _inArmy(b);
       if (inA != inB || (inA && powerOf(state, a) != powerOf(state, b))) return null;
@@ -1377,7 +1435,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (++changed > 4) return null;
       final inA = _inArmy(a), inB = _inArmy(b);
       if (inA != inB || (inA && strengthOf(a) != strengthOf(b))) return null;
@@ -1406,20 +1464,27 @@ class AiView {
     return out;
   }
 
+  /// The city of [owner] that is its capital (whose fall starts the countdown), or null.
+  String? enemyCapitalOf(String owner) => CapitalRules.applies(state) ? state.capitals[owner] : null;
+
   /// Where to hit [owner] next: a city first, then a barracks, then any other
-  /// building, then fighters. Nearest to [from] within each kind.
+  /// building, then fighters. Nearest to [from] within each kind; the own
+  /// captured capital comes before all, and its owner's capital counts as nearer.
   Position? attackTargetOf(String owner, Position from) {
     final holding = _holdings[owner];
     if (holding != null) {
       final of = holding.cities.isNotEmpty
           ? holding.cities
           : (holding.barracks.isNotEmpty ? holding.barracks : _allOf(holding, owner));
+      final claim = CapitalRules.claimOf(state, me);
+      final capital = enemyCapitalOf(owner);
       var best = of[0].position;
-      var bestDistance = best.manhattanDistance(from);
-      for (var i = 1; i < of.length; i++) {
+      var bestDistance = 0;
+      for (var i = 0; i < of.length; i++) {
         final p = of[i].position;
-        final d = p.manhattanDistance(from);
-        if (d < bestDistance) {
+        if (claim != null && of[i].id == claim.cityId) return p;
+        final d = p.manhattanDistance(from) - (of[i].id == capital ? AiPlan.capitalBonus : 0);
+        if (i == 0 || d < bestDistance) {
           bestDistance = d;
           best = p;
         }
@@ -1475,22 +1540,27 @@ class AiView {
   late final List<Building> knownEnemyTowers = _knownEnemyTowers();
 
   List<Building> _knownEnemyTowers() {
-    final cities = _enemyCityList;
     final towers = _enemyTowerList, out = <Building>[];
     for (var i = 0; i < towers.length; i++) {
       final t = towers[i];
-      // Near a city, or in sight (the same as being in [visibleEnemyTowers],
-      // without filtering every enemy building for it).
-      var near = false;
-      for (var j = 0; j < cities.length; j++) {
-        if (cities[j].position.manhattanDistance(t.position) <= 14) {
-          near = true;
-          break;
-        }
-      }
-      if (near || visible(t.position)) out.add(t);
+      if (knowsTower(t)) out.add(t);
     }
     return out;
+  }
+
+  /// The towers of all opponents, seen or not, in the order of the buildings (read only): [knownEnemyTowers] are those
+  /// of them that pass [knowsTower]. A question about the few towers near one unit looks here and asks only about
+  /// those, instead of having the whole list made for one view.
+  List<Building> get enemyTowers => _enemyTowerList;
+
+  /// Whether the tower [t] of an opponent is known: near one of its cities, or in sight (the same as being in
+  /// [visibleEnemyTowers], without filtering every enemy building for it).
+  bool knowsTower(Building t) {
+    final cities = _enemyCityList;
+    for (var j = 0; j < cities.length; j++) {
+      if (cities[j].position.manhattanDistance(t.position) <= 14) return true;
+    }
+    return visible(t.position);
   }
 
   static bool _isTower(Building b) => b.type == BuildingType.defensiveTower;
@@ -1552,7 +1622,7 @@ class AiView {
         ranged += d;
       }
     }
-    melee.sort((a, b) => b.compareTo(a));
+    melee.sortSame((a, b) => b.compareTo(a));
     final top = melee.take(4).fold(0, (a, b) => a + b);
     return (ranged + top, top);
   }
@@ -2172,7 +2242,7 @@ class AiView {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (olds.length >= 8 || a.position != b.position || a.isCombatUnit != b.isCombatUnit) {
         return null;
       }
@@ -2193,7 +2263,7 @@ class AiView {
   static Unit _replacedBy(Unit t, List<Unit> olds, List<Unit> news) {
     // The last entry wins, as the map it replaces.
     for (var j = olds.length - 1; j >= 0; j--) {
-      if (identical(olds[j], t)) return news[j];
+      if (sameEntry(olds[j], t)) return news[j];
     }
     return t;
   }
@@ -2203,6 +2273,32 @@ class AiView {
       _part(state.units, _keyed(_workerKeys, 'workers', me), (Unit u) => u.ownerID == me && !u.isCombatUnit);
 
   final Map<int, List<Unit>> _threats = {};
+
+  final Map<int, List<Unit>> _homeThreats = {};
+
+  /// The threats of "AI defends": enemy fighters in sight on my land, or within [radius] of my buildings or of my civilians
+  /// on my land. A spy or settler far from home does not count (with it the army marched to it), nor does a garrison that
+  /// stays in its own city or tower.
+  List<Unit> homeThreats(int radius) => _homeThreats[radius] ??= () {
+        final land = Territory.of(state);
+        final anchors = <Position>{
+          for (final b in myBuildings) b.position,
+          for (final u in _myWorkers)
+            if (land.claimedBy(me, u.position)) u.position,
+        };
+        final threats = <(int, Unit)>[];
+        for (final e in visibleEnemyUnits) {
+          if (!e.isCombatUnit) continue;
+          final p = e.position;
+          if (!land.claimedBy(me, p) &&
+              (CombatRules.hostileBuildingAt(state, me, p) != null || !anchors.any((a) => a.manhattanDistance(p) <= radius))) {
+            continue;
+          }
+          threats.add((_distToNearestOwn(p), e));
+        }
+        threats.sortSame((a, b) => a.$1.compareTo(b.$1));
+        return [for (final t in threats) t.$2];
+      }();
 
   List<Unit> _threatsNear(int radius) {
     final bs = myBuildings, ws = _myWorkers;
@@ -2239,7 +2335,7 @@ class AiView {
         threats.add((lastDist, e));
       }
     }
-    threats.sort((a, b) => a.$1.compareTo(b.$1));
+    threats.sortSame((a, b) => a.$1.compareTo(b.$1));
     return [for (final t in threats) t.$2];
   }
 
@@ -2306,7 +2402,7 @@ class AiView {
     final list = [...myCities];
     final near = Map<Building, int>.identity();
     int built(Building c) => near[c] ??= buildingsNear(c.position, type: type);
-    list.sort((a, b) {
+    list.sortSame((a, b) {
       final c = built(a).compareTo(built(b));
       return c != 0
           ? c
@@ -2319,7 +2415,8 @@ class AiView {
   Building? nearestCity(Position p) {
     Building? best;
     var bestD = 1 << 30;
-    for (final c in myCities) {
+    // The part itself, not the copy [myCities] hands out: asked for every unit and tower.
+    for (final c in _part(myBuildings, 'cities', _isCity)) {
       final d = c.position.manhattanDistance(p);
       if (d < bestD) {
         bestD = d;
@@ -2640,8 +2737,8 @@ final class _LastPart {
     final guess = items.length <= 1 ? 0 : (i * (n - 1)) ~/ (items.length - 1);
     for (var d = 0; d < n; d++) {
       final up = guess + d, down = guess - d - 1;
-      if (up < n && identical(part[up], item)) return up;
-      if (down >= 0 && identical(part[down], item)) return down;
+      if (up < n && sameEntry(part[up], item)) return up;
+      if (down >= 0 && sameEntry(part[down], item)) return down;
       if (up >= n && down < 0) break;
     }
     return -1;

@@ -1,16 +1,25 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_world/game_world.dart';
 
-import 'caesar/m11.dart';
-import 'caesar/m12.dart';
-import 'caesar/m13.dart';
-import 'caesar/m14.dart';
-import 'caesar/m15.dart';
-import 'caesar/m16.dart';
-import 'caesar/m17.dart';
-import 'caesar/m18.dart';
+import 'alexander/a01.dart';
+import 'alexander/a02.dart';
+import 'alexander/a03.dart';
+import 'alexander/a04.dart';
+import 'alexander/a05.dart';
+import 'alexander/a06.dart';
+import 'alexander/a07.dart';
+import 'alexander/a08.dart';
+import 'alexander/a09.dart';
+import 'alexander/a10.dart';
+import 'caesar/c01.dart';
+import 'caesar/c02.dart';
+import 'caesar/c03.dart';
+import 'caesar/c06.dart';
+import 'caesar/c07.dart';
+import 'caesar/c08.dart';
+import 'caesar/c09.dart';
+import 'caesar/c10.dart';
+import 'caesar/m05.dart';
 import 'caesar/m19.dart';
-import 'caesar/m20.dart';
 import 'foundations/m01.dart';
 import 'foundations/m02.dart';
 import 'foundations/m03.dart';
@@ -21,6 +30,26 @@ import 'foundations/m07.dart';
 import 'foundations/m08.dart';
 import 'foundations/m09.dart';
 import 'foundations/m10.dart';
+import 'genghis/g01.dart';
+import 'genghis/g02.dart';
+import 'genghis/g03.dart';
+import 'genghis/g04.dart';
+import 'genghis/g05.dart';
+import 'genghis/g06.dart';
+import 'genghis/g07.dart';
+import 'genghis/g08.dart';
+import 'genghis/g09.dart';
+import 'genghis/g10.dart';
+import 'hannibal/h01.dart';
+import 'hannibal/h02.dart';
+import 'hannibal/h03.dart';
+import 'hannibal/h04.dart';
+import 'hannibal/h05.dart';
+import 'hannibal/h06.dart';
+import 'hannibal/h07.dart';
+import 'hannibal/h08.dart';
+import 'hannibal/h09.dart';
+import 'hannibal/h10.dart';
 
 /// Missions that are played one after the other.
 final class Chapter {
@@ -36,22 +65,27 @@ abstract final class Campaign {
       firstHouses, fullStores, smokeInTheEast, rightWeapon, scholars, robbersKeep, threeNeighbours, acrossTheWater,
       brokenRealm, rivalHouse,
     ]),
+    Chapter('alexander', [
+      alexanderChaeronea, alexanderGranicus, alexanderIssus, alexanderTyre, alexanderGaugamela, alexanderGates,
+      alexanderJaxartes, alexanderSpitamenes, alexanderForts, alexanderHydaspes,
+    ]),
+    Chapter('hannibal', [
+      hannibalOath, hannibalSaguntum, hannibalGaul, hannibalRhone, hannibalAlps, hannibalTicinus, hannibalTrebia,
+      hannibalTrasimene, hannibalOxen, hannibalCannae,
+    ]),
     Chapter('caesar', [
-      bibracte, ariovistus, sabis, veneti, rhineCrossing,
-      acrossTheOcean, winterCamp, avaricum, gergovia, alesia,
+      caesarPirates, caesarBibracte, caesarCliffs, gergovia, alesia,
+      caesarRubicon, caesarPharsalus, caesarAlexandria, caesarThapsus, caesarMunda,
+    ]),
+    Chapter('genghis', [
+      genghisBride, genghisGorge, genghisTatars, genghisNight, genghisFires, genghisXia, genghisPass, genghisGrain,
+      genghisSamarkand, genghisIndus,
     ]),
   ];
 
-  /// A mission opens when the one before it is won; a later chapter opens with the sixth mission of the first.
-  static bool isUnlocked(String id, Set<String> won) {
-    for (final (c, chapter) in chapters.indexed) {
-      final i = chapter.missions.indexWhere((m) => m.id == id);
-      if (i < 0) continue;
-      if (i > 0) return won.contains(chapter.missions[i - 1].id) || won.contains(id);
-      return c == 0 || won.contains(chapters.first.missions[5].id) || won.contains(id);
-    }
-    return false;
-  }
+  /// A rebuilt mission takes over the stars of the one it replaces (new id to old id); the app shows the better of
+  /// the two.
+  static const Map<String, String> formerIds = {'caesar_05': 'caesar_20'};
 
   /// The mission played after [id] in its chapter, or the first of the next chapter.
   static Scenario? after(String id) {

@@ -1,6 +1,7 @@
 name: flutter_city_frontend
 description: A frontend application for the Sim City-style game
 version: 1.0.0
+publish_to: none
 
 environment:
   sdk: '>=3.10.0 <4.0.0'
@@ -29,16 +30,22 @@ dependencies:
   equatable: ^2.0.5
   # Shared preferences for storing game settings
   shared_preferences: ^2.2.0
+  # The folder for the saved games (lib/services/storage). The platform parts are held below the releases that
+  # load them through jni / objective_c, which would add native build steps to the app.
+  path_provider: ^2.1.5
+  path_provider_android: '>=2.2.0 <2.3.0'
+  path_provider_foundation: '>=2.4.0 <2.5.0'
   archive: ^4.7.1
   # IndexedDB for saved games in the browser
   web: ^1.1.0
   flutter_scene: ^0.25.1
   hooks: ^2.2.0
 
+  vector_math: ^2.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  lints: ^2.1.0
+  flutter_lints: ^6.0.0
   build_runner: ^2.4.6
   json_serializable: ^6.7.1
 
@@ -50,6 +57,10 @@ flutter:
     - ../assets/images/
     # Every text of the app, all languages in this one file (docs/i18n.md).
     - assets/i18n/translations.json
+    # The licences of the fonts the app brings (copied from the Flutter SDK), for the licence page.
+    - assets/licences/
+    # The figure on each campaign chapter card (rendered by tool/portraits).
+    - assets/chapters/
     - assets/models/manifest.json
     # The map files (terrain and region layers) of the scenarios; written by packages/game_world/tool/pack_maps.dart.
     - assets/maps/

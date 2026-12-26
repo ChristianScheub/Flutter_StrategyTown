@@ -1,5 +1,6 @@
 import 'package:game_world/game_world.dart' show Maps;
 
+import 'leaders.dart';
 import '../agents/rule_based/ai_profile.dart';
 import '../models/game_rng.dart';
 import '../rules/era_rules.dart';
@@ -24,6 +25,7 @@ import 'presets/city_preset.dart';
 import 'presets/era_presets.dart';
 import 'presets/start_profile.dart';
 import 'scenario.dart';
+import 'drawn/map_check.dart';
 import 'start/ai_seat.dart';
 import 'start/city_builder.dart';
 import 'start/city_founder.dart';
@@ -55,16 +57,26 @@ abstract final class ScenarioStart {
 
   /// A generated world and one settler per player on a circle (the free game and the games of the tools).
   static StartedGame _circleStart(CirclePlan plan, int worldSeed) {
+    final drawn = plan.drawn;
+    if (drawn != null) {
+      if (plan.seats.length > drawn.starts.length) {
+        throw StateError('the map ${drawn.name} has ${drawn.starts.length} start places, not ${plan.seats.length}');
+      }
+      final issue = MapCheck.check(drawn).where((i) => i.kind.blocking).firstOrNull;
+      if (issue != null) throw StateError('the map ${drawn.name} cannot be played: $issue');
+    }
     var state = GameState.empty();
-    state = state.copyWith(map: TileMap.generated(seed: worldSeed, style: plan.worldStyle));
+    state = state.copyWith(map: drawn == null ? TileMap.generated(seed: worldSeed) : TileMap.drawn(drawn, seed: worldSeed, endless: plan.endless));
 
     // The players in order, each computer player with the profile of its level and play style.
     var players = state.playerManager;
     final profiles = <String, AiProfile>{};
+    final leaders = _leaderNames(plan, worldSeed).iterator;
     for (var i = 0; i < plan.seats.length; i++) {
       final seat = plan.seats[i];
       final id = seat.id ?? PlayerIds.defaultFor(isAi: seat.isAi, index: i);
-      players = seat.isAi ? players.addAIPlayer(name: seat.name, id: id) : players.addHumanPlayer(name: seat.name, id: id);
+      final name = seat.isAi && leaders.moveNext() ? leaders.current : seat.name;
+      players = seat.isAi ? players.addAIPlayer(name: name, id: id) : players.addHumanPlayer(name: name, id: id);
       final profile = seat.isAi ? AiSeat.resolve(seat.level, style: seat.style) : null;
       if (profile != null) profiles[id] = profile;
     }
@@ -72,13 +84,54 @@ abstract final class ScenarioStart {
     state = AiSeat.recordIn(state, profiles);
     if (plan.currentId != null) state = state.switchToPlayer(plan.currentId!);
 
-    // One settler each on the circle, then the head start of the level (more resources, a second settler).
-    state = placeSettlerCircle(state, state.playerManager.playerIds, plan.radius, GameRng.misc);
+    // One settler each, on the circle or on the places of a drawn map, then the head start of the level (more resources,
+    // a second settler).
+    var options = plan.options;
+    Position? focus;
+    if (drawn == null) {
+      state = placeSettlerCircle(state, state.playerManager.playerIds, plan.radius, GameRng.misc);
+    } else {
+      final places = [for (final (x, y) in drawn.starts.take(plan.seats.length)) Position(x: x, y: y)];
+      final ids = state.playerManager.playerIds;
+      state = state.copyWith(units: [
+        ...state.units,
+        for (var i = 0; i < ids.length; i++) UnitFactory.createUnit(UnitType.settler, places[i], ownerID: ids[i], currentTurn: state.turn),
+      ]);
+      // A city spacing wider than the places are apart would stop a rival from founding on its place.
+      options = options.cappedCityGap(_closest(places));
+      final human = plan.seats.indexWhere((s) => !s.isAi);
+      focus = places[human < 0 ? 0 : human];
+      state = state.copyWith(cameraPosition: focus);
+    }
     for (final p in state.playerManager.allPlayers.where((p) => p.isAI)) {
       final handicap = (profiles[p.id] ?? plan.defaultProfile).handicap;
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, p.id, handicap);
     }
-    return StartedGame(state: SetupOptions.applyTo(state, plan.options), profiles: profiles);
+    return StartedGame(state: SetupOptions.applyTo(state, options), profiles: profiles, focus: focus);
+  }
+
+  /// The names of the computer seats of [plan], in order; none if the plan keeps the names of its seats.
+  static List<String> _leaderNames(CirclePlan plan, int worldSeed) {
+    if (!plan.namesLeaders) return const [];
+    final picked = Leaders.pick(
+      [for (final s in plan.seats) if (s.isAi) (level: s.level, style: s.style)],
+      seed: worldSeed,
+      taken: {for (final s in plan.seats) if (!s.isAi) s.name},
+      nameOf: plan.leaderName,
+    );
+    return [for (final l in picked) plan.leaderName?.call(l) ?? l.name];
+  }
+
+  /// The smallest distance along the grid between two of [places].
+  static int _closest(List<Position> places) {
+    var least = 1 << 20;
+    for (var i = 0; i < places.length; i++) {
+      for (var j = i + 1; j < places.length; j++) {
+        final d = places[i].manhattanDistance(places[j]);
+        if (d < least) least = d;
+      }
+    }
+    return least;
   }
 
   static StartedGame _siteStart(SitePlan plan, SiteStart start, int worldSeed) {
@@ -175,9 +228,18 @@ abstract final class ScenarioStart {
       if (!handicap.isNone) state = AiHandicap.applyAtStart(state, e.value, handicap);
     }
 
+    // The real capital of every country (its first city) is its capital from the start (see `CapitalRules`).
+    final capitalIds = <String, String>{
+      for (final f in factions)
+        playerOf[f.id]!: state.buildings
+            .firstWhere((b) => b.type == BuildingType.cityCenter && b.position == capitals[f.id])
+            .id,
+    };
+
     // The map opens on the capital of the faction the player plays; then the options of the set-up.
     final focus = capitals[human.id]!;
     state = state.copyWith(
+      capitals: capitalIds,
       cameraPosition: focus,
       scenario: ScenarioState(
           id: plan.scenario.id,
@@ -245,7 +307,9 @@ abstract final class ScenarioStart {
             throw StateError('${scenario.id}: no ${type.name} can stand at ${piece.x},${piece.y}');
           }
           final building = CityBuilder.leveled(state.createBuilding(type, at, ownerID: owner), piece.level);
-          state = state.copyWith(map: state.map.withTile(tile.copyWith(hasBuilding: true)), buildings: [...state.buildings, building]);
+          // A farm placed by hand on plain grass stands on a field, as every farm does.
+          final placed = (type == BuildingType.farm ? tile.ploughed : tile).copyWith(hasBuilding: true);
+          state = state.copyWith(map: state.map.withTile(placed), buildings: [...state.buildings, building]);
         } else {
           final made = UnitFactory.createUnit(piece.unit!, at, ownerID: owner, currentTurn: state.turn);
           if (made.isNaval ? tile.type != TileType.water : !tile.isWalkable) {

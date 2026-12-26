@@ -149,9 +149,7 @@ abstract final class SettlerCircle {
       }
       
       // Absoluter Fallback, nur wenn alles andere fehlschlägt
-      if (validPosition == null) {
-        validPosition = Position(x: 5 * i, y: 5); // Letzte Rettung
-      }
+      validPosition ??= Position(x: 5 * i, y: 5);
       
       positions.add(validPosition);
       // The land of the first player is the land of all.

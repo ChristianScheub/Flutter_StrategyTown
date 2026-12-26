@@ -209,3 +209,29 @@ Made by `flutter_app/test/screenshots/buildings_fall_screenshots_test.dart` (the
 | `08-troop-capture-city-phone`, `09-troop-hurt-city-phone` | Troop card: capture and damage with the breach row |
 | `10-foreign-card-*` | Card of a foreign city (in breach, healthy) and tower with the breach line on the bar |
 | `11-round-report-city-taken-phone` | Round report: my city was taken |
+
+## Combat stance and saving up (`stance-saving/`)
+
+The cases "save up" and "combat stance" of `flutter_app/test/screenshots/autopilot_screenshots_test.dart` (run it like the others with `--dart-define=SCREENSHOTS=true --dart-define=SCREENSHOT_DIR=../docs/pr-screenshots/stance-saving --plain-name "save up"`, then `"combat stance"`).
+
+| Files | Show |
+| --- | --- |
+| `16-save-up-3d-phone.png`, `...-desktop.png` | "Who gets the money first": a switch per area, research saving up, with the line "Held for …" under it |
+| `17-combat-stance-3d-phone.png`, `...-desktop.png` | Combat AI: Me / AI defends / AI attacks too |
+| `16-save-up-narrow-large-text.png`, `17-combat-stance-narrow-large-text.png` | The same at 360 px with large text, two areas saving for the same resources (case `"narrow large text"`) |
+
+
+## Research tree on a phone (`research-phone/`)
+
+`flutter_app/test/screenshots/research_phone_screenshots_test.dart`, run like the others with `--dart-define=SCREENSHOTS=true` (390 × 844, two device pixels per logical one; sideways 844 × 390).
+
+| Files | Show |
+| --- | --- |
+| `01`–`05` | The list of an era, the details, "Where to research", just started, "Your universities" |
+| `06`–`09` | Search, a locked technology with the way there, the goal set, the goal |
+| `10`–`13` | Era choice, a locked large era, era IV, the Digital Age by branches |
+| `14` | Not enough resources |
+| `15`, `16` | Phone held sideways |
+| `17`–`19` | Text size 1.3, also at 360 wide |
+| `20`–`22` | A new era with what it brings, the list after it, "Choose next research" in the round report |
+| `23`–`27` | Branches in an open and a locked era with safe areas: upright, sideways, and at 360 × 640 with text size 1.3 |

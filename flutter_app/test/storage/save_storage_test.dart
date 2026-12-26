@@ -87,7 +87,7 @@ void main() {
 
     test('a save stores the game and the recording as they were when it was asked for', () async {
       var recorded = long;
-      RecordingSave.textToSave = () => recorded;
+      RecordingSave.textToSave = () => [recorded];
       final expected = SaveCodec.pack(jsonEncode(game.toJson()));
       final saving = SaveGameService.saveGame(game, name: 'x');
       recorded = 'later';
@@ -140,5 +140,25 @@ void main() {
     expect(SaveGameService.saveMessage(true, 'Game saved'), 'Game saved, but there was no room for its recording');
     SaveGameService.lastProblem = null;
     expect(SaveGameService.saveMessage(true, 'Game saved'), 'Game saved');
+  });
+
+  test('a loaded game has one string for one owner, as a game never saved has', () async {
+    final played = world(testMap(tiles: [forest(5, 5, 100)]),
+        [unitAt(UnitType.lumberjack, 5, 5, id: 'a'), unitAt(UnitType.lumberjack, 6, 5, id: 'b')]);
+    expect(await SaveGameService.saveGame(played, name: 'mine'), isTrue);
+    final key = (await SaveGameService.getSaveList()).firstWhere((e) => e['name'] == 'mine')['key'] as String;
+
+    final loaded = (await SaveGameService.loadGame(key))!;
+
+    expect(loaded.units.map((u) => u.ownerID), played.units.map((u) => u.ownerID));
+    expect(identical(loaded.units[0].ownerID, loaded.units[1].ownerID), isTrue);
+
+    // The same game as decoded without the sharing.
+    final text = jsonEncode(played.toJson());
+    final shared = SaveGameService.decodeSharingStrings(text) as Map<String, dynamic>;
+    expect(shared, jsonDecode(text));
+    final plainly = GameState.fromJson(jsonDecode(text) as Map<String, dynamic>);
+    expect(GameRecorder.checksum(GameState.fromJson(shared)), GameRecorder.checksum(plainly));
+    expect(GameRecorder.checksum(loaded), GameRecorder.checksum(plainly));
   });
 }

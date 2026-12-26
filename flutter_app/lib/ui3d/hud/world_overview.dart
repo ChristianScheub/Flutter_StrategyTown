@@ -15,6 +15,8 @@ import '../render/world_picture.dart';
 import 'hud_style.dart';
 import 'faction_view.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
+import 'allies.dart';
 
 /// A city on the world overview.
 class OverviewCity {
@@ -106,7 +108,7 @@ class WorldOverviewData {
   static WorldOverviewData of(GameState real, GameState known, ExploredArea explored, {FactionView? factions}) {
     final me = real.currentPlayerId;
     final names = CityArea.of(real);
-    String ownerName(String id) => real.playerManager.getPlayer(id)?.name ?? id;
+    String ownerName(String id) => playerNameIn(real, id);
     final mine = <OverviewCity>[];
     final rivals = <OverviewCity>[];
     for (final b in known.buildings) {
@@ -213,8 +215,8 @@ class WorldOverview extends StatelessWidget {
       barrierColor: const Color(0xCC000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, __, ___) => Theme(data: theme, child: WorldOverview(data: data)),
-      transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+      pageBuilder: (_, _, _) => Theme(data: theme, child: WorldOverview(data: data)),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
     ));
   }
 
@@ -634,9 +636,10 @@ class _OverviewPainter extends CustomPainter {
     for (final c in data.rivals) {
       if ((2 * c.reach + 1) * tileOnScreen < ringFrom) continue;
       final ring = _diamond(c.position, c.reach);
-      fill.color = WorldOverview._rivalColor.withValues(alpha: 0.14);
+      final colour = Allies.mark(c.ownerId, WorldOverview._rivalColor);
+      fill.color = colour.withValues(alpha: 0.14);
       canvas.drawPath(ring, fill);
-      stroke.color = WorldOverview._rivalColor;
+      stroke.color = colour;
       _dashes(canvas, ring, stroke, 6 * px, 4 * px);
     }
 
@@ -675,7 +678,7 @@ class _OverviewPainter extends CustomPainter {
 
     final crowded = data.isCrowded;
     for (final c in data.rivals) {
-      marker(c, WorldOverview._rivalColor, crowded ? 2.2 : 4.5, outline: !crowded);
+      marker(c, Allies.mark(c.ownerId, WorldOverview._rivalColor), crowded ? 2.2 : 4.5, outline: !crowded);
     }
     for (final c in data.mine) {
       marker(c, WorldOverview._mineColor, 5, outline: true);

@@ -185,7 +185,7 @@ abstract final class EventLook {
         return switch (e.phase) {
           'started' => tr('weatherEventLog:swordAppeared'),
           'taken' => tr('weatherEventLog:swordTaken'),
-          'dropped' => tr('weatherEventLog:swordDropped', args: {'rounds': e.amount}),
+          'dropped' => tr('weatherEventLog:swordDropped', count: e.amount),
           _ => tr('weatherEventLog:swordLost'),
         };
     }
@@ -500,7 +500,7 @@ Future<String?> showDroughtDecision(BuildContext context, GameState state, Strin
   );
 }
 
-/// "You found: <technology> (Era N)" with the part of the tree around it.
+/// `You found: <technology> (Era N)` with the part of the tree around it.
 Future<void> showFindDialog(BuildContext context, GameState state, String me, EventLogEntry entry) {
   final tree = TechTree.standard;
   final tech = entry.detail == 'resources' ? null : tree.byId(entry.detail);

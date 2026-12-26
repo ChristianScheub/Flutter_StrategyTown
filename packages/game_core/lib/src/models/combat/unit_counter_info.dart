@@ -1,6 +1,7 @@
 import 'combat_role.dart';
 import 'counter_table.dart';
 import '../units/unit_spec.dart';
+import '../same_sort.dart';
 
 /// The display name of a role (the badge of the unit panel, arsenal concept 6.4).
 extension CombatRoleLabel on CombatRole {
@@ -67,8 +68,8 @@ class UnitCounterInfo {
       if (f < 1.0) weak.add(CounterEntry(other, f));
     }
     // The strongest first (the order of the enum for equal factors).
-    strong.sort((a, b) => b.factor.compareTo(a.factor));
-    weak.sort((a, b) => a.factor.compareTo(b.factor));
+    strong.sortSame((a, b) => b.factor.compareTo(a.factor));
+    weak.sortSame((a, b) => a.factor.compareTo(b.factor));
     return UnitCounterInfo(spec.role, strong, weak, CounterTable.counteredBy(spec.role), spec.hitsAir);
   }
 }

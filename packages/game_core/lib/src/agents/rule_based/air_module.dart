@@ -25,6 +25,7 @@ import 'counter_picker.dart';
 import 'map_scan.dart';
 import 'ai_profile.dart';
 import 'unit_places.dart';
+import '../../models/same_sort.dart';
 
 /// The AI's air force: trains fighters and bombers at its airfields and flies
 /// them. Aircraft only operate within fuel range of an airfield: they strike
@@ -53,6 +54,8 @@ class AirModule {
 
   /// Flies the aircraft (after the army has moved).
   void fly() {
+    // Before the gate below: whoever is aboard comes out, however small the empire.
+    if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
     RuleBasedAgent.timed('air.fly.units', () {
       for (final id in AiView(s.state, s.playerId).airForce.map((u) => u.id).toList()) {
@@ -262,7 +265,7 @@ class AirModule {
     Set<Position>? aircraft;
 
     Position? standFor0(Position target) {
-      if (unit!.position.manhattanDistance(target) <= 1) {
+      if (unit.position.manhattanDistance(target) <= 1) {
         final here = unit.position;
         return _homeDistance(here) <= fuel && !_underFlak(v, here) ? here : null;
       }
@@ -289,7 +292,8 @@ class AirModule {
       return standAt[key] = standFor0(target);
     }
 
-    for (final e in v.enemyUnits) {
+    // "AI defends": aircraft reach far, so they only go for enemies near my cities and workers.
+    for (final e in plan.defendOnly ? v.homeThreats(7) : v.enemyUnits) {
       if (!CombatSystem.canHit(unit, e) || e.position.manhattanDistance(unit.position) > reach + 1) continue;
       if (s.state.isEmbarked(e.id)) continue;
       final stand = standFor(e.position);
@@ -312,6 +316,7 @@ class AirModule {
     if (unit.isSiege) {
       for (final b in v.enemyBuildings) {
         if (b.position.manhattanDistance(unit.position) > reach + 1) continue;
+        if (!plan.mayTarget(s.state, s.playerId, b.position)) continue;
         // Towers do not shoot at aircraft, but a tower the air group cannot
         // wear down against its repair (a tenth a round) is left alone.
         if (_airPower &&
@@ -469,6 +474,7 @@ class AirModule {
   /// Paratroopers next to (or at) a transport plane with room climb aboard.
   /// Paratroopers climb aboard a transport plane at or next to them.
   void load() {
+    if (plan.defendOnly) return;
     final v = AiView(s.state, s.playerId);
     for (final para in v.unitsOf(UnitType.paratrooper)) {
       if (s.state.isEmbarked(para.id) || !para.canAct) continue;
@@ -483,8 +489,10 @@ class AirModule {
   void airlift() {
     final v = AiView(s.state, s.playerId);
     _judgeDrop(v);
-    final aim = _airTarget(v);
-    for (final plane in v.unitsOf(UnitType.transportPlane)) {
+    final planes = v.unitsOf(UnitType.transportPlane).toList();
+    // Only a loaded plane asks where to drop: with none the search for a city is not made.
+    final aim = planes.any((p) => NavalRules.cargoOf(s.state, p.id).isNotEmpty) ? _airTarget(v) : null;
+    for (final plane in planes) {
       var p = _unit(plane.id);
       if (p == null || !p.canAct) continue;
       final cargo = NavalRules.cargoOf(s.state, p.id);
@@ -492,6 +500,7 @@ class AirModule {
         if (_homeDistance(p.position) > p.spec.fuel) _goHome(p);
         continue;
       }
+      if (plan.defendOnly) continue; // see [_bringTroopsHome]
       final owner = plan.targetOwner;
       final blocked = owner != null && _blocked(v);
       // Off only with a city to take and the whole force aboard; without one
@@ -522,6 +531,24 @@ class AirModule {
     }
   }
 
+  /// "AI defends": loaded planes fly home and let their troops out on my land.
+  void _bringTroopsHome() {
+    for (final plane in AiView(s.state, s.playerId).unitsOf(UnitType.transportPlane)) {
+      final cargo = NavalRules.cargoOf(s.state, plane.id);
+      if (cargo.isEmpty || !plane.canAct) continue;
+      if (!plan.mayTarget(s.state, s.playerId, plane.position)) _goHome(plane);
+      final at = _unit(plane.id);
+      if (at == null || !plan.mayTarget(s.state, s.playerId, at.position)) continue;
+      for (final passenger in cargo) {
+        final spot = _landingSpots(at.position, passenger.spec.dropRange, at.position)
+            .where((p) => plan.mayTarget(s.state, s.playerId, p))
+            .firstOrNull;
+        if (spot == null) break;
+        s.issue(Disembark(s.playerId, passenger.id, spot));
+      }
+    }
+  }
+
   /// Free land tiles out of tower reach a passenger can jump to from [from],
   /// nearest to [target] first.
   List<Position> _landingSpots(Position from, int range, Position target) {
@@ -537,7 +564,7 @@ class AirModule {
     }
     final v = AiView(s.state, s.playerId);
     spots.removeWhere(v.inTowerRange);
-    spots.sort((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
+    spots.sortSame((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
     return spots;
   }
 
@@ -556,7 +583,7 @@ class AirModule {
       final from = reach.where((p) => p.manhattanDistance(l) <= jump && p.manhattanDistance(l) >= 1).toList();
       if (from.isEmpty) continue;
       // The tile that keeps the plane closest to its airfield.
-      from.sort((a, b) => _homeDistance(a).compareTo(_homeDistance(b)));
+      from.sortSame((a, b) => _homeDistance(a).compareTo(_homeDistance(b)));
       return (from.first, l);
     }
     return null;
@@ -646,6 +673,8 @@ class AirModule {
   /// Paratroopers on the ground: those of the last drop fight for its city;
   /// the others walk to a transport plane at an airfield and wait there.
   void _paratroopers() {
+    // "AI defends": they fight and walk home with the army (see [MilitaryModule.run]).
+    if (plan.defendOnly) return;
     final drop = mem.airDrop;
     for (final para in AiView(s.state, s.playerId).unitsOf(UnitType.paratrooper)) {
       if (s.state.isEmbarked(para.id) || !para.canAct) continue;

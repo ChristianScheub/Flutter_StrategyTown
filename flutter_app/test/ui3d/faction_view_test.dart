@@ -40,7 +40,7 @@ void main() {
   group('the countries', () {
     test('are nothing in a game without a scenario', () {
       expect(FactionView.of(GameState.empty(), tables), isNull);
-      expect(FactionView.of(GameState.empty().copyWith(map: TileMap(seed: 3, style: WorldStyle.classic)), tables), isNull);
+      expect(FactionView.of(GameState.empty().copyWith(map: TileMap(seed: 3)), tables), isNull);
     });
 
     test('know their players, the player\'s own country and how many cities each holds', () {
@@ -287,6 +287,16 @@ void main() {
         ..showWorld(s);
       final land = WorldLand.of(TerritoryView.of(s, s.currentPlayerId)!, factions: viewOf(s), colors: OwnerColors.of(const []));
       await tester.pumpWidget(host(s.map, explored, land: land));
+      // A picture of this size is made in the background: its slices, then the image from its pixels.
+      dynamic painter() => tester
+          .widgetList<CustomPaint>(find.descendant(of: find.byType(MiniMap3D), matching: find.byType(CustomPaint)))
+          .map((c) => c.painter)
+          .nonNulls
+          .single;
+      for (var i = 0; i < 600 && painter().image == null; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1)));
+      }
       final tinted = await colours(tester);
 
       // The same box over a map that has no countries.

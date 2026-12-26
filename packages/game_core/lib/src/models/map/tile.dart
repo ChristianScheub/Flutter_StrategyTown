@@ -71,8 +71,21 @@ class Tile extends Equatable {
 
   // Special checks for specific building types
   bool canBuildFarm() => 
-      type == TileType.grass && 
+      isFarmland && 
       !hasBuilding;
+
+  /// The land a farm may be built on: a wheat field. A harvested field stays
+  /// one (it keeps the resource with an amount of 0).
+  bool get isFarmland => type == TileType.grass && resourceType == ResourceType.food;
+
+  /// Whether the start of a scenario may put a farm here: farmland, or plain
+  /// grass that it ploughs first (see [ploughed]).
+  bool get canPlough => type == TileType.grass && !hasBuilding && (resourceType == null || isFarmland);
+
+  /// This tile under a farm that a scenario places at the start: plain grass
+  /// becomes a harvested field (no wheat in it). Only the starts do this; in
+  /// the game a farm is built on a field that is there.
+  Tile get ploughed => type == TileType.grass && resourceType == null ? copyWith(resourceType: ResourceType.food) : this;
       
   bool canBuildLumberCamp() => 
       type == TileType.forest && 

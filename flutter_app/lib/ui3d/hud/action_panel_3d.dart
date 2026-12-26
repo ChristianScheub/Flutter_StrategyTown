@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:game_core/game_core.dart';
 
@@ -14,6 +17,10 @@ import '../render/claim_preview.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import '../../services/wall_chain.dart';
 import 'building_info.dart';
+import 'game_hud_3d.dart' show ScrollsItself;
+import 'scroll_hint.dart';
+import 'selection_bar.dart';
+import 'tile_strip_3d.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
 import 'unit_counter_lines.dart';
@@ -21,6 +28,7 @@ import 'stealth_lines.dart';
 import 'spy_action.dart';
 import 'foreign_card_3d.dart';
 import 'building_fall.dart';
+import 'hud_nav.dart' show HudBar;
 import 'hud_style.dart';
 import 'rank_widgets.dart';
 import '../theme/ui3d_theme.dart';
@@ -29,12 +37,13 @@ import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/engine_labels.dart';
+import '../../l10n/player_names.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// One thing the selection can do, worked out by asking the game's own rule
 /// on the current state (the rules return a new state and change nothing),
@@ -51,6 +60,9 @@ class PanelAction {
 
   /// Why it cannot be done now (null: it can).
   final String? blocked;
+
+  /// [blocked] in a word or two, for a tile that has no room for the whole of it (a tap then shows the whole).
+  final String? blockedShort;
 
   /// Set when all it lacks is actions: how many it needs, 0 for all of them.
   final int? actionsNeeded;
@@ -80,6 +92,7 @@ class PanelAction {
     this.cost = const {},
     this.paid = false,
     this.blocked,
+    this.blockedShort,
     this.actionsNeeded,
   });
 
@@ -91,7 +104,7 @@ class PanelAction {
 /// hit with a finger), each with its cost and, when it cannot be done, the
 /// reason. Buildings are built from here only; everything the classic panel
 /// shows besides (markets, research, details) is one tap away under "Details".
-class ActionPanel3D extends StatefulWidget {
+class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, PlacesStrip {
   final GameState gameState;
 
   /// The game as the player knows it (with fog of war: others out of sight
@@ -154,6 +167,46 @@ class ActionPanel3D extends StatefulWidget {
   /// More for a selected unit, under the header (the auto-harvest switch).
   final Widget? extra;
 
+  /// The action tiles stay away until asked for (a blueprint runs).
+  final bool quietTiles;
+
+  /// The name in the bar instead of the unit's kind ("Architect 2").
+  final String? unitTitle;
+
+  /// Stands over the bar as long as the unit is selected, folded or not (the running blueprint).
+  final Widget? card;
+
+  /// [card] while "Info" is open (null: the same).
+  final Widget? infoCard;
+
+  /// More under "Info", at its top (the steps of a blueprint where [card] has no room for them).
+  final Widget? infoExtra;
+
+  /// How much wider than a usual bar button the [travelButtons] are together.
+  final double travelButtonsExtra;
+
+  /// Over everything else of an own unit (it waits at a rally point).
+  final Widget? topBanner;
+
+  /// Beside what an own building does (its rally point): it makes the card no taller, so the actions stay in view.
+  final Widget? buildingExtra;
+
+  /// The parts of [extra] for the line of a phone held sideways: [leadExtra] (the wall plan) stands before the tiles,
+  /// in view without swiping, [trailExtra] (the switches) after them.
+  final Widget? leadExtra, trailExtra;
+
+  /// Where a sent unit is heading and why it waits (null: not under way).
+  final Widget? travelStatus;
+
+  /// The buttons of the bar for "Send to…" and "Stop" (none for a unit that cannot be sent).
+  final List<Widget> travelButtons;
+
+  /// Shown instead of the hint of where a grey building could be put up (null: the hint).
+  final String? buildNote;
+
+  /// Why "Found city" waits, when the panel's own reason would mislead (null: its own).
+  final String? foundNote;
+
   const ActionPanel3D({
     super.key,
     required this.gameState,
@@ -180,6 +233,20 @@ class ActionPanel3D extends StatefulWidget {
     this.aiLevelOf,
     this.preview,
     this.extra,
+    this.quietTiles = false,
+    this.unitTitle,
+    this.card,
+    this.infoCard,
+    this.infoExtra,
+    this.travelButtonsExtra = 0,
+    this.topBanner,
+    this.buildingExtra,
+    this.leadExtra,
+    this.trailExtra,
+    this.travelStatus,
+    this.travelButtons = const [],
+    this.buildNote,
+    this.foundNote,
   });
 
   /// Whether the screen is driven by fingers (phones and tablets), where
@@ -206,6 +273,9 @@ class ActionPanel3D extends StatefulWidget {
   static final _harvesters = <(ResourceType, TileType), List<UnitType>>{};
 
   static const tileEmoji = {TileType.grass: '🌿', TileType.water: '🌊', TileType.mountain: '⛰️', TileType.forest: '🌲'};
+
+  /// The system's text is so large that a tile gives its picture less room.
+  static bool largeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(12) > 12 * 1.3 + 0.01;
 
   static bool touch(BuildContext context) => HudStyle.isTouch(context);
 
@@ -251,7 +321,7 @@ class ActionPanel3D extends StatefulWidget {
     final rested = real
         .copyWith(units: [
           for (final u in real.units)
-            if (u.id == unit.id) u.copyWith(actionsLeft: u.maxActions) else u
+            if (u.id == unit.id) u.resetActions() else u
         ])
         .updatePlayerResources(
             me,
@@ -290,7 +360,7 @@ class ActionPanel3D extends StatefulWidget {
     final owner = Territory.of(state).ownerAt(p);
     if (owner == null) return null;
     if (owner == me) return _tr(context, 'actionCards:landYours');
-    final name = state.playerManager.getPlayer(owner)?.name ?? owner;
+    final name = playerNameIn(state, owner);
     // What lets the troops in (or not); the rules of the border are TerritoryRules', the words only follow them.
     final key = TerritoryRules.isClosed(state, me, owner)
         ? 'actionCards:landClosed'
@@ -322,6 +392,7 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.needsCoast => _tr(context, 'actionCards:needsOpenWater'),
         ActionError.alreadyBuilt => _tr(context, 'actionCards:limitReached'),
         ActionError.notResearched => _tr(context, 'actionCards:researchNeeded'),
+        ActionError.missionLocked => _tr(context, 'actionCards:notInMission'),
         ActionError.noSpawnTile => _tr(context, 'actionCards:noFreeTile'),
         ActionError.nothingToRepair => _tr(context, 'actionCards:undamaged'),
         ActionError.repairedThisRound => _tr(context, 'actionCards:repairedThisRound'),
@@ -350,9 +421,34 @@ class ActionPanel3D extends StatefulWidget {
         ActionError.cityTooSmall => _tr(context, 'actionCards:needsCityLevel5'),
         ActionError.capitalTaken => _tr(context, 'actionCards:onlyTheCapital'),
         ActionError.isCapital => _tr(context, 'actionCards:yourCapital'),
+        ActionError.capitalClaim => _tr(context, 'actionCards:countdownRunning'),
+        ActionError.capitalStands => _tr(context, 'actionCards:capitalStays'),
         ActionError.plague => _tr(context, 'actionCards:noGrowthPlague'),
         _ => _tr(context, 'actionCards:notPossible'),
       };
+
+  /// [_why] in a word or two, for a tile that has no room for it (null: it always fits).
+  static String? _short(ActionError? e, [BuildContext? context]) {
+    final key = switch (e) {
+      ActionError.cannotAct => 'noActionsLeft',
+      ActionError.needsCoast => 'needsOpenWater',
+      ActionError.missionLocked => 'notInMission',
+      ActionError.nothingToRepair => 'undamaged',
+      ActionError.noRunway => 'needsRunway',
+      ActionError.cannotDemolish => 'cityCentreStays',
+      ActionError.reservedForCity => 'notOnCityTiles',
+      ActionError.notLinked => 'mustTouchLand',
+      ActionError.notOwnTerritory => 'onlyOnYourLand',
+      ActionError.foreignTerritory => 'landOfAnother',
+      ActionError.cityGap => 'tooCloseToCity',
+      ActionError.siloLimit => 'missileStockFull',
+      ActionError.wonderMissing => 'needsManhattan',
+      ActionError.cityTooSmall => 'needsCityLevel5',
+      ActionError.plague => 'noGrowthPlague',
+      _ => null,
+    };
+    return key == null ? null : _tr(context, 'tileReason:$key');
+  }
 
   /// Why [city] cannot grow, in words with the numbers ("Needs 10 people
   /// (4): build housing").
@@ -373,10 +469,20 @@ class ActionPanel3D extends StatefulWidget {
     final state = tired
         ? real.copyWith(units: [
             for (final u in real.units)
-              if (u.id == unit.id) u.copyWith(actionsLeft: u.maxActions) else u
+              if (u.id == unit.id) u.resetActions() else u
           ])
         : real;
-    String? why(ActionError? e) => e == null && tired ? _why(ActionError.cannotAct, context) : _why(e, context);
+    String? why(ActionError? e) {
+      final shown = e == null && tired ? ActionError.cannotAct : e;
+      // Half a point only moves: say so instead of "no actions left".
+      if (shown == ActionError.cannotAct && !unit.canAct && unit.halfPoint) return _tr(context, 'actionCards:halfActionLeft');
+      return _why(shown, context);
+    }
+    String? short(ActionError? e) {
+      final shown = e == null && tired ? ActionError.cannotAct : e;
+      if (shown == ActionError.cannotAct && !unit.canAct && unit.halfPoint) return _tr(context, 'tileReason:halfActionLeft');
+      return _short(shown, context);
+    }
     String? foundWhy(ActionError? e) =>
         (e == ActionError.cityGap ? FoundingView.blockedText(real, cb.known ?? real, unit.position) : null) ?? why(e);
     final next = unit.spec.successor;
@@ -388,6 +494,11 @@ class ActionPanel3D extends StatefulWidget {
         UnitDomain.land => 'actionCards:needsBarracksBase',
         UnitDomain.water => 'actionCards:needsHarbourBase',
         UnitDomain.air => 'actionCards:needsAirfieldBase',
+      };
+      final shortBaseKey = switch (spec.domain) {
+        UnitDomain.land => 'tileReason:needsBarracksBase',
+        UnitDomain.water => 'tileReason:needsHarbourBase',
+        UnitDomain.air => 'tileReason:needsAirfieldBase',
       };
       final delta = spec.upkeep - unit.spec.upkeep;
       out.add(PanelAction(
@@ -406,6 +517,10 @@ class ActionPanel3D extends StatefulWidget {
             : error == ActionError.actionsSpent && tired
                 ? _tr(context, 'actionCards:noActionsLeft')
                 : _why(error, context),
+        blockedShort: error == ActionError.noUpgradeBase ? _tr(context, shortBaseKey)
+            : error == ActionError.actionsSpent && tired
+                ? _tr(context, 'tileReason:noActionsLeft')
+                : _short(error, context),
         onPressed: () => upgrade(unit.id),
       ));
     }
@@ -418,7 +533,12 @@ class ActionPanel3D extends StatefulWidget {
           builds: BuildingType.cityCenter,
           actionsNeeded: r.error == ActionError.actionsSpent ? 0 : null,
           label: _tr(context, 'actionCards:foundCity'),
-          blocked: foundWhy(r.error),
+          blocked: foundWhy(r.error) == null ? null : cb.foundNote ?? foundWhy(r.error),
+          blockedShort: cb.foundNote != null
+              ? _tr(context, 'tileReason:nextRound')
+              : r.error == ActionError.cityGap
+                  ? _tr(context, 'tileReason:tooClose')
+                  : short(r.error),
           onPressed: cb.onFoundCity));
     }
     final tile = state.map.getTile(unit.position);
@@ -435,6 +555,7 @@ class ActionPanel3D extends StatefulWidget {
           art: ResourceIcon(type, size: 30),
           label: r.ok ? _tr(context, 'actionCards:harvestGain', args: {'gain': gain}) : _tr(context, 'actionCards:harvest'),
           blocked: why(r.error),
+          blockedShort: short(r.error),
           onPressed: cb.onHarvest,
         ));
       }
@@ -486,6 +607,13 @@ class ActionPanel3D extends StatefulWidget {
                     ? _tr(context, 'actionCards:maxServed', args: {'limit': limit!})
                     : _tr(context, 'actionCards:maxLimit', args: {'limit': limit!}))
                 : blocked,
+        blockedShort: away
+            ? _tr(context, 'tileReason:onlyInCityPickSpot')
+            : r.error == ActionError.alreadyBuilt
+                ? _tr(context, 'tileReason:maxServed', args: {'limit': limit!})
+                : actionsNeeded != null
+                    ? null
+                    : short(r.error),
         fix: away ? () => pick(type) : null,
         actionsNeeded: away ? null : actionsNeeded,
         onPressed: () => cb.onBuild(type),
@@ -503,13 +631,14 @@ class ActionPanel3D extends StatefulWidget {
         art: _DemolishArt(target.type),
         label: _tr(context, 'actionCards:tearDown'),
         blocked: why(BuildRules.demolish(state, me, unit.id).error),
+        blockedShort: short(BuildRules.demolish(state, me, unit.id).error),
         onPressed: demolish,
       ));
     }
     final mine = EngineeringRules.layMine(state, me, unit.id);
     if (mine.ok || (mine.error != ActionError.wrongUnitType && mine.error != ActionError.unitNotFound)) {
       out.add(PanelAction(
-          id: 'mine', emoji: '💥', label: _tr(context, 'actionCards:laySeaMine'), blocked: why(mine.error), onPressed: cb.onLayMine));
+          id: 'mine', emoji: '💥', label: _tr(context, 'actionCards:laySeaMine'), blocked: why(mine.error), blockedShort: short(mine.error), onPressed: cb.onLayMine));
     }
     return out;
   }
@@ -542,6 +671,7 @@ class ActionPanel3D extends StatefulWidget {
     if (pick == null || type == null) return null;
     final me = state.currentPlayerId;
     String? blocked = _tr(context, 'actionCards:noFreeWater');
+    String? blockedShort = _tr(context, 'tileReason:noFreeWater');
     // Grey only when none of the tiles takes it (a flood closes single ones).
     for (final target in waterTargets(state, unit)) {
       final error = EngineeringRules.buildOnWater(state, me, unit.id, type, target).error;
@@ -549,6 +679,8 @@ class ActionPanel3D extends StatefulWidget {
       blocked = error == ActionError.cannotAct && actions > 1
           ? _tr(context, 'actionCards:needsActions', args: {'actions': actions})
           : _why(error, context);
+      // ("Needs 2 actions" has no short form: "No actions" would be wrong with one left.)
+      blockedShort = error == ActionError.cannotAct && actions > 1 ? null : _short(error, context);
       if (blocked == null) break;
     }
     return PanelAction(
@@ -559,6 +691,7 @@ class ActionPanel3D extends StatefulWidget {
       cost: ResearchRules.buildCost(state, me, type),
       paid: true,
       blocked: blocked,
+      blockedShort: blockedShort,
       onPressed: () => pick(type),
     );
   }
@@ -589,6 +722,8 @@ class ActionPanel3D extends StatefulWidget {
           cost: ResearchRules.trainingCost(state, me, trainer, type),
           paid: true,
           blocked: r.error == ActionError.notResearched ? _needsTechFor(type, context) : _why(r.error, context),
+          blockedShort:
+              r.error == ActionError.notResearched ? _tr(context, 'tileReason:needsTech') : _short(r.error, context),
           onPressed: () => cb.onTrain(type),
         ));
       }
@@ -601,13 +736,15 @@ class ActionPanel3D extends StatefulWidget {
         art: const Icon(Icons.verified_rounded, color: HudStyle.gold, size: 28),
         label: BuildingLevelText.maxLevel(b) ?? _tr(context, 'actionCards:maxLevel'),
         blocked: BuildingLevelText.now(b) ?? _tr(context, 'actionCards:highestLevel'),
+        blockedShort: _tr(context, 'tileReason:maxLevel'),
         onPressed: cb.onUpgrade,
       ));
     }
     if (up.ok ||
         up.error == ActionError.notEnoughResources ||
         up.error == ActionError.needsPeople ||
-        up.error == ActionError.capitalTaken) {
+        up.error == ActionError.capitalTaken ||
+        up.error == ActionError.capitalClaim) {
       final effect = BuildingLevelText.next(b);
       // A farm, lumber camp or mine: when the upgrade pays itself back.
       final payback = UpgradePayback.of(state, me, b);
@@ -627,6 +764,10 @@ class ActionPanel3D extends StatefulWidget {
         blocked: up.error == null || up.error == ActionError.notEnoughResources
             ? _why(up.error, context)
             : cityUpgradeText(state, b, up.error!, context),
+        blockedShort: up.error == ActionError.needsPeople
+            ? _tr(context, 'tileReason:needsPeopleCount',
+                args: {'need': CityArea.peopleNeededFor(b.level + 1), 'have': CityArea.of(state).peopleOf(state, b.id)})
+            : _short(up.error, context),
         onPressed: cb.onUpgrade,
       ));
     }
@@ -668,11 +809,12 @@ class ActionPanel3D extends StatefulWidget {
         emoji: '👑',
         art: const Icon(Icons.workspace_premium_rounded, color: HudStyle.gold, size: 28),
         label: _tr(context, e == ActionError.isCapital ? 'actionCards:capital' : 'actionCards:makeCapital'),
-        cost: e == ActionError.isCapital ? const {} : CityArea.moveCapitalCost,
+        cost: e == ActionError.isCapital ? const {} : CapitalRules.moveCost(state, me),
         paid: e != ActionError.isCapital,
         blocked: e == ActionError.capitalPause && since != null
-            ? _tr(context, 'actionCards:capitalAgain', args: {'rounds': CityArea.moveCapitalPause - (state.turn - since)})
+            ? _tr(context, 'actionCards:capitalAgain', count: CityArea.moveCapitalPause - (state.turn - since))
             : _why(e, context),
+        blockedShort: _short(e, context),
         onPressed: moveCapital,
       ));
     }
@@ -691,6 +833,7 @@ class ActionPanel3D extends StatefulWidget {
           cost: chain.cost,
           paid: true,
           blocked: _why(chain.error, context),
+          blockedShort: _short(chain.error, context),
           onPressed: upgradeAll,
         ));
       }
@@ -711,6 +854,7 @@ class ActionPanel3D extends StatefulWidget {
             cost: cost,
             paid: amount > 0,
             blocked: _why(e, context),
+            blockedShort: _short(e, context),
             onPressed: cb.onRepairWall));
       }
       final auto = cb.onAutoRepair;
@@ -729,14 +873,45 @@ class ActionPanel3D extends StatefulWidget {
   }
 
   @override
+  bool get takesVerdict => selection.selectedUnit != null;
+
+  @override
   State<ActionPanel3D> createState() => _ActionPanel3DState();
 }
 
 class _ActionPanel3DState extends State<ActionPanel3D> {
   bool _details = false;
 
+  /// Everything about the selection is unfolded above the bar. Until the player says so: not for my own things;
+  /// for someone else's, where there is nothing else to do than to look, it is.
+  bool? _infoChosen;
+
+  bool get _info {
+    final owner = _sel.selectedUnit?.ownerID ?? _sel.selectedBuilding?.ownerID;
+    return _infoChosen ?? (owner != null && owner != widget.gameState.currentPlayerId);
+  }
+
   /// The chips and action tiles folded away, so the map is free to see.
   bool _folded = false;
+
+  /// The tiles of a quiet panel were asked for.
+  bool _opened = false;
+
+  /// The tiles wait for "Actions": a blueprint runs, or there is no height for them beside the map (set by [build]).
+  bool _quiet = false;
+
+  /// A very flat screen with more than one thing on the tile (set by [build]): the tiles start folded, whatever
+  /// "Fold" said elsewhere, and opening them leaves that choice alone.
+  bool _crowded = false;
+
+  /// The tiles of this selection were not away at the last [build].
+  bool _wereOpen = false;
+
+  bool get _tilesAway => _crowded ? !_opened : _folded || (_quiet && !_opened);
+
+  /// The height of a row of tiles with the line around it.
+  double _tileRowHeight(BuildContext context) =>
+      94 + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2 + 16;
   List<PanelAction>? _actions;
 
   @override
@@ -746,6 +921,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         old.selection.selectedUnitId != widget.selection.selectedUnitId ||
         old.selection.selectedBuildingId != widget.selection.selectedBuildingId) {
       _actions = null;
+    }
+    if (old.selection.selectedUnitId != widget.selection.selectedUnitId ||
+        old.selection.selectedBuildingId != widget.selection.selectedBuildingId) {
+      _infoChosen = null;
+      _details = false;
+      _opened = false;
+      _wereOpen = false;
     }
   }
 
@@ -773,117 +955,389 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           _sel.buildingToBuild == null &&
           (known.buildings.any((b) => b.position == p && b.ownerID != me) ||
               known.units.any((u) => u.position == p && u.ownerID != me))) {
-        return ForeignCard3D(
-          state: known,
-          tile: p,
-          onClose: widget.onClose,
-          aiLevelOf: widget.aiLevelOf,
-          big: ActionPanel3D.touch(context),
+        // (this panel scrolls itself: the cards without a bar as a whole)
+        return SingleChildScrollView(
+          child: ForeignCard3D(
+            state: known,
+            tile: p,
+            onClose: widget.onClose,
+            aiLevelOf: widget.aiLevelOf,
+            big: ActionPanel3D.touch(context),
+          ),
         );
       }
       final mineHere = p != null && widget.gameState.units.any((u) => u.position == p && u.ownerID == me);
       // A plain tile gets its own card; placing a building and my units on
       // the tile keep the classic panel, which says those best.
-      if (tile != null && _sel.buildingToBuild == null && !mineHere) return _tileCard(tile, ActionPanel3D.touch(context));
-      return _classic();
+      if (tile != null && _sel.buildingToBuild == null && !mineHere) {
+        return SingleChildScrollView(child: _tileCard(tile, ActionPanel3D.touch(context)));
+      }
+      return SingleChildScrollView(child: _classic());
     }
     final big = ActionPanel3D.touch(context);
     final actions = _actions ??= ActionPanel3D.actionsFor(widget.gameState, _sel, widget, context);
-    final hint = unit == null ? null : ActionPanel3D.buildHint(actions, context);
-    return Container(
-      decoration: HudStyle.box(color: HudStyle.panelSolid),
-      padding: EdgeInsets.fromLTRB(12, 10, 6, big ? 12 : 10),
-      child: Column(
+    final hint = unit == null ? null : widget.buildNote ?? ActionPanel3D.buildHint(actions, context);
+    final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
+    final size = MediaQuery.sizeOf(context);
+    final extra = unit == null ? null : widget.extra;
+    // What can be folded away from the map: the tiles and the standing orders.
+    final foldable = actions.isNotEmpty || extra != null;
+    // With the card of an attack open only the bar stands under it.
+    final cardOpen = HudVerdict.of(context)?.open ?? false;
+    // Sideways on a phone the tiles stand in the bar's own line: there is no height for a row over it.
+    // How many places the bar's buttons take; the tiles stand in its line only if they leave a tile and a half.
+    final slots = (mine && unit != null && HudVerdict.of(context)?.chip != null ? 2 : 0) +
+        (mine && unit != null ? widget.travelButtons.length + (widget.travelStatus != null ? 1 : 0) : 0) +
+        (mine && building != null && widget.buildingExtra != null ? 1 : 0) +
+        1 +
+        (foldable ? 1 : 0);
+    // What is left for the tiles in the line, beside the name (110), the buttons and the close button.
+    final chipShown = mine && unit != null && HudVerdict.of(context)?.chip != null;
+    final forTiles = (size.width >= 720 ? size.width - 240 : size.width - 16) -
+        110 -
+        HudStyle.touch -
+        24 -
+        (slots - (chipShown ? 2 : 0)) * BarButton.widthOf(context) -
+        (chipShown ? BarChip.widthOf(context, false) : 0) -
+        // ("Blueprint" and "Actions" are as wide as their words)
+        widget.travelButtonsExtra -
+        // (only beside "Blueprint": every other selection lays its tiles out as ever)
+        (foldable && widget.travelButtonsExtra > 0
+            ? BarButton.wholeWidthOf(context, context.t('actionPanel:unfold')) - BarButton.widthOf(context)
+            : 0);
+    final fits = size.height < 560 && size.width >= 600 && forTiles >= 150;
+    // "Blueprint" may push the tiles out of the line: a row of their own only while enough of the map stays.
+    var startAway = false;
+    if (size.height < 560 && !fits && widget.travelButtonsExtra > 0 && actions.isNotEmpty) {
+      final padding = MediaQuery.paddingOf(context);
+      final map = size.height -
+          (64 + HudBar.topDrop + padding.top) -
+          ((HudBar.useRail(context) ? 0 : HudBar.height) + 8 + padding.bottom) -
+          64 -
+          _tileRowHeight(context);
+      startAway = map < 96;
+    }
+    _quiet = widget.quietTiles || startAway;
+    // The chips of the tile, where this panel places them.
+    final over = PanelStrip.of(context);
+    final strip = over?.chips;
+    final crowded = strip != null && actions.isNotEmpty;
+    // Open tiles stay open when chips appear for the same selection (training several units in a row); they start
+    // folded only when such a tile is selected.
+    if (crowded && !_crowded && _wereOpen) _opened = true;
+    _crowded = crowded;
+    _wereOpen = actions.isNotEmpty && !_tilesAway;
+    final showTiles = actions.isNotEmpty && !_tilesAway && !cardOpen;
+    final inline = showTiles && fits;
+    // A very flat screen has no height for both: open tiles take the card's place until "Fold". On a flat one the card
+    // scrolls with what "Info" says.
+    final veryFlat = size.height <= veryFlatHeight;
+    final infoScrolls = _info && size.height < 500;
+    final card = unit == null || cardOpen || (veryFlat && showTiles && !_info)
+        ? null
+        : _info
+            ? widget.infoCard ?? widget.card
+            : widget.card;
+    final threat = unit != null && mine ? DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) : 0;
+    final breach = building == null ? null : BuildingFall.note(building, mine: mine);
+    Widget line(Widget child, {bool tight = false, double vertical = 6}) => Container(
+        decoration: HudStyle.box(color: HudStyle.panelSolid),
+        padding: tight ? const EdgeInsets.fromLTRB(10, 1, 8, 1) : EdgeInsets.fromLTRB(10, vertical, 8, vertical),
+        margin: EdgeInsets.only(bottom: tight ? 2 : 4),
+        child: child);
+    Widget warning(IconData icon, Color color, String text, {Key? key}) => line(Row(key: key, children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 12.5))),
+        ]));
+    final above = cardOpen ? const <Widget>[] : <Widget>[
+      if (_info) line(_infoPanel(unit, building, big, mine, threat, breach)),
+      if (unit != null && widget.topBanner != null) widget.topBanner!,
+      // Standing in reach of an enemy tower: what its shot does tonight.
+      if (!_info && threat > 0)
+        warning(Icons.castle_rounded, Ui3dTheme.towerFire, context.t('actionPanel:towerReach', args: {'hit': threat}),
+            key: const ValueKey('towerThreat')),
+      if (!_info && breach != null && CombatRules.inBreach(building!))
+        line(Text(breach, key: const ValueKey('breachNote'), style: const TextStyle(color: HudStyle.bad, fontSize: 12.5))),
+      // What a spy is sent to do, and why an aircraft cannot fly: not behind "Info".
+      if (!_info && mine && unit != null && unit.type == UnitType.spy) line(SpyAction(state: widget.gameState, spy: unit)),
+      if (!_info && mine && unit != null && unit.spec.runway && NavalRules.runwayMissing(widget.gameState, unit))
+        warning(Icons.flight_rounded, HudStyle.gold, context.t('actionPanel:needsAirfield')),
+      if (mine && unit != null && widget.travelStatus != null) widget.travelStatus!,
+      if (extra != null && !(_crowded ? !_opened : _folded) && !inline) line(extra),
+    ];
+    final rows = <Widget>[
+      if (infoScrolls && card != null) card,
+      ...above,
+      if (showTiles && !inline)
+        if (_crowded)
+          line(_underClaim(actions, _tiles(actions, hint, big, flat: true)), tight: true)
+        else
+          line(
+              Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _claimLine(actions),
+                _tiles(actions, hint, big),
+              ]),
+              // Large text: less frame around the row, so that the sheet leaves the map its room.
+              vertical: ActionPanel3D.largeText(context) ? 4 : 6),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (over?.hint != null && !cardOpen) ...[over!.hint!, const SizedBox(height: 4)],
+        // The chips of the tile stand where the open tiles would.
+        if (strip != null && !showTiles && !cardOpen) ...[strip, const SizedBox(height: 4)],
+        // Everything over the bar scrolls where the height is short (the tiles, at its end, stay in view until
+        // "Info" is opened); the bar keeps its place.
+        if (rows.isNotEmpty)
+          Flexible(
+            child: _info
+                // "Info" reads from the top and says when there is more below.
+                ? ScrollHint(
+                    key: const ValueKey('over-info'),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))
+                : SingleChildScrollView(
+                    key: const ValueKey('over'),
+                    reverse: true,
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+                  ),
+          ),
+        if (card != null && !infoScrolls) card,
+        if (inline && !_crowded) _claimLine(actions),
+        _bar(unit, building, mine,
+            foldable: foldable,
+            slots: slots,
+            middle: !inline
+                ? null
+                : _crowded
+                    ? _underClaim(actions, _inlineTiles(actions, hint, flat: true))
+                    : _inlineTiles(actions, hint)),
+      ],
+    );
+  }
+
+  Widget _inlineTiles(List<PanelAction> actions, String? hint, {bool flat = false}) => _tiles(actions, hint, false,
+      flat: flat, lead: _tilesAway ? null : widget.leadExtra, trail: _tilesAway ? null : widget.trailExtra);
+
+  /// [row] with what a tower or a fortress would do floating over it while its button is pressed: no line is kept for
+  /// it, and no button moves.
+  Widget _underClaim(List<PanelAction> actions, Widget row) {
+    final preview = widget.preview;
+    if (preview == null || !actions.any((a) => ClaimPreview.claims(a.builds))) return row;
+    return Stack(children: [
+      row,
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        child: IgnorePointer(
+          child: ValueListenableBuilder<PlacementGhost?>(
+            valueListenable: preview,
+            builder: (context, ghost, _) => ghost?.claim == null
+                ? const SizedBox.shrink()
+                : Container(
+                    color: HudStyle.panelSolid,
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Text(ghost!.claim!.line,
+                        key: const ValueKey('claimLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+                  ),
+          ),
+        ),
+      ),
+    ]);
+  }
+
+  /// What a tower or a fortress would do to the land, while its button is pressed or hovered. The line keeps its
+  /// place, so that the buttons do not move under the finger.
+  Widget _claimLine(List<PanelAction> actions) {
+    final preview = widget.preview;
+    if (preview == null || !actions.any((a) => ClaimPreview.claims(a.builds))) return const SizedBox.shrink();
+    return SizedBox(
+      height: 18,
+      child: ValueListenableBuilder<PlacementGhost?>(
+        valueListenable: preview,
+        builder: (context, ghost, _) => ghost?.claim == null
+            ? const SizedBox.shrink()
+            : Text(ghost!.claim!.line,
+                key: const ValueKey('claimLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+      ),
+    );
+  }
+
+  /// The row of what the selection can build, train or do; it fades out at the right edge, with a chevron, when there
+  /// is more to swipe to.
+  Widget _tiles(List<PanelAction> actions, String? hint, bool big, {bool flat = false, Widget? lead, Widget? trail}) =>
+      SizedBox(
+        key: const ValueKey('actionTiles'),
+        // (with switches or a button after them in the same line the tiles stay narrow: a long reason is then short)
+        // (larger text needs a taller tile: the name takes two lines; on a very flat screen the model gives way)
+        height: actions.fold<double>(
+            flat
+                ? _ActionTile.flatHeight(context)
+                : (big ? 100 : 94) + (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24) * 2,
+            // Name and reason whole, with the tile's padding and a small model.
+            (height, a) => math.max(
+                height, _TileLayout.of(context, a, big, narrow: trail != null).textHeight + (flat ? 6 + 14 : 13 + 20))),
+        child: EdgeFadeRow(
+          builder: (controller) => ListView.separated(
+            controller: controller,
+            scrollDirection: Axis.horizontal,
+            itemCount: (lead == null ? 0 : 1) + actions.length + (hint == null ? 0 : 1) + (trail == null ? 0 : 1),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, at) {
+              if (lead != null && at == 0) {
+                return SizedBox(width: 210, child: Center(child: SingleChildScrollView(child: lead)));
+              }
+              final i = at - (lead == null ? 0 : 1);
+              if (hint != null && i == actions.length) return _BuildHint(hint);
+              if (i >= actions.length) {
+                // As wide as what stands there, so that none of it is pushed out of view by empty room.
+                return ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 210),
+                    child: Align(widthFactor: 1, child: SingleChildScrollView(child: trail)));
+              }
+              return _ActionTile(
+                  key: ValueKey(actions[i].id),
+                  action: actions[i],
+                  stock: widget.gameState.getPlayerResources(widget.gameState.currentPlayerId),
+                  big: big,
+                  flat: flat,
+                  narrow: trail != null,
+                  ghost: _ghostFor(actions[i]),
+                  preview: widget.preview);
+            },
+            padding: const EdgeInsets.only(right: 24),
+          ),
+        ),
+      );
+
+  /// A city goes by its name.
+  String _nameOf(Unit? unit, Building? building) =>
+      (unit == null ? null : widget.unitTitle ?? unit.type.nameIn(context)) ??
+      (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
+
+  Widget _bar(Unit? unit, Building? building, bool mine, {required bool foldable, required int slots, Widget? middle}) {
+    final hp = unit?.currentHealth ?? building!.currentHealth;
+    final maxHp = unit?.maxHealth ?? building!.maxHealth;
+    final owner = mine ? HudStyle.own : HudStyle.bad;
+    final verdict = mine && unit != null ? HudVerdict.of(context) : null;
+    final chip = verdict?.chip;
+    final rank = unit != null && VeteranRules.canRank(unit) ? VeteranRules.rankOf(unit) : UnitRank.recruit;
+    return SelectionBar(
+      portrait: SizedBox.square(
+        dimension: 38,
+        child: unit != null
+            ? ModelIcon.unit(unit.type, owner: owner, size: 38)
+            : ModelIcon.building(building!.type, ownerId: building.ownerID, owner: owner, size: 38),
+      ),
+      name: _nameOf(unit, building),
+      under: Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 2, children: [
+        SizedBox(
+            width: 40,
+            child: BreachBar(hp: hp, max: maxHp, height: 6, falls: building != null && BuildingFall.applies(building))),
+        const SizedBox(width: 5),
+        Text(shortAmount(hp), style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+        if (building != null) ...[const SizedBox(width: 5), _LevelBadge(level: building.level)],
+        if (!mine) ...[
+          const SizedBox(width: 5),
+          Text(context.t('actionPanel:enemy'), style: const TextStyle(color: HudStyle.bad, fontSize: 12)),
+        ],
+        if (rank != UnitRank.recruit) ...[const SizedBox(width: 5), RankMark(rank, size: 14)],
+        if (mine && unit != null) ...[const SizedBox(width: 6), _ActionPips(left: unit.actionsLeft, half: unit.halfPoint, max: unit.maxActions)],
+      ]),
+      middle: middle,
+      // (a button is 50 wide, the verdict's chip 64 in a narrow line)
+      buttonsWidth: (narrow) =>
+          (slots - (chip != null ? 2 : 0)) * BarButton.widthOf(context) +
+          widget.travelButtonsExtra +
+          (foldable
+              ? BarButton.wholeWidthOf(context, context.t(_tilesAway ? 'actionPanel:unfold' : 'actionPanel:fold')) -
+                  BarButton.widthOf(context)
+              : 0) +
+          (chip != null ? BarChip.widthOf(context, narrow) : 0),
+      buttons: (narrow) => [
+        if (chip != null) chip(narrow),
+        if (mine && unit != null) ...widget.travelButtons,
+        if (mine && building != null && widget.buildingExtra != null) widget.buildingExtra!,
+        BarButton(
+          key: const ValueKey('info'),
+          icon: Icons.info_outline,
+          label: context.t('actionPanel:info'),
+          lit: _info && !(verdict?.open ?? false),
+          onTap: () => setState(() {
+            if (verdict?.open ?? false) verdict!.close();
+            _infoChosen = !_info || (verdict?.open ?? false);
+            if (!_info) _details = false;
+          }),
+        ),
+        if (foldable)
+          BarButton(
+            key: const ValueKey('panelFold'),
+            whole: true,
+            icon: _tilesAway ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            label: context.t(_tilesAway ? 'actionPanel:unfold' : 'actionPanel:fold'),
+            tooltip: context.t(_tilesAway ? 'actionPanel:showActions' : 'actionPanel:hideActions'),
+            onTap: () => setState(() {
+              // (the button does what its word says, also after a "Fold" on another selection)
+              if (_crowded) {
+                _opened = !_opened;
+                if (_opened) _infoChosen = false;
+              } else if (_tilesAway) {
+                _folded = false;
+                _opened = true;
+              } else if (_quiet) {
+                _opened = false;
+              } else {
+                _folded = true;
+              }
+            }),
+          ),
+      ],
+      onClose: widget.onClose,
+    );
+  }
+
+  /// Everything the bar does not say.
+  Widget _infoPanel(Unit? unit, Building? building, bool big, bool mine, int threat, String? breach) => Column(
+        key: const ValueKey('infoPanel'),
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(unit, building, big),
+          if (widget.infoExtra != null && unit != null) ...[const SizedBox(height: 8), widget.infoExtra!],
           // What my building does (and brings each round).
-          if (building != null && building.ownerID == widget.gameState.currentPlayerId) ...[
+          if (building != null && mine) ...[
             const SizedBox(height: 8),
             BuildingInfo(state: widget.gameState, building: building),
           ],
-          // Standing in reach of an enemy tower: what its shot does tonight.
-          if (unit != null && unit.ownerID == widget.gameState.currentPlayerId)
-            if (DefenseView.threatAt(widget.known ?? widget.gameState, unit, unit.position) case final hit when hit > 0) ...[
-              const SizedBox(height: 6),
-              Row(key: const ValueKey('towerThreat'), children: [
-                const Icon(Icons.castle_rounded, size: 16, color: Ui3dTheme.towerFire),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(context.t('actionPanel:towerReach', args: {'hit': hit}),
-                      style: const TextStyle(color: Ui3dTheme.towerFire, fontSize: 12.5)),
-                ),
-              ]),
-            ],
-          if (unit != null && widget.extra != null && !_folded) ...[
+          if (threat > 0) ...[
             const SizedBox(height: 6),
-            widget.extra!,
+            Row(key: const ValueKey('towerThreat'), children: [
+              const Icon(Icons.castle_rounded, size: 16, color: Ui3dTheme.towerFire),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(context.t('actionPanel:towerReach', args: {'hit': threat}),
+                    style: const TextStyle(color: Ui3dTheme.towerFire, fontSize: 12.5)),
+              ),
+            ]),
           ],
-          if (actions.isNotEmpty || (unit != null && widget.extra != null))
-            Center(
-              child: InkWell(
-                key: const ValueKey('panelFold'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => setState(() => _folded = !_folded),
-                child: SizedBox(
-                  width: 72,
-                  height: HudStyle.touch - 8,
-                  child: Icon(_folded ? Icons.expand_more_rounded : Icons.expand_less_rounded,
-                      color: HudStyle.muted,
-                      semanticLabel: _folded ? context.t('actionPanel:showActions') : context.t('actionPanel:hideActions')),
-                ),
+          if (mine) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const ValueKey('details'),
+                onPressed: () => setState(() => _details = !_details),
+                style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
+                child: Text(context.t(_details ? 'actionPanel:less' : 'actionPanel:details')),
               ),
             ),
-          if (actions.isNotEmpty && !_folded) ...[
-            // What a tower or a fortress would do to the land, while its button is pressed or hovered. The line keeps its place, so
-            // that the buttons do not move under the finger.
-            if (widget.preview case final preview? when actions.any((a) => ClaimPreview.claims(a.builds)))
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: SizedBox(
-                  height: 18,
-                  child: ValueListenableBuilder<PlacementGhost?>(
-                    valueListenable: preview,
-                    builder: (context, ghost, _) => ghost?.claim == null
-                        ? const SizedBox.shrink()
-                        : Text(ghost!.claim!.line,
-                            key: const ValueKey('claimLine'), style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
-                  ),
-                ),
-              ),
-            SizedBox(height: big ? 10 : 8),
-            SizedBox(
-              height: big ? 100 : 88,
-              // The row fades out at the right edge, with a chevron, when
-              // there is more to swipe to.
-              child: EdgeFadeRow(
-                builder: (controller) => ListView.separated(
-                  controller: controller,
-                  scrollDirection: Axis.horizontal,
-                  itemCount: actions.length + (hint == null ? 0 : 1),
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) => i == actions.length
-                      ? _BuildHint(hint!)
-                      : _ActionTile(
-                      key: ValueKey(actions[i].id),
-                      action: actions[i],
-                      big: big,
-                      ghost: _ghostFor(actions[i]),
-                      preview: widget.preview),
-                  padding: const EdgeInsets.only(right: 24),
-                ),
-              ),
-            ),
-          ],
-          if (_details) ...[
-            const SizedBox(height: 8),
-            Padding(padding: const EdgeInsets.only(right: 6), child: _classic()),
+            if (_details) _classic(),
           ],
         ],
-      ),
-    );
-  }
+      );
 
   Widget _classic() => Container(
         clipBehavior: Clip.antiAlias,
@@ -1034,7 +1488,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final mine = (unit?.ownerID ?? building!.ownerID) == widget.gameState.currentPlayerId;
     final emoji = unit?.emoji ?? building!.emoji;
     // A city goes by its name.
-    final name = unit?.type.nameIn(context) ??
+    final name = (unit == null ? null : widget.unitTitle ?? unit.type.nameIn(context)) ??
         (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;
@@ -1085,9 +1539,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 Text('${shortAmount(hp)}/${shortAmount(maxHp)}', style: const TextStyle(color: HudStyle.muted, fontSize: 11.5)),
                 if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
-                  _ActionPips(left: unit.actionsLeft, max: unit.maxActions),
-                  if (MovementRules.strideOf(widget.gameState, unit) > 1)
-                    Text(context.t('actionPanel:walks', args: {'tiles': MovementRules.reachBudget(widget.gameState, unit)})),
+                  _ActionPips(left: unit.actionsLeft, half: unit.halfPoint, max: unit.maxActions),
+                  if (unit.canMove && !unit.spec.expendable)
+                    Text(context.t('actionPanel:moves',
+                        count: MovementRules.reachBudget(widget.gameState, unit),
+                        args: {'own': unit.moveHalves * MovementRules.strideOf(widget.gameState, unit)})),
                 ],
               ]),
               if (mine && unit != null && unit.spec.runway)
@@ -1142,27 +1598,6 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
             ],
           ),
         ),
-        if (mine && MediaQuery.sizeOf(context).width >= 600)
-          TextButton(
-            onPressed: () => setState(() => _details = !_details),
-            style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
-            child: Text(_details ? context.t('actionPanel:less') : context.t('actionPanel:details')),
-          )
-        else if (mine)
-          // On a phone the word would squeeze the name: an icon instead.
-          IconButton(
-            key: const ValueKey('details'),
-            tooltip: _details ? context.t('actionPanel:less') : context.t('actionPanel:details'),
-            onPressed: () => setState(() => _details = !_details),
-            icon: Icon(_details ? Icons.expand_less_rounded : Icons.tune_rounded, color: HudStyle.gold),
-            style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-          ),
-        IconButton(
-          tooltip: HudStyle.withKey(context, context.t('common:close'), 'Esc'),
-          onPressed: widget.onClose,
-          icon: const Icon(Icons.close),
-          style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
-        ),
       ],
     );
   }
@@ -1172,12 +1607,15 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
 class _ActionPips extends StatelessWidget {
   final int left, max;
 
-  const _ActionPips({required this.left, required this.max});
+  /// Half a point beside the whole ones: a half-filled dot.
+  final bool half;
+
+  const _ActionPips({required this.left, required this.half, required this.max});
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: context.t('actionPanel:actionsLeft', args: {'left': left, 'max': max}),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+        message: context.t('actionPanel:actionsLeft', args: {'left': half ? '${left == 0 ? '' : left}½' : left, 'max': max}),
+        child: Wrap(runSpacing: 2, children: [
           for (var i = 0; i < max.clamp(0, 8); i++)
             Container(
               width: 8,
@@ -1185,7 +1623,10 @@ class _ActionPips extends StatelessWidget {
               margin: const EdgeInsets.only(right: 3),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: i < left ? HudStyle.gold : Colors.transparent,
+                color: i < left ? HudStyle.gold : null,
+                gradient: half && i == left
+                    ? const LinearGradient(colors: [HudStyle.gold, HudStyle.gold, Colors.transparent, Colors.transparent], stops: [0, 0.5, 0.5, 1])
+                    : null,
                 border: Border.all(color: HudStyle.gold.withValues(alpha: 0.7)),
               ),
             ),
@@ -1199,11 +1640,34 @@ class _ActionTile extends StatefulWidget {
   final PanelAction action;
   final bool big;
 
+  /// On a very flat screen: a small model, so that name and price are whole.
+  final bool flat;
+
+  static const double _flatArt = 16;
+
+  /// A tile with the small model, its name in two lines and the price (or the reason) below.
+  static double flatHeight(BuildContext context) =>
+      _flatArt + MediaQuery.textScalerOf(context).scale(12) * 3.5 + 9;
+
+  /// Something stands after the tiles in their line: a reason does not widen the tile.
+  final bool narrow;
+
+  /// What the player has: a price is red only in the resources that are short.
+  final ResourcesCollection stock;
+
   /// The building to show on the map while pressed or hovered, and where.
   final PlacementGhost? ghost;
   final ValueNotifier<PlacementGhost?>? preview;
 
-  const _ActionTile({super.key, required this.action, required this.big, this.ghost, this.preview});
+  const _ActionTile(
+      {super.key,
+      required this.action,
+      required this.stock,
+      required this.big,
+      this.flat = false,
+      this.narrow = false,
+      this.ghost,
+      this.preview});
 
   @override
   State<_ActionTile> createState() => _ActionTileState();
@@ -1248,17 +1712,33 @@ class _ActionTileState extends State<_ActionTile> {
     super.dispose();
   }
 
+  /// The whole reason, held open by a tap on a tile that only has room for its short form.
+  final GlobalKey<TooltipState> _whyKey = GlobalKey<TooltipState>();
+
+  void _tellWhy() {
+    _whyKey.currentState?.ensureTooltipVisible();
+    SemanticsService.sendAnnouncement(View.of(context), widget.action.blocked!, Directionality.of(context));
+  }
+
   @override
   Widget build(BuildContext context) {
     final a = widget.action;
     final big = widget.big;
-    final width = big ? 96.0 : 86.0;
+    final layout = _TileLayout.of(context, a, big, narrow: widget.narrow);
+    final labelStyle = _TileLayout.labelStyle(big);
+    final short = layout.reason != null && layout.reason != a.blocked;
+    // Large text takes its room from the picture, not from the name or the price.
+    final art = big ? 34.0 : 30.0;
+    final artHeight =
+        ActionPanel3D.largeText(context) ? math.max(24.0, art - (MediaQuery.textScalerOf(context).scale(12) - 12)) : art;
     final tip = HudStyle.hoverTip(context, [a.label, if (a.blocked != null) a.blocked!, if (a.help != null) a.help!].join('\n'));
     return MouseRegion(
       onEnter: (_) => _show(true),
       onExit: (_) => _show(false),
       child: _MaybeTooltip(
-        message: tip,
+        // (a tile with the short form always has the whole reason to show, on a touch screen too)
+        tooltipKey: short ? _whyKey : null,
+        message: short ? a.blocked : tip,
         // Gives a little under the finger.
         child: AnimatedScale(
           scale: _down && (a.enabled || a.fix != null) ? 0.95 : 1,
@@ -1277,10 +1757,10 @@ class _ActionTileState extends State<_ActionTile> {
                         if (big) HapticFeedback.lightImpact();
                         a.onPressed();
                       }
-                    : a.fix,
+                    : a.fix ?? (short ? _tellWhy : null),
                 borderRadius: BorderRadius.circular(12),
                 child: Ink(
-                  width: width,
+                  width: layout.width,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       begin: Alignment.topCenter,
@@ -1290,33 +1770,36 @@ class _ActionTileState extends State<_ActionTile> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: a.enabled ? HudStyle.gold.withValues(alpha: 0.7) : HudStyle.rim),
                   ),
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
+                  padding: widget.flat ? const EdgeInsets.fromLTRB(4, 2, 4, 2) : const EdgeInsets.fromLTRB(4, 6, 4, 5),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      SizedBox(
-                        height: big ? 34 : 30,
-                        child: Center(child: a.art ?? Text(a.emoji, style: TextStyle(fontSize: big ? 26 : 22))),
+                      // (a reason in two lines takes its room from the picture)
+                      Flexible(
+                        child: SizedBox(
+                          height: widget.flat ? _ActionTile._flatArt : artHeight,
+                          child: FittedBox(
+                            // A flat tile's small model is scaled into its room, the others only ever shrink.
+                            fit: widget.flat ? BoxFit.contain : BoxFit.scaleDown,
+                            child: a.art ?? Text(a.emoji, style: widget.flat ? null : TextStyle(fontSize: big ? 26 : 22)),
+                          ),
+                        ),
                       ),
                       Text(
                         a.label,
                         maxLines: 2,
                         textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1),
+                        style: labelStyle,
                       ),
-                      if (a.blocked != null && a.blocked != context.t('actionCards:notEnough'))
-                        // The whole reason, smaller if need be (not cut off).
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(a.blocked!,
-                              maxLines: 1,
-                              softWrap: false,
-                              style: TextStyle(color: a.fix != null ? HudStyle.gold : HudStyle.bad, fontSize: 10)),
-                        )
+                      if (layout.reason != null)
+                        // Never smaller and never cut off: the tile is as wide as that takes.
+                        Text(layout.reason!,
+                            textAlign: TextAlign.center,
+                            semanticsLabel: a.blocked,
+                            style: _TileLayout.reasonStyle.copyWith(color: a.fix != null ? HudStyle.gold : HudStyle.bad))
                       else if (a.paid)
-                        _Cost(cost: a.cost, short: a.blocked != null)
+                        _Cost(cost: a.cost, stock: widget.stock)
                       else
                         const SizedBox(height: 12),
                     ],
@@ -1328,6 +1811,83 @@ class _ActionTileState extends State<_ActionTile> {
         ),
       ),
     );
+  }
+}
+
+/// How wide a tile is and what stands on it as its reason: at least 12 sp, at most two lines, never scaled down or
+/// cut off.
+class _TileLayout {
+  const _TileLayout({required this.width, required this.reason, required this.textHeight});
+
+  final double width;
+
+  /// The reason as the tile shows it (null: it shows the price, or nothing).
+  final String? reason;
+
+  /// The height of the name and the reason together.
+  final double textHeight;
+
+  static const TextStyle reasonStyle = TextStyle(fontSize: 12, height: 1.15);
+
+  static TextStyle labelStyle(bool big) =>
+      TextStyle(color: HudStyle.text, fontSize: big ? 12 : 11.5, fontWeight: FontWeight.w600, height: 1.1);
+
+  /// The widest a tile gets for its reason.
+  static const double _widest = 140;
+
+  /// The padding and the frame left and right of the text.
+  static const double _sides = 10;
+
+  static _TileLayout of(BuildContext context, PanelAction a, bool big, {bool narrow = false}) {
+    final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
+    // (as the tile draws them: its Material sets the body style)
+    final base = Theme.of(context).textTheme.bodyMedium ?? DefaultTextStyle.of(context).style;
+    // (the phone's "bold text" makes [Text] draw bold)
+    final bold = MediaQuery.boldTextOf(context) ? const TextStyle(fontWeight: FontWeight.bold) : null;
+    void lay(String text, TextStyle style, {double width = double.infinity, int? maxLines}) => painter
+      ..text = TextSpan(text: text, style: base.merge(style).merge(bold))
+      ..maxLines = maxLines
+      ..layout(maxWidth: width);
+    double longestWord(String text, TextStyle style) {
+      var longest = 0.0;
+      for (final word in text.split(' ')) {
+        lay(word, style);
+        longest = math.max(longest, painter.width);
+      }
+      return longest.ceilToDouble();
+    }
+
+    // As wide as the longest word of its name: a name wraps between words, never inside one.
+    final label = labelStyle(big);
+    var width = math.max(big ? 96.0 : 86.0, longestWord(a.label, label) + 12);
+    var reason = a.blocked == context.t('actionCards:notEnough') ? null : a.blocked;
+    var reasonHeight = 0.0;
+    if (reason != null) {
+      final widest = narrow && a.blockedShort != null ? width : math.max(_widest, width);
+      bool twoLines(String text, double at) {
+        if (longestWord(text, reasonStyle) > at - _sides) return false;
+        lay(text, reasonStyle, width: at - _sides, maxLines: 2);
+        return !painter.didExceedMaxLines;
+      }
+
+      if (!twoLines(reason, widest)) reason = a.blockedShort ?? reason;
+      lay(reason, reasonStyle);
+      final oneLine = painter.width.ceilToDouble() + _sides + 1;
+      if (oneLine <= widest) {
+        width = math.max(width, oneLine);
+      } else {
+        width = widest;
+        while (!twoLines(reason, width)) {
+          width += 8;
+        }
+      }
+      lay(reason, reasonStyle, width: width - _sides);
+      reasonHeight = painter.height;
+    }
+    lay(a.label, label, width: width - _sides, maxLines: 2);
+    final textHeight = painter.height + reasonHeight;
+    painter.dispose();
+    return _TileLayout(width: width, reason: reason, textHeight: textHeight.ceilToDouble());
   }
 }
 
@@ -1379,15 +1939,23 @@ class _UpgradeAllArt extends StatelessWidget {
       );
 }
 
-/// [child] with a tooltip, or alone when [message] is null (touch screens).
+/// [child] with a tooltip, or alone when [message] is null (touch screens). With a [tooltipKey] the tooltip is opened
+/// by hand, and then stays until the player taps elsewhere.
 class _MaybeTooltip extends StatelessWidget {
   final String? message;
+  final GlobalKey<TooltipState>? tooltipKey;
   final Widget child;
 
-  const _MaybeTooltip({required this.message, required this.child});
+  const _MaybeTooltip({required this.message, required this.child, this.tooltipKey});
 
   @override
-  Widget build(BuildContext context) => message == null ? child : Tooltip(message: message!, child: child);
+  Widget build(BuildContext context) => message == null
+      ? child
+      : Tooltip(
+          key: tooltipKey,
+          message: message!,
+          triggerMode: tooltipKey == null ? null : TooltipTriggerMode.manual,
+          child: child);
 }
 
 /// A small "Lv 2" tag next to a building's health.
@@ -1411,9 +1979,9 @@ class _LevelBadge extends StatelessWidget {
 
 class _Cost extends StatelessWidget {
   final Map<ResourceType, int> cost;
-  final bool short;
+  final ResourcesCollection stock;
 
-  const _Cost({required this.cost, required this.short});
+  const _Cost({required this.cost, required this.stock});
 
   @override
   Widget build(BuildContext context) {
@@ -1422,13 +1990,14 @@ class _Cost extends StatelessWidget {
         if (e.value > 0) e
     ];
     if (parts.isEmpty) return Text(context.t('actionPanel:free'), style: const TextStyle(color: HudStyle.good, fontSize: 12));
-    final style = TextStyle(color: short ? const Color(0xFFF08A80) : const Color(0xFFC9D0DC), fontSize: 12);
+    TextStyle style(MapEntry<ResourceType, int> e) =>
+        TextStyle(color: stock.hasEnough(e.key, e.value) ? const Color(0xFFC9D0DC) : const Color(0xFFF08A80), fontSize: 12);
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < parts.length; i++) ...[
           if (i > 0) const SizedBox(width: 4),
-          Text(shortCost(parts[i].value), style: style),
+          Text(shortCost(parts[i].value), style: style(parts[i])),
           const SizedBox(width: 1),
           ResourceIcon(parts[i].key, size: 13),
         ],

@@ -8,6 +8,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import 'hud_style.dart';
 import 'mission_stars.dart';
+import '../../l10n/player_names.dart';
 
 /// What the end of [state] means for the people at the screen.
 class GameOverText {
@@ -20,7 +21,7 @@ class GameOverText {
   factory GameOverText.of(GameState state) {
     final winners = state.winnerIds;
     final humanWon = winners.any(state.playerManager.isHumanPlayer);
-    final names = winners.map((id) => state.playerManager.getPlayer(id)?.name ?? id).join(tr('common:listAnd'));
+    final names = winners.map((id) => playerNameIn(state, id)).join(tr('common:listAnd'));
     switch (state.victoryKind) {
       case VictoryKind.research:
         return GameOverText(
@@ -36,17 +37,30 @@ class GameOverText {
       case null:
         break;
     }
-    final title = humanWon
-        ? tr('gameOverText:victory')
-        : (winners.isEmpty ? tr('gameOverText:gameOver') : tr('gameOverText:defeat'));
+    final title = humanWon ? tr('gameOverText:victory') : tr('gameOverText:defeat');
     final text = humanWon
         ? (winners.length > 1
             ? tr('gameOverText:allianceWon', args: {'turn': state.turn})
             : tr('gameOverText:soloWon', args: {'turn': state.turn}))
-        : (winners.isNotEmpty
-            ? tr('gameOverText:takenOver', count: winners.length, args: {'names': names})
-            : tr('gameOverText:noHumanLeft'));
+        : (realmFell(state) ??
+            (winners.isNotEmpty
+                ? tr('gameOverText:takenOver', count: winners.length, args: {'names': names})
+                : tr('gameOverText:noHumanLeft', args: {'turn': state.turn})));
     return GameOverText(humanWon, title, text);
+  }
+
+  /// That a person's realm has just passed on because a captured capital was
+  /// kept (see [CapitalRules]); null when nothing like that happened. [player]:
+  /// only theirs.
+  static String? realmFell(GameState state, [String? player]) {
+    for (final n in state.events.capitalNews.reversed) {
+      // Only a countdown that ran out: a realm with nothing left was wiped out, not outlasted.
+      if (n.kind != CapitalNewsKind.fell || n.round < state.turn - 1 || n.round < n.lastRound) continue;
+      if (player != null ? n.loser != player : !state.playerManager.isHumanPlayer(n.loser)) continue;
+      return tr('gameEnd:capitalFell',
+          args: {'holder': playerNameIn(state, n.holder), 'turn': state.turn});
+    }
+    return null;
   }
 }
 
@@ -104,7 +118,7 @@ class GameOver3D extends StatefulWidget {
         barrierDismissible: false,
         transitionDuration: const Duration(milliseconds: 500),
         reverseTransitionDuration: const Duration(milliseconds: 250),
-        pageBuilder: (routeContext, _, __) => Theme(
+        pageBuilder: (routeContext, _, _) => Theme(
           data: HudStyle.theme(Theme.of(context)),
           child: GameOver3D(
             victory: victory,
@@ -120,7 +134,7 @@ class GameOver3D extends StatefulWidget {
             onStats: onStats == null ? null : () => onStats(routeContext),
           ),
         ),
-        transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
       ));
     } finally {
       _showing = false;
@@ -272,6 +286,48 @@ class _GameOver3DState extends State<GameOver3D> with SingleTickerProviderStateM
       ),
     );
   }
+}
+
+/// The sky of the end of a game: confetti and a halo of rays for a victory, drifting ash for a defeat. Decoration only.
+class EndSky extends StatefulWidget {
+  final bool victory;
+
+  const EndSky({super.key, required this.victory});
+
+  @override
+  State<EndSky> createState() => _EndSkyState();
+}
+
+class _EndSkyState extends State<EndSky> with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(seconds: 60));
+  late List<_Flake> _flakes = _GameOver3DState._makeFlakes(widget.victory);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Without motion nothing falls.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _clock.stop();
+    } else if (!_clock.isAnimating && !_clock.isCompleted) {
+      _clock.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(EndSky old) {
+    super.didUpdateWidget(old);
+    if (old.victory != widget.victory) _flakes = _GameOver3DState._makeFlakes(widget.victory);
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+      child: RepaintBoundary(child: CustomPaint(painter: _SkyPainter(_clock, _flakes, widget.victory))));
 }
 
 /// One piece of confetti or ash, placed by its own random numbers.

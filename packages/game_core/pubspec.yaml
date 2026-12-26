@@ -1,6 +1,7 @@
 name: game_core
 description: Core game models and services for the Sim City-style game
 version: 1.0.0
+publish_to: none
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -23,9 +24,10 @@ dev_dependencies:
   test: ^1.24.3
   build_runner: ^2.4.6
   json_serializable: ^6.7.1
-  lints: ^2.1.0
+  lints: ^6.0.0
   # The scenarios are tested against the engine (the package depends on game_core, never the other way round at run time).
   game_scenarios:
     path: ../game_scenarios
+  vm_service: ^15.0.0
 
 # This is a pure Dart package - NO Flutter dependencies

@@ -65,7 +65,8 @@ void main() {
     // setUnitMode already dispatched the first turn.
     for (var turn = 1; turn <= 4; turn++) {
       if (turn > 1) rig.round();
-      expect(rig.state.units.firstWhere((u) => u.id == 'l').position, Position(x: 3 + 4 * turn, y: 10));
+      expect(rig.state.units.firstWhere((u) => u.id == 'l').position, // The first tile is own land, which goes twice as far.
+          Position(x: turn < 4 ? 4 + 4 * turn : 19, y: 10));
     }
     rig.round();
     expect(rig.state.getBuildingAt(goal)?.type, BuildingType.lumberCamp);
@@ -314,9 +315,10 @@ void main() {
       expect(idle.single.position, const Position(x: 12, y: 12));
     });
 
-    test('a site is never a field with a resource for a farm, and iron is no mine site', () {
-      expect(AutoWorkerService.fits(BuildingType.farm, food(1, 1, 50)), isFalse);
-      expect(AutoWorkerService.fits(BuildingType.farm, Tile(position: const Position(x: 1, y: 1), type: TileType.grass)), isTrue);
+    test('a farm site is a wheat field, harvested or not, and iron is no mine site', () {
+      expect(AutoWorkerService.fits(BuildingType.farm, food(1, 1, 50)), isTrue);
+      expect(AutoWorkerService.fits(BuildingType.farm, food(1, 1, 0)), isTrue);
+      expect(AutoWorkerService.fits(BuildingType.farm, Tile(position: const Position(x: 1, y: 1), type: TileType.grass)), isFalse);
       expect(AutoWorkerService.fits(BuildingType.mine, iron(1, 1, 50)), isFalse);
       expect(AutoWorkerService.fits(BuildingType.mine, stone(1, 1, 50)), isTrue);
       expect(AutoWorkerService.fits(BuildingType.lumberCamp, forest(1, 1, 50)), isTrue);
@@ -327,7 +329,11 @@ void main() {
         for (var i = 0; i < 3; i++) unitAt(UnitType.farmer, 12, 12, id: 'f$i'),
         for (var i = 0; i < 2; i++) unitAt(UnitType.miner, 12, 12, id: 'm$i'),
       ];
-      var s = withCity(world(testMap(size: 30, tiles: [stone(15, 12, 100), stone(16, 12, 100)]), units));
+      var s = withCity(world(testMap(size: 30, tiles: [
+        stone(15, 12, 100),
+        stone(16, 12, 100),
+        for (var x = 15; x <= 17; x++) food(x, 14, 0),
+      ]), units));
       s = s.updatePlayerResources(
           'player', ResourcesCollection.empty().add(ResourceType.wood, 100000).add(ResourceType.stone, 100000).add(ResourceType.iron, 100000).add(ResourceType.food, 100000));
       final rig = Rig(s);

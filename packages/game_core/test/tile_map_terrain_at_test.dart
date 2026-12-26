@@ -6,7 +6,6 @@ import 'package:test/test.dart';
 void main() {
   final maps = <String, TileMap Function()>{
     'a generated world': () => TileMap.generated(seed: 11),
-    'a classic world': () => TileMap.generated(seed: 11, style: WorldStyle.classic),
     'Europe': () => TileMap(seed: 11, scenario: TileMap.europeScenario),
   };
 

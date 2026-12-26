@@ -41,12 +41,20 @@ class AutoOrder {
   /// What to build on arrival (travel), null: just go there.
   final BuildingType? build;
 
+  /// The own ship the unit is to board (travel), by id: [destination] is where that ship lies and follows it (null: an ordinary trip).
+  final String? boat;
+
   /// Travel on although enemies are in reach (the player said "Go anyway").
   final bool anyway;
 
   /// The march this travel order belongs to: all units with the same group
   /// walk together, at the pace of the slowest (null: the unit goes alone).
   final String? group;
+
+  /// Set for a travel order to the rally point of the building the unit was trained in (that building's id, see
+  /// `RallyRunner`): the player's wish, so it counts as theirs ([auto] is false); the unit waits at its destination.
+  final String? rallyFrom;
+  bool get rally => rallyFrom != null;
 
   /// How to explore (auto-explore), null for the other orders.
   final ExploreMode? explore;
@@ -61,23 +69,28 @@ class AutoOrder {
 
   const AutoOrder(ResourceType this.resource, {this.auto = false})
       : destination = null,
+        boat = null,
         anyway = false,
         build = null,
         group = null,
+        rallyFrom = null,
         explore = null,
         way = 1;
 
-  const AutoOrder.travel(Position this.destination, {this.build, this.group, this.anyway = false, this.auto = false})
+  const AutoOrder.travel(Position this.destination,
+      {this.build, this.group, this.anyway = false, this.auto = false, this.rallyFrom, this.boat})
       : resource = null,
         explore = null,
         way = 1;
 
   const AutoOrder.explore(ExploreMode this.explore, {this.way = 1, this.auto = false})
       : resource = null,
+        boat = null,
         anyway = false,
         destination = null,
         build = null,
-        group = null;
+        group = null,
+        rallyFrom = null;
 
   bool get isHarvest => resource != null;
   bool get isTravel => destination != null;
@@ -90,7 +103,7 @@ class AutoOrder {
   AutoOrder byAutopilot() => isExplore
       ? AutoOrder.explore(explore!, way: way, auto: true)
       : isTravel
-          ? AutoOrder.travel(destination!, build: build, group: group, anyway: anyway, auto: true)
+          ? AutoOrder.travel(destination!, build: build, group: group, anyway: anyway, auto: true, rallyFrom: rallyFrom, boat: boat)
           : AutoOrder(resource!, auto: true);
 
   Map<String, dynamic> toJson() => {..._core(), if (auto) 'auto': true};
@@ -103,6 +116,8 @@ class AutoOrder {
           if (build != null) 'build': build!.name,
           if (group != null) 'group': group,
           if (anyway) 'anyway': true,
+          if (rallyFrom != null) 'rally': rallyFrom,
+          if (boat != null) 'boat': boat,
         }
       : {'resource': resource!.name};
 
@@ -133,7 +148,8 @@ class AutoOrder {
       }
       final group = json['group'];
       return AutoOrder.travel(Position(x: x, y: y),
-          build: build, group: group is String ? group : null, anyway: json['anyway'] == true);
+          build: build, group: group is String ? group : null, anyway: json['anyway'] == true, rallyFrom: json['rally'] is String ? json['rally'] as String : null,
+          boat: json['boat'] is String ? json['boat'] as String : null);
     }
     final name = json['resource'];
     for (final type in ResourceType.values) {
@@ -169,16 +185,18 @@ class AutoOrder {
       other.anyway == anyway &&
       other.explore == explore &&
       other.way == way &&
-      other.auto == auto;
+      other.auto == auto &&
+      other.rallyFrom == rallyFrom &&
+      other.boat == boat;
 
   @override
-  int get hashCode => Object.hash(resource, destination, build, group, explore, way, anyway, auto);
+  int get hashCode => Object.hash(resource, destination, build, group, explore, way, anyway, auto, rallyFrom, boat);
 
   @override
   String toString() => isExplore
       ? 'AutoOrder.explore(${explore!.name}${way == 1 ? '' : ', way: $way'})'
       : isTravel
       ? 'AutoOrder.travel(${destination!.x},${destination!.y}${build == null ? '' : ', build: ${build!.name}'}'
-          '${group == null ? '' : ', group: $group'})'
+          '${group == null ? '' : ', group: $group'}${rally ? ', rally' : ''}${boat == null ? '' : ', boat: $boat'})'
       : 'AutoOrder(${resource!.name})';
 }

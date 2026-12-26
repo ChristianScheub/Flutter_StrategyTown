@@ -5,24 +5,30 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton, kTouchSlop;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart';
 
 import 'combat_3d.dart';
+import 'capital_panel.dart';
 import 'combat_verdict.dart';
 import 'era_chip.dart';
 import 'hud_style.dart';
+import 'mission_panel.dart';
+import 'selection_bar.dart';
 import 'hud_nav.dart';
 import 'income_view.dart';
 import 'low_rate_spinner.dart';
 import 'stats_3d.dart';
 import 'model_icon.dart';
+import '../widgets/free_view.dart';
 import '../../utils/amounts.dart';
 import '../input/map_keys.dart';
 import 'keys_window.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// The game interface shown while the map is drawn in 3D: the map fills the
 /// whole screen and everything else floats on top of it in dark, see-through
@@ -46,6 +52,9 @@ import '../../l10n/engine_texts.dart';
 /// and scrolls the rest itself, instead of being scrolled as a whole.
 mixin ScrollsItself on Widget {}
 
+/// A panel with rows of tools of its own: it may take a little more of the screen.
+mixin TallPanel on ScrollsItself {}
+
 class GameHud3D extends StatefulWidget {
   final GameState gameState;
   final ResolvedSelection selection;
@@ -59,6 +68,17 @@ class GameHud3D extends StatefulWidget {
 
   /// What can be done with the selection (the action panel of the game).
   final Widget actions;
+
+  /// [actions] is shown although nothing is selected (a blueprint that needs the player).
+  final bool pinned;
+
+  /// The player is choosing a tile on the map: [actions] is the narrow bar that says so (shown with or without a
+  /// selection), and the combat preview stays away.
+  final bool picking;
+
+  /// The target whose attack card is open (null inside: closed). The screen holds it, so that a tap on a target on
+  /// the map opens the card; without it the HUD keeps its own.
+  final ValueNotifier<Position?>? verdictAt;
 
   final VoidCallback onEndTurn;
 
@@ -117,11 +137,17 @@ class GameHud3D extends StatefulWidget {
   /// The computer player plays the player's side: the round banner stays away (its digest tells).
   final bool calm;
 
+  /// Only the map, without any control over it (the flight at the end of a game).
+  final bool bare;
+
   /// A calm strip while rounds run on their own (null: none), at the top.
   final Widget? autoplay;
 
-  /// The button of the first steps (a list of goals for a new player), above the round buttons.
-  final Widget? firstSteps;
+  /// The goals of a campaign mission (null: no mission).
+  final Widget? missionPanel;
+
+  /// A message over the map that stays until it is tapped (the enemy army flees).
+  final Widget? notice;
 
   /// Shows what the selected unit could attack, above the actions (off while
   /// a troop is selected: its panel says what the whole troop would do).
@@ -162,6 +188,9 @@ class GameHud3D extends StatefulWidget {
   /// tiles one can tap clear of them.
   final ValueNotifier<List<Rect>>? cover;
 
+  /// Asked by the map where everything of the HUD that stands on it is (top bar, chips, banners, hints, panels).
+  final BlockedAreas? blocked;
+
   const GameHud3D({
     super.key,
     required this.gameState,
@@ -169,6 +198,9 @@ class GameHud3D extends StatefulWidget {
     required this.map,
     this.moreMenu,
     required this.actions,
+    this.pinned = false,
+    this.picking = false,
+    this.verdictAt,
     required this.onEndTurn,
     this.turnBusy = false,
     this.modeChip,
@@ -193,8 +225,10 @@ class GameHud3D extends StatefulWidget {
     this.onTarget,
     this.onDiplomacy,
     this.onStats,
-    this.firstSteps,
+    this.missionPanel,
+    this.notice,
     this.calm = false,
+    this.bare = false,
     this.autoplay,
     this.showCombatOdds = true,
     this.needs,
@@ -208,13 +242,39 @@ class GameHud3D extends StatefulWidget {
     this.onMastery,
     this.onGift,
     this.cover,
+    this.blocked,
   });
+
+  /// The room for the name in the chip that says whose turn it is.
+  static const double _nameWidth = 140;
+
+  /// How much further down than usual everything under the top bar starts: a long name in the chip that says whose turn
+  /// it is takes two lines, which at large text are taller than the room the bar has.
+  static double topDrop(BuildContext context, GameState state) {
+    // A phone held upright shows the chip without the name, if at all.
+    if (MediaQuery.sizeOf(context).width < _GameHud3DState._compactWidth) return 0;
+    final name = TextPainter(
+      text: TextSpan(text: playerNameIn(state, state.currentPlayerId), style: Theme.of(context).textTheme.bodyMedium),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 2,
+    )..layout(maxWidth: _nameWidth);
+    // The chip with its border, from 4 below the top; what stands under the bar starts at 64.
+    final drop = math.max(0.0, name.height + 2 - 56);
+    name.dispose();
+    return drop;
+  }
 
   /// How far the map keeps its own controls (mini map, zoom) away from the
   /// edges so the panels of the HUD do not cover them.
-  static EdgeInsets mapInsetsFor(BuildContext context) => HudBar.useRail(context)
-      ? EdgeInsets.only(left: HudBar.railWidth, top: 60, bottom: 12 + MediaQuery.paddingOf(context).bottom)
-      : EdgeInsets.only(top: 60, bottom: HudBar.height + 12 + MediaQuery.paddingOf(context).bottom);
+  static EdgeInsets mapInsetsFor(BuildContext context, GameState state) {
+    final top = 60 + topDrop(context, state);
+    // (a phone held sideways has its notch at the left or the right edge)
+    final safe = MediaQuery.paddingOf(context);
+    return HudBar.useRail(context)
+        ? EdgeInsets.only(left: HudBar.railWidth + safe.left, right: safe.right, top: top, bottom: 12 + safe.bottom)
+        : EdgeInsets.only(left: safe.left, right: safe.right, top: top, bottom: HudBar.height + 12 + safe.bottom);
+  }
 
   @override
   State<GameHud3D> createState() => _GameHud3DState();
@@ -224,6 +284,66 @@ class _GameHud3DState extends State<GameHud3D> {
   /// The comparison of eras under the era chip is open.
   bool _compareOpen = false;
 
+  ValueNotifier<Position?>? _ownVerdictAt;
+
+  ValueNotifier<Position?> get _verdictAt => widget.verdictAt ?? (_ownVerdictAt ??= ValueNotifier(null));
+
+  void _verdictChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _closeVerdict() => _verdictAt.value = null;
+
+  /// The attack just given from the card: who attacked, what and where, and the target's health then.
+  ({String unitId, Position at, String targetId, String name, num health})? _ordered;
+
+  /// What it did, said over the bar until something else happens.
+  ({String unitId, String text})? _outcome;
+
+  void _attack(Unit attacker, Position at, String name) {
+    // (a nuclear launch asks first and says itself what happened)
+    if (!attacker.spec.nuclearBlast) {
+      final unit = CombatRules.targetAt(_state, attacker, at);
+      final building = unit == null ? CombatRules.hostileBuildingAt(_state, attacker.ownerID, at) : null;
+      final targetId = unit?.id ?? building?.id;
+      if (targetId != null) {
+        _ordered = (
+          unitId: attacker.id,
+          at: at,
+          targetId: targetId,
+          name: name,
+          health: unit?.currentHealth ?? building!.currentHealth
+        );
+      }
+    }
+    widget.onAttack?.call(at);
+  }
+
+  /// The line of [_ordered], once the game has changed.
+  void _tellOutcome() {
+    final ordered = _ordered;
+    if (ordered == null) return;
+    _ordered = null;
+    final unit = GameState.unitById(_state.units, ordered.unitId);
+    final target = GameState.unitById(_state.units, ordered.targetId);
+    final building = _state.buildings.where((b) => b.id == ordered.targetId).firstOrNull;
+    final captured = building != null && building.ownerID == _state.currentPlayerId;
+    final health = target?.currentHealth ?? building?.currentHealth;
+    // Nothing happened to the target: the attack was refused.
+    if (unit == null || (!captured && health == ordered.health)) return;
+    final max = target?.maxHealth ?? building?.maxHealth ?? 0;
+    final text = [
+      captured
+          ? context.t('combatVerdict:outcomeCaptured', args: {'name': ordered.name})
+          : health != null && health > 0
+              ? context.t('combatVerdict:outcomeLeft',
+                  args: {'name': ordered.name, 'health': shortAmount(health), 'max': shortAmount(max)})
+              : context.t('combatVerdict:outcomeGone', args: {'name': ordered.name}),
+      if (!unit.canAct) context.t(unit.halfPoint ? 'actionCards:halfActionLeft' : 'combatVerdict:noActions'),
+    ].join(' ');
+    _outcome = (unitId: unit.id, text: text);
+  }
+
   /// Narrower than this: the phone layout.
   static const double _compactWidth = 720;
 
@@ -232,6 +352,14 @@ class _GameHud3DState extends State<GameHud3D> {
   /// (the end turn pulse, the panel's details) along.
   final _turnKey = GlobalKey(debugLabel: 'turnControls');
   final _bottomKey = GlobalKey(debugLabel: 'bottom');
+
+  /// What else stands on the map, for [GameHud3D.blocked].
+  final _overKeys = {
+    for (final name in ['top', 'tools', 'race', 'mission', 'report', 'banner', 'autoplay', 'era', 'coach', 'notice'])
+      name: GlobalKey(debugLabel: name),
+  };
+
+  Widget _over(String name, Widget child) => KeyedSubtree(key: _overKeys[name], child: child);
 
   /// Which unit "next unit" showed last, to step on from there.
   String? _lastFocused;
@@ -254,6 +382,7 @@ class _GameHud3DState extends State<GameHud3D> {
     super.initState();
     // The right button cancels on the map: the browser's own menu must not come up over it.
     if (kIsWeb) BrowserContextMenu.disableContextMenu();
+    _verdictAt.addListener(_verdictChanged);
     HudNavHost.instance.attach(this, bar: (context, active) => _bar(active: active, copy: true), closePages: _closePages);
   }
 
@@ -272,7 +401,10 @@ class _GameHud3DState extends State<GameHud3D> {
 
   @override
   void dispose() {
+    HudBar.topDrop = 0;
     HudNavHost.instance.detach(this);
+    _verdictAt.removeListener(_verdictChanged);
+    _ownVerdictAt?.dispose();
     if (kIsWeb) BrowserContextMenu.enableContextMenu();
     _clashTimer?.cancel();
     super.dispose();
@@ -281,6 +413,16 @@ class _GameHud3DState extends State<GameHud3D> {
   @override
   void didUpdateWidget(GameHud3D old) {
     super.didUpdateWidget(old);
+    if (old.verdictAt != widget.verdictAt) {
+      (old.verdictAt ?? _ownVerdictAt)?.removeListener(_verdictChanged);
+      _verdictAt.addListener(_verdictChanged);
+    }
+    // Another selection: the card of the one before is closed. (After the build: the screen listens too.)
+    if (old.selection.selectedUnitId != widget.selection.selectedUnitId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _closeVerdict();
+      });
+    }
     // The windows over the map show the bar too: they refresh it (badges, the round).
     if (!identical(old.gameState, widget.gameState) ||
         old.turnBusy != widget.turnBusy ||
@@ -292,7 +434,7 @@ class _GameHud3DState extends State<GameHud3D> {
     if (_state.researchVictory && !identical(before.research, _state.research)) {
       for (final id in _state.activePlayerIds) {
         if (id == _state.currentPlayerId || !ResearchRules.runningFinal(_state, id) || ResearchRules.runningFinal(before, id)) continue;
-        final name = _state.playerManager.getPlayer(id)?.name ?? id;
+        final name = playerNameIn(_state, id);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.t('gameHud:startedAgi', args: {'name': name}))));
         });
@@ -311,6 +453,21 @@ class _GameHud3DState extends State<GameHud3D> {
         old.showCombatOdds != widget.showCombatOdds) {
       _odds = null;
     }
+    if (old.selection.selectedUnitId != _sel.selectedUnitId) {
+      _outcome = null;
+      _ordered = null;
+    }
+    if (!identical(before, _state)) {
+      _outcome = null;
+      _tellOutcome();
+      // A card whose target is gone or out of reach, or of the round or player before, is closed for good.
+      final another = before.turn != _state.turn || before.currentPlayerId != _state.currentPlayerId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _verdictAt.value != null && (another || !_combatOdds.any((o) => o.at == _verdictAt.value))) {
+          _closeVerdict();
+        }
+      });
+    }
     final clash = Clash.between(before, _state, old.selection.selectedUnitId);
     if (clash != null) {
       _clash = clash;
@@ -328,7 +485,15 @@ class _GameHud3DState extends State<GameHud3D> {
 
   List<CombatOdds> get _combatOdds {
     final unit = _sel.selectedUnit;
-    return _odds ??= unit == null || !widget.showCombatOdds ? const [] : CombatPreview.of(_state, unit);
+    // (every target the map marks, so that each has its card)
+    return _odds ??= unit == null || !widget.showCombatOdds ? const [] : CombatPreview.of(_state, unit, limit: 40);
+  }
+
+  /// The target of the open attack card (null: no card).
+  CombatOdds? get _openOdds {
+    final at = _verdictAt.value;
+    if (at == null || widget.picking) return null;
+    return _combatOdds.where((o) => o.at == at).firstOrNull;
   }
 
   /// Own units that have not done anything yet this round, in a stable
@@ -350,6 +515,7 @@ class _GameHud3DState extends State<GameHud3D> {
   /// One step per press: a pick first, then what is open, then the selection.
   void _escape() {
     if (widget.onCancelPick?.call() ?? false) return;
+    if (_openOdds != null) return _closeVerdict();
     if (_compareOpen) return setState(() => _compareOpen = false);
     if (widget.onCloseOverlay?.call() ?? false) return;
     widget.onClearSelection();
@@ -384,6 +550,12 @@ class _GameHud3DState extends State<GameHud3D> {
     if (down != null && (e.position - down).distance <= kTouchSlop) _escape();
   }
 
+  List<Rect> _blockedRects() => mounted
+      ? [
+          for (final key in [..._overKeys.values, _bottomKey, _turnKey]) ...paintedRects(key.currentContext?.findRenderObject()),
+        ]
+      : const [];
+
   /// Tells [GameHud3D.cover] where the bottom panel and the turn buttons are.
   void _reportCover() {
     final cover = widget.cover;
@@ -400,9 +572,15 @@ class _GameHud3DState extends State<GameHud3D> {
   @override
   Widget build(BuildContext context) {
     if (widget.cover != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
+    widget.blocked?.measure = _blockedRects;
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < _compactWidth;
+    // On a phone held sideways the mission goals lie over the panel of the selection; elsewhere, and the capital's
+    // countdown everywhere, under it.
+    final goalsOnTop = !compact && size.height < 560 && widget.missionPanel is! CapitalPanel;
     final rail = HudBar.useRail(context);
+    final drop = GameHud3D.topDrop(context, _state);
+    HudBar.topDrop = drop;
     return MapKeys(
       onPan: widget.onPanMap,
       onZoom: widget.onZoomMap,
@@ -434,12 +612,13 @@ class _GameHud3DState extends State<GameHud3D> {
           fit: StackFit.expand,
           children: [
             Positioned.fill(child: widget.map),
+            if (!widget.bare) ...[
             // A soft dark band keeps the resource row readable over bright ground.
             Positioned(
               top: 0,
               left: 0,
               right: 0,
-              height: 64 + MediaQuery.paddingOf(context).top,
+              height: 64 + drop + MediaQuery.paddingOf(context).top,
               child: const IgnorePointer(
                 child: DecoratedBox(
                   key: ValueKey('topScrim'),
@@ -453,16 +632,17 @@ class _GameHud3DState extends State<GameHud3D> {
                 ),
               ),
             ),
-            Positioned(top: 0, left: 0, right: 0, child: _topBar(compact)),
+            Positioned(top: 0, left: 0, right: 0, child: _over('top', _topBar(compact))),
             if (_state.researchVictory && _state.research.values.any((r) => r.completed.contains('agi_1')))
-              Positioned(top: 68 + MediaQuery.paddingOf(context).top, left: 10,
-                child: ResearchRaceBadge(_state)),
+              Positioned(top: 68 + drop + MediaQuery.paddingOf(context).top, left: 10 + MediaQuery.paddingOf(context).left,
+                child: _over('race', ResearchRaceBadge(_state))),
             // Mode chip and the defence tool share one row under the top bar, centred on
             // the same line and flush with the right edge.
             Positioned(
-              top: 64 + MediaQuery.paddingOf(context).top,
+              top: 64 + drop + MediaQuery.paddingOf(context).top,
               right: 10,
               child: Row(
+                key: _overKeys['tools'],
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -474,7 +654,8 @@ class _GameHud3DState extends State<GameHud3D> {
                       key: const ValueKey('defenseView'),
                       icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,
                       label: compact ? null : context.t('gameHud:defence'),
-                      tooltip: widget.defenseView ? context.t('gameHud:hideTowerReach') : context.t('gameHud:showTowerReach'),
+                      tooltip: HudStyle.withKey(
+                          context, widget.defenseView ? context.t('gameHud:hideTowerReach') : context.t('gameHud:showTowerReach'), 'T'),
                       on: widget.defenseView,
                       onTap: widget.onDefenseView,
                     ),
@@ -483,34 +664,31 @@ class _GameHud3DState extends State<GameHud3D> {
                 ],
               ),
             ),
-            // The first steps stand beside the world-map button on the left (under the minimap).
-            if (widget.firstSteps != null)
-              Positioned(
-                  top: MediaQuery.paddingOf(context).top + (compact ? 146 : 190),
-                  left: 60 + (rail ? HudBar.railWidth : 0),
-                  child: widget.firstSteps!),
+            // (under the panel of the selection; on a phone held sideways see below)
+            if (!goalsOnTop) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
             if (widget.report != null)
               compact
                   ? Positioned(
-                      top: 146 + MediaQuery.paddingOf(context).top,
-                      left: 8,
+                      top: 146 + drop + MediaQuery.paddingOf(context).top,
+                      left: 8 + MediaQuery.paddingOf(context).left,
                       child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: size.width - 16, maxHeight: size.height * 0.5),
-                        child: widget.report!,
+                        constraints: BoxConstraints(
+                            maxWidth: size.width - 16 - MediaQuery.paddingOf(context).horizontal, maxHeight: size.height * 0.5),
+                        child: _over('report', widget.report!),
                       ))
                   : Positioned(
-                      top: 176 + MediaQuery.paddingOf(context).top,
-                      right: 10,
+                      top: 176 + drop + MediaQuery.paddingOf(context).top,
+                      right: 10 + MediaQuery.paddingOf(context).right,
                       child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * 0.55),
-                        child: widget.report!,
+                        constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * 0.55 - drop),
+                        child: _over('report', widget.report!),
                       )),
             if (widget.banner != null && widget.eraBanner == null)
               Positioned(
-                top: 124 + MediaQuery.paddingOf(context).top,
+                top: 124 + drop + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
-                child: Center(child: widget.banner!),
+                child: Center(child: _over('banner', widget.banner!)),
               ),
             if (widget.autoplay != null)
               Positioned(
@@ -518,11 +696,11 @@ class _GameHud3DState extends State<GameHud3D> {
                 bottom: (rail ? 12 : HudBar.height + 12) + MediaQuery.paddingOf(context).bottom + 8,
                 left: rail ? HudBar.railWidth : 0,
                 right: 0,
-                child: Center(child: widget.autoplay!),
+                child: Center(child: _over('autoplay', widget.autoplay!)),
               ),
             if (_bannerKey != null)
               Positioned(
-                top: 70 + MediaQuery.paddingOf(context).top,
+                top: 70 + drop + MediaQuery.paddingOf(context).top,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
@@ -530,7 +708,7 @@ class _GameHud3DState extends State<GameHud3D> {
                     child: _RoundBanner(
                       key: ValueKey(_bannerKey),
                       round: _state.turn,
-                      player: _state.playerManager.getPlayer(_state.currentPlayerId)?.name ?? _state.currentPlayerId,
+                      player: playerNameIn(_state, _state.currentPlayerId),
                       human: _state.isCurrentPlayerHuman,
                     ),
                   ),
@@ -549,8 +727,12 @@ class _GameHud3DState extends State<GameHud3D> {
             // The panel of the selection stands above the bar; the bar itself
             // never moves and is never covered.
             Positioned(
-              left: compact ? 8 : 120,
-              right: compact ? 8 : 120,
+              // (the bar of a tile choice takes the whole width, so that it stays one low row)
+              left: widget.picking
+                  ? 8 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left
+                  // (beside the mission goals, which stand clear of the notch of a phone held sideways)
+                  : (compact ? 8 : 120 + (widget.missionPanel != null ? MediaQuery.paddingOf(context).left : 0)),
+              right: widget.picking ? 8 + MediaQuery.paddingOf(context).right : (compact ? 8 : 120),
               bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
               // Never taller than the room between the top bar and the bar (a phone held sideways).
               child: ConstrainedBox(
@@ -558,12 +740,14 @@ class _GameHud3DState extends State<GameHud3D> {
                     maxHeight: math.max(
                         0,
                         size.height -
-                            (64 + MediaQuery.paddingOf(context).top) -
+                            (64 + GameHud3D.topDrop(context, _state) + MediaQuery.paddingOf(context).top) -
                             ((rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom))),
                 child: Align(
                     alignment: Alignment.bottomCenter, child: KeyedSubtree(key: _bottomKey, child: _bottom(size))),
               ),
             ),
+            // Over the panel of the selection, so that the opened goals can be read and closed.
+            if (goalsOnTop) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
             if (rail)
               Positioned(left: 0, top: HudBar.railTop(context), bottom: 0, child: _bar())
             else
@@ -572,18 +756,27 @@ class _GameHud3DState extends State<GameHud3D> {
             if (widget.eraBanner != null)
               // Under the round banner (and the army banner, if there is one).
               Positioned(
-                top: (widget.banner != null ? 186 : 124) + MediaQuery.paddingOf(context).top,
+                top: (widget.banner != null ? 186 : 124) + drop + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
-                child: Center(child: widget.eraBanner!),
+                child: Center(child: _over('era', widget.eraBanner!)),
+              ),
+            // Between the top bar and the bar at the bottom; only the message itself takes the tap.
+            if (widget.notice != null)
+              Positioned(
+                top: 64 + drop + MediaQuery.paddingOf(context).top,
+                bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
+                left: 8 + (rail ? HudBar.railWidth : 0) + MediaQuery.paddingOf(context).left,
+                right: 8 + MediaQuery.paddingOf(context).right,
+                child: Center(child: _over('notice', widget.notice!)),
               ),
             if (widget.coach != null)
               Positioned(
                 // Under the banner of the moment, when there is one.
-                top: (widget.eraBanner != null ? 196 : 62) + MediaQuery.paddingOf(context).top,
+                top: (widget.eraBanner != null ? 196 : 62) + drop + MediaQuery.paddingOf(context).top,
                 left: 8,
                 right: 8,
-                child: Align(alignment: Alignment.topCenter, child: widget.coach!),
+                child: Align(alignment: Alignment.topCenter, child: _over('coach', widget.coach!)),
               ),
             if (_compareOpen) ...[
               // A tap beside the popover closes it.
@@ -595,11 +788,11 @@ class _GameHud3DState extends State<GameHud3D> {
                 ),
               ),
               Positioned(
-                top: 58 + MediaQuery.paddingOf(context).top,
+                top: 58 + drop + MediaQuery.paddingOf(context).top,
                 right: 8,
                 left: compact ? 8 : null,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - MediaQuery.paddingOf(context).top),
+                  constraints: BoxConstraints(maxWidth: 440, maxHeight: size.height - 70 - drop - MediaQuery.paddingOf(context).top),
                   child: EraComparison(state: _state, onClose: () => setState(() => _compareOpen = false),
                     onMastery: widget.onMastery == null
                         ? null
@@ -615,6 +808,7 @@ class _GameHud3DState extends State<GameHud3D> {
                           }),
                 ),
               ),
+            ],
             ],
           ],
         ),),
@@ -659,7 +853,7 @@ class _GameHud3DState extends State<GameHud3D> {
                           state: _state,
                           playerId: me,
                           type: type,
-                          nameOf: (id) => _state.playerManager.getPlayer(id)?.name ?? id,
+                          nameOf: (id) => playerNameIn(_state, id),
                           onFull: widget.onStats == null ? null : () => Stats3D.show(context, tab: StatsTab.economy, resource: type)),
                       detail: type == ResourceType.food
                           ? context.t('gameHud:foodDetail', args: {'income': shortAmount(income), 'upkeep': shortAmount(upkeep)})
@@ -692,20 +886,19 @@ class _GameHud3DState extends State<GameHud3D> {
 
   Widget _playerChip(bool compact) {
     final me = _state.currentPlayerId;
-    final player = _state.playerManager.getPlayer(me);
     final human = _state.isCurrentPlayerHuman;
     return _chip(
       tooltip: _state.playerManager.playerCount > 1
-          ? context.t('gameHud:playingSwitch', args: {'name': player?.name ?? me})
-          : context.t('gameHud:playing', args: {'name': player?.name ?? me}),
+          ? context.t('gameHud:playingSwitch', args: {'name': playerNameIn(_state, me)})
+          : context.t('gameHud:playing', args: {'name': playerNameIn(_state, me)}),
       onTap: widget.onSwitchPlayer,
       leading: human ? Icons.person : Icons.computer,
       child: compact
           ? const SizedBox.shrink()
           : ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 140),
-              child: Text(player?.name ?? me,
-                  overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
+              constraints: const BoxConstraints(maxWidth: GameHud3D._nameWidth),
+              child: Text(playerNameIn(_state, me),
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text)),
             ),
     );
   }
@@ -780,6 +973,8 @@ class _GameHud3DState extends State<GameHud3D> {
   VoidCallback? _door(HudDoor door, VoidCallback? action, HudDoor? active) {
     if (action == null) return null;
     return () {
+      // More on one of its pages: its door leads to the start of the window.
+      if (door == HudDoor.more && active == door && MoreWindow.backToStart()) return;
       _closePages();
       if (active != door) action();
     };
@@ -842,39 +1037,159 @@ class _GameHud3DState extends State<GameHud3D> {
     );
   }
 
+  // Mission ------------------------------------------------------------------
+
+  /// The goals of the mission are open (see [GoalsOpened]).
+  bool _goalsOpen = false;
+
+  /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
+  /// move in with it where a notch is. In a low window the open goals stand beside the mini map, where there is room.
+  /// The height of the goals is bounded (a quarter of the screen held upright, not
+  /// quite half held sideways) and ends above the bar; the countdown of captured capitals is left alone.
+  Widget? _missionGoals(BuildContext context, {required bool compact, required bool rail, required double drop}) {
+    if (widget.missionPanel == null) return null;
+    final panel = NotificationListener<GoalsOpened>(
+      onNotification: (n) {
+        setState(() => _goalsOpen = n.open);
+        return true;
+      },
+      child: _over('mission', widget.missionPanel!),
+    );
+    final size = MediaQuery.sizeOf(context);
+    final safe = MediaQuery.paddingOf(context);
+    final scenario = _state.scenario;
+    final mission = scenario?.objectives != null;
+    final battle = mission && ObjectiveLibrary.of(scenario!.id).battle != null;
+    final sideways = size.width > size.height;
+    final bar = rail ? 0.0 : HudBar.height;
+    final under = drop + safe.top + (compact ? 146 : 190);
+    // Below the mini map there is no room in a low window: the act panel and open goals stand beside it.
+    final beside = mission && sideways && size.height < 560 && (battle || _goalsOpen);
+    const key = ValueKey('missionSpot');
+    final top = beside ? drop + safe.top + 64 : under;
+    final left = (rail ? HudBar.railWidth : 0.0) + safe.left + (beside ? (size.width < 600 ? 134.0 : 200.0) : 60);
+    if (!mission) return Positioned(key: key, top: top, left: left, child: panel);
+    final room = size.height - top - bar - safe.bottom - 8;
+    return Positioned(
+      key: key,
+      top: top,
+      left: left,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: math.max(0.0, math.min(beside ? 290.0 : 420.0, size.width - left - safe.right - 8)),
+          maxHeight: math.max(48.0, math.min(size.height * (sideways ? 0.45 : 0.25), room)),
+        ),
+        child: panel,
+      ),
+    );
+  }
+
   // Bottom -------------------------------------------------------------------
 
   Widget _bottom(Size size) {
     final Widget child;
-    if (_hasSelection) {
+    if (widget.picking) {
+      // No wider than it needs on a big screen, and never more than half of a low one.
+      child = ConstrainedBox(
+          key: const ValueKey('picking'),
+          constraints: BoxConstraints(maxWidth: 760, maxHeight: size.height * 0.45),
+          child: widget.actions);
+    } else if (_hasSelection || widget.pinned) {
       final unit = _sel.selectedUnit;
       final odds = _combatOdds;
-      final actions = ConstrainedBox(
+      final shown = _openOdds;
+      final open = shown != null;
+      final low = size.height < 560;
+      // What stands between the top bar and the bar of the game.
+      final room = math.max(
+          0.0,
+          size.height -
+              (64 + GameHud3D.topDrop(context, _state) + MediaQuery.paddingOf(context).top) -
+              ((HudBar.useRail(context) ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom));
+      final bar = switch (widget.actions) { final TakesVerdict p => p.takesVerdict, _ => false };
+      Widget? chip(bool narrow) {
+        if (odds.isEmpty) return null;
+        final v = CombatVerdict.of(_state, unit!, shown ?? odds.first);
+        return BarChip(
+          key: const ValueKey('verdictChip'),
+          icon: v.icon,
+          label: odds.length > 1 ? context.t('combatVerdict:targets', count: odds.length) : v.headline,
+          color: v.color,
+          narrow: narrow,
+          open: open,
+          onTap: () => _verdictAt.value = open ? null : odds.first.at,
+        );
+      }
+
+      final panel = ConstrainedBox(
         key: const ValueKey('actions'),
-        // A panel that keeps its buttons in view may take a little more: the
-        // map shows what it lays out above it.
+        // A panel that keeps its buttons in view may take more: the map shows what it lays out above it.
         constraints: BoxConstraints(
             maxWidth: 760,
-            // While a verdict is shown on a phone held sideways the unit's panel is short
-            // (it scrolls) so that the map stays in view above both.
-            maxHeight: odds.isNotEmpty && MediaQuery.sizeOf(context).height < 560
-                ? MediaQuery.sizeOf(context).height * 0.27
-                : widget.actions is ScrollsItself
-                    ? MediaQuery.sizeOf(context).height * 0.46
-                    : size.height * 0.5),
-        child: widget.actions is ScrollsItself ? widget.actions : SingleChildScrollView(child: widget.actions),
+            maxHeight: low
+                ? room
+                : bar
+                    ? size.height * 0.6
+                    : widget.actions is ScrollsItself
+                        ? size.height * (widget.actions is TallPanel ? 0.53 : 0.46)
+                        : size.height * 0.5),
+        child: HudVerdict(
+          chip: bar && odds.isNotEmpty ? (narrow) => chip(narrow)! : null,
+          open: open,
+          close: _closeVerdict,
+          child: widget.actions is ScrollsItself ? widget.actions : SingleChildScrollView(child: widget.actions),
+        ),
       );
-      child = odds.isEmpty
-          ? actions
-          : Column(
-              key: const ValueKey('combat'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CombatVerdictCard(state: _state, attacker: unit!, odds: odds, onLookAt: widget.onLookAt, onAttack: widget.onAttack, onTarget: widget.onTarget),
-                const SizedBox(height: 8),
-                actions,
-              ],
-            );
+      child = Column(
+        key: const ValueKey('selection'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (open)
+            Flexible(
+              child: Align(
+                // Sideways it stands left of the unit in the middle of the map.
+                alignment: low ? Alignment.bottomLeft : Alignment.bottomCenter,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: low ? 260 : 760),
+                  child: CombatVerdictCard(
+                      key: ValueKey('verdict-${unit!.id}'),
+                      state: _state,
+                      attacker: unit,
+                      odds: odds,
+                      target: shown.at,
+                      onTargetChosen: (p) => _verdictAt.value = p,
+                      onClose: _closeVerdict,
+                      onLookAt: widget.onLookAt,
+                      onAttack: widget.onAttack == null
+                          ? null
+                          : (at) => _attack(unit, at, odds.firstWhere((o) => o.at == at).nameIn(context)),
+                      onTarget: widget.onTarget),
+                ),
+              ),
+            ),
+          if (open) const SizedBox(height: 4),
+          if (!open && _outcome != null && _outcome!.unitId == unit?.id)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: HudPanel(
+                key: const ValueKey('attackOutcome'),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                color: HudStyle.panelSolid,
+                child: Row(children: [
+                  const Icon(Icons.check, size: 18, color: HudStyle.gold),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_outcome!.text, style: const TextStyle(color: HudStyle.text, fontSize: 13))),
+                ]),
+              ),
+            ),
+          // A panel without a bar of its own has the chip over it.
+          if (!bar && !open && odds.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 4), child: chip(false)),
+          // (with its card open a panel with a bar is that bar alone)
+          // (sideways there is no height for a panel without a bar beside the card: it waits behind it)
+          if (open && bar) panel else if (!(open && low)) Flexible(child: panel),
+        ],
+      );
     } else if (_needsFirstCity) {
       child = HudPanel(
         key: const ValueKey('hint'),
@@ -1075,8 +1390,10 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
     // they were cut off at its square bounds.
     final over = widget.over;
     final k = widget.size / 82;
-    final button = Tooltip(
-      message: over ? context.t('gameHud:resultsOfGame') : context.t('gameHud:endRound', args: {'turn': widget.turn}),
+    final button = HudTooltip(
+      message: over
+          ? context.t('gameHud:resultsOfGame')
+          : HudStyle.withKey(context, context.t('gameHud:endRound', args: {'turn': widget.turn}), 'Enter'),
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (context, child) {
@@ -1128,6 +1445,8 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                   child: child,
                 );
               },
+              // The circle does not grow with the text size of the device, so its words do not either: they would
+              // run over the rim. The tooltip and the labels next to the button do grow.
               child: Center(
                   child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -1142,6 +1461,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                             child: LowRateSpinner(color: HudStyle.gold)),
                         SizedBox(height: 4),
                         Text(context.t('gameHud:playingBusy'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: HudStyle.text, fontSize: 10.5 * k, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
                       ],
@@ -1153,6 +1473,7 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       children: [
                         Icon(Icons.emoji_events, color: const Color(0xFF241A08), size: 28 * k),
                         Text(context.t('gameHud:results'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: const Color(0xFF241A08), fontSize: 12 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                       ],
@@ -1162,9 +1483,11 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
                       children: [
                         Icon(Icons.skip_next_rounded, color: HudStyle.gold, size: 28 * k),
                         Text(context.t('gameHud:endTurn'),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: HudStyle.text, fontSize: 11 * k, fontWeight: FontWeight.w800, letterSpacing: 0.6 * k)),
                         Text(context.t('gameHud:roundTurn', args: {'turn': widget.turn}),
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                                 color: const Color(0xFFB8C0CC), fontSize: 10.5 * k, fontWeight: FontWeight.w600)),
                       ],
@@ -1175,39 +1498,52 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
         ),
       ),
     );
-    // The badge sits on the rim, inside the area that takes taps.
-    if (widget.idle == 0) return Padding(padding: const EdgeInsets.only(left: 8, top: 8), child: button);
+    // The badge sits on the rim, up and left of the button. Its area that takes taps ends at the rim: the whole circle
+    // ends the turn.
+    final placed = Padding(padding: const EdgeInsets.only(left: _left, top: _top, right: 8), child: button);
+    if (widget.idle == 0) return placed;
+    final radius = widget.size / 2;
+    final touch = HudStyle.isTouch(context) ? 'touch' : null;
     return Stack(children: [
-      Padding(padding: const EdgeInsets.only(left: 8, top: 8), child: button),
+      placed,
       Positioned(
         left: 0,
         top: 0,
-        child: Tooltip(
-          message: widget.needs
-              ? context.t('gameHud:needsYou', count: widget.idle)
-              : context.t(widget.onIdle != null ? 'gameHud:unitsNotMovedTap' : 'gameHud:unitsNotMoved', count: widget.idle),
-          child: GestureDetector(
-            key: Key(widget.needs ? 'needsYou' : 'idleUnits'),
-            onTap: widget.onIdle,
-            behavior: HitTestBehavior.opaque,
-            // A finger-sized area: the small badge and a margin toward the button.
-            child: Padding(
-              padding: const EdgeInsets.only(right: 10, bottom: 10),
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2A3546),
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(color: HudStyle.gold, width: 1.5),
-                  boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
+        child: _OutsideCircle(
+          center: Offset(_left + radius, _top + radius),
+          radius: radius,
+          child: HudTooltip(
+            message: widget.needs
+                ? context.t('gameHud:needsYou', count: widget.idle, context: touch)
+                : widget.onIdle != null
+                    ? context.t('gameHud:unitsNotMovedTap', count: widget.idle, context: touch)
+                    : context.t('gameHud:unitsNotMoved', count: widget.idle),
+            child: GestureDetector(
+              key: Key(widget.needs ? 'needsYou' : 'idleUnits'),
+              onTap: widget.onIdle,
+              behavior: HitTestBehavior.opaque,
+              // A finger-sized area: the small badge and what is free of the button next to it.
+              child: SizedBox(
+                width: HudStyle.touch,
+                height: HudStyle.touch,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 30, minHeight: 30, maxHeight: 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2A3546),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: HudStyle.gold, width: 1.5),
+                      boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(widget.needs ? Icons.priority_high : Icons.directions_walk, size: 13, color: HudStyle.gold),
+                      Text('${widget.idle}',
+                          style: const TextStyle(color: HudStyle.text, fontSize: 12, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
                 ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(widget.needs ? Icons.priority_high : Icons.directions_walk, size: 13, color: HudStyle.gold),
-                  Text('${widget.idle}',
-                      style: const TextStyle(color: HudStyle.text, fontSize: 12, fontWeight: FontWeight.w700)),
-                ]),
               ),
             ),
           ),
@@ -1215,6 +1551,38 @@ class _EndTurnButtonState extends State<_EndTurnButton> with SingleTickerProvide
       ),
     ]);
   }
+
+  /// How far the button stands from the corner the badge sits in: more to the side than down, the bar is only so high.
+  static const double _left = 18;
+  static const double _top = 10;
+}
+
+/// Lets taps and the mouse through to what lies below wherever they fall inside the circle of [radius] around
+/// [center] (in the child's own coordinates).
+class _OutsideCircle extends SingleChildRenderObjectWidget {
+  final Offset center;
+  final double radius;
+
+  const _OutsideCircle({required this.center, required this.radius, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderOutsideCircle(center, radius);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderOutsideCircle renderObject) => renderObject
+    ..center = center
+    ..radius = radius;
+}
+
+class _RenderOutsideCircle extends RenderProxyBox {
+  Offset center;
+  double radius;
+
+  _RenderOutsideCircle(this.center, this.radius);
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      (position - center).distance > radius && super.hitTest(result, position: position);
 }
 
 /// "Round 12 · Anna" sliding in under the top bar when a round or the

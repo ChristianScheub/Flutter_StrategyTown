@@ -11,13 +11,14 @@ import 'era_help.dart';
 import 'feel.dart';
 import 'hud_style.dart';
 import 'model_icon.dart' show ResourceIcon;
+import 'research_tree_model.dart';
 import '../../l10n/engine_texts.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
 /// translation file (the static helpers are also used without a widget, e.g. in tests).
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// What the mastery screens read from the game (nothing here changes it).
 abstract final class MasteryView {
@@ -102,7 +103,7 @@ abstract final class MasteryView {
             ? _tr(context, 'mastery:slotFreeIn', args: {'rounds': s.waitRounds})
             : _tr(context, 'mastery:slotBusy');
       case ActionError.noLibrary:
-        return _tr(context, 'mastery:needsLibrary');
+        return _tr(context, ResearchTree.lacksBoth(state, me) ? 'mastery:needsLibraryUniversity' : 'mastery:needsLibrary');
       case ActionError.noUniversity:
         return _tr(context, 'mastery:needsUniversity');
       case ActionError.masteryMaxLevel:
@@ -358,7 +359,7 @@ class _MasteryCardState extends ConsumerState<_MasteryCard> {
         const SizedBox(width: 8),
         if (s.nextLevel != null && running == null)
           ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 118),
+            constraints: BoxConstraints(minWidth: 118, maxWidth: ResearchTree.lacksBoth(state, me) ? 150 : double.infinity),
             child: FilledButton(
               key: ValueKey('buy-${s.line.name}'),
               style: FilledButton.styleFrom(
@@ -480,7 +481,9 @@ class MasteryBuyDialog extends ConsumerWidget {
                       Text(
                           s.canBuy || s.blocker == ActionError.notEnoughResources
                               ? context.t('mastery:slotFreeLong', args: {'free': free, 'all': all})
-                              : masteryReason(s) ?? '',
+                              : s.blocker == ActionError.noLibrary && ResearchTree.lacksBoth(state, me)
+                                  ? context.t('mastery:needsLibraryUniversity')
+                                  : masteryReason(s) ?? '',
                           key: const ValueKey('masterySlot'),
                           style: TextStyle(color: s.canBuy ? HudStyle.good : HudStyle.bad, fontSize: 14, fontWeight: FontWeight.w600))),
                   row(context.t('mastery:effect'), Text('${masteryEffectText(s.line, next)}.\n${armyEffect(state, me, s, context: context)}',

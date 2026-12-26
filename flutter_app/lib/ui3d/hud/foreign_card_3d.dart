@@ -13,12 +13,13 @@ import 'hud_style.dart';
 import 'stealth_lines.dart';
 import 'model_icon.dart';
 import '../../utils/amounts.dart';
+import '../../l10n/player_names.dart';
 
 /// A text of this card. With a [context] it is shown in the language of the app; without one (the static
 /// helpers the tests call) it is the English of the file.
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// What stands on a tile that is not mine: whose it is (name, colour as on
 /// the map, war or peace, the computer's level) and, for each building and
@@ -247,7 +248,7 @@ class ForeignCard3D extends StatelessWidget {
 
   Widget _owner(BuildContext context, String id, {required bool close}) {
     final color = colorOf(state, id);
-    final name = state.playerManager.getPlayer(id)?.name ?? id;
+    final name = playerNameIn(state, id);
     final (rel, relColor, relIcon, relTip) = relation(state, id, context: context);
     final ai = aiLevelOf?.call(id);
     Widget chip(String text, Color c, {Key? key, String? tip, IconData? icon}) {
@@ -441,6 +442,10 @@ class ForeignCard3D extends StatelessWidget {
                   maxLines: b != null && cityRole(state, b) != null ? 3 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: soft, fontSize: 12.5)),
+            // Their moves are doubled on their land: without this they are taken for slower than they are.
+            if (b == null)
+              Text(context.t('foreign:ownLandRule'),
+                  key: const ValueKey('foreignOwnLand'), style: const TextStyle(color: soft, fontSize: 12.5)),
             if (b?.type == BuildingType.cityCenter)
               if (BuildingFall.note(b) case final note?)
                 Padding(

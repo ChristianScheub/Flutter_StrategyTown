@@ -305,7 +305,7 @@ def build_university():
     for s in (-1, 1):
         wx = s * .335
         box(M, (wx, .03, .15), (.2, .26, .22), m['brick'], bevel=.005)
-        hip_roof(M, wx, .03, .26, .2, .26, .12, .03, m['roof_red'], uvscale=1.2, ridge=.5)
+        hip_roof(M, wx, .03, .26, .2, .26, .12, .03, m['roof_slate'], uvscale=1.2, ridge=.5)
         window(M, wx + s * .1, -.1, .13, '-y', .05, .09, m['stone_d'], m['glass'], m['wood'])
         window(M, wx - s * .04, -.1, .13, '-y', .05, .09, m['stone_d'], m['glass'], m['wood'])
         window(M, wx + s * .1, .03, .13, '+x' if s > 0 else '-x', .05, .09, m['stone_d'], m['glass'], m['wood'])

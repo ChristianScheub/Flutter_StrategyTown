@@ -19,6 +19,8 @@ import '../../services/autopilot/training_provider.dart';
 import '../../services/autopilot/repair_provider.dart';
 import '../../services/autopilot/rotation_provider.dart';
 import '../../services/autopilot/combat_provider.dart';
+import '../../services/autopilot/settler_provider.dart';
+import '../../widgets/settler_autopilot_sheet.dart';
 import '../../widgets/repair_autopilot_sheet.dart';
 import '../../widgets/rotation_autopilot_sheet.dart';
 import '../../widgets/combat_autopilot_sheet.dart';
@@ -34,6 +36,7 @@ import 'hud_style.dart';
 import 'mode_chip.dart' show areasOn;
 import 'round_digest_sheet.dart' show RoundHistorySheet;
 import 'hud_window.dart';
+import 'money_order.dart';
 
 /// The autopilot hub: every area the autopilot looks after on one page, with
 /// its state, "Stop all", and the order in which the areas get the money.
@@ -55,6 +58,7 @@ class AutopilotHub extends ConsumerStatefulWidget {
     AutopilotArea.repair: Icons.build_circle_outlined,
     AutopilotArea.rotation: Icons.healing_outlined,
     AutopilotArea.combat: Icons.shield_outlined,
+    AutopilotArea.settlers: Icons.add_location_alt_outlined,
   };
 
   /// Whether the area can be opened (all of them now).
@@ -89,6 +93,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
     final combatOn = combat.enabledFor(ref.watch(gameStateProvider.select((s) => s.currentPlayerId)));
     final rotation = ref.watch(rotationAutopilotProvider).settings;
     final s = hub.settings;
+    final settlers = ref.watch(settlerAutopilotProvider);
+    final settlersOn = settlers.enabledFor(ref.watch(gameStateProvider.select((s) => s.currentPlayerId)));
     bool isOn(AutopilotArea a) => switch (a) {
           AutopilotArea.workers => workers.isOn,
           AutopilotArea.upgrades => upgrades.isOn,
@@ -98,6 +104,7 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           AutopilotArea.repair => repair.enabled,
           AutopilotArea.rotation => rotation.enabled,
           AutopilotArea.combat => combatOn,
+          AutopilotArea.settlers => settlersOn,
         };
     // The status word and whether it is "On" (the area works now), kept apart so that no text is compared.
     ({String text, bool on}) status(AutopilotArea a) {
@@ -108,6 +115,9 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
 
     String summary(AutopilotArea a) {
       switch (a) {
+        case AutopilotArea.settlers:
+          if (!settlersOn) return context.t('autopilotHub:settlersOff');
+          return context.t('autopilotHub:settlersOn');
         case AutopilotArea.workers:
           final parts = [
             for (final e in {
@@ -128,7 +138,11 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           final n = training.lineCount;
           return n == 0 ? context.t('autopilotHub:trainingNone') : context.t('autopilotHub:trainingLines', count: n);
         case AutopilotArea.combat:
-          return combatOn ? combat.report ?? context.t('autopilotHub:combatHard') : context.t('autopilotHub:combatOff');
+          if (!combatOn) return context.t('autopilotHub:combatOff');
+          return context.t('autopilotHub:combatSummary', args: {
+            'stance': context.t('combatAutopilotSheet:stance.${combat.stance.name}'),
+            'detail': combat.tally ?? context.t('autopilotHub:combatHard'),
+          });
         case AutopilotArea.rotation:
           return rotation.enabled
               ? context.t('autopilotHub:retreatBelow', args: {'percent': rotation.retreatBelow})
@@ -139,7 +153,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               : context.t('autopilotHub:repairOff');
         case AutopilotArea.upgrades:
           return upgrades.isOn
-              ? context.t('autopilotHub:upgradesBack', args: {'types': upgrades.types.length, 'rounds': upgrades.maxPayback})
+              ? context.t('autopilotHub:upgradesBack',
+                  count: upgrades.maxPayback, args: {'types': context.t('autopilotHub:upgradeTypes', count: upgrades.types.length)})
               : context.t('autopilotHub:upgradesOff');
       }
     }
@@ -162,6 +177,8 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
           RotationAutopilotSheet.show(context);
         case AutopilotArea.combat:
           CombatAutopilotSheet.show(context);
+        case AutopilotArea.settlers:
+          SettlerAutopilotSheet.show(context);
       }
     }
 
@@ -223,41 +240,13 @@ class _AutopilotHubState extends ConsumerState<AutopilotHub> {
               ),
             ),
           const SizedBox(height: 8),
-          Text(context.t('autopilotHub:moneyFirst'),
-              style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),
-          const SizedBox(height: 4),
-          Text(
-            context.t('autopilotHub:moneyHint'),
-            style: const TextStyle(color: HudStyle.muted, fontSize: 12.5),
+          MoneyOrder(
+            settings: s,
+            savings: hub.savings,
+            state: ref.watch(gameStateProvider),
+            isOn: isOn,
+            onChanged: hub.update,
           ),
-          const SizedBox(height: 8),
-          for (final a in s.order)
-            HudCard(
-              key: ValueKey('hubOrder-${a.name}'),
-              accent: HudStyle.rim,
-              child: Row(children: [
-                SizedBox(
-                  width: 28,
-                  child: Text('${s.rankOf(a) + 1}',
-                      style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 16)),
-                ),
-                Expanded(child: Text(a.label, style: const TextStyle(color: HudStyle.text))),
-                IconButton(
-                  key: ValueKey('hubUp-${a.name}'),
-                  tooltip: context.t('autopilotHub:earlier'),
-                  constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
-                  icon: const Icon(Icons.arrow_upward, size: 20),
-                  onPressed: s.rankOf(a) == 0 ? null : () => hub.update(s.moved(a, -1)),
-                ),
-                IconButton(
-                  key: ValueKey('hubDown-${a.name}'),
-                  tooltip: context.t('autopilotHub:later'),
-                  constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
-                  icon: const Icon(Icons.arrow_downward, size: 20),
-                  onPressed: s.rankOf(a) == s.order.length - 1 ? null : () => hub.update(s.moved(a, 1)),
-                ),
-              ]),
-            ),
     ];
 
     final shownFull = s.mode == ControlMode.full || _draftFull;

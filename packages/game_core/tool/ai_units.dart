@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/agents/rule_based/training_module.dart';
 
 import 'start_era.dart';
@@ -221,7 +220,7 @@ void units(List<String> args) {
   final players = args.length > 2 ? int.parse(args[2]) : 2;
   final level = AiDifficulty.byName(args.length > 3 ? args[3] : 'easy') ?? AiDifficulty.easy;
   final c = ProviderContainer();
-  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
+  c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
   c.read(gameStateProvider.notifier).setAiProfile(level.profile);
   final ctl = c.read(gameControllerProvider);
   for (var i = 0; i < turns && !c.read(gameStateProvider).isGameOver; i++) {
@@ -268,7 +267,7 @@ Map<String, int> versus(String enemy, AiDifficulty level, {int rounds = 3}) {
   ];
   final techs = SeededResearch.closureOf(const ['pike_formations', 'machine_guns', 'anti_tank_weapons', 'anti_air', 'cavalry_doctrine', 'artillery']);
   var s = GameState.empty().withEveryoneAtWar().copyWith(
-        map: TileMap.generated(seed: 1, style: WorldStyle.classic).withTiles(tiles),
+        map: TileMap.generated(seed: 1).withTiles(tiles),
         units: [
           for (var i = 0; i < 10; i++) UnitFactory.createUnit(UnitType.soldierTroop, pos(-12 - i % 3, -4 + i ~/ 3), ownerID: me),
           for (final (i, t) in versusArmies[enemy]!.indexed) UnitFactory.createUnit(t, pos(-4 - i % 3, i ~/ 3), ownerID: foe),

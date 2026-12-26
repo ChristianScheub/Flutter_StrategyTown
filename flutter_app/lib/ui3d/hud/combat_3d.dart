@@ -78,15 +78,30 @@ class CombatOdds {
 abstract final class CombatPreview {
   /// Every tile [attacker] could attack right now, by the game's own rule
   /// (range, actions left, war, what stands there). The map marks these.
-  static Set<Position> targets(GameState state, Unit attacker) {
-    if (!attacker.isCombatUnit || !attacker.canAct || attacker.ownerID != state.currentPlayerId) return const {};
-    final me = attacker.ownerID;
-    return {
-      for (final u in state.units)
-        if (u.ownerID != me && CombatRules.canAttack(state, attacker, u.position)) u.position,
-      for (final b in state.buildings)
-        if (b.ownerID != me && CombatRules.canAttack(state, attacker, b.position)) b.position,
-    };
+  static Set<Position> targets(GameState state, Unit attacker) => targetsOfAll(state, [attacker]);
+
+  /// What [targets] gives for each of [attackers], in one set and in the order of adding them one after another. A stack
+  /// stands on one tile: the game (thousands of units and buildings) is gone through once for each tile and range in it,
+  /// not once for each unit.
+  static Set<Position> targetsOfAll(GameState state, Iterable<Unit> attackers) {
+    final out = <Position>{};
+    final inRange = <(Position, int, String), List<Position>>{};
+    for (final attacker in attackers) {
+      final cap = attacker.combatCapability;
+      if (cap == null || !attacker.isCombatUnit || !attacker.canAct || attacker.ownerID != state.currentPlayerId) continue;
+      final me = attacker.ownerID, from = attacker.position;
+      // (what stands out of range needs no look by the rules)
+      final places = inRange[(from, cap.attackRange, me)] ??= [
+        for (final u in state.units)
+          if (u.ownerID != me && cap.canAttackAt(from, u.position)) u.position,
+        for (final b in state.buildings)
+          if (b.ownerID != me && cap.canAttackAt(from, b.position)) b.position,
+      ];
+      for (final p in places) {
+        if (!out.contains(p) && CombatRules.canAttack(state, attacker, p)) out.add(p);
+      }
+    }
+    return out;
   }
 
   /// The targets [attacker] could hit right now, at most [limit] of them,
@@ -300,6 +315,9 @@ class Clash {
   final String defender;
   final String defenderEmoji;
 
+  /// The unit or building that was hit.
+  final String? defenderId;
+
   /// What met, for the drawn icons (null: the emoji is shown).
   final UnitType? attackerType;
   final UnitType? defenderUnit;
@@ -314,6 +332,7 @@ class Clash {
     required this.attackerEmoji,
     required this.defender,
     required this.defenderEmoji,
+    this.defenderId,
     this.attackerType,
     this.defenderUnit,
     this.defenderBuilding,
@@ -348,6 +367,7 @@ class Clash {
         attackerType: was.type,
         defender: u.type.nameIn(null),
         defenderEmoji: u.emoji,
+        defenderId: u.id,
         defenderUnit: u.type,
         damage: u.currentHealth - (left?.currentHealth ?? 0),
         destroyed: left == null,
@@ -367,6 +387,7 @@ class Clash {
         attackerType: was.type,
         defender: CombatPreview.buildingName(b.type),
         defenderEmoji: '🏰',
+        defenderId: b.id,
         defenderBuilding: b.type,
         damage: left == null ? b.currentHealth : (captured ? 0 : b.currentHealth - left.currentHealth),
         destroyed: left == null,

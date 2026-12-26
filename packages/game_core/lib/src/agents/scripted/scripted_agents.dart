@@ -3,62 +3,141 @@ import '../../models/buildings/wall.dart';
 import '../../models/game/game_state.dart';
 import '../../models/game/objective_state.dart';
 import '../../models/map/position.dart';
+import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/objectives/conditions.dart';
+import '../../rules/objectives/objective_library.dart';
+import '../../rules/objectives/objectives.dart';
+import '../../rules/objectives/orders.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
 import '../player_agent.dart';
 import '../rule_based/ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// The one place that turns a seat role of a mission into its behaviour. Scripted agents keep no memory, so a loaded
 /// game plays on exactly as it would have.
-PlayerAgent scriptedAgentFor(SeatRole role) => switch (role) {
-      SeatRole.assault => const AssaultAgent(),
-      SeatRole.guard => const GuardAgent(),
-    };
+PlayerAgent scriptedAgentFor(SeatRole role) => ScriptedAgent(role);
 
-/// Holds its place and attacks what is in reach.
-final class GuardAgent implements PlayerAgent {
-  const GuardAgent();
+/// A computer side of a mission: each unit follows the first order of the mission that applies to it (see [Order]),
+/// else the role of the side.
+final class ScriptedAgent implements PlayerAgent {
+  const ScriptedAgent(this.role);
 
-  @override
-  void playTurn(AgentSession session) {
-    for (final id in _fighters(session)) {
-      _attackInReach(session, id);
-    }
-  }
-}
-
-/// Marches on the nearest enemy building or unit and attacks it; breaks the wall in its way.
-final class AssaultAgent implements PlayerAgent {
-  const AssaultAgent();
+  final SeatRole role;
 
   @override
   void playTurn(AgentSession session) {
-    for (final id in _fighters(session)) {
-      if (_attackInReach(session, id)) continue;
-      _march(session, id);
-      _attackInReach(session, id);
+    // The orders are read once, so the units of a side do not change their minds in the middle of its turn.
+    final orders = _orders(session);
+    final fighters = _fighters(session);
+    for (final id in _units(session, orders)) {
+      final order = orders[id];
+      if (order == null) {
+        if (fighters.contains(id)) _byRole(session, id);
+      } else {
+        _byOrder(session, id, order);
+      }
     }
   }
+
+  void _byRole(AgentSession session, String id) {
+    if (role == SeatRole.guard) {
+      _attackInReach(session, id);
+    } else {
+      _storm(session, id);
+    }
+  }
+
+  /// What the `assault` role does, for fighters only: a cart with an order of its own never charges the enemy.
+  void _storm(AgentSession session, String id) {
+    if (_unit(session, id)?.combatCapability == null) return;
+    if (_attackInReach(session, id)) return;
+    _march(session, id);
+    _attackInReach(session, id);
+  }
+
+  void _byOrder(AgentSession session, String id, Behaviour behaviour) {
+    switch (behaviour) {
+      case Assault():
+        _storm(session, id);
+      case Hold(:final area):
+        if (_attackInReach(session, id)) return;
+        final unit = _unit(session, id);
+        if (unit == null || area.contains(unit.position)) return;
+        _moveInto(session, id, area);
+        _attackInReach(session, id);
+      case Advance(:final area):
+        if (_attackInReach(session, id)) return;
+        _moveInto(session, id, area);
+        _attackInReach(session, id);
+      case Flee(:final area):
+        _moveInto(session, id, area);
+      case Protect(:final group, :final reach):
+        final ward = _ward(session, group, id);
+        if (ward == null) return _byRole(session, id);
+        if (_attackInReach(session, id)) return;
+        final at = ward.position;
+        final unit = _unit(session, id);
+        if (unit == null || unit.position.manhattanDistance(at) <= reach) return;
+        _moveInto(session, id, Area(at.x - reach, at.y - reach, at.x + reach, at.y + reach), near: at);
+        _attackInReach(session, id);
+    }
+  }
+
+  /// The order that applies to each unit of the side that has one.
+  Map<String, Behaviour> _orders(AgentSession session) {
+    final state = session.real;
+    final scenario = state.scenario;
+    final progress = scenario?.objectives;
+    if (progress == null) return const {};
+    final all = ObjectiveLibrary.of(scenario!.id).orders;
+    final side = scenario.factionOf[session.playerId];
+    final view = ObjectiveView(state, progress, state.turn);
+    final active = [for (final o in all) if (o.side == side && (o.when?.holds(view) ?? true)) o];
+    if (active.isEmpty) return const {};
+    final members = [
+      for (final o in active) o.groups == null ? null : {for (final g in o.groups!) ...?progress.tags[g]},
+    ];
+    final result = <String, Behaviour>{};
+    for (final u in state.units) {
+      if (u.ownerID != session.playerId) continue;
+      for (var i = 0; i < active.length; i++) {
+        if (members[i] == null || members[i]!.contains(u.id)) {
+          result[u.id] = active[i].behaviour;
+          break;
+        }
+      }
+    }
+    return result;
+  }
+
+  /// The units that act, in the order of the state: the fighters and everybody with an order.
+  List<String> _units(AgentSession session, Map<String, Behaviour> orders) => [
+        for (final u in session.real.units)
+          if (u.ownerID == session.playerId && (u.combatCapability != null || orders.containsKey(u.id))) u.id,
+      ];
+
+  /// How many targets, nearest first, a unit looks for a way to.
+  static const int _tries = 4;
 
   void _march(AgentSession session, String id) {
     final unit = _unit(session, id);
     if (unit == null || !unit.canAct) return;
     final state = session.real;
     final targets = _enemyPositions(session).toList()
-      ..sort((a, b) {
-        final d = unit.position.manhattanDistance(a).compareTo(unit.position.manhattanDistance(b));
-        if (d != 0) return d;
-        return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
-      });
-    if (targets.isEmpty) return;
-    final goal = targets.first;
-    var path = _wayTo(state, unit, goal);
-    if (path == null) {
-      final wall = AiView(state, session.playerId).findBreach(unit, goal);
-      if (wall != null) path = _wayTo(state, unit, wall.position);
+      ..sortSame((a, b) => _nearer(unit.position, a, b));
+    // The nearest target that can be reached; past a plugged ford the next one is taken.
+    List<Position>? path;
+    for (final goal in targets.take(_tries)) {
+      path = _wayTo(state, unit, goal);
+      if (path == null) {
+        final wall = AiView(state, session.playerId).findBreach(unit, goal);
+        if (wall != null) path = _wayTo(state, unit, wall.position);
+      }
+      if (path != null) break;
     }
     if (path == null) return;
     // As far along the way as this turn reaches.
@@ -66,6 +145,69 @@ final class AssaultAgent implements PlayerAgent {
       if (session.move(id, path[i])) return;
     }
   }
+
+  /// Moves [id] as far as this turn reaches towards [area]: its tile nearest to [near] (to the unit when null) that has
+  /// a way there.
+  void _moveInto(AgentSession session, String id, Area area, {Position? near}) {
+    final unit = _unit(session, id);
+    if (unit == null || !unit.canMove) return;
+    final state = session.real;
+    final from = near ?? unit.position;
+    final goals = [
+      for (var y = area.top; y <= area.bottom; y++)
+        for (var x = area.left; x <= area.right; x++)
+          if (_fits(state, unit, Position(x: x, y: y))) Position(x: x, y: y),
+    ]..sortSame((a, b) => _nearer(from, a, b));
+    if (goals.contains(unit.position) && near == null) return;
+    final held = _held(state, unit);
+    List<Position>? path;
+    for (final goal in goals.where((g) => !held.contains(g)).take(_tries)) {
+      if (goal == unit.position) return;
+      path = PathFinder.path(state, unit, goal);
+      if (path != null) break;
+    }
+    // All of it is held: march up to it.
+    if (path == null && goals.isNotEmpty && held.contains(goals.first)) path = _wayTo(state, unit, goals.first);
+    if (path == null) return;
+    final reachable = PathFinder.moveCosts(state, unit);
+    for (var i = path.length - 1; i >= 0; i--) {
+      if (reachable.containsKey(path[i]) && session.move(id, path[i])) return;
+    }
+  }
+
+  /// The tiles [unit] cannot enter because an enemy stands or has built there.
+  Set<Position> _held(GameState state, Unit unit) {
+    bool enemy(String owner) => owner != unit.ownerID && DiplomacyRules.atWar(state, unit.ownerID, owner);
+    return {
+      for (final u in state.units)
+        if (enemy(u.ownerID)) u.position,
+      for (final b in state.buildings)
+        if (enemy(b.ownerID) && (!unit.canCapture || b is Wall || CombatRules.fallsByDamage(b))) b.position,
+    };
+  }
+
+  /// The first living unit of [group] of this side other than [id].
+  Unit? _ward(AgentSession session, String group, String id) {
+    for (final member in session.real.scenario!.objectives!.tags[group] ?? const <String>[]) {
+      if (member == id) continue;
+      final unit = _unit(session, member);
+      if (unit != null && unit.ownerID == session.playerId) return unit;
+    }
+    return null;
+  }
+}
+
+/// Whether [unit] could stand on [p] at all: water for a ship, open ground for everybody else.
+bool _fits(GameState state, Unit unit, Position p) {
+  if (!state.map.isValidPosition(p)) return false;
+  final tile = state.map.getTile(p);
+  return unit.isNaval ? tile.type == TileType.water : tile.isWalkable;
+}
+
+int _nearer(Position from, Position a, Position b) {
+  final d = from.manhattanDistance(a).compareTo(from.manhattanDistance(b));
+  if (d != 0) return d;
+  return a.y != b.y ? a.y.compareTo(b.y) : a.x.compareTo(b.x);
 }
 
 /// The way onto [goal] or, when it cannot be entered (a wall, a city), to the nearest tile beside it.
@@ -82,10 +224,10 @@ List<Position>? _wayTo(GameState state, Unit unit, Position goal) {
   return best;
 }
 
-List<String> _fighters(AgentSession session) => [
+Set<String> _fighters(AgentSession session) => {
       for (final u in session.real.units)
         if (u.ownerID == session.playerId && u.combatCapability != null) u.id,
-    ];
+    };
 
 Unit? _unit(AgentSession session, String id) {
   for (final u in session.real.units) {
@@ -109,7 +251,7 @@ Iterable<Position> _enemyPositions(AgentSession session) sync* {
 /// Attacks an enemy unit or building (walls too) that is in reach; true if it did.
 bool _attackInReach(AgentSession session, String id) {
   final unit = _unit(session, id);
-  if (unit == null || !unit.canAct) return false;
+  if (unit == null || !unit.canAct || unit.combatCapability == null) return false;
   final state = session.real;
   final targets = [
     ..._enemyPositions(session),

@@ -222,11 +222,12 @@ class Propose extends GameCommand {
   String get type => 'propose';
 }
 
-/// [playerId] answers the proposal that [from] made.
+/// [playerId] answers a proposal that [from] made: the one of [kind], or without a kind the oldest one (two can be open at once).
 class Respond extends GameCommand {
   final String from;
   final bool accept;
-  const Respond(super.playerId, this.from, this.accept);
+  final ProposalKind? kind;
+  const Respond(super.playerId, this.from, this.accept, {this.kind});
   @override
   String get type => 'respond';
 }
@@ -272,4 +273,11 @@ class StealTechnology extends GameCommand {
   const StealTechnology(super.playerId, this.spyId, this.techId);
   @override
   String get type => 'stealTechnology';
+}
+
+/// [playerId], a person, gives the game up (see `SurrenderRules`).
+class GiveUp extends GameCommand {
+  const GiveUp(super.playerId);
+  @override
+  String get type => 'giveUp';
 }

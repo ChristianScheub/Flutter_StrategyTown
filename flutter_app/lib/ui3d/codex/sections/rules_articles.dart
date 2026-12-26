@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../../l10n/app_texts.dart';
 import '../../../l10n/engine_texts.dart';
+import '../../../utils/amounts.dart';
 import '../../hud/hud_style.dart';
 import '../codex_art.dart';
 import '../codex_section.dart';
@@ -16,6 +17,7 @@ import 'rules_widgets.dart';
 IconData ruleIcon(RuleArticle a) => switch (a) {
       RuleArticle.turns => Icons.hourglass_bottom,
       RuleArticle.cities => Icons.location_city,
+      RuleArticle.capital => Icons.workspace_premium_rounded,
       RuleArticle.borders => Icons.grid_on,
       RuleArticle.combat => Icons.shield_outlined,
       RuleArticle.veterans => Icons.military_tech_outlined,
@@ -48,6 +50,7 @@ class RuleDoc {
     final (title, subtitle, intro) = switch (article) {
       RuleArticle.turns => ('codexRules:turns.title', 'codexRules:turns.subtitle', 'codexRules:turns.intro'),
       RuleArticle.cities => ('codexRules:cities.title', 'codexRules:cities.subtitle', 'codexRules:cities.intro'),
+      RuleArticle.capital => ('codexRules:capital.title', 'codexRules:capital.subtitle', 'codexRules:capital.intro'),
       RuleArticle.borders => ('codexRules:borders.title', 'codexRules:borders.subtitle', 'codexRules:borders.intro'),
       RuleArticle.combat => ('codexRules:combat.title', 'codexRules:combat.subtitle', 'codexRules:combat.intro'),
       RuleArticle.veterans =>
@@ -70,6 +73,8 @@ class RuleDoc {
         _turns();
       case RuleArticle.cities:
         _cities();
+      case RuleArticle.capital:
+        _capital();
       case RuleArticle.borders:
         _borders();
       case RuleArticle.combat:
@@ -214,6 +219,36 @@ class RuleDoc {
         RuleBullets([_t('codexRules:cities.capital1'), _t('codexRules:cities.capital2')]));
     _block(_t('codexRules:cities.fallTitle'),
         RuleBullets([_t('codexRules:cities.fall1'), _t('codexRules:cities.fall2')]));
+  }
+
+  void _capital() {
+    _block(
+        _t('codexRules:capital.yoursTitle'),
+        RuleBullets([
+          _t('codexRules:capital.yours1'),
+          _t('codexRules:capital.yours2'),
+          _t('codexRules:capital.yours3'),
+        ]));
+    _block(
+        _t('codexRules:capital.takenTitle'),
+        RuleBullets([
+          for (var i = 1; i <= 7; i++) _t('codexRules:capital.taken$i'),
+        ]));
+    _block(
+        _t('codexRules:capital.priceTitle'),
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          RuleTable([
+            for (final p in RuleCodex.capitalPrices)
+              RuleRow(
+                leading: _icon(Icons.workspace_premium_rounded),
+                title: _note(eraNameIn(_context, p.era)),
+                value: _t('codexRules:capital.priceValue', {'amount': shortCost(p.amount)}),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          RuleBullets([_t('codexRules:capital.price1'), _t('codexRules:capital.price2')]),
+        ]));
+    _block(_t('codexRules:capital.campaignTitle'), RuleBullets([_t('codexRules:capital.campaign1')]));
   }
 
   void _borders() {
@@ -549,7 +584,9 @@ class RuleDoc {
         RuleBullets([
           _t('codexRules:victory.lose1'),
           _t('codexRules:victory.lose2'),
+          _t('codexRules:victory.lose4'),
           _t('codexRules:victory.lose3'),
+          _t('codexRules:victory.lose5'),
         ]));
   }
 
@@ -589,6 +626,7 @@ class RuleDoc {
   static String _titleKey(RuleArticle a) => switch (a) {
         RuleArticle.turns => 'codexRules:turns.title',
         RuleArticle.cities => 'codexRules:cities.title',
+        RuleArticle.capital => 'codexRules:capital.title',
         RuleArticle.borders => 'codexRules:borders.title',
         RuleArticle.combat => 'codexRules:combat.title',
         RuleArticle.veterans => 'codexRules:veterans.title',

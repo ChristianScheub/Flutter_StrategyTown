@@ -12,32 +12,26 @@ import '../capabilities/harvesting_capability.dart';
 
 class Architect extends CivilianUnit implements BuilderUnit {
   static const int buildRange = 2;
+  @override
+  // ignore: overridden_fields
   final BuildingCapability? buildingCapability;
 
   const Architect({
-    required String id,
-    required Position position,
-    int actionsLeft = 2,
-    bool isSelected = false,
-    int maxHealth = 50,
-    int? currentHealth,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 2,
+    super.halfPoint,
+    super.isSelected,
+    super.maxHealth,
+    super.currentHealth,
+    super.creationTurn,
+    super.hasBuiltSomething,
     this.buildingCapability,
-    required String ownerID,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: UnitType.architect,
-          position: position,
           maxActions: 2,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
           buildingCapability: buildingCapability,
-          ownerID: ownerID,
         );
 
   factory Architect.create(Position position, {int creationTurn = 0, required String ownerID}) {
@@ -133,6 +127,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     BuildingCapability? buildingCapability,
     CombatCapability? combatCapability,
@@ -147,6 +142,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       buildingCapability: buildingCapability ?? this.buildingCapability,
       maxHealth: maxHealth ?? this.maxHealth,
@@ -162,6 +158,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     int? maxHealth,
     int? currentHealth,
@@ -175,6 +172,7 @@ class Architect extends CivilianUnit implements BuilderUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       maxHealth: maxHealth ?? this.maxHealth,
       currentHealth: currentHealth ?? this.currentHealth,

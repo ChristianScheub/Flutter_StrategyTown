@@ -69,6 +69,7 @@ field, chunks, renderer, painters), `ui3d/input/` (picking, tap rules),
 | 17 | Units hop as they walk with dust where they set off and land, mountain peaks with snow, dark band behind the resource row | `ui-3d-m17` | merged (#56) |
 | 18 | Fixes: attack targets marked again, used up quarries and fields keep their look; a paved square under cities | `ui-3d-m18` | merged (#60) |
 | 19 | Wall plan for the architect: a ring around a city, a drawn line or tapped tiles; he then walks and builds by himself each round | `ui-3d-m19` | done, PR #64 |
+| 20 | Blueprint mode: an architect's build queue drawn on the map (walls, dams and buildings in one order), saved with the game; replaces the wall planner of 19 | `claude/blueprint-mode` | PR open |
 
 The pull requests are stacked: each milestone branch starts from the previous
 one, so a later PR also lists the earlier commits until those are merged.
@@ -374,6 +375,28 @@ the same run (frame times within the noise).
   - While planning, the map zooms and pans so the plan fits above the sheet;
     the sheet keeps its summary and Start button in view on a phone.
 
+- Milestone 20 (blueprint mode, design `docs/design/build-queue/`, flow B):
+  - "Blueprint" on an architect's panel opens the mode in place of the action
+    panel: the steps in build order, the brushes (walls with tap, draw, ring
+    and gate; dams; the architect's buildings, locked ones too; barracks say
+    that a commander builds them), Undo and Done. A step can be moved earlier
+    or later, moved on the map or removed; a row can be redrawn. Jobs of the
+    city's build plan show dashed and can be taken over. Nothing is built
+    until Done (or the end of the round, or another selection).
+  - `services/blueprint/`: the model, the pure rules of a turn (walls still go
+    through `WallPlanner.planTurn`) and the runner. Short of money the
+    architect waits at the step; a step not researched or with a taken tile
+    is skipped. The blueprint is the player's own order: it runs in Manual,
+    "Stop all" holds it, "Full" leaves it alone. The next round's cost is
+    held back from the autopilot's areas (`Savings.first`). The architect
+    autopilot leaves these architects, their tiles and their limits alone.
+  - "Send to… and build" of an architect is the first step.
+  - A lost architect leaves the blueprint waiting ("Needs you"): give it to
+    another one, keep it for a new one, or discard it (asks first).
+  - Saved with the game (area `blueprint` of `AutoHarvestSave`); the wall
+    plans before were not saved at all.
+  - No change to `game_core`: the computer players play as before.
+
 ## Questions for the coordinator
 
 1. **Same camera position when switching 2D -> 3D.** The 2D map keeps its
@@ -387,3 +410,8 @@ the same run (frame times within the noise).
    works through the existing `jumpToPosition`). I am going ahead without the
    change until told otherwise. *Resolved without that change, see
    Decisions.*
+
+## Selection bar (phone first)
+
+A selection now stands in one bar instead of a tall card; the attack preview opens on request and closes. See
+`docs/unit-controls.md`.

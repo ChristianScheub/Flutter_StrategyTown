@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:game_core/game_core.dart';
+import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'setup_choice.dart';
@@ -42,15 +44,19 @@ class SettingsService {
   /// A scenario keeps its own, so it never changes what the free game remembers; on a first visit, or when what was stored
   /// cannot be read, it is the scenario's preset and default faction. What the scenario fixes is enforced on what was stored.
   static Future<SetupChoice> loadSetup(Scenario scenario) async {
-    final fresh = SetupChoice(scenario.setup.preset, scenario.defaultFaction);
+    return await savedSetup(scenario) ?? SetupChoice(scenario.setup.preset, scenario.defaultFaction);
+  }
+
+  /// What was remembered for [scenario]; null when no game of it was started yet, or what was stored cannot be read.
+  static Future<SetupChoice?> savedSetup(Scenario scenario) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_setupKey(scenario));
-    if (raw == null) return fresh;
+    if (raw == null) return null;
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
       return SetupChoice(scenario.setup.enforce(GameSetup.fromJson(json)), json['faction'] as String? ?? scenario.defaultFaction);
     } catch (_) {
-      return fresh;
+      return null;
     }
   }
 
@@ -60,13 +66,46 @@ class SettingsService {
         _setupKey(scenario), jsonEncode({...choice.setup.toJson(), if (choice.faction != null) 'faction': choice.faction}));
   }
 
+  /// The set-up of a free game on the player's own map, kept apart from that of a random world (a map with two places
+  /// must not leave the random world with one rival). `mine` says which of the two was started last.
+  static const _drawnKey = 'setting_drawn_setup';
+
+  static Future<({GameSetup setup, String mapKey, bool endless, bool mine})?> savedDrawnSetup() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final json = jsonDecode(prefs.getString(_drawnKey)!) as Map<String, dynamic>;
+      return (setup: GameSetup.fromJson(json), mapKey: json['map'] as String, endless: json['endless'] == true, mine: json['mine'] == true);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> saveDrawnSetup(GameSetup setup, {required String mapKey, required bool endless}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_drawnKey, jsonEncode({...setup.toJson(), 'map': mapKey, 'endless': endless, 'mine': true}));
+  }
+
+  /// A game in a random world was started: the next set-up opens on it, the own map stays remembered.
+  static Future<void> leaveDrawnSetup() async {
+    final last = await savedDrawnSetup();
+    if (last == null || !last.mine) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_drawnKey, jsonEncode({...last.setup.toJson(), 'map': last.mapKey, 'endless': last.endless, 'mine': false}));
+  }
+
   static const _campaignKey = 'setting_campaign_stars';
 
-  /// The best stars of every mission that was won (mission id to 1..3).
+  /// The best stars of every mission that was won (mission id to 1..3). A rebuilt mission also counts what was won
+  /// under its former id.
   static Future<Map<String, int>> loadCampaignStars() async {
     final prefs = await SharedPreferences.getInstance();
     try {
-      return {...(jsonDecode(prefs.getString(_campaignKey) ?? '{}') as Map<String, dynamic>).cast<String, int>()};
+      final stars = {...(jsonDecode(prefs.getString(_campaignKey) ?? '{}') as Map<String, dynamic>).cast<String, int>()};
+      for (final MapEntry(key: id, value: former) in Campaign.formerIds.entries) {
+        final best = math.max(stars[id] ?? 0, stars[former] ?? 0);
+        if (best > 0) stars[id] = best;
+      }
+      return stars;
     } catch (_) {
       return {};
     }
@@ -78,6 +117,19 @@ class SettingsService {
     all[mission] = stars;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_campaignKey, jsonEncode(all));
+  }
+
+  static const _campaignChapterKey = 'setting_campaign_chapter';
+
+  /// The chapter of the campaign opened or played last (its id), if any.
+  static Future<String?> loadCampaignChapter() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_campaignChapterKey);
+  }
+
+  static Future<void> saveCampaignChapter(String chapter) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_campaignChapterKey, chapter);
   }
 
   static const _eraStampKey = 'setting_era_stamp_seen';
@@ -117,34 +169,4 @@ class SettingsService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('setting_coach_$which', true);
   }
-
-  // The first steps (the list of goals for a new player) ------------------------
-
-  /// Hidden for good: the player chose "Hide goals".
-  static Future<bool> loadFirstStepsHidden() async =>
-      (await SharedPreferences.getInstance()).getBool('setting_first_steps_hidden') ?? false;
-
-  static Future<void> saveFirstStepsHidden(bool hidden) async =>
-      (await SharedPreferences.getInstance()).setBool('setting_first_steps_hidden', hidden);
-
-  /// Shown in every new game (the option "Show first steps in new games").
-  static Future<bool> loadFirstStepsAlways() async =>
-      (await SharedPreferences.getInstance()).getBool('setting_first_steps_always') ?? false;
-
-  static Future<void> saveFirstStepsAlways(bool always) async =>
-      (await SharedPreferences.getInstance()).setBool('setting_first_steps_always', always);
-
-  /// Whether the list was opened at least once.
-  static Future<bool> loadFirstStepsOpened() async =>
-      (await SharedPreferences.getInstance()).getBool('setting_first_steps_opened') ?? false;
-
-  static Future<void> saveFirstStepsOpened() async =>
-      (await SharedPreferences.getInstance()).setBool('setting_first_steps_opened', true);
-
-  /// How many games were started with the list on the map.
-  static Future<int> loadFirstStepsGames() async =>
-      (await SharedPreferences.getInstance()).getInt('setting_first_steps_games') ?? 0;
-
-  static Future<void> saveFirstStepsGames(int n) async =>
-      (await SharedPreferences.getInstance()).setInt('setting_first_steps_games', n);
 }

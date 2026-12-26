@@ -9,20 +9,14 @@ import 'building_abilities.dart';
 /// appear on a free water tile beside it (never on the harbour's land tile).
 class Harbour extends Building implements UnitTrainer {
   Harbour({
-    required String id,
-    required Position position,
-    int level = 1,
-    int? maxHealth,
-    int? currentHealth,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.level,
+    super.maxHealth,
+    super.currentHealth,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: BuildingType.harbour,
-          position: position,
-          level: level,
-          maxHealth: maxHealth,
-          currentHealth: currentHealth,
-          ownerID: ownerID,
         );
 
   factory Harbour.create(Position position, {required String ownerID}) =>

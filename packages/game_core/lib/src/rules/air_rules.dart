@@ -6,6 +6,7 @@ import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import '../models/research/mastery.dart';
 import 'mastery_rules.dart';
+import '../models/same_sort.dart';
 
 /// The base an aircraft stands in reach of, for the screens ([AirRules.nearestBase]): an airfield and how far it is, or a carrier with the
 /// seat the aircraft holds on it ("carrier, seat 2/5, 5 tiles").
@@ -142,7 +143,7 @@ class AirRules {
   static List<Unit> carriersOf(GameState state, String ownerId) {
     if (!anyCarrier(state.units)) return const [];
     final out = [for (final u in state.units) if (u.ownerID == ownerId && u.spec.hangar > 0) u];
-    out.sort((a, b) => a.id.compareTo(b.id));
+    out.sortSame((a, b) => a.id.compareTo(b.id));
     return out;
   }
 
@@ -186,7 +187,7 @@ class AirRules {
     final bonus = MasteryRules.hangarBonus(state.researchOf(ownerId));
     final free = {for (final c in carriers) c.id: c.spec.hangar + bonus};
     final airfields = [for (final b in state.buildings) if (b.type == BuildingType.airfield && b.ownerID == ownerId) b];
-    final aircraft = [for (final u in state.units) if (u.ownerID == ownerId && u.isAir && u.spec.fuel > 0) u]..sort((a, b) => a.id.compareTo(b.id));
+    final aircraft = [for (final u in state.units) if (u.ownerID == ownerId && u.isAir && u.spec.fuel > 0) u]..sortSame((a, b) => a.id.compareTo(b.id));
     final single = <Unit>[], others = <Unit>[];
     for (final a in aircraft) {
       var onAirfield = false;
@@ -309,7 +310,7 @@ class AirRules {
     final moved = state.copyWith(units: [for (final u in state.units) ids.contains(u.id) ? u.copyWith(position: to) : u]);
     final after = _allocate(moved, owner, carriersOf(moved, owner));
     return [for (final u in state.units) if (before.containsKey(u.id) && !ids.contains(u.id) && !after.containsKey(u.id)) u]
-      ..sort((a, b) => a.id.compareTo(b.id));
+      ..sortSame((a, b) => a.id.compareTo(b.id));
   }
 }
 

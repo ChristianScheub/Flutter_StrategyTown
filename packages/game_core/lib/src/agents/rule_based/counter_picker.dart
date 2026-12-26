@@ -7,8 +7,11 @@ import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
+import '../../models/resource/resource.dart';
+import 'ai_levels.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
+import '../../models/same_sort.dart';
 
 /// Chooses which unit types a computer player trains (arsenal concept, 6.5 "Components", ADR-004).
 ///
@@ -22,7 +25,8 @@ import 'ai_view.dart';
 /// that `c` cannot shoot at) and `exposure(c)` how hard that army hits `c` (the mean matchup of its units against `c`), the two
 /// blended with the neutral value 1.0 by the weight of the level (`ArsenalSkill.counterWeight`: 0, 0.5 or 1.0):
 /// `offence' = (1 - w) + w * offence` and `exposure' = max(0.1, (1 - w) + w * exposure)` (the floor keeps the division defined when
-/// nothing of the enemy can hit `c`); `diversity(c) = 1 / (1 + 0.5 * ownShare(role(c)))` keeps the AI from building one role only.
+/// nothing of the enemy can hit `c`); a level that plays to win drops `cost(c)` once its stores hold the dearest candidate
+/// [richFactor] times over (then the number of recruits a round limits the army, not their price); `diversity(c) = 1 / (1 + 0.5 * ownShare(role(c)))` keeps the AI from building one role only.
 /// The enemy mix is read by unit type rather than by role, so that the domain factors (flak against aircraft) count with the role
 /// row. **At `ArsenalSkill.none` the input order is returned unchanged**, and nothing is drawn from [GameRng].
 final class CounterPicker {
@@ -42,11 +46,12 @@ final class CounterPicker {
     List<UnitType> candidates, {
     required double Function(UnitType) strengthOf,
     required double Function(UnitType) costOf,
+    EnemyMix Function()? enemy,
   }) {
-    if (profile.arsenal == ArsenalSkill.none || candidates.length < 2 || view.enemyArmy.isEmpty) {
-      return List.of(candidates);
-    }
-    final ranked = rank(view, profile, candidates, strengthOf: strengthOf, costOf: costOf);
+    if (profile.arsenal == ArsenalSkill.none || candidates.length < 2) return List.of(candidates);
+    final seen = enemy?.call() ?? EnemyMix(view.enemyArmy);
+    if (seen.army.isEmpty) return List.of(candidates);
+    final ranked = rank(view, profile, candidates, strengthOf: strengthOf, costOf: costOf, enemy: seen);
     // A cheap specialist should not fill every subsequent training slot.
     // Once its role covers the threats it counters, restore strength order.
     final pick = UnitSpecs.of(ranked.first);
@@ -54,7 +59,7 @@ final class CounterPicker {
       final coverage = view.roleCount(pick.role);
       if (coverage > 0) {
         var threats = 0;
-        for (final enemy in view.enemyArmy) {
+        for (final enemy in seen.army) {
           if (enemy.type == UnitType.commander || enemy.spec.role == CombatRole.none) continue;
           if (_hit(pick, enemy.spec) > 1 || (enemy.isAir && pick.hitsAir)) {
             if (++threats > coverage) return ranked;
@@ -77,25 +82,30 @@ final class CounterPicker {
     List<UnitType> candidates, {
     double Function(UnitType type)? strengthOf,
     double Function(UnitType type)? costOf,
+    EnemyMix? enemy,
   }) {
     final out = List<UnitType>.of(candidates);
     if (profile.arsenal == ArsenalSkill.none || out.length < 2) return out;
     final w = profile.arsenal.counterWeight;
-    final enemy = _mix(view.enemyArmy);
+    final mix = enemy?.byType ?? _mix(view.enemyArmy);
     final own = _roleShares(view);
+    final rich = profile.ambition >= AiLevels.playsToWin.threshold &&
+        AiExperiment.on('richArmy') &&
+        !AiExperiment.priceRanked.contains(view.me) &&
+        _rich(view, candidates, costOf ?? _foodCost);
     final scores = <UnitType, double>{};
     for (final c in candidates) {
       scores[c] = score(
         c,
-        enemy: enemy,
+        enemy: mix,
         ownShare: own[UnitSpecs.of(c).role] ?? 0.0,
         weight: w,
         strength: (strengthOf ?? UnitFacts.strengthOf)(c),
-        cost: (costOf ?? _foodCost)(c),
+        cost: rich ? 1 : (costOf ?? _foodCost)(c),
       );
     }
     final index = {for (var i = 0; i < candidates.length; i++) candidates[i]: i};
-    out.sort((a, b) {
+    out.sortSame((a, b) {
       final byScore = scores[b]!.compareTo(scores[a]!);
       return byScore != 0 ? byScore : index[a]!.compareTo(index[b]!);
     });
@@ -162,6 +172,19 @@ final class CounterPicker {
     return total == 0 ? const {} : {for (final e in counts.entries) e.key: e.value / total};
   }
 
+  /// Stores that hold the dearest of [candidates] this many times over: the price no longer limits anything.
+  static const richFactor = 40;
+
+  static bool _rich(AiView view, List<UnitType> candidates, double Function(UnitType) costOf) {
+    var dearest = 0.0;
+    for (final c in candidates) {
+      final cost = costOf(c);
+      if (cost > dearest) dearest = cost;
+    }
+    final need = dearest * richFactor;
+    return view.amount(ResourceType.food) >= need && view.amount(ResourceType.iron) >= need;
+  }
+
   static double _foodCost(UnitType t) => UnitSpecs.of(t).foodCost.toDouble();
 
   /// The average of the matchup of [mine] against the units of [theirs] weighted by [weight] (0: the plain sum of the strengths):
@@ -223,4 +246,13 @@ final class UnitFacts {
     final unit = UnitFactory.createUnit(type, const Position(x: 0, y: 0), ownerID: '');
     return _strength[type.index] = AiView.strengthOf(unit);
   }
+}
+
+/// The enemy army in sight and how many of each type it holds (counted when
+/// first asked), for a module that ranks against the same army many times.
+final class EnemyMix {
+  EnemyMix(this.army);
+
+  final List<Unit> army;
+  late final Map<UnitType, int> byType = CounterPicker._mix(army);
 }

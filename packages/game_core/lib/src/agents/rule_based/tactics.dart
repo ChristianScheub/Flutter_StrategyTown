@@ -1,3 +1,4 @@
+import '../../rules/territory.dart';
 import 'dart:typed_data';
 
 import '../../rules/movement_rules.dart';
@@ -368,7 +369,8 @@ class Tactics {
       xs[i] = e.position.x;
       ys[i] = e.position.y;
       ks[i] = turnsOf(e.ownerID);
-      final stride = _stride(e);
+      // Standing on its own land it goes twice as far (taken for the whole way, to be on the safe side).
+      final stride = _stride(e) * (Territory.of(state).ownerAt(e.position) == e.ownerID ? 2 : 1);
       rs[i] = reachOf(e, stride: stride);
       ms[i] = e.maxActions * stride;
     }
@@ -600,7 +602,7 @@ class Tactics {
     var bestD = here.manhattanDistance(goal);
     var bestIncoming = hereIncoming;
     PathFinder.reachable(state, unit, unit.actionsLeft).forEach((p, cost) {
-      if (cost == 0) return;
+      if (p == unit.position) return;
       final inc = _incomingNear(unit, p, local);
       final d = p.manhattanDistance(goal);
       if (inc < safeShare * hp) {
@@ -641,9 +643,9 @@ class Tactics {
 
     consider(unit.position, 0);
     final budget = unit.actionsLeft - reserve;
-    if (budget > 0) {
+    if (unit.moveHalves > 2 * reserve) {
       PathFinder.reachable(state, unit, budget).forEach((p, cost) {
-        if (cost > 0) consider(p, cost);
+        if (p != unit.position) consider(p, cost);
       });
     }
     return best;
@@ -663,7 +665,7 @@ class Tactics {
     Position? best;
     var bestScore = here;
     PathFinder.reachable(state, unit, unit.actionsLeft).forEach((p, cost) {
-      if (cost == 0) return;
+      if (p == unit.position) return;
       final score = _incomingNear(unit, p, local) + (home == null ? 0 : 0.05 * p.manhattanDistance(home));
       if (score < bestScore) {
         bestScore = score;

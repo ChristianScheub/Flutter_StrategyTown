@@ -36,7 +36,7 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester, GameState state,
-      {Size size = const Size(390, 844), double textScale = 1}) async {
+      {Size size = const Size(390, 844), double textScale = 1, StatsTab? on = StatsTab.overview}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -53,7 +53,7 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (context) => Center(
-              child: TextButton(onPressed: () => Stats3D.show(context), child: const Text('open')),
+              child: TextButton(onPressed: () => Stats3D.show(context, tab: on), child: const Text('open')),
             ),
           ),
         ),
@@ -81,7 +81,8 @@ void main() {
   testWidgets('the overview ranks everyone and splits your score into its parts', (tester) async {
     final state = start();
     await open(tester, state);
-    expect(find.text('Statistics'), findsOneWidget);
+    expect(find.text('Empire'), findsOneWidget);
+    expect(find.text('Statistics · Round ${state.turn}'), findsOneWidget);
     expect(find.text('RANKING · TOTAL SCORE'), findsOneWidget);
     expect(find.text('change since round 4'), findsOneWidget);
     final me = StatsService.of(state, 'player');

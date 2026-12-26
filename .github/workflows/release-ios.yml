@@ -1,7 +1,8 @@
 name: iOS IPA
 
-# Builds an IPA of flutter_app on every change to the app and attaches it to the run.
-# A tag vX.Y.Z also adds it to the GitHub release.
+# Builds an IPA of flutter_app on every change to the app on main and attaches it to the run.
+# A tag vX.Y.Z also adds it to the GitHub release. Pull requests and other branches do not
+# build it (start it by hand with "Run workflow" when a branch needs an IPA).
 #
 # Signing: with the secrets below the IPA is signed (Apple Distribution) and, if the
 # App Store Connect key is set too, uploaded to TestFlight. Without them the IPA is
@@ -13,19 +14,19 @@ name: iOS IPA
 #                                   (openssl base64 -in cert.p12 | tr -d '\n')
 # IOS_CERTIFICATE_PASSWORD        — password of the .p12
 # IOS_PROVISIONING_PROFILE_BASE64 — provisioning profile (.mobileprovision), base64
-# IOS_PROVISIONING_PROFILE_NAME   — the profile's name (e.g. "StrategyTown AppStore")
+# IOS_PROVISIONING_PROFILE_NAME   — the profile's name (e.g. "Rivalburg AppStore")
 # APPLE_TEAM_ID                   — 10-character Apple Developer team ID
 # ASC_API_KEY_BASE64              — App Store Connect API key (.p8), base64 (TestFlight)
 # ASC_API_KEY_ID                  — its key ID
 # ASC_API_ISSUER_ID               — its issuer ID
 # Optional repository variable IOS_EXPORT_METHOD: app-store-connect (default),
 # ad-hoc, release-testing, enterprise or debugging.
-# Bundle identifier: de.scheub.strategytown
+# Bundle identifier: de.scheub.rivalburg
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*']
     paths:
       - 'flutter_app/**'
@@ -33,26 +34,19 @@ on:
       - 'packages/game_world/**'
       - 'packages/game_scenarios/**'
       - '.github/workflows/release-ios.yml'
-      - '.github/scripts/**'
-  pull_request:
-    paths:
-      - 'flutter_app/**'
-      - 'packages/game_core/**'
-      - 'packages/game_world/**'
-      - 'packages/game_scenarios/**'
-      - '.github/workflows/release-ios.yml'
+      - 'tool/sdk_versions.env'
       - '.github/scripts/**'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  BUNDLE_ID: de.scheub.strategytown
+  BUNDLE_ID: de.scheub.rivalburg
 
 jobs:
   ipa:
@@ -60,12 +54,17 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
+          flutter-version: ${{ steps.sdk.outputs.FLUTTER_VERSION }}
           cache: true
 
       - name: Derive version
@@ -225,21 +224,36 @@ jobs:
 
       # ── Publish ─────────────────────────────────────────────────────────────
       - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: StrategyTown-${{ env.VERSION_LABEL }}-ipa
           path: StrategyTown-*.ipa
           if-no-files-found: error
-
-      - name: Add IPA to GitHub release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: false   # the Android workflow writes the notes
-          files: StrategyTown-*.ipa
 
       - name: Clean up signing material
         if: always()
         run: |
           [ -n "${KEYCHAIN_PATH:-}" ] && security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
           rm -rf ~/.appstoreconnect/private_keys flutter_app/ios/Flutter/CISigning.xcconfig
+
+  # The only job that may write to the repository: it adds the IPA of a tag to the release.
+  release:
+    if: github.ref_type == 'tag'
+    needs: ipa
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the IPA
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: StrategyTown-*-ipa
+          merge-multiple: true
+
+      - name: Add IPA to GitHub release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          generate_release_notes: false   # the Android workflow writes the notes
+          files: StrategyTown-*.ipa
+          fail_on_unmatched_files: true

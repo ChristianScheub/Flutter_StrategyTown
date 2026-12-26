@@ -38,7 +38,7 @@ void main() {
       expect(start['e'], 'start');
       expect(start['rulesVersion'], rulesVersion, reason: 'a fixture of another rules version is not replayed: record it again');
       expect(GameRecorder.canReplayExactly(text), isTrue);
-      expect(start['seed'], 3);
+      expect(start['seed'], 1);
       expect((start['notes'] as Map)['levels'], ['medium', 'hardRules', 'mediumEnhanced']);
       expect(entries.where((e) => e['e'] == 'round'), hasLength(60));
       expect(entries.last['e'], 'final');

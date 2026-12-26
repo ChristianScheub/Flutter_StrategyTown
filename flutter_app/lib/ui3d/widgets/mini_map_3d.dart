@@ -8,10 +8,14 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../hud/arrival_news.dart';
+import '../hud/waiting_units.dart';
+import 'arrival_mark.dart';
 import '../../widgets/explored_area.dart' show ExploredArea;
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
 import '../render/world_picture.dart';
+import '../hud/allies.dart';
 
 /// What the main view shows, as the mini map draws it: the tile coordinates
 /// of its middle and of the corners of its outline (empty before it has a size).
@@ -73,6 +77,8 @@ class MiniMap3D extends StatefulWidget {
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
   final MiniMapView view;
+  final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
   final Size size;
   final void Function(Position p) onJump;
 
@@ -88,6 +94,8 @@ class MiniMap3D extends StatefulWidget {
     required this.enemyBuildings,
     required this.view,
     required this.onJump,
+    this.arrivals = const [],
+    this.waiting = const [],
     this.size = const Size(184, 112),
     this.land,
   });
@@ -155,10 +163,19 @@ class _MiniMap3DState extends State<MiniMap3D> {
     super.dispose();
   }
 
+  /// The largest first picture, in pixels, that is made at once (a few milliseconds).
+  static const int _atOnce = 20000;
+
   void _ensureImage() {
-    // The picture of what is shown, in the colours of the owners of the land (no borders, no gold: at this size they only blur it). The
-    // first picture is made at once, the next ones (the land changes with every round) in the background.
-    _picture.ensure(widget.map, widget.explored, land: widget.land, borders: false, markOwn: false, background: _picture.image != null);
+    // The picture of what is shown, in the colours of the owners of the land (no borders, no gold: at this size they only blur it). A
+    // small first picture is made at once; a large one (a whole continent would hold up entering the game) and every later one (the
+    // land changes with every round) in the background. Until the first one is there the mini map shows its marks on its dark box.
+    final first = _picture.image == null;
+    // A first picture is finished before the next one is begun: a game that keeps changing would otherwise start it again and again.
+    if (first && _picture.working) return;
+    final e = widget.explored;
+    final large = (e.frameMaxX - e.frameMinX + 1) * (e.frameMaxY - e.frameMinY + 1) > _atOnce;
+    _picture.ensure(widget.map, e, land: widget.land, borders: false, markOwn: false, background: !first || large);
   }
 
   MiniMapFit _fit() {
@@ -219,6 +236,8 @@ class _MiniMap3DState extends State<MiniMap3D> {
               myBuildings: widget.myBuildings,
               myUnits: widget.myUnits,
               enemyBuildings: widget.enemyBuildings,
+              arrivals: widget.arrivals,
+              waiting: widget.waiting,
               explored: widget.explored,
               dots: _dots,
               devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
@@ -241,6 +260,8 @@ class _MiniMap3DPainter extends CustomPainter {
   final List<Building> myBuildings;
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
+  final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
   final ExploredArea explored;
   final _MiniMapDots dots;
   final double devicePixelRatio;
@@ -256,6 +277,8 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.myBuildings,
     required this.myUnits,
     required this.enemyBuildings,
+    required this.arrivals,
+    required this.waiting,
     required this.explored,
     required this.devicePixelRatio,
   }) : super(repaint: dots);
@@ -277,6 +300,20 @@ class _MiniMap3DPainter extends CustomPainter {
     // The dots change with the game only, not with the camera: drawn again
     // only when one of them moved.
     dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
+    // What waits: a hollow grey ring.
+    for (final unit in waiting) {
+      canvas.drawCircle(
+          fit.toBox(unit.place.x + 0.5, unit.place.y + 0.5),
+          4,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..color = const Color(0xFFC9CCD1));
+    }
+    // What is on its way, in the same forms as on the map.
+    for (final coming in arrivals) {
+      paintArrivalMark(canvas, fit.toBox(coming.place.x + 0.5, coming.place.y + 0.5), coming.kind, coming.rounds, 14, number: false);
+    }
     // What the main view shows.
     var outline = view.corners;
     if (view.bounded && (explored.count > 0 || explored.showAll)) {
@@ -315,7 +352,7 @@ class _MiniMap3DPainter extends CustomPainter {
       // Without fog of war every building of every rival is there (a scenario has thousands): only
       // their cities, small, so that the picture of the land stays.
       if (explored.showAll && b.type != BuildingType.cityCenter) continue;
-      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), const Color(0xFFE5574B));
+      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), Allies.mark(b.ownerID, const Color(0xFFE5574B)));
     }
     for (final b in myBuildings) {
       dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFF5B9BE6));
@@ -336,6 +373,8 @@ class _MiniMap3DPainter extends CustomPainter {
       old.myUnits != myUnits ||
       old.myBuildings != myBuildings ||
       old.enemyBuildings != enemyBuildings ||
+      !listEquals(old.arrivals, arrivals) ||
+      !listEquals(old.waiting, waiting) ||
       old.fit.scale != fit.scale;
 }
 

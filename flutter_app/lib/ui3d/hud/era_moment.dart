@@ -10,7 +10,9 @@ import 'era_chip.dart';
 import 'era_view.dart';
 import 'feel.dart';
 import 'hud_style.dart';
+import 'research_texts.dart';
 import '../../l10n/engine_texts.dart';
+import 'scroll_hint.dart';
 
 /// What the moment of a new era says (the first time full screen, later a
 /// banner): the era and how it stands to the rivals the player may see.
@@ -51,9 +53,18 @@ class EraStamp extends StatefulWidget {
   final VoidCallback onDone;
 
   /// How long it stays before it leaves by itself.
-  final Duration stay;
+  final Duration? stay;
 
-  const EraStamp({super.key, required this.moment, required this.onDone, this.stay = const Duration(seconds: 5)});
+  /// The technologies the new era opens (the first few are named).
+  final List<Technology> brought;
+
+  /// Opens the research screen (null: the stamp only announces).
+  final VoidCallback? onSee;
+
+  const EraStamp({super.key, required this.moment, required this.onDone, this.stay, this.brought = const [], this.onSee});
+
+  /// How many of [brought] are named.
+  static const int named = 3;
 
   @override
   State<EraStamp> createState() => _EraStampState();
@@ -68,7 +79,8 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
     super.initState();
     _c.forward();
     Feel.heavy();
-    _timer = Timer(widget.stay, () {
+    // With something to read it stays longer.
+    _timer = Timer(widget.stay ?? Duration(seconds: widget.brought.isEmpty ? 5 : 15), () {
       if (mounted) widget.onDone();
     });
   }
@@ -84,13 +96,15 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final m = widget.moment;
     final still = MediaQuery.disableAnimationsOf(context);
+    // A phone held sideways: smaller, and what is new side by side, so the button is in view.
+    final low = MediaQuery.sizeOf(context).height < 560;
     return Material(
       color: const Color(0xE6070B10),
       child: InkWell(
         key: const ValueKey('eraStamp'),
         onTap: widget.onDone,
         child: Stack(children: [
-          const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Sparks()))),
+          const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: StampSparks()))),
           Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -106,17 +120,63 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(context.t('eraMoment:newEra'),
                       style: TextStyle(color: HudStyle.muted, fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 2)),
-                  const SizedBox(height: 14),
-                  SizedBox(width: 130, height: 110, child: PopIn(duration: const Duration(milliseconds: 900), child: EraBadge(m.roman, size: 96, key: const ValueKey('eraStampNumeral')))),
-                  const SizedBox(height: 16),
+                  SizedBox(height: low ? 4 : 14),
+                  SizedBox(
+                      width: low ? 76 : 130,
+                      height: low ? 62 : 110,
+                      child: PopIn(
+                          duration: const Duration(milliseconds: 900),
+                          child: EraBadge(m.roman, size: low ? 54 : 96, key: const ValueKey('eraStampNumeral')))),
+                  SizedBox(height: low ? 4 : 16),
                   Text(m.name,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: HudStyle.text, fontSize: 34, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 6),
+                      style: TextStyle(color: HudStyle.text, fontSize: low ? 24 : 34, fontWeight: FontWeight.w800)),
+                  SizedBox(height: low ? 2 : 6),
                   Text(context.t('eraMoment:roundStanding', args: {'round': m.round, 'standing': m.standing}),
                       textAlign: TextAlign.center, style: const TextStyle(color: HudStyle.muted, fontSize: 16)),
-                  const SizedBox(height: 28),
-                  Text(context.t('eraMoment:tapToSkip'), style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+                  if (widget.brought.isNotEmpty) ...[
+                    SizedBox(height: low ? 8 : 16),
+                    Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                    for (final t in widget.brought.take(EraStamp.named))
+                      Container(
+                        key: ValueKey('eraNew-${t.id}'),
+                        // Side by side in a low window, else one under the other.
+                        width: low ? 200 : 340,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                            color: const Color(0xFF18212D),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFF2C3745))),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(t.nameIn(context),
+                              style: const TextStyle(color: HudStyle.text, fontSize: 15, fontWeight: FontWeight.w700)),
+                          Text(techBenefit(context, t), style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+                        ]),
+                      ),
+                    ]),
+                    if (widget.brought.length > EraStamp.named)
+                      Text(context.t('eraMoment:andMore', args: {'count': widget.brought.length - EraStamp.named}),
+                          style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
+                  ],
+                  if (widget.onSee != null && widget.brought.isNotEmpty) ...[
+                    SizedBox(height: low ? 6 : 12),
+                    FilledButton(
+                      key: const ValueKey('eraStampSee'),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: HudStyle.gold,
+                          foregroundColor: const Color(0xFF241A08),
+                          minimumSize: const Size(200, 48),
+                          shape: const StadiumBorder()),
+                      onPressed: widget.onSee,
+                      child: Text(context.t('eraMoment:seeNew'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                  // A low window has no room for the hint.
+                  if (!low) ...[
+                    const SizedBox(height: 28),
+                    Text(context.t('eraMoment:tapToSkip'), style: TextStyle(color: HudStyle.muted, fontSize: 14)),
+                  ],
                 ]),
               ),
             ),
@@ -128,8 +188,8 @@ class _EraStampState extends State<EraStamp> with SingleTickerProviderStateMixin
 }
 
 /// A few golden dots, always at the same places (no random state).
-class _Sparks extends CustomPainter {
-  const _Sparks();
+class StampSparks extends CustomPainter {
+  const StampSparks();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -141,7 +201,7 @@ class _Sparks extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _Sparks old) => false;
+  bool shouldRepaint(covariant StampSparks old) => false;
 }
 
 /// The short banner of every later era: the numeral, the name, and a link to
@@ -243,6 +303,9 @@ class NoticeBanner extends StatefulWidget {
 
   /// Shows the place the notice is about ("Show": the view jumps there).
   final VoidCallback? onShow;
+
+  /// The words of the "Show" button, where the short one says too little.
+  final String? showLabel;
   final Duration stay;
 
   const NoticeBanner(
@@ -253,6 +316,7 @@ class NoticeBanner extends StatefulWidget {
       required this.onClose,
       this.onReport,
       this.onShow,
+      this.showLabel,
       this.stay = const Duration(seconds: 6)});
 
   @override
@@ -278,39 +342,53 @@ class _NoticeBannerState extends State<NoticeBanner> {
   }
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        child: Container(
-          key: const ValueKey('noticeBanner'),
-          constraints: const BoxConstraints(maxWidth: 520, minHeight: 56),
-          padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-          decoration: HudStyle.box(color: const Color(0xF2131A24), radius: 16),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            PopIn(child: widget.leading),
-            const SizedBox(width: 10),
+  Widget build(BuildContext context) {
+    final actions = [
+      if (widget.onShow != null) _action('noticeBannerShow', widget.showLabel ?? context.t('eraMoment:show'), widget.onShow!),
+      if (widget.onReport != null) _action('noticeBannerReport', context.t('eraMoment:roundReport'), widget.onReport!),
+    ];
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        key: const ValueKey('noticeBanner'),
+        // Never more than a good part of the screen: with very large text it scrolls.
+        constraints: BoxConstraints(maxWidth: 520, minHeight: 56, maxHeight: MediaQuery.sizeOf(context).height * 0.45),
+        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+        decoration: HudStyle.box(color: const Color(0xF2131A24), radius: 16),
+        child: IntrinsicWidth(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // Only the words scroll: the close button and the two actions stay in sight.
             Flexible(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.title,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
-                Text(widget.text,
-                    maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              child: Row(children: [
+                PopIn(child: widget.leading),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ScrollHint(
+                    strip: true,
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(widget.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
+                      Text(widget.text, style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+                    ]),
+                  ),
+                ),
+                IconButton(tooltip: context.t('common:close'), icon: const Icon(Icons.close, size: 20), onPressed: widget.onClose),
               ]),
             ),
-            if (widget.onShow != null)
-              TextButton(
-                key: const ValueKey('noticeBannerShow'),
-                style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch)),
-                onPressed: widget.onShow,
-                child: Text(context.t('eraMoment:show'), style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
-              ),
-            if (widget.onReport != null)
-              TextButton(
-                key: const ValueKey('noticeBannerReport'),
-                onPressed: widget.onReport,
-                child: Text(context.t('eraMoment:roundReport'), style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
-              ),
-            IconButton(tooltip: context.t('common:close'), icon: const Icon(Icons.close, size: 20), onPressed: widget.onClose),
+            // The buttons have their own row: beside the text they left the title no room.
+            if (actions.isNotEmpty) Wrap(alignment: WrapAlignment.end, spacing: 4, children: actions),
           ]),
         ),
+      ),
+    );
+  }
+
+  Widget _action(String key, String label, VoidCallback onPressed) => TextButton(
+        key: ValueKey(key),
+        style: TextButton.styleFrom(minimumSize: const Size(64, HudStyle.touch), foregroundColor: HudStyle.gold),
+        onPressed: onPressed,
+        child: Text(label, style: const TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w700)),
       );
 }

@@ -1,3 +1,4 @@
+import 'dart:io' show stdout;
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
 import 'package:shelf/shelf.dart';
@@ -22,7 +23,7 @@ class UnitHandlers {
       
       // Check if we have any players, if not initialize one
       if (gameState.playerManager.playerCount == 0) {
-        print('No players found, initializing a new player...');
+        stdout.writeln('No players found, initializing a new player...');
         gameInterface.addHumanPlayer("Player 1");
         // Initialize starting units for the new player
         final initService = container.read(initGameForGuiServiceProvider);
@@ -59,7 +60,7 @@ class UnitHandlers {
         'players': gameState.playerManager.players.keys.toList(),
       });
     } catch (e) {
-      print('Error in listPlayerUnits: $e');
+      stdout.writeln('Error in listPlayerUnits: $e');
       return ApiResponseHelper.errorResponse('Error retrieving player units: $e');
     }
   }
@@ -95,7 +96,7 @@ class UnitHandlers {
         'players': gameState.playerManager.players.keys.toList(),
       });
     } catch (e) {
-      print('Error in getPlayerUnits: $e');
+      stdout.writeln('Error in getPlayerUnits: $e');
       return ApiResponseHelper.errorResponse('Error retrieving player units: $e');
     }
   }

@@ -1,3 +1,4 @@
+import '../../models/same_entry.dart';
 import '../../rules/movement_rules.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/game/diplomacy.dart';
@@ -12,6 +13,7 @@ import '../../rules/city_area.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/path_finder.dart';
+import '../../models/same_sort.dart';
 
 /// Map queries for the AI. Movement in this game is a hop: a unit can go to
 /// any walkable tile within its remaining action points (Manhattan distance),
@@ -26,13 +28,15 @@ class MapScan {
 
   bool _bad(Position p) => danger != null && danger!(p);
 
-  /// The farthest point of [route] reachable with [budget] steps without
+  /// The farthest point of [route] up to [end] (how far the unit walks) without
   /// entering a danger tile, or null if even the first step is dangerous.
-  Position? _safeStep(List<Position> route, int budget) {
+  Position? _safeStep(List<Position> route, Position? end) {
+    if (end == null) return null;
     var last = -1;
-    for (var i = 0; i < route.length && i < budget; i++) {
+    for (var i = 0; i < route.length; i++) {
       if (_bad(route[i])) break;
       last = i;
+      if (route[i] == end) break;
     }
     return last < 0 ? null : route[last];
   }
@@ -119,7 +123,7 @@ class MapScan {
         for (var k = 0, count = hint?.length ?? units.length; k < count; k++) {
           final i = hint == null ? k : hint[k];
           final a = before[i], b = units[i];
-          if (identical(a, b)) continue;
+          if (sameEntry(a, b)) continue;
           final was = hostile(a), now = hostile(b);
           if (++changed > 8 || was != now || (was && a.position != b.position)) {
             same = false;
@@ -159,19 +163,20 @@ class MapScan {
   /// lake), it falls back to the reachable tile closest to the target.
   /// Returns null if the unit cannot get any closer.
   Position? stepToward(Unit unit, Position target, {int reserve = 0, bool covert = false}) {
+    // Half a point is enough to walk on (onto own land).
+    if (unit.moveHalves <= 2 * reserve) return null;
     final budget = unit.actionsLeft - reserve;
-    if (budget <= 0) return null;
     final route = PathFinder.path(state, unit, target, covert: covert);
     if (route != null) {
       if (route.isEmpty) return null;
-      if (danger != null) return _safeStep(route, MovementRules.reachBudget(state, unit, reserve: reserve));
+      if (danger != null) return _safeStep(route, MovementRules.legEnd(state, unit, route, reserve: reserve));
       return MovementRules.legEnd(state, unit, route, reserve: reserve);
     }
     final reach = PathFinder.reachable(state, unit, budget, covert: covert);
     Position? best;
     var bestD = unit.position.manhattanDistance(target);
     reach.forEach((p, cost) {
-      if (cost == 0 || _bad(p)) return;
+      if (p == unit.position || _bad(p)) return;
       final d = p.manhattanDistance(target);
       if (d < bestD) {
         bestD = d;
@@ -198,7 +203,7 @@ class MapScan {
         if (tile(p).isWalkable && !_bad(p)) candidates.add(p);
       }
     }
-    candidates.sort((a, b) => a.manhattanDistance(unit.position)
+    candidates.sortSame((a, b) => a.manhattanDistance(unit.position)
         .compareTo(b.manhattanDistance(unit.position)));
     List<Position>? best;
     for (final c in candidates.take(10)) {
@@ -210,7 +215,7 @@ class MapScan {
     }
     if (best == null && noRoute != null) return noRoute(direct) ?? direct;
     if (best == null || best.isEmpty) return direct;
-    if (danger != null) return _safeStep(best, MovementRules.reachBudget(state, unit));
+    if (danger != null) return _safeStep(best, MovementRules.legEnd(state, unit, best));
     return MovementRules.legEnd(state, unit, best);
   }
 
@@ -220,12 +225,12 @@ class MapScan {
     if (unit.position.manhattanDistance(target) <= range && !_bad(unit.position)) {
       return unit.position;
     }
+    if (unit.moveHalves <= 2 * reserve) return null;
     final budget = unit.actionsLeft - reserve;
-    if (budget <= 0) return null;
     Position? best;
     var bestCost = 1 << 30;
     PathFinder.reachable(state, unit, budget).forEach((p, cost) {
-      if (cost == 0 || cost >= bestCost || _bad(p)) return;
+      if (p == unit.position || cost >= bestCost || _bad(p)) return;
       if (p.manhattanDistance(target) <= range) {
         best = p;
         bestCost = cost;

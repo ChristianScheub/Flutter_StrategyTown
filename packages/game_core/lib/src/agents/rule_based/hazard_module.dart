@@ -31,7 +31,7 @@ class HazardModule {
     Position? best;
     var bestCost = 1 << 30;
     for (final e in reach.entries) {
-      if (e.value <= 0 || TerrainEvents.hazardAt(s.state, e.key)) continue;
+      if (e.key == u.position || TerrainEvents.hazardAt(s.state, e.key)) continue;
       if (e.value < bestCost ||
           (e.value == bestCost && best != null && (e.key.y < best.y || (e.key.y == best.y && e.key.x < best.x)))) {
         best = e.key;

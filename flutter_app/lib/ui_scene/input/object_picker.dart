@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 
 import '../../ui3d/input/tap_resolver.dart' show PickedKind, PickedObject;
 import '../camera/view_geometry.dart';
+import '../models/objects/sight_plan.dart';
 
 /// A thing on the map a tap can land on, as a vertical cylinder standing on the
 /// ground (a coarse stand-in for the model's shape).
@@ -19,8 +20,11 @@ class PickCandidate {
   /// How far above the ground it floats (aircraft).
   final double lift;
 
+  /// How far from its tile's centre it stands, along x and y (a unit in front of a building).
+  final double step;
+
   const PickCandidate(this.kind, this.id, this.position,
-      {this.height = 1.2, this.radius = 0.4, this.lift = 0});
+      {this.height = 1.2, this.radius = 0.4, this.lift = 0, this.step = 0});
 }
 
 /// Finds the model a ray hits. Pure; the sizes are the placeholders' sizes and
@@ -34,7 +38,7 @@ class ObjectPicker {
     PickCandidate? best;
     var bestT = double.infinity;
     for (final c in candidates) {
-      final t = _hit(ray, c, groundAt(c.position.x.toDouble(), c.position.y.toDouble()));
+      final t = _hit(ray, c, groundAt(c.position.x + c.step, c.position.y + c.step));
       if (t != null && t < bestT) {
         bestT = t;
         best = c;
@@ -45,7 +49,7 @@ class ObjectPicker {
 
   /// The ray parameter where it enters the cylinder, or null.
   static double? _hit(MapRay ray, PickCandidate c, double ground) {
-    final cx = c.position.x.toDouble(), cz = c.position.y.toDouble();
+    final cx = c.position.x + c.step, cz = c.position.y + c.step;
     final ox = ray.origin.x - cx, oz = ray.origin.z - cz;
     final dx = ray.direction.x, dz = ray.direction.z;
     final a = dx * dx + dz * dz;
@@ -80,6 +84,9 @@ class PickSizes {
   static const double buildingHeight = 1.6, buildingRadius = 0.7;
   static const double unitHeight = 0.9, unitRadius = 0.35;
   static const double airLift = 1.5;
+
+  /// The drawn figure of a unit, tighter than [unitHeight] and [unitRadius]: a tap on it is a tap on the unit.
+  static const double figureHeight = 0.5, figureRadius = 0.24;
 }
 
 /// The candidates of the game: own and enemy buildings and units. An enemy
@@ -92,6 +99,9 @@ List<PickCandidate> pickCandidates({
   bool Function(Position p)? inSight,
 }) {
   bool seen(Position p) => inSight == null || inSight(p);
+  // Units on a building's tile stand in front of it (not aircraft and ships).
+  final steps = unitSteps([...buildings, ...enemyBuildings]);
+  double stepOf(Unit u) => u.isAir || u.isNaval ? 0 : steps[u.position] ?? 0;
   return [
     for (final b in buildings)
       PickCandidate(PickedKind.ownBuilding, b.id, b.position,
@@ -102,11 +112,38 @@ List<PickCandidate> pickCandidates({
             height: PickSizes.buildingHeight, radius: PickSizes.buildingRadius),
     for (final u in units)
       PickCandidate(PickedKind.ownUnit, u.id, u.position,
-          height: PickSizes.unitHeight, radius: PickSizes.unitRadius, lift: u.isAir ? PickSizes.airLift : 0),
+          height: PickSizes.unitHeight, radius: PickSizes.unitRadius, lift: u.isAir ? PickSizes.airLift : 0, step: stepOf(u)),
     for (final u in enemyUnits)
       if (seen(u.position))
         PickCandidate(PickedKind.enemyUnit, u.id, u.position,
-            height: PickSizes.unitHeight, radius: PickSizes.unitRadius, lift: u.isAir ? PickSizes.airLift : 0),
+            height: PickSizes.unitHeight, radius: PickSizes.unitRadius, lift: u.isAir ? PickSizes.airLift : 0, step: stepOf(u)),
   ];
 }
 
+
+/// The units of [candidates] on the ground as tight as they are drawn. Aircraft are left out: their pick column reaches
+/// far above the model and must not take the taps meant for the ground behind it.
+List<PickCandidate> figureCandidates(Iterable<PickCandidate> candidates) => [
+      for (final c in candidates)
+        if ((c.kind == PickedKind.ownUnit || c.kind == PickedKind.enemyUnit) && c.lift == 0)
+          PickCandidate(c.kind, c.id, c.position,
+              height: PickSizes.figureHeight, radius: PickSizes.figureRadius, lift: c.lift, step: c.step),
+    ];
+
+/// [candidates] with the units lifted onto the floor of a building or the parapet they stand on (see [standHeight]).
+List<PickCandidate> onFloors(
+    List<PickCandidate> candidates, Map<Position, double> steps, double Function(double x, double z) ground,
+    {Set<Position> parapets = const {}}) {
+  return [
+    for (final c in candidates)
+      if ((c.step == 0 && !parapets.contains(c.position)) || c.lift != 0 || c.kind == PickedKind.ownBuilding || c.kind == PickedKind.enemyBuilding)
+        c
+      else
+        PickCandidate(c.kind, c.id, c.position,
+            height: c.height,
+            radius: c.radius,
+            step: c.step,
+            lift: standHeight(c.position.x + c.step, c.position.y + c.step, steps, ground, parapets: parapets) -
+                ground(c.position.x + c.step, c.position.y + c.step)),
+  ];
+}

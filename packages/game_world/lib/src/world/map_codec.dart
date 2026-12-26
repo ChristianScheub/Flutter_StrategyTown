@@ -256,10 +256,10 @@ abstract final class MapCodec {
     return (span(frame.width, cx), span(frame.height, cy));
   }
 
-  /// 32-bit FNV-1a over [bytes] from [from] on. The multiplication by the prime 0x01000193 (2^24 + 0x193) is split, so that
+  /// 32-bit FNV-1a over [bytes] from [from] on, starting at [basis] (another basis gives an independent second hash). The multiplication by the prime 0x01000193 (2^24 + 0x193) is split, so that
   /// no intermediate number reaches 2^53 and the result is the same on the web as on the device.
-  static int fnv1a(Uint8List bytes, [int from = 0]) {
-    var h = 0x811c9dc5;
+  static int fnv1a(Uint8List bytes, [int from = 0, int basis = 0x811c9dc5]) {
+    var h = basis;
     for (var i = from; i < bytes.length; i++) {
       final x = (h ^ bytes[i]) & 0xffffffff;
       h = (x * 0x193 + (x & 0xff) * 0x1000000) & 0xffffffff;

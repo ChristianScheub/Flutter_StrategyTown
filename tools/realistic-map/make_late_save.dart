@@ -33,7 +33,6 @@ void main(List<String> args) {
   c.read(initGameForGuiServiceProvider).initAITestGame(
         aiPlayerCount: players,
         distance: distance,
-        worldStyle: WorldStyle.realistic,
       );
   final ctl = c.read(gameControllerProvider);
   final watch = Stopwatch()..start();

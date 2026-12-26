@@ -9,6 +9,8 @@ import 'auto_order.dart';
 import 'auto_travel_service.dart';
 import 'march_service.dart';
 import 'worker_autopilot.dart';
+import '../autopilot/hub_settings.dart';
+import '../autopilot/savings.dart';
 import '../../utils/unit_names.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
@@ -25,9 +27,11 @@ class AutoHarvestRunner extends ChangeNotifier {
     required this.read,
     required this.dispatch,
     this.seen,
+    GameState Function(GameState)? asKnown,
     void Function(void Function())? schedule,
     this.maxUnitsPerTurn = AutoHarvestService.maxUnitsPerTurn,
-  }) : _schedule = schedule ?? scheduleMicrotask;
+  }) : asKnown = asKnown ?? ((s) => s),
+        _schedule = schedule ?? scheduleMicrotask;
 
   /// At most this many units that can still act are planned for in one turn
   /// (see [AutoHarvestService.maxUnitsPerTurn]).
@@ -35,6 +39,10 @@ class AutoHarvestRunner extends ChangeNotifier {
 
   /// The current game state.
   final GameState Function() read;
+
+  /// A state of the game as the player knows it (with fog of war without what it cannot see): the lines and turns shown are worked
+  /// out on it, as the orders are.
+  final GameState Function(GameState) asKnown;
 
   /// Gives a command to the game (the game controller's dispatch).
   final ActionResult Function(GameCommand command) dispatch;
@@ -60,6 +68,51 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// "Stop all" of the hub: the autopilot gives no new orders while it is set.
   bool paused = false;
 
+  /// What saving areas above an area keep from it (set by the hub): for the buildings that the autopilot's workers and
+  /// architects put up on arrival. A building the player ordered is never held back.
+  Map<ResourceType, int> Function(AutopilotArea area, GameState state, String me)? held;
+
+  /// The next building a worker of the autopilot is on its way to put up, for saving up.
+  SavingTarget? savingTarget(GameState state, String me) {
+    if (!_autopilot.isOn) return null;
+    for (final id in _orders.keys.toList()..sort()) {
+      final order = _orders[id]!;
+      final type = order.build;
+      if (!order.auto || type == null) continue;
+      final unit = GameState.unitById(state.units, id);
+      if (unit == null || unit.ownerID != me || WorkerAutopilot.resourceFor(unit.type) == null) continue;
+      return SavingTarget(type.nameIn(null), ResearchRules.buildCost(state, me, type));
+    }
+    return null;
+  }
+
+  /// The game as the order of [unitId] may spend from it.
+  GameState _spendable(GameState state, String playerId, String unitId, AutoOrder order) {
+    if (!order.auto || order.build == null || held == null) return state;
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null) return state;
+    final area = unit.type == UnitType.architect ? AutopilotArea.architects : AutopilotArea.workers;
+    return Savings.stateWithout(state, playerId, held!(area, state, playerId));
+  }
+
+  /// Where the player could pay but the saving keeps the money, the unit says that instead of naming what is missing.
+  AutoNotice _whyWaiting(AutoNotice notice, GameState real, GameState spendable, AutoOrder order) {
+    final type = order.build;
+    if (notice.kind != AutoNoticeKind.waitingToBuild || identical(real, spendable) || type == null) return notice;
+    final unit = GameState.unitById(real.units, notice.unitId);
+    if (unit == null || !real.getPlayerResources(unit.ownerID).hasEnoughMultiple(ResearchRules.buildCost(real, unit.ownerID, type))) {
+      return notice;
+    }
+    return AutoNotice(
+        notice.unitId,
+        notice.kind,
+        tr('savings:waits', args: {
+          'name': unit.type.nameIn(null),
+          'what': type.nameIn(null),
+          'at': '(${order.destination!.x}, ${order.destination!.y})',
+        }));
+  }
+
   /// The autopilot conductor starts the turn (in the order of the hub): [observe]
   /// then does not run the orders itself.
   bool deferTurn = false;
@@ -84,8 +137,16 @@ class AutoHarvestRunner extends ChangeNotifier {
   void setAutopilot(WorkerAutopilot autopilot) {
     if (autopilot == _autopilot) return;
     _autopilot = autopilot;
-    notifyListeners();
+    // Its own autopilot goes before a rally point.
     final state = read();
+    // (not while the autopilots rest: then the point applies; they take the units over once they go on)
+    if (!paused) {
+      endRally([
+        for (final u in state.units)
+          if (u.ownerID == state.currentPlayerId && autopilot.modeOf(u.type) != WorkerMode.off) u.id,
+      ]);
+    }
+    notifyListeners();
     if (autopilot.isOn && state.isHumanPlayer(state.currentPlayerId) && !state.isGameOver) {
       _runUnits(state.currentPlayerId);
     }
@@ -212,6 +273,96 @@ class AutoHarvestRunner extends ChangeNotifier {
   AutoOrder? orderOf(String unitId) => _orders[unitId];
   bool hasOrder(String unitId) => _orders.containsKey(unitId);
 
+  /// The unit whose order is being carried out right now (its order may be gone already).
+  String? _acting;
+  bool isActing(String unitId) => _acting == unitId;
+
+  // ---- rally points (see `RallyRunner`) ------------------------------------------------
+
+  /// Units that reached their rally point and wait there: they have no order, the autopilots leave them alone, and they are
+  /// free again as soon as the player moves, commands or releases them.
+  final Set<String> _posted = {};
+  Set<String> get waitingAtRally => Set.unmodifiable(_posted);
+  bool isWaitingAtRally(String unitId) => _posted.contains(unitId);
+
+  /// Walking to a rally point or waiting there.
+  bool onRally(String unitId) => _posted.contains(unitId) || (_orders[unitId]?.rally ?? false);
+
+  /// Sends the new unit [unitId] to the rally point [goal]; it waits there. Never replaces an order. Returns why it cannot go,
+  /// or null (also when it already has an order, and is left alone).
+  TravelRefusal? sendToRally(String unitId, Position goal, String buildingId) {
+    final state = read();
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null) return TravelRefusal.notYours;
+    if (_orders.containsKey(unitId)) return null;
+    final refused = AutoTravelService.check(state, unit, goal);
+    if (refused == TravelRefusal.alreadyThere) {
+      if (_posted.add(unitId)) notifyListeners();
+      return null;
+    }
+    if (refused != null) return refused;
+    _replace(unitId, AutoOrder.travel(goal, rallyFrom: buildingId));
+    _routes.forget(unitId);
+    notifyListeners();
+    _runUnits(state.currentPlayerId, only: unitId);
+    return null;
+  }
+
+  /// A walking unit follows its building's point to [goal]. Where it cannot be sent there now (not its owner's turn, no way),
+  /// it keeps the order it has.
+  void redirectRally(String unitId, Position goal, String buildingId) {
+    final state = read();
+    final unit = GameState.unitById(state.units, unitId);
+    if (unit == null || !(_orders[unitId]?.rally ?? false) || _orders[unitId]!.destination == goal) return;
+    final refused = AutoTravelService.check(state, unit, goal);
+    if (refused != null && refused != TravelRefusal.alreadyThere) return;
+    endRally([unitId]);
+    sendToRally(unitId, goal, buildingId);
+  }
+
+  /// Ends the rally business of [unitIds] ("Release", "Keep here"): they stay where they are and are free, also for the
+  /// autopilots. Units that are not on a rally are left as they are.
+  void endRally(Iterable<String> unitIds) {
+    var changed = false;
+    for (final id in unitIds.toList()) {
+      changed |= _posted.remove(id);
+      if (_orders[id]?.rally ?? false) {
+        _orders.remove(id);
+        _routes.forget(id);
+        _stuck.remove(id);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// The waiting units a save brought.
+  void restoreWaiting(Iterable<String> unitIds, GameState state) {
+    _posted
+      ..clear()
+      ..addAll([
+        for (final id in unitIds)
+          if (GameState.unitById(state.units, id) case final u? when state.isHumanPlayer(u.ownerID) && !_orders.containsKey(id)) id,
+      ]);
+    notifyListeners();
+  }
+
+  /// A waiting unit that was moved, used, captured or lost is no longer waiting.
+  void _releaseChanged(GameState before, GameState next, {required bool own}) {
+    var changed = false;
+    for (final id in _posted.toList()) {
+      final was = GameState.unitById(before.units, id);
+      final now = GameState.unitById(next.units, id);
+      final gone = now == null || !next.isHumanPlayer(now.ownerID) || (was != null && was.ownerID != now.ownerID);
+      final used = !own &&
+          was != null &&
+          now != null &&
+          (now.position != was.position || (next.turn == before.turn && now.actionsLeft < was.actionsLeft));
+      if (gone || used) changed |= _posted.remove(id);
+    }
+    if (changed) notifyListeners();
+  }
+
   /// True while the runner gives its own commands.
   bool _running = false;
 
@@ -281,7 +432,8 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (unit == null) return TravelRefusal.notYours;
     final refused = AutoTravelService.check(state, unit, destination);
     if (refused != null) return refused;
-    _replace(unitId, AutoOrder.travel(destination, build: build));
+    final ship = AutoTravelService.canStandOn(state, unit, destination) ? null : AutoTravelService.shipAt(state, unit, destination);
+    _replace(unitId, AutoOrder.travel(destination, build: build, boat: ship?.id));
     _waiting.remove(unitId);
     _stuck.remove(unitId);
     _routes.forget(unitId);
@@ -293,7 +445,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// The enemy a sent unit waits for (null: it walks on).
   Unit? travelWaitsFor(GameState state, Unit unit) {
     final order = orderOf(unit.id);
-    return order == null ? null : AutoTravelService.waitsFor(state, unit, order, routes: _routes);
+    return order == null ? null : AutoTravelService.waitsFor(asKnown(state), unit, order, routes: _routes);
   }
 
   /// "Go anyway": the sent unit walks on although enemies are in reach, at
@@ -302,7 +454,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final order = orderOf(unitId);
     final goal = order?.destination;
     if (order == null || goal == null) return;
-    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true));
+    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true, rallyFrom: order.rallyFrom, boat: order.boat));
     _stuck.remove(unitId);
     notifyListeners();
     _runUnits(read().currentPlayerId, only: unitId);
@@ -318,7 +470,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final state = read();
     final units = [
       for (final id in unitIds)
-        if (GameState.unitById(state.units, id) case final u?) u,
+        ?GameState.unitById(state.units, id),
     ];
     final lead = MarchService.pacer(units, state: state) ?? units.firstOrNull;
     if (lead == null) return const MarchStart(null, 0, null, TravelRefusal.notYours);
@@ -327,7 +479,8 @@ class AutoHarvestRunner extends ChangeNotifier {
     final members = <String>[];
     TravelRefusal? refused;
     for (final u in units) {
-      final why = AutoTravelService.check(state, u, goal);
+      // A march is no boarding order: who cannot stand on the goal stays out, a ship there or not.
+      final why = AutoTravelService.canStandOn(state, u, goal) ? AutoTravelService.check(state, u, goal) : TravelRefusal.cannotEnter;
       if (why == null) {
         members.add(u.id);
       } else {
@@ -395,7 +548,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final lead = MarchService.pacer(members, state: state) ??
         (members.isEmpty ? null : members.reduce((a, b) => MovementRules.fullReach(state, a) <= MovementRules.fullReach(state, b) ? a : b));
     if (lead == null) return null;
-    return AutoTravelService.plannedRoute(state, lead, goal, _routes);
+    return AutoTravelService.plannedRoute(asKnown(state), lead, goal, _routes);
   }
 
   /// The march [group] walks on past the enemies that stopped it ("Go on"):
@@ -443,11 +596,24 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (_orders.length != before) notifyListeners();
   }
 
+  /// The destination of a boarding order is where the ship lies now: it follows the ship.
+  void _followShips(GameState state) {
+    for (final e in _orders.entries.toList()) {
+      final order = e.value;
+      if (order.boat == null) continue;
+      final at = GameState.unitById(state.units, order.boat!)?.position;
+      if (at == null || at == order.destination) continue;
+      _orders[e.key] = AutoOrder.travel(at, boat: order.boat, anyway: order.anyway, auto: order.auto);
+      _routes.forget(e.key);
+    }
+  }
+
   /// Gives [unitId] the order [order]; a march the unit leaves behind empty
   /// is forgotten.
   void _replace(String unitId, AutoOrder order) {
     final old = _orders[unitId]?.group;
     _orders[unitId] = order;
+    _posted.remove(unitId);
     _handsOff.remove(unitId);
     if (old != null && old != order.group && !_orders.values.any((o) => o.group == old)) _forgetMarch(old);
   }
@@ -482,6 +648,13 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// player is told once, not every turn.
   final Set<String> _waiting = {};
 
+  /// Drops the order of [unitId] without taking the unit over: another order of the player's (a blueprint) replaces it.
+  void dropOrder(String unitId) {
+    final handed = _handsOff.contains(unitId);
+    clearOrder(unitId);
+    if (!handed) _handsOff.remove(unitId);
+  }
+
   /// Switches the order of [unitId] off.
   void clearOrder(String unitId) {
     _routes.forget(unitId);
@@ -497,7 +670,13 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// Turns until a travelling unit arrives, as the chip, the message and the
   /// numbered stops on the map give them: from its planned route ([travelRoute]).
   /// Null: no travel order or no route found.
-  int? travelTurns(GameState state, Unit unit) => travelRoute(state, unit)?.turns;
+  int? travelTurns(GameState state, Unit unit) {
+    final boat = _orders[unit.id]?.boat;
+    if (boat == null) return travelRoute(state, unit)?.turns;
+    final known = asKnown(state);
+    final ship = GameState.unitById(known.units, boat);
+    return ship == null ? null : AutoTravelService.boardingTurns(known, unit, ship);
+  }
 
   /// The way a travelling unit is expected to walk from where it stands to
   /// its destination (null: no travel order, or no route found). Uses the
@@ -505,7 +684,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   TravelRoute? travelRoute(GameState state, Unit unit) {
     final goal = _orders[unit.id]?.destination;
     if (goal == null) return null;
-    return AutoTravelService.plannedRoute(state, unit, goal, _routes);
+    return AutoTravelService.plannedRoute(asKnown(state), unit, goal, _routes);
   }
 
   /// Forgets all orders (a new game).
@@ -520,6 +699,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _explore.clear();
     _harvest.clear();
     _handsOff.clear();
+    _posted.clear();
     _resumeAfter = null;
     final wasOn = _autopilot.isOn;
     _autopilot = WorkerAutopilot.off;
@@ -541,6 +721,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _waiting.clear();
     _explore.clear();
     _harvest.clear();
+    _posted.clear();
     _resumeAfter = null;
     final ids = orders.keys.toList()..sort();
     for (final id in ids) {
@@ -550,7 +731,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       if (order.isExplore) {
         if (!AutoExploreService.modesFor(unit).contains(order.explore) || AutoExploreService.offerFor(unit) == ExploreOffer.no) continue;
       } else if (order.isTravel) {
-        if (unit.isAir || !AutoTravelService.canStandOn(state, unit, order.destination!)) continue;
+        if (unit.isAir || (order.boat == null && !AutoTravelService.canStandOn(state, unit, order.destination!))) continue;
       } else if (!AutoHarvestService.resourcesOf(unit).contains(order.resource)) {
         continue;
       }
@@ -565,7 +746,9 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// turn of a human player begins.
   void observe(GameState? before, GameState next) {
     if (before == null) return;
+    _followShips(next);
     final own = _running || _own.contains(next);
+    if (_posted.isNotEmpty) _releaseChanged(before, next, own: own);
     if (_orders.isNotEmpty) {
       final notices = <AutoNotice>[];
       // Units that left a march, told once per march: (lost, captured, by hand).
@@ -704,6 +887,8 @@ class AutoHarvestRunner extends ChangeNotifier {
       final from = after == null ? 0 : all.indexWhere((id) => id.compareTo(after) > 0);
       final ids = from <= 0 ? all : [...all.sublist(from), ...all.sublist(0, from)];
       final marched = <String>{};
+      // Units that reached their rally point in this run, by the point: told once per point.
+      final rallied = <Position, List<String>>{};
       var count = 0;
       String? last;
       var cut = false;
@@ -738,6 +923,7 @@ class AutoHarvestRunner extends ChangeNotifier {
           count++;
         }
         last = id;
+        final spendable = _spendable(before, playerId, id, order);
         final plan = order.isExplore
             ? AutoExploreService.planUnit(before, playerId, id, order,
                 seen: seen,
@@ -748,13 +934,20 @@ class AutoHarvestRunner extends ChangeNotifier {
                     if (e.key != id) e.value,
                 })
             : order.isTravel
-                ? AutoTravelService.planUnit(before, playerId, id, order, routes: _routes)
+                ? AutoTravelService.planUnit(spendable, playerId, id, order, routes: _routes)
                 : AutoHarvestService.planUnit(before, playerId, id, order, seen: seen, memory: _harvest);
         for (final n in plan.notices) {
+          if (order.rally && n.kind == AutoNoticeKind.arrived) continue;
           // Waiting for resources is told once.
           if (n.kind == AutoNoticeKind.waitingToBuild && !_waiting.add(n.unitId)) continue;
-          notices.add(n);
+          notices.add(_whyWaiting(n, before, spendable, order));
         }
+        // Marked as waiting before its last step: whoever sees that step must not take it for the player's (the order is
+        // dropped first).
+        final rallies = order.rally &&
+            plan.dropped.contains(id) &&
+            GameState.unitById(plan.after.units, id)?.position == order.destination;
+        if (rallies) _posted.add(id);
         if (plan.dropped.isNotEmpty) {
           _orders.removeWhere((k, _) => plan.dropped.contains(k));
           for (final k in plan.dropped) {
@@ -764,10 +957,20 @@ class AutoHarvestRunner extends ChangeNotifier {
           }
           changed = true;
         }
+        _acting = id;
         for (final step in plan.steps) {
           final result = dispatch(step.command);
           if (!result.ok) break; // the game said no: drop the rest of this unit's steps, keep the order
           _own.add(result.state);
+        }
+        _acting = null;
+        if (rallies) {
+          if (GameState.unitById(read().units, id)?.position == order.destination) {
+            (rallied[order.destination!] ??= []).add(id);
+          } else {
+            _posted.remove(id);
+          }
+          changed = true;
         }
         if (order.isTravel && _orders.containsKey(id) && only == null) {
           if (plan.notices.any((n) => n.kind == AutoNoticeKind.blocked)) {
@@ -786,8 +989,13 @@ class AutoHarvestRunner extends ChangeNotifier {
         }
       }
       if (whole) _resumeAfter = cut ? last : null;
+      for (final e in rallied.entries) {
+        notices.add(AutoNotice(e.value.first, AutoNoticeKind.arrived,
+            tr('rally:arrived', count: e.value.length), at: e.key));
+      }
     } finally {
       _running = false;
+      _acting = null;
     }
     if (changed) notifyListeners();
     if (notices.isNotEmpty) onNotices?.call(notices);
@@ -852,20 +1060,21 @@ class AutoHarvestRunner extends ChangeNotifier {
         continue;
       }
       _orders[id] = AutoOrder(resource, auto: true);
+      _posted.remove(id);
       adopted.add(id);
       harvests[unit.type] = (harvests[unit.type] ?? 0) + 1;
     }
     if (adopted.isNotEmpty) {
-      String plural(UnitType t) => switch (t) {
-            UnitType.farmer => 'farmers',
-            UnitType.lumberjack => 'lumberjacks',
-            _ => 'miners',
-          };
-      String site(UnitType t) => switch (t) {
-            UnitType.farmer => 'farms',
-            UnitType.lumberjack => 'lumber camps',
-            _ => 'mines',
-          };
+      // Always the plural, as the sentences are written.
+      String plural(UnitType t) => inSentence(null, t.nameIn(null, count: 2));
+      String site(UnitType t) => inSentence(
+          null,
+          switch (t) {
+            UnitType.farmer => BuildingType.farm,
+            UnitType.lumberjack => BuildingType.lumberCamp,
+            _ => BuildingType.mine,
+          }
+              .nameIn(null, count: 2));
       final parts = [
         for (final t in WorkerAutopilot.types) ...[
           if ((built[t] ?? 0) > 0)
@@ -924,7 +1133,7 @@ class AutoHarvestRunner extends ChangeNotifier {
         if (turns >= AutoTravelService.maxStuckTurns) {
           final name = armyName([
             for (final id in ids)
-              if (GameState.unitById(now.units, id) case final u?) u,
+              ?GameState.unitById(now.units, id),
           ]);
           _orders.removeWhere((_, o) => o.group == group);
           notices.add(AutoNotice(ids.first, AutoNoticeKind.removed, tr('autoHarvestNotes:marchStuck', args: {'name': name})));

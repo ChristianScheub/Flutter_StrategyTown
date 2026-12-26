@@ -11,7 +11,7 @@ import 'start_era.dart';
 /// meant to leave the game untouched (e.g. a speed-up) must not change them.
 ///
 ///   dart run tool/determinism_check.dart [--seeds 7,11,52] [--players 2,3,4]
-///       [--turns 150] [--distance near] [--levels medium,easy,veryEasy] [--classic]
+///       [--turns 150] [--distance near] [--levels medium,easy,veryEasy]
 ///       [--events off|rare|normal|wild] [--sky off|rare|normal|wild] [--fog]
 ///       [--start-era N] [--tech id,id]  (every player starts with `EraPresets.techsFor(N)` and/or those technologies and
 ///                        what they require, and research goes on: see start_era.dart; without them nothing changes)
@@ -20,10 +20,6 @@ import 'start_era.dart';
 /// era any player reached>`. It is no result line: `determinism_base_vs_head.sh` compares only the lines
 /// that start with `players`, so no comparison sees it; the agent reads it to decide which determinism
 /// sets a content pull request can reach (section 16 of docs/concept/arsenal/ConceptArsenal.md).
-///
-/// The world is the realistic one unless `--classic` is given (the first
-/// generator: the lines of before the realistic world was made are
-/// reproduced with it).
 void main(List<String> args) {
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
@@ -55,7 +51,7 @@ void main(List<String> args) {
       final watch = Stopwatch()..start();
       GameRng.seed(seed);
       final c = ProviderContainer();
-      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance, worldStyle: args.contains('--classic') ? WorldStyle.classic : WorldStyle.realistic);
+      c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
       final notifier = c.read(gameStateProvider.notifier);
       notifier.setEventFrequency(events);
       notifier.setSkyFrequency(sky);

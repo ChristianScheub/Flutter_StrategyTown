@@ -1,10 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_memory.dart';
 import 'package:game_core/src/agents/rule_based/explore_module.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -179,6 +176,27 @@ void main() {
         } else {
           expect(GameState.unitById(session.real.units, rider.id)!.position, rider.position);
         }
+      }
+    });
+  });
+
+  group('the remembered buildings', () {
+    test('stay in the order of their ids as the memory changes', () {
+      final all = [for (var i = 0; i < 12; i++) Building.create(BuildingType.farm, pos(100 + i, 0), ownerID: 'ai')]
+        ..sort((a, b) => a.id.compareTo(b.id));
+      var state = world();
+      // Some come first, others between them later, some go, then all.
+      for (final held in [
+        [5, 2, 9],
+        [2, 9, 11, 0, 7],
+        [7, 11],
+        <int>[],
+        [for (var i = 11; i >= 0; i--) i],
+      ]) {
+        state = state.copyWith(fogMemory: {
+          'me': FogMemory({for (final i in held) all[i].id: RememberedBuilding(all[i], 1)}),
+        });
+        expect([for (final r in Perception.remembered(state, 'me')) r.building.id], [for (final i in [...held]..sort()) all[i].id]);
       }
     });
   });

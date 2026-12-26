@@ -6,6 +6,8 @@ library;
 
 import '../../rules/air_rules.dart';
 import '../../rules/build_rules.dart';
+import '../../rules/capital_rules.dart';
+import '../../rules/surrender_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/city_fall.dart';
 import '../../rules/city_growth.dart';
@@ -48,11 +50,13 @@ import '../units/detectors.dart';
 import '../units/stealth.dart';
 import '../units/unit.dart';
 import '../units/unit_spec.dart';
+import '../same_sort.dart';
 
 /// The articles of the rules tab, in the order of its list.
 enum RuleArticle {
   turns,
   cities,
+  capital,
   borders,
   combat,
   veterans,
@@ -171,6 +175,14 @@ class RuleMissile {
   const RuleMissile(this.unit, this.range);
 }
 
+/// What naming a capital costs in an era (1 to 6): this much of each of wood, stone and iron.
+class RuleCapitalPrice {
+  final int era;
+  final int amount;
+
+  const RuleCapitalPrice(this.era, this.amount);
+}
+
 abstract final class RuleCodex {
   // ---- numbers the rules write as literals (proven by the test) -------------
 
@@ -269,7 +281,12 @@ abstract final class RuleCodex {
   static List<RuleMissile> get missiles => [
         for (final t in MissileSilo(id: 'codex', position: const Position(x: 0, y: 0), ownerID: '').trainableUnits)
           RuleMissile(t, UnitSpecs.of(t).range),
-      ]..sort((a, b) => a.range - b.range);
+      ]..sortSame((a, b) => a.range - b.range);
+
+  /// The price of a new capital, era by era.
+  static List<RuleCapitalPrice> get capitalPrices => [
+        for (var i = 0; i < CapitalRules.priceByEra.length; i++) RuleCapitalPrice(i + 1, CapitalRules.priceByEra[i]),
+      ];
 
   // ---- links ----------------------------------------------------------------
 
@@ -288,7 +305,12 @@ abstract final class RuleCodex {
               BuildingType.farm,
               BuildingType.university,
             ],
-            related: [RuleArticle.borders, RuleArticle.combat],
+            related: [RuleArticle.capital, RuleArticle.borders, RuleArticle.combat],
+          ),
+        RuleArticle.capital => const RuleLinks(
+            units: [UnitType.settler],
+            buildings: [BuildingType.cityCenter, BuildingType.library],
+            related: [RuleArticle.cities, RuleArticle.victory, RuleArticle.diplomacy],
           ),
         RuleArticle.borders => const RuleLinks(
             buildings: [
@@ -358,7 +380,7 @@ abstract final class RuleCodex {
         RuleArticle.victory => const RuleLinks(
             buildings: [BuildingType.cityCenter, BuildingType.barracks],
             techs: ['agi_1', 'agi_2'],
-            related: [RuleArticle.diplomacy, RuleArticle.cities],
+            related: [RuleArticle.diplomacy, RuleArticle.cities, RuleArticle.capital],
           ),
       };
 
@@ -378,10 +400,6 @@ abstract final class RuleCodex {
             'perLevel': CityArea.peoplePerCityLevel,
             'perHouse': CityArea.peoplePerHousingLevel,
             'capital': CityArea.capitalLevel,
-            'wood': CityArea.moveCapitalCost.values.first,
-            'stone': CityArea.moveCapitalCost.values.elementAt(1),
-            'food': CityArea.moveCapitalCost.values.elementAt(2),
-            'pause': CityArea.moveCapitalPause,
             'reach': CityArea.countrysideReach,
             'bonus': _percent(CityArea.countrysideBonusPerLevel),
             'bonusCap': _percent(CityArea.countrysideBonusCap),
@@ -389,6 +407,12 @@ abstract final class RuleCodex {
             'landmarkLevel': 5,
             'captured': CityFall.levelAfter(10),
             'capturedFrom': 10,
+          },
+        RuleArticle.capital => {
+            'level': CityArea.capitalLevel,
+            'rounds': CapitalRules.claimRounds,
+            'hold': CapitalRules.holdRounds,
+            'pause': CityArea.moveCapitalPause,
           },
         RuleArticle.borders => {
             'reach': CityArea.countrysideReach,
@@ -510,6 +534,10 @@ abstract final class RuleCodex {
             'blastUnit': blastUnitHealth,
             'blastBuilding': blastBuildingHealth,
           },
-        RuleArticle.victory => {'homeless': GameState.homelessLimit},
+        RuleArticle.victory => {
+          'homeless': GameState.homelessLimit,
+          'rounds': CapitalRules.claimRounds,
+          'first': SurrenderRules.firstRound,
+        },
       };
 }

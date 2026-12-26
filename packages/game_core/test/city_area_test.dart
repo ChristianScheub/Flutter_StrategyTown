@@ -1,5 +1,4 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/models/game/player_manager.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -127,7 +126,10 @@ void main() {
       expect(BuildRules.buildWithUnit(s, 'player', a.id, BuildingType.wall).ok, isTrue);
       expect(BuildRules.buildWithUnit(s, 'player', a.id, BuildingType.defensiveTower).ok, isTrue);
       final out = UnitFactory.createUnit(UnitType.farmer, pos(4, 0), ownerID: 'player');
-      expect(BuildRules.buildWithUnit(land(buildings: [c], units: [out]), 'player', out.id, BuildingType.farm).ok, isTrue);
+      final open = land(buildings: [c], units: [out]);
+      expect(BuildRules.buildWithUnit(open, 'player', out.id, BuildingType.farm).error, ActionError.cannotBuildHere, reason: 'no field');
+      final field = open.map.getTile(pos(4, 0)).copyWith(resourceType: ResourceType.food);
+      expect(BuildRules.buildWithUnit(open.copyWith(map: open.map.withTile(field)), 'player', out.id, BuildingType.farm).ok, isTrue);
     });
 
     test("nobody builds on another player's city tiles, nor founds a city there", () {
@@ -337,7 +339,7 @@ void main() {
       expect(dropped.level, 7);
       expect(dropped.maxHealth, greaterThan(200), reason: 'the health of level 7');
       expect(r.state.getPlayerResources('player').getAmount(ResourceType.wood),
-          s.getPlayerResources('player').getAmount(ResourceType.wood) - CityArea.moveCapitalCost[ResourceType.wood]!);
+          s.getPlayerResources('player').getAmount(ResourceType.wood) - CapitalRules.moveCost(s, 'player')[ResourceType.wood]!);
       expect(BuildRules.moveCapital(r.state, 'player', old.id).error, ActionError.capitalPause);
       expect(BuildRules.moveCapital(r.state.copyWith(turn: 30), 'player', old.id).ok, isTrue);
       final again = GameState.fromJson(r.state.toJson());
@@ -365,5 +367,15 @@ void main() {
     final again = GameState.fromJson(s.toJson());
     expect(again.buildings.length, 3);
     expect(CityArea.of(again).coreOf(again.buildings.first.id).length, 13);
+  });
+
+  test('a save with a farm on plain grass still loads and upgrades it', () {
+    final farm = Building.create(BuildingType.farm, pos(5, 0), ownerID: 'player');
+    var s = land(buildings: [city(0, 0), farm]);
+    s = s.updatePlayerResources('player', s.getPlayerResources('player').add(ResourceType.food, 10000).add(ResourceType.wood, 10000));
+    final again = GameState.fromJson(s.toJson());
+    expect(again.map.getTile(pos(5, 0)).isFarmland, isFalse);
+    expect(again.getBuildingAt(pos(5, 0))?.type, BuildingType.farm);
+    expect(BuildRules.upgradeBuilding(again, 'player', farm.id).ok, isTrue);
   });
 }

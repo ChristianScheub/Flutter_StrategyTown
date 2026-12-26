@@ -9,25 +9,18 @@ import '../capabilities/harvesting_capability.dart';
 
 class Knight extends MilitaryUnit {
   const Knight({
-    required String id,
-    required Position position,
-    int actionsLeft = 3,
-    bool isSelected = false,
-    required CombatCapability combatCapability,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 3,
+    super.halfPoint,
+    super.isSelected,
+    required super.combatCapability,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: UnitType.knight,
-          position: position,
           maxActions: 3,
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          combatCapability: combatCapability,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
         );
 
   factory Knight.create(Position position, {int creationTurn = 0, required String ownerID}) {
@@ -49,6 +42,7 @@ class Knight extends MilitaryUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     BuildingCapability? buildingCapability,
     HarvestingCapability? harvestingCapability,
@@ -61,6 +55,7 @@ class Knight extends MilitaryUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       combatCapability: (combatCapability ?? this.combatCapability) as CombatCapability,
       ownerID: ownerID ?? this.ownerID,

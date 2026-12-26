@@ -1,3 +1,4 @@
+import '../models/same_entry.dart';
 import 'dart:typed_data';
 import 'terrain_events.dart';
 import '../models/list_changes.dart';
@@ -16,12 +17,16 @@ import 'diplomacy_rules.dart';
 import 'fog_of_war.dart';
 import 'movement_rules.dart';
 import 'stealth_rules.dart';
+import 'territory.dart';
 import 'territory_rules.dart';
 import 'territory_source.dart';
 import 'tile_area.dart';
+import '../models/same_sort.dart';
 
 /// Where a unit can walk. A unit moves one tile at a time (up, down, left or
-/// right), with the action cost determined by the unit's stride.
+/// right), with the action cost determined by the unit's stride. A step onto
+/// land of the unit's owner costs half of any other step: costs are counted in
+/// half tiles (own land 1, everything else 2).
 ///
 /// A tile can be entered if it is walkable terrain and holds no hostile unit
 /// and no hostile wall. A hostile non-wall building can only be entered as the
@@ -60,59 +65,91 @@ class PathFinder {
   static bool blocked(GameState state, Unit unit, Position target) =>
       _Context.of(state, unit).hostileUnits.contains(_key(target.x, target.y));
 
-  /// The tiles [unit] reaches within [budget] actions with their action costs. [covert] asks for the covert variant of the closed land
+  /// The tiles [unit] reaches within [budget] whole actions (and the half one it may hold) with the whole actions each costs: what
+  /// `actionsLeft` goes down by, so 0 for a tile that the half point pays. [covert] asks for the covert variant of the closed land
   /// (6.2.3 rule 1): it has an effect only for a unit with a stealth (the effective flag, [_covertOf]), and a caller sets it only when it will
   /// issue a covert move.
   static Map<Position, int> reachable(GameState state, Unit unit, int budget, {bool covert = false}) {
     final stride = MovementRules.strideOf(state, unit);
-    return _reach(state, unit, budget * stride, stride, covert);
+    return _reach(state, unit, (budget * 2 + (unit.halfPoint ? 1 : 0)) * stride, stride, covert, _Cost.points);
   }
 
-  /// A search bounded by tile distance, returning costs in steps.
+  /// A search bounded by tile distance, returning costs in steps (own land counts like any other).
   static Map<Position, int> reachableSteps(GameState state, Unit unit, int steps, {bool covert = false}) =>
-      _reach(state, unit, steps, 1, covert);
+      _reach(state, unit, steps, 1, covert, _Cost.steps);
 
-  static Map<Position, int> _reach(GameState state, Unit unit, int budget, int stride, bool covert) {
+  /// The tiles [unit] can move to now, with their costs in half tiles (own land 1 a step, other land 2).
+  static Map<Position, int> moveCosts(GameState state, Unit unit, {bool covert = false}) {
+    final stride = MovementRules.strideOf(state, unit);
+    return _reach(state, unit, unit.moveHalves * stride, stride, covert, _Cost.halfTiles);
+  }
+
+  /// The cheapest route to [target], a tile of [costs] (the answer of [moveCosts] for the same unit).
+  static List<Position> cheapestRoute(GameState state, Unit unit, Map<Position, int> costs, Position target, {bool covert = false}) {
+    final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
+    final route = <Position>[];
+    var at = target;
+    while (at != unit.position) {
+      route.add(at);
+      final before = costs[at]! - ctx.stepCost(at.x, at.y);
+      for (final (dx, dy) in _dirs) {
+        final p = Position(x: at.x + dx, y: at.y + dy);
+        if (costs[p] == before && (p == unit.position || ctx.enterAt(p.x, p.y) == _Enter.yes)) {
+          at = p;
+          break;
+        }
+      }
+    }
+    return route.reversed.toList();
+  }
+
+  static Map<Position, int> _reach(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost) {
     // A boat on the seabed of a drought goes nowhere.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return <Position, int>{};
     final cov = _covertOf(unit, covert);
+    // The whole actions are worked out from the half tiles, so a walk is made once for both.
+    if (cost == _Cost.points) {
+      final halves = _reach(state, unit, budget, stride, covert, _Cost.halfTiles);
+      if (halves is! _ReachMap) return halves;
+      return halves.points(stride, unit.halfPoint ? 1 : 0);
+    }
     if (memoize) {
       // Exact: the answer only depends on what the context holds (it is
       // carried to a new context only when that holds the same), on the
       // start, the budget, the kind of unit and the covert flag.
       final ctx = _Context.of(state, unit, covert: cov);
       final key = _ReachKey(_key(unit.position.x, unit.position.y), budget, stride,
-          (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (cov ? 4 : 0));
-      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget, stride, cov);
+          (unit.canCapture ? 1 : 0) + (unit.isNaval ? 2 : 0) + (cov ? 4 : 0) + cost.index * 8);
+      return ctx.reach[key] ??= _reachableMeasured(state, unit, budget, stride, cov, cost);
     }
-    return _reachableMeasured(state, unit, budget, stride, cov);
+    return _reachableMeasured(state, unit, budget, stride, cov, cost);
   }
 
   /// The covert flag that counts: only a unit with a stealth can go covert (the flag is ignored for every other unit).
   static bool _covertOf(Unit unit, bool covert) => covert && unit.spec.stealth != null;
 
-  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget, int stride, bool covert) {
+  static Map<Position, int> _reachableMeasured(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost) {
     if (measure) {
       final w = Stopwatch()..start();
-      final r = _reachable(state, unit, budget, stride, covert);
+      final r = _reachable(state, unit, budget, stride, covert, cost);
       reachCalls++;
       reachNodes += r.length; // the start tile and the tiles reached
       reachMicros += w.elapsedMicroseconds;
       return r;
     }
-    return _reachable(state, unit, budget, stride, covert);
+    return _reachable(state, unit, budget, stride, covert, cost);
   }
 
-  static Map<Position, int> _reachable(GameState state, Unit unit, int budget, int stride, bool covert) {
+  static Map<Position, int> _reachable(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost) {
     // The queue's buffers are used again from walk to walk; a walk started
     // while another runs gets its own.
     if (_queueBusy) {
-      return _reachableWith(state, unit, budget, stride, covert, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
-          Int32List(256), Int32List(256));
+      return _reachableWith(state, unit, budget, stride, covert, cost, Int32List(256), Int32List(256), Int32List(256), Int32List(256),
+          Int32List(256), Int32List(256), _Fifo());
     }
     _queueBusy = true;
     try {
-      return _reachableWith(state, unit, budget, stride, covert, _qx, _qy, _qc, _rx, _ry, _rc);
+      return _reachableWith(state, unit, budget, stride, covert, cost, _qx, _qy, _qc, _rx, _ry, _rc, _ownQueue);
     } finally {
       _queueBusy = false;
     }
@@ -125,8 +162,11 @@ class PathFinder {
   static Int32List _rx = Int32List(1024), _ry = Int32List(1024), _rc = Int32List(1024);
   static bool _queueBusy = false;
 
-  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, int stride, bool covert, Int32List xs, Int32List ys,
-      Int32List cs, Int32List rx, Int32List ry, Int32List rc) {
+  /// The tiles of own land reached, which are cheaper to walk on from.
+  static final _Fifo _ownQueue = _Fifo();
+
+  static Map<Position, int> _reachableWith(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost, Int32List xs,
+      Int32List ys, Int32List cs, Int32List rx, Int32List ry, Int32List rc, _Fifo own) {
     final ctx = _Context.of(state, unit, covert: covert);
     final start = unit.position;
     // The tiles reached in order with their costs (the answer); tiles outside
@@ -149,8 +189,28 @@ class PathFinder {
     ys[0] = start.y;
     cs[0] = 0;
     var n = 1;
-    for (var q = 0; q < n; q++) {
-      final px = xs[q], py = ys[q], c = cs[q];
+    // Tiles are walked on from in the order of their cost, so the first way
+    // found to a tile is the cheapest: a step costs what the tile entered
+    // costs. A step of 2 goes to the queue above, a step of 1 (own land) to
+    // [own]; both fill in rising order, and the cheaper head is taken. With no
+    // own land at hand the second stays empty.
+    own.clear();
+    final halved = cost != _Cost.steps;
+    final unitCost = halved ? 2 : 1;
+    var q = 0;
+    while (q < n || own.isNotEmpty) {
+      final int px, py, c;
+      if (own.isNotEmpty && (q >= n || own.cost < cs[q])) {
+        px = own.x;
+        py = own.y;
+        c = own.cost;
+        own.pop();
+      } else {
+        px = xs[q];
+        py = ys[q];
+        c = cs[q];
+        q++;
+      }
       if (c >= budget) continue;
       for (var di = 0; di < 4; di++) {
         final nx = di == 0 ? px + 1 : (di == 1 ? px - 1 : px);
@@ -164,6 +224,9 @@ class PathFinder {
         }
         final enter = ctx.enterAt(nx, ny);
         if (enter == _Enter.no) continue;
+        final step = halved ? ctx.stepCost(nx, ny) : 1;
+        final nc = c + step;
+        if (nc > budget) continue;
         if (inside) {
           _reachStamp[ix * _window + iy] = gen;
         } else {
@@ -184,8 +247,10 @@ class PathFinder {
         }
         rx[found] = nx;
         ry[found] = ny;
-        rc[found++] = (c + stride) ~/ stride;
-        if (enter == _Enter.yes) {
+        rc[found++] = nc;
+        if (enter == _Enter.yes && step != unitCost) {
+          own.add(nx, ny, nc);
+        } else if (enter == _Enter.yes) {
           // goal-only tiles are not walked through
           if (n == xs.length) {
             final bx = Int32List(n * 2)..setRange(0, n, xs);
@@ -202,7 +267,7 @@ class PathFinder {
           }
           xs[n] = nx;
           ys[n] = ny;
-          cs[n++] = c + 1;
+          cs[n++] = nc;
         }
       }
     }
@@ -259,6 +324,73 @@ class PathFinder {
   }
 
   static bool _transient = false;
+
+  /// The way for a long trip: [path] takes the fewest tiles, this one the fewest half tiles (own land counts half), so it may go round over
+  /// own land. It leaves the way of [path] only when that is strictly cheaper, and no tile [avoid] names is taken that [path] does not take
+  /// itself. Null where [path] is null; the way of [path] when the search for a cheaper one runs into [maxNodes].
+  static List<Position>? cheapPath(GameState state, Unit unit, Position target,
+      {int maxNodes = 4000, bool covert = false, bool Function(Position)? avoid}) {
+    final plain = path(state, unit, target, maxNodes: maxNodes, covert: covert);
+    if (plain == null || plain.isEmpty) return plain;
+    final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
+    if (ctx._land == null) return plain;
+    var bound = 0;
+    for (final p in plain) {
+      bound += ctx.stepCost(p.x, p.y);
+    }
+    // No way costs less than one half tile a step.
+    final line = unit.position.manhattanDistance(target);
+    if (bound <= line) return plain;
+    final keep = avoid == null ? const <int>{} : {for (final p in plain) _key(p.x, p.y)};
+    // A way is ordered by its cost and then by its tiles (both in one number), so the search is A* with the straight line as the rest.
+    const unitCost = 1 << 14;
+    final startKey = _key(unit.position.x, unit.position.y), targetKey = _key(target.x, target.y);
+    final limit = bound * unitCost;
+    final best = <int, int>{startKey: 0};
+    final from = <int, int>{};
+    final open = _KeyHeap()..add(line * unitCost + line, startKey);
+    var explored = 0;
+    while (open.isNotEmpty && explored < maxNodes) {
+      final key = open.removeFirst();
+      if (key == targetKey) {
+        final route = <Position>[];
+        for (var at = targetKey; at != startKey; at = from[at]!) {
+          route.add(Position(x: (at >> _bits) - _shift, y: (at & _mask) - _shift));
+        }
+        return route.reversed.toList();
+      }
+      explored++;
+      final x = (key >> _bits) - _shift, y = (key & _mask) - _shift;
+      final here = best[key]!;
+      for (final (dx, dy) in _dirs) {
+        final nx = x + dx, ny = y + dy, next = _key(nx, ny);
+        final enter = ctx.enterAt(nx, ny);
+        if (enter == _Enter.no || (enter != _Enter.yes && next != targetKey)) continue;
+        final g = here + ctx.stepCost(nx, ny) * unitCost + 1;
+        final known = best[next];
+        if (known != null && known <= g) continue;
+        final rest = (nx - target.x).abs() + (ny - target.y).abs();
+        final f = g + rest * unitCost + rest;
+        // Only a way that costs less than the plain one is of use.
+        if (f >= limit) continue;
+        if (avoid != null && !keep.contains(next) && avoid(Position(x: nx, y: ny))) continue;
+        best[next] = g;
+        from[next] = key;
+        open.add(f, next);
+      }
+    }
+    return plain;
+  }
+
+  /// Whether every tile of [route] can still be walked by [unit] (a kept route: a unit, a wall or a border may be in the way since).
+  static bool isOpen(GameState state, Unit unit, List<Position> route, {bool covert = false}) {
+    final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
+    for (var i = 0; i < route.length; i++) {
+      final enter = ctx.enterAt(route[i].x, route[i].y);
+      if (enter == _Enter.no || (enter != _Enter.yes && i != route.length - 1)) return false;
+    }
+    return true;
+  }
 
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000, bool covert = false}) {
@@ -353,7 +485,7 @@ class PathFinder {
             here.manhattanDistance(Position(x: target.x + sides[i].$1, y: target.y + sides[i].$2)),
             i
           ),
-      ]..sort((a, b) {
+      ]..sortSame((a, b) {
           if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
           return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
         });
@@ -854,6 +986,32 @@ class PathFinder {
 
 enum _Enter { yes, goalOnly, no }
 
+/// What a reach answer counts: whole actions, plain steps, or half tiles.
+enum _Cost { points, steps, halfTiles }
+
+/// A first-in, first-out queue of tiles with their costs.
+final class _Fifo {
+  final List<int> _x = [], _y = [], _c = [];
+  int _head = 0;
+  bool get isNotEmpty => _head < _c.length;
+  int get x => _x[_head];
+  int get y => _y[_head];
+  int get cost => _c[_head];
+  void pop() => _head++;
+  void add(int x, int y, int cost) {
+    _x.add(x);
+    _y.add(y);
+    _c.add(cost);
+  }
+
+  void clear() {
+    _x.clear();
+    _y.clear();
+    _c.clear();
+    _head = 0;
+  }
+}
+
 /// The indices of [_Enter.goalOnly] and [_Enter.no] (in the order above).
 const _goalOnlyIndex = 1, _noIndex = 2;
 
@@ -918,6 +1076,12 @@ class _Context {
   /// The land that is closed to the owner of the unit (the land of players it is at peace or in a pact with).
   ClosedLand _closed = ClosedLand.none;
   Set<int> hostileUnits = {};
+
+  /// Whose land is whose, when the owner of the unit holds any (else null).
+  Territory? _land;
+
+  /// What a step onto ([x], [y]) costs in half tiles.
+  int stepCost(int x, int y) => _land?.ownerIdAt(x, y) == _unit.ownerID ? 1 : 2;
 
   /// What stands on each tile with a building (see [_BuildingTiles]).
   _BuildingTiles buildingTiles = _BuildingTiles.none;
@@ -999,6 +1163,7 @@ class _Context {
         identical(hit.state.diplomacy, state.diplomacy) &&
         identical(hit.state.map, state.map) &&
         identical(hit._closed.territory, ctx._closed.territory) &&
+        identical(hit._land, ctx._land) &&
         (identical(hit.hostileUnits, ctx.hostileUnits) ||
             hit.hostileUnits.length == ctx.hostileUnits.length &&
                 hit.hostileUnits.containsAll(ctx.hostileUnits))) {
@@ -1023,6 +1188,8 @@ class _Context {
   _Context(this.state, Unit unit, [_Context? previous, this.covert = false]) : _unit = unit {
     this.unit = unit;
     _closed = TerritoryRules.closedLand(state, unit.ownerID, covert: covert);
+    final land = Territory.of(state);
+    _land = land.owners.contains(unit.ownerID) ? land : null;
     // One war check per owner, not per unit and building.
     final war = <String, bool>{};
     // The units of one owner stand together in the list: the last answer first.
@@ -1069,7 +1236,8 @@ class _Context {
       var lastKey = -1;
       for (var i = 0; i < units.length; i++) {
         final u = units[i];
-        if (u.spec.expendable || !atWar(u.ownerID) || u.isAir != air) continue;
+        // Whose it is first: most players are at peace, and that answer is kept.
+        if (!atWar(u.ownerID) || u.spec.expendable || u.isAir != air) continue;
         if (hides && concealed.contains(u.id)) continue;
         if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
         final p = u.position;
@@ -1130,7 +1298,7 @@ class _Context {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       if (a.position.x != b.position.x ||
           a.position.y != b.position.y ||
           a.ownerID != b.ownerID ||
@@ -1168,7 +1336,7 @@ class _Context {
     for (var k = 0, count = hint?.length ?? now.length; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = now[i];
-      if (identical(a, b)) continue;
+      if (sameEntry(a, b)) continue;
       final was = blocks(a), is_ = blocks(b);
       if (was != is_) return null;
       if (was && a.position != b.position) return null;
@@ -1202,7 +1370,7 @@ class _Context {
       Set<int> blockers, List<Unit> before, List<Unit> now, bool Function(Unit) blocks) {
     if (now.length == before.length + 1) {
       for (var i = 0; i < before.length; i++) {
-        if (!identical(before[i], now[i])) return null;
+        if (!sameEntry(before[i], now[i])) return null;
       }
       final added = now[before.length];
       if (!blocks(added)) return blockers;
@@ -1211,11 +1379,11 @@ class _Context {
     }
     if (now.length + 1 != before.length) return null;
     var at = 0;
-    while (at < now.length && identical(before[at], now[at])) {
+    while (at < now.length && sameEntry(before[at], now[at])) {
       at++;
     }
     for (var i = at; i < now.length; i++) {
-      if (!identical(before[i + 1], now[i])) return null;
+      if (!sameEntry(before[i + 1], now[i])) return null;
     }
     final gone = before[at];
     if (!blocks(gone)) return blockers;
@@ -1253,7 +1421,7 @@ class _Context {
     final before = was.buildings, now = state.buildings;
     if (now.length != before.length + 1) return null;
     for (var i = 0; i < before.length; i++) {
-      if (!identical(before[i], now[i])) return null;
+      if (!sameEntry(before[i], now[i])) return null;
     }
     final added = now.last.position;
     if (added.x != made.$2 || added.y != made.$3) return null;
@@ -1395,6 +1563,17 @@ final class _ReachMap extends MapBase<Position, int> {
   Int32List _slots = _noSlots;
 
   static final _noSlots = Int32List(0);
+
+  _ReachMap._(this._tiles, this._costs, this._slots);
+
+  /// This answer in half tiles as whole actions of a unit with [stride] that holds [held] half points: a held one pays first.
+  _ReachMap points(int stride, int held) {
+    final costs = Int32List(_costs.length);
+    for (var i = 1; i < costs.length; i++) {
+      costs[i] = ((_costs[i] + stride - 1) ~/ stride - held + 1) ~/ 2;
+    }
+    return _ReachMap._(_tiles, costs, _slots);
+  }
 
   /// The start (cost 0), then the [count] tiles ([xs], [ys], with [cs]) in the
   /// order they were reached; the lists are made at their size once.
@@ -1602,7 +1781,7 @@ final class _BuildingIndex {
       final b = now[i];
       if (i < kept) {
         final a = before[i];
-        if (identical(a, b) ||
+        if (sameEntry(a, b) ||
             a.position.x == b.position.x &&
                 a.position.y == b.position.y &&
                 a.ownerID == b.ownerID &&

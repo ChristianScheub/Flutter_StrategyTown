@@ -15,14 +15,18 @@ void main() {
     expect(p.dy, closeTo(20, 1e-6));
   });
 
-  test('the top of the screen is further away (smaller z) than the bottom', () {
-    final top = ViewGeometry.onPlane(const Offset(200, 100), size, 0, 0, 1)!;
-    final bottom = ViewGeometry.onPlane(const Offset(200, 700), size, 0, 0, 1)!;
-    expect(top.dy, lessThan(0));
-    expect(bottom.dy, greaterThan(0));
-    // The right of the screen is +x.
-    final right = ViewGeometry.onPlane(const Offset(350, 400), size, 0, 0, 1)!;
-    expect(right.dx, greaterThan(0));
+  test('the map lies as on the classic map: tile +x to the lower right, +y to the lower left', () {
+    final centre = ViewGeometry.project(vm.Vector3(5, 0, 7), size, 5, 7, 1)!;
+    final x = ViewGeometry.project(vm.Vector3(6, 0, 7), size, 5, 7, 1)! - centre;
+    final y = ViewGeometry.project(vm.Vector3(5, 0, 8), size, 5, 7, 1)! - centre;
+    expect(x.dx, greaterThan(0));
+    expect(x.dy, greaterThan(0));
+    expect(y.dx, lessThan(0));
+    expect(y.dy, greaterThan(0));
+    // The ray and the projection agree.
+    final back = ViewGeometry.onPlane(centre + x, size, 5, 7, 1)!;
+    expect(back.dx, closeTo(6, 1e-4));
+    expect(back.dy, closeTo(7, 1e-4));
   });
 
   test('the top of the screen still looks at the ground (the pitch is steep)', () {
@@ -32,7 +36,7 @@ void main() {
 
   test('a flat ground at height 0 agrees with the plane', () {
     final r = ViewGeometry.ray(const Offset(120, 520), size, 5, 7, 1.5);
-    final hit = ViewGeometry.hitTerrain(r, (_, __) => 0.0)!;
+    final hit = ViewGeometry.hitTerrain(r, (_, _) => 0.0)!;
     final plane = ViewGeometry.onPlane(const Offset(120, 520), size, 5, 7, 1.5)!;
     expect(hit.x, closeTo(plane.dx, 1e-3));
     expect(hit.z, closeTo(plane.dy, 1e-3));
@@ -51,7 +55,7 @@ void main() {
 
   test('a ray that points up finds nothing', () {
     final r = MapRay(vm.Vector3(0, 5, 0), vm.Vector3(0, 0.3, -1).normalized());
-    expect(ViewGeometry.hitTerrain(r, (_, __) => 0.0), isNull);
+    expect(ViewGeometry.hitTerrain(r, (_, _) => 0.0), isNull);
     expect(r.tAtHeight(0), isNull);
   });
 
@@ -71,12 +75,13 @@ void main() {
 
   test('pan delta: the ground follows the finger', () {
     final g = ViewGeometry.groundDelta(const Offset(200, 400), const Offset(40, 0), size, 1);
-    // A finger moving right moves the ground right (+x), not along z.
+    // A finger moving right moves the ground to the right of the screen (+x, -z).
     expect(g.dx, greaterThan(0));
-    expect(g.dy.abs(), lessThan(1e-4));
-    // A finger moving down moves the ground towards the viewer (+z).
+    expect(g.dy, closeTo(-g.dx, 1e-4));
+    // A finger moving down moves the ground towards the viewer (+x, +z).
     final v = ViewGeometry.groundDelta(const Offset(200, 400), const Offset(0, 40), size, 1);
     expect(v.dy, greaterThan(0));
+    expect(v.dx, closeTo(v.dy, 1e-4));
     // Closer in, the same finger move covers less ground.
     final near = ViewGeometry.groundDelta(const Offset(200, 400), const Offset(40, 0), size, 2);
     expect(near.dx, closeTo(g.dx / 2, 1e-4));
@@ -88,7 +93,7 @@ void main() {
     final off = ViewGeometry.aimOffset(size, insets, 1);
     // The camera aims at a point nearer the viewer than the centre tile (the
     // tile sits higher on the screen, in the free part).
-    expect(off.dx.abs(), lessThan(1e-9));
+    expect(off.dx, closeTo(off.dy, 1e-4)); // straight down the screen
     expect(off.dy, greaterThan(0));
     expect(ViewGeometry.aimOffset(size, EdgeInsets.zero, 1), Offset.zero);
     // The centre tile really appears at the free centre.

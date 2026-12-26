@@ -115,7 +115,7 @@ void main() {
                     onClose: () {},
                   )))));
       expect(find.byKey(const ValueKey('buildHint')), findsOneWidget);
-      expect(find.textContaining('Farms need free grassland.'), findsOneWidget);
+      expect(find.textContaining('Farms need a wheat field.'), findsOneWidget);
     });
   });
 

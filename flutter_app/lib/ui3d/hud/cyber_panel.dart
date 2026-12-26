@@ -8,12 +8,13 @@ import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// The translated text of this panel; without a context (tests, the round report) the English of the translations file.
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) =>
     context != null
         ? context.t(key, count: count, args: args)
-        : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+        : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// What the research of one university of a hacked player is doing (arsenal concept 6.2.5 rule 3, "cyber espionage"): the technology,
 /// how far it has got and how many rounds it still has.
@@ -114,7 +115,7 @@ class CyberView {
     final research = state.researchOf(me);
     final drag = CyberRules.dragOf(state, me, tree: tree);
     final canHack = CyberRules.canHack(state, me, tree: tree);
-    String nameOf(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    String nameOf(String id) => playerNameIn(state, id);
     final resistant = research.completed.contains(CyberRules.attributionTech);
 
     // The author is stored with the hack; `cryptography` lets the victim read it.

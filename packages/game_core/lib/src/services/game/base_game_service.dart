@@ -14,6 +14,7 @@ abstract class BaseGameService {
   BaseGameService(this._notifier);
 
   /// Get current game state
+  // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
   GameState get state => _notifier.state;
 
   /// Update game state

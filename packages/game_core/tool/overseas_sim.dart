@@ -4,7 +4,6 @@ import 'dart:math';
 
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/neural/episode.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// The overseas hunt: can a computer player find, reach and take the last

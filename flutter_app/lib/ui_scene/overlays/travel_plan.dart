@@ -40,6 +40,7 @@ class TravelPlan extends OverlayPlan {
     required Iterable<TravelRoute> routes,
     required Iterable<Unit> units,
     required Iterable<ExploreMark> exploreMarks,
+    List<Position> path = const [],
   }) {
     final lines = <RouteLine>[];
     for (final r in routes) {
@@ -47,6 +48,8 @@ class TravelPlan extends OverlayPlan {
       if (unit == null || r.tiles.isEmpty) continue;
       lines.add(RouteLine([unit.position, ...r.tiles], [for (final e in r.turnEnds) e + 1]));
     }
+    // The way from a building to its rally point: a line without turn stops.
+    if (path.length > 1) lines.add(RouteLine(path, const []));
     final plan = TravelPlan(
       flags: destinations.toSet(),
       routes: lines,

@@ -505,7 +505,7 @@ class MasteryRules {
         ActionError.masteryRunning => 'A level of this line is being researched',
         ActionError.noLibrary => 'Needs a library',
         ActionError.noUniversity => 'Needs a university',
-        ActionError.universityBusy => 'No free university${wait > 0 ? ' (one is free in $wait rounds)' : ''}',
+        ActionError.universityBusy => 'No free university${wait > 0 ? ' (one is free in $wait ${wait == 1 ? 'round' : 'rounds'})' : ''}',
         ActionError.notEnoughResources => 'Not enough resources',
         _ => e.name,
       };

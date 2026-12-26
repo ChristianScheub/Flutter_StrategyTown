@@ -6,6 +6,7 @@ import 'package:flutter_city_frontend/ui3d/hud/feel.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_style.dart';
 import 'package:flutter_city_frontend/ui3d/hud/rank_widgets.dart';
+import 'package:flutter_city_frontend/ui3d/hud/era_view.dart';
 import 'package:flutter_city_frontend/ui3d/hud/tech_tree_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,8 +99,29 @@ void main() {
     expect(find.text('$stock', skipOffstage: false), findsWidgets);
   });
 
+  testWidgets('on a phone the universities to research at are named, not given by coordinates', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final s = eraWorld();
+    c.read(gameStateProvider.notifier).loadGameState(s);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp(theme: HudStyle.theme(ThemeData()), home: TechTree3D(focus: EraView.recommended(s, 'h'))),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('University'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('uniPick')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^University( \d+)? near ')), findsWidgets);
+    expect(find.textContaining('at ('), findsNothing);
+    expect(find.byKey(const ValueKey('techStart')), findsOneWidget);
+  });
+
   testWidgets('with several free universities they are named, not given by coordinates', (tester) async {
-    tester.view.physicalSize = const Size(844, 390);
+    tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final c = ProviderContainer();
@@ -185,6 +207,8 @@ void main() {
         );
     await tester.pumpWidget(hud(Selection(unitId: mine.id)));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verdictChip')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('combatVerdict')), findsOneWidget);
     // The bar stays (End turn is never covered); the card ends above it.
     expect(find.text('END TURN'), findsOneWidget);
@@ -230,6 +254,8 @@ void main() {
           ),
         );
     await tester.pumpWidget(hud(Selection(unitId: mine.id)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('verdictChip')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('combatVerdict')), findsOneWidget);
     // The bar stays (End turn is never covered); the card ends above it.

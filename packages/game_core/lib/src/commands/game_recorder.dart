@@ -17,7 +17,7 @@ import 'game_command.dart';
 /// combat, research effects, diplomacy ...), so a recording can say what rules
 /// it was played under; recordings of another version are not replayed, only
 /// used as data. (The behaviour of the computer players is not part of it.)
-const int rulesVersion = 4;
+const int rulesVersion = 6;
 
 /// A recording of a game: where it started and every command that was accepted,
 /// with a mark at the end of each round. Lines of JSON, one per entry:
@@ -34,27 +34,56 @@ class GameRecorder {
   /// report themselves to it.
   static GameRecorder? active;
 
-  final List<String> lines = [];
+  /// The lines of the recording, the start line first (written now, if it was still to be: see [start]).
+  List<String> get lines {
+    completeStart();
+    return _lines;
+  }
+
+  /// [lines] as they are: the first one is empty while the start line is still to be written. For who only looks at the
+  /// lines after it.
+  List<String> get linesSoFar => _lines;
+
+  final List<String> _lines = [];
+
+  /// The state and the rest of the start line that is still to be written (see [start]).
+  GameState? _startState;
+  String _startHead = '';
 
   GameRecorder._();
 
+  /// Writes the start line, if [start] left it open. [stateJson] is `jsonEncode(state.toJson())` of the state the
+  /// recording began at, when the caller has made it already (a state does not change).
+  void completeStart([String? stateJson]) {
+    final state = _startState;
+    if (state == null) return;
+    _lines[0] = '$_startHead,"state":${stateJson ?? jsonEncode(state.toJson())}}';
+    // Only now: should writing it fail, the next asker tries again.
+    _startState = null;
+  }
+
   /// Starts a recording at [state] (and makes it the active one).
   /// [notes] is free text data stored in the first line (levels, setup ...).
-  static GameRecorder start(GameState state, {Map<String, dynamic> notes = const {}}) {
+  /// With [deferState] the state, by far the longest part of the start line, is written when [lines] are first asked
+  /// for, or by [completeStart].
+  static GameRecorder start(GameState state, {Map<String, dynamic> notes = const {}, bool deferState = false}) {
     final r = GameRecorder._().._styled = state.aiStyles.isNotEmpty;
     // Units and buildings made from here on must get the same ids in a replay.
     // A game that is not seeded gets a seed for its ids with every recording.
     final worldSeed = GameRng.worldSeed;
     if (worldSeed == null) GameRng.seedIds(Random().nextInt(0x7fffffff));
-    r.lines.add(jsonEncode({
+    final head = jsonEncode({
       'e': 'start',
       'rulesVersion': rulesVersion,
       'seed': worldSeed,
       if (worldSeed == null) 'idSeed': GameRng.idSeed,
       'idCalls': GameRng.idCalls,
       'notes': notes,
-      'state': state.toJson(),
-    }));
+    });
+    r._startHead = head.substring(0, head.length - 1);
+    r._startState = state;
+    r._lines.add('');
+    if (!deferState) r.completeStart();
     active = r;
     return r;
   }
@@ -65,7 +94,40 @@ class GameRecorder {
 
   /// [ids] is how many ids had been drawn when the command began.
   void command(GameState before, GameCommand c, int ids) {
-    lines.add(jsonEncode({'e': 'cmd', 't': before.turn, 'i': ids, 'c': CommandCodec.toJson(c)}));
+    _lines.add(commandLine(before.turn, ids, c));
+  }
+
+  /// Forgets [command] again when it is the last thing recorded: a person who gave up takes it back while the end of the
+  /// game is still on the screen, and the game stands as before it.
+  bool takeBack(GameCommand command) {
+    final body = '"c":${jsonEncode(CommandCodec.toJson(command))}}';
+    if (!_lines.last.startsWith('{"e":"cmd"') || !_lines.last.endsWith(body)) return false;
+    _lines.removeLast();
+    return true;
+  }
+
+  /// The line of a command: the text `jsonEncode` would write for it. The commands a late round gives by the thousand
+  /// (moves, attacks, upgrades) are written directly, which takes a fifth of the time; the others go through the codec.
+  static String commandLine(int turn, int ids, GameCommand c) {
+    final body = switch (c) {
+      MoveUnit() => '{"type":"moveUnit","playerId":${_quoted(c.playerId)},"unitId":${_quoted(c.unitId)},'
+          '"x":${c.target.x},"y":${c.target.y}${c.covert ? ',"covert":true' : ''}}',
+      Attack() => '{"type":"attack","playerId":${_quoted(c.playerId)},"unitId":${_quoted(c.unitId)},'
+          '"x":${c.target.x},"y":${c.target.y}}',
+      UpgradeBuilding() =>
+        '{"type":"upgradeBuilding","playerId":${_quoted(c.playerId)},"buildingId":${_quoted(c.buildingId)}}',
+      _ => jsonEncode(CommandCodec.toJson(c)),
+    };
+    return '{"e":"cmd","t":$turn,"i":$ids,"c":$body}';
+  }
+
+  /// [text] as a JSON string. One with nothing to escape (every id of the game) is only put in quotes.
+  static String _quoted(String text) {
+    for (var i = 0; i < text.length; i++) {
+      final c = text.codeUnitAt(i);
+      if (c < 0x20 || c == 0x22 || c == 0x5c || c >= 0xd800) return jsonEncode(text);
+    }
+    return '"$text"';
   }
 
   /// The levels of the computer players were changed: not a command, but part
@@ -73,7 +135,7 @@ class GameRecorder {
   /// there were before (so that a style that is dropped is dropped in the replay too).
   void levels(GameState state) {
     final styled = state.aiStyles.isNotEmpty || _styled;
-    lines.add(jsonEncode({'e': 'levels', 't': state.turn, 'levels': state.aiLevels, if (styled) 'styles': state.aiStyles}));
+    _lines.add(jsonEncode({'e': 'levels', 't': state.turn, 'levels': state.aiLevels, if (styled) 'styles': state.aiStyles}));
     _styled = state.aiStyles.isNotEmpty;
   }
 
@@ -81,7 +143,7 @@ class GameRecorder {
   bool _styled = false;
 
   void endRound(GameState state) {
-    lines.add(jsonEncode({'e': 'round', 't': state.turn, 'i': GameRng.idCalls, 'h': checksum(state)}));
+    _lines.add(jsonEncode({'e': 'round', 't': state.turn, 'i': GameRng.idCalls, 'h': checksum(state)}));
   }
 
   String toText() => '${lines.join('\n')}\n';
@@ -323,7 +385,7 @@ class _JsonHash {
       '{"id":', ',"type":', ',"position":{"x":', ',"y":', '},"maxActions":', //
       ',"actionsLeft":', ',"isSelected":', ',"attackValue":', ',"defenseValue":',
       ',"maxHealth":', ',"currentHealth":', ',"isCombatUnit":', ',"ownerID":',
-      ',"xp":', ',"guardRound":', ',"exposedRound":',
+      ',"xp":', ',"guardRound":', ',"exposedRound":', ',"halfPoint":',
     ])
       Uint8List.fromList(k.codeUnits),
   ];
@@ -393,6 +455,10 @@ class _JsonHash {
     if (exposed > 0) {
       _raw(keys[15]);
       _int(exposed);
+    }
+    if (u.halfPoint) {
+      _raw(keys[16]);
+      _raw(_true);
     }
     _unit(0x7d);
     return true;

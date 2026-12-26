@@ -116,4 +116,29 @@ void main() {
       expect(after / before, lessThan(0.125));
     });
   });
+
+  test('near the water the edges of neighbouring meshes with different subdivisions are one line', () {
+    // Height of the edge at x = 16 (chunk k's right or left side) at the share t of its length, on the straight mesh pieces.
+    double edge(ChunkMeshJob m, {required bool right, required double t}) {
+      final at = t * m.quads, k = at.floor().clamp(0, m.quads - 1);
+      double y(int j) => m.positions[(j * m.side + (right ? m.side - 1 : 0)) * 3 + 1];
+      return y(k) + (y(k + 1) - y(k)) * (at - k);
+    }
+
+    var shore = 0;
+    for (var cz = -3; cz < 3; cz++) {
+      for (var cx = -3; cx < 3; cx++) {
+        final a = build(ChunkKey(cx, cz));
+        final b = build(ChunkKey(cx + 1, cz), subdivisions: 2);
+        for (var n = 0; n < 128; n++) {
+          final t = n / 128;
+          final h = edge(b, right: false, t: t);
+          if (h.abs() > 0.05) continue;
+          shore++;
+          expect(edge(a, right: true, t: t), closeTo(h, 1e-4), reason: 'chunk $cx,$cz at $t');
+        }
+      }
+    }
+    expect(shore, greaterThan(0));
+  });
 }

@@ -8,6 +8,7 @@ import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'expansion_module.dart';
 import 'land_set.dart';
+import '../../models/same_sort.dart';
 
 /// Settling over water: what the hunt over the water (see HuntModule) does
 /// for settlers when my own land is full. A settler that finds no site on
@@ -154,7 +155,7 @@ class SettleWater {
         }
       }
     }
-    final sorted = found.values.toList()..sort((a, b) => a.$1.compareTo(b.$1));
+    final sorted = found.values.toList()..sortSame((a, b) => a.$1.compareTo(b.$1));
     for (final (_, p) in sorted.take(_measured)) {
       if (land.contains(key(p.x, p.y)) || (room(p, land) >= minRoom && (!poor(land) || _resourcesNear(p) >= 3))) return p;
     }
@@ -177,7 +178,7 @@ class SettleWater {
   /// with them: the units that are to board.
   List<Unit> party(AiView v, LandSet land, Position port) {
     int byPort(Unit a, Unit b) => a.position.manhattanDistance(port).compareTo(b.position.manhattanDistance(port));
-    final settlers = idle(v, land)..sort(byPort);
+    final settlers = idle(v, land)..sortSame(byPort);
     if (settlers.isEmpty) return const [];
     final guards = [
       for (final u in v.army)
@@ -190,7 +191,7 @@ class SettleWater {
             mem.scouts.values.every((id) => id != u.id) &&
             land.contains(key(u.position.x, u.position.y)))
           u,
-    ]..sort(byPort);
+    ]..sortSame(byPort);
     return [...settlers.take(maxSettlers + mem.knobs.seaBase), ...guards.take(escorts + mem.knobs.seaBase)];
   }
 

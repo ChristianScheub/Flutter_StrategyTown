@@ -58,15 +58,17 @@ class CoachCard extends StatelessWidget {
 
 /// The first hint of the era chip.
 class EraCoach extends StatelessWidget {
-  final String roman;
   final VoidCallback onUnderstood;
 
-  const EraCoach({super.key, required this.roman, required this.onUnderstood});
+  /// The era's number, for its name.
+  final int era;
+
+  const EraCoach({super.key, required this.era, required this.onUnderstood});
 
   @override
   Widget build(BuildContext context) => CoachCard(
         title: context.t('eraHelp:coachTitle'),
-        text: context.t('eraHelp:coachText', args: {'roman': roman}),
+        text: context.t('eraHelp:coachText', args: {'era': eraNameIn(context, era), 'roman': EraRules.romanOf(era)}),
         onUnderstood: onUnderstood,
       );
 }

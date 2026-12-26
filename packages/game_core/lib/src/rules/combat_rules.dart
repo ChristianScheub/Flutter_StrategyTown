@@ -1,3 +1,4 @@
+import '../models/same_entry.dart';
 import 'dart:typed_data';
 import '../models/list_changes.dart';
 import '../models/buildings/building.dart';
@@ -22,6 +23,7 @@ import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 import 'strike_rules.dart';
 import 'tower_balance.dart';
+import '../models/same_sort.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
 class CombatRules {
@@ -85,10 +87,13 @@ class CombatRules {
     }
     if (count <= 32) return firstAir ?? first;
     final candidates = hits.sublist(0, count);
-    candidates.sort((a, b) =>
+    candidates.sortSame((a, b) =>
         (b.isAir ? 1 : 0).compareTo(a.isAir ? 1 : 0));
     return candidates.first;
   }
+
+  /// The places of the buildings on ([x], [y]) in [buildings] (read only), or null when none stands there.
+  static List<int>? buildingPlacesAt(List<Building> buildings, int x, int y) => _buildingsAt(buildings).at(x, y);
 
   /// The places of the units standing on ([x], [y]) in [units], in no order
   /// (read only), or null when none stands there.
@@ -135,9 +140,9 @@ class CombatRules {
       var same = 0, gone = 0, came = 0;
       for (var k = 0; k < 16; k++) {
         final i = (k * (m - 2)) ~/ 15;
-        if (identical(before[i], units[i])) same++;
-        if (identical(before[i + 1], units[i])) gone++;
-        if (identical(before[i], units[i + 1])) came++;
+        if (sameEntry(before[i], units[i])) same++;
+        if (sameEntry(before[i + 1], units[i])) gone++;
+        if (sameEntry(before[i], units[i + 1])) came++;
       }
       if (gone > same) same = gone;
       if (came > same) same = came;
@@ -279,6 +284,16 @@ class CombatRules {
       _otherIndex = index;
       return _askedIndex = otherIndex!;
     }
+    // A list with every building where one of the two had it takes that index over as it is. Only then is an index
+    // changed: changing the one of the older list first, while the newer one could have been taken over, made a caller
+    // that goes back and forth between an older state and the current one group all buildings at every turn of it.
+    final n = buildings.length;
+    if (last != null && last.length == n && _samePlaces(last, buildings)) return index!;
+    if (other != null && other.length == n && _samePlaces(other, buildings)) {
+      _otherList = last;
+      _otherIndex = index;
+      return _askedIndex = otherIndex!;
+    }
     if (last != null && index != null && _follow(last, index, buildings)) return index;
     if (other != null && otherIndex != null && _follow(other, otherIndex, buildings)) {
       _otherList = last;
@@ -296,15 +311,21 @@ class CombatRules {
   static _TileLists? _askedIndex, _otherIndex;
 
   /// Changes [index] (that of [from]) into that of [buildings] if that is
-  /// quick: a list whose buildings stand where those of [from] stood takes
-  /// the index over, one with a building more at the end (a building put up,
-  /// a what-if wall) or one taken away changes it in place.
+  /// quick: one with a building more at the end (a building put up, a what-if
+  /// wall), one whose last building stands elsewhere (the next what-if wall)
+  /// or one taken away changes it in place. (A list whose buildings
+  /// stand where those of [from] stood needs no change, see [_buildingsAt].)
   static bool _follow(List<Building> from, _TileLists index, List<Building> buildings) {
     final n = from.length;
-    if (buildings.length == n && _samePlaces(from, buildings)) return true;
     if (buildings.length == n + 1 && _samePrefix(from, buildings, n)) {
       final p = buildings[n].position;
       index.ensure(p.x, p.y).add(n);
+      return true;
+    }
+    if (buildings.length == n && n > 0 && _samePrefix(from, buildings, n - 1)) {
+      final was = from[n - 1].position, now = buildings[n - 1].position;
+      index.at(was.x, was.y)!.remove(n - 1);
+      index.ensure(now.x, now.y).add(n - 1);
       return true;
     }
     if (buildings.length + 1 == n) {
@@ -326,7 +347,7 @@ class CombatRules {
   }
 
   static bool _sameTile(Building a, Building b) {
-    if (identical(a, b)) return true;
+    if (sameEntry(a, b)) return true;
     final p = a.position, q = b.position;
     return p.x == q.x && p.y == q.y;
   }
@@ -458,7 +479,7 @@ class CombatRules {
     final spent = next.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(next.units, unit.id);
     for (final i in replaced) {
-      spent[i] = spent[i].copyWith(actionsLeft: 0);
+      spent[i] = spent[i].spent();
     }
     ListChanges.replaced(spent, next.units, replaced);
     return ActionResult.ok(_exposedBy(next.copyWith(units: spent), unit));
@@ -749,11 +770,8 @@ final class _TileIndex {
     for (var k = 0, count = hint?.length ?? common; k < count; k++) {
       final i = hint == null ? k : hint[k];
       final a = before[i], b = units[i];
-      if (identical(a, b)) continue;
-      final from = CombatRules._tileKey(a.position), to = CombatRules._tileKey(b.position);
-      if (from == to) continue;
-      _takeAt(from, i);
-      _addAt(to, i);
+      if (sameEntry(a, b)) continue;
+      _refile(a, b, i);
     }
     for (var i = n0 - 1; i >= common; i--) {
       _takeAt(CombatRules._tileKey(before[i].position), i);
@@ -763,35 +781,59 @@ final class _TileIndex {
     }
   }
 
-  /// [units] is [before] without one unit: the places after it come down by one.
+  /// [units] is [before] without one unit (one died), with others changed or
+  /// not: the places after it come down by one, and only the units that stand
+  /// on another tile are filed again (the walk over all places below would
+  /// file nearly every one of them again). False, with nothing changed, when
+  /// the two do not line up like that. (The ids only line the lists up: each
+  /// place is filed by the tiles of the two entries paired, whatever they are.)
   bool _removed(List<Unit> before, List<Unit> units) {
     final n1 = units.length;
-    var p = 0;
-    while (p < n1 && identical(before[p], units[p])) {
-      p++;
+    var gone = n1;
+    final changed = <int>[]; // places of [units] that hold another entry
+    for (var i = 0; i < n1; i++) {
+      var a = before[i < gone ? i : i + 1];
+      final b = units[i];
+      if (sameEntry(a, b)) continue;
+      if (a.id != b.id) {
+        if (i >= gone) return false;
+        gone = i;
+        a = before[i + 1];
+        if (sameEntry(a, b)) continue;
+        if (a.id != b.id) return false;
+      }
+      changed.add(i);
     }
-    for (var i = p; i < n1; i++) {
-      if (!identical(before[i + 1], units[i])) return false;
-    }
-    _takeAt(CombatRules._tileKey(before[p].position), p);
-    for (var q = p + 1; q <= n1; q++) {
+    _takeAt(CombatRules._tileKey(before[gone].position), gone);
+    for (var q = gone + 1; q <= n1; q++) {
       final at = _listOf[q]!, slot = _slotOf[q];
       at[slot] = q - 1;
       _listOf[q - 1] = at;
       _slotOf[q - 1] = slot;
     }
+    for (final i in changed) {
+      _refile(before[i < gone ? i : i + 1], units[i], i);
+    }
     return true;
+  }
+
+  /// Files place [i], where [a] was and [b] is now, under the tile of [b].
+  void _refile(Unit a, Unit b, int i) {
+    final from = CombatRules._tileKey(a.position), to = CombatRules._tileKey(b.position);
+    if (from == to) return;
+    _takeAt(from, i);
+    _addAt(to, i);
   }
 
   /// [units] is [before] with one unit more: the places from it go up by one.
   bool _inserted(List<Unit> before, List<Unit> units) {
     final n0 = before.length;
     var p = 0;
-    while (p < n0 && identical(before[p], units[p])) {
+    while (p < n0 && sameEntry(before[p], units[p])) {
       p++;
     }
     for (var i = p; i < n0; i++) {
-      if (!identical(before[i], units[i + 1])) return false;
+      if (!sameEntry(before[i], units[i + 1])) return false;
     }
     while (_slotOf.length <= n0) {
       _slotOf.add(0);

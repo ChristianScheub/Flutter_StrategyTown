@@ -12,7 +12,7 @@ import '../../l10n/engine_texts.dart';
 /// translation file (the helpers below are also used without a widget, e.g. in tests).
 String _tr(BuildContext? context, String key, {int? count, Map<String, Object> args = const {}}) => context != null
     ? context.t(key, count: count, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, count: count, variables: {...args});
+    : AppTexts.current.t(key, count: count, variables: {...args});
 
 /// "+8", "-46" (a real minus sign), "+0": a factor as a signed whole number.
 String signed(double v) {
@@ -90,9 +90,12 @@ class FactorTable extends StatelessWidget {
           const Divider(height: 10, color: HudStyle.rim),
           Row(children: [
             Expanded(child: Text(_tr(context, 'diplomacyDetails:sum'), style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700))),
-            Text(result!,
-                key: const ValueKey('factor-result'),
-                style: TextStyle(color: resultColor ?? HudStyle.text, fontWeight: FontWeight.w800)),
+            Flexible(
+              child: Text(result!,
+                  key: const ValueKey('factor-result'),
+                  textAlign: TextAlign.end,
+                  style: TextStyle(color: resultColor ?? HudStyle.text, fontWeight: FontWeight.w800)),
+            ),
           ]),
         ],
         if (chance != null)
@@ -181,6 +184,8 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
     if (t.get.values.any((v) => v > 0))
       takerIsThey
           ? t_('termTheyPay', args: {'bundle': bundle(t.get)})
+          : takerIsYou
+          ? t_('termYouPay', args: {'bundle': bundle(t.get)})
           : t_('termNamePays', args: {'who': takerWho, 'bundle': bundle(t.get)}),
     if (t.hasTrade)
       t_('tradeLine', args: {
@@ -188,7 +193,7 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
         'giveFrom': giverIsYou ? t_('termYouGive') : t_('termNameGives', args: {'who': giver}),
         'giveAmt': t.tradeGiveAmount,
         'giveRes': t.tradeGive!.wordIn(context),
-        'getFrom': takerIsThey ? t_('termTheyGive') : t_('termNameGives', args: {'who': takerIsYou ? t_('youLower') : taker}),
+        'getFrom': takerIsThey ? t_('termTheyGive') : takerIsYou ? t_('termYouGiveLower') : t_('termNameGives', args: {'who': taker}),
         'getAmt': t.tradeGetAmount,
         'getRes': t.tradeGet!.wordIn(context),
       }),
@@ -199,6 +204,8 @@ List<String> termsLines(DealTerms t, {String giver = 'You', String taker = 'they
     if (t.techGet != null)
       takerIsThey
           ? t_('termTheyGiveTech', args: {'tech': techNameIn(context, t.techGet!)})
+          : takerIsYou
+          ? t_('termYouGiveTech', args: {'tech': techNameIn(context, t.techGet!)})
           : t_('termNameGivesTech', args: {'who': takerWho, 'tech': techNameIn(context, t.techGet!)}),
     if (t.sight) t_('termSight', args: {'rounds': t.rounds}),
     if (t.guarantee) t_('termGuarantee', args: {'rounds': t.rounds}),
@@ -234,48 +241,33 @@ String incidentText(Incident i, String me, String Function(String) name, {BuildC
   };
 }
 
-/// The three tabs under a player in the diplomacy window: why an AI answers
-/// as it does ("Reasons"), the offers between you ("Offers") and what has
-/// happened between you ("History").
+/// The numbers behind a player, one of three: why an AI answers as it does
+/// ("Reasons", [tab] 0), the offers between you ("Offers", 1) and what has
+/// happened between you ("History", 2).
 class PlayerDetails extends ConsumerStatefulWidget {
   final String me;
   final String other;
   final String Function(String) name;
+  final int tab;
 
-  const PlayerDetails({super.key, required this.me, required this.other, required this.name});
+  const PlayerDetails({super.key, required this.me, required this.other, required this.name, required this.tab});
 
   @override
   ConsumerState<PlayerDetails> createState() => _PlayerDetailsState();
 }
 
 class _PlayerDetailsState extends ConsumerState<PlayerDetails> {
-  int _tab = 0;
-
-  // The keys stay English; the labels are translated.
-  static const _tabs = ['Reasons', 'Offers', 'History'];
-  static const _tabKeys = ['tabReasons', 'tabOffers', 'tabHistory'];
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(gameStateProvider);
-    final other = widget.other;
-    return Column(key: ValueKey('details-body-$other'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Wrap(spacing: 8, children: [
-        for (var i = 0; i < _tabs.length; i++)
-          ChoiceChip(
-            key: ValueKey('tab-$other-${_tabs[i].toLowerCase()}'),
-            label: Text(context.t('diplomacyDetails:${_tabKeys[i]}')),
-            selected: _tab == i,
-            onSelected: (_) => setState(() => _tab = i),
-          ),
-      ]),
-      const SizedBox(height: 8),
-      switch (_tab) {
+    return KeyedSubtree(
+      key: ValueKey('details-body-${widget.other}'),
+      child: switch (widget.tab) {
         0 => _reasons(state),
         1 => _offers(state),
         _ => _history(state),
       },
-    ]);
+    );
   }
 
   Widget _reasons(GameState state) {

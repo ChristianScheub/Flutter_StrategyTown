@@ -1,3 +1,5 @@
+import 'dart:math';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
@@ -6,6 +8,7 @@ import '../../l10n/app_texts.dart';
 import '../../utils/amounts.dart';
 import 'hud_style.dart';
 import '../../l10n/engine_texts.dart';
+import '../../l10n/player_names.dart';
 
 /// What the screens say about buildings that fall by damage (towers,
 /// fortresses, flak towers and city centres, see docs/tower-breach.md and
@@ -39,6 +42,7 @@ abstract final class BuildingFall {
       final p = CityFall.preview(state, b.id, taker);
       if (p == null) return const [];
       return [
+        ?capitalFact(state, b, taker),
         p.newRadius != p.oldRadius
             ? tr('buildingFallText:levelRadiusChange',
                 args: {'from': p.oldLevel, 'to': p.newLevel, 'oldRadius': p.oldRadius, 'newRadius': p.newRadius})
@@ -59,6 +63,22 @@ abstract final class BuildingFall {
         'max': shortAmount(after.maxHealth),
       }),
     ];
+  }
+
+  /// What taking the city [b] means for a capital (see [CapitalRules]); null for any other city, and in a mission.
+  static String? capitalFact(GameState state, CityCenter b, String taker) {
+    if (!CapitalRules.applies(state)) return null;
+    final claim = CapitalRules.claimOnCity(state, b.id);
+    if (claim == null) {
+      return CityArea.capitalOf(state, b.ownerID)?.id == b.id
+          ? tr('buildingFallText:theirCapital', args: {'rounds': CapitalRules.claimRounds})
+          : null;
+    }
+    final loser = playerNameIn(state, claim.loser);
+    if (claim.loser == taker) return tr('buildingFallText:capitalBack');
+    if (state.diplomacy.status(claim.loser, taker) == DiplomaticStatus.alliance) return tr('buildingFallText:capitalReturns', args: {'loser': loser});
+    final rounds = max(claim.lastRound - state.turn, CapitalRules.holdRounds);
+    return tr('buildingFallText:capitalStill', args: {'loser': loser}, count: rounds);
   }
 
   /// "120 food, 40 wood" (null when nothing).

@@ -12,7 +12,6 @@ class Archer extends MilitaryUnit {
   /// Maximale Angriffsreichweite für Bogenschützen
   static const int attackRange = 3;
 
-  @override
   bool canAttackAt(Position targetPosition) {
     // Prüft, ob das Ziel in der Reichweite liegt und ob die Einheit noch agieren kann
     final distance = position.manhattanDistance(targetPosition);
@@ -20,25 +19,18 @@ class Archer extends MilitaryUnit {
   }
 
   const Archer({
-    required String id,
-    required Position position,
-    int actionsLeft = 4,
-    bool isSelected = false,
-    required CombatCapability combatCapability,
-    int creationTurn = 0,
-    bool hasBuiltSomething = false,
-    required String ownerID,
+    required super.id,
+    required super.position,
+    super.actionsLeft = 4,
+    super.halfPoint,
+    super.isSelected,
+    required super.combatCapability,
+    super.creationTurn,
+    super.hasBuiltSomething,
+    required super.ownerID,
   }) : super(
-          id: id,
           type: UnitType.archer,
-          position: position,
-          maxActions: 4, // 4 fields movement range per turn
-          actionsLeft: actionsLeft,
-          isSelected: isSelected,
-          combatCapability: combatCapability,
-          creationTurn: creationTurn,
-          hasBuiltSomething: hasBuiltSomething,
-          ownerID: ownerID,
+          maxActions: 4,
         );
 
   factory Archer.create(Position position, {int creationTurn = 0, required String ownerID}) {
@@ -61,6 +53,7 @@ class Archer extends MilitaryUnit {
     String? id,
     Position? position,
     int? actionsLeft,
+    bool? halfPoint,
     bool? isSelected,
     CombatCapability? combatCapability,
     HarvestingCapability? harvestingCapability,
@@ -73,6 +66,7 @@ class Archer extends MilitaryUnit {
       id: id ?? this.id,
       position: position ?? this.position,
       actionsLeft: actionsLeft ?? this.actionsLeft,
+      halfPoint: halfPoint ?? this.halfPoint,
       isSelected: isSelected ?? this.isSelected,
       combatCapability: (combatCapability ?? this.combatCapability) as CombatCapability,
       ownerID: ownerID ?? this.ownerID,

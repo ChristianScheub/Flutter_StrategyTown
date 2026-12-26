@@ -18,6 +18,7 @@ export 'buildings/fortress.dart';
 export 'game/deal.dart';
 export 'game/diplomacy.dart';
 export 'game/diplomacy_factors.dart';
+export 'game/capital_claim.dart';
 export 'game/game_events.dart';
 export 'game/game_setup.dart';
 export 'game/text_ref.dart';
@@ -56,13 +57,13 @@ export 'package:game_world/game_world.dart';
 export 'map/position.dart';
 export 'map/tile.dart';
 export 'map/tile_map.dart';
-export 'map/world_style.dart';
 
 export 'resource/resource.dart';
 export 'resource/resources_collection.dart';
 
 
 export 'game_rng.dart';
+export 'same_sort.dart';
 export 'combat/attack_breakdown.dart';
 export 'combat/combat_system.dart';
 export 'combat/combat_role.dart';

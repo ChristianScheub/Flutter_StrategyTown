@@ -1,3 +1,4 @@
+import '../../rules/path_finder.dart';
 import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
@@ -8,6 +9,9 @@ import '../../rules/build_rules.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
+import 'ai_profile.dart';
+import '../../models/resource/resources_collection.dart';
+import '../../models/units/unit_abilities.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'event_response.dart';
@@ -36,6 +40,22 @@ class EconomyModule {
         BuildingType.lumberCamp => plan.lumberTarget,
         _ => plan.minesTarget,
       };
+
+  /// A worker of a player that plays to win leaves a resource alone once the
+  /// buildings bring this many times what it could harvest this turn: by hand it
+  /// would add under 1 %, and every walk and harvest is work for the game.
+  static const handShare = 100;
+
+  /// What the buildings bring a round, looked up once a turn when first asked.
+  late final ResourcesCollection _income =
+      s.state.collectResourcesForPlayer(s.playerId, ResourcesCollection.empty());
+
+  bool _notWorthIt(Unit unit, ResourceType resource) =>
+      plan.playsToWin &&
+      AiExperiment.onFor('leaveHarvest', s.playerId) &&
+      unit is HarvesterUnit &&
+      _income.getAmount(resource) >=
+          handShare * (unit as HarvesterUnit).getHarvestAmount(resource) * unit.actionsLeft;
 
   void run() {
     final ids = AiView(s.state, s.playerId)
@@ -126,7 +146,7 @@ class EconomyModule {
       // Events: the mud of a flood, the iron of a crater.
       final special = mud
           ? scan.nearestReachable(unit, city.position, 9,
-              (t) => t.canBuildFarm() && t.resourceType == null && EventResponse.mud(s.state, t) && free(t))
+              (t) => t.canBuildFarm() && EventResponse.mud(s.state, t) && free(t))
           : crater
               ? scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildMine() && EventResponse.crater(t) && free(t))
               : null;
@@ -134,9 +154,10 @@ class EconomyModule {
       final Position? site;
       switch (type) {
         case BuildingType.farm:
-          site = scan.nearestReachable(unit, city.position, 9,
-              (t) => t.canBuildFarm() && t.resourceType == null && free(t),
-              minRadius: 2);
+          // Wheat is no building site of a city, so the fields next to the
+          // centre count too.
+          site = scan.nearestReachable(
+              unit, city.position, 9, (t) => t.canBuildFarm() && free(t));
         case BuildingType.lumberCamp:
           site = scan.nearestReachable(
               unit, city.position, 14, (t) => t.canBuildLumberCamp() && free(t));
@@ -160,6 +181,8 @@ class EconomyModule {
       UnitType.lumberjack => ResourceType.wood,
       _ => v.scarceMineral,
     };
+    // Like a field that is not there: the worker may be put to building instead.
+    if (_notWorthIt(unit, resource)) return false;
     final scan = MapScan(s.state);
     final target = scan.nearestReachable(
         unit,
@@ -174,7 +197,9 @@ class EconomyModule {
 
     final dist = unit.position.manhattanDistance(target);
     if (dist > 0) {
-      if (dist <= MovementRules.reachBudget(s.state, unit, reserve: 1)) {
+      if (dist <= MovementRules.reachBudget(s.state, unit, reserve: 1) ||
+          dist <= MovementRules.maxReach(s.state, unit, reserve: 1) &&
+              PathFinder.reachable(s.state, unit, unit.actionsLeft - 1).containsKey(target)) {
         s.move(unit.id, target);
       } else {
         final step = scan.stepToward(unit, target);

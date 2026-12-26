@@ -32,4 +32,43 @@ void main() {
       }
     }
   });
+
+  test('older, current and what-if lists asked in turns are answered as by a fresh look', () {
+    final random = Random(2);
+    Position tile() => Position(x: random.nextInt(8), y: random.nextInt(8));
+    Building make() => Building.create(BuildingType.farm, tile(), ownerID: 'p');
+    final empty = GameState.empty();
+    final lists = [
+      [for (var i = 0; i < 60; i++) make()]
+    ];
+    for (var step = 0; step < 1500; step++) {
+      // A new list from one of the last few: one taken out, one upgraded, one added, or the last one put elsewhere
+      // (as the next what-if wall is).
+      final list = [...lists[random.nextInt(lists.length)]];
+      switch (random.nextInt(4)) {
+        case 0 when list.length > 1:
+          list.removeAt(random.nextInt(list.length));
+        case 1:
+          final i = random.nextInt(list.length);
+          list[i] = list[i].upgrade();
+        case 2:
+          list.add(make());
+        default:
+          list[list.length - 1] = make();
+      }
+      lists.add(list);
+      if (lists.length > 4) lists.removeAt(0);
+      for (var ask = 0; ask < 3; ask++) {
+        final asked = lists[random.nextInt(lists.length)];
+        final state = empty.copyWith(buildings: asked);
+        for (var x = 0; x < 8; x++) {
+          for (var y = 0; y < 8; y++) {
+            final p = Position(x: x, y: y);
+            expect(identical(CombatRules.buildingAt(state, p), asked.where((b) => b.position == p).firstOrNull), isTrue,
+                reason: 'step $step, tile $x/$y');
+          }
+        }
+      }
+    }
+  });
 }

@@ -4,10 +4,11 @@ import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
 import 'diplomacy_3d.dart';
+import '../../l10n/player_names.dart';
 
 String _tr(BuildContext? context, String key, {Map<String, Object> args = const {}}) => context != null
     ? context.t(key, args: args)
-    : AppTexts.forLocale(const Locale('en')).t(key, variables: {...args});
+    : AppTexts.current.t(key, variables: {...args});
 
 /// The question before a unit crosses the land of a player it is at peace with (concept ConceptBorder.md, D-23): their land is
 /// closed to it, and the way over leads through a declaration of war. `MoveUnit` never declares a war by itself; the player says
@@ -56,7 +57,7 @@ abstract final class BorderPrompt {
 
   /// The words of the question for [owner] ([others]: the other owners in the way; [units]: how many units go).
   static String question(GameState state, String owner, Set<String> others, int units, [BuildContext? context]) {
-    String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(state, id);
     final rest = (others.toList()..sort()).where((id) => id != owner).map(name).toList();
     final over = rest.isEmpty ? '' : _tr(context, 'borderPrompt:over', args: {'names': rest.join(_tr(context, 'borderPrompt:and'))});
     final broken = DiplomacyRules.breaksTreaty(state, state.currentPlayerId, owner)
@@ -83,7 +84,7 @@ abstract final class BorderPrompt {
   static Future<bool> ask(BuildContext context, WidgetRef ref, GameState state, Set<String> owners,
       {int units = 1, void Function(String owner)? onOffer, ({String label, String hint})? covert, VoidCallback? onCovert, Offset? anchor}) async {
     final me = state.currentPlayerId;
-    String name(String id) => state.playerManager.getPlayer(id)?.name ?? id;
+    String name(String id) => playerNameIn(state, id);
     for (final id in owners.toList()..sort()) {
       if (!context.mounted) return false;
       final yes = await Diplomacy3D.confirmWar(context, name(id),

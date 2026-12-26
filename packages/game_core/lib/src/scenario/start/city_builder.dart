@@ -14,6 +14,7 @@ import '../../rules/city_area.dart';
 import '../faction.dart';
 import '../presets/city_preset.dart';
 import 'start_iron.dart';
+import '../../models/same_sort.dart';
 
 /// Builds up the start cities of a scenario with sites (moved from the Europe start, unchanged for [CityPreset.modern]).
 abstract final class CityBuilder {
@@ -56,7 +57,7 @@ abstract final class CityBuilder {
     void place(Building b, Tile t) {
       added.add(b);
       used.add(b.position);
-      changed.add(t.copyWith(hasBuilding: true));
+      changed.add((b.type == BuildingType.farm ? t.ploughed : t).copyWith(hasBuilding: true));
     }
 
     // The place of every city among its owner's, the capital first: what stands beside the housing goes to the first ones.
@@ -136,7 +137,7 @@ abstract final class CityBuilder {
       final isCapital = firstOf[city.ownerID] == city.id;
       final preset = presetOf(city.ownerID);
       // The housing on the core, nearest to the centre first.
-      final core = [...area.coreOf(city.id)]..sort((a, b) => a.manhattanDistance(city.position).compareTo(b.manhattanDistance(city.position)));
+      final core = [...area.coreOf(city.id)]..sortSame((a, b) => a.manhattanDistance(city.position).compareTo(b.manhattanDistance(city.position)));
       // The housing first, then what stands beside it (a library, a university) as far as the core has room.
       final onCore = small.contains(city.id)
           ? <BuildingType>[]
@@ -157,7 +158,7 @@ abstract final class CityBuilder {
         final candidates = <Position>{
           for (final p in core) ...[p, for (final d in _around) Position(x: p.x + d.$1, y: p.y + d.$2)],
         }.toList()
-          ..sort((a, b) {
+          ..sortSame((a, b) {
             // A tile of a ring last: the harbour stands in the wall only where no other tile at the water will do.
             final r = (walled.contains(a) ? 1 : 0).compareTo(walled.contains(b) ? 1 : 0);
             if (r != 0) return r;
@@ -194,7 +195,7 @@ abstract final class CityBuilder {
           near.add((dx.abs() + dy.abs(), p, map.getTile(p)));
         }
       }
-      near.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : (a.$2.y * 4096 + a.$2.x).compareTo(b.$2.y * 4096 + b.$2.x));
+      near.sortSame((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : (a.$2.y * 4096 + a.$2.x).compareTo(b.$2.y * 4096 + b.$2.x));
       /// Builds up to [count] of what [make] makes on the nearest tiles that [fits]; how many it built.
       int take(int count, bool Function(Tile) fits, Building Function(Position, Tile) make) {
         var n = count;
@@ -208,11 +209,11 @@ abstract final class CityBuilder {
       }
 
       // The mines on the stone and iron first (a farm must not take their tile), then the camps on wood
-      // (forest with wood before the bare), then the farms on grass without a resource or with food.
+      // (forest with wood before the bare), then the farms on fields, ploughing plain grass where needed.
       take(preset.mines, (t) => t.canBuildMine(), (p, t) => Mine.create(p, isIronMine: t.resourceType == ResourceType.iron, ownerID: city.ownerID));
       final onWood = take(preset.lumberCamps, (t) => t.canBuildLumberCamp() && t.resourceType == ResourceType.wood, (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
       take(preset.lumberCamps - onWood, (t) => t.canBuildLumberCamp(), (p, t) => LumberCamp.create(p, ownerID: city.ownerID));
-      take(preset.farms, (t) => t.canBuildFarm() && (t.resourceType == null || t.resourceType == ResourceType.food), (p, t) => Farm.create(p, ownerID: city.ownerID));
+      take(preset.farms, (t) => t.canPlough, (p, t) => Farm.create(p, ownerID: city.ownerID));
     }
     if (added.isEmpty) return state;
     return state.copyWith(buildings: [...state.buildings, ...added], map: map.withTiles(changed));
