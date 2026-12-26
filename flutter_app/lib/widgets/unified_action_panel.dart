@@ -877,7 +877,8 @@ class ActionPanel extends StatelessWidget {
             style: Theme.of(context).textTheme.titleSmall),
         const SizedBox(height: 4),
         Text(
-          context.t('unifiedActionPanel:libraryKeeps'),
+          // A mission keeps what was researched when the library falls.
+          context.t(gameState.scenario?.objectives == null ? 'unifiedActionPanel:libraryKeeps' : 'unifiedActionPanel:libraryKeepsMission'),
           style: TextStyle(fontStyle: FontStyle.italic),
         ),
       ],

@@ -3,12 +3,12 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
 import 'support/blunt.dart';
+import 'support/blunt_play.dart';
 import 'support/bot.dart';
-import 'support/sniper.dart';
+import 'support/gunner.dart';
 import 'support/solutions_ww1.dart';
 
-/// Chapter 8 is built but not in the campaign's list yet: its missions are registered here and proven the same way as
-/// the others, by a test player that wins each one and by waiting, which wins none.
+/// Chapter 8: every mission is won by a test player and not by waiting or by stupid play.
 void main() {
   setUpAll(() {
     Campaign.install();
@@ -106,6 +106,28 @@ void main() {
       }
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
+
+  test('foch_01: the crossing is judged when the flank corps is there, not while it is only announced', () {
+    GameRng.seed(5);
+    final bot = Bot.of(ww1Missions.first);
+    var announced = 0;
+    var arrived = false;
+    // The ridge is stormed with everything, nobody stays behind.
+    bot.play((b) {
+      final objectives = b.state.scenario!.objectives!;
+      if (objectives.due.containsKey('flank')) {
+        announced++;
+        expect(objectives.fired, isNot(contains('cut')));
+      }
+      if (objectives.fired.contains('flank') && !arrived) {
+        arrived = true;
+        expect(objectives.fired, contains('cut'));
+      }
+      headlong(b);
+    }, rounds: 45);
+    expect(announced, isPositive);
+    expect(arrived, isTrue);
+  });
 
   // Nobody appears out of nowhere: who comes later is announced and enters over the edge, or was shown waiting.
   test('every unit that arrives later comes over the edge with notice, or waits on the map', () {

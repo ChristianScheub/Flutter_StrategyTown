@@ -2,74 +2,57 @@ import 'package:game_core/game_core.dart';
 
 import 'bot.dart';
 
-/// Shooting from safety: only the long-range guns act. Each one goes where it can shoot without standing in the reach
-/// of any enemy, and never nearer; everybody else stands still. With [of], only that group (a tag) or side is shot at.
-void Function(Bot bot) sniper([String? of]) => (bot) {
-  for (final gun in [...bot.mine()]) {
-    if ((gun.combatCapability?.attackRange ?? 0) < _longRange) continue;
-    for (var shot = 0; shot < 3; shot++) {
-      final now = bot.unit(gun.id);
-      if (now == null || !_shoot(bot, now, of)) break;
-    }
-  }
-};
+/// Shooting a waiting body of troops from as far as the guns reach: all cannons of the player are put four tiles from
+/// [group] at the start and do nothing but fire on it and keep that distance, while the rest of the enemy is held where
+/// it began. What came of it after [rounds] rounds.
+({int of, int fallen, int guns, int gunsLost}) snipe(Bot bot, String group, {int rounds = 30}) {
+  Set<String> ids() => bot.state.scenario!.objectives!.tags[group]!.toSet();
+  List<Unit> foes() => [for (final u in bot.state.units) if (ids().contains(u.id)) u];
 
-/// Guns with at least this range outreach every weapon of their time.
-const _longRange = 4;
-
-/// The reach of a tower or fortress.
-const _towerRange = 5;
-
-bool _safe(Bot bot, Position tile, List<(Position, int)> threats) =>
-    threats.every((t) => Bot.distance(t.$1, tile) > t.$2);
-
-/// One shot from a safe tile, or a step towards one; false when there is nothing more to do.
-bool _shoot(Bot bot, Unit gun, String? of) {
-  final state = bot.state;
-  bool enemy(String owner) => DiplomacyRules.atWar(state, bot.me, owner);
-  final threats = [
-    for (final u in state.units)
-      if (enemy(u.ownerID)) (u.position, u.combatCapability?.attackRange ?? 0),
-    for (final b in state.buildings)
-      if (enemy(b.ownerID) && CombatRules.fallsByDamage(b) && b.type != BuildingType.cityCenter) (b.position, _towerRange),
-  ];
-  final ids = state.scenario!.objectives!.tags[of];
-  bool aimedAt(Unit u) => of == null || (ids?.contains(u.id) ?? state.scenario!.factionOf[u.ownerID] == of);
-  final targets = [for (final u in state.units) if (enemy(u.ownerID) && aimedAt(u)) u.position]
-    ..sort((a, b) => Bot.distance(a, gun.position).compareTo(Bot.distance(b, gun.position)));
-  if (targets.isEmpty) return false;
-  final range = gun.combatCapability!.attackRange;
-  final tiles = [
-    gun.position,
-    if (gun.canMove) ...PathFinder.moveCosts(state, gun).keys,
-  ].where((t) => _safe(bot, t, threats)).toList();
-  for (final target in targets) {
-    final from = tiles.where((t) => Bot.distance(t, target) <= range).toList()
-      ..sort((a, b) => Bot.distance(a, gun.position).compareTo(Bot.distance(b, gun.position)));
-    if (from.isEmpty) continue;
-    if (from.first != gun.position && !bot.run(MoveUnit(bot.me, gun.id, from.first))) continue;
-    return bot.run(Attack(bot.me, gun.id, target));
-  }
-  // None in reach this round: along safe ground towards the nearest place it could fire from.
-  if (!gun.canMove) return false;
-  final from = <Position, Position>{};
-  final open = [gun.position];
-  for (var i = 0; i < open.length; i++) {
-    final at = open[i];
-    if (targets.any((t) => Bot.distance(t, at) <= range)) {
-      final way = [for (Position? p = at; p != null && p != gun.position; p = from[p]) p];
-      for (final step in way) {
-        if (tiles.contains(step) && bot.run(MoveUnit(bot.me, gun.id, step))) break;
+  /// Free tiles four away from the nearest of the group, the nearest to [from] first.
+  List<Position> posts(Position from) {
+    final there = [for (final u in foes()) u.position];
+    final taken = {for (final u in bot.state.units) u.position, for (final b in bot.state.buildings) b.position};
+    final found = <Position>{};
+    for (final p in there) {
+      for (var dx = -4; dx <= 4; dx++) {
+        for (final dy in {4 - dx.abs(), dx.abs() - 4}) {
+          final at = Position(x: p.x + dx, y: p.y + dy);
+          if (!bot.state.map.isValidPosition(at) || !bot.state.map.getTile(at).isWalkable || taken.contains(at)) continue;
+          final safe = there.every((q) => Bot.distance(q, at) >= 4) &&
+              bot.state.units.every((u) => u.ownerID == bot.me || ids().contains(u.id) || Bot.distance(u.position, at) > 4);
+          if (safe) found.add(at);
+        }
       }
-      return false;
     }
-    for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
-      final next = Position(x: at.x + dx, y: at.y + dy);
-      if (from.containsKey(next) || !state.map.isValidPosition(next) || !state.map.getTile(next).isWalkable) continue;
-      if (!_safe(bot, next, threats) || state.getBuildingAt(next) != null) continue;
-      from[next] = at;
-      open.add(next);
-    }
+    return found.toList()..sort((a, b) => Bot.distance(a, from).compareTo(Bot.distance(b, from)));
   }
-  return false;
+
+  final guns = [for (final u in bot.mine(UnitType.cannon)) u.id];
+  for (final id in guns) {
+    final at = posts(bot.unit(id)!.position).firstOrNull;
+    if (at == null) continue;
+    bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) u.id == id ? u.copyWith(position: at) : u]);
+  }
+  final of = foes().length;
+  // Everybody else of the enemy is held where it began: what is measured is this body alone.
+  final others = [for (final u in bot.state.units) if (u.ownerID != bot.me && !ids().contains(u.id)) u];
+  final rest = {for (final u in others) u.id};
+  bot.play((b) {
+    b.state = b.state.copyWith(units: [for (final u in b.state.units) if (!rest.contains(u.id)) u, ...others]);
+    for (final id in guns) {
+      var shot = false;
+      for (var again = true; again && b.unit(id) != null;) {
+        final targets = foes()..sort((a, c) => a.currentHealth.compareTo(c.currentHealth));
+        again = targets.any((t) => b.run(Attack(b.me, id, t.position)));
+        shot = shot || again;
+      }
+      final u = b.unit(id);
+      if (!shot && u != null && foes().isNotEmpty) {
+        final to = posts(u.position);
+        if (to.isNotEmpty) b.march(id, to.first);
+      }
+    }
+  }, rounds: rounds);
+  return (of: of, fallen: of - foes().length, guns: guns.length, gunsLost: guns.where((id) => bot.unit(id) == null).length);
 }

@@ -208,10 +208,11 @@ void main() {
         };
     for (final m in ww2Missions) {
       final battle = m.objectives!.battle;
-      if (battle == null) continue;
+      final breaks = battle?.breaks;
+      if (battle == null || breaks == null) continue;
       for (final trigger in m.objectives!.allTriggers) {
         if (trigger.then.whereType<Spawn>().any((s) => s.side == battle.side)) {
-          expect(guarded(trigger.when, battle.breaks), isTrue, reason: '${m.id} ${trigger.id}');
+          expect(guarded(trigger.when, breaks), isTrue, reason: '${m.id} ${trigger.id}');
         }
       }
     }

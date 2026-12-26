@@ -2332,6 +2332,104 @@
         "khwarazm": "Jalal al-Din",
         "late": "Khwarazm riders"
       },
+      "frederick_01": {
+        "horse": "Prussian horse",
+        "cuirassiers": "Austrian horse",
+        "foot": "Austrian foot"
+      },
+      "frederick_02": {
+        "austria": "Austrians"
+      },
+      "frederick_03": {
+        "saxons": "Saxons",
+        "austria": "Austrians"
+      },
+      "frederick_04": {
+        "battery": "Austrian battery",
+        "austria": "Austrians",
+        "hussars": "Hussars"
+      },
+      "frederick_05": {
+        "saxons": "Saxons",
+        "relief": "Relief column"
+      },
+      "frederick_06": {
+        "schwerin": "Schwerin",
+        "wing": "Austrian wing",
+        "army": "Austrian army",
+        "reserve": "Charles's reserve"
+      },
+      "frederick_07": {
+        "heights": "Height guard",
+        "cavalry": "Austrian horse"
+      },
+      "frederick_08": {
+        "column": "French and Imperials",
+        "farm": "Farm guard"
+      },
+      "frederick_09": {
+        "garrison": "Garrison",
+        "croats": "Croats",
+        "corps": "Austrian corps",
+        "tower": "Tower guard"
+      },
+      "frederick_10": {
+        "zieten": "Zieten",
+        "driesen": "Driesen",
+        "austria": "Austrians"
+      },
+      "napoleon_01": {
+        "fort": "Fort Mulgrave",
+        "landing": "British landing"
+      },
+      "napoleon_02": {
+        "rearguard": "Austrian rearguard",
+        "horse": "Austrian horse",
+        "returning": "Returning horse"
+      },
+      "napoleon_03": {
+        "charge": "Mamluk horse",
+        "camp": "Mamluk camp"
+      },
+      "napoleon_04": {
+        "desaix": "Desaix",
+        "austria": "Austrians",
+        "flank": "Flank column"
+      },
+      "napoleon_05": {
+        "davout": "Davout",
+        "allies": "Russians and Austrians",
+        "russian": "Russian Guard"
+      },
+      "napoleon_06": {
+        "first": "First Prussian corps",
+        "second": "Second Prussian corps",
+        "ruechel": "Ruechel's corps"
+      },
+      "napoleon_07": {
+        "redoubts": "Russian redoubts",
+        "reserve": "Russian reserve",
+        "platov": "Platov and Uvarov"
+      },
+      "napoleon_08": {
+        "wittgenstein": "Wittgenstein",
+        "chichagov": "Chichagov",
+        "cossacks": "Cossacks"
+      },
+      "napoleon_09": {
+        "saxons": "Saxons",
+        "austrians": "Austrians",
+        "prussians": "Prussians",
+        "russians": "Russians",
+        "raiders": "Raiders"
+      },
+      "napoleon_10": {
+        "ney": "Centre corps",
+        "guard": "Imperial Guard",
+        "oldguard": "Old Guard",
+        "wellington": "Wellington's army",
+        "prussians": "Prussians"
+      },
       "foch_01": {
         "ridge": "Ridge guard",
         "flank": "Flank corps"
@@ -2705,6 +2803,7 @@
       "selectToAct": "Select a unit, building, or tile to perform actions.",
       "knowledge": "📚 Knowledge: {{n}} technologies researched",
       "libraryKeeps": "The library keeps everything that was researched. If it falls, the research tree starts from the beginning.",
+      "libraryKeepsMission": "The library keeps everything that was researched. If the last one falls, what you know stays, but there is no new research.",
       "university": "🎓 University",
       "noLibrary": "No library: build one to research (it stores the knowledge).",
       "researching": "Researching: {{name}} ({{count}} round left)",
@@ -6370,6 +6469,16 @@
           "card": "A boy with no herd and no clan, only a few horses. In the steppe that is nothing. Or a beginning.",
           "epilogue": "The khan lets Jalal al-Din swim away. Six years later Genghis Khan is dead. Behind his riders lie burnt cities and countless dead."
         },
+        "frederick": {
+          "title": "Frederick the Great",
+          "card": "Berlin, 1740. The new king loves music. His father left him eighty thousand soldiers.",
+          "epilogue": "Leuthen makes him a legend. Five more years of war follow. Silesia stays his, and the dead are past counting."
+        },
+        "napoleon": {
+          "title": "Napoleon",
+          "card": "Toulon, 1793. A thin young gunner looks at the harbour: whoever holds that hill holds the city.",
+          "epilogue": "He gives up the throne again and dies in 1821 on Saint Helena. His wars cost countless lives."
+        },
         "ww1": {
           "title": "The First World War",
           "card": "Metz, 1871. A student sees foreign soldiers in the streets of his town and decides to learn how wars are won.",
@@ -6987,6 +7096,10 @@
       "fleeRuleFog": "The enemy flees if its general falls",
       "fleeRuleLater": "The enemy flees below {{count}} units. If its general falls, it flees only from act {{act}}.",
       "fleeRuleFogLater": "If its general falls, the enemy flees only from act {{act}}.",
+      "fleeRuleCount": "The enemy flees below {{count}} units",
+      "fleeRuleShakenLine": "Without its general, from act {{act}}, already below {{general}}",
+      "fleeRuleShakenLater": "The enemy flees below {{count}} units. From act {{act}}, already below {{general}} once its general has fallen.",
+      "fleeRuleShaken": "The enemy flees below {{count}} units, or already below {{general}} once its general has fallen.",
       "fled": "The enemy army flees!",
       "fledGeneral": "The enemy general has fallen. The rest flees.",
       "fledFew": "Too few are left. The rest flees.",
@@ -7187,11 +7300,422 @@
           "decide": "The charge is broken. Go over the mountain, but riders strike at your camp."
         }
       },
+      "frederick_01": {
+        "title": "Mollwitz",
+        "brief": "Your cavalry is running and the generals beg you to leave. The infantry stays. Hold the line. Keep at least 4 musketeers.",
+        "goal": {
+          "charge": "Beat off the Austrian horse",
+          "drive": "Drive the Austrians from the field",
+          "king": "Your king stays by the line",
+          "few": "Lose at most 6 units"
+        },
+        "hint": {
+          "stand": "Stand still and let them walk into your fire."
+        },
+        "lose": {
+          "1": "Fewer than 4 musketeers are left"
+        },
+        "when": "April 1741 · Silesia",
+        "story": "You are Frederick, since 1740 king of Prussia, a German kingdom. Your father left you a strong army and a full treasury. In December you invaded Silesia, a rich Austrian land, without declaring war. Maria Theresa, Austria's young ruler, wants it back."
+      },
+      "frederick_02": {
+        "title": "Chotusitz",
+        "brief": "You are Prince Leopold with the main army in Chotusitz. The king is ahead with the vanguard. Hold the village until he is back, then strike. If Chotusitz falls, it is lost.",
+        "goal": {
+          "village": "Throw the first assault out of Chotusitz",
+          "flank": "Break the Austrian line",
+          "foot": "Lose at most 4 musketeers",
+          "fast": "Win by round 28"
+        },
+        "hint": {
+          "hold": "Stay by the houses until the vanguard is here."
+        },
+        "lose": {
+          "1": "Chotusitz is lost",
+          "2": "Fewer than 6 units are left"
+        },
+        "when": "May 1742 · Bohemia",
+        "story": "The victory at Mollwitz drew other powers into the war against Austria. But Maria Theresa fights on, and the king's army stands in Bohemia, one of her lands. Her brother-in-law Charles of Lorraine marches against it. This time you are Prince Leopold, one of the king's commanders."
+      },
+      "frederick_03": {
+        "title": "To Hohenfriedberg",
+        "brief": "The Saxons stand on one wing. Fall on them at first light, before the Austrians are ready.",
+        "goal": {
+          "saxons": "Beat the Saxons before round 16",
+          "austrians": "Beat the Austrians",
+          "dawn": "Beat the Saxons by round 13",
+          "few": "Lose at most 11 units"
+        },
+        "hint": {
+          "saxons": "Dragoons ride round the camp; musketeers hold the front."
+        },
+        "lose": {
+          "1": "Round 15 ends, the Saxons unbeaten",
+          "2": "Fewer than 8 units are left"
+        },
+        "when": "June 1745 · Silesia",
+        "story": "You are Frederick again. In 1742 Maria Theresa had to give you most of Silesia. Then her fortunes rose, and in 1744, fearing for your prize, you took up arms once more. Now Charles of Lorraine is leading Austrians and their allies, the Saxons, over the mountains into Silesia."
+      },
+      "frederick_04": {
+        "title": "Surprised at Soor",
+        "brief": "The Austrians stand on the height above your camp with all their guns. There is only one answer: up.",
+        "goal": {
+          "guns": "Destroy the battery on the height",
+          "field": "Drive off the rest",
+          "camp": "Keep your camp: no building lost",
+          "few": "Lose at most 6 units"
+        },
+        "hint": {
+          "guns": "Cannons reach four tiles: stay out of it until the dragoons are behind them."
+        },
+        "lose": {
+          "1": "Fewer than 6 units are left"
+        },
+        "when": "September 1745 · Soor, Bohemia",
+        "story": "You won at Hohenfriedberg, but Maria Theresa will not give up Silesia. Since summer you have stood in Bohemia. Supplies have grown scarce, your army has shrunk, and you are slowly falling back. Charles of Lorraine has followed you with a larger force."
+      },
+      "frederick_05": {
+        "title": "Lobositz",
+        "brief": "The Saxon army is trapped at Pirna. An Austrian column is coming to free it. Stop the column before 4 of them reach the camp, then throw back the Saxon sortie.",
+        "goal": {
+          "relief": "Stop the relief column",
+          "camp": "Throw the Saxon sortie back into the camp",
+          "river": "The column never crosses the river",
+          "few": "Lose at most 6 units"
+        },
+        "hint": {
+          "column": "Meet the column with your cannons before it crosses the river."
+        },
+        "lose": {
+          "1": "4 of the column reach the Saxon camp",
+          "2": "Fewer than 6 units are left"
+        },
+        "when": "October 1756 · Lobositz, Bohemia",
+        "story": "You kept Silesia. Since then Maria Theresa has drawn France and Russia to her side. Seeing the ring close, you struck first: in August 1756 you invaded Saxony without declaring war. Field Marshal Browne commands Austria's army in Bohemia."
+      },
+      "frederick_06": {
+        "title": "Prague",
+        "brief": "Schwerin leads the attack over the drained ponds before Prague. Break the Austrian wing.",
+        "goal": {
+          "wing": "Break the Austrian right wing",
+          "army": "Break the Austrian army",
+          "schwerin": "Keep Schwerin alive (in truth he fell here)",
+          "few": "Lose at most 12 units"
+        },
+        "hint": {
+          "ponds": "Cannons in the passages reach the wing. After a few losses it charges."
+        },
+        "lose": {
+          "1": "Fewer than 10 units are left"
+        },
+        "when": "May 1757 · Prague",
+        "story": "The Saxons have surrendered. But Austria, France, Russia and many German states now stand against you. To beat Austria before help comes, you have marched into Bohemia. Old Field Marshal Schwerin, the victor of Mollwitz, is with you."
+      },
+      "frederick_07": {
+        "title": "Kolin",
+        "brief": "The Austrians hold Kolin with far more men. Destroy their first battery. You cannot beat the rest: then bring the army home.",
+        "goal": {
+          "try": "Destroy the first battery",
+          "home": "Get 12 units home over the stream",
+          "army": "Still have 20 units when you win",
+          "toll": "Destroy 11 enemy units"
+        },
+        "hint": {
+          "home": "Leave a rearguard at the ford; the rest goes home over the stream."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left"
+        },
+        "when": "June 1757 · Kolin, Bohemia",
+        "story": "You won before Prague, at a heavy price, and now besiege the beaten army in the city. But Field Marshal Daun has gathered a new Austrian army to relieve it. If he succeeds, your plan to end the war quickly fails. So you have gone to meet him with part of your force."
+      },
+      "frederick_08": {
+        "title": "Rossbach",
+        "brief": "They march past you in a long column, sure of themselves. Seydlitz waits behind the hill. Break them before they reach the far farm.",
+        "goal": {
+          "column": "Break the column before it reaches the farm",
+          "few": "Lose at most 7 units",
+          "fast": "Win by round 26"
+        },
+        "hint": {
+          "head": "Dragoons to the head of their column, the cannons up close."
+        },
+        "lose": {
+          "1": "14 of the column reach the far farm",
+          "2": "Your commander falls"
+        },
+        "when": "November 1757 · Rossbach, Saxony",
+        "story": "Kolin was your first great defeat, and you had to leave Bohemia. Now enemies press in from several sides. A French army and the army of the Holy Roman Empire have advanced towards Saxony, which you hold. You have hurried there. Seydlitz, a young general, leads your cavalry."
+      },
+      "frederick_09": {
+        "title": "The Bakery of Neumarkt",
+        "brief": "The army marches from Parchwitz to Leuthen, short of bread. The Austrians bake at Neumarkt. Take their ovens and march on to Leuthen.",
+        "goal": {
+          "bakery": "Take the bakery at Neumarkt",
+          "march": "Break the corps and bring 18 units to the watchtower",
+          "strong": "Still have 24 units when you arrive",
+          "fast": "Arrive by round 36"
+        },
+        "hint": {
+          "bakery": "Let the outposts come to you and beat them. Then go for the town."
+        },
+        "lose": {
+          "1": "Fewer than 18 units are left"
+        },
+        "when": "December 1757 · Silesia",
+        "story": "While you were far off in Saxony, the Austrians overran much of Silesia and took Breslau, its capital. All you have fought for since 1740 is at stake. You have hurried back, gathered the beaten troops of Silesia and spoken to your officers."
+      },
+      "frederick_10": {
+        "title": "Leuthen",
+        "brief": "Their line runs for miles. Show them your army at Nippern, then march behind the hills and strike at Sagschütz.",
+        "goal": {
+          "feint": "Show 6 units before the village of Nippern",
+          "march": "Bring 20 units behind the hills to Sagschütz",
+          "village": "Take Leuthen and break their army",
+          "army": "Keep at least 27 units",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "feint": "Head-on, their whole line falls on you. Feint at Nippern first.",
+          "march": "Do not attack their centre. Go round the hills."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Fewer than 14 units are left"
+        },
+        "act": {
+          "march": "The feint works. Now march behind the hills.",
+          "village": "You are on their flank. Take Leuthen."
+        },
+        "when": "5 December 1757 · Leuthen, Silesia",
+        "story": "Charles of Lorraine has not stayed at Breslau. He has come out to meet you and drawn up his army around the village of Leuthen. It is far larger than yours. Winter is here, and if you lose today, Silesia may be lost for good."
+      },
+      "napoleon_10": {
+        "title": "Waterloo",
+        "brief": "This battle was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.",
+        "goal": {
+          "farms": "Drive off the guard, put 8 units around Hougoumont",
+          "centre": "Take La Haye Sainte, clear Plancenoit",
+          "home": "Get the Emperor and 16 units to the inn",
+          "saved": "Still have 26 units at the end",
+          "flank": "Keep Plancenoit until the Emperor is out"
+        },
+        "hint": {
+          "home": "Leave a rearguard at Plancenoit; the rest goes to the inn.",
+          "grouchy": "Send a rider to the mill: Grouchy then holds back some Prussians.",
+          "answer": "Fire on their lines and they come out at you."
+        },
+        "hintDone": {
+          "grouchy": "The rider is through."
+        },
+        "act": {
+          "centre": "Hougoumont is surrounded. Now take the centre; the Prussians are in your flank.",
+          "home": "The Guard goes up. It will not come back. Get the Emperor away."
+        },
+        "won": {
+          "word": "Army saved",
+          "sub": "The battle was lost, the army is not.",
+          "why": "You brought the Emperor away in round {{turn}}."
+        },
+        "lose": {
+          "1": "Your commander falls",
+          "2": "Plancenoit falls before the Guard attacks",
+          "3": "Fewer than 17 units are left"
+        },
+        "when": "18 June 1815 · Waterloo",
+        "story": "Europe's great powers have declared you an outlaw. To beat their armies one by one, you have marched into today's Belgium, beaten Blücher's Prussians at Ligny and sent Marshal Grouchy after them."
+      },
+      "napoleon_01": {
+        "title": "Toulon",
+        "brief": "The British fleet lies in the harbour. Take the fort on the hill, drag your guns up, and the ships must leave.",
+        "goal": {
+          "fort": "Take the fort on the hill",
+          "guns": "Place 2 cannons on the hill",
+          "landing": "Throw the landing back into the sea",
+          "keepGuns": "Keep all 3 cannons",
+          "fast": "Win by round 38"
+        },
+        "hint": {
+          "fort": "Shell the fort and guard your cannons: the garrison comes out. Then storm it."
+        },
+        "lose": {
+          "1": "Fewer than 2 cannons are left"
+        },
+        "when": "December 1793 · Toulon",
+        "story": "You are Napoleon Bonaparte, a young artillery officer from Corsica. France has overthrown its king and is at war with much of Europe. The port of Toulon has risen against the government in Paris and let in foreign troops. You have been put in charge of the guns."
+      },
+      "napoleon_02": {
+        "title": "The Bridge at Lodi",
+        "brief": "One bridge, their guns at the far end. Storm it, and find the ford the Austrians forgot.",
+        "goal": {
+          "cross": "Bring 6 units across the river",
+          "guns": "Destroy the Austrian guns",
+          "ford": "Hold the far end of the ford with 3 units",
+          "few": "Lose at most 9 units",
+          "fast": "Win by round 18"
+        },
+        "hint": {
+          "guns": "Cross together and keep your general with you. Your cannons reach from the far end."
+        },
+        "lose": {
+          "1": "Fewer than 6 units are left"
+        },
+        "when": "May 1796 · Lodi, Italy",
+        "story": "Toulon made you a general at 24. Now you lead the French army in Italy against Austria, which rules large parts of it, and its ally, the kingdom of Piedmont. Piedmont has already stopped fighting. The Austrians are falling back and hold the river Adda."
+      },
+      "napoleon_03": {
+        "title": "The Pyramids",
+        "brief": "\"Forty centuries look down on you.\" The Mamluk horse is magnificent. Form squares and let them break against them.",
+        "goal": {
+          "charges": "Break all three Mamluk charges",
+          "camp": "Catch the Mamluk baggage train before the Nile",
+          "road": "Post 4 units on the Nile road by round 9",
+          "few": "Lose at most 17 units",
+          "fast": "Win by round 32"
+        },
+        "hint": {
+          "square": "Stay in the square; a unit alone is lost.",
+          "train": "Their train makes for the Nile from round 8, or if shot at: bar its road."
+        },
+        "lose": {
+          "1": "5 of their train reach the Nile",
+          "2": "Fewer than 12 units are left",
+          "3": "The road to the Nile is still open in round 10"
+        },
+        "when": "July 1798 · Egypt",
+        "story": "Italy made you famous. Britain fights on, and its fleet rules the seas. So you have taken an army to Egypt, to strike at British trade and the way to India. The land is ruled by the Mamluks, mounted warriors. You have landed and now march on Cairo."
+      },
+      "napoleon_04": {
+        "title": "Marengo",
+        "brief": "The battle is going badly and Desaix is far. Give ground slowly. When his drums are heard, attack.",
+        "goal": {
+          "back": "Bring 10 units back to the town end of the woods",
+          "turn": "Break the Austrian army",
+          "line": "Still have 7 units when you win",
+          "fast": "Win by round 28"
+        },
+        "hint": {
+          "back": "Fall back between the woods towards your town. By round 12 Desaix comes anyway."
+        },
+        "lose": {
+          "1": "The city is lost",
+          "2": "Your commander falls",
+          "3": "Fewer than 10 units are left before you fall back"
+        },
+        "when": "14 June 1800 · Marengo, Italy",
+        "story": "You left Egypt, seized power in France and now rule as First Consul. Austria had retaken much of Italy, so you crossed the Alps and got behind its army under General Melas. Fearing he might slip away, you sent part of your force off, one under General Desaix."
+      },
+      "napoleon_05": {
+        "title": "Austerlitz",
+        "brief": "Give up the heights and let them think your right wing is weak. When they come down, take the heights behind them.",
+        "goal": {
+          "leave": "Give up the Pratzen heights: fall back over the stream",
+          "heights": "Take the heights back",
+          "army": "Break their army",
+          "fast": "Win by round 33",
+          "keepArmy": "Keep at least 9 units"
+        },
+        "hint": {
+          "leave": "Fall back over the stream in the middle. Your right wing holds.",
+          "bait": "They come if under 16 units hold your right, or if you shoot at them.",
+          "heights": "Go up at once: soon their centre will stand on the heights."
+        },
+        "lose": {
+          "1": "Your right wing falls too early",
+          "2": "Your commander falls"
+        },
+        "act": {
+          "heights": "The trap is set. Take the heights before their centre does.",
+          "army": "The heights are yours. Break their army."
+        },
+        "when": "2 December 1805 · Austerlitz",
+        "story": "A year ago you crowned yourself Emperor of the French. Britain, Austria and Russia then joined against you. You have taken Vienna, but you are far from home, and Prussia is still undecided. Tsar Alexander, Russia's ruler, is eager to attack you."
+      },
+      "napoleon_06": {
+        "title": "Jena",
+        "brief": "The Prussians march in two halves. Beat the first before the second hears the guns. Far away, Davout fights another Prussian army alone.",
+        "goal": {
+          "first": "Beat the first Prussian corps",
+          "second": "Beat the second Prussian corps",
+          "camp": "Keep 6 units at your camp",
+          "fast": "Win by round 30",
+          "few": "Lose at most 24 units"
+        },
+        "hint": {
+          "first": "Fast troops to block, slow ones to kill.",
+          "ruechel": "Ruechel comes up behind you: keep your general with the men."
+        },
+        "lose": {
+          "1": "14 of the second corps join the first",
+          "2": "Your commander falls"
+        },
+        "when": "October 1806 · Jena, Thuringia",
+        "story": "After Austerlitz, Austria made peace. You then bound many German states to you in the Confederation of the Rhine. Prussia, which had stayed out of the war, felt threatened and sent you an ultimatum. You answered by marching against it with your marshals."
+      },
+      "napoleon_07": {
+        "title": "Borodino",
+        "brief": "The road to Moscow. You will not go round their redoubts. Take the small ones, then the Great Redoubt.",
+        "goal": {
+          "fleches": "Take the small redoubts",
+          "redoubt": "Take the Great Redoubt and keep your camp",
+          "camp": "Keep 4 units at your camp",
+          "guard": "Keep all your soldier troops (the Guard)",
+          "army": "Keep at least 18 units"
+        },
+        "hint": {
+          "redoubts": "Cannons on the redoubts, then the columns.",
+          "horse": "Their horse goes for your rear: do not leave it empty."
+        },
+        "lose": {
+          "1": "Your camp is lost",
+          "2": "Fewer than 12 units are left"
+        },
+        "when": "7 September 1812 · Borodino",
+        "story": "You now rule much of Europe. Russia stopped keeping your ban on trade with Britain, so in June you invaded it with a huge army. The Russians kept falling back while sickness and hunger thinned your ranks. Now, under General Kutuzov, they stand and fight."
+      },
+      "napoleon_08": {
+        "title": "The Berezina",
+        "brief": "The army that marched in does not march out. Eblé's men have built two bridges in the icy water. Get the carts and the wounded over; those left behind are lost. Eblé will then set the bridges on fire.",
+        "goal": {
+          "carts": "Bring 5 carts (farmers) 5 tiles past the river",
+          "moreCarts": "Lose no cart",
+          "army": "Keep 10 fighting units"
+        },
+        "hint": {
+          "clear": "Clear the far bank first, then send the carts.",
+          "cossacks": "Cossacks come up behind you: leave a guard with the carts."
+        },
+        "lose": {
+          "1": "Fewer than 5 carts are left",
+          "2": "Your commander falls"
+        },
+        "when": "November 1812 · River Berezina",
+        "story": "You took Moscow, but fire ravaged the city, and the Tsar would not talk peace. In October you turned back. Cold, hunger and Russian attacks have worn your army down. A sudden thaw has broken the ice on the river Berezina, and Russian armies are closing in."
+      },
+      "napoleon_09": {
+        "title": "Leipzig",
+        "brief": "The allied armies close round Leipzig and your Saxons are wavering. Hold the city, then get what you can over the one bridge.",
+        "goal": {
+          "storm": "Throw back the storm at all three gates",
+          "out": "Bring 10 units over the bridge",
+          "army": "Still have 20 units when you win",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "gates": "Hold the gates; send the reserve to the bridge in time."
+        },
+        "lose": {
+          "1": "Leipzig falls before the storm is beaten",
+          "2": "Fewer than 10 units are left"
+        },
+        "when": "October 1813 · Leipzig, Saxony",
+        "story": "The disaster in Russia cost you most of your army. Prussia and later Austria joined your enemies, and Sweden fights with them too. You raised new, young soldiers and still won battles, but your marshals suffered defeats. The King of Saxony is your ally."
+      },
       "foch_01": {
         "title": "Lorraine",
         "when": "August 1914 · Lorraine",
         "story": "You are Ferdinand Foch, a French general. Germany and France are at war, and France wants to win back land lost in 1871. You lead the XX Corps, a large body of troops, from Nancy into Lorraine. Crown Prince Rupprecht of Bavaria commands the German armies there.",
-        "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops hide in the wood on your flank. Silence them, then lead your army back over the river.",
+        "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops are coming through the wood on your flank. Silence the machine guns, then lead your army back over the river.",
         "goal": {
           "guns": "Destroy the 4 machine-gun teams behind the wall",
           "out": "Bring 12 units back over the crossing",
@@ -10393,6 +10917,104 @@
         "khwarazm": "Dschalal ad-Din",
         "late": "Choresm-Reiter"
       },
+      "frederick_01": {
+        "horse": "Preußische Reiter",
+        "cuirassiers": "Österreichs Reiter",
+        "foot": "Österreichs Fußvolk"
+      },
+      "frederick_02": {
+        "austria": "Österreicher"
+      },
+      "frederick_03": {
+        "saxons": "Sachsen",
+        "austria": "Österreicher"
+      },
+      "frederick_04": {
+        "battery": "Batterie",
+        "austria": "Österreicher",
+        "hussars": "Husaren"
+      },
+      "frederick_05": {
+        "saxons": "Sachsen",
+        "relief": "Entsatzkolonne"
+      },
+      "frederick_06": {
+        "schwerin": "Schwerin",
+        "wing": "Österreichs Flügel",
+        "army": "Österreichs Heer",
+        "reserve": "Karls Reserve"
+      },
+      "frederick_07": {
+        "heights": "Höhenbesatzung",
+        "cavalry": "Österreichs Reiter"
+      },
+      "frederick_08": {
+        "column": "Franzosen, Reichsheer",
+        "farm": "Gutshofwache"
+      },
+      "frederick_09": {
+        "garrison": "Besatzung",
+        "croats": "Kroaten",
+        "corps": "Österreichs Korps",
+        "tower": "Turmwache"
+      },
+      "frederick_10": {
+        "zieten": "Zieten",
+        "driesen": "Driesen",
+        "austria": "Österreicher"
+      },
+      "napoleon_01": {
+        "fort": "Fort Mulgrave",
+        "landing": "Britische Landung"
+      },
+      "napoleon_02": {
+        "rearguard": "Österreichs Nachhut",
+        "horse": "Österreichs Reiter",
+        "returning": "Rückkehrende Reiter"
+      },
+      "napoleon_03": {
+        "charge": "Mamlukenreiter",
+        "camp": "Mamlukenlager"
+      },
+      "napoleon_04": {
+        "desaix": "Desaix",
+        "austria": "Österreicher",
+        "flank": "Flankenkolonne"
+      },
+      "napoleon_05": {
+        "davout": "Davout",
+        "allies": "Russen, Österreicher",
+        "russian": "Russische Garde"
+      },
+      "napoleon_06": {
+        "first": "Erstes Korps Preußen",
+        "second": "Zweites Korps Preußen",
+        "ruechel": "Rüchels Korps"
+      },
+      "napoleon_07": {
+        "redoubts": "Russische Schanzen",
+        "reserve": "Russische Reserve",
+        "platov": "Platow und Uwarow"
+      },
+      "napoleon_08": {
+        "wittgenstein": "Wittgenstein",
+        "chichagov": "Tschitschagow",
+        "cossacks": "Kosaken"
+      },
+      "napoleon_09": {
+        "saxons": "Sachsen",
+        "austrians": "Österreicher",
+        "prussians": "Preußen",
+        "russians": "Russen",
+        "raiders": "Streifschar"
+      },
+      "napoleon_10": {
+        "ney": "Korps der Mitte",
+        "guard": "Kaisergarde",
+        "oldguard": "Alte Garde",
+        "wellington": "Wellingtons Heer",
+        "prussians": "Preußen"
+      },
       "foch_01": {
         "ridge": "Höhenbesatzung",
         "flank": "Flankenkorps"
@@ -10766,6 +11388,7 @@
       "selectToAct": "Wähle eine Einheit, ein Gebäude oder ein Feld.",
       "knowledge": "📚 Wissen: {{n}} Technologien erforscht",
       "libraryKeeps": "Die Bibliothek bewahrt alles Erforschte. Fällt sie, beginnt der Forschungsbaum von vorn.",
+      "libraryKeepsMission": "Die Bibliothek bewahrt alles Erforschte. Fällt die letzte, bleibt es dir, aber du forschst nicht weiter.",
       "university": "🎓 Universität",
       "noLibrary": "Keine Bibliothek: Baue eine, um zu forschen (sie bewahrt das Wissen).",
       "researching": "Forschung: {{name}} (noch {{count}} Runde)",
@@ -14431,6 +15054,16 @@
           "card": "Ein Junge ohne Herde und ohne Sippe, nur ein paar Pferde. In der Steppe ist das nichts. Oder ein Anfang.",
           "epilogue": "Der Khan lässt Dschalal ziehen. Sechs Jahre später ist Dschingis Khan tot. Hinter den Reitern liegen verbrannte Städte und unzählige Tote."
         },
+        "frederick": {
+          "title": "Friedrich der Große",
+          "card": "Berlin 1740. Der neue König liebt Musik. Sein Vater hinterließ ihm achtzigtausend Soldaten.",
+          "epilogue": "Leuthen macht ihn zur Legende. Fünf weitere Kriegsjahre folgen. Schlesien bleibt sein, und die Toten sind nicht zu zählen."
+        },
+        "napoleon": {
+          "title": "Napoleon",
+          "card": "Toulon 1793. Ein junger Artillerist blickt auf den Hafen: Wer den Hügel hat, hat die Stadt.",
+          "epilogue": "Er dankt erneut ab und stirbt 1821 auf St. Helena. Seine Kriege kosteten ungezählte Leben."
+        },
         "ww1": {
           "title": "Der Erste Weltkrieg",
           "card": "Metz 1871. Ein Schüler sieht fremde Soldaten in seiner Stadt und will lernen, wie man Kriege gewinnt.",
@@ -15048,6 +15681,10 @@
       "fleeRuleFog": "Der Feind flieht, wenn sein Feldherr fällt",
       "fleeRuleLater": "Der Feind flieht unter {{count}} Einheiten. Fällt sein Feldherr, flieht er erst ab Akt {{act}}.",
       "fleeRuleFogLater": "Fällt sein Feldherr, flieht der Feind erst ab Akt {{act}}.",
+      "fleeRuleCount": "Der Feind flieht unter {{count}} Einheiten",
+      "fleeRuleShakenLine": "Ohne Feldherrn ab Akt {{act}} schon unter {{general}}",
+      "fleeRuleShakenLater": "Der Feind flieht unter {{count}} Einheiten. Ab Akt {{act}} schon unter {{general}}, wenn sein Feldherr gefallen ist.",
+      "fleeRuleShaken": "Der Feind flieht unter {{count}} Einheiten, ohne Feldherrn schon unter {{general}}.",
       "fled": "Das feindliche Heer flieht!",
       "fledGeneral": "Der feindliche Feldherr ist gefallen. Der Rest flieht.",
       "fledFew": "Zu wenige sind übrig. Der Rest flieht.",
@@ -15248,11 +15885,422 @@
           "decide": "Der Sturm ist gebrochen. Geh über den Berg, doch Reiter fallen in dein Lager ein."
         }
       },
+      "frederick_01": {
+        "title": "Mollwitz",
+        "brief": "Deine Reiterei flieht, und die Generäle bitten dich zu gehen. Das Fußvolk bleibt. Halte die Linie. Behalte mindestens 4 Musketiere.",
+        "goal": {
+          "charge": "Schlage die österreichische Reiterei zurück",
+          "drive": "Vertreibe die Österreicher vom Feld",
+          "king": "Dein König bleibt an der Linie",
+          "few": "Verliere höchstens 6 Einheiten"
+        },
+        "hint": {
+          "stand": "Bleib stehen und lass sie in dein Feuer laufen."
+        },
+        "lose": {
+          "1": "Weniger als 4 Musketiere übrig sind"
+        },
+        "when": "April 1741 · Schlesien",
+        "story": "Du bist Friedrich, seit 1740 König des deutschen Königreichs Preußen. Dein Vater ließ dir ein starkes Heer und volle Kassen. Im Dezember fielst du ohne Kriegserklärung in Schlesien ein, ein reiches Land Österreichs. Dessen junge Herrscherin Maria Theresia will es zurück."
+      },
+      "frederick_02": {
+        "title": "Chotusitz",
+        "brief": "Du bist Fürst Leopold mit dem Hauptheer in Chotusitz. Der König ist mit der Vorhut voraus. Halte das Dorf, bis er zurück ist, dann schlag zu. Fällt Chotusitz, ist es verloren.",
+        "goal": {
+          "village": "Wirf den ersten Sturm aus Chotusitz hinaus",
+          "flank": "Zerschlage die österreichische Linie",
+          "foot": "Verliere höchstens 4 Musketiere",
+          "fast": "Siege bis Runde 28"
+        },
+        "hint": {
+          "hold": "Bleib bei den Häusern, bis die Vorhut da ist."
+        },
+        "lose": {
+          "1": "Chotusitz fällt",
+          "2": "Weniger als 6 Einheiten übrig sind"
+        },
+        "when": "Mai 1742 · Böhmen",
+        "story": "Der Sieg bei Mollwitz zog weitere Mächte in den Krieg gegen Österreich. Doch Maria Theresia kämpft weiter, und das Heer des Königs steht in Böhmen, einem ihrer Länder. Ihr Schwager Karl von Lothringen rückt dagegen an. Diesmal bist du Fürst Leopold, ein Feldherr des Königs."
+      },
+      "frederick_03": {
+        "title": "Nach Hohenfriedberg",
+        "brief": "Die Sachsen stehen auf einem Flügel. Fall im Morgengrauen über sie her, bevor die Österreicher bereit sind.",
+        "goal": {
+          "saxons": "Schlage die Sachsen vor Runde 16",
+          "austrians": "Schlage die Österreicher",
+          "dawn": "Schlage die Sachsen bis Runde 13",
+          "few": "Verliere höchstens 11 Einheiten"
+        },
+        "hint": {
+          "saxons": "Dragoner reiten ums Lager; die Musketiere halten die Front."
+        },
+        "lose": {
+          "1": "Die Sachsen nach Runde 15 noch stehen",
+          "2": "Weniger als 8 Einheiten übrig sind"
+        },
+        "when": "Juni 1745 · Schlesien",
+        "story": "Du bist wieder Friedrich. 1742 musste Maria Theresia dir fast ganz Schlesien lassen. Dann wendete sich ihr Glück, und 1744 griffst du aus Sorge um die Beute erneut zu den Waffen. Nun führt Karl von Lothringen Österreicher und verbündete Sachsen übers Gebirge nach Schlesien."
+      },
+      "frederick_04": {
+        "title": "Überrascht bei Soor",
+        "brief": "Die Österreicher stehen mit allen Geschützen auf der Höhe über deinem Lager. Es gibt nur eine Antwort: hinauf.",
+        "goal": {
+          "guns": "Zerstöre die Batterie auf der Höhe",
+          "field": "Vertreibe den Rest",
+          "camp": "Behalte dein Lager: Verliere kein Gebäude",
+          "few": "Verliere höchstens 6 Einheiten"
+        },
+        "hint": {
+          "guns": "Geschütze reichen vier Felder: Bleib außerhalb, bis die Dragoner hinter ihnen sind."
+        },
+        "lose": {
+          "1": "Weniger als 6 Einheiten übrig sind"
+        },
+        "when": "September 1745 · Soor, Böhmen",
+        "story": "Bei Hohenfriedberg hast du gesiegt, doch Maria Theresia gibt Schlesien nicht auf. Seit dem Sommer stehst du in Böhmen. Der Nachschub ist knapp, dein Heer ist geschrumpft, und du weichst langsam zurück. Karl von Lothringen ist dir mit größerer Macht gefolgt."
+      },
+      "frederick_05": {
+        "title": "Lobositz",
+        "brief": "Das sächsische Heer sitzt bei Pirna in der Falle. Eine österreichische Kolonne will es befreien. Stoppe die Kolonne, ehe 4 davon das Lager erreichen, dann wirf den Ausfall der Sachsen zurück.",
+        "goal": {
+          "relief": "Halte die Entsatzkolonne auf",
+          "camp": "Wirf den sächsischen Ausfall ins Lager zurück",
+          "river": "Die Kolonne kommt nie über den Fluss",
+          "few": "Verliere höchstens 6 Einheiten"
+        },
+        "hint": {
+          "column": "Fang die Kolonne mit Geschützen ab, ehe sie über den Fluss kommt."
+        },
+        "lose": {
+          "1": "4 aus der Kolonne das Sachsenlager erreichen",
+          "2": "Weniger als 6 Einheiten übrig sind"
+        },
+        "when": "Oktober 1756 · Lobositz, Böhmen",
+        "story": "Schlesien blieb dein. Seither hat Maria Theresia Frankreich und Russland auf ihre Seite gezogen. Du sahst den Ring sich schließen und schlugst zuerst zu: Im August 1756 fielst du ohne Kriegserklärung in Sachsen ein. Feldmarschall Browne führt Österreichs Heer in Böhmen."
+      },
+      "frederick_06": {
+        "title": "Prag",
+        "brief": "Schwerin führt den Angriff über die abgelassenen Teiche vor Prag. Zerschlage den österreichischen Flügel.",
+        "goal": {
+          "wing": "Zerschlage den rechten Flügel der Österreicher",
+          "army": "Zerschlage das österreichische Heer",
+          "schwerin": "Schwerin überlebt (in Wahrheit fiel er hier)",
+          "few": "Verliere höchstens 12 Einheiten"
+        },
+        "hint": {
+          "ponds": "Kanonen in den Durchgängen treffen den Flügel. Nach ein paar Verlusten greift er an."
+        },
+        "lose": {
+          "1": "Weniger als 10 Einheiten übrig sind"
+        },
+        "when": "Mai 1757 · Prag",
+        "story": "Die Sachsen haben sich ergeben. Doch Österreich, Frankreich, Russland und viele deutsche Staaten stehen nun gegen dich. Um Österreich zu schlagen, ehe Hilfe kommt, bist du in Böhmen einmarschiert. Der alte Feldmarschall Schwerin, Sieger von Mollwitz, ist bei dir."
+      },
+      "frederick_07": {
+        "title": "Kolin",
+        "brief": "Die Österreicher halten Kolin mit weit mehr Leuten. Zerstöre ihre erste Batterie. Den Rest schlägst du nicht: Bring dann das Heer heim.",
+        "goal": {
+          "try": "Zerstöre die erste Batterie",
+          "home": "Bring 12 Einheiten über den Bach heim",
+          "army": "Habe beim Sieg noch 20 Einheiten",
+          "toll": "Vernichte 11 feindliche Einheiten"
+        },
+        "hint": {
+          "home": "Lass eine Nachhut an der Furt; der Rest zieht über den Bach heim."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind"
+        },
+        "when": "Juni 1757 · Kolin, Böhmen",
+        "story": "Vor Prag hast du teuer gesiegt und belagerst nun das geschlagene Heer in der Stadt. Doch Feldmarschall Daun hat ein neues österreichisches Heer gesammelt, um es zu befreien. Gelingt das, ist dein rasches Kriegsende dahin. So ziehst du ihm mit einem Teil der Truppen entgegen."
+      },
+      "frederick_08": {
+        "title": "Roßbach",
+        "brief": "Sie ziehen in langer Kolonne an dir vorbei, ganz sorglos. Seydlitz wartet hinter dem Hügel. Zerschlage sie, bevor sie den Gutshof drüben erreichen.",
+        "goal": {
+          "column": "Zerschlage die Kolonne, ehe sie den Gutshof erreicht",
+          "few": "Verliere höchstens 7 Einheiten",
+          "fast": "Siege bis Runde 26"
+        },
+        "hint": {
+          "head": "Dragoner an die Spitze ihrer Kolonne, die Geschütze nah heran."
+        },
+        "lose": {
+          "1": "14 aus der Kolonne den Gutshof erreichen",
+          "2": "Dein Feldherr fällt"
+        },
+        "when": "November 1757 · Roßbach, Sachsen",
+        "story": "Kolin war deine erste große Niederlage, und du musstest Böhmen räumen. Nun drängen Feinde von mehreren Seiten. Ein französisches Heer und die Reichsarmee rücken auf Sachsen vor, das du hältst. Du bist herbeigeeilt. Seydlitz, ein junger General, führt deine Reiter."
+      },
+      "frederick_09": {
+        "title": "Brot aus Neumarkt",
+        "brief": "Das Heer zieht von Parchwitz nach Leuthen und hat wenig Brot. Die Österreicher backen in Neumarkt. Nimm ihre Öfen und marschiere weiter nach Leuthen.",
+        "goal": {
+          "bakery": "Nimm die Bäckerei in Neumarkt ein",
+          "march": "Schlag das Korps und bring 18 Einheiten zum Wachturm",
+          "strong": "Habe bei der Ankunft noch 24 Einheiten",
+          "fast": "Komm bis Runde 36 an"
+        },
+        "hint": {
+          "bakery": "Lass die Vorposten kommen und schlag sie. Dann greif die Stadt an."
+        },
+        "lose": {
+          "1": "Weniger als 18 Einheiten übrig sind"
+        },
+        "when": "Dezember 1757 · Schlesien",
+        "story": "Während du fern in Sachsen standest, eroberten die Österreicher weite Teile Schlesiens und die Hauptstadt Breslau. Alles, wofür du seit 1740 kämpfst, steht auf dem Spiel. Du bist zurückgeeilt, hast die geschlagenen Truppen gesammelt und zu den Offizieren gesprochen."
+      },
+      "frederick_10": {
+        "title": "Leuthen",
+        "brief": "Ihre Linie ist meilenlang. Zeig ihnen dein Heer bei Nippern, dann führ es hinter den Hügeln nach Sagschütz und schlag dort zu.",
+        "goal": {
+          "feint": "Zeig 6 Einheiten vor dem Dorf Nippern",
+          "march": "Führ 20 Einheiten hinter den Hügeln nach Sagschütz",
+          "village": "Nimm Leuthen ein und zerschlage ihr Heer",
+          "army": "Behalte mindestens 27 Einheiten",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "feint": "Frontal fällt ihre ganze Linie über dich her. Täusch erst bei Nippern an.",
+          "march": "Greif nicht ihre Mitte an. Geh um die Hügel herum."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Weniger als 14 Einheiten übrig sind"
+        },
+        "act": {
+          "march": "Die Finte wirkt. Jetzt marschiere hinter den Hügeln.",
+          "village": "Du stehst in ihrer Flanke. Nimm Leuthen."
+        },
+        "when": "5. Dezember 1757 · Leuthen, Schlesien",
+        "story": "Karl von Lothringen ist nicht in Breslau geblieben. Er ist dir entgegengezogen und hat sein Heer um das Dorf Leuthen aufgestellt. Es ist weit größer als deines. Der Winter ist da, und wenn du heute verlierst, ist Schlesien vielleicht für immer verloren."
+      },
+      "napoleon_10": {
+        "title": "Waterloo",
+        "brief": "Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.",
+        "goal": {
+          "farms": "Vertreib die Wache, stell 8 Einheiten um Hougoumont",
+          "centre": "Nimm La Haye Sainte, räum Plancenoit frei",
+          "home": "Bring den Kaiser und 16 Einheiten zum Gasthof",
+          "saved": "Habe am Ende noch 26 Einheiten",
+          "flank": "Halte Plancenoit, bis der Kaiser in Sicherheit ist"
+        },
+        "hint": {
+          "home": "Lass eine Nachhut in Plancenoit; der Rest zieht zum Gasthof.",
+          "grouchy": "Schick einen Reiter zur Mühle: Dann hält Grouchy einen Teil der Preußen auf.",
+          "answer": "Beschießt du ihre Reihen, brechen sie gegen dich vor."
+        },
+        "hintDone": {
+          "grouchy": "Der Reiter ist durch."
+        },
+        "act": {
+          "centre": "Hougoumont ist umstellt. Nimm jetzt die Mitte – die Preußen stehen in deiner Flanke.",
+          "home": "Die Garde geht vor. Sie kommt nicht zurück. Bring den Kaiser fort."
+        },
+        "won": {
+          "word": "Armee gerettet",
+          "sub": "Die Schlacht ging verloren, das Heer nicht.",
+          "why": "Du hast den Kaiser in Runde {{turn}} fortgebracht."
+        },
+        "lose": {
+          "1": "Dein Feldherr fällt",
+          "2": "Plancenoit vor dem Angriff der Garde fällt",
+          "3": "Weniger als 17 Einheiten übrig sind"
+        },
+        "when": "18. Juni 1815 · Waterloo",
+        "story": "Europas Großmächte haben dich für geächtet erklärt. Um ihre Heere einzeln zu schlagen, bist du ins heutige Belgien marschiert, hast Blüchers Preußen bei Ligny besiegt und ihnen Marschall Grouchy nachgeschickt."
+      },
+      "napoleon_01": {
+        "title": "Toulon",
+        "brief": "Die britische Flotte liegt im Hafen. Nimm das Fort auf dem Hügel, schaff deine Geschütze hinauf, und die Schiffe müssen fort.",
+        "goal": {
+          "fort": "Nimm das Fort auf dem Hügel ein",
+          "guns": "Stell 2 Geschütze auf den Hügel",
+          "landing": "Wirf die Gelandeten ins Meer zurück",
+          "keepGuns": "Behalte alle 3 Geschütze",
+          "fast": "Siege bis Runde 38"
+        },
+        "hint": {
+          "fort": "Beschieß das Fort und schütz die Geschütze: Die Besatzung macht einen Ausfall. Dann stürm."
+        },
+        "lose": {
+          "1": "Weniger als 2 Kanonen übrig sind"
+        },
+        "when": "Dezember 1793 · Toulon",
+        "story": "Du bist Napoleon Bonaparte, ein junger Artillerieoffizier aus Korsika. Frankreich hat seinen König gestürzt und liegt mit halb Europa im Krieg. Die Hafenstadt Toulon hat sich gegen die Regierung in Paris erhoben und fremde Truppen eingelassen. Du führst nun die Geschütze."
+      },
+      "napoleon_02": {
+        "title": "Die Brücke von Lodi",
+        "brief": "Eine Brücke, am anderen Ende ihre Geschütze. Stürm sie und finde die Furt, die die Österreicher vergessen haben.",
+        "goal": {
+          "cross": "Bring 6 Einheiten über den Fluss",
+          "guns": "Zerstöre die österreichischen Geschütze",
+          "ford": "Halte das andere Ende der Furt mit 3 Einheiten",
+          "few": "Verliere höchstens 9 Einheiten",
+          "fast": "Siege bis Runde 18"
+        },
+        "hint": {
+          "guns": "Geh geschlossen hinüber, der Feldherr bleibt dabei. Vom Brückenende treffen deine Kanonen."
+        },
+        "lose": {
+          "1": "Weniger als 6 Einheiten übrig sind"
+        },
+        "when": "Mai 1796 · Lodi, Italien",
+        "story": "Toulon hat dich mit 24 Jahren zum General gemacht. Nun führst du Frankreichs Heer in Italien gegen Österreich, das dort weite Gebiete beherrscht, und das verbündete Königreich Piemont. Piemont hat schon aufgegeben. Die Österreicher weichen und halten den Fluss Adda."
+      },
+      "napoleon_03": {
+        "title": "Die Pyramiden",
+        "brief": "„Vierzig Jahrhunderte blicken auf euch herab.“ Die Mamlukenreiter sind prächtig. Bilde Karrees und lass sie daran zerschellen.",
+        "goal": {
+          "charges": "Zerschlage alle drei Mamlukenangriffe",
+          "camp": "Fang den Mamlukentross vor dem Nil ab",
+          "road": "Sperr bis Runde 9 mit 4 Einheiten den Weg zum Nil",
+          "few": "Verliere höchstens 17 Einheiten",
+          "fast": "Siege bis Runde 32"
+        },
+        "hint": {
+          "square": "Bleib im Karree; wer allein steht, ist verloren.",
+          "train": "Ihr Tross zieht ab Runde 8 oder unter Beschuss zum Nil: Sperr den Weg."
+        },
+        "lose": {
+          "1": "5 aus dem Tross den Nil erreichen",
+          "2": "Weniger als 12 Einheiten übrig sind",
+          "3": "Der Weg zum Nil in Runde 10 noch offen ist"
+        },
+        "when": "Juli 1798 · Ägypten",
+        "story": "Italien hat dich berühmt gemacht. Großbritannien kämpft weiter, und seine Flotte beherrscht die Meere. So führtest du ein Heer nach Ägypten, gegen Britanniens Handel und Weg nach Indien. Dort herrschen die Mamluken, Reiterkrieger. Du bist gelandet und ziehst nun auf Kairo."
+      },
+      "napoleon_04": {
+        "title": "Marengo",
+        "brief": "Die Schlacht läuft schlecht, und Desaix ist weit. Weich langsam zurück. Wenn seine Trommeln zu hören sind, greif an.",
+        "goal": {
+          "back": "Führ 10 Einheiten zurück zum Waldende an der Stadt",
+          "turn": "Zerschlage das österreichische Heer",
+          "line": "Habe beim Sieg noch 7 Einheiten",
+          "fast": "Siege bis Runde 28"
+        },
+        "hint": {
+          "back": "Weich zwischen den Wäldern zur Stadt zurück. Desaix kommt spätestens Runde 12."
+        },
+        "lose": {
+          "1": "Die Stadt fällt",
+          "2": "Dein Feldherr fällt",
+          "3": "Vor dem Rückzug weniger als 10 Einheiten übrig sind"
+        },
+        "when": "14. Juni 1800 · Marengo, Italien",
+        "story": "Zurück aus Ägypten hast du die Macht ergriffen und regierst als Erster Konsul. Österreich hatte viel von Italien zurückerobert, also zogst du über die Alpen in den Rücken von General Melas. Damit er nicht entkommt, sandtest du Truppen aus, einen Teil mit General Desaix."
+      },
+      "napoleon_05": {
+        "title": "Austerlitz",
+        "brief": "Räume die Höhe und lass sie deinen rechten Flügel für schwach halten. Kommen sie herab, nimm die Höhe hinter ihnen.",
+        "goal": {
+          "leave": "Räume die Pratzenhöhe: zurück hinter den Bach",
+          "heights": "Nimm die Höhe zurück",
+          "army": "Zerschlage ihr Heer",
+          "fast": "Siege bis Runde 33",
+          "keepArmy": "Behalte mindestens 9 Einheiten"
+        },
+        "hint": {
+          "leave": "Weich in der Mitte hinter den Bach. Dein rechter Flügel bleibt und hält.",
+          "bait": "Sie kommen, wenn rechts weniger als 16 Einheiten stehen oder du auf sie schießt.",
+          "heights": "Geh sofort hinauf: Bald steht ihre Mitte auf der Höhe."
+        },
+        "lose": {
+          "1": "Dein rechter Flügel zu früh fällt",
+          "2": "Dein Feldherr fällt"
+        },
+        "act": {
+          "heights": "Die Falle ist gestellt. Nimm die Höhe, bevor ihre Mitte dort steht.",
+          "army": "Die Höhe ist dein. Zerschlage ihr Heer."
+        },
+        "when": "2. Dezember 1805 · Austerlitz",
+        "story": "Vor einem Jahr hast du dich zum Kaiser der Franzosen gekrönt. Dann verbündeten sich Großbritannien, Österreich und Russland gegen dich. Du hast Wien genommen, bist aber weit von der Heimat, und Preußen ist noch unentschieden. Russlands Zar Alexander drängt zum Angriff."
+      },
+      "napoleon_06": {
+        "title": "Jena",
+        "brief": "Die Preußen marschieren in zwei Teilen. Schlage den ersten, bevor der zweite die Kanonen hört. Weit entfernt kämpft Davout allein gegen ein zweites preußisches Heer.",
+        "goal": {
+          "first": "Schlage das erste preußische Korps",
+          "second": "Schlage das zweite preußische Korps",
+          "camp": "Lass 6 Einheiten bei deinem Lager",
+          "fast": "Siege bis Runde 30",
+          "few": "Verliere höchstens 24 Einheiten"
+        },
+        "hint": {
+          "first": "Schnelle Truppen blockieren, langsame schlagen zu.",
+          "ruechel": "General Rüchel kommt dir in den Rücken: Halt den Feldherrn bei der Truppe."
+        },
+        "lose": {
+          "1": "14 vom zweiten Korps das erste erreichen",
+          "2": "Dein Feldherr fällt"
+        },
+        "when": "Oktober 1806 · Jena, Thüringen",
+        "story": "Nach Austerlitz schloss Österreich Frieden. Dann hast du viele deutsche Staaten im Rheinbund an dich gebunden. Preußen, das dem Krieg ferngeblieben war, fühlte sich bedroht und stellte dir ein Ultimatum. Deine Antwort: Du ziehst mit deinen Marschällen gegen Preußen."
+      },
+      "napoleon_07": {
+        "title": "Borodino",
+        "brief": "Die Straße nach Moskau. Du willst ihre Schanzen nicht umgehen. Nimm die kleinen Schanzen, dann die Große Schanze.",
+        "goal": {
+          "fleches": "Nimm die kleinen Schanzen",
+          "redoubt": "Nimm die Große Schanze und halte dein Lager",
+          "camp": "Lass 4 Einheiten bei deinem Lager",
+          "guard": "Behalte alle Soldatentrupps (die Garde)",
+          "army": "Behalte mindestens 18 Einheiten"
+        },
+        "hint": {
+          "redoubts": "Geschütze auf die Schanzen, dann die Kolonnen.",
+          "horse": "Ihre Reiter zielen auf deinen Rücken: Lass ihn nicht ungedeckt."
+        },
+        "lose": {
+          "1": "Dein Lager fällt",
+          "2": "Weniger als 12 Einheiten übrig sind"
+        },
+        "when": "7. September 1812 · Borodino",
+        "story": "Du beherrschst nun große Teile Europas. Russland hielt dein Handelsverbot gegen Britannien nicht mehr ein, so fielst du im Juni mit einem Riesenheer ein. Die Russen wichen stets zurück, während Krankheit und Hunger deine Reihen lichteten. Nun kämpfen sie unter General Kutusow."
+      },
+      "napoleon_08": {
+        "title": "Die Beresina",
+        "brief": "Das Heer, das einmarschiert ist, kommt nicht zurück. Eblés Männer haben zwei Brücken ins eisige Wasser gebaut. Bring Wagen und Verwundete hinüber; wer zurückbleibt, ist verloren. Danach zündet Eblé die Brücken an.",
+        "goal": {
+          "carts": "Bring 5 Wagen (Bauern) 5 Felder über den Fluss",
+          "moreCarts": "Verliere keinen Wagen",
+          "army": "Behalte 10 kämpfende Einheiten"
+        },
+        "hint": {
+          "clear": "Räum erst das andere Ufer, dann die Wagen.",
+          "cossacks": "Kosaken kommen dir in den Rücken: Lass eine Wache bei den Wagen."
+        },
+        "lose": {
+          "1": "Weniger als 5 Wagen übrig sind",
+          "2": "Dein Feldherr fällt"
+        },
+        "when": "November 1812 · An der Beresina",
+        "story": "Du hast Moskau genommen, doch die Stadt brannte, und der Zar wollte nicht verhandeln. Im Oktober bist du umgekehrt. Kälte, Hunger und russische Angriffe haben dein Heer zermürbt. Tauwetter hat das Eis der Beresina aufgebrochen, und russische Armeen rücken heran."
+      },
+      "napoleon_09": {
+        "title": "Leipzig",
+        "brief": "Die verbündeten Heere schließen sich um Leipzig, und deine Sachsen wanken. Halte die Stadt, dann bring über die einzige Brücke, was du kannst.",
+        "goal": {
+          "storm": "Wirf den Sturm an allen drei Toren zurück",
+          "out": "Bring 10 Einheiten über die Brücke",
+          "army": "Habe beim Sieg noch 20 Einheiten",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "gates": "Halte die Tore; schick die Reserve rechtzeitig zur Brücke."
+        },
+        "lose": {
+          "1": "Leipzig vor Abwehr des Sturms fällt",
+          "2": "Weniger als 10 Einheiten übrig sind"
+        },
+        "when": "Oktober 1813 · Leipzig, Sachsen",
+        "story": "Die Katastrophe in Russland hat dich den Großteil des Heeres gekostet. Preußen und später Österreich schlossen sich deinen Feinden an, auch Schweden kämpft mit. Mit neuen, jungen Soldaten hast du noch gesiegt, doch deine Marschälle wurden geschlagen. Sachsens König hält zu dir."
+      },
       "foch_01": {
         "title": "Lothringen",
         "when": "August 1914 · Lothringen",
         "story": "Du bist Ferdinand Foch, ein französischer General. Frankreich ist im Krieg mit Deutschland und will 1871 verlorenes Land zurück. Du führst das XX. Korps, einen großen Truppenverband, von Nancy nach Lothringen. Die deutschen Armeen dort führt Kronprinz Rupprecht von Bayern.",
-        "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und im Wald an deiner Flanke liegen weitere Truppen. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
+        "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und durch den Wald rücken weitere Truppen auf deine Flanke vor. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
         "goal": {
           "guns": "Vernichte die 4 MG-Trupps hinter der Mauer",
           "out": "Bring 12 Einheiten über die Furt zurück",

@@ -38,10 +38,7 @@ final amiens = mission(
       ...block(UnitType.soldierTroop, 23, 6, 5, wide: 1, tag: 'garrisons'), ...block(UnitType.soldierTroop, 23, 18, 5, wide: 1, tag: 'garrisons'),
       for (final (x, y) in _villages) ...[Piece.unit(UnitType.machineGunTeam, x + 2, y - 1, tag: 'garrisons'), Piece.unit(UnitType.machineGunTeam, x + 2, y + 1, tag: 'garrisons')],
     ], ww1Techs, enemyFood),
-    scripted('eighteenth', 'Eighteenth Army', SeatRole.assault, [
-      ...block(UnitType.soldierTroop, 34, 12, 13, wide: 2, tag: 'first'),
-      ...block(UnitType.cannon, 37, 13, 2, tag: 'first'),
-    ], ww1Techs, enemyFood),
+    scripted('eighteenth', 'Eighteenth Army', SeatRole.assault, const [], ww1Techs, enemyFood),
   ],
   wars: const [
     War([you, 'villages']), War([you, 'eighteenth']), War(['british', 'villages']), War(['british', 'eighteenth']),
@@ -75,6 +72,10 @@ final amiens = mission(
       ]),
     ],
     triggers: [
+      // The waves come in over the far edge.
+      Trigger('first', const RoundReached(1), warning: 2, [
+        Spawn('eighteenth', [...wave(UnitType.soldierTroop, 41, 15, 13, wide: 2), ...wave(UnitType.cannon, 40, 17, 2, wide: 1)], tag: 'first'),
+      ]),
       Trigger('second', const RoundReached(8), warning: 2, [
         Spawn('eighteenth', [...wave(UnitType.soldierTroop, 41, 3, 13, wide: 2), ...wave(UnitType.machineGunTeam, 40, 26, 3)], tag: 'second'),
       ]),
