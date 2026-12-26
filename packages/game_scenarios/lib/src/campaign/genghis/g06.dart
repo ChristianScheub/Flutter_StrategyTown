@@ -49,7 +49,7 @@ final genghisXia = mission(
           (UnitType.soldierTroop, 1, 20), (UnitType.soldierTroop, 2, 20), (UnitType.soldierTroop, 3, 20), (UnitType.soldierTroop, 4, 20), (UnitType.soldierTroop, 5, 20),
           (UnitType.archer, 4, 19), (UnitType.archer, 5, 19), (UnitType.archer, 6, 20),
         ], tag: 'relief'),
-      ]),
+      ], warning: 2),
     ],
     defeat: const [Not(HeldPlace(6, 10))],
     roundLimit: 60,

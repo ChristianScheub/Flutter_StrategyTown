@@ -73,7 +73,7 @@ final genghisIndus = mission(
             (UnitType.rider, 1, 25), (UnitType.rider, 2, 25), (UnitType.rider, 3, 25), (UnitType.rider, 4, 25),
             (UnitType.rider, 1, 26), (UnitType.rider, 2, 26), (UnitType.rider, 3, 26),
           ], tag: 'late'),
-        ]),
+        ], warning: 2),
       ]),
     ],
     triggers: const [

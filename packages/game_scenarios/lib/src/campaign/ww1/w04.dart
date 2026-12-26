@@ -8,7 +8,8 @@ import 'kit.dart';
 const _sluice = Area(9, 2, 12, 5);
 
 /// 4. The Yser, October 1914: bring the lock keepers to the sluice house, then deal with the howitzers the flood
-/// leaves stranded on the dike.
+/// leaves stranded on the dike. The Germans hold the ground before the sluice: the keepers who walk ahead are lost,
+/// and the army that goes there first has to clear it.
 final yser = mission(
   id: 'foch_04',
   title: 'The Yser',
@@ -30,10 +31,10 @@ final yser = mission(
       house(10, 3),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
     scripted('belgians', 'Belgian army', SeatRole.guard, [
-      ...block(UnitType.soldierTroop, 16, 8, 9, wide: 1), ...block(UnitType.machineGunTeam, 17, 9, 3, wide: 1),
+      ...block(UnitType.soldierTroop, 16, 8, 14, wide: 2), ...block(UnitType.machineGunTeam, 18, 9, 3, wide: 1),
     ], ww1Techs, enemyFood),
     scripted('british', 'British corps', SeatRole.guard, [
-      ...block(UnitType.soldierTroop, 16, 3, 10, wide: 5), Piece.unit(UnitType.cannon, 18, 6), Piece.unit(UnitType.cannon, 20, 6),
+      ...block(UnitType.soldierTroop, 16, 3, 14, wide: 5), Piece.unit(UnitType.cannon, 18, 6), Piece.unit(UnitType.cannon, 20, 6),
     ], ww1Techs, enemyFood),
     scripted('fourth', 'Fourth Army', SeatRole.assault, [
       ...block(UnitType.soldierTroop, 32, 3, 30, wide: 3, tag: 'fourth'),
@@ -42,7 +43,10 @@ final yser = mission(
     ], ww1Techs, enemyFood),
     scripted('dike', 'Dike battery', SeatRole.guard, [
       for (final x in const [31, 33, 35, 37]) Piece.unit(UnitType.howitzer, x, 18, tag: 'dike'),
-      ...block(UnitType.soldierTroop, 32, 16, 4),
+      ...block(UnitType.soldierTroop, 32, 16, 4), ...block(UnitType.machineGunTeam, 31, 17, 4, wide: 8),
+      // Storm troops of theirs have got to the sluice house first; the flood does not reach them.
+      ...block(UnitType.machineGunTeam, 9, 6, 3, wide: 4, tag: 'post'),
+      ...block(UnitType.soldierTroop, 9, 7, 8, wide: 4, tag: 'post'),
     ], ww1Techs, enemyFood),
   ],
   wars: const [
@@ -57,9 +61,11 @@ final yser = mission(
       ]),
       const Stage('out', [Goal('out', GroupBeaten('dike'))]),
     ],
-    orders: const [
-      Order('belgians', Hold(Area(15, 7, 19, 15))),
-      Order('british', Hold(Area(15, 2, 22, 7))),
+    orders: [
+      // Shot at by guns that no army covers, the post comes out.
+      Order('dike', const Assault(), groups: {'post'}, when: gunsAlone('post', const Area(6, 1, 16, 14))),
+      const Order('belgians', Hold(Area(15, 7, 19, 15))),
+      const Order('british', Hold(Area(15, 2, 22, 7))),
     ],
     defeat: const [Not(GroupLeft({'keepers'}, min: 2)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 50,

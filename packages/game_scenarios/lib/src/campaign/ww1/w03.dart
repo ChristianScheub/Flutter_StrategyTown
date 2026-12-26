@@ -8,7 +8,8 @@ import 'kit.dart';
 const _village = (33, 12);
 
 /// 3. The Saint-Gond marshes, September 1914: stop the columns on the causeways, then break the Guard and take the
-/// village behind the marsh.
+/// village behind the marsh. Posts wait beyond the causeways: the army that runs after whoever is nearest strings out
+/// over the marsh and runs into them one by one.
 final saintGond = mission(
   id: 'foch_03',
   title: 'The Saint-Gond Marshes',
@@ -32,13 +33,18 @@ final saintGond = mission(
       ...army(UnitType.dragoon, 9, 14, 3, wide: 3),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
     scripted('second', 'Second Army', SeatRole.assault, [
-      ...block(UnitType.soldierTroop, 27, 4, 4, wide: 2, tag: 'columns'),
-      ...block(UnitType.soldierTroop, 27, 11, 4, wide: 2, tag: 'columns'),
-      ...block(UnitType.soldierTroop, 27, 18, 4, wide: 2, tag: 'columns'),
+      ...block(UnitType.soldierTroop, 26, 4, 4, wide: 2, tag: 'columns'),
+      ...block(UnitType.soldierTroop, 26, 11, 4, wide: 2, tag: 'columns'),
+      ...block(UnitType.soldierTroop, 26, 18, 4, wide: 2, tag: 'columns'),
     ], ww1Techs, enemyFood),
     scripted('guard', 'Guard division', SeatRole.assault, const [], ww1Techs, enemyFood),
     scripted('village', 'Village garrison', SeatRole.guard, [
       house(_village.$1, _village.$2),
+      // Posts where the causeways come out of the marsh: whoever runs over one of them runs into their fire.
+      for (final y in const [5, 12, 19]) ...[
+        ...block(UnitType.machineGunTeam, 28, y - 1, 2, wide: 1, tag: 'exits'),
+        Piece.unit(UnitType.cannon, 29, y, tag: 'exits'),
+      ],
       ...block(UnitType.soldierTroop, 31, 10, 4, wide: 1),
       ...block(UnitType.soldierTroop, 35, 11, 2, wide: 1),
       Piece.unit(UnitType.machineGunTeam, 32, 9), Piece.unit(UnitType.machineGunTeam, 32, 15),
@@ -67,6 +73,10 @@ final saintGond = mission(
       ]),
       // With the army at the marsh, German horse ride round through the western wood for the headquarters.
       Trigger('raid', const RoundReached(14), warning: 2, [Spawn('guard', wave(UnitType.dragoon, 1, 2, 4, wide: 2), tag: 'raid')]),
+    ],
+    orders: const [
+      // Shot at, the posts at the causeways come over.
+      Order('village', Assault(), groups: {'exits'}, when: GroupStruck({'exits'})),
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 8)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,

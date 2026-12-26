@@ -58,17 +58,17 @@ String stageOf(Bot bot) => bot.state.scenario!.objectives!.stage;
 
 /// The test players of chapter 8.
 final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
+  // The horse stays behind before the crossing, so the flank corps cannot close it; the foot and guns storm the ridge,
+  // and then everybody goes home, past whatever is left of the corps.
   'foch_01': () => (bot) {
-        final stage = bot.state.scenario!.objectives!.stage;
+        final stage = stageOf(bot);
         bot.strike();
+        final rear = [for (final id in fighters(bot)) if (bot.unit(id)!.type == UnitType.dragoon) id];
+        final army = [for (final id in fighters(bot)) if (!rear.contains(id)) id];
         if (stage == 'guns') {
-          final foes = [for (final u in bot.state.units) if (u.ownerID != bot.me && u.type == UnitType.machineGunTeam) u.position];
-          for (final id in fighters(bot)) {
-            final u = bot.unit(id);
-            if (u == null || foes.isEmpty) continue;
-            foes.sort((a, b) => Bot.distance(a, u.position).compareTo(Bot.distance(b, u.position)));
-            bot.march(id, foes.first);
-          }
+          // The corps that comes too near is met by the horse.
+          hunt(bot, rear, [...foes(bot, {'flank'}).where((p) => p.y >= 6 && p.x <= 20), at(12, 12)].take(1));
+          hunt(bot, army, [for (final id in group(bot, 'mg')) bot.unit(id)!.position]);
         } else {
           for (final u in [...bot.mine()]) {
             bot.march(u.id, at(3 + (u.position.y % 3), 8 + u.position.y % 8));
@@ -83,34 +83,55 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
           hunt(bot, army, [for (final id in group(bot, 'guns')) bot.unit(id)!.position]);
         } else {
           bot.train(UnitType.soldierTroop);
+          // The machine guns and the recruits guard the city against whoever comes round behind it.
+          final home = [for (final id in army) if (bot.unit(id)!.type == UnitType.machineGunTeam || bot.unit(id)!.position.x <= 6) id];
           final near = foes(bot, {'sixth'}).where((p) => p.x <= 24).toList();
-          hunt(bot, army, near.isEmpty ? [at(14, 7), at(14, 18)] : near);
+          final behind = near.where((p) => p.x <= 10).toList();
+          hunt(bot, home, behind.isEmpty ? [at(4, 11), at(4, 15)] : behind);
+          hunt(bot, [for (final id in army) if (!home.contains(id)) id], near.isEmpty ? [at(14, 7), at(14, 18)] : near);
         }
       },
+  // Stop the columns on this side of the marsh and beat the Guard with everything; then the army gathers and crosses by
+  // the middle causeway as one.
   'foch_03': () => (bot) {
         final army = guardHome(bot, fighters(bot));
         if (stageOf(bot) == 'guard') {
           final near = foes(bot, {'second', 'guard'}).where((p) => p.x <= 19).toList();
-          hunt(bot, army, near.isEmpty ? [at(16, 5), at(16, 12), at(16, 19)] : near);
+          final guard = foes(bot, {'guard'}).where((p) => p.x <= 19).toList();
+          hunt(bot, army, guard.isNotEmpty ? guard : near.isEmpty ? [at(16, 5), at(16, 12), at(16, 19)] : near);
         } else {
-          hunt(bot, army, [at(33, 12), ...foes(bot, {'village'})]);
-          for (final id in army) {
-            bot.march(id, at(33, 12));
+          final gathered = army.where((id) => Bot.distance(bot.unit(id)!.position, at(22, 12)) <= 7 || bot.unit(id)!.position.x > 21);
+          if (gathered.length < army.length ~/ 2) {
+            bot.strike(army);
+            for (final id in army) {
+              bot.march(id, at(22, 12));
+            }
+            bot.strike(army);
+          } else {
+            hunt(bot, army, [at(33, 12), ...foes(bot, {'village'}).where((p) => p.y >= 8 && p.y <= 16)]);
+            for (final id in army) {
+              bot.march(id, at(33, 12));
+            }
           }
         }
       },
+  // First the Germans at the sluice are cleared, under the guns of the ships, with the keepers held back; then they are
+  // walked in with the army around them.
   'foch_04': () => (bot) {
         final keepers = group(bot, 'keepers');
         for (final ship in bot.mine(UnitType.warship)) {
           bot.strike([ship.id]);
         }
+        final army = fighters(bot).where((id) => !bot.unit(id)!.isNaval).toList();
         if (stageOf(bot) == 'water') {
-          hunt(bot, fighters(bot).where((id) => !bot.unit(id)!.isNaval), [...foes(bot, {'fourth'}).where((p) => p.x <= 16), at(11, 7)]);
+          final held = [for (final id in group(bot, 'post')) bot.unit(id)!.position];
+          final post = [...held, ...foes(bot, {'fourth'}).where((p) => p.x <= 16)];
+          hunt(bot, army, post.isEmpty ? [at(11, 7)] : post);
           for (final id in keepers) {
-            bot.march(id, at(10, 4));
+            bot.march(id, held.isEmpty ? at(10, 4) : at(9, 11));
           }
         } else {
-          hunt(bot, fighters(bot).where((id) => !bot.unit(id)!.isNaval), foes(bot, {'dike'}));
+          hunt(bot, army, [for (final id in group(bot, 'dike')) bot.unit(id)!.position, ...foes(bot, {'dike'})]);
         }
       },
   'foch_05': () => (bot) {

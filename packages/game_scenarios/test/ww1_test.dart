@@ -2,7 +2,9 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
+import 'support/blunt.dart';
 import 'support/bot.dart';
+import 'support/sniper.dart';
 import 'support/solutions_ww1.dart';
 
 /// Chapter 8 is built but not in the campaign's list yet: its missions are registered here and proven the same way as
@@ -52,6 +54,56 @@ void main() {
       final bot = Bot.of(m);
       final verdict = bot.play((_) {}, rounds: m.objectives!.roundLimit! + 5);
       expect(verdict?.won ?? false, isFalse);
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+
+  // Charging without a plan wins nothing, whether the commander stays behind or walks after the army.
+  for (final m in ww1Missions) {
+    test('${m.id} is not won by stupid play', () {
+      for (final MapEntry(key: name, value: policy) in const {
+        'as one': blunt, 'each for himself': headlong, 'with ships and workers': everyone, 'for the goals': rush, 'workers to the goal': errand,
+      }.entries) {
+        for (final (commander, play) in [('at home', policy), ('behind', trailing(policy))]) {
+          GameRng.seed(5);
+          final verdict = Bot.of(m).play(play, rounds: m.objectives!.roundLimit! + 5);
+          expect(verdict?.won ?? false, isFalse, reason: '$name, commander $commander: round ${verdict?.round}');
+        }
+      }
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+
+  // Guns that only shoot from outside every enemy's reach do not take a defending group apart for free: at the last
+  // moment without a loss of their own, two thirds of it still stand.
+  for (final (m, groups) in const [
+    ('foch_01', ['ridge']),
+    ('foch_02', ['column']),
+    ('foch_03', ['village']),
+    ('foch_04', ['dike', 'post']),
+    ('foch_05', ['line', 'battery']),
+    ('foch_06', ['first']),
+    ('foch_07', ['villages']),
+    ('foch_09', ['spear', 'field']),
+    ('foch_10', ['argonne', 'garrison', 'general', 'amiens']),
+  ]) {
+    test('$m: long-range guns alone do not shoot down its defenders for nothing', () {
+      final mission = ww1Missions.firstWhere((x) => x.id == m);
+      for (final of in groups) {
+        GameRng.seed(5);
+        final bot = Bot.of(mission);
+        int left() {
+          final ids = bot.state.scenario!.objectives!.tags[of];
+          return bot.state.units.where((u) => ids?.contains(u.id) ?? bot.state.scenario!.factionOf[u.ownerID] == of).length;
+        }
+
+        final start = left();
+        var free = start;
+        expect(start, isPositive, reason: of);
+        bot.play((b) {
+          sniper(of)(b);
+          if (b.state.scenario!.objectives!.lost[b.me] == null) free = left();
+        }, rounds: mission.objectives!.roundLimit!);
+        expect(free * 3, greaterThanOrEqualTo(start * 2), reason: '$of: $free of $start left without a loss');
+      }
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
 
