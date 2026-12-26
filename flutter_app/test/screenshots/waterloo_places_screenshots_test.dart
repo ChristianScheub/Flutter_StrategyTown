@@ -69,7 +69,7 @@ void main() {
                 localizationsDelegates: AppTexts.delegates,
                 supportedLocales: AppTexts.locales,
                 home: const GameScreen()))));
-        await settle(tester, frames: 30, realMs: 5);
+        await settle(tester, frames: 40, realMs: 40);
         await shoot(tester, name);
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 5));

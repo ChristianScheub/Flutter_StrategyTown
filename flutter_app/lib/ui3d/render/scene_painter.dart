@@ -1412,16 +1412,18 @@ class ScenePainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// A gold line round the ground of each goal, along the outer edges of its tiles.
+  /// A gold line round the ground of each goal, along the outer edges of its tiles. A mission that names places draws it
+  /// broad, light and dashed, so that it is not taken for the border of a land.
   void _goalAreas(Canvas canvas) {
     final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    final dashed = overlay.places.isNotEmpty;
     final shadow = Paint()
-      ..color = const Color(0x99000000)
-      ..strokeWidth = 5 * k
+      ..color = Color(dashed ? 0xE6000000 : 0x99000000)
+      ..strokeWidth = (dashed ? 9 : 5) * k
       ..strokeCap = StrokeCap.round;
     final line = Paint()
-      ..color = HudStyle.gold
-      ..strokeWidth = 2.5 * k
+      ..color = dashed ? const Color(0xFFFFF6DC) : HudStyle.gold
+      ..strokeWidth = (dashed ? 5 : 2.5) * k
       ..strokeCap = StrokeCap.round;
     for (final paint in [shadow, line]) {
       for (final area in overlay.goalAreas) {
@@ -1429,8 +1431,14 @@ class ScenePainter extends CustomPainter {
         void side(int x, int y, int ax, int ay, int bx, int by) {
           if (!_shows(x, y)) return;
           final h = field.standHeight(x, y);
-          canvas.drawLine(IsoProjection.toBase((x + ax).toDouble(), (y + ay).toDouble(), h),
-              IsoProjection.toBase((x + bx).toDouble(), (y + by).toDouble(), h), paint);
+          final from = IsoProjection.toBase((x + ax).toDouble(), (y + ay).toDouble(), h);
+          final to = IsoProjection.toBase((x + bx).toDouble(), (y + by).toDouble(), h);
+          if (!dashed) {
+            canvas.drawLine(from, to, paint);
+            return;
+          }
+          // One dash in the middle of each side of a tile.
+          canvas.drawLine(Offset.lerp(from, to, 0.22)!, Offset.lerp(from, to, 0.78)!, paint);
         }
 
         for (var x = area.left; x <= area.right; x++) {
