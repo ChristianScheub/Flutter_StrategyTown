@@ -91,33 +91,66 @@ final class ScriptedAgent implements PlayerAgent {
     }
   }
 
-  /// Puts the passengers of the boat [id] onto the beach, sailing towards it first where none can step off yet.
+  /// Puts the passengers of the boat [id] onto the beach, sailing towards it first where none can step off yet. Where
+  /// the whole beach is taken it sails up to it all the same; a boat that cannot put ashore attacks what is in reach.
   void _land(AgentSession session, String id, Area beach) {
+    // (who carries nobody in an order for the boats and their passengers goes by the side's role)
+    final carrier = _unit(session, id);
+    if (carrier == null) return;
+    if (NavalRules.capacity(carrier.type) == 0) return _byRole(session, id);
     if (_passengers(session, id).isEmpty) return;
     _putAshore(session, id, beach);
     final boat = _unit(session, id);
-    if (boat == null || !boat.canMove || _passengers(session, id).isEmpty) return;
-    final state = session.real;
-    // The water tiles from which the beach can be reached, nearest first.
-    final goals = <Position>{
-      for (var y = beach.top; y <= beach.bottom; y++)
-        for (var x = beach.left; x <= beach.right; x++)
-          if (NavalRules.canLandOn(state, session.playerId, Position(x: x, y: y)))
-            for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
-              if (_fits(state, boat, Position(x: x + dx, y: y + dy))) Position(x: x + dx, y: y + dy),
-    }.toList()
-      ..sortSame((a, b) => _nearer(boat.position, a, b));
-    for (final goal in goals.take(_tries)) {
-      if (goal == boat.position) break;
-      final path = PathFinder.path(state, boat, goal);
-      if (path == null) continue;
-      for (var i = path.length - 1; i >= 0; i--) {
-        if (session.move(id, path[i])) break;
-      }
-      break;
+    if (boat == null || _passengers(session, id).isEmpty) return;
+    if (boat.canMove) {
+      final state = session.real;
+      // The water next to free tiles of the beach; where there is none, next to any of it.
+      var goals = _offShore(state, boat, beach, (p) => NavalRules.canLandOn(state, session.playerId, p));
+      if (goals.isEmpty) goals = _offShore(state, boat, beach, (p) => state.map.getTile(p).isWalkable);
+      _sail(session, boat, goals);
+      _putAshore(session, id, beach);
     }
-    _putAshore(session, id, beach);
+    if (_passengers(session, id).isNotEmpty) _attackInReach(session, id);
   }
+
+  /// The water tiles beside those tiles of [beach] that are [wanted].
+  Set<Position> _offShore(GameState state, Unit boat, Area beach, bool Function(Position) wanted) => {
+        for (var y = beach.top; y <= beach.bottom; y++)
+          for (var x = beach.left; x <= beach.right; x++)
+            if (state.map.isValidPosition(Position(x: x, y: y)) && wanted(Position(x: x, y: y)))
+              for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+                if (_fits(state, boat, Position(x: x + dx, y: y + dy))) Position(x: x + dx, y: y + dy),
+      };
+
+  /// Sails [boat] as far as this turn reaches towards the one of [goals] with the shortest way over open water. Water
+  /// that cannot be reached (a pond, a blockade) is passed over.
+  void _sail(AgentSession session, Unit boat, Set<Position> goals) {
+    if (goals.isEmpty || goals.contains(boat.position)) return;
+    final state = session.real;
+    final held = _held(state, boat);
+    // One flood over the water from the boat, nearest first, until a goal is met.
+    final seen = <Position>{boat.position};
+    final queue = <Position>[boat.position];
+    for (var i = 0; i < queue.length && i < _flood; i++) {
+      final from = queue[i];
+      for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final next = Position(x: from.x + dx, y: from.y + dy);
+        if (seen.contains(next) || held.contains(next) || !_fits(state, boat, next)) continue;
+        seen.add(next);
+        queue.add(next);
+        if (!goals.contains(next)) continue;
+        final path = PathFinder.path(state, boat, next);
+        if (path == null) continue;
+        for (var step = path.length - 1; step >= 0; step--) {
+          if (session.move(boat.id, path[step])) return;
+        }
+        return;
+      }
+    }
+  }
+
+  /// How many water tiles a boat looks over for its way to a beach.
+  static const int _flood = 4000;
 
   List<String> _passengers(AgentSession session, String boatId) => session.real.cargo[boatId] ?? const [];
 

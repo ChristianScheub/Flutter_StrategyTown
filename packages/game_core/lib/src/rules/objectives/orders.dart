@@ -13,8 +13,10 @@ final class Hold extends Behaviour {
   final Area area;
 }
 
-/// For boats with passengers: sail to where they can step onto a free tile of [beach] and put them ashore there. An
-/// empty boat stays where it is.
+/// For boats with passengers: sail to where they can step onto a free tile of [beach] and put them ashore there. Each
+/// passenger needs a tile of its own, so give the beach as many as they are, or order them inland. While the beach is
+/// full the boats wait beside it, attacking what they reach; their passengers can only be beaten by sinking them. An
+/// empty boat stays where it is; a unit of the order that carries nobody follows its side's role.
 final class Land extends Behaviour {
   const Land(this.beach);
   final Area beach;

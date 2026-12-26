@@ -87,4 +87,33 @@ void main() {
     expect(arrival.spawns.single.side, 'foe');
     expect(arrival.spawns.single.units.first, (UnitType.galley, 17, 7));
   });
+
+  int ashore(GameState state) => state.scenario!.objectives!.tags['landing']!.length - state.cargo.values.expand((ids) => ids).length;
+
+  GameState sailFor(GameState state, int rounds) {
+    for (var i = 0; i < rounds; i++) {
+      state = _round(state);
+    }
+    return state;
+  }
+
+  GameState withUnits(GameState state, List<(UnitType, int, int)> units) => state.copyWith(units: [
+        ...state.units,
+        for (final (type, x, y) in units)
+          UnitFactory.createUnit(type, Position(x: x, y: y), ownerID: 'home', currentTurn: state.turn),
+      ]);
+
+  test('boats that lie off part of the beach do not stop the landing', () {
+    var state = withUnits(_start(), [for (var x = 6; x <= 9; x++) (UnitType.scoutBoat, x, 4)]);
+    state = sailFor(state, 10);
+    expect(ashore(state), greaterThan(0));
+  });
+
+  test('with the whole beach taken the boats come up to it and wait', () {
+    var state = withUnits(_start(), [for (var x = 4; x <= 9; x++) (UnitType.soldierTroop, x, 3)]);
+    state = sailFor(state, 10);
+    expect(ashore(state), 0);
+    final boats = [for (final u in state.units) if (u.type == UnitType.galley) u.position];
+    expect(boats.any((p) => p.y == 4 && p.x >= 4 && p.x <= 9), isTrue, reason: '$boats');
+  });
 }

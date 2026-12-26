@@ -27,10 +27,31 @@ void main() {
         }
         // What waits is what its trigger brings, where it brings it.
         final brought = [
-          for (final spawn in objectives.allTriggers.singleWhere((t) => t.id == w.trigger).then.whereType<Spawn>())
+          for (final spawn in objectives.allTriggers.singleWhere((t) => t.id == w.trigger).then.whereType<Brings>())
             ...spawn.units,
         ];
         expect(brought, contains((w.type, w.x, w.y)), reason: '${mission.id} ${w.trigger}');
+      }
+    }
+  });
+
+  test('what comes over the sea has boats to carry it, room on the water and only what can board', () {
+    for (final mission in Campaign.missions) {
+      for (final trigger in mission.objectives!.allTriggers) {
+        for (final landing in trigger.then.whereType<SpawnAboard>()) {
+          final reason = '${mission.id} ${trigger.id}';
+          final capacity = UnitSpecs.of(landing.boat).capacity;
+          expect(capacity, greaterThan(0), reason: reason);
+          expect(landing.places.length, greaterThanOrEqualTo(landing.boats), reason: reason);
+          final rows = (mission.start as PlacedStart).rows;
+          for (final (x, y) in landing.places) {
+            expect(rows[y][x], '~', reason: '$reason: ($x, $y) is not water');
+          }
+          for (final type in landing.cargo) {
+            final spec = UnitSpecs.of(type);
+            expect(spec.domain == UnitDomain.land && spec.stealth == null, isTrue, reason: '$reason: ${type.name}');
+          }
+        }
       }
     }
   });
