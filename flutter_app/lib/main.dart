@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_texts.dart';
 import 'screens/start/start_screen.dart';
 import 'services/map_assets.dart';
+import 'services/music/audio_music_device.dart';
+import 'services/music/music_director.dart';
+import 'services/music/music_host.dart';
 import 'theme/app_theme.dart';
 import 'ui_scene/realistic/scene_warm_up.dart';
 
@@ -24,7 +27,7 @@ Future<void> main() async {
   Campaign.install();
   runApp(
     ProviderScope(
-      overrides: appOverrides,
+      overrides: [...appOverrides, musicDeviceProvider.overrideWithValue(AudioMusicDevice())],
       child: const MyApp(),
     ),
   );
@@ -44,6 +47,7 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
+      builder: (context, child) => MusicHost(child: child!),
       home: const StartScreen(),
       debugShowCheckedModeBanner: false,
     );
