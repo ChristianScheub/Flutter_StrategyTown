@@ -40,8 +40,8 @@ Chat kopieren. Vorhandene Zertifikate und Secrets nicht ersetzen.
    [names.md](names.md)), Sprache, Bundle-ID `de.scheub.rivalburg`, eine SKU
    ([Anleitung](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app)). Ohne diesen
    Eintrag scheitert der Upload.
-2. Verträge, Preis (kostenlos) und den Einmalkauf `full_version`: nach `docs/store/monetarisierung.md`, Abschnitt
-   „Apple App Store“ (die Datei kommt mit dem Kauf-Einbau; bis dahin ist sie noch nicht auf `main`).
+2. Verträge, Preis (kostenlos) und den Einmalkauf `full_version`: nach [monetarisierung.md](monetarisierung.md), Abschnitt
+   „Apple App Store“.
 3. **Users and Access → Integrations → App Store Connect API → Team Keys → Generate API Key**, Rolle **App Manager**
    ([Anleitung](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api)). Die `.p8`
    herunterladen (nur einmal möglich), **Key ID** und **Issuer ID** von der Seite notieren.
