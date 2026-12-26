@@ -62,6 +62,17 @@ class SaveEntry {
 /// Saving and loading in the style of the 3D interface: big rows that are
 /// easy to hit with a finger. Loading is one tap on a save; saving can
 /// replace an existing save.
+/// Reads the save [key] to take the place of the game on the screen. Where [keep] is given (a game is running) it is
+/// asked only for a save that can be loaded, and nothing of the save is laid aside while the question is open.
+/// [stayed]: the running game stays. Else [state] null: it could not be loaded (see [SaveGameService.lastLoadProblem]).
+Future<({GameState? state, bool stayed})> loadInPlace(BuildContext context, String key, Future<bool> Function(String key)? keep) async {
+  final first = await FullVersionWindow.loadSave(context, key);
+  if (first == null || keep == null) return (state: first, stayed: false);
+  SaveGameService.dropLoaded();
+  if (!await keep(key) || !context.mounted) return (state: null, stayed: true);
+  return (state: await FullVersionWindow.loadSave(context, key), stayed: false);
+}
+
 class SaveLoad3D extends ConsumerStatefulWidget {
   final bool saving;
 
@@ -69,7 +80,10 @@ class SaveLoad3D extends ConsumerStatefulWidget {
   /// called instead of closing once the game is saved or loaded.
   final VoidCallback? onDone;
 
-  const SaveLoad3D({super.key, required this.saving, this.onDone});
+  /// Asked before the save with the key replaces the running game, which it keeps; false: do not load.
+  final Future<bool> Function(String key)? beforeLoad;
+
+  const SaveLoad3D({super.key, required this.saving, this.onDone, this.beforeLoad});
 
   static Future<void> show(BuildContext context, {required bool saving}) {
     final theme = HudStyle.theme(Theme.of(context));
@@ -139,9 +153,10 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
   Future<void> _load(SaveEntry save) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final state = await FullVersionWindow.loadSave(context, save.key);
+    final (:state, :stayed) = await loadInPlace(context, save.key, widget.beforeLoad);
     if (!mounted) return;
     setState(() => _busy = false);
+    if (stayed) return;
     if (state == null) {
       if (SaveGameService.lastLoadProblem == LoadProblem.needsFullVersion) return;
       if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {

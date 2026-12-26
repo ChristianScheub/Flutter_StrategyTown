@@ -119,6 +119,7 @@ import 'package:game_core/game_core.dart';
 import '../ui3d/hud/territory_layer.dart';
 import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/hud_nav.dart';
+import '../ui3d/hud/save_load_3d.dart';
 import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
@@ -223,10 +224,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The game saves itself every 15 minutes (and when the app goes to the
   /// background), with its recording.
+  /// A save that is about to be loaded: an autosave made meanwhile does not push it out.
+  String? _spare;
+
   late final AutoSaver _autoSaver = AutoSaver(
     read: () => ref.read(gameStateProvider),
     save: (state) async {
-      final ok = await SaveGameService.autoSave(state);
+      final ok = await SaveGameService.autoSave(state, spare: _spare);
       if (ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.t('gameScreen:autosaved')), duration: const Duration(seconds: 2)));
@@ -796,8 +800,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The newest save the game made by itself or the Quick Save.
     final latest = await SaveGameService.latestAutoOrQuickSave();
     if (latest != null) {
-      if (!mounted || !await _keepRunningGame() || !mounted) return;
-      final gameState = await FullVersionWindow.loadSave(_dialogContext, latest['key']);
+      if (!mounted) return;
+      final title = context.t('gameScreen:loadAutosaveTitle');
+      final (state: gameState, :stayed) =
+          await loadInPlace(_dialogContext, latest['key'], (key) => _keepRunningGame(key, title));
+      if (stayed) return;
       if (gameState != null) {
         // Update the game state - use prefixed provider
         ref.read(gameStateProvider.notifier).loadGameState(gameState);
@@ -822,15 +829,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
   }
 
-  /// Before another game takes the place of a running one: asks, then saves it as an autosave. False: stay with it (the
-  /// player said so, or it could not be saved). A finished game is let go without a question.
-  Future<bool> _keepRunningGame() async {
+  /// Before the save [key] takes the place of a running game: asks, then keeps that game as an autosave. False: stay
+  /// with it (the player said so, or it could not be saved). A finished game is let go without a question.
+  Future<bool> _keepRunningGame(String key, String title) async {
     if (ref.read(gameStateProvider).isGameOver) return true;
-    if (!await _askToGo(context.t('gameScreen:loadAutosaveTitle'), context.t('gameScreen:loadAutosaveText'), context.t('gameScreen:load'))) {
-      return false;
+    if (!await _askToGo(title, context.t('gameScreen:loadAutosaveText'), context.t('gameScreen:load'))) return false;
+    if (!mounted) return false;
+    _spare = key;
+    final bool saved;
+    try {
+      saved = await _autoSaver.tick(force: true);
+    } finally {
+      _spare = null;
     }
-    // (the save to be loaded is the newest there is: one more autosave leaves it in place)
-    final saved = await _autoSaver.tick(force: true);
     if (!saved && mounted) _say(SaveGameService.saveMessage(false, ''));
     return saved && mounted;
   }
@@ -2064,6 +2075,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MoreMenuData(
       onAction: (key) => _menuAction(key),
       canLeaveToMenu: Navigator.of(context).canPop(),
+      beforeLoad: (key) => _keepRunningGame(key, context.t('gameScreen:loadSaveTitle')),
       over: gameState.isGameOver,
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
       defenseView: _defenseView,

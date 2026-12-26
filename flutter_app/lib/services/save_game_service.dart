@@ -346,6 +346,14 @@ class SaveGameService {
     }
   }
 
+  /// Puts back what [loadGame] laid aside for the game screen: the save it read is not taken after all.
+  static void dropLoaded() {
+    AutoHarvestSave.dropPending();
+    RecordingSave.pending = null;
+    pendingExplored = null;
+    pendingViewed = null;
+  }
+
   /// The name of the saves the game makes by itself.
   static const String autoSaveName = 'Autosave';
 
@@ -356,16 +364,16 @@ class SaveGameService {
   /// Saves the game as an autosave and deletes the autosaves beyond the latest
   /// [autoSavesKept]. If the storage is full, the oldest ones go first and it is
   /// tried once more. True if the game was saved.
-  static Future<bool> autoSave(GameState gameState) async {
+  static Future<bool> autoSave(GameState gameState, {String? spare}) async {
     const name = autoSaveName;
     var ok = false;
     try {
       ok = await saveGame(gameState, name: name);
       if (!ok) {
-        await _pruneAutoSaves(keep: 1);
+        await _pruneAutoSaves(keep: 1, spare: spare);
         ok = await saveGame(gameState, name: name);
       }
-      if (ok) await _pruneAutoSaves(keep: autoSavesKept);
+      if (ok) await _pruneAutoSaves(keep: autoSavesKept, spare: spare);
     } catch (e) {
       // The list of saves cannot be read or written. Whoever saves on the way out must get an answer, not an error.
       debugPrint('Error autosaving: $e');
@@ -375,11 +383,12 @@ class SaveGameService {
 
   static bool _isAutoSave(Map<String, dynamic> save) => (save['name'] as String? ?? '').startsWith(autoSaveName);
 
-  static Future<void> _pruneAutoSaves({required int keep}) async {
+  static Future<void> _pruneAutoSaves({required int keep, String? spare}) async {
     final autos = (await getSaveList()).where(_isAutoSave).toList()
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
     for (final old in autos.take(autos.length > keep ? autos.length - keep : 0)) {
       final key = old['key'] as String;
+      if (key == spare) continue; // about to be loaded
       // A save that can no longer be loaded is not thrown away behind the player's back.
       if (await _isNoLongerLoadable(key)) continue;
       await deleteSave(key);

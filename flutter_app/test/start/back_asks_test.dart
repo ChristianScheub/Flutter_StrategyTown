@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
+import 'package:flutter_city_frontend/services/recording/recording_save.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_city_frontend/services/storage/save_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -105,6 +108,69 @@ void main() {
     expect(kept, hasLength(1), reason: 'the game that was running is kept');
     final state = await tester.runAsync(() => SaveGameService.loadGame(kept.single['key'] as String));
     expect(state!.turn, running);
+  });
+
+  testWidgets('a save chosen in the list asks too, stays even when it is the oldest autosave, and a broken one asks nothing',
+      (tester) async {
+    final c = await start(tester);
+    c.read(gameControllerProvider).clearSelection();
+    Future<void> round() async {
+      c.read(gameControllerProvider).endTurn();
+      await settle(tester);
+    }
+
+    Future<List<Map<String, dynamic>>> autos() async => (await tester.runAsync(SaveGameService.getSaveList))!
+        .where((s) => s['name'] == SaveGameService.autoSaveName)
+        .toList()
+      ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
+
+    for (var i = 0; i < SaveGameService.autoSavesKept; i++) {
+      expect(await tester.runAsync(() => SaveGameService.autoSave(c.read(gameStateProvider))), isTrue);
+      await round();
+    }
+    final running = c.read(gameStateProvider).turn;
+    final oldest = (await autos()).first['key'] as String;
+
+    Future<void> choose(String key) async {
+      for (final k in ['barMore', 'more-saveload', 'more-load']) {
+        await tester.ensureVisible(find.byKey(ValueKey(k)));
+        await settle(tester);
+        await tester.tap(find.byKey(ValueKey(k)));
+        await settle(tester);
+      }
+      await tester.scrollUntilVisible(find.byKey(ValueKey('save:$key')), 200, scrollable: find.byType(Scrollable).last);
+      await settle(tester);
+      await tester.tap(find.byKey(ValueKey('save:$key')));
+      await settle(tester);
+    }
+
+    await choose(oldest);
+    expect(find.text('Load this save?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Stay'));
+    await settle(tester);
+    expect(c.read(gameStateProvider).turn, running);
+    expect(find.byKey(ValueKey('save:$oldest')), findsOneWidget, reason: 'back in the list');
+    expect(AutoHarvestSave.pendingOrders, isNull, reason: 'nothing of the save that was not taken is left over');
+    expect(RecordingSave.pending, isNull);
+
+    await tester.tap(find.byKey(ValueKey('save:$oldest')));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Load'));
+    await settle(tester);
+    expect(c.read(gameStateProvider).turn, running - SaveGameService.autoSavesKept);
+    final kept = await autos();
+    expect(kept.map((s) => s['key']), contains(oldest), reason: 'the chosen save is not pushed out');
+    final last = await tester.runAsync(() => SaveGameService.loadGame(kept.last['key'] as String));
+    expect(last!.turn, running, reason: 'the game that was running is kept');
+    SaveGameService.dropLoaded();
+
+    // A save that cannot be read: the game goes on as it is, and nothing is asked.
+    final broken = kept.last['key'] as String;
+    await tester.runAsync(() async => (await SaveStore.instance()).write(broken, 'broken'));
+    final now = c.read(gameStateProvider).turn;
+    await choose(broken);
+    expect(find.text('Load this save?'), findsNothing);
+    expect(c.read(gameStateProvider).turn, now);
   });
 
   testWidgets('back closes a window, then what is being chosen, then the selection, and only then asks', (tester) async {

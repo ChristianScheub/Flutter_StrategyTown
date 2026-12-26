@@ -454,6 +454,9 @@ class MoreMenuData {
   final void Function(String key) onAction;
   final bool canLeaveToMenu;
 
+  /// Asked before a save chosen in the list replaces the running game (see [SaveLoad3D.beforeLoad]).
+  final Future<bool> Function(String key)? beforeLoad;
+
   /// The game is over: leaving it or starting another asks nothing.
   final bool over;
 
@@ -479,6 +482,7 @@ class MoreMenuData {
   const MoreMenuData({
     required this.onAction,
     required this.canLeaveToMenu,
+    this.beforeLoad,
     this.over = false,
     this.hasCity = true,
     this.limited = false,
@@ -902,7 +906,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Page.players => _rows(_playerRows),
         _Page.settings => _rows(_settingsRows),
         _Page.save => SaveLoad3D(saving: true, onDone: _close),
-        _Page.load => SaveLoad3D(saving: false, onDone: _close),
+        _Page.load => SaveLoad3D(saving: false, onDone: _close, beforeLoad: d.beforeLoad),
         _Page.managePlayers => ManagePlayersPage(onDone: _close),
         _Page.recording => RecordingPage(onDone: _close),
         // A level for all goes back to Settings.
