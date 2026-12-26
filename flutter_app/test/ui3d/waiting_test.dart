@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
+import 'package:flutter_city_frontend/ui3d/hud/era_help.dart';
 import 'package:flutter_city_frontend/ui3d/hud/waiting_units.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
@@ -68,9 +69,12 @@ void main() {
     c.read(gameControllerProvider).clearSelection();
     await wait();
 
+    // A tip that stands there waits while the card is open: the two never lie over each other.
+    expect(find.byType(CoachCard), findsOneWidget);
     map().onTileTap(const Position(x: 8, y: 18));
     await wait();
     expect(find.textContaining('Waiting here.'), findsOneWidget);
+    expect(find.byType(CoachCard), findsNothing);
     expect(find.textContaining(RegExp('Waiting here.\n.+')), findsOneWidget);
     await tester.tap(find.descendant(of: card, matching: find.byTooltip('Close')));
     await wait();
