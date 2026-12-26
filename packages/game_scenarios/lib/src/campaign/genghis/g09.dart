@@ -33,25 +33,29 @@ final genghisSamarkand = mission(
       ...block(UnitType.soldierTroop, 34, 7, 4, width: 2, tag: 'city'), ...block(UnitType.soldierTroop, 34, 15, 4, width: 2, tag: 'city'),
       ...block(UnitType.archer, 33, 9, 4, tag: 'city'), ...block(UnitType.archer, 33, 13, 4, tag: 'city'),
     ]),
-    // Outside the second gate from the start; they ride once the elephants are beaten.
-    scripted('gate', 'Gate riders', SeatRole.guard, [
-      ...block(UnitType.rider, 26, 1, 4, width: 4, tag: 'gate'), ...block(UnitType.rider, 26, 2, 4, width: 4, tag: 'gate'),
-    ]),
+    // They come to the city's help at the map edge once the elephants are beaten.
+    scripted('gate', 'Gate riders', SeatRole.guard),
   ],
   wars: warWith(['samarkand', 'gate']),
   alliances: const [Alliance(['samarkand', 'gate'])],
   objectives: Objectives(
     stages: const [
       Stage('sally', [Goal('elephants', GroupBeaten('elephants'))]),
-      Stage('city', [Goal('city', Not(HeldPlace(35, 11, side: 'samarkand')))]),
+      Stage('city', [Goal('city', Not(HeldPlace(35, 11, side: 'samarkand')))], triggers: [
+        Trigger('riders', StageAge(0), [
+          Spawn('gate', [
+            (UnitType.rider, 26, 1), (UnitType.rider, 27, 1), (UnitType.rider, 28, 1), (UnitType.rider, 29, 1),
+            (UnitType.rider, 26, 2), (UnitType.rider, 27, 2), (UnitType.rider, 28, 2), (UnitType.rider, 29, 2),
+          ], tag: 'gate'),
+        ], warning: 2),
+      ]),
     ],
     triggers: const [
       Trigger('lure', Units(area: Area(22, 7, 29, 16)), []),
-      Trigger('gateStruck', GroupStruck({'gate'}), []),
     ],
     orders: const [
       Order('samarkand', Assault(), groups: {'elephants', 'sally'}, when: Fired('lure')),
-      Order('gate', Assault(), when: AnyOf([InStage('city'), Fired('gateStruck')])),
+      Order('gate', Assault()),
     ],
     defeat: const [commanderLost],
     roundLimit: 70,

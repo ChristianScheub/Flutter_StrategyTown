@@ -30,9 +30,7 @@ void main() {
   });
 
   for (final (id, side, fired) in const [
-    ('genghis_01', 'hunt', 'huntStruck'),
     ('genghis_02', 'ambush', 'ambushStruck'),
-    ('genghis_09', 'gate', 'gateStruck'),
   ]) {
     test('$id: the waiting $side rides as soon as one of them is wounded', () {
       final bot = Bot(id);
@@ -59,4 +57,17 @@ void main() {
       expect(bot.state.units.any((u) => before[u.id] != null && before[u.id] != u.position), isTrue);
     });
   }
+
+  test('riders who come later are not on the map at the start', () {
+    for (final (id, side) in const [('genghis_01', 'hunt'), ('genghis_09', 'gate')]) {
+      final bot = Bot(id);
+      expect(bot.state.units.where((u) => u.ownerID == side), isEmpty, reason: id);
+      final trigger = bot.state.scenario!.objectives!;
+      expect(trigger.fired, isEmpty);
+      expect(
+          ObjectiveLibrary.of(id).allTriggers.any((t) => t.warning >= 2 && t.then.whereType<Spawn>().any((s) => s.side == side)),
+          isTrue,
+          reason: id);
+    }
+  });
 }

@@ -493,7 +493,7 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 ## Who stands on the map from the start
 
-No unit appears from nowhere. Arrivals give two turns' notice; Börte's cart is shown waiting in the camp. Troops that wait for their cue ride as soon as one of them is wounded or falls: the Merkit hunters (mission 1), Jamukha's ambush (2), the riders at the second gate (9).
+No unit appears from nowhere. Arrivals give two turns' notice; Börte's cart is shown waiting in the camp. Riders who come later arrive at the map edge with that notice: the Merkit hunters once the camp has fallen (mission 1), the gate riders once the elephants are beaten (9). Jamukha's ambush (2) holds its position and rides as soon as one of them is wounded or falls.
 
 ## Variety and difficulty curve
 
