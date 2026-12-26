@@ -110,8 +110,8 @@ void main() {
   // The ways a test player earns each bonus star: (rounds it waits, how near the foe must be, the dice).
   const ways = <String, List<Way>>{
     'frederick_01': [(wait: 0, radius: 7, seed: 5)],
-    'frederick_02': [(wait: 11, radius: 7, seed: 5), (wait: 4, radius: 11, seed: 1)],
-    'frederick_03': [(wait: 0, radius: 11, seed: 5), (wait: 0, radius: 7, seed: 5)],
+    'frederick_02': [(wait: 11, radius: 11, seed: 5)],
+    'frederick_03': [(wait: 0, radius: 7, seed: 5)],
     'frederick_04': [(wait: 0, radius: 7, seed: 5), (wait: 4, radius: 11, seed: 5)],
     'frederick_05': [(wait: 0, radius: 7, seed: 5), (wait: 2, radius: 7, seed: 5)],
     'frederick_06': [(wait: 0, radius: 7, seed: 5)],

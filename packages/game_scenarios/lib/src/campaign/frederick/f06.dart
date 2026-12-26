@@ -47,15 +47,22 @@ final frederickPrague = mission(
       Stage('wing', [Goal('wing', GroupBroken({'wing'}, fewerThan: 4))]),
       Stage('army', [Goal('army', GroupBroken({'army'}, fewerThan: 8))]),
     ],
-    // Shot at before the wing is broken, the reserve does not stand and take it.
-    triggers: const [Trigger('reserveStruck', GroupStruck({'reserve'}), [])],
-    orders: const [
+    // Shot at from afar, nobody stands and takes it: the wing at its third loss, the others at once.
+    triggers: const [
+      Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), []),
+      Trigger('armyStruck', GroupStruck({'army'}), []),
+      Trigger('reserveStruck', GroupStruck({'reserve'}), []),
+    ],
+    orders: [
       // The old marshal stays behind his column.
-      Order('schwerin', Advance(Area(14, 19, 16, 20)), groups: {'schwerin'}),
-      Order('schwerin', Protect('schwerin'), groups: {'column'}, when: InStage('army')),
-      Order('schwerin', Advance(Area(20, 19, 23, 20))),
-      Order('army', Assault(), when: AllOf([InStage('army'), RoundReached(6)])),
-      Order('reserve', Assault(), when: AnyOf([InStage('army'), Fired('reserveStruck')])),
+      const Order('schwerin', Advance(Area(14, 19, 16, 20)), groups: {'schwerin'}),
+      const Order('schwerin', Protect('schwerin'), groups: {'column'}, when: InStage('army')),
+      const Order('schwerin', Advance(Area(20, 19, 23, 20))),
+      const Order('army', Assault(), when: AllOf([InStage('army'), RoundReached(6)])),
+      const Order('reserve', Assault(), when: InStage('army')),
+      ...sally('wing', 'wing', 'wingStruck', const Area(22, 5, 23, 16)),
+      ...sally('army', 'army', 'armyStruck', const Area(28, 6, 31, 20)),
+      ...sally('reserve', 'reserve', 'reserveStruck', const Area(24, 23, 30, 24)),
     ],
     defeat: const [Not(Units(min: 10))],
     roundLimit: 50,

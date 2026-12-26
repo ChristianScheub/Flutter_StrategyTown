@@ -38,12 +38,14 @@ final frederickLobositz = mission(
       Stage('camp', [Goal('camp', GroupBroken({'saxons'}, fewerThan: 4))]),
     ],
     triggers: const [
+      Trigger('saxonsStruck', GroupStruck({'saxons'}), []),
       Trigger('crossed', GroupIn({'column'}, Area(1, 1, 21, 20)), []),
       Trigger('engaged', AnyOf([GroupBroken({'column'}, fewerThan: 16), RoundReached(14)]), []),
     ],
-    orders: const [
-      Order('saxons', Assault(), when: Fired('engaged')),
-      Order('relief', Advance(Area(3, 7, 7, 11))),
+    orders: [
+      const Order('saxons', Assault(), when: Fired('engaged')),
+      ...sally('saxons', 'saxons', 'saxonsStruck', const Area(3, 4, 6, 14)),
+      const Order('relief', Advance(Area(3, 7, 7, 11))),
     ],
     defeat: const [GroupIn({'column'}, Area(1, 4, 7, 13), min: 4), Not(Units(min: 6))],
     roundLimit: 45,

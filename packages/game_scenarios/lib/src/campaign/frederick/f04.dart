@@ -36,7 +36,7 @@ final frederickSoor = mission(
   objectives: Objectives(
     stages: const [
       Stage('guns', [Goal('guns', GroupBeaten('battery'))]),
-      Stage('field', [Goal('field', AllOf([StageAge(2), GroupBroken({'field'}, fewerThan: 4)]))], triggers: [
+      Stage('field', [Goal('field', AllOf([StageAge(2), GroupBroken({'field'}, fewerThan: 4), GroupBroken({'hussars'}, fewerThan: 4)]))], triggers: [
         Trigger('hussars', StageAge(0), [
           Spawn('hussars', [
             (UnitType.rider, 27, 19), (UnitType.rider, 28, 19), (UnitType.rider, 29, 19), (UnitType.rider, 30, 19), (UnitType.rider, 27, 20), (UnitType.rider, 28, 20), (UnitType.rider, 29, 20), (UnitType.rider, 30, 20),
@@ -44,8 +44,14 @@ final frederickSoor = mission(
         ], warning: 2),
       ]),
     ],
-    orders: const [
-      Order('austria', Assault(), when: RoundReached(12)),
+    triggers: const [
+      Trigger('batteryStruck', GroupStruck({'battery'}), []),
+      Trigger('fieldStruck', GroupStruck({'field'}), []),
+    ],
+    orders: [
+      const Order('austria', Assault(), when: RoundReached(12)),
+      ...sally('austria', 'field', 'fieldStruck', const Area(24, 12, 28, 15)),
+      ...sally('battery', 'battery', 'batteryStruck', const Area(18, 5, 21, 8)),
     ],
     defeat: const [Not(Units(min: 6))],
     roundLimit: 45,

@@ -24,7 +24,7 @@ final frederickKolin = mission(
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 5200)),
     scripted('heights', 'Height guard', SeatRole.guard, [
       ...block(UnitType.cannon, 22, 10, 3, tag: 'battery'), ...block(UnitType.musketeer, 21, 9, 6, tag: 'battery'),
-      ...block(UnitType.musketeer, 27, 5, 16, width: 2, tag: 'ridge'), ...block(UnitType.cannon, 30, 11, 2, tag: 'ridge'),
+      ...block(UnitType.musketeer, 27, 5, 16, width: 2, tag: 'ridge'), ...block(UnitType.musketeer, 27, 13, 10, width: 2, tag: 'ridge'), ...block(UnitType.cannon, 30, 11, 2, tag: 'ridge'),
     ], const {}, hostFood),
     scripted('cavalry', 'Austrian horse', SeatRole.guard, [
       ...block(UnitType.dragoon, 30, 17, 5, width: 5, tag: 'horse'), ...block(UnitType.dragoon, 30, 5, 1, tag: 'horse'),
@@ -39,12 +39,20 @@ final frederickKolin = mission(
       // The cavalry has its ride before anybody counts as home.
       Stage('home', [Goal('home', AllOf([StageAge(4), GroupIn({'army'}, Area(1, 1, 5, 22), min: 12)]))]),
     ],
-    orders: const [
-      Order('cavalry', Assault(), when: InStage('home')),
+    triggers: const [
+      Trigger('batteryStruck', GroupStruck({'battery'}), []),
+      Trigger('ridgeStruck', GroupStruck({'ridge'}), []),
+      Trigger('horseStruck', GroupStruck({'horse'}), []),
+    ],
+    orders: [
+      const Order('cavalry', Assault(), when: InStage('home')),
+      ...sally('cavalry', 'horse', 'horseStruck', const Area(30, 4, 34, 18)),
+      ...sally('heights', 'battery', 'batteryStruck', const Area(21, 9, 22, 14)),
+      ...sally('heights', 'ridge', 'ridgeStruck', const Area(27, 5, 30, 17)),
     ],
     defeat: const [Not(Units(min: 12))],
     roundLimit: 45,
-    stars: const [Goal('army', Units(min: 20)), Goal('toll', GroupBroken({'battery', 'ridge', 'horse'}, fewerThan: 27))],
+    stars: const [Goal('army', Units(min: 20)), Goal('toll', GroupBroken({'battery', 'ridge', 'horse'}, fewerThan: 37))],
     locks: powderAge,
     hints: const [Hint('home', InStage('home'))],
   ),

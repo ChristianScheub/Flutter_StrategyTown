@@ -40,11 +40,15 @@ final frederickHohenfriedberg = mission(
       Stage('austrians', [Goal('austrians', GroupBroken({'austrians'}, fewerThan: 5))]),
     ],
     triggers: const [
+      Trigger('saxonsStruck', GroupBroken({'saxons'}, fewerThan: 9), []),
+      Trigger('austriansStruck', GroupStruck({'austrians'}), []),
       Trigger('dawn', AllOf([GroupBroken({'saxons'}, fewerThan: 3), ByRound(13)]), []),
       Trigger('awake', AnyOf([InStage('austrians'), RoundReached(16)]), []),
     ],
-    orders: const [
-      Order('austria', Assault(), when: Fired('awake')),
+    orders: [
+      const Order('austria', Assault(), when: Fired('awake')),
+      ...sally('austria', 'austrians', 'austriansStruck', const Area(20, 17, 25, 21)),
+      ...sally('saxons', 'saxons', 'saxonsStruck', const Area(17, 3, 20, 12)),
     ],
     defeat: const [AllOf([RoundReached(16), InStage('saxons')]), Not(Units(min: 8))],
     roundLimit: 40,

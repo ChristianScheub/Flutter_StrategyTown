@@ -31,11 +31,13 @@ final frederickMollwitz = mission(
       Stage('drive', [Goal('drive', GroupBroken({'foot'}, fewerThan: 3))]),
     ],
     triggers: const [
+      Trigger('footStruck', GroupBroken({'foot'}, fewerThan: 6), []),
       Trigger('runs', AnyOf([Units(side: 'cuirassiers', area: Area(8, 10, 18, 17)), RoundReached(4)]), []),
     ],
-    orders: const [
-      Order('horse', Flee(Area(1, 14, 3, 16)), when: Fired('runs')),
-      Order('foot', Advance(Area(12, 5, 14, 12)), when: RoundReached(3)),
+    orders: [
+      const Order('horse', Flee(Area(1, 14, 3, 16)), when: Fired('runs')),
+      ...sally('foot', 'foot', 'footStruck', const Area(12, 5, 14, 12)),
+      const Order('foot', Advance(Area(12, 5, 14, 12)), when: RoundReached(3)),
     ],
     defeat: const [Not(Units(types: {UnitType.musketeer}, min: 4))],
     roundLimit: 35,

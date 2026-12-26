@@ -6,11 +6,14 @@ import 'prussian_kit.dart';
 
 /// The Austrian army by section, and the general with the guard that stays round him.
 const _left = 'austria.left', _centre = 'austria.centre', _right = 'austria.right', _horse = 'austria.horse';
-const _guard = 'austria.guard', _general = 'austria.general';
+const _guard = 'austria.guard', _general = 'austria.general', _reserve = 'austria.reserve';
 const _sections = {_left, _centre, _right, _horse, _guard};
 
 /// The army breaks below this many of the 66 fighters of its sections: half of them.
 const _fleesBelow = 33;
+
+/// The general's fall alone breaks it only once it is shaken: no ride past the army ends the battle.
+const _shaken = 45;
 
 /// The villages the battle is named by.
 const _nippern = Position(x: 36, y: 5), _leuthen = Position(x: 36, y: 17), _sagschuetz = Position(x: 36, y: 29);
@@ -53,23 +56,40 @@ final frederickLeuthen = mission(
       Stage('march', [Goal('march', AnyOf([GroupIn({'army'}, Area(27, 25, 31, 32), min: 20), Fired('break')]))]),
       Stage('village', [Goal('village', AllOf([Fired('break'), Not(HeldPlace(36, 17, side: 'austria'))]))]),
     ],
-    triggers: const [
-      // The general's fall counts once the last act has begun: no ride past the army ends the battle.
-      Trigger('break', AnyOf([AllOf([InStage('village'), GroupBeaten(_general)]), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
-        Rout({..._sections, _general}),
+    triggers: [
+      Trigger('leftStruck', GroupStruck({_left}), []),
+      Trigger('centreStruck', GroupStruck({_centre}), []),
+      Trigger('rightStruck', GroupStruck({_right}), []),
+      Trigger('horseStruck', GroupStruck({_horse}), []),
+      // The general's fall counts once the last act has begun and the army is shaken.
+      Trigger('break', AnyOf([
+        AllOf([InStage('village'), GroupBeaten(_general), GroupBroken(_sections, fewerThan: _shaken)]), GroupBroken(_sections, fewerThan: _fleesBelow),
+      ]), [
+        Rout({..._sections, _general, _reserve}),
       ]),
       // Head-on, without the march behind the hills: their whole line falls on you.
-      Trigger('headOn', AllOf([Not(InStage('village')), GroupIn({'army'}, Area(31, 9, 40, 24), min: 6)]), []),
+      // In front of the hills is head-on too: behind them means west of them.
+      Trigger('headOn', AllOf([Not(InStage('village')), GroupIn({'army'}, Area(26, 11, 40, 24), min: 6)]), []),
+      // Who comes head-on meets their reserve as well.
+      Trigger('reserve', Fired('headOn'), [
+        Spawn('austria', [
+          for (var i = 0; i < 24; i++) (UnitType.dragoon, 39 + i ~/ 12, 11 + i % 12),
+        ], tag: _reserve),
+      ], warning: 2),
       Trigger('strike', AnyOf([InStage('village'), RoundReached(30), Fired('headOn')]), []),
     ],
-    orders: const [
-      Order('austria', Protect(_general), groups: {_guard}),
-      Order('austria', Assault(), groups: {_left, _centre, _right}, when: Fired('headOn')),
-      Order('austria', Assault(), groups: {_horse}, when: Fired('strike')),
-      Order('austria', Advance(Area(33, 15, 36, 20)), groups: {_right, _centre}, when: Fired('strike')),
-      Order('austria', Advance(Area(29, 3, 32, 9)), groups: {_right}, when: InStage('march')),
-      Order('zieten', Assault(), when: AnyOf([InStage('village'), AllOf([Fired('strike'), Not(Fired('headOn'))])])),
-      Order('driesen', Assault(), when: AllOf([Fired('strike'), Not(Fired('headOn'))])),
+    orders: [
+      const Order('austria', Protect(_general), groups: {_guard}),
+      const Order('austria', Assault(), groups: {_left, _centre, _right, _reserve}, when: Fired('headOn')),
+      const Order('austria', Assault(), groups: {_horse}, when: Fired('strike')),
+      const Order('austria', Advance(Area(33, 15, 36, 20)), groups: {_right, _centre}, when: Fired('strike')),
+      const Order('austria', Advance(Area(29, 3, 32, 9)), groups: {_right}, when: InStage('march')),
+      const Order('zieten', Assault(), when: AnyOf([InStage('village'), AllOf([Fired('strike'), Not(Fired('headOn'))])])),
+      const Order('driesen', Assault(), when: AllOf([Fired('strike'), Not(Fired('headOn'))])),
+      ...sally('austria', _left, 'leftStruck', const Area(33, 25, 35, 31)),
+      ...sally('austria', _centre, 'centreStruck', const Area(33, 13, 35, 20)),
+      ...sally('austria', _right, 'rightStruck', const Area(33, 3, 36, 8)),
+      ...sally('austria', _horse, 'horseStruck', const Area(41, 6, 42, 11)),
     ],
     defeat: const [commanderLost, Not(Units(min: 14))],
     roundLimit: 60,
