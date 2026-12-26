@@ -4,6 +4,7 @@
 |---|---|
 | Namen (10 Vorschläge, Empfehlung) | [names.md](names.md) |
 | Texte Deutsch / Englisch | [listing/de.md](listing/de.md), [listing/en.md](listing/en.md) |
+| Monetarisierung: Plan und Einrichtung in den Stores | [monetarisierung.md](monetarisierung.md) |
 | App-Icon (gewählt: **A1 Nachtblau**) | [icons/a1-night-1024.png](icons/a1-night-1024.png), Ordner [icons/](icons/) |
 | Screenshots und Feature-Grafik | [screenshots/](screenshots/) |
 | Play-Console-Angaben (Datensicherheit, Konto) | [play-store.md](play-store.md) |

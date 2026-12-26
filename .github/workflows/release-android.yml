@@ -55,7 +55,8 @@ jobs:
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
-          java-version: '17'
+          # 21: Android's lint crashes on 17 in the purchase plugin (List.removeLast).
+          java-version: '21'
           cache: gradle
 
       # GitHub's runners are often refused by Maven Central (429). Not in flutter_app/android, because the plugin
@@ -157,7 +158,8 @@ jobs:
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
-          java-version: '17'
+          # 21: Android's lint crashes on 17 in the purchase plugin (List.removeLast).
+          java-version: '21'
           cache: gradle
 
       - name: Use a Maven Central mirror
