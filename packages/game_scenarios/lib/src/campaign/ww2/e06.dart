@@ -53,7 +53,7 @@ final salerno = mission(
         Spawn('you', [...wave(UnitType.motorizedInfantry, 6, 1, 13, wide: 13), ...wave(UnitType.tank, 6, 26, 6, wide: 6)], tag: 'wave'),
       ], warning: 2),
     ],
-    orders: const [Order('panzer', Hold(Area(34, 4, 38, 13)), groups: {'thrust1'}, when: Not(Fired('thrust1')))],
+    orders: const [Order('panzer', Hold(Area(34, 4, 38, 13)), groups: {'thrust1'}, when: Not(AnyOf([Fired('thrust1'), GroupHit({'thrust1'})])))],
     defeat: const [Not(HeldPlace(7, 14)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [Goal('fast', ByRound(46)), Goal('army', LostAtMost(32, units: [UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.antiTankGun]))],

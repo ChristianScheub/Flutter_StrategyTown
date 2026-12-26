@@ -13,6 +13,7 @@ import 'package:game_core/game_core.dart';
 
 import 'free_view.dart';
 import 'reveal_queue.dart';
+import '../hud/arrival_news.dart';
 import '../../widgets/map_controller.dart';
 import '../../widgets/map_description.dart';
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
@@ -111,6 +112,7 @@ class GameMap3D extends StatefulWidget {
   /// The sites of the autopilot's settlers.
   final List<SettlerSite> settlerSites;
   final List<RallyFlag> rallyFlags;
+  final List<Coming> arrivals;
   final List<Position> rallyPath;
 
   /// While a settler is selected in a game with a city gap: the zones round
@@ -222,6 +224,7 @@ class GameMap3D extends StatefulWidget {
     this.exploreMarks = const [],
     this.settlerSites = const [],
     this.rallyFlags = const [],
+    this.arrivals = const [],
     this.rallyPath = const [],
     this.founding,
     this.onOverview,
@@ -310,6 +313,7 @@ class GameMap3D extends StatefulWidget {
         exploreMarks: map.exploreMarks,
         settlerSites: map.settlerSites,
         rallyFlags: map.rallyFlags,
+        arrivals: map.arrivals,
         rallyPath: map.rallyPath,
         founding: map.founding,
         onOverview: map.onOverview,
@@ -1821,6 +1825,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           founding: widget.founding,
           settlerSites: widget.settlerSites,
           rallyFlags: widget.rallyFlags,
+          arrivals: widget.arrivals,
           rallyPath: widget.rallyPath,
           zones: widget.cityZones,
           // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
@@ -2035,6 +2040,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           myUnits: widget.units,
           enemyBuildings: widget.enemyBuildings ?? const [],
           view: MiniMapView.iso(_camera),
+          arrivals: widget.arrivals,
           size: size,
           onJump: (p) {
             _queue.playerMoved();
