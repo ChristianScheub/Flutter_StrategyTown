@@ -648,12 +648,29 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (ref.read(gameControllerProvider).getAllPlayerIds().isEmpty) {
         _newGame(cancellable: false);
       } else {
-        // The game was started or loaded before this screen was opened, so its generation was not heard here: begin
-        // its recording (and take over what a loaded game brought) now.
+        // The game was started or loaded before this screen was opened, so neither its states nor its generation were
+        // heard here: begin its recording (and take over what a loaded game brought) now. The orders and autopilots
+        // outlive the screen and begin again for this game, after its blueprints are in place (a loaded save's
+        // architects give up their trip for them).
         final state = ref.read(gameStateProvider);
+        _endPicks();
         _onNewGame(state);
+        _automationOnGameChanged(null, state);
       }
     });
+  }
+
+  /// Orders and autopilots on a change of the game ([before] null: a game this screen has not seen before).
+  void _automationOnGameChanged(GameState? before, GameState next) {
+    autoHarvestOnGameChanged(ref.read(autoHarvestProvider), before, next);
+    autoUpgradeOnGameChanged(ref.read(autoUpgradeProvider), before, next);
+    autopilotHubOnGameChanged(
+        ref.read(autopilotHubProvider),
+        before == null ||
+            next.turn < before.turn ||
+            next.map.seed != before.map.seed ||
+            next.playerManager.playerIds.length != before.playerManager.playerIds.length);
+    autopilotAreasOnGameChanged(ref, before, next);
   }
 
   /// What belongs to one game begins again: the picture of what was seen (a loaded game brings what it had seen), the
@@ -3517,15 +3534,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackResearchDone(previous, next);
       _trackEvents(previous, next);
       if (previous != null) _announceFinishedResearch(previous, next);
-      autoHarvestOnGameChanged(ref.read(autoHarvestProvider), previous, next);
-      autoUpgradeOnGameChanged(ref.read(autoUpgradeProvider), previous, next);
-      autopilotHubOnGameChanged(
-          ref.read(autopilotHubProvider),
-          previous == null ||
-              next.turn < previous.turn ||
-              next.map.seed != previous.map.seed ||
-              next.playerManager.playerIds.length != previous.playerManager.playerIds.length);
-      autopilotAreasOnGameChanged(ref, previous, next);
+      _automationOnGameChanged(previous, next);
       if (previous == null || previous.turn != next.turn || previous.currentPlayerId != next.currentPlayerId) {
         ref.read(rallyPickProvider.notifier).state = null;
       }
