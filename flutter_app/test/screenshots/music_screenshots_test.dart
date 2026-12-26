@@ -34,8 +34,14 @@ void main() {
 
   for (final size in const [Size(390, 844), Size(844, 390), Size(800, 330)]) {
     final at = '${size.width.toInt()}x${size.height.toInt()}';
-    for (final screen in const ['start', 'more', 'window']) {
+    for (final screen in const ['start', 'more', 'window', 'window2']) {
       testWidgets('$screen $at', skip: !enabled, (tester) async {
+        // The window once more with the largest text the phone offers.
+        final window = screen.startsWith('window');
+        if (screen == 'window2') {
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        }
         SharedPreferences.setMockInitialValues({});
         await SettingsService.saveEraCoachSeen(true);
         await SettingsService.saveCoachSeen('victory');
@@ -61,7 +67,7 @@ void main() {
                 supportedLocales: AppTexts.locales,
                 home: screen == 'more' ? const GameScreen() : const StartScreen()))));
         await settle(tester, frames: 14, realMs: 5);
-        if (screen == 'window') {
+        if (window) {
           MusicWindow.show(tester.element(find.byType(StartScreen)));
           await settle(tester, frames: 10, realMs: 5);
         }
