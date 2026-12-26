@@ -155,4 +155,15 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
+
+  test('a fixed place the player has not found yet is still to do', () {
+    final state = ScenarioStart.build(Campaign.byId('varga_08')!.resolve(const GameSetup()), worldSeed: 1).state;
+    final progress = state.scenario!.objectives!;
+    final goal = ObjectiveLibrary.of('varga_08').stages.first.goals.first;
+    // What the player knows at the start: none of the enemy.
+    final known = state.copyWith(
+        units: [for (final u in state.units) if (u.ownerID == progress.side) u],
+        buildings: [for (final b in state.buildings) if (b.ownerID == progress.side) b]);
+    expect(PartNews.placeOf(goal.when, ObjectiveView(state, progress, state.turn), known), const Position(x: 28, y: 11));
+  });
 }

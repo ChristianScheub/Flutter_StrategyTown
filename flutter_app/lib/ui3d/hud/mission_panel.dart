@@ -85,7 +85,7 @@ class _MissionPanelState extends State<MissionPanel> {
       // A bonus goal is only counted at the end: it shows no tick before.
       final icon = bonus ? Icons.star_border : (holds ? Icons.check_circle : Icons.radio_button_unchecked);
       // (a goal that names no place of its own shows the one its condition is about; a bonus goal shows none)
-      final place = widget.onLookAt == null ? null : g.at ?? (bonus ? null : PartNews.placeOf(g.when, ObjectiveView(widget.known ?? state, progress, state.turn)));
+      final place = widget.onLookAt == null ? null : g.at ?? (bonus ? null : PartNews.placeOf(g.when, view, widget.known ?? state));
       final row = Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

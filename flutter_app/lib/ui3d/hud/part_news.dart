@@ -51,11 +51,10 @@ class PartNews {
         if (!old.contains(u.id) && u.ownerID != side && DiplomacyRules.atWar(next, side, u.ownerID)) u,
     ];
     final stage = mission.stages[to];
-    // (no unit the player cannot see is shown)
-    final view = ObjectiveView(known, progress, next.turn);
+    final view = ObjectiveView(next, progress, next.turn);
     Position? place;
     for (final goal in stage.goals) {
-      place ??= goal.at ?? placeOf(goal.when, view);
+      place ??= goal.at ?? placeOf(goal.when, view, known);
     }
     return PartNews(
       mission: scenario.id,
@@ -69,16 +68,18 @@ class PartNews {
   }
 
   /// Where on the map [condition] is decided, null for one that has no place (a number of rounds, a research).
-  static Position? placeOf(Condition condition, ObjectiveView view) {
+  /// What is done is told by [view], the game itself; a unit is only shown where [known], the game as the player
+  /// knows it, has it.
+  static Position? placeOf(Condition condition, ObjectiveView view, GameState known) {
     Position centre(Area a) => Position(x: (a.left + a.right) ~/ 2, y: (a.top + a.bottom) ~/ 2);
     Position? member(Iterable<String> groups) {
       final ids = {for (final g in groups) ...?view.progress.tags[g]};
-      return view.state.units.where((u) => ids.contains(u.id)).firstOrNull?.position;
+      return known.units.where((u) => ids.contains(u.id)).firstOrNull?.position;
     }
 
     Position? first(Iterable<Condition> all) {
       for (final c in all) {
-        if (placeOf(c, view) case final p?) return p;
+        if (placeOf(c, view, known) case final p?) return p;
       }
       return null;
     }
@@ -90,11 +91,11 @@ class PartNews {
       HeldPlace(:final x, :final y) => Position(x: x, y: y),
       GroupBeaten(:final tag) => member([tag]),
       GroupBroken(:final groups) => member(groups),
-      Not(:final of) => placeOf(of, view),
+      Not(:final of) => placeOf(of, view, known),
       // (of several that all count, the one still to do)
       AllOf(:final of) => first(of.where((c) => !c.holds(view))),
       AnyOf(:final of) => first(of),
-      Lasting(when: final counted) => placeOf(counted, view),
+      Lasting(when: final counted) => placeOf(counted, view, known),
       _ => null,
     };
   }
