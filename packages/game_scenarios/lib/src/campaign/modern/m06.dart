@@ -55,7 +55,7 @@ final blindSky = mission(
         ], warning: 2),
       ]),
     ],
-    orders: const [Order('ambush', Assault(), groups: {'ambushers'}, when: AnyOf([GroupIn({'army'}, Area(12, 1, 24, 22)), GroupHit({'ambushers'})]))],
+    orders: const [Order('ambush', Assault(), groups: {'ambushers'}, when: AnyOf([GroupIn({'army'}, Area(12, 1, 24, 22)), GroupStruck({'ambushers'})]))],
     defeat: const [Not(Units(min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [Goal('army', LostAtMost(24, units: [UnitType.motorizedInfantry, UnitType.marines, UnitType.mainBattleTank, UnitType.antiTankGun])), Goal('fast', ByRound(46))],
