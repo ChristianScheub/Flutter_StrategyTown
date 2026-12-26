@@ -52,12 +52,13 @@ abstract final class PlaceSigns {
     final scenario = state.scenario;
     final named = scenario?.objectives == null ? const <CityName>[] : ObjectiveLibrary.of(scenario!.id).cityNames;
     final taken = {for (final p in places) p.at};
+    final standing = {for (final b in state.buildings) if (b is CityCenter) b.id};
     return [
       for (final b in known)
         if (b is CityCenter && !taken.contains(b.position))
           PlaceSign(
             b.position,
-            state.buildings.any((c) => c.id == b.id) ? area.nameOf(b.id) : remembered.nameOf(b.id),
+            standing.contains(b.id) ? area.nameOf(b.id) : remembered.nameOf(b.id),
             rank: (named.any((n) => n.x == b.position.x && n.y == b.position.y)
                         ? 0
                         : b.id == capital
@@ -134,12 +135,6 @@ abstract final class PlaceSigns {
   static final Map<(String, double), TextPainter> _texts = {};
 
   static TextPainter _textOf(String name, double size) {
-    if (_texts.length > 600) {
-      for (final t in _texts.values) {
-        t.dispose();
-      }
-      _texts.clear();
-    }
     return _texts[(name, size)] ??= TextPainter(
       textDirection: TextDirection.ltr,
       text: TextSpan(
@@ -154,6 +149,13 @@ abstract final class PlaceSigns {
       {required TextScaler scaler, List<Rect> keepClear = const []}) {
     if (signs.isEmpty) return;
     final size = scaler.scale(_fontSize);
+    // (emptied only here: no text of a picture is thrown away while it is drawn)
+    if (_texts.length > 600) {
+      for (final t in _texts.values) {
+        t.dispose();
+      }
+      _texts.clear();
+    }
     final texts = [for (final s in signs) _textOf(s.name, size)];
     final rects = layout(signs, [
       for (var i = 0; i < signs.length; i++) Size(texts[i].width + 16 + (signs[i].capital ? _star : 0), texts[i].height + 8),

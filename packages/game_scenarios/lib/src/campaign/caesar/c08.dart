@@ -36,7 +36,7 @@ final caesarAlexandria = mission(
   objectives: Objectives(
     places: const [
       NamedPlace('lighthouse', 22, 4, stages: {'light'}),
-      NamedPlace('palace', 10, 13, stages: {'wait'}),
+      NamedPlace('palace', 10, 13),
     ],
     stages: const [
       Stage('sea', [Goal('fleet', GroupBeaten('fleet'))]),

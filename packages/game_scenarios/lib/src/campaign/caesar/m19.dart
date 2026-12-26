@@ -44,6 +44,7 @@ final gergovia = mission(
   wars: warWith(['heights']),
   alliances: const [Alliance([you, 'aedui'])],
   objectives: Objectives(
+    cityNames: const [CityName(27, 7, 'Gergovia')],
     places: const [
       NamedPlace('outwork', 22, 10, stages: {'outwork'}),
       NamedPlace('second_way', 25, 18, stages: {'back'}),

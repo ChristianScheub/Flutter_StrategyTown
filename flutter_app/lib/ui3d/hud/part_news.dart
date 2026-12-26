@@ -106,7 +106,8 @@ class PartNews {
         Buildings(:final area?) => [area],
         Units(:final area?) => [area],
         HeldPlace(:final x, :final y) => [Area(x, y, x, y)],
-        Not(:final of) => areasOf(of, view),
+        // (only a place to be taken: "not so many of us there" names ground to leave)
+        Not(of: final HeldPlace held) => areasOf(held, view),
         AllOf(:final of) => [for (final c in of) if (!c.holds(view)) ...areasOf(c, view)],
         AnyOf(:final of) => [for (final c in of) ...areasOf(c, view)],
         Lasting(when: final counted) => areasOf(counted, view),
@@ -136,6 +137,8 @@ class PartNews {
             for (final c in of)
               if (c is GroupIn || c is Units) ...areasOf(c, view) else if (!c.holds(view)) ..._standingAreasOf(c, view),
           ],
+        AnyOf(:final of) => [for (final c in of) ..._standingAreasOf(c, view)],
+        Lasting(when: final counted) => _standingAreasOf(counted, view),
         _ => areasOf(condition, view),
       };
 }

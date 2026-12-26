@@ -23,8 +23,11 @@ class UnitBadgesPainter extends CustomPainter {
   final List<(PlaceSign, vm.Vector3)> places;
   final TextScaler textScaler;
 
+  /// The points on the ground where a flag or a waiting figure stands: the signs keep clear of it.
+  final List<vm.Vector3> marks;
+
   UnitBadgesPainter(
-      {required this.camera, required this.badges, this.general, this.places = const [], this.textScaler = TextScaler.noScaling})
+      {required this.camera, required this.badges, this.general, this.places = const [], this.marks = const [], this.textScaler = TextScaler.noScaling})
       : super(repaint: Listenable.merge([camera, badges]));
 
   @override
@@ -74,10 +77,13 @@ class UnitBadgesPainter extends CustomPainter {
       feet.add(p);
     }
     PlaceSigns.paint(canvas, signs, feet, scaler: textScaler, keepClear: [
+      for (final mark in marks)
+        if (ViewGeometry.project(mark, size, aim.dx, aim.dy, zoom) case final p?)
+          Rect.fromLTWH(p.dx - 18, p.dy - 40, 36, 44),
       for (var i = 0; i < shown.length; i++) Rect.fromCenter(center: at[i], width: shown[i].$3.$2.width, height: shown[i].$3.$2.height),
     ]);
   }
 
   @override
-  bool shouldRepaint(UnitBadgesPainter old) => old.camera != camera || old.badges != badges || old.general != general || old.textScaler != textScaler || !listEquals(old.places, places);
+  bool shouldRepaint(UnitBadgesPainter old) => old.camera != camera || old.badges != badges || old.general != general || old.textScaler != textScaler || !listEquals(old.marks, marks) || !listEquals(old.places, places);
 }

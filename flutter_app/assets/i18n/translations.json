@@ -7027,7 +7027,7 @@
       "alexander_04": {
         "title": "Tyre",
         "place": {
-          "island_city": "Island city"
+          "tyre": "Tyre"
         },
         "brief": "The city says it cannot be taken, because it stands in the sea. Win the sea first, then bring the land to it. Keep your own town safe.",
         "when": "332 BC · Phoenicia",
@@ -16368,7 +16368,7 @@
       "alexander_04": {
         "title": "Tyros",
         "place": {
-          "island_city": "Inselstadt"
+          "tyre": "Tyros"
         },
         "brief": "Die Stadt sagt, sie sei nicht einzunehmen, weil sie im Meer steht. Gewinne erst das Meer, dann bring das Land zu ihr. Schütze deine Stadt.",
         "when": "332 v. Chr. · Phönizien",

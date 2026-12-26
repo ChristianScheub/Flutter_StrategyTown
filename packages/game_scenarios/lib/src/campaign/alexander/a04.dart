@@ -32,7 +32,7 @@ final alexanderTyre = mission(
   wars: warWith(['tyre']),
   objectives: Objectives(
     places: const [
-      NamedPlace('island_city', 28, 12, stages: {'city'}),
+      NamedPlace('tyre', 28, 12),
     ],
     stages: const [
       Stage('sea', [Goal('sea', GroupBeaten('navy'))]),

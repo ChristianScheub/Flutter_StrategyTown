@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_city_frontend/ui3d/hud/part_news.dart';
@@ -144,6 +145,43 @@ void main() {
     ]);
     expect(put, 8);
     expect(PartNews.goalAreas(state), hasLength(1));
+  });
+
+  test('ground that is to be left has no outline, and the ground to hold keeps its own', () {
+    var state = at('napoleon_05');
+    final before = [for (final a in PartNews.goalAreas(state)) (a.left, a.top, a.right, a.bottom)];
+    expect(before, [(1, 1, 15, 28)]);
+    // the centre is behind the stream, others still stand on the heights: the goal is open, its ground stays
+    final centre = {...state.scenario!.objectives!.tags['centre']!};
+    var behind = 0, above = 0;
+    state = state.copyWith(units: [
+      for (final u in state.units)
+        if (centre.contains(u.id))
+          u.copyWith(position: Position(x: 2 + behind % 12, y: 2 + behind++ ~/ 12))
+        else if (u.ownerID == state.currentPlayerId && above < 8)
+          u.copyWith(position: Position(x: 21 + above++ % 4, y: 10 + above ~/ 4))
+        else
+          u,
+    ]);
+    expect(behind, greaterThanOrEqualTo(12));
+    expect([for (final a in PartNews.goalAreas(state)) (a.left, a.top, a.right, a.bottom)], [(1, 1, 15, 28)]);
+  });
+
+  test('an enemy city the story names carries that name', () {
+    final state = at('caesar_19');
+    expect([for (final c in state.buildings.whereType<CityCenter>()) CityArea.of(state).nameOf(c.id)], contains('Gergovia'));
+    expect(names('alexander_04'), contains('tyre'));
+    expect(names('alexander_04', stage: 'city'), contains('tyre'));
+  });
+
+  test('many names painted one after another never lose a text that is being drawn', () {
+    for (var round = 0; round < 3; round++) {
+      final signs = [for (var i = 0; i < 400; i++) PlaceSign(Position(x: i, y: 0), 'town $round $i', rank: i)];
+      final recorder = PictureRecorder();
+      PlaceSigns.paint(Canvas(recorder), signs, [for (var i = 0; i < 400; i++) Offset(i * 7.0, i * 11.0)],
+          scaler: TextScaler.noScaling);
+      recorder.endRecording().dispose();
+    }
   });
 
   test('signs keep clear of each other and of the counts', () {
