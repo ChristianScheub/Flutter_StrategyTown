@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_texts.dart';
 import '../../services/save_game_service.dart';
+import '../../services/settings_service.dart';
 import '../../ui3d/codex/codex_window.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/scroll_hint.dart';
@@ -28,6 +29,10 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   Map<String, dynamic>? _latest;
   bool _loaded = false;
 
+  /// Nothing was ever saved or won here: the hint for a new player shows.
+  bool _newHere = false;
+  bool _anySaves = false;
+
   @override
   void initState() {
     super.initState();
@@ -35,9 +40,13 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   }
 
   Future<void> _refresh() async {
-    final latest = await SaveGameService.latestAutoOrQuickSave();
+    final latest = await SaveGameService.latestAutoOrQuickSave(running: true);
+    final anySaves = (await SaveGameService.getSaveList()).isNotEmpty;
+    final newHere = latest == null && !anySaves && (await SettingsService.loadCampaignStars()).isEmpty;
     if (!mounted) return;
     setState(() {
+      _newHere = newHere;
+      _anySaves = anySaves;
       _latest = latest;
       _loaded = true;
     });
@@ -88,7 +97,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
             onTap: () => _go(() => StartFlow.continueGame(context, ref)),
           ),
           SizedBox(height: gap),
-        ] else ...[
+        ] else if (_newHere) ...[
           Padding(
             padding: EdgeInsets.only(bottom: gap),
             child: Container(
@@ -117,7 +126,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         ],
         SizedBox(height: gap),
         _MenuButton(key: const ValueKey('scenario-game'), label: context.t('start:scenarioGame'), onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
-        if (_latest != null) ...[
+        if (_anySaves) ...[
           SizedBox(height: gap),
           _MenuButton(key: const ValueKey('load-game'), label: context.t('start:loadGame'), onTap: () => _go(() => StartFlow.loadGame(context, ref))),
         ],

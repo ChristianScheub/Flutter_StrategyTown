@@ -677,6 +677,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _explored.clear();
     // Another game: there is no give-up of this one to take back.
     ref.read(giveUpUndoProvider.notifier).state = null;
+    SaveGameService.enterGame(game);
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
@@ -871,6 +872,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final scenarioId = state.scenario?.id;
     final mission = scenarioId == null ? null : Campaign.byId(scenarioId);
     final verdict = mission == null ? null : state.scenario!.objectives?.verdict;
+    // (none of its saves is one to continue with)
+    unawaited(SaveGameService.markEnded());
     var next = mission;
     if (verdict != null && verdict.won) {
       SettingsService.saveMissionStars(mission!.id, verdict.stars);
