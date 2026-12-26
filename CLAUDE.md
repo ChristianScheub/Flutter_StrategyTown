@@ -11,6 +11,7 @@
   rejected.
 - No answer is not agreement, and an agreement covers only what was described. The owner has the last word.
 - If you cannot reach that session, ask the owner before you change anything.
+- The design rules to build by (check sizes, texts, the owner's decisions) are in `docs/design/UX_GUIDE.md`.
 
 ## CI
 
