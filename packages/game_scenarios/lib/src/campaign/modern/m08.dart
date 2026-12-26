@@ -1,0 +1,72 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import '../ww1/kit.dart';
+import 'kit.dart';
+
+const _compound = (28, 11);
+
+/// The player's coast, the whole western edge.
+const _landing = Area(1, 1, 6, 22);
+
+const _cells = [(27, 10), (27, 11), (27, 12), (26, 11)];
+
+/// 8. Ninety minutes: raid the compound behind the air defences, free the aid workers and bring them to the coast
+/// before the reserve closes the valley.
+final rescue = mission(
+  id: 'varga_08',
+  title: 'Ninety Minutes',
+  fogOfWar: true,
+  rows: (Sketch(36, 24)
+        ..forest(10, 2, 20, 8)
+        ..forest(10, 15, 20, 21))
+      .rows,
+  sides: [
+    player([
+      library(2, 12), airbase(8, 12),
+      unit(UnitType.commander, 3, 11, 'commander'),
+      ...army(UnitType.specialForces, 6, 6, 8, wide: 2),
+      ...army(UnitType.marines, 12, 9, 10, wide: 2),
+      Piece.unit(UnitType.stealthFighter, 8, 10), Piece.unit(UnitType.stealthFighter, 8, 9), Piece.unit(UnitType.stealthFighter, 7, 10),
+      Piece.unit(UnitType.stealthBomber, 8, 14), Piece.unit(UnitType.stealthBomber, 8, 15), Piece.unit(UnitType.stealthBomber, 7, 14),
+      for (final y in const [11, 13, 16]) Piece.unit(UnitType.transportHelicopter, 9, y),
+    ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
+    scripted('screen', 'Blocking force', SeatRole.guard, [
+      tower(_compound.$1, _compound.$2),
+      for (final y in const [8, 14]) Piece.unit(UnitType.samLauncher, 27, y),
+      for (final y in const [9, 13]) Piece.unit(UnitType.mobileFlak, 26, y),
+      ...block(UnitType.motorizedInfantry, 25, 10, 4, wide: 1, tag: 'guards'),
+    ], modernTechs, enemyFood),
+    scripted('pursuit', 'Pursuit', SeatRole.assault, const [], modernTechs, enemyFood),
+  ],
+  wars: warWith(['screen', 'pursuit']),
+  objectives: Objectives(
+    stages: [
+      // Taking the tower counts, and so does bringing it down.
+      Stage('compound', [Goal('compound', AllOf([Not(HeldPlace(_compound.$1, _compound.$2, side: 'screen')), const GroupBeaten('guards')]))]),
+      Stage('out', const [Goal('out', GroupIn({'workers'}, _landing, min: 3))], triggers: [
+        // Named like its group: the screens show the workers waiting in the compound until it fires.
+        Trigger('workers', const InStage('out'), [Spawn('you', [for (final (x, y) in _cells) (UnitType.farmer, x, y)], tag: 'workers')]),
+        Trigger('chase', const InStage('out'), [
+          Spawn('pursuit', [...wave(UnitType.mainBattleTank, 34, 2, 3, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 16, 6, wide: 1)], tag: 'chasers'),
+        ], warning: 2),
+      ]),
+    ],
+    waiting: [for (final (x, y) in _cells) Waiting('workers', UnitType.farmer, x, y, goal: 'out')],
+    triggers: [
+      // The reserve closes the valley a few rounds after the prisoners are out, from both flanks over the map edge.
+      Trigger('reserve', const AllOf([InStage('out'), StageAge(5)]), [
+        Spawn('pursuit', [...wave(UnitType.mainBattleTank, 18, 1, 3, wide: 3), ...wave(UnitType.motorizedInfantry, 18, 21, 6, wide: 3)], tag: 'reserve'),
+      ], warning: 2),
+    ],
+    defeat: const [
+      AllOf([Fired('workers'), Not(GroupLeft({'workers'}, min: 3))]),
+      Not(Units(types: {UnitType.commander})),
+    ],
+    roundLimit: 55,
+    stars: const [Goal('workers', GroupLeft({'workers'}, min: 4)), Goal('fast', ByRound(30))],
+    locks: modernLocks,
+    hints: const [Hint('walk', InStage('compound'))],
+  ),
+);

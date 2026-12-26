@@ -7,6 +7,7 @@ import 'solutions_genghis.dart';
 import 'solutions_hannibal.dart';
 import 'solutions_napoleon.dart';
 import 'solutions_caesar.dart';
+import 'solutions_modern.dart';
 import 'solutions_ww1.dart';
 import 'solutions_ww2.dart';
 
@@ -44,6 +45,7 @@ Policy holdAt(Position post, {List<UnitType> recruits = const [UnitType.soldierT
 final Map<String, Policy Function()> solutions = {
   ...ww1Solutions,
   ...ww2Solutions,
+  ...modernSolutions,
   'foundations_01': () => (bot) {
         final settlers = bot.mine(UnitType.settler);
         if (settlers.isNotEmpty) {

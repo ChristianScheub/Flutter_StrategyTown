@@ -60,6 +60,7 @@ import 'hannibal/h07.dart';
 import 'hannibal/h08.dart';
 import 'hannibal/h09.dart';
 import 'hannibal/h10.dart';
+import 'modern/modern.dart';
 import 'napoleon/n01.dart';
 import 'napoleon/n02.dart';
 import 'napoleon/n03.dart';
@@ -113,6 +114,7 @@ abstract final class Campaign {
     ]),
     Chapter('ww1', ww1Missions),
     Chapter('ww2', ww2Missions),
+    Chapter('modern', modernMissions),
   ];
 
   /// A rebuilt mission takes over the stars of the one it replaces (new id to old id); the app shows the better of
