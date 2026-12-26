@@ -156,6 +156,24 @@ final class GroupBroken implements Condition {
       groups.every((g) => view.progress.tags[g]?.isNotEmpty ?? false) && _living(view, groups).length < fewerThan;
 }
 
+/// A unit of [groups] has been wounded or has fallen. Healing takes it back: what should stay true fires a trigger.
+final class GroupStruck implements Condition {
+  const GroupStruck(this.groups);
+  final Set<String> groups;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final ids = {for (final g in groups) ...?view.progress.tags[g]};
+    var alive = 0;
+    for (final u in view.state.units) {
+      if (!ids.contains(u.id)) continue;
+      if (u.currentHealth < u.maxHealth) return true;
+      alive++;
+    }
+    return alive < ids.length;
+  }
+}
+
 /// The trigger [trigger] has fired.
 final class Fired implements Condition {
   const Fired(this.trigger);
