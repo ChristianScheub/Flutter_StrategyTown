@@ -8142,7 +8142,7 @@
           "fast": "Win by round 24"
         },
         "hint": {
-          "tower": "Send your commander to the tower. Before round 12: fewer ships, submarines close. Later: more ships and help for you."
+          "tower": "Send your commander to the tower. Before round 12: fewer ships. Later: more ships and help for you."
         },
         "lose": {
           "1": "Fewer than 5 ships are left",
@@ -17013,7 +17013,7 @@
           "fast": "Siege bis Runde 24"
         },
         "hint": {
-          "tower": "Schick den Feldherrn zum Turm. Vor Runde 12: weniger Schiffe, U-Boote nah. Später: mehr Schiffe, Verstärkung für dich."
+          "tower": "Schick den Feldherrn zum Turm. Vor Runde 12: weniger Schiffe. Später: mehr Schiffe, Verstärkung für dich."
         },
         "lose": {
           "1": "Weniger als 5 Schiffe übrig sind",
@@ -17244,10 +17244,10 @@
         }
       },
       "varga_10": {
-        "title": "Hafen Ambry",
-        "when": "Spätwinter · Hafen Ambry",
-        "story": "Den ganzen Winter hielt Korr Hafen Ambry im Griff, getreu seinem Glauben, der Herr der See dürfe eine Stadt hungern lassen. Du hast seinen eigenen Hafen getroffen, und dein Verband kann die Stadt nun erreichen. Die Menschen dort warten schon lange darauf.",
-        "brief": "Hafen Ambry hungert hinter Korrs Linien. Blende sein Radar, halte die Flotte, während die Einwohner gehen, dann lande und stoppe die Raketenwerfer.",
+        "title": "Port Ambry",
+        "when": "Spätwinter · Port Ambry",
+        "story": "Den ganzen Winter hielt Korr Port Ambry im Griff, getreu seinem Glauben, der Herr der See dürfe eine Stadt hungern lassen. Du hast seinen eigenen Hafen getroffen, und dein Verband kann die Stadt nun erreichen. Die Menschen dort warten schon lange darauf.",
+        "brief": "Port Ambry hungert hinter Korrs Linien. Blende sein Radar, halte die Flotte, während die Einwohner gehen, dann lande und stoppe die Raketenwerfer.",
         "goal": {
           "blind": "Zerstöre die 3 Radarstationen",
           "corridor": "Versenke die Flotte, rette 6 Boote",
