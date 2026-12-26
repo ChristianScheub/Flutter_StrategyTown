@@ -333,7 +333,7 @@ extension _SpecialModels on ModelPainter {
     _path(canvas, _spindle(o, tail, nose, half, 0), const Color(0xFF15191C));
     final hull = drone ? const Color(0xFF66717A) : const Color(0xFF30383E);
     _path(canvas, _spindle(o, tail * 0.95, nose * 0.95, half * 0.75, 3), hull);
-    _stroke(canvas, o.p(tail * 0.7, 0, 3.5), o.p(nose * 0.7, 0, 3.5), const Color(0xFF66737B), 1);
+    _stroke(canvas, o.p(tail * 0.7, 0, 3.5), o.p(nose * 0.7, 0, 3.5), ModelPainter.edgeColor(owner), 2);
     // Tail rudder.
     _fill(canvas, [o.p(tail * 0.75, 0, 3), o.p(tail * 0.95, 0, 10), o.p(tail * 1.02, 0, 2)], owner);
     if (drone) {
