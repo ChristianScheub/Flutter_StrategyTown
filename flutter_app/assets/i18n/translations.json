@@ -7629,6 +7629,8 @@
       },
       "varga_01": {
         "title": "Night Raid",
+        "when": "First night · Lantern Sea",
+        "story": "You are Elin Varga, a young lieutenant in the Ambry Coast Defence, which guards your home on the Lantern Sea. Across the water lies the Sovren League, and the peace with it has broken down. Tonight you are the only officer awake at a small outpost.",
         "brief": "Admiral Korr, who rules the sea, sends drone boats out of the dark at your outpost. Hold them off with your destroyers, hunt the submarine that follows, and keep the radar standing. Watch your back: a raiding party may land.",
         "goal": {
           "boats": "Destroy the drone boats",
@@ -7647,6 +7649,8 @@
       },
       "varga_02": {
         "title": "The Radar Island",
+        "when": "Weeks later · Lantern Sea",
+        "story": "After that night you were given your first landing group. The League's admiral, Korr, holds that whoever controls the sea may starve a port. Since the raid, ships with supplies for your coast have been chased off or attacked.",
         "brief": "Korr's radar station watches the whole sea. Land by boat and take it, then sink the fleet that turns for the island.",
         "goal": {
           "radar": "Take the radar station",
@@ -7664,6 +7668,8 @@
       },
       "varga_03": {
         "title": "Eyes and Swarms",
+        "when": "That spring · Coastal hills",
+        "story": "Losing his radar station did not stop Korr. Now the League carries the war onto land. You have moved to drone command, where screens show what no lookout could see. Behind the coast lie hills and valleys, and a city that has known only peace.",
         "brief": "Two armoured columns are coming down the valleys toward your city. Find them with your drones and strike with swarms, but beware of their air defences. Guard your commander against raiders.",
         "goal": {
           "columns": "Destroy the two armoured columns",
@@ -7681,6 +7687,8 @@
       },
       "varga_04": {
         "title": "Silent Depths",
+        "when": "Early summer · Lantern Sea",
+        "story": "Your city held, and Korr has turned back to the sea. The people of your coast depend on what ships bring: food, medicine and fuel. You now command an escort group, and the supply ships will only sail if they trust you to bring them through.",
         "brief": "Korr's submarines hunt your supply ships. Find them with your sonar and sink them, and be quick when a missile submarine surfaces.",
         "goal": {
           "hunt": "Destroy the submarine pack",
@@ -7699,6 +7707,8 @@
       },
       "varga_05": {
         "title": "The Wrong Strike",
+        "when": "Midsummer · Market town",
+        "story": "Rockets have hit your harbours, and people who were unloading food are dead. The harbour towns are angry and afraid. Called back to your drones, you are expected to answer today.",
         "brief": "Intelligence says the launchers are in the market town. Look before you strike, then find the real ones before time runs out.",
         "goal": {
           "check": "Reach the market town with a drone",
@@ -7717,6 +7727,8 @@
       },
       "varga_06": {
         "title": "Blind Sky",
+        "when": "Late summer · Forest highlands",
+        "story": "Word of the strike you called off has spread, and Korr has heard it too. He knows now that you look closely before you act. So he has turned to the wooded highlands behind the coast, where your signals pass through, to take away what you look with.",
         "brief": "The links are jammed and you have no drones. Take the relay tower to get your eyes back, and be ready: as soon as you can see, they attack.",
         "goal": {
           "relay": "Take the relay tower",
@@ -7734,6 +7746,8 @@
       },
       "varga_07": {
         "title": "The Strait",
+        "when": "Autumn · The strait",
+        "story": "Port Ambry, the great harbour city of your coast, is cut off by land, and its stores are running low. You have been given a carrier group: a ship that aircraft fly from, with its escorts. The way to the city by sea leads through a narrow strait.",
         "brief": "Korr has closed the strait with batteries and drone boats. Take out the batteries from the air and get the supply ships through.",
         "goal": {
           "batteries": "Destroy the two coastal batteries",
@@ -7752,6 +7766,8 @@
       },
       "varga_08": {
         "title": "Ninety Minutes",
+        "when": "Late autumn · A wooded coast",
+        "story": "Four people of a civilian aid group set out with medicine for villages near the fighting and did not come back. The League calls them spies. Talks have led nowhere, and their families are waiting. Now you have word of where they are being held.",
         "brief": "Korr holds four aid workers behind his air defences. Special forces go in on foot, marines storm the tower. Bring the workers back to your coast.",
         "goal": {
           "compound": "Take the tower and beat its guards",
@@ -7769,6 +7785,8 @@
       },
       "varga_09": {
         "title": "The Task Force",
+        "when": "Winter · Your home harbour",
+        "story": "The commodore led the whole task force, your carrier group included, and taught you much of what you know. The crews are tired, and they are looking at you.",
         "brief": "The commodore is gone and the force is yours. The unpaid militia grumbles. Hold the city, rebuild the air wing and take their harbour.",
         "goal": {
           "rebuild": "Have 6 jet or stealth fighters",
@@ -7787,6 +7805,8 @@
       },
       "varga_10": {
         "title": "Port Ambry",
+        "when": "Late winter · Port Ambry",
+        "story": "Korr has held Port Ambry in his grip all winter, true to his belief that the master of the sea may let a city starve. You have struck back at his own harbour, and your force can now reach the city. Its people have waited a long time for this.",
         "brief": "Port Ambry is starving behind Korr's lines. Blind his radar, hold the fleet while the townspeople leave, then land and stop the rocket launchers.",
         "goal": {
           "blind": "Destroy the 3 radar stations",
@@ -15910,6 +15930,8 @@
       },
       "varga_01": {
         "title": "Nächtlicher Überfall",
+        "when": "Erste Nacht · Laternenmeer",
+        "story": "Du bist Elin Varga, junge Leutnantin im Küstenschutz von Ambry, der deine Heimat am Laternenmeer bewacht. Jenseits des Wassers liegt die Sovren-Liga, und der Frieden mit ihr ist zerbrochen. Heute Nacht wachst nur du als Offizierin auf einem kleinen Vorposten.",
         "brief": "Admiral Korr, der die See beherrscht, schickt Drohnenboote auf deinen Vorposten. Halte sie mit den Zerstörern auf, jage das U-Boot, das folgt, und halte das Radar. Achte auf deinen Rücken: Ein Überfalltrupp kann landen.",
         "goal": {
           "boats": "Vernichte die Drohnenboote",
@@ -15928,6 +15950,8 @@
       },
       "varga_02": {
         "title": "Die Radarinsel",
+        "when": "Wochen später · Laternenmeer",
+        "story": "Nach jener Nacht bekamst du deinen ersten Landungsverband. Korr, der Admiral der Liga, meint: Wer die See beherrscht, darf einen Hafen aushungern. Seit dem Überfall werden Schiffe mit Nachschub für deine Küste abgedrängt oder angegriffen.",
         "brief": "Korrs Radarstation überwacht die ganze See. Lande mit Booten und nimm sie ein, dann versenke die Flotte, die auf die Insel zuhält.",
         "goal": {
           "radar": "Nimm die Radarstation ein",
@@ -15945,6 +15969,8 @@
       },
       "varga_03": {
         "title": "Augen und Schwärme",
+        "when": "Im Frühjahr · Küstenhügel",
+        "story": "Der Verlust seiner Radarstation hat Korr nicht aufgehalten. Nun trägt die Liga den Krieg an Land. Du führst jetzt eine Drohneneinheit, deren Bildschirme zeigen, was kein Späher sieht. Hinter der Küste liegen Hügel, Täler und eine Stadt, die nur Frieden kannte.",
         "brief": "Zwei Panzerkolonnen kommen durch die Täler auf deine Stadt zu. Finde sie mit den Drohnen und triff sie mit Schwärmen, aber hüte dich vor ihrer Flak. Schütze deinen Feldherrn vor Überfällen.",
         "goal": {
           "columns": "Vernichte die beiden Panzerkolonnen",
@@ -15962,6 +15988,8 @@
       },
       "varga_04": {
         "title": "Stille Tiefen",
+        "when": "Frühsommer · Laternenmeer",
+        "story": "Deine Stadt hat standgehalten, und Korr wendet sich wieder der See zu. Die Menschen an deiner Küste leben von dem, was Schiffe bringen: Essen, Arznei und Treibstoff. Du führst jetzt einen Geleitverband, und die Versorgungsschiffe fahren nur, wenn die Besatzungen dir vertrauen.",
         "brief": "Korrs U-Boote jagen deine Versorgungsschiffe. Finde sie mit dem Sonar, versenke sie und sei schnell, wenn ein Raketen-U-Boot auftaucht.",
         "goal": {
           "hunt": "Vernichte das U-Boot-Rudel",
@@ -15980,6 +16008,8 @@
       },
       "varga_05": {
         "title": "Der falsche Angriff",
+        "when": "Hochsommer · Marktflecken",
+        "story": "Raketen haben eure Häfen getroffen, Menschen starben beim Entladen von Essen. Die Hafenorte sind voller Zorn und Angst. Zurück bei deinen Drohnen sollst du noch heute antworten.",
         "brief": "Die Aufklärung sagt, die Werfer stehen im Marktflecken. Sieh hin, ehe du zuschlägst, und finde dann die echten, bevor die Zeit abläuft.",
         "goal": {
           "check": "Erreiche den Marktflecken mit einer Drohne",
@@ -15998,6 +16028,8 @@
       },
       "varga_06": {
         "title": "Blinder Himmel",
+        "when": "Spätsommer · Waldhochland",
+        "story": "Dass du einen Angriff abgebrochen hast, hat sich herumgesprochen, auch bis zu Korr. Er weiß nun, dass du genau hinsiehst, ehe du handelst. Darum hat er sich dem bewaldeten Hochland hinter der Küste zugewandt, über das deine Signale laufen, um dir die Augen zu nehmen.",
         "brief": "Die Funkstrecken sind gestört, du hast keine Drohnen. Nimm den Sendemast, um deine Augen zurückzubekommen: Sobald du siehst, greifen sie an.",
         "goal": {
           "relay": "Nimm den Sendemast ein",
@@ -16015,6 +16047,8 @@
       },
       "varga_07": {
         "title": "Die Meerenge",
+        "when": "Herbst · Die Meerenge",
+        "story": "Port Ambry, die große Hafenstadt deiner Küste, ist an Land abgeschnitten, und ihre Vorräte schwinden. Du hast einen Trägerverband bekommen: ein Schiff, von dem Flugzeuge starten, samt Begleitschiffen. Der Seeweg zur Stadt führt durch eine schmale Meerenge.",
         "brief": "Korr hat die Meerenge mit Batterien und Drohnenbooten gesperrt. Schalte die Batterien aus der Luft aus und bring die Versorger hindurch.",
         "goal": {
           "batteries": "Zerstöre die beiden Küstenbatterien",
@@ -16033,6 +16067,8 @@
       },
       "varga_08": {
         "title": "Neunzig Minuten",
+        "when": "Spätherbst · Bewaldete Küste",
+        "story": "Vier Leute einer zivilen Hilfsgruppe brachen mit Arznei zu Dörfern nahe den Kämpfen auf und kamen nicht zurück. Die Liga nennt sie Spione. Gespräche haben nichts gebracht, und ihre Familien warten. Nun weißt du, wo sie festgehalten werden.",
         "brief": "Korr hält vier Helfer hinter seiner Flak fest. Die Spezialkräfte gehen zu Fuß hinein, die Marineinfanterie stürmt den Turm. Bring die Helfer zurück an deine Küste.",
         "goal": {
           "compound": "Nimm den Turm und schlag die Wachen",
@@ -16050,6 +16086,8 @@
       },
       "varga_09": {
         "title": "Der Verband",
+        "when": "Winter · Dein Heimathafen",
+        "story": "Der Kommodore führte den ganzen Einsatzverband, auch deine Trägergruppe, und hat dir viel beigebracht. Die Besatzungen sind müde, und sie schauen auf dich.",
         "brief": "Der Kommodore ist gefallen, der Verband gehört jetzt dir. Die unbezahlte Miliz murrt. Halte die Stadt, bau das Geschwader auf und nimm ihren Hafen.",
         "goal": {
           "rebuild": "Besitze 6 Düsen- oder Tarnkappenjäger",
@@ -16068,6 +16106,8 @@
       },
       "varga_10": {
         "title": "Hafen Ambry",
+        "when": "Spätwinter · Hafen Ambry",
+        "story": "Den ganzen Winter hielt Korr Hafen Ambry im Griff, getreu seinem Glauben, der Herr der See dürfe eine Stadt hungern lassen. Du hast seinen eigenen Hafen getroffen, und dein Verband kann die Stadt nun erreichen. Die Menschen dort warten schon lange darauf.",
         "brief": "Hafen Ambry hungert hinter Korrs Linien. Blende sein Radar, halte die Flotte, während die Einwohner gehen, dann lande und stoppe die Raketenwerfer.",
         "goal": {
           "blind": "Zerstöre die 3 Radarstationen",
