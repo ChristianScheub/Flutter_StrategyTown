@@ -21,7 +21,7 @@ kein JSON in dieses Repository, in ein Issue oder in einen Chat kopieren.
 
 Gebraucht wird ein Browser mit Zugang zum Google-Konto des Entwicklerkontos und zum GitHub-Repository.
 
-### 0. Die fehlenden Secrets anlegen
+### 0. Die Secrets prüfen oder anlegen
 
 GitHub → Repository → **Settings → Secrets and variables → Actions → New repository secret**.
 
@@ -33,9 +33,11 @@ GitHub → Repository → **Settings → Secrets and variables → Actions → N
 | `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels | |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Schritte 2 bis 4 | nur der Upload |
 
-**Stand 26.12.2026: `ANDROID_KEYSTORE_BASE64` ist in den Läufen leer.** Deshalb ist der AAB-Job rot, und die APKs sind
-mit einem Debug-Schlüssel signiert. (Auch die iOS-Secrets fehlen; welche das sind, steht oben in
-`.github/workflows/release-ios.yml`.)
+**Stand 26.12.2026:** Die vier Keystore-Secrets sind gesetzt (ein Lauf von Hand hat ein signiertes AAB gebaut), dann
+ist hier nichts zu tun. `PLAY_SERVICE_ACCOUNT_JSON` fehlt noch. (Die iOS-Secrets fehlen ebenfalls; welche das sind,
+steht oben in `.github/workflows/release-ios.yml`.)
+
+Fehlen die Keystore-Secrets (in einer Kopie des Repositories, oder weil sie gelöscht wurden):
 
 1. Zuerst klären, ob der Inhaber schon einen Release-Keystore hat. Dann genau diesen eintragen.
 2. Gibt es keinen und soll einer angelegt werden, auf dem eigenen Rechner (braucht ein JDK):
@@ -60,8 +62,10 @@ Auslieferung; dafür gibt es zwei Wege:
 | **Google erzeugt den App-Signaturschlüssel** (Voreinstellung, von Google empfohlen; der Keystore aus GitHub ist nur Upload-Schlüssel) | Eine APK aus GitHub lässt sich **nicht** auf die Play-Version aktualisieren. Man muss sie deinstallieren, der Spielstand geht dabei verloren. |
 | **Den eigenen Keystore als App-Signaturschlüssel hinterlegen** | APKs, die mit diesem Keystore signiert sind, und die Play-Version lassen sich gegenseitig aktualisieren. Google hat dann eine Kopie des Schlüssels; Google rät, Upload- und Signaturschlüssel zu trennen. |
 
-Die APKs, die bisher aus GitHub kommen, sind mit einem Debug-Schlüssel signiert. Sie lassen sich in keinem der beiden
-Wege auf die Play-Version aktualisieren, und in der Regel nicht einmal auf den nächsten APK-Lauf.
+APKs aus Läufen ohne Keystore-Secrets (bis zum 26.12.2026) sind mit einem Debug-Schlüssel signiert. Sie lassen sich
+in keinem der beiden Wege auf die Play-Version aktualisieren, und in der Regel nicht einmal auf den nächsten APK-Lauf.
+APKs danach tragen die Signatur des Keystores; für sie gilt die Tabelle. Aktualisiert wird nur auf einen höheren
+versionCode.
 
 Eigenen Schlüssel hinterlegen: nur möglich, **bevor** ein Release in den offenen Test oder die Produktion geht. In der
 Play Console zur Seite **Play-App-Signatur** der App, **Schlüssel ändern** wählen, dann eine Kopie des eigenen
