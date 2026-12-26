@@ -56,7 +56,7 @@ final class Trigger {
 }
 
 /// Something the player will be given, shown where it waits from the first round: a unit of [type] that becomes real
-/// when the trigger [trigger] acts (whose [Spawn] names this type and tile; it appears there or, if that is taken, on
+/// when the trigger [trigger] acts (whose [Spawn] or [SpawnAboard] names this type and tile; it appears there or, if that is taken, on
 /// the nearest free one). Only for the screens: no rule reads it, nobody
 /// can attack it and it is in nobody's way.
 final class Waiting {
@@ -77,7 +77,7 @@ final class Arrival {
   const Arrival(this.trigger, this.round, this.spawns);
   final String trigger;
   final int round;
-  final List<Spawn> spawns;
+  final List<Brings> spawns;
 }
 
 /// All [goals] must hold, then the next stage begins.
@@ -187,7 +187,7 @@ final class Objectives {
   /// What has been given notice of and is still to come, the soonest first. Nothing comes after the end.
   List<Arrival> arrivals(ObjectiveState progress) => [
         for (final t in progress.verdict == null ? allTriggers : const <Trigger>[])
-          if (progress.due[t.id] case final round?) Arrival(t.id, round, [...t.then.whereType<Spawn>()]),
+          if (progress.due[t.id] case final round?) Arrival(t.id, round, [...t.then.whereType<Brings>()]),
       ]..sortSame((a, b) => a.round != b.round ? a.round.compareTo(b.round) : a.trigger.compareTo(b.trigger));
 
   /// What still waits to be given to the player.
