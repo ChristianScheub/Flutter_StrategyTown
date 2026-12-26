@@ -6858,6 +6858,8 @@
       "actStamp": "Act {{number}} · {{name}}",
       "newGoal": "New goal: {{goals}}",
       "newGoal_plural": "New goals: {{goals}}",
+      "waitingHere": "Waiting here.",
+      "waitingByRound": "They join you by round {{round}} at the latest.",
       "arrive": {
         "title": "Reinforcements on the way",
         "enemy": "Enemies arrive in {{count}} round.",
@@ -14402,6 +14404,8 @@
       "actStamp": "Akt {{number}} · {{name}}",
       "newGoal": "Neues Ziel: {{goals}}",
       "newGoal_plural": "Neue Ziele: {{goals}}",
+      "waitingHere": "Wartet hier.",
+      "waitingByRound": "Sie schließen sich dir spätestens in Runde {{round}} an.",
       "arrive": {
         "title": "Verstärkung im Anmarsch",
         "enemy": "Gegner treffen in {{count}} Runde ein.",

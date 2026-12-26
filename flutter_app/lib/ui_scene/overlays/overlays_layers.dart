@@ -64,6 +64,7 @@ List<SceneLayer> overlayLayers() {
           f.input.map.exploreMarks,
           f.input.map.rallyFlags,
           f.input.map.arrivals,
+          f.input.map.waiting,
           f.input.map.rallyPath,
           f.input.map.units,
         ],
@@ -71,7 +72,7 @@ List<SceneLayer> overlayLayers() {
           final m = f.input.map;
           return TravelPlan.from(
             // (the realistic map has no numbered marks yet: a flag where something arrives)
-            destinations: [...m.travelDestinations, for (final flag in m.rallyFlags) flag.position, for (final c in m.arrivals) c.place],
+            destinations: [...m.travelDestinations, for (final flag in m.rallyFlags) flag.position, for (final c in m.arrivals) c.place, for (final w in m.waiting) w.place],
             path: m.rallyPath,
             routes: m.travelRoutes,
             units: m.units,
