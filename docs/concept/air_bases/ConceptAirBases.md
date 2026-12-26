@@ -1,0 +1,761 @@
+# Air force with home bases
+
+> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
+
+| | |
+|---|---|
+| **Status** | Draft |
+| **Created** | 2026-12-26 |
+| **Last updated** | 2026-12-26 |
+| **Implementation** | not planned (no Go) |
+| **Scope** | Free game, campaign, computer players, rules engine, UI |
+| **Related** | [`docs/air-plan.md`](../../air-plan.md) (the air war as built today), [`docs/design/UX_GUIDE.md`](../../design/UX_GUIDE.md) |
+
+## Table of contents
+
+1. [Summary](#1-summary)
+2. [Background and motivation](#2-background-and-motivation)
+3. [Goals, non-goals, constraints and principles](#3-goals-non-goals-constraints-and-principles)
+4. [Requirements](#4-requirements)
+5. [Glossary](#5-glossary)
+6. [The concept](#6-the-concept)
+7. [Visuals: mockups and screenshots](#7-visuals-mockups-and-screenshots)
+8. [Where the content of this document lives](#8-where-the-content-of-this-document-lives)
+9. [Design decisions](#9-design-decisions)
+10. [Alternatives considered](#10-alternatives-considered)
+11. [Software architecture](#11-software-architecture)
+12. [UML and other diagrams](#12-uml-and-other-diagrams)
+13. [Impact analysis](#13-impact-analysis)
+14. [Risks and mitigations](#14-risks-and-mitigations)
+15. [Open questions](#15-open-questions)
+16. [Implementation plan](#16-implementation-plan)
+17. [Test and validation plan](#17-test-and-validation-plan)
+18. [Review log](#18-review-log)
+19. [History](#19-history)
+20. [References](#20-references)
+21. [Appendix](#21-appendix)
+
+## 1. Summary
+
+### 1.1 In short
+
+Every aircraft gets a **home base** (an airfield or a carrier). It stands on that base and flies **one sortie per
+round** from it: it attacks, scouts, patrols, moves to another base or drops paratroopers, and is back on its base at
+once. Movement points and fuel disappear for aircraft; each type has a **radius** instead. All aircraft may be based
+on carriers, there are no naval variants. Because aircraft no longer hang in the air, air defence fires **on
+approach**. The player sees the radius, the targets and the expected losses before the order. The cost is large: the
+air rules, the computer players' air force and 19 campaign missions have to change.
+
+### 1.2 In plain words
+
+Today an aircraft is a unit like any other that walks over the map and crashes a little if it ends the round too far
+from an airfield. Players do not see how far it can go. In the new model an aircraft is something you **send** from a
+base: tap the base, pick the aircraft, see the circle it can reach, tap a target, confirm. This is how Conflict of
+Nations treats air bases, without its timers.
+
+![Airfield selected: the radius around it and the aircraft based there](images/01-airfield-selected.png)
+
+## 2. Background and motivation
+
+### 2.1 Current state
+
+Checked on 2026-12-26 on `main` at commit `69d8a0f`. "Read" means read in the code, not measured in play.
+
+| Piece | Where | What it does today |
+|---|---|---|
+| Fuel | [`air_rules.dart`](../../../packages/game_core/lib/src/rules/air_rules.dart) `fuelSlack` (l. 68), `endOfRound` (l. 93) | At the end of the round an aircraft must be within its fuel distance (Manhattan) of an own airfield (plus half the airfield level) or of a free carrier seat, else it loses 50 % of its maximum health (read) |
+| Movement | [`movement_rules.dart`](../../../packages/game_core/lib/src/rules/movement_rules.dart) `routeCost` (l. 46) | A step over own land costs half as much as one elsewhere, so an aircraft moves twice its action value over own land and its action value elsewhere (read) |
+| Repair | `air_rules.dart` `endOfRound` | An aircraft on an own airfield tile is healed completely (read). A carrier does not heal |
+| Carrier | `unit_spec.dart` `hangar` (l. 103), `air_rules.dart` `carrierSeats` (l. 166) | 5 seats, more with navy mastery; seats are given out automatically (read) |
+| Who can hit aircraft | [`combat_system.dart`](../../../packages/game_core/lib/src/models/combat/combat_system.dart) `canHit` (l. 254) | Only units with `hitsAir` hit aircraft; towers of the flak type fire at the end of the turn (read) |
+| Air defence units | `unit_spec.dart` (mobile flak l. 236, flak cruiser l. 210, SAM launcher l. 336) | They shoot only in their owner's turn (read) |
+| Aircraft | `unit_spec.dart` | 19 types that are not expendable; today's values in [21.1](#211-todays-aircraft) (read from the engine) |
+
+### 2.2 Problem
+
+- The range is invisible. Fuel is a number in the unit card; the player cannot see which tiles are safe.
+- Reach differs from range: aircraft move with actions (twice as far over own land) but are limited by fuel at the
+  end of the round. Both numbers mean something different.
+- Carriers give out seats automatically; a warning tells the player that one move takes another aircraft's seat.
+- Aircraft stay in the air wherever they were left, among troops and buildings.
+
+### 2.3 Why now
+
+The repository owner asked for a better handling of airfields and carriers, like in Conflict of Nations, and decided
+to go to the full home-base model at once (see [D-01](#9-design-decisions)). No code is changed before this concept
+is approved.
+
+## 3. Goals, non-goals, constraints and principles
+
+**Goals**
+
+- Reach, targets and risk are visible before an order is given.
+- An aircraft's place is always clear: it is on its base.
+- Airfields and carriers are places that matter and can be attacked.
+- Air defence keeps a real effect under the new flow.
+
+**Non-goals** (explicitly out of scope, so nobody has to ask)
+
+- Separate naval aircraft types.
+- Travel times, timers or real time.
+- Changes to missiles: they start from silos and are not aircraft with a base.
+- A new figure style or new 3D models.
+
+**Hard constraints**
+
+| ID | Constraint | Source |
+|---|---|---|
+| C-01 | Executed orders cannot be undone | Owner decision, `docs/design/UX_GUIDE.md` section 2 |
+| C-02 | Whatever joins later comes from the map edge or over water and is announced two rounds before | Owner decision, `docs/design/UX_GUIDE.md` section 2 (see [Q-03](#15-open-questions)) |
+| C-03 | No screen change before the UX reviewer agreed, and no code before that | `CLAUDE.md` |
+| C-04 | New player texts go into `translations.json` | `CLAUDE.md` |
+| C-05 | The rules stay deterministic (replays, AI comparison) | determinism check in CI |
+| C-06 | Old saves do not become harder | `docs/design/UX_GUIDE.md` P21 |
+
+**Guiding principles**
+
+1. An aircraft is always on a base, never between tiles after its order.
+2. One order per aircraft and round; what happens is shown before it happens.
+3. The preview never tells the player something he has not seen.
+4. A tap that does nothing says why.
+
+## 4. Requirements
+
+| ID | Requirement | Priority | Source / decision |
+|---|---|---|---|
+| R-01 | Every aircraft has a home base: an airfield or a carrier | MUST | D-01, D-05 |
+| R-02 | An aircraft gets at most one order per round; after it, it is on its base | MUST | D-01 |
+| R-03 | All aircraft types may be based on a carrier | MUST | D-02 |
+| R-04 | Each order checks the radius from the base and closed land, and names the reason when refused | MUST | D-06, D-11 |
+| R-05 | Air defence fires against incoming aircraft before they strike | MUST | D-07 |
+| R-06 | A lost base never leaves an aircraft in an undefined state | MUST | D-09 |
+| R-07 | Range, targets and known defence are shown before confirming | MUST | UX review |
+| R-08 | Air fights, interceptions and losses appear in the round report with a jump to the place | MUST | UX review |
+| R-09 | The player chooses how many aircraft of a squad fly (default: all) | SHOULD | UX review |
+| R-10 | A one-time hint explains that aircraft stand on their base | SHOULD | UX review |
+
+Non-functional requirements:
+
+| ID | Requirement | Priority |
+|---|---|---|
+| N-01 | Same input, same result: fixed order of emplacements, interceptors and hit targets | MUST |
+| N-02 | Saves of the current version load; no aircraft loses health by the change | MUST |
+| N-03 | Phone screens in portrait and landscape, 360×640 to 844×390, font scale up to 2.0 | MUST |
+| N-04 | Targets of 48 dp, text of at least 12 sp, no information by color alone | MUST |
+
+## 5. Glossary
+
+| Term | Meaning in this concept |
+|---|---|
+| Base | An airfield or a carrier where aircraft stand |
+| Sortie (order) | The one thing an aircraft does in a round |
+| Radius | How far from its base an aircraft can act, in tiles along the flight path (around closed land) |
+| Squad | Aircraft of the same type on one base that fly together |
+| Emplacement | A ground or ship unit, or a tower, that can hit aircraft |
+| Interceptor | A fighter that hits incoming aircraft: on patrol, or at home and not flown |
+| Escort | A fighter flying with the attackers |
+| Emergency flight | The forced flight to another base when the own one is lost |
+
+## 6. The concept
+
+### 6.1 Overview
+
+The player opens a base, picks aircraft, gives an order, sees the preview and confirms. The engine resolves the
+flight at once: air defence and interceptors hit on the way, the survivors act, everybody is on the base again. There
+is no unit left in the air and no fuel to watch.
+
+### 6.2 Rules
+
+**Orders** (one per aircraft and round)
+
+| Order | Who | What happens |
+|---|---|---|
+| Attack | Armed aircraft | Tap a target, "Angreifen" (attack) in the combat preview: the hits land at once, the flight returns in the same turn |
+| Scout | Scout plane, recon drone, AWACS, airship, helicopters, combat drone | Reveals the area around the target until the owner's next turn (today's vision value: scout plane 8, AWACS 14) |
+| Patrol | Fighters, AWACS, maritime patrol bomber, ASW helicopter | Guards an area of radius 3 (proposal) until the owner's next turn: fighters intercept, AWACS finds stealth aircraft, ASW aircraft find submarines |
+| Relocate | Every aircraft | Another own base up to twice the radius (proposal); it becomes the new home |
+| Jump | Transport plane | Paratroopers land on visible free tiles within the radius and act in the next round |
+| Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius |
+
+- An aircraft has "ready" or "flown" instead of action points.
+- Aircraft of one type on one base can fly as a squad. The player picks the number; those left at home defend.
+- New aircraft are trained at an airfield as today and stand there. They reach a carrier by relocating.
+
+**Base**
+
+- An aircraft stands on its base tile; the map shows no figure for it but a badge with the count on the base.
+- The airfield has no capacity limit today; whether it gets one is open ([Q-02](#15-open-questions)).
+- A parked aircraft can only be hit by units and towers that can hit aircraft. Bombers and ground troops hit the
+  airfield or carrier itself.
+- A parked aircraft sees only as far as its base; seeing farther needs an order.
+
+**Carrier**
+
+- Every type may be based on it, including heavy bomber, AWACS, airship and transport plane.
+- 5 seats, more with navy mastery, as today. A full carrier is greyed out when relocating.
+- Aircraft move with the carrier. Moving the carrier first and flying then extends the reach, and that is intended.
+- The radius is the aircraft's own value; the bonus for building levels belongs to airfields only.
+- A carrier trains nothing and takes no land units. Paratroopers already aboard a transport plane can jump from it;
+  boarding is only possible at an airfield.
+- A parked aircraft is not cargo: it stays attackable, and a parked transport plane keeps its passengers.
+- The automatic seat assignment and the warning that a move takes another aircraft's seat go away.
+
+**Air defence** (the order of one attack)
+
+1. The strongest emplacement that reaches the target and has not fired this round (flak tower, mobile flak, SAM
+   launcher, flak cruiser) hits one aircraft of the squad. One shot per emplacement and round.
+2. Every interceptor hits one aircraft, once per round: patrols over the target, and fighters standing within radius 3
+   of their own base that have not just flown.
+3. Escorts are hit first and shoot back.
+4. Those that survive attack, and all survivors are back on their base.
+
+- Hit order is fixed: escorts first, then the attacker with the most health.
+- Stealth aircraft are only fought by who has detected them, as today.
+- Emplacements that did not fire shoot at parked aircraft at the end of the round, as towers do today.
+
+**Repair**
+
+- Only an aircraft that did not fly this round is repaired: 35 % at an airfield, 15 % on a carrier (proposal).
+
+**Loss of a base**
+
+- One central rule, for every way to lose a base (destroyed by bombs or tower fire, captured, fallen city, handed over
+  or retaken capital, demolished, carrier sunk): the aircraft fly an emergency flight to the nearest own base with a
+  free seat, at most twice their radius, losing half their maximum health; otherwise they are lost. Aircraft are
+  handled in the order of their unit ID.
+- Proposal to be decided ([Q-01](#15-open-questions)): bombs that bring an airfield to 0 health put it **out of
+  service** instead of destroying it; the aircraft stay and can start again after repair.
+
+**Closed land**
+
+- Peaceful land that is closed to the player cannot be overflown, as today; the radius counts the way around it.
+
+### 6.3 Numbers and tuning values
+
+| Value | Today | Proposal |
+|---|---|---|
+| Radius | the fuel value of the type | a new value per type near today's movement reach: for example fighter 8, bomber 8, stealth bomber 12 (proposal); all other types still to be set ([Q-04](#15-open-questions)) |
+| Airfield level bonus | `level ~/ 2` added to the fuel range | +1 radius per 2 levels (proposal) |
+| Patrol and home defence radius | none | 3 (proposal) |
+| Relocation range | movement | twice the radius (proposal) |
+| Emergency flight | none (the aircraft loses health every round out of range) | up to twice the radius, half health (proposal) |
+| Repair | airfield: full; carrier: none | only if not flown: airfield 35 %, carrier 15 % (proposal) |
+| Carrier seats | 5 + navy mastery | unchanged |
+| Parked aircraft | hit by towers at the end of the turn | hit only by emplacements that have not fired |
+
+None of these numbers has been simulated. They are set by the balance runs of stage 5.
+
+### 6.4 User interface and interaction
+
+- **Map.** A base carries a badge with the number of aircraft. A filled dot means at least one is ready, an empty ring
+  means none is. The badges do not overlap city names or unit counters; enemy badges are shown only where the player
+  sees. The form `3/5` is used only when relocating and in the carrier card, the map always shows the plain count.
+- **Reach, patrol and targets** are dashed lines, never drawn like country borders; targets carry a crosshair.
+  Running patrols stay visible.
+- **Selecting.** A tap on the badge opens the hangar (48 dp hit area). If other things are on the tile, the tile
+  selection has an entry "Flieger (6)". The army overview and the button for waiting units find aircraft with their
+  base.
+- **Portrait:** the sheet stays below 45 % of the height. **Landscape:** one row; the aircraft chips scroll
+  sideways with a scroll mark, are never shrunk, are at least 48 dp, their text at least 12 sp; the actions are always
+  visible.
+- **Preview.** The existing combat preview is extended with the defence, and it **replaces** the aircraft bar: there is
+  never more than one sheet with one ✕. It names what is known and ends with "Unbekannte Abwehr ist möglich" when the
+  player cannot be sure. It says "Flieger verloren: 0", not "Verluste: keine". In landscape the card is fully visible
+  or shows a scroll mark. Targets can only be what the player sees, or a building already known.
+- **Confirming.** Every order has a confirm button, active only after a choice. Only ✕ closes. There is no undo (C-01).
+- **Round report.** Enemy aircraft are no longer visible as figures, so the existing report lists air fights with a jump
+  to the place. Own losses from own attacks do not appear under "Angriff auf dich" (attack on you). In landscape no
+  line is cut without a scroll mark.
+- **First aircraft**, shown once: "Flieger stehen auf ihrer Basis. Tippe auf das Schild."
+- **Refusals** say why.
+
+New and changed texts (German as proposed; English as a first draft, to be reviewed):
+
+| Where | German | English (proposal) |
+|---|---|---|
+| One-time hint | Flieger stehen auf ihrer Basis. Tippe auf das Schild. | Aircraft stand on their base. Tap the badge. |
+| Refusal | Außer Reichweite / Träger ist voll / Schon geflogen / Friedliches Land: kein Überflug | Out of range / Carrier is full / Already flown / Peaceful land: no overflight |
+| Preview | Unbekannte Abwehr ist möglich / Flieger verloren: 0 | Unknown defence is possible / Aircraft lost: 0 |
+| Report | Luftangriff: Panzer −38 LP / Patrouille: Bomber abgefangen (−24 LP) | Air strike: Tank −38 HP / Patrol: bomber intercepted (−24 HP) |
+| Orders | Tippe ein Feld an. / Tippe ein freies Feld an (bis 16 Felder). | Tap a tile. / Tap a free tile (up to 16 tiles). |
+
+The report texts avoid declension, and a number and "LP" never break apart.
+
+Texts that replace the fuel texts:
+
+| Where | German | English (proposal) |
+|---|---|---|
+| Airfield, description | Heimat deiner Flieger. Hier werden sie gebaut und repariert, und von hier starten sie. Höhere Stufen vergrößern den Radius. | Home of your aircraft. They are built and repaired here and start from here. Higher levels widen the radius. |
+| Research "Flight" | Schaltet den Flugplatz und den Aufklärer frei. Flieger starten vom Flugplatz und kehren nach jedem Auftrag dorthin zurück. | Unlocks the airfield and the scout plane. Aircraft start from the airfield and return to it after each order. |
+| Unit value | Radius | Radius |
+| Unit ability | Startet von Flugplatz oder Träger, Radius {{value}} Felder | Starts from an airfield or carrier, radius {{value}} tiles |
+| Building value | +{{value}} Feld Radius / +{{value}} Felder Radius | +{{value}} tile radius / +{{value}} tiles radius |
+| Help, subtitle | Schiffe, Transporte, Flieger und ihre Basen | Ships, transports, aircraft and their bases |
+| Help, paragraph | Jeder Flieger gehört zu einem Flugplatz oder Träger. Pro Runde erledigt er einen Auftrag im Radius und kehrt zurück. Repariert wird nur, wer in dieser Runde nicht geflogen ist. | Every aircraft belongs to an airfield or a carrier. Each round it carries out one order within its radius and returns. Only aircraft that did not fly this round are repaired. |
+| Building levels | Radius +{{range}} für die Flieger auf diesem Flugplatz · Radius +{{from}} → +{{to}} · Radius +{{now}} (+{{next}} auf Stufe {{level}}) | Radius +{{range}} for the aircraft on this airfield · Radius +{{from}} → +{{to}} · Radius +{{now}} (+{{next}} at level {{level}}) |
+| Selection card | Basis: {{base}} · Radius {{range}} / Keine Basis: Baue einen Flugplatz. | Base: {{base}} · Radius {{range}} / No base: build an airfield. |
+
+The keys these replace in `translations.json`: `building:airfield:details`, `tech:flight:description`,
+`codexUnits:stat:fuel`, `codexUnits:ability:fuelLimit`, `codexBuildings:stat:fuelRange`, `codexRules:seaair:*`,
+`unifiedActionPanel:fuel*`, `buildingLevelText:airfieldNow/fuelNext/fuelNowStep`.
+
+### 6.5 Computer players and AI behaviour
+
+The rule-based air force is rewritten: choose targets by the same preview the player sees, keep fighters at home for
+defence, relocate towards the front, bring carriers up. The parts that move aircraft today in the covert, fleet and
+explore modules change with it. Positioning and flying home disappear. The neural AI only counts airfields and air
+force and needs no rule change, but its training data describes the old game.
+
+### 6.6 Special cases and edge cases
+
+| Case | Behaviour |
+|---|---|
+| Transport plane | Boarding and leaving only on an own airfield. Passengers fly along when relocating. Only paratroopers can jump; they spread over the chosen tile and free neighbouring tiles, shown in the preview |
+| Transport helicopter | Needs no airfield to pick up; units set down act in the next round |
+| Scout plane, recon drone, AWACS | Do not attack |
+| Stealth aircraft | Flak and fighters only fight them when detected |
+| Combat drone, drone swarm | Like aircraft; the laser defence works as today |
+| Missiles | Unchanged: they start from a silo and have no base |
+| No base at all (old save) | The aircraft waits where it is, unharmed, until a base is available |
+| Base full after a loss | The emergency flight takes the next base with a free seat |
+| Auto-explore | Flies aircraft today (`auto_explore_service.dart`); it becomes repeated scouting orders or stops for aircraft ([Q-06](#15-open-questions)) |
+
+### 6.7 Comparison matrix
+
+| | Today | With this concept |
+|---|---|---|
+| Where is an aircraft? | anywhere on the map | on its base |
+| Limit | actions and fuel | one order, radius |
+| End of a flight | where it was left | back on the base |
+| Running out of range | 50 % health every round | cannot happen |
+| Carrier seats | automatic | the player relocates |
+| Air defence | end of the turn, or own turn | on approach, once per round |
+| Repair | airfield full | only if not flown, 35 % / 15 % |
+| Range shown | a number | circle, targets and preview |
+| Enemy aircraft | figures | badges on seen bases, report entries |
+
+### 6.8 Future scope (named, not forgotten)
+
+- Airfield capacity per level.
+- Higher emplacement levels that shoot more than once.
+- A "next ready aircraft" button, if the button for waiting units is not enough.
+- Separate naval variants: only if balance asks for them; not part of this concept.
+
+### 6.9 How to extend it later
+
+A new aircraft is an entry in `UnitSpecs` (radius, attack, `hitsAir`, vision, orders it can give). A new air defence
+unit is an entry with `hitsAir` and takes part in the approach fire without further code. A new mission places its
+aircraft on a base of their owner. A new order is a new command with its own rule and preview.
+
+## 7. Visuals: mockups and screenshots
+
+All images are **mock-ups**: real game screens from a throw-away copy of the app, with areas, badges and new cards
+drawn in. Nothing of it is built into the game. Numbers and texts are examples. Each shows portrait (390×844) on the
+left and landscape (844×390) on the right, in German.
+
+| # | Image | What it shows | Based on |
+|---|---|---|---|
+| 1 | [`images/01-airfield-selected.png`](images/01-airfield-selected.png) | Airfield tapped: radius, aircraft based there, build and upgrade as usual | mock-up |
+| 2 | [`images/02-aircraft-selected.png`](images/02-aircraft-selected.png) | Aircraft chosen: squad size and the orders | mock-up |
+| 3 | [`images/03-attack-preview.png`](images/03-attack-preview.png) | Combat preview with the defence, replacing the aircraft bar | mock-up, on the real preview card |
+| 4 | [`images/04-patrol.png`](images/04-patrol.png) | Patrol area (dashed, gold) before confirming | mock-up |
+| 5 | [`images/05-relocate.png`](images/05-relocate.png) | Relocate: bases with free seats and full ones | mock-up |
+| 6 | [`images/06-carrier.png`](images/06-carrier.png) | Carrier hangar with a heavy bomber | mock-up |
+| 7 | [`images/07-paradrop.png`](images/07-paradrop.png) | Paratrooper jump: the chosen landing tile | mock-up |
+| 8 | [`images/08-round-report.png`](images/08-round-report.png) | Round report with air fights and jumps | mock-up, on the real report |
+
+![Aircraft selected: squad size and orders](images/02-aircraft-selected.png)
+
+![Attack preview](images/03-attack-preview.png)
+
+![Patrol](images/04-patrol.png)
+
+![Relocate](images/05-relocate.png)
+
+![Carrier](images/06-carrier.png)
+
+![Paratrooper jump](images/07-paradrop.png)
+
+![Round report](images/08-round-report.png)
+
+The spread of several paratroopers over neighbouring tiles (6.6) and the drawing of an airfield out of service are
+**not** drawn yet. The airlift of the transport helicopter works like the jump and is not drawn either.
+
+## 8. Where the content of this document lives
+
+| Looking for | Section |
+|---|---|
+| What was decided, when and why | 9 |
+| What was considered and rejected | 10 |
+| Why the software is built this way | 11 (ADRs) |
+| Pictures of structure and flow | 12 |
+| What is unclear | 15 |
+| What reviewers found and what was done | 18 |
+| What changed in this document and when | 19 |
+
+## 9. Design decisions
+
+"Decided" means the repository owner said so. "Proposed" means suggested by the author and reviewers and not yet
+confirmed; the alternative of each is in section 10.
+
+| ID | Date | Decision | Rationale | Status |
+|---|---|---|---|---|
+| D-01 | 2026-12-26 | Go to the full home-base model at once, not only a better range display | The owner prefers how Conflict of Nations solves it and wants the second stage directly | Decided |
+| D-02 | 2026-12-26 | All aircraft can land on and be based on carriers; no naval variants | Owner: no extra naval aircraft | Decided |
+| D-03 | 2026-12-26 | Concept first, no code changes before approval | Owner | Decided |
+| D-04 | 2026-12-26 | No undo; every order has a confirm button | Owner rule: executed moves cannot be taken back | Decided |
+| D-05 | 2026-12-26 | Everything that flies needs a base, including helicopters, drones and the airship | One rule instead of two | Proposed |
+| D-06 | 2026-12-26 | New radius per type near today's movement reach, +1 per 2 airfield levels | Fuel values as radius would about double bomber reach over foreign land | Proposed |
+| D-07 | 2026-12-26 | Flak tower, mobile flak, SAM launcher and flak cruiser fire on approach, each once per round | Otherwise the mobile defence would never fire at flights that come and go in one turn | Proposed |
+| D-08 | 2026-12-26 | Fighters defend within radius 3 of their base if they have not just flown; escorts are hit first and shoot back | Defence without extra clicks, and a use for escorts | Proposed |
+| D-09 | 2026-12-26 | A lost base forces an emergency flight (at most twice the radius, half health), else the aircraft is lost | One rule for every way to lose a base | Proposed |
+| D-10 | 2026-12-26 | Repair only when not flown: airfield 35 %, carrier 15 % | Full repair at home would make air defence almost useless | Proposed |
+| D-11 | 2026-12-26 | No overflight of peaceful closed land, as today | Keeps the diplomacy rule | Proposed |
+| D-12 | 2026-12-26 | Paratroopers jump only from the plane, onto visible free tiles within the radius, and act next round | Fits the radius; today's 4 tiles beside the transport do not | Proposed |
+| D-13 | 2026-12-26 | No aircraft figures on the map; the base shows the count | Aircraft are always on a base | Proposed |
+| D-14 | 2026-12-26 | An airfield bombed to 0 health goes out of service instead of being destroyed | A heavy bomber destroys an airfield with one strike (112 damage against 100 health) | Proposed |
+
+## 10. Alternatives considered
+
+| ID | Alternative | Why it was considered | Why it was not chosen |
+|---|---|---|---|
+| A-01 | Keep today's fuel rules and only show the range better | Much less work | Owner chose the full model (D-01) |
+| A-02 | Naval variants for carriers, as in Conflict of Nations | Their model | Owner: no extra naval aircraft (D-02) |
+| A-03 | Helicopters stay free-moving | They feel like troops | Two rules for flying things; open as part of D-05 |
+| A-04 | The fuel value as radius | No new numbers | Bombers reach about twice as far over foreign land as today |
+| A-05 | Every emplacement shoots every incoming aircraft | Simple and strong | Air attacks would be pointless against two towers |
+| A-06 | Fighters only defend with a patrol order | Clearer | Adds clicks every round |
+| A-07 | Aircraft die with their base | Simple | Harsh and unexplained for the player |
+| A-08 | The airfield keeps repairing fully | As today | Every non-lethal hit is gone next round |
+| A-09 | Overflight of peaceful land allowed | More freedom | Breaks the closed-land rule |
+| A-10 | Jump onto the 4 tiles beside the plane | As today | The plane stays at its base and flies back |
+| A-11 | Figures stay next to the base | The player sees what stands there | Would look like units that can be attacked and moved |
+| A-12 | Undo for relocate and patrol while nothing was revealed | Forgiving | Owner rule C-01 |
+| A-13 | An airfield at 0 health is destroyed as today (emergency flight) | No new state | One strike removes the air force of a player |
+
+## 11. Software architecture
+
+### 11.1 Components and responsibilities
+
+- `rules/air_rules.dart` becomes the home of bases, orders, approach fire, emergency flight and repair.
+- The combat preview gains the known defence of a flight; it must only use what the viewer knows.
+- `movement_rules.dart` no longer moves aircraft (no route cost, no stride); it keeps moving carriers with their
+  aircraft.
+- The app gets the hangar sheet, badges, dashed areas and crosshairs, the report entries and the hint.
+
+### 11.2 Data model and persistence
+
+A stationed aircraft stands on its base tile; the base is **derived** from the position (ADR-001). New, optional
+fields, empty by default:
+
+- whether the aircraft has flown this turn (today's `actionsLeft` can carry it),
+- patrols (aircraft, centre) and reveals (player, centre, radius) until the owner's next turn,
+- which emplacement has fired this round,
+- an airfield out of service (only with D-14).
+
+Old saves: every aircraft not on a base is moved to the nearest own base with a free seat at load, without losing
+health; without one it waits where it is, unharmed. Loaded transports keep their cargo. Not stored: seats, ranges,
+previews.
+
+### 11.3 Interfaces and commands
+
+New commands: attack flight, scout, patrol, relocate, jump, airlift (several aircraft per command). The command
+codec, recorder and executor handle them, so replays keep working. `validMoves` for aircraft is replaced by the set of
+valid targets per order. The app asks the same rule for the preview that the engine uses to resolve.
+
+### 11.4 Determinism, performance and platform constraints
+
+Integer arithmetic only; fixed order of emplacements (attack value, then ID), interceptors (ID) and hit targets
+(escorts, then health, then ID); no randomness. The cost per order is emplacements × aircraft, small for the usual
+sizes. No web arithmetic issues are expected.
+
+### 11.5 Architecture decision records (ADR)
+
+#### ADR-001: The base is derived from the position
+
+- **Status:** Proposed
+- **Date:** 2026-12-26
+- **Context:** An aircraft is always on a base after its order. A stored base ID could disagree with the position.
+- **Decision:** A stationed aircraft has the position of its airfield or carrier; no base ID is stored. A carrier
+  moves its aircraft with it.
+- **Consequences:** Loss of a base is handled by one hook; a tile cannot hold both an airfield and a carrier, so the
+  base is unambiguous.
+- **Alternatives:** A home base ID on each unit.
+
+#### ADR-002: Stationed aircraft are units, not cargo
+
+- **Status:** Proposed
+- **Date:** 2026-12-26
+- **Context:** Cargo cannot be targeted, and a transport plane carries cargo itself.
+- **Decision:** Parked aircraft stay ordinary units; only the drawing changes.
+- **Consequences:** They remain attackable; every list that skips cargo is unaffected.
+- **Alternatives:** Use `state.cargo` for hangars (rejected: two layers of cargo, not attackable).
+
+#### ADR-003: A flight resolves in one step
+
+- **Status:** Proposed
+- **Date:** 2026-12-26
+- **Context:** Nothing stays in the air between turns except patrols and reveals.
+- **Decision:** An order is one command; approach fire, attack and return are resolved together in a fixed order.
+- **Consequences:** Replays stay short and simple; the preview is the same function without applying it.
+- **Alternatives:** Flights with several turns (rejected: timers, D-01 wants one order per round).
+
+## 12. UML and other diagrams
+
+### 12.1 Overview (block diagram)
+
+```mermaid
+flowchart LR
+    B[Base: airfield or carrier] --> O[Order with radius]
+    O --> P[Preview: known defence]
+    P --> C[Confirm]
+    C --> R[Approach fire and interceptors]
+    R --> E[Effect]
+    E --> B
+```
+
+Caption: one order from a base and back to it.
+
+### 12.2 Structure (class diagram)
+
+```mermaid
+classDiagram
+    class AirRules {
+        +baseOf(unit)
+        +targets(unit, order)
+        +preview(command)
+        +resolve(command)
+        +onBaseLost(position)
+    }
+    class AirOrder {
+        attack
+        scout
+        patrol
+        relocate
+        jump
+        airlift
+    }
+    class Patrol {
+        aircraftId
+        centre
+    }
+    AirRules --> AirOrder
+    AirRules --> Patrol
+```
+
+Caption: conceptual only; names are not final.
+
+### 12.3 Behaviour (sequence diagram)
+
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant A as App
+    participant E as Engine
+    P->>A: tap base, pick squad, tap target
+    A->>E: preview(order) with known defence
+    E-->>A: expected hits and losses
+    P->>A: confirm
+    A->>E: order command
+    E->>E: emplacement fire, interceptors, escorts
+    E->>E: survivors strike and return
+    E-->>A: new state and report entries
+```
+
+### 12.4 Life cycle (state diagram)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Ready: trained at an airfield
+    Ready --> Flown: order
+    Flown --> Ready: next round
+    Ready --> Homeless: old save without a base
+    Homeless --> Ready: a base appears
+    Ready --> Flown: emergency flight
+    Ready --> [*]: shot down or no base in reach
+    Flown --> [*]: shot down or no base in reach
+```
+
+### 12.5 Logic (flowchart): a base is lost
+
+```mermaid
+flowchart TD
+    L[Base lost] --> N{Own base with a free seat within twice the radius?}
+    N -->|yes| F[Fly there, lose half of the maximum health]
+    N -->|no| X[Aircraft is lost]
+    F --> Z{Health left?}
+    Z -->|no| X
+    Z -->|yes| S[Stationed on the new base]
+```
+
+## 13. Impact analysis
+
+| Area | Impact | Action needed |
+|---|---|---|
+| Game rules (`packages/game_core`) | Air movement and fuel go, orders and approach fire come | Rewrite `air_rules.dart`, change movement, combat, turn service, save model |
+| Computer players / AI | Air force behaves differently | Rewrite `air_module.dart` (737 lines), adapt covert, fleet and explore modules |
+| Saves and migration | Aircraft away from a base | Move at load without damage; new optional fields |
+| Replays, commands, determinism | New commands; AI games run differently | Codec, recorder, executor; label `game-change` on the implementing pull request |
+| Backend / multiplayer | Sends the same commands | Rebuild against the new engine; not analysed further |
+| UI and rendering | Badges, hangar sheet, preview, report, hint; no aircraft figures | Screens in [7](#7-visuals-mockups-and-screenshots); the improved faded stealth figures of [pull request 836](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/836) lose their meaning for aircraft |
+| Balance | Reach and strength of air power change | Balance runs; radii, capacity, cheap drones soaking flak |
+| Performance | Small | None expected |
+| Campaign | 19 of 30 missions of the three modern eras start with 147 aircraft; 133 of them are not on an own base (17 missions), median 3 tiles away, at most 14; one is farther away than its fuel value today | Move them onto bases, adjust goals (mission 5 of the modern era: scouting over the town), rework triggered reinforcements ([Q-03](#15-open-questions)), check the balance of all 19, teach the test bots (`test/support/solutions_*.dart`) |
+| Documentation and tests | Help texts and air tests | New texts (6.4); rewrite `air_test`, `carrier_air_test`, `carrier_hangar_test`, `transport_runway_test`, `ai_*` |
+
+## 14. Risks and mitigations
+
+| ID | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| K-01 | Aircraft sit safely in the rear and strike together | medium | high | Radius per type near today's reach; capacity per airfield level as an option |
+| K-02 | A cheap drone soaks up the one shot of each emplacement | medium | medium | Test in balance runs; emplacements could pick the strongest target |
+| K-03 | The campaign needs much rebalancing | high | high | Move aircraft mechanically first, then check mission by mission |
+| K-04 | The computer players are weak or odd with the new air force | medium | high | AI in its own stage with AI games against itself |
+| K-05 | The preview reveals hidden units | medium | medium | It reads only what the viewer knows; tests for fog and stealth |
+| K-06 | Players miss what enemy aircraft did | medium | medium | Round report entries with jump |
+| K-07 | Old saves lose aircraft | low | high | Migration without damage, tests with saved games |
+
+## 15. Open questions
+
+| ID | Question | Options | Recommendation | Needed by | Status |
+|---|---|---|---|---|---|
+| Q-01 | Should an airfield bombed to 0 health go out of service instead of being destroyed? | D-14 or A-13 | Out of service; needs a drawing of the airfield, a badge mark that is not only color, and a refusal text, shown to the UX reviewer first | Stage 1 | Open |
+| Q-02 | Do airfields get a capacity per level? | none (today) or a limit | Decide after the balance runs | Stage 5 | Open |
+| Q-03 | Reinforcements arrive at the map edge (modern mission 6, combat drones; WW2 mission 8, bombers) and are announced two rounds before (C-02). Under this concept an aircraft needs a base. | (a) they fly in from the edge and land on an own base in the round they appear; (b) they stand on a base from the start | (a): it keeps the announced arrival | Stage 4 | Open |
+| Q-04 | Radii for all 19 types | per type | Start near today's action value and tune in the balance runs | Stage 1 | Open |
+| Q-05 | Does the owner confirm D-05 to D-14? | yes, or the alternative in section 10 | As proposed | Before stage 1 | Open |
+| Q-06 | What does auto-explore do with aircraft? | repeat a scouting order, or ignore aircraft | Ignore aircraft in the first version | Stage 2 | Open |
+| Q-07 | Are the two jump bugs found during the analysis (the paratrooper jump could not be triggered from the screen; a jump off a ship) still there after [pull request 833](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/833) changed landing? | check | Check before building the jump order | Stage 2 | Open |
+
+## 16. Implementation plan
+
+The stages are built on one feature branch and reach `main` together: shipping only a part would leave the computer
+players or the campaign broken.
+
+| Stage | Scope | Exit criteria | Must not change | Depends on |
+|---|---|---|---|---|
+| 1 | Engine rules with tests: bases, orders, approach fire, loss of a base, old saves | Engine tests green; old saves load without damage | Land and sea rules | Q-01, Q-04, Q-05 |
+| 2 | Screens and texts | UX request with real screenshots agreed | Other screens | 1 |
+| 3 | Air force of the computer players | AI games run through; strength checked | Land and sea AI | 1 |
+| 4 | Campaign missions and test bots | All missions winnable by the test bots | Missions without aircraft | 1, 3, Q-03 |
+| 5 | Balance runs | Radii, capacity and repair set | | 2 to 4 |
+
+**Approval gate.** `Not approved yet`. Nothing is built before an explicit "Go" of the owner.
+
+**Slicing into pull requests** (against the feature branch):
+
+1. Data model, migration and commands.
+2. Orders and approach fire with tests.
+3. Loss of a base and repair.
+4. App screens and texts.
+5. Computer players.
+6. Campaign and test bots.
+
+Feature flags and compatibility: none; old saves are migrated at load.
+
+Rollback: revert the merge of the feature branch. Saves written by the new version keep their aircraft on bases.
+
+## 17. Test and validation plan
+
+- Unit tests: radius and closed land, approach fire order, interception, escorts, emergency flight for every way to
+  lose a base, repair, migration of saves, preview with fog and stealth.
+- Determinism and replay checks: command round trip; the AI comparison is expected to differ (label `game-change`).
+- Balance and AI tournaments: AI games with and without air forces, per era.
+- UI checks: screenshots at 390×844, 844×390, 360×640 and 800×330, font scale 1.0, 1.3 and 2.0, classic and realistic
+  map style; a base with 6 aircraft types; troops on an airfield; the round report.
+- Acceptance criteria: a player can tell before the order which targets are in reach and what it will cost; no
+  aircraft is ever in an unexplained place; air defence visibly works.
+
+## 18. Review log
+
+The raw reports, in German as received, are in [`reviews/`](reviews/).
+
+| Date | Reviewer | Scope | Finding | Resolution |
+|---|---|---|---|---|
+| 2026-12-26 | UX reviewer (AI session), first pass | Working version, 7 sketches | Agreed with conditions, as a concept | See below |
+| 2026-12-26 | UX | Access | Badge instead of figures; tap badge opens hangar; tile selection entry; army overview | Accepted (6.4) |
+| 2026-12-26 | UX | Layout | Portrait ≤45 %; landscape one row, scrolling chips of at least 48 dp; extend the existing preview | Accepted (6.4) |
+| 2026-12-26 | UX | Missing | Squad size, one-time hint, confirm for relocate, no undo, air fights in the round report | Accepted (6.2, 6.4) |
+| 2026-12-26 | UX | A to D | Dashed reach and crosshairs; uniform badges; honest preview; no silent taps | Accepted (6.4) |
+| 2026-12-26 | UX | E | Old saves not harder | Accepted (11.2) |
+| 2026-12-26 | UX | F | Du-form, "Transportflugzeug" everywhere, send the fuel replacement texts | Accepted (6.4) |
+| 2026-12-26 | UX | G | Later images: 360×640 at font 1.3, base with 6 types, troops on airfield, report, realistic style | Deferred to stage 2 (17) |
+| 2026-12-26 | UX | Note to the owner | The visibility of stealth figures just improved (pull request 836) loses its meaning for aircraft; 19 missions are the biggest chunk | Recorded (13) |
+| 2026-12-26 | UX, second pass | New version, images 1, 3, 7, 8 | Agreed with conditions | See below |
+| 2026-12-26 | UX | 1 | Preview replaces the aircraft bar; no cut-off text in landscape | Accepted (6.4, image 3) |
+| 2026-12-26 | UX | 2 | No half line in the report; own losses not under "attack on you" | Accepted (6.4, image 8) |
+| 2026-12-26 | UX | 3 | Ready state not by color only | Accepted (filled dot / empty ring) |
+| 2026-12-26 | UX | 4 | Texts without declension; fixed help sentence | Accepted (6.4) |
+| 2026-12-26 | UX | 5 | "Out of service", if chosen, needs drawings shown first | Deferred (Q-01) |
+| 2026-12-26 | Second opinion (AI reviewer, read the code, simulated nothing) | Working version against the engine | With conditions: points 1 to 6 before any code | See below |
+| 2026-12-26 | Second opinion | Air defence | 1. Full repair voids air defence | Accepted (D-10) |
+| 2026-12-26 | Second opinion | Air defence | 2. A heavy bomber destroys an airfield in one strike | Accepted as a proposal (D-14, Q-01) |
+| 2026-12-26 | Second opinion | Reach | 3. Fuel as radius doubles reach; no capacity | Radii per type accepted (D-06); capacity open (Q-02) |
+| 2026-12-26 | Second opinion | Air defence | 4. Mobile air defence would never fire | Accepted (D-07) |
+| 2026-12-26 | Second opinion | Fighters | 5. Gaps in fighter rules | Accepted (D-08, 6.2) |
+| 2026-12-26 | Second opinion | Preview | 6. The preview may leak hidden information | Accepted (6.4) |
+| 2026-12-26 | Second opinion | Bases | 7. Many ways to lose a base | Accepted (one central rule, 6.2, 12.5) |
+| 2026-12-26 | Second opinion | Campaign | 8. Campaign underestimated | Accepted (13, Q-03) |
+| 2026-12-26 | Second opinion | Carrier | 9. Transport on a carrier is double cargo | Accepted (ADR-002, 6.6) |
+| 2026-12-26 | Second opinion | Effort | 10. Forgotten work: auto-explore, commands, save fields, more AI modules | Accepted (11, 13, Q-06) |
+| 2026-12-26 | Second opinion | Player information | 11. The player needs a round report and patrol marks | Report and patrols accepted (6.4); "next ready aircraft" button deferred (6.8) |
+
+## 19. History
+
+| Date | Change |
+|---|---|
+| 2026-12-26 | Document created from the working version, with both UX reviews and the second opinion worked in. |
+
+## 20. References
+
+- Code: `packages/game_core/lib/src/rules/air_rules.dart`, `rules/movement_rules.dart`, `rules/combat_rules.dart`,
+  `models/units/unit_spec.dart`, `models/combat/combat_system.dart`, `rules/city_fall.dart`,
+  `rules/capital_rules.dart`, `rules/build_rules.dart`, `models/buildings/defensive_tower.dart`,
+  `services/game/turn_service.dart`, `agents/rule_based/air_module.dart`
+- Related docs: [`docs/air-plan.md`](../../air-plan.md), [`docs/design/UX_GUIDE.md`](../../design/UX_GUIDE.md)
+- External: Conflict of Nations wiki, [Air base](https://conflictofnations.wiki.gg/wiki/Air_Base) and
+  [Field of view](https://wiki.conflictnations.com/Field_of_View)
+
+## 21. Appendix
+
+### 21.1 Today's aircraft
+
+Read from `UnitSpecs` on 2026-12-26. "Actions" are today's movement; "Fuel" is today's range.
+
+| Aircraft | Actions | Fuel | Attack | Building damage | Health |
+|---|---|---|---|---|---|
+| Scout plane | 8 | 12 | 0 | 0 | 40 |
+| Propeller fighter | 7 | 8 | 14 | 0 | 80 |
+| Jet fighter | 9 | 12 | 20 | 0 | 90 |
+| Stealth fighter | 8 | 14 | 22 | 0 | 90 |
+| Propeller bomber | 6 | 10 | 12 | 4 | 90 |
+| Jet bomber | 8 | 14 | 16 | 5 | 100 |
+| Heavy bomber | 5 | 12 | 14 | 8 | 140 |
+| Stealth bomber | 7 | 18 | 18 | 5 | 100 |
+| Strike fighter | 8 | 11 | 17 | 3 | 90 |
+| Maritime patrol bomber | 7 | 14 | 14 | 2 | 80 |
+| Airship | 3 | 14 | 6 | 2 | 90 |
+| Transport plane | 6 | 10 | 0 | 0 | 70 |
+| AWACS | 7 | 10 | 0 | 0 | 70 |
+| Recon drone | 8 | 20 | 0 | 0 | 30 |
+| Combat drone | 8 | 10 | 15 | 0 | 40 |
+| Drone swarm | 7 | 8 | 9 | 0 | 40 |
+| Attack helicopter | 6 | 8 | 16 | 0 | 90 |
+| ASW helicopter | 6 | 7 | 10 | 0 | 80 |
+| Transport helicopter | 6 | 6 | 0 | 0 | 70 |
+
+An airfield has 100 health at level 1. A heavy bomber does 14 × 8 = 112 damage to a building.
+
+### 21.2 Campaign numbers
+
+[`analysis/mission_air.dart`](analysis/mission_air.dart) builds all 30 missions of the First World War, Second World
+War and modern campaigns and counts their aircraft at the start and the distance to the nearest own airfield or
+carrier: 19 missions have 147 aircraft, 133 not on a base (17 missions), every owner has a base, median distance 3,
+maximum 14, one aircraft farther than its fuel value today (a drone swarm, 9 against 8). Run it from
+`packages/game_scenarios` (copy it into `test/`, then `dart run test/mission_air.dart`).
+
+### 21.3 How the visuals were made
+
+A throw-away copy of the app drew areas, badges and dashed lines over the real map and used the real combat preview
+and round report widgets; screenshot tests wrote portrait and landscape images. The copy is not part of the
+repository.
