@@ -6,15 +6,24 @@ import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
+import '../../models/units/unit_spec.dart';
 import '../event_rules.dart';
 import '../research_rules.dart';
 import 'conditions.dart';
 import 'objectives.dart';
 
+/// An effect that brings units of the side [side] onto the map, at the places of [units].
+abstract interface class Brings implements Effect {
+  String get side;
+  List<(UnitType, int, int)> get units;
+}
+
 /// Units of the side [side] appear at their places; [tag] names them as a group.
-final class Spawn implements Effect {
+final class Spawn implements Brings {
   const Spawn(this.side, this.units, {required this.tag});
+  @override
   final String side;
+  @override
   final List<(UnitType, int, int)> units;
   final String tag;
 
@@ -34,6 +43,54 @@ final class Spawn implements Effect {
     final progress = view.progress;
     return state.copyWith(
       units: [...state.units, ...made],
+      scenario: state.scenario!.withObjectives(progress.copyWith(tags: {
+        ...progress.tags,
+        tag: [...?progress.tags[tag], for (final u in made) u.id],
+      })),
+    );
+  }
+}
+
+/// Units of the side [side] come over the sea: a boat of type [boat] appears on the water at each of [places] that is
+/// needed, filled in the order of [cargo]; [tag] names the passengers, [boatTag] the boats. An order with [Land] sails
+/// them to a beach. [places] must have room for everybody ([boat]'s capacity each).
+final class SpawnAboard implements Brings {
+  const SpawnAboard(this.side, {required this.boat, required this.places, required this.cargo, required this.tag, required this.boatTag});
+  @override
+  final String side;
+  final UnitType boat;
+  final List<(int, int)> places;
+  final List<UnitType> cargo;
+  final String tag, boatTag;
+
+  /// Where the boats appear (the first is where the screens point).
+  @override
+  List<(UnitType, int, int)> get units => [for (final (x, y) in places.take(boats)) (boat, x, y)];
+
+  /// How many boats the cargo needs.
+  int get boats => (cargo.length + UnitSpecs.of(boat).capacity - 1) ~/ UnitSpecs.of(boat).capacity;
+
+  @override
+  GameState apply(ObjectiveView view) {
+    assert(places.length >= boats, 'not enough places for the boats of $tag');
+    var state = Spawn(side, units, tag: boatTag).apply(view);
+    final progress = state.scenario!.objectives!;
+    final owner = playerOfSide(view, side);
+    final capacity = UnitSpecs.of(boat).capacity;
+    final ships = progress.tags[boatTag]!;
+    final made = <Unit>[];
+    final carried = {...state.cargo};
+    for (var i = 0; i < cargo.length; i++) {
+      // (the boats of this call are the last ones of the group)
+      final ship = state.units.firstWhere((u) => u.id == ships[ships.length - boats + i ~/ capacity]);
+      final unit = ResearchRules.shapeNewUnit(
+          state, owner, UnitFactory.createUnit(cargo[i], ship.position, ownerID: owner, currentTurn: state.turn));
+      made.add(unit);
+      carried[ship.id] = [...?carried[ship.id], unit.id];
+    }
+    return state.copyWith(
+      units: [...state.units, ...made],
+      cargo: carried,
       scenario: state.scenario!.withObjectives(progress.copyWith(tags: {
         ...progress.tags,
         tag: [...?progress.tags[tag], for (final u in made) u.id],
