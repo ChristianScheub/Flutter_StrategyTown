@@ -93,6 +93,7 @@ enum UnitAbility {
   /// Value: tiles from the transport a passenger may step off.
   dropsFar,
   landsReady,
+  swims,
   needsRunway,
 
   /// Value: aircraft it bases.
@@ -313,6 +314,7 @@ class UnitProfile {
       if (spec.capacity > 0) UnitNote(UnitAbility.carries, spec.capacity),
       if (spec.dropRange > 1) UnitNote(UnitAbility.dropsFar, spec.dropRange),
       if (spec.amphibious) const UnitNote(UnitAbility.landsReady),
+      if (spec.amphibious) const UnitNote(UnitAbility.swims),
       if (spec.runway) const UnitNote(UnitAbility.needsRunway),
       if (spec.hangar > 0) UnitNote(UnitAbility.airbase, spec.hangar),
     ];

@@ -917,7 +917,7 @@ class TechTree {
     Technology(
       id: 'amphibious_warfare',
       name: 'Amphibious warfare',
-      description: 'Unlocks the marines: naval infantry that keep their actions after they land.',
+      description: 'Unlocks the marines: naval infantry that can swim and keep their actions after they land.',
       turns: 11,
       cost: {ResourceType.wood: 270, ResourceType.stone: 230, ResourceType.iron: 260},
       requires: ['naval_supremacy', 'armoured_warfare'],

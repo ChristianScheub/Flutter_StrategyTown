@@ -248,7 +248,8 @@ class AutoExploreService {
   }
 
   static bool _usable(GameState state, Unit unit, Position target) =>
-      unit.isAir ? true : AutoTravelService.canStandOn(state, unit, target);
+      // (nobody explores by drifting out to sea: goals are on land)
+      unit.isAir ? true : !SwimRules.swimsOnto(state, unit, target) && AutoTravelService.canStandOn(state, unit, target);
 
   static bool _hasBase(GameState state, String playerId) =>
       state.buildings.any((b) => b.type == BuildingType.airfield && b.ownerID == playerId) ||
