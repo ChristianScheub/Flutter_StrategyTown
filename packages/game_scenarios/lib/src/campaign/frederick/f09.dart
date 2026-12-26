@@ -50,7 +50,7 @@ final frederickNeumarkt = mission(
     orders: [
       // The corps bars the road until it is shot at, then it falls on you.
       const Order('corps', Hold(Area(30, 7, 31, 14)), when: Not(Fired('corpsStruck'))),
-      ...sally('garrison', 'garrison', 'garrisonStruck', const Area(19, 7, 23, 17)),
+      ...sally('garrison', 'garrison', 'garrisonStruck', post: const Area(19, 7, 23, 17)),
     ],
     defeat: const [Not(Units(min: 18))],
     roundLimit: 40,

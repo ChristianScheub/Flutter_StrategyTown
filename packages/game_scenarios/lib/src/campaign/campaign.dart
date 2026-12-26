@@ -60,6 +60,16 @@ import 'hannibal/h07.dart';
 import 'hannibal/h08.dart';
 import 'hannibal/h09.dart';
 import 'hannibal/h10.dart';
+import 'napoleon/n01.dart';
+import 'napoleon/n02.dart';
+import 'napoleon/n03.dart';
+import 'napoleon/n04.dart';
+import 'napoleon/n05.dart';
+import 'napoleon/n06.dart';
+import 'napoleon/n07.dart';
+import 'napoleon/n08.dart';
+import 'napoleon/n09.dart';
+import 'napoleon/n10.dart';
 
 /// Missions that are played one after the other.
 final class Chapter {
@@ -94,6 +104,10 @@ abstract final class Campaign {
     Chapter('frederick', [
       frederickMollwitz, frederickChotusitz, frederickHohenfriedberg, frederickSoor, frederickLobositz, frederickPrague,
       frederickKolin, frederickRossbach, frederickNeumarkt, frederickLeuthen,
+    ]),
+    Chapter('napoleon', [
+      napoleonToulon, napoleonLodi, napoleonPyramids, napoleonMarengo, napoleonAusterlitz, napoleonJena,
+      napoleonBorodino, napoleonBerezina, napoleonLeipzig, napoleonWaterloo,
     ]),
   ];
 

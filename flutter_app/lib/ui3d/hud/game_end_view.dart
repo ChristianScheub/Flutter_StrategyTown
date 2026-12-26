@@ -67,6 +67,9 @@ class GameEndData {
 
   /// Stars of a won mission (null: not a won mission).
   final int? stars;
+
+  /// Whether the sky celebrates or mourns; false: neither.
+  final bool festive;
   final List<EndGoal> goals;
 
   /// Who won together with the player (names), for an alliance.
@@ -94,6 +97,7 @@ class GameEndData {
     required this.me,
     this.realm,
     this.stars,
+    this.festive = true,
     this.goals = const [],
     this.allies = const [],
     this.epilogue,
@@ -111,6 +115,11 @@ class GameEndData {
     final verdict = state.scenario?.objectives?.verdict;
     final alive = !state.isEliminated(me);
     final gaveUp = !mission && player?.isActive == false;
+
+    // A battle that cannot be won: getting the army away is the success, and nothing celebrates it.
+    final battle = mission ? ObjectiveLibrary.of(state.scenario!.id).battle : null;
+    final saved = result.victory && battle != null && battle.breaks == null;
+    final savedKey = 'campaign:${state.scenario?.id}.won';
 
     // The same colours as the map and the statistics.
     final colors = OwnerColors.of({
@@ -151,13 +160,18 @@ class GameEndData {
 
     return GameEndData(
       victory: result.victory,
-      word: result.victory ? tr('gameOverText:victory') : tr('gameOverText:defeat'),
-      wordSub: mission
+      word: saved ? tr('$savedKey.word') : result.victory ? tr('gameOverText:victory') : tr('gameOverText:defeat'),
+      festive: !saved,
+      wordSub: saved
+          ? tr('$savedKey.sub')
+          : mission
           ? tr(result.victory ? 'gameEnd:missionWon' : 'gameEnd:missionFailed')
           : (result.victory
               ? tr(winners.length > 1 ? 'gameEnd:youWonTogether' : 'gameEnd:youWon')
               : tr('gameEnd:youLost')),
-      why: gaveUp
+      why: saved
+          ? tr('$savedKey.why', args: {'turn': state.turn})
+          : gaveUp
           ? tr('giveUp:ended', args: {'turn': state.turn})
           : !alive && !mission && winners.isEmpty
               ? GameOverText.realmFell(state, me) ?? tr('gameEnd:outInRound', args: {'turn': state.turn})
@@ -370,8 +384,8 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
       type: MaterialType.transparency,
       child: Stack(fit: StackFit.expand, children: [
         _shade(),
-        EndSky(victory: data.victory),
-        if (_phase == _Phase.flight && data.victory) _Fireworks(progress: _show),
+        if (data.festive) EndSky(victory: data.victory),
+        if (_phase == _Phase.flight && data.victory && data.festive) _Fireworks(progress: _show),
         if (_phase != _Phase.end)
           GestureDetector(
               key: const ValueKey('gameEndSkip'),
@@ -450,7 +464,10 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _word(72)),
         ),
         const SizedBox(height: 10),
-        _line(widget.data.wordSub.toUpperCase(), size: 20, weight: FontWeight.w800),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _line(widget.data.wordSub.toUpperCase(), size: 20, weight: FontWeight.w800),
+        ),
         const Spacer(flex: 3),
         _skipHint(),
       ]);

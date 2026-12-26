@@ -44,7 +44,7 @@ final frederickLobositz = mission(
     ],
     orders: [
       const Order('saxons', Assault(), when: Fired('engaged')),
-      ...sally('saxons', 'saxons', 'saxonsStruck', const Area(3, 4, 6, 14)),
+      ...sally('saxons', 'saxons', 'saxonsStruck', post: const Area(3, 4, 6, 14)),
       const Order('relief', Advance(Area(3, 7, 7, 11))),
     ],
     defeat: const [GroupIn({'column'}, Area(1, 4, 7, 13), min: 4), Not(Units(min: 6))],
