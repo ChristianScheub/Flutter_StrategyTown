@@ -5,6 +5,8 @@ import '../../models/resource/resource.dart';
 import '../../rules/city_area.dart';
 import '../faction.dart';
 import '../presets/city_preset.dart';
+import '../../models/buildings/building.dart';
+import 'city_builder.dart';
 
 /// Makes sure every faction has iron near its capital (moved from the Europe start, unchanged).
 abstract final class StartIron {
@@ -23,7 +25,13 @@ abstract final class StartIron {
         if (territory.factionIndexAt(x, y) == factionIndex && map.getTileAt(x, y).resourceType == ResourceType.iron) return state;
       }
     }
-    final area = CityArea.of(state);
+    // The cores as they will be: where the cities of a profile are built higher than usual (not built up yet here), no
+    // deposit may be laid where one of their cores will reach.
+    final area = CityArea.of(preset.cityLevel <= CityPreset.modern.cityLevel
+        ? state
+        : state.copyWith(buildings: [
+            for (final b in state.buildings) b.type == BuildingType.cityCenter ? CityBuilder.leveled(b, preset.cityLevel) : b,
+          ]));
     final placed = <Position>[];
     final tiles = <Tile>[];
     // Outside the core of the capital as it will be (see [CityPreset.capitalLevel]) and within its countryside.

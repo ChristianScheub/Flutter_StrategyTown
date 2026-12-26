@@ -44,7 +44,7 @@ final class CityPreset {
   /// that has no such tile gets none: a harbour needs the coast).
   final int harbours;
 
-  /// Today's start of Europe 2020 (the first values, not tuned): towns round a larger capital, each with housing, two farms,
+  /// The plain start where a profile says nothing (first values, not tuned): towns round a larger capital, each with housing, two farms,
   /// two lumber camps and a mine.
   static const CityPreset modern = CityPreset(
     cityLevel: 3,
