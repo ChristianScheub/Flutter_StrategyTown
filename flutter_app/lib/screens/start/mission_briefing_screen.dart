@@ -68,7 +68,12 @@ List<({String text, bool heading})> howToWin(BuildContext context, Scenario miss
         })),
       for (final goal in stage.goals) line(context.t('campaign:${mission.id}.goal.${goal.id}')),
     ],
-    if (battle != null) ...[
+    if (battle?.generalBelow case final shaken?) ...[
+      // Its general counts only once the army is worn down: two lines, the ordinary rule first.
+      line(context.t('campaign:fleeRuleCount', args: {'count': battle!.fleesBelow})),
+      line(context.t('campaign:fleeRuleShakenLine',
+          args: {'act': o.stages.indexWhere((s) => s.id == battle.generalFrom) + 1, 'general': shaken})),
+    ] else if (battle != null) ...[
       if (battle.generalFrom case final from?)
         line(context.t('campaign:fleeRuleFogLater', args: {'act': o.stages.indexWhere((s) => s.id == from) + 1}))
       else

@@ -24,7 +24,8 @@ class BuildingInfo extends StatelessWidget {
   const BuildingInfo({super.key, required this.state, required this.building});
 
   /// What [type] does for its owner, in a few words.
-  static String role(BuildingType type, [BuildContext? context]) => switch (type) {
+  /// [inMission]: a mission keeps what was researched when the last library goes.
+  static String role(BuildingType type, [BuildContext? context, bool inMission = false]) => switch (type) {
         BuildingType.cityCenter => _tr(context, 'buildingCard:roleCityCenter'),
         BuildingType.farm => _tr(context, 'buildingCard:roleFarm'),
         BuildingType.lumberCamp => _tr(context, 'buildingCard:roleLumberCamp'),
@@ -34,7 +35,7 @@ class BuildingInfo extends StatelessWidget {
         BuildingType.flakTower => _tr(context, 'buildingCard:roleFlakTower'),
         BuildingType.fortress => _tr(context, 'buildingCard:roleFortress'),
         BuildingType.wall => _tr(context, 'buildingCard:roleWall'),
-        BuildingType.library => _tr(context, 'buildingCard:roleLibrary'),
+        BuildingType.library => _tr(context, inMission ? 'buildingCard:roleLibraryMission' : 'buildingCard:roleLibrary'),
         BuildingType.university => _tr(context, 'buildingCard:roleUniversity'),
         BuildingType.market => _tr(context, 'buildingCard:roleMarket'),
         BuildingType.harbour => _tr(context, 'buildingCard:roleHarbour'),
@@ -142,7 +143,7 @@ class BuildingInfo extends StatelessWidget {
           child: building is CityCenter
               ? CityFacts(state: state, city: building as CityCenter)
               : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(role(building.type, context),
+                  Text(role(building.type, context, state.scenario?.objectives != null),
                       style: const TextStyle(color: HudStyle.muted, fontSize: 12.5, height: 1.3)),
                   if (placeNote(state, building, context) case final note?)
                     Padding(
