@@ -25,6 +25,8 @@ enum ActionError {
 
   /// Ranged units cannot take over a building: that needs a unit on the spot.
   cannotCaptureAtRange,
+  /// An amphibious unit in the water cannot attack.
+  swimming,
 
   /// The player already has as many of this building as allowed (libraries: 3).
   alreadyBuilt,

@@ -30,6 +30,7 @@ export 'territory_source.dart';
 export 'tower_balance.dart';
 export 'trade_rules.dart';
 export 'naval_rules.dart';
+export 'swim_rules.dart';
 export 'engineering_rules.dart';
 export 'upkeep_rules.dart';
 export 'laser_defence_rules.dart';

@@ -4,11 +4,15 @@ import 'package:game_scenarios/game_scenarios.dart';
 /// Plays a mission as a player would, command by command: the proof that it can be won.
 class Bot {
   Bot(String id, {int worldSeed = 1})
-      : state = ScenarioStart.build(Campaign.byId(id)!.resolve(const GameSetup()), worldSeed: worldSeed).state;
+      : state = ScenarioStart.build(Campaign.byId(id)!.resolve(const GameSetup()), worldSeed: worldSeed).state {
+    SwimRules.enabled = false;
+  }
 
   /// For a mission given itself, not by its id.
   Bot.of(Scenario mission, {int worldSeed = 1})
-      : state = ScenarioStart.build(mission.resolve(const GameSetup()), worldSeed: worldSeed).state;
+      : state = ScenarioStart.build(mission.resolve(const GameSetup()), worldSeed: worldSeed).state {
+    SwimRules.enabled = false;
+  }
 
   GameState state;
   final orchestrator = TurnOrchestrator();

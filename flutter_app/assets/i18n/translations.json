@@ -363,7 +363,7 @@
       "marines": {
         "name": "Marines",
         "name_plural": "Marines",
-        "description": "Naval infantry that lands from the sea and is still ready to act."
+        "description": "Naval infantry that crosses the sea on its own, one water tile a round, and is still ready to act after landing from a boat."
       },
       "carrier": {
         "name": "Aircraft Carrier",
@@ -992,7 +992,7 @@
       },
       "amphibious_warfare": {
         "name": "Amphibious warfare",
-        "description": "Unlocks the marines: naval infantry that keep their actions after they land."
+        "description": "Unlocks the marines: naval infantry that can swim and keep their actions after they land."
       },
       "legions": {
         "name": "Legions",
@@ -1456,6 +1456,7 @@
         "carries": "Carries {{value}} land units",
         "dropsFar": "Can jump {{value}} tiles from its transport",
         "landsReady": "Landing costs only one action",
+        "swims": "Swims: one water tile a round",
         "needsRunway": "Loads and unloads on own airfields only",
         "airbase": "Airbase for {{value}} aircraft",
         "fuelLimit": "Must end rounds within {{value}} tiles of an airfield or carrier",
@@ -2618,7 +2619,7 @@
       "runwayReady": "Runway ready for boarding and unloading.",
       "helicopterLoads": "Can load and unload without a runway.",
       "areaAttack": "Area attack: half damage to eligible enemies within {{range}} of the target.",
-      "amphibious": "Amphibious: landing costs one action. Keeps remaining actions.",
+      "amphibious": "Amphibious: swims one water tile a round; stepping into water ends the turn. Landing from a boat costs one action.",
       "hangar": "Hangar {{used}}/{{total}}",
       "airbase": "Airbase: {{base}}",
       "less": "Less",
@@ -6101,6 +6102,7 @@
       "nothingToRepair": "Nothing is damaged",
       "nothingToAttack": "There is nothing to attack",
       "cannotCaptureAtRange": "A ranged unit cannot take over a building",
+      "swimming": "You can't attack from the water. Go ashore first.",
       "alreadyBuilt": "You already have as many of these as allowed",
       "noLibrary": "Needs a library",
       "universityBusy": "The university is busy",
@@ -9340,7 +9342,7 @@
       "marines": {
         "name": "Marineinfanterie",
         "name_plural": "Marineinfanterie",
-        "description": "Seesoldaten, die vom Meer aus landen und noch handeln können."
+        "description": "Seesoldaten, die selbst übers Meer kommen (ein Wasserfeld je Runde) und nach der Landung von einem Boot noch handeln können."
       },
       "carrier": {
         "name": "Flugzeugträger",
@@ -9969,7 +9971,7 @@
       },
       "amphibious_warfare": {
         "name": "Amphibienkrieg",
-        "description": "Schaltet die Marineinfanterie frei: Seesoldaten, die nach der Landung weiter handeln können."
+        "description": "Schaltet die Marineinfanterie frei: Seesoldaten, die schwimmen und nach der Landung weiter handeln können."
       },
       "legions": {
         "name": "Legionen",
@@ -10433,6 +10435,7 @@
         "carries": "Trägt {{value}} Landeinheiten",
         "dropsFar": "Kann {{value}} Felder weit aus dem Transporter abspringen",
         "landsReady": "Landen kostet nur eine Aktion",
+        "swims": "Schwimmt: ein Wasserfeld je Runde",
         "needsRunway": "Lädt und entlädt nur auf eigenen Flugplätzen",
         "airbase": "Stützpunkt für {{value}} Flugzeuge",
         "fuelLimit": "Muss Runden im Umkreis von {{value}} Feldern um Flugplatz oder Träger beenden",
@@ -11595,7 +11598,7 @@
       "runwayReady": "Landebahn bereit zum Einschiffen und Ausladen.",
       "helicopterLoads": "Kann ohne Landebahn ein- und ausladen.",
       "areaAttack": "Flächenangriff: halber Schaden an passenden Feinden im Umkreis von {{range}} um das Ziel.",
-      "amphibious": "Amphibisch: Anlanden kostet eine Aktion. Restliche Aktionen bleiben.",
+      "amphibious": "Amphibisch: schwimmt ein Wasserfeld je Runde; der Schritt ins Wasser beendet den Zug. Anlanden vom Boot kostet eine Aktion.",
       "hangar": "Hangar {{used}}/{{total}}",
       "airbase": "Basis: {{base}}",
       "less": "Weniger",
@@ -15078,6 +15081,7 @@
       "nothingToRepair": "Nichts ist beschädigt",
       "nothingToAttack": "Nichts anzugreifen",
       "cannotCaptureAtRange": "Fernkämpfer können keine Gebäude übernehmen",
+      "swimming": "Im Wasser kannst du nicht angreifen. Geh erst an Land.",
       "alreadyBuilt": "Du hast schon so viele wie erlaubt",
       "noLibrary": "Braucht eine Bibliothek",
       "universityBusy": "Die Universität ist belegt",

@@ -20,6 +20,7 @@ import 'terrain_events.dart';
 import 'territory.dart';
 import 'territory_rules.dart';
 import 'border_crossing.dart';
+import 'swim_rules.dart';
 
 class MovementRules {
   MovementRules._();
@@ -54,7 +55,10 @@ class MovementRules {
 
   /// Whether [unit] can walk the whole of [route] now.
   static bool fitsNow(GameState state, Unit unit, List<Position> route) =>
-      routeCost(state, unit, route) <= _budget(state, unit, 0);
+      routeCost(state, unit, route) <= _budget(state, unit, 0) &&
+      // A step into water is the last one of a turn.
+      (!SwimRules.canSwim(state, unit) ||
+          !route.take(route.length - 1).any((p) => SwimRules.isOpenWater(state, p)));
 
   static int fullReach(GameState state, Unit unit) =>
       unit.maxActions * strideOf(state, unit);
@@ -82,6 +86,7 @@ class MovementRules {
       cost += land.ownerIdAt(route[i].x, route[i].y) == unit.ownerID ? 1 : 2;
       if (cost > budget) break;
       end = route[i];
+      if (SwimRules.swimsOnto(state, unit, route[i])) break;
     }
     return end;
   }
@@ -115,7 +120,7 @@ class MovementRules {
     // A boat on the seabed of a drought cannot sail until the water is back.
     if (unit.isNaval && TerrainEvents.stranded(state, unit)) return ActionResult.fail(state, ActionError.stranded);
     final targetTile = state.map.getTile(target);
-    final landOk = targetTile.isWalkable || CombatRules.damAt(state, target);
+    final landOk = targetTile.isWalkable || CombatRules.damAt(state, target) || SwimRules.swimsOnto(state, unit, target);
     if (unit.isAir) {
       // Aircraft fly anywhere.
     } else if (unit.isNaval ? targetTile.type != TileType.water || CombatRules.damAt(state, target) : !landOk) {
@@ -164,7 +169,7 @@ class MovementRules {
     if (concealed.isNotEmpty || (unit.isNaval && mines.isNotEmpty) || cov) {
       route = PathFinder.path(state, unit, target, covert: cov);
       // The shortest way may not be the cheapest one, or be more than the unit can pay for.
-      if (route == null || routeCost(state, unit, route) > _budget(state, unit, 0)) {
+      if (route == null || !fitsNow(state, unit, route)) {
         route = PathFinder.cheapestRoute(state, unit, costs, target, covert: cov);
       }
       for (var i = 0; i < route.length; i++) {
@@ -330,6 +335,14 @@ class MovementRules {
         .keys
         .where((p) => p != unit.position)
         .toList();
+    // A tap on an own transport means boarding it, never swimming under it (the boats in reach are added below).
+    if (SwimRules.canSwim(state, unit)) {
+      final transports = {
+        for (final b in state.units)
+          if (b.ownerID == unit.ownerID && b.isNaval && NavalRules.capacity(b.type) > 0) b.position,
+      };
+      moves.removeWhere((p) => transports.contains(p) && SwimRules.isOpenWater(state, p));
+    }
     if (!unit.isNaval && !unit.isAir) {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final p = Position(x: unit.position.x + d.$1, y: unit.position.y + d.$2);

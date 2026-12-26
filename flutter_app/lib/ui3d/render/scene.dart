@@ -40,6 +40,9 @@ class SceneObject {
   /// Pixels it floats above [ground] (aircraft).
   final double lift;
 
+  /// A unit in the water on its own ([SwimRules]): drawn with a waterline.
+  final bool swimming;
+
   /// Area that reacts to a tap, in base pixels.
   final Rect hitBox;
 
@@ -68,6 +71,7 @@ class SceneObject {
     this.building,
     required this.ground,
     this.lift = 0,
+    this.swimming = false,
     required this.hitBox,
     required this.order,
     this.links = const [],
@@ -336,6 +340,11 @@ class SceneLayout {
       }
     }
     final buildingTiles = {for (final b in buildings) b.position, for (final b in enemyBuildings) b.position};
+    final dams = {
+      for (final list in [buildings, enemyBuildings])
+        for (final b in list)
+          if (b.type == BuildingType.dam) b.position,
+    };
     for (final MapEntry(key: at, value: troops) in tiles.entries) {
       final base = IsoProjection.toBase(at.x + 0.5, at.y + 0.5, h(at));
       final ground = [for (final t in troops) if (!t.air) t];
@@ -386,6 +395,7 @@ class SceneLayout {
             unit: u,
             ground: g,
             lift: lift,
+            swimming: u.spec.amphibious && field.tileAt(at.x, at.y).type == TileType.water && !dams.contains(at),
             // The count above the front figure can be tapped too.
             hitBox: Rect.fromLTRB(g.dx - hw, g.dy - lift - ht - (carries ? badgeHeight + 4 : 0), g.dx + hw, g.dy - lift + 6),
             // The front figure over the two behind it; aircraft over all.
