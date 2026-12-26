@@ -6799,13 +6799,13 @@
           "elephants": "Break the elephants",
           "surrender": "Beat Porus until he surrenders",
           "riders": "Lose at most 8 riders",
-          "fast": "Win by round 40"
+          "ford": "Stay at the ford until the elephants break"
         },
         "hint": {
           "bows": "Archers weaken elephants. Pikes are the wall they run into."
         },
         "act": {
-          "elephants": "You are across. The king sends his elephants.",
+          "elephants": "You are across. The king sends his elephants. Break them before you push on.",
           "surrender": "The elephants are broken. Porus throws in everything."
         },
         "lose": {
@@ -6944,6 +6944,9 @@
       "roundsLeft": "{{count}} round left",
       "roundsLeft_plural": "{{count}} rounds left",
       "genghis_01": {
+        "waiting": {
+          "pursuit": "Börte's cart"
+        },
         "title": "The Stolen Bride",
         "brief": "The Merkits have taken Börte. Toghrul lends you riders. Break their camp and bring her home. Börte's cart must not be destroyed.",
         "when": "About 1180 · Mongolian steppe",
@@ -14592,13 +14595,13 @@
           "elephants": "Brich die Elefanten",
           "surrender": "Schlag Poros, bis er sich ergibt",
           "riders": "Verliere höchstens 8 Reiter",
-          "fast": "Siege bis Runde 40"
+          "ford": "Bleib an der Furt, bis die Elefanten brechen"
         },
         "hint": {
           "bows": "Bogenschützen schwächen Elefanten. Piken sind die Wand, in die sie laufen."
         },
         "act": {
-          "elephants": "Du bist drüben. Der König schickt seine Elefanten.",
+          "elephants": "Du bist drüben. Der König schickt seine Elefanten. Brich sie, bevor du vorrückst.",
           "surrender": "Die Elefanten sind gebrochen. Poros wirft alles nach vorn."
         },
         "lose": {
@@ -14737,6 +14740,9 @@
       "roundsLeft": "Noch {{count}} Runde",
       "roundsLeft_plural": "Noch {{count}} Runden",
       "genghis_01": {
+        "waiting": {
+          "pursuit": "Börtes Wagen"
+        },
         "title": "Die geraubte Braut",
         "brief": "Die Merkiten haben Börte verschleppt. Toghrul leiht dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.",
         "when": "Um 1180 · Mongolische Steppe",
