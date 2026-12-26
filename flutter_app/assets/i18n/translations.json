@@ -6968,6 +6968,16 @@
       "actStamp": "Act {{number}} · {{name}}",
       "newGoal": "New goal: {{goals}}",
       "newGoal_plural": "New goals: {{goals}}",
+      "arrive": {
+        "title": "Reinforcements on the way",
+        "enemy": "Enemies arrive in {{count}} round.",
+        "enemy_plural": "Enemies arrive in {{count}} rounds.",
+        "own": "Your reinforcements arrive in {{count}} round.",
+        "own_plural": "Your reinforcements arrive in {{count}} rounds.",
+        "ally": "Allies arrive in {{count}} round.",
+        "ally_plural": "Allies arrive in {{count}} rounds."
+      },
+      "showOnMap": "Show on map",
       "continue": "Continue",
       "enemyShort": "Enemy {{left}}/{{total}}",
       "enemyArmy": "Enemy army: {{left}} of {{total}} units",
@@ -15012,6 +15022,16 @@
       "actStamp": "Akt {{number}} · {{name}}",
       "newGoal": "Neues Ziel: {{goals}}",
       "newGoal_plural": "Neue Ziele: {{goals}}",
+      "arrive": {
+        "title": "Verstärkung im Anmarsch",
+        "enemy": "Gegner treffen in {{count}} Runde ein.",
+        "enemy_plural": "Gegner treffen in {{count}} Runden ein.",
+        "own": "Deine Verstärkung trifft in {{count}} Runde ein.",
+        "own_plural": "Deine Verstärkung trifft in {{count}} Runden ein.",
+        "ally": "Verbündete treffen in {{count}} Runde ein.",
+        "ally_plural": "Verbündete treffen in {{count}} Runden ein."
+      },
+      "showOnMap": "Auf Karte zeigen",
       "continue": "Weiter",
       "enemyShort": "Feind {{left}}/{{total}}",
       "enemyArmy": "Feindheer: {{left}} von {{total}} Einheiten",
