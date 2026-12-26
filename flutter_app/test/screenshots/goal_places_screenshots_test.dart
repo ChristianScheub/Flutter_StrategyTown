@@ -68,7 +68,8 @@ void main() {
         await settle(tester, frames: 4, realMs: 5);
         await shoot(tester, name);
         await tester.tap(row);
-        await settle(tester, frames: 30, realMs: 5);
+        // (the ring round the place goes after two and a half seconds)
+        await settle(tester, frames: 10, realMs: 5);
         await shoot(tester, '${name}_shown');
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 5));
