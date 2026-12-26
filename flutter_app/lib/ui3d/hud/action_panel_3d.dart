@@ -198,6 +198,10 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   /// Where a sent unit is heading and why it waits (null: not under way).
   final Widget? travelStatus;
 
+  /// [travelStatus] asks something of the player (the unit waits): where the height is short it comes first and is read from its
+  /// first line, with a sign when more lies below.
+  final bool statusWaits;
+
   /// The buttons of the bar for "Send to…" and "Stop" (none for a unit that cannot be sent).
   final List<Widget> travelButtons;
 
@@ -244,6 +248,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     this.leadExtra,
     this.trailExtra,
     this.travelStatus,
+    this.statusWaits = false,
     this.travelButtons = const [],
     this.buildNote,
     this.foundNote,
@@ -1050,7 +1055,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           const SizedBox(width: 6),
           Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 12.5))),
         ]));
+    // A waiting unit's question on a low screen: first, and read from the top.
+    final asks = widget.statusWaits && widget.travelStatus != null && mine && unit != null && size.height < 560;
     final above = cardOpen ? const <Widget>[] : <Widget>[
+      if (asks) widget.travelStatus!,
       if (_info) line(_infoPanel(unit, building, big, mine, threat, breach)),
       if (unit != null && widget.topBanner != null) widget.topBanner!,
       // Standing in reach of an enemy tower: what its shot does tonight.
@@ -1063,7 +1071,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (!_info && mine && unit != null && unit.type == UnitType.spy) line(SpyAction(state: widget.gameState, spy: unit)),
       if (!_info && mine && unit != null && unit.spec.runway && NavalRules.runwayMissing(widget.gameState, unit))
         warning(Icons.flight_rounded, HudStyle.gold, context.t('actionPanel:needsAirfield')),
-      if (mine && unit != null && widget.travelStatus != null) widget.travelStatus!,
+      if (!asks && mine && unit != null && widget.travelStatus != null) widget.travelStatus!,
       if (extra != null && !(_crowded ? !_opened : _folded) && !inline) line(extra),
     ];
     final rows = <Widget>[
@@ -1092,10 +1100,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         // "Info" is opened); the bar keeps its place.
         if (rows.isNotEmpty)
           Flexible(
-            child: _info
-                // "Info" reads from the top and says when there is more below.
+            child: _info || asks
+                // "Info" (and a question) reads from the top and says when there is more below.
                 ? ScrollHint(
-                    key: const ValueKey('over-info'),
+                    key: ValueKey(_info ? 'over-info' : 'over-asks'),
                     child: Column(
                         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))
                 : SingleChildScrollView(

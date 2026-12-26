@@ -5,10 +5,13 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../utils/unit_names.dart';
 import '../hud/hud_style.dart';
+import '../hud/game_hud_3d.dart' show ScrollsItself;
 import '../hud/model_icon.dart';
+import '../hud/scroll_hint.dart';
+import '../hud/troop_panel_3d.dart' show CardButtons;
 
 /// Before a march is given: where to, how long, and who goes along.
-class MarchCard extends StatelessWidget {
+class MarchCard extends StatelessWidget with ScrollsItself {
   /// "33 Knights + 2 Archers".
   final String name;
   final UnitType type;
@@ -51,21 +54,38 @@ class MarchCard extends StatelessWidget {
     this.together = false,
     this.onTogether,
     this.borders,
+    this.attackers,
   });
+
+  /// How many of the units attack the enemy building there (null: an ordinary march): the card says so.
+  final int? attackers;
 
   @override
   Widget build(BuildContext context) {
     final t = turns;
+    final attack = attackers;
+    final cancel = OutlinedButton(onPressed: onCancel, child: Text(context.t('common:cancel')));
+    final label = context.t(attack == null ? 'marchCards:marchUnits' : 'marchCards:attackUnits', args: {'units': attack ?? units});
+    final go = FilledButton.icon(
+      key: const Key('marchGo'),
+      onPressed: onMarch,
+      icon: const Icon(Icons.east, size: 18),
+      label: Text(label),
+    );
     return HudPanel(
       key: const Key('marchCard'),
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // The words scroll where the screen is low; the buttons stay in view.
+        Flexible(
+          child: ScrollHint(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           ModelIcon.unit(type, size: 40),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(context.t('marchCards:march', args: {'name': name}),
+              Text(context.t(attack == null ? 'marchCards:march' : 'marchCards:attack', args: {'name': name}),
                   style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16.5)),
               const SizedBox(height: 2),
               Text.rich(
@@ -85,7 +105,10 @@ class MarchCard extends StatelessWidget {
             ]),
           ),
         ]),
-        if (staging) _Line(Icons.flag_outlined, context.t('marchCards:staging')),
+        if (attack != null)
+          _Line(Icons.flag_outlined, context.t('marchCards:attackThere'))
+        else if (staging)
+          _Line(Icons.flag_outlined, context.t('marchCards:staging')),
         if (borders != null)
           _Line(Icons.gpp_maybe, context.t('marchCards:borders', args: {'borders': borders!})),
         if (others != null)
@@ -109,20 +132,12 @@ class MarchCard extends StatelessWidget {
               Switch(key: const Key('marchTogether'), value: together, onChanged: onTogether),
             ]),
           ),
-        _Line(Icons.front_hand_outlined, context.t('marchCards:onTheWay')),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: OutlinedButton(onPressed: onCancel, child: Text(context.t('common:cancel')))),
-          const SizedBox(width: 8),
-          Expanded(
-            child: FilledButton.icon(
-              key: const Key('marchGo'),
-              onPressed: onMarch,
-              icon: const Icon(Icons.east, size: 18),
-              label: Text(context.t('marchCards:marchUnits', args: {'units': units})),
-            ),
+        _Line(Icons.front_hand_outlined, context.t(attack == null ? 'marchCards:onTheWay' : 'marchCards:everyRound')),
+            ]),
           ),
-        ]),
+        ),
+        const SizedBox(height: 10),
+        CardButtons(cancel: cancel, main: go, labels: [context.t('common:cancel'), label]),
       ]),
     );
   }
