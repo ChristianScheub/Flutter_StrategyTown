@@ -43,3 +43,27 @@ Position? _nearestFoe(Bot bot, Position from) {
   }
   return best;
 }
+
+/// The commander comes along: after [army] has moved he walks to the middle of his men.
+void Function(Bot) withCommander(void Function(Bot) army) => (bot) {
+      army(bot);
+      final men = _army(bot);
+      if (men.isEmpty) return;
+      final middle = Position(
+          x: men.map((u) => u.position.x).reduce((a, b) => a + b) ~/ men.length,
+          y: men.map((u) => u.position.y).reduce((a, b) => a + b) ~/ men.length);
+      for (final u in bot.mine(UnitType.commander)) {
+        bot.march(u.id, middle);
+        bot.strike([u.id]);
+      }
+    };
+
+/// The commander stays just behind the man furthest back.
+void Function(Bot) withCommanderBehind(void Function(Bot) army) => (bot) {
+      army(bot);
+      final men = [for (final u in _army(bot)) u.position]..sort((a, b) => a.x - b.x);
+      if (men.isEmpty) return;
+      for (final u in bot.mine(UnitType.commander)) {
+        bot.march(u.id, Position(x: men.first.x - 1, y: men.first.y));
+      }
+    };

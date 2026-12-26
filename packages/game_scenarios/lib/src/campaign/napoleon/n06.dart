@@ -35,7 +35,11 @@ final napoleonJena = mission(
   alliances: const [Alliance(['first', 'second', 'ruechel'])],
   objectives: Objectives(
     stages: const [
-      Stage('first', [Goal('first', GroupBroken({'first'}, fewerThan: 7))]),
+      // Ruechel is coming up behind the army: whoever throws everything forward has not secured the camp.
+      Stage('first', [
+        Goal('first', GroupBroken({'first'}, fewerThan: 7)),
+        Goal('camp', Units(min: 6, area: Area(2, 6, 5, 12))),
+      ]),
       Stage('second', [Goal('second', GroupBroken({'second'}, fewerThan: 7))], triggers: [
         Trigger('ruechel', StageAge(0), [
           Spawn('ruechel', [

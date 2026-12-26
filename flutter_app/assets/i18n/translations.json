@@ -7428,10 +7428,11 @@
       },
       "napoleon_02": {
         "title": "The Bridge at Lodi",
-        "brief": "One bridge, their guns at the far end. Send your soldier troops, or find the ford the Austrians forgot.",
+        "brief": "One bridge, their guns at the far end. Storm it, and find the ford the Austrians forgot.",
         "goal": {
           "cross": "Bring 6 units across the river",
           "guns": "Destroy the Austrian guns",
+          "ford": "Hold the far end of the ford with 3 units",
           "few": "Lose at most 9 units",
           "fast": "Win by round 18"
         },
@@ -7439,8 +7440,7 @@
           "guns": "Cross together and keep your general with you. Your cannons reach from the far end."
         },
         "lose": {
-          "1": "Fewer than 6 units are left",
-          "2": "Your commander falls"
+          "1": "Fewer than 6 units are left"
         },
         "when": "May 1796 · Lodi, Italy",
         "story": "Toulon made you a general at 24. Now you lead the French army in Italy against Austria, which rules large parts of it, and its ally, the kingdom of Piedmont. Piedmont has already stopped fighting. The Austrians are falling back and hold the river Adda."
@@ -7451,6 +7451,7 @@
         "goal": {
           "charges": "Break all three Mamluk charges",
           "camp": "Catch the Mamluk baggage train before the Nile",
+          "road": "Post 4 units on the Nile road by round 9",
           "few": "Lose at most 17 units",
           "fast": "Win by round 32"
         },
@@ -7460,7 +7461,8 @@
         },
         "lose": {
           "1": "5 of their train reach the Nile",
-          "2": "Fewer than 12 units are left"
+          "2": "Fewer than 12 units are left",
+          "3": "The road to the Nile is still open in round 10"
         },
         "when": "July 1798 · Egypt",
         "story": "Italy made you famous. Britain fights on, and its fleet rules the seas. So you have taken an army to Egypt, to strike at British trade and the way to India. The land is ruled by the Mamluks, mounted warriors. You have landed and now march on Cairo."
@@ -7517,6 +7519,7 @@
         "goal": {
           "first": "Beat the first Prussian corps",
           "second": "Beat the second Prussian corps",
+          "camp": "Keep 6 units at your camp",
           "fast": "Win by round 30",
           "few": "Lose at most 24 units"
         },
@@ -7537,6 +7540,7 @@
         "goal": {
           "fleches": "Take the small redoubts",
           "redoubt": "Take the Great Redoubt and keep your camp",
+          "camp": "Keep 4 units at your camp",
           "guard": "Keep all your soldier troops (the Guard)",
           "army": "Keep at least 18 units"
         },
@@ -15489,10 +15493,11 @@
       },
       "napoleon_02": {
         "title": "Die Brücke von Lodi",
-        "brief": "Eine Brücke, am anderen Ende ihre Geschütze. Schick die Soldatentrupps oder finde die Furt, die die Österreicher vergessen haben.",
+        "brief": "Eine Brücke, am anderen Ende ihre Geschütze. Stürm sie und finde die Furt, die die Österreicher vergessen haben.",
         "goal": {
           "cross": "Bring 6 Einheiten über den Fluss",
           "guns": "Zerstöre die österreichischen Geschütze",
+          "ford": "Halte das andere Ende der Furt mit 3 Einheiten",
           "few": "Verliere höchstens 9 Einheiten",
           "fast": "Siege bis Runde 18"
         },
@@ -15500,8 +15505,7 @@
           "guns": "Geh geschlossen hinüber, der Feldherr bleibt dabei. Vom Brückenende treffen deine Kanonen."
         },
         "lose": {
-          "1": "Weniger als 6 Einheiten übrig sind",
-          "2": "Dein Feldherr fällt"
+          "1": "Weniger als 6 Einheiten übrig sind"
         },
         "when": "Mai 1796 · Lodi, Italien",
         "story": "Toulon hat dich mit 24 Jahren zum General gemacht. Nun führst du Frankreichs Heer in Italien gegen Österreich, das dort weite Gebiete beherrscht, und das verbündete Königreich Piemont. Piemont hat schon aufgegeben. Die Österreicher weichen und halten den Fluss Adda."
@@ -15512,6 +15516,7 @@
         "goal": {
           "charges": "Zerschlage alle drei Mamlukenangriffe",
           "camp": "Fang den Mamlukentross vor dem Nil ab",
+          "road": "Bis Runde 9: 4 Einheiten auf den Weg zum Nil",
           "few": "Verliere höchstens 17 Einheiten",
           "fast": "Siege bis Runde 32"
         },
@@ -15521,7 +15526,8 @@
         },
         "lose": {
           "1": "5 aus dem Tross den Nil erreichen",
-          "2": "Weniger als 12 Einheiten übrig sind"
+          "2": "Weniger als 12 Einheiten übrig sind",
+          "3": "Der Weg zum Nil in Runde 10 noch offen ist"
         },
         "when": "Juli 1798 · Ägypten",
         "story": "Italien hat dich berühmt gemacht. Großbritannien kämpft weiter, und seine Flotte beherrscht die Meere. So führtest du ein Heer nach Ägypten, gegen Britanniens Handel und Weg nach Indien. Dort herrschen die Mamluken, Reiterkrieger. Du bist gelandet und ziehst nun auf Kairo."
@@ -15578,6 +15584,7 @@
         "goal": {
           "first": "Schlage das erste preußische Korps",
           "second": "Schlage das zweite preußische Korps",
+          "camp": "Lass 6 Einheiten bei deinem Lager",
           "fast": "Siege bis Runde 30",
           "few": "Verliere höchstens 24 Einheiten"
         },
@@ -15598,6 +15605,7 @@
         "goal": {
           "fleches": "Nimm die kleinen Schanzen",
           "redoubt": "Nimm die Große Schanze und halte dein Lager",
+          "camp": "Lass 4 Einheiten bei deinem Lager",
           "guard": "Behalte alle Soldatentrupps (die Garde)",
           "army": "Behalte mindestens 18 Einheiten"
         },

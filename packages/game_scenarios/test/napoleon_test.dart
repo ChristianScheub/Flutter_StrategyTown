@@ -200,9 +200,17 @@ void main() {
     'below': [Position(x: 17, y: 24), Position(x: 40, y: 23)],
   });
 
-  // Attacking and nothing else wins none of them, whether the army moves as one or every unit for itself.
+  // Attacking and nothing else wins none of them, whether the army moves as one or every unit for itself, and whether
+  // the commander stays at home, comes along among the men or keeps behind them.
   for (final m in missions) {
-    for (final (name, stubborn) in const [('the whole army at the nearest enemy', blunt), ('every unit at its own nearest enemy', bluntEach)]) {
+    for (final (name, stubborn) in [
+      ('the whole army at the nearest enemy', blunt),
+      ('every unit at its own nearest enemy', bluntEach),
+      ('the whole army and the commander at the nearest enemy', withCommander(blunt)),
+      ('every unit at its own nearest enemy, the commander with them', withCommander(bluntEach)),
+      ('the whole army at the nearest enemy, the commander behind it', withCommanderBehind(blunt)),
+      ('every unit at its own nearest enemy, the commander behind them', withCommanderBehind(bluntEach)),
+    ]) {
       test('${m.id} is not won by sending $name', () {
         for (final seed in const [1, 5, 9]) {
           GameRng.seed(seed);

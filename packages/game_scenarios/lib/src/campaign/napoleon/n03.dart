@@ -32,6 +32,8 @@ final napoleonPyramids = mission(
   alliances: const [Alliance(['charge', 'camp'])],
   objectives: Objectives(
     stages: const [
+      // First the road to the river is barred: whoever only runs at the enemy leaves it open.
+      Stage('road', [Goal('road', Units(min: 4, area: Area(3, 8, 5, 16)))]),
       Stage('charges', [Goal('charges', GroupBroken({'charge1', 'charge2', 'charge3'}, fewerThan: 6))]),
       Stage('camp', [Goal('camp', GroupBroken({'camp'}, fewerThan: 5))]),
     ],
@@ -50,7 +52,7 @@ final napoleonPyramids = mission(
       Order('charge', Assault(), groups: {'charge3'}, when: AnyOf([Fired('third'), Fired('struck3')])),
       Order('camp', Advance(Area(3, 10, 4, 14)), when: AnyOf([InStage('camp'), RoundReached(8), Fired('campStruck')])),
     ],
-    defeat: const [GroupIn({'camp'}, Area(3, 8, 5, 16), min: 5), Not(Units(min: 12))],
+    defeat: const [GroupIn({'camp'}, Area(3, 8, 5, 16), min: 5), Not(Units(min: 12)), AllOf([InStage('road'), RoundReached(10)])],
     roundLimit: 45,
     stars: const [
       Goal('few', LostAtMost(17, units: {UnitType.musketeer, UnitType.cannon, UnitType.dragoon})),
@@ -58,8 +60,8 @@ final napoleonPyramids = mission(
     ],
     locks: powderAge,
     hints: const [
-      Hint('square', AllOf([InStage('charges'), Not(RoundReached(6))])),
-      Hint('train', AllOf([InStage('charges'), RoundReached(6)])),
+      Hint('square', AllOf([Not(InStage('camp')), Not(RoundReached(6))])),
+      Hint('train', AllOf([Not(InStage('camp')), RoundReached(6)])),
     ],
   ),
 );

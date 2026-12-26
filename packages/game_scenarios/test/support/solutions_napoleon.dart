@@ -26,13 +26,21 @@ final Map<String, Policy Function()> napoleonSolutions = {
         skirmish(bot);
       },
   'napoleon_02': () => (bot) {
+        // Three horsemen over the ford, to hold its far end.
+        final riders = [if (group(bot, 'guns').length <= 2) for (final u in bot.mine(UnitType.dragoon)) u.id];
+        for (final id in riders) {
+          bot.march(id, at(21, 17));
+          bot.strike([id]);
+        }
+        detached.addAll(riders);
         stageOf(bot) == 'cross' ? walk(bot, at(22, 9)) : against(bot, ['guns', 'returning'], at(22, 9));
+        detached.clear();
         generalBehind(bot, 1);
       },
-  'napoleon_03': () => (bot) {
+  'napoleon_03': () => (bot) => holdPost(bot, 4, at(4, 12), () {
         final camp = group(bot, 'camp');
         final gone = camp.any((p) => p.x < 28);
-        if (stageOf(bot) == 'charges' && !camp.any((p) => p.x < 14)) {
+        if (stageOf(bot) != 'camp' && !camp.any((p) => p.x < 14)) {
           stand(bot, at(13, 16));
         } else if (camp.any((p) => p.x < 13)) {
           // Bar the road to the river.
@@ -49,7 +57,7 @@ final Map<String, Policy Function()> napoleonSolutions = {
             bot.strike([u.id]);
           }
         }
-      },
+      }),
   'napoleon_04': () => (bot) => stageOf(bot) == 'back' ? walk(bot, at(14, 10)) : against(bot, ['austrians', 'flank'], at(20, 10)),
   'napoleon_05': () => (bot) {
         switch (stageOf(bot)) {
@@ -61,18 +69,18 @@ final Map<String, Policy Function()> napoleonSolutions = {
             against(bot, ['russian', 'allies.columns', 'allies.centre', 'allies.general'], at(30, 14));
         }
       },
-  'napoleon_06': () => (bot) {
+  'napoleon_06': () => (bot) => holdPost(bot, stageOf(bot) == 'first' ? 7 : 0, at(3, 9), () {
         stageOf(bot) == 'first' ? against(bot, ['first'], at(24, 5)) : against(bot, ['ruechel', 'second'], at(24, 8));
         // Ruechel comes in behind the army: the general stays close to the men.
-        generalBehind(bot, 1);
-      },
-  'napoleon_07': () => (bot) {
+        generalAway(bot, at(3, 9));
+      }),
+  'napoleon_07': () => (bot) => holdPost(bot, 6, at(4, 12), () {
         final enemy = bot.state.getBuildingAt(at(24, 8))?.ownerID;
         final target = stageOf(bot) == 'fleches'
             ? (enemy != null && enemy != bot.me ? at(24, 8) : at(24, 17))
             : at(31, 12);
         skirmish(bot);
-        for (final u in [...bot.mine()]) {
+        for (final u in [...bot.mine().where((u) => !detached.contains(u.id))]) {
           if (!u.isCombatUnit || u.type == UnitType.commander || bot.unit(u.id) == null) continue;
           // The Guard stays back; the dragoons take the redoubts.
           if (u.type == UnitType.soldierTroop) continue;
@@ -82,7 +90,7 @@ final Map<String, Policy Function()> napoleonSolutions = {
           bot.run(Attack(bot.me, u.id, target));
         }
         skirmish(bot);
-      },
+      }),
   'napoleon_08': () => (bot) {
         huntAll(bot, at(24, 7));
         if (bot.state.turn > 5) {
@@ -150,5 +158,30 @@ void generalBehind(Bot bot, int towards) {
   final rear = men.first;
   for (final u in bot.mine(UnitType.commander)) {
     bot.march(u.id, at(rear.x - towards, rear.y));
+  }
+}
+
+/// [count] fighters, the ones nearest to [post], go there, stay and hit whoever comes; [army] is played with the rest.
+void holdPost(Bot bot, int count, Position post, void Function() army) {
+  final men = fighters(bot)
+    ..sort((a, b) => Bot.distance(bot.unit(a)!.position, post).compareTo(Bot.distance(bot.unit(b)!.position, post)));
+  final guard = men.take(count).toList();
+  for (final id in guard) {
+    if (Bot.distance(bot.unit(id)!.position, post) > 1) bot.march(id, post);
+    bot.strike([id]);
+  }
+  detached.addAll(guard);
+  try {
+    army();
+  } finally {
+    detached.clear();
+  }
+}
+
+
+/// The general stays at [place], out of the way of the fight.
+void generalAway(Bot bot, Position place) {
+  for (final u in bot.mine(UnitType.commander)) {
+    bot.march(u.id, place);
   }
 }

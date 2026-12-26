@@ -34,7 +34,8 @@ final napoleonLodi = mission(
   objectives: Objectives(
     stages: const [
       Stage('cross', [Goal('cross', GroupIn({'army'}, Area(19, 1, 32, 18), min: 6))]),
-      Stage('guns', [Goal('guns', GroupBeaten('guns'))]),
+      // The ford the Austrians forgot: whoever only throws everything at the bridge and the guns leaves it unheld.
+      Stage('guns', [Goal('guns', GroupBeaten('guns')), Goal('ford', GroupIn({'army'}, Area(19, 15, 24, 18), min: 3))]),
     ],
     triggers: const [
       Trigger('returns', GroupIn({'army'}, Area(19, 1, 32, 18)), [
@@ -44,7 +45,7 @@ final napoleonLodi = mission(
         ], tag: 'returning'),
       ], warning: 2),
     ],
-    defeat: const [Not(Units(min: 6)), commanderLost],
+    defeat: const [Not(Units(min: 6))],
     roundLimit: 40,
     stars: const [Goal('few', LostAtMost(9, units: {UnitType.musketeer, UnitType.soldierTroop, UnitType.dragoon, UnitType.cannon})), Goal('fast', ByRound(18))],
     locks: powderAge,
