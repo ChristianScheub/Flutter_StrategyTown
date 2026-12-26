@@ -182,7 +182,7 @@ See the three acts in section 5.
 - **Defeat**: both carts are lost, or fewer than 8 fighters are left; the round limit passes.
 - **Town**: your camp town at the start of the road.
 - **Twist**: a second fort's garrison sallies against your baggage.
-- **Map**: two valleys with a fort each, a long mountain spur between them, a ford at the end.
+- **Map**: two valleys with a fort each, a long mountain spur between them, a ford at the end. The camp on the Hydaspes, where mission 9 ends, is marked by four houses of yours.
 - **Troops**: you 10 pikemen, 6 soldier troops, 4 riders, 4 archers, 1 ram, 1 commander, 2 farmers (26 fighters).
   Hill people 2 forts with 8 soldier troops and 4 archers each, sally 6.
 - **Limit**: 70. **Food**: 4800. **Stars**: see Texts.
@@ -256,8 +256,8 @@ soldier troops, 3 archers and 4 in the Sacred Band; mission 5 takes the gate tow
 Persepolis; mission 6 opens the gap when your riders swing far out to the side; in mission 7 riders who crossed lower
 down go for the catapults on their way to the river; in mission 8 the three raids come in the first rounds. At the
 Hydaspes the king stands behind his fortress in a corner walled by mountains, the way in held by six men, so that no
-ride round his army reaches him (`hydaspes_test.dart`). The camp on the Hydaspes, where mission 9 ends, is marked by four
-houses of yours.
+ride round his army reaches him (`hydaspes_test.dart`). One star asks to stay at the ford until the elephants break: marching at
+the nearest enemy wins without it (`naive_player_test.dart`).
 
 ## 10. After the history review
 

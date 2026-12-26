@@ -2,6 +2,7 @@
 // pictures of the selection bar (unit_bar_screenshots_test.dart).
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
@@ -64,6 +65,8 @@ ThemeData shotTheme() {
   return t.copyWith(
     textTheme: t.textTheme.apply(fontFamilyFallback: emoji),
     primaryTextTheme: t.primaryTextTheme.apply(fontFamilyFallback: emoji),
+    snackBarTheme: t.snackBarTheme.copyWith(
+        contentTextStyle: (t.snackBarTheme.contentTextStyle ?? const TextStyle()).copyWith(fontFamily: 'Roboto')),
   );
 }
 
@@ -163,7 +166,12 @@ Future<ProviderContainer> openGame(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: c,
-      child: shootable(MaterialApp(theme: shotTheme(), home: const GameScreen(), debugShowCheckedModeBanner: false)),
+      child: shootable(MaterialApp(
+          theme: shotTheme(),
+          localizationsDelegates: AppTexts.delegates,
+          supportedLocales: AppTexts.locales,
+          home: const GameScreen(),
+          debugShowCheckedModeBanner: false)),
     ),
   );
   await settle(tester, frames: 6);

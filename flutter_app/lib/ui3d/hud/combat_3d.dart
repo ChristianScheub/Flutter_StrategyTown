@@ -315,6 +315,9 @@ class Clash {
   final String defender;
   final String defenderEmoji;
 
+  /// The unit or building that was hit.
+  final String? defenderId;
+
   /// What met, for the drawn icons (null: the emoji is shown).
   final UnitType? attackerType;
   final UnitType? defenderUnit;
@@ -329,6 +332,7 @@ class Clash {
     required this.attackerEmoji,
     required this.defender,
     required this.defenderEmoji,
+    this.defenderId,
     this.attackerType,
     this.defenderUnit,
     this.defenderBuilding,
@@ -363,6 +367,7 @@ class Clash {
         attackerType: was.type,
         defender: u.type.nameIn(null),
         defenderEmoji: u.emoji,
+        defenderId: u.id,
         defenderUnit: u.type,
         damage: u.currentHealth - (left?.currentHealth ?? 0),
         destroyed: left == null,
@@ -382,6 +387,7 @@ class Clash {
         attackerType: was.type,
         defender: CombatPreview.buildingName(b.type),
         defenderEmoji: '🏰',
+        defenderId: b.id,
         defenderBuilding: b.type,
         damage: left == null ? b.currentHealth : (captured ? 0 : b.currentHealth - left.currentHealth),
         destroyed: left == null,

@@ -26,6 +26,7 @@ List<SceneLayer> overlayLayers() {
           f.input.territory,
           f.input.map.enemyBuildings,
           f.input.map.enemyUnits,
+          OwnerColors.assigned,
           far = TerritoryPlan.farAt(f.zoom, was: far),
         ],
         planOf: (f) => TerritoryPlan.of(
@@ -62,13 +63,16 @@ List<SceneLayer> overlayLayers() {
           f.input.map.travelRoutes,
           f.input.map.exploreMarks,
           f.input.map.rallyFlags,
+          f.input.map.arrivals,
+          f.input.map.waiting,
           f.input.map.rallyPath,
           f.input.map.units,
         ],
         planOf: (f) {
           final m = f.input.map;
           return TravelPlan.from(
-            destinations: [...m.travelDestinations, for (final flag in m.rallyFlags) flag.position],
+            // (the realistic map has no numbered marks yet: a flag where something arrives)
+            destinations: [...m.travelDestinations, for (final flag in m.rallyFlags) flag.position, for (final c in m.arrivals) c.place, for (final w in m.waiting) w.place],
             path: m.rallyPath,
             routes: m.travelRoutes,
             units: m.units,

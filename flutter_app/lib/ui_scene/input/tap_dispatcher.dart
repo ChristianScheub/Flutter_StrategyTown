@@ -58,12 +58,20 @@ class TapDispatcher {
       enemyBuildings: m.enemyBuildings,
       selectedUnitId: m.selectedUnitId,
       validMoves: m.validMovePositions,
+      picksTile: m.picksTile,
+      boards: m.boards,
     ).resolve(object: object, tile: figure?.position ?? tile);
   }
 
   /// Sends [tap] to the game. [onTile] sees every tile tap first (the founding note).
   void dispatch(BuildContext context, MapTap tap, {void Function(Position)? onTile}) {
     final m = input.map;
+    final at = switch (tap) {
+      TapTile(:final position) || ChooseAt(:final position) => position,
+      TapUnit(:final id) => m.units.where((u) => u.id == id).firstOrNull?.position,
+      TapBuilding() => null,
+    };
+    if (at != null) m.onTapAt?.call(at);
     switch (tap) {
       case TapTile(:final position):
         onTile?.call(position);

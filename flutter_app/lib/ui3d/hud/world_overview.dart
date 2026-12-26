@@ -17,6 +17,7 @@ import 'hud_style.dart';
 import 'faction_view.dart';
 import '../../l10n/engine_texts.dart';
 import '../../l10n/player_names.dart';
+import 'allies.dart';
 
 /// A city on the world overview.
 class OverviewCity {
@@ -670,9 +671,10 @@ class _OverviewPainter extends CustomPainter {
     for (final c in data.rivals) {
       if ((2 * c.reach + 1) * tileOnScreen < ringFrom) continue;
       final ring = _diamond(c.position, c.reach);
-      fill.color = WorldOverview._rivalColor.withValues(alpha: 0.14);
+      final colour = Allies.mark(c.ownerId, WorldOverview._rivalColor);
+      fill.color = colour.withValues(alpha: 0.14);
       canvas.drawPath(ring, fill);
-      stroke.color = WorldOverview._rivalColor;
+      stroke.color = colour;
       _dashes(canvas, ring, stroke, 6 * px, 4 * px);
     }
 
@@ -732,7 +734,7 @@ class _OverviewPainter extends CustomPainter {
     }
     final crowded = data.isCrowded;
     for (final c in data.rivals) {
-      marker(c, WorldOverview._rivalColor, crowded ? 2.2 : 4.5, outline: !crowded);
+      marker(c, Allies.mark(c.ownerId, WorldOverview._rivalColor), crowded ? 2.2 : 4.5, outline: !crowded);
     }
     for (final c in data.mine) {
       marker(c, WorldOverview._mineColor, 5, outline: true);
