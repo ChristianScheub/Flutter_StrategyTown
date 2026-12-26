@@ -4,7 +4,7 @@ import '../mission_kit.dart';
 import '../sketch.dart';
 import 'hannibal_kit.dart';
 
-/// 5. The Alps, 218 BC: up to the pass and down into Italy, through three ambushes.
+/// 5. The Alps, 218 BC: up to the pass and down into Italy, through four ambushes.
 final hannibalAlps = mission(
   id: 'hannibal_05',
   title: 'The Alps',
