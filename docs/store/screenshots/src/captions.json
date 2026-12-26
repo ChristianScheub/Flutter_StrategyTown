@@ -4,6 +4,10 @@
     "de": "Städte gründen. Zeitalter erforschen.",
     "en": "Found cities. Research the ages."
   },
+  "full": {
+    "de": "Vollversion",
+    "en": "Full version"
+  },
   "shots": [
     {
       "file": "1-realm",
@@ -17,6 +21,7 @@
     },
     {
       "file": "3-europe",
+      "full": true,
       "de": "Europa um 1300",
       "en": "Europe around 1300"
     },
@@ -27,16 +32,19 @@
     },
     {
       "file": "5-editor",
+      "full": true,
       "de": "Eigene Karten gestalten",
       "en": "Shape your own maps"
     },
     {
       "file": "6-campaign",
+      "full": true,
       "de": "Erlebe große Feldherrenleben",
       "en": "Live great commanders’ lives"
     },
     {
       "file": "7-battle",
+      "full": true,
       "de": "Cannae: Hannibals große Schlacht",
       "en": "Cannae: Hannibal’s great battle"
     }
