@@ -11,6 +11,7 @@ import '../../services/autopilot/training_runner.dart';
 import '../../services/autopilot/training_settings.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
+import 'city_template_window.dart';
 import 'hud_style.dart';
 import 'hud_window.dart';
 import '../../l10n/engine_texts.dart';
@@ -282,6 +283,14 @@ class _PlanWindowState extends ConsumerState<PlanWindow> {
                 ),
               ]),
             ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: TemplateRow(
+              key: const ValueKey('planTemplate'),
+              template: runner.settings.templates[widget.cityId],
+              onTap: () => CityTemplateWindow.show(context, widget.cityId),
+            ),
+          ),
           Row(children: [
             Expanded(
               child: Text(context.t('planPanel:build'), style: TextStyle(color: HudStyle.gold, fontWeight: FontWeight.w800, fontSize: 14)),

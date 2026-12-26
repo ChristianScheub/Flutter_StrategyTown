@@ -250,6 +250,10 @@ class ScenePainter extends CustomPainter {
   /// or hovered).
   final ValueListenable<PlacementGhost?>? ghost;
 
+  /// For a preview picture: these buildings are drawn see-through (with their
+  /// opacity) instead of the architects' planned ones, without outlines.
+  final List<(Building, double)>? previewGhosts;
+
   /// A wall plan: the one being laid out, or the selected architect's.
   final ValueListenable<WallPlanView?>? wallPlan;
 
@@ -291,6 +295,7 @@ class ScenePainter extends CustomPainter {
     this.motionTime,
     this.ghost,
     this.wallPlan,
+    this.previewGhosts,
     Listenable? repaint,
   })  : _repaint = repaint,
         super(repaint: pass == ScenePass.still ? null : _changes(clock, repaint, ghost, wallPlan));
@@ -324,6 +329,7 @@ class ScenePainter extends CustomPainter {
         motion: motion,
         motionTime: motionTime,
         ghost: ghost,
+        previewGhosts: previewGhosts,
         wallPlan: wallPlan,
         repaint: _repaint,
       );
@@ -471,7 +477,8 @@ class ScenePainter extends CustomPainter {
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
-      _planned(canvas, t);
+      final preview = previewGhosts;
+      preview == null ? _planned(canvas, t) : _preview(canvas, t, preview);
       _wallPlan(canvas, t);
     } catch (e, s) {
       onError(e, s);
@@ -1562,6 +1569,19 @@ class ScenePainter extends CustomPainter {
       final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);
       canvas.saveLayer(box, Paint()..color = const Color.fromRGBO(255, 255, 255, plannedOpacity));
       models.building(canvas, probe, ground, Ui3dTheme.ownColor, t);
+      canvas.restore();
+    }
+  }
+
+  void _preview(Canvas canvas, double t, List<(Building, double)> ghosts) {
+    // Back to front, so a nearer roof covers the one behind it.
+    final sorted = [...ghosts]..sort((a, b) => (a.$1.position.x + a.$1.position.y).compareTo(b.$1.position.x + b.$1.position.y));
+    for (final (building, opacity) in sorted) {
+      final at = building.position;
+      final ground = IsoProjection.toBase(at.x + 0.5, at.y + 0.5, field.standHeight(at.x, at.y));
+      final box = Rect.fromLTRB(ground.dx - 60, ground.dy - 100, ground.dx + 60, ground.dy + 24);
+      canvas.saveLayer(box, Paint()..color = Color.fromRGBO(255, 255, 255, opacity));
+      models.building(canvas, building, ground, Ui3dTheme.ownColor, t);
       canvas.restore();
     }
   }

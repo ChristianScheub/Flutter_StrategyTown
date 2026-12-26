@@ -253,8 +253,27 @@ class ArchitectRunner extends ChangeNotifier {
 
   // ---- the turn ----------------------------------------------------------------
 
+  /// A city founded (or taken) just now gets the template chosen for new
+  /// cities. Only noted: the architects do not build from templates yet.
+  void _noteNewCities(GameState before, GameState next) {
+    final template = _settings.newCityTemplate;
+    if (template == null || identical(before.buildings, next.buildings)) return;
+    final me = next.currentPlayerId;
+    if (me != before.currentPlayerId || !next.isHumanPlayer(me)) return;
+    final old = {
+      for (final c in CityArea.of(before).cities)
+        if (c.ownerID == me) c.id,
+    };
+    for (final c in CityArea.of(next).cities) {
+      if (c.ownerID != me || old.contains(c.id) || _settings.templates.containsKey(c.id)) continue;
+      _settings = _settings.withTemplate(c.id, template);
+      notifyListeners();
+    }
+  }
+
   void observe(GameState? before, GameState next) {
     if (before == null || _running) return;
+    _noteNewCities(before, next);
     final player = next.currentPlayerId;
     final newTurn = next.turn != before.turn || player != before.currentPlayerId;
     if (newTurn && !deferTurn && next.isHumanPlayer(player) && !next.isGameOver && _settings.enabled) {

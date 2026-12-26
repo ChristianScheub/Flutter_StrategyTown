@@ -159,6 +159,9 @@ class GameMap3D extends StatefulWidget {
   /// panel while a build button is pressed or hovered).
   final ValueListenable<PlacementGhost?>? ghost;
 
+  /// A preview picture's see-through buildings (see [ScenePainter.previewGhosts]).
+  final List<(Building, double)>? previewGhosts;
+
   /// Tiles the selected unit can attack, worked out by the screen with the
   /// game's own rule. Without it the map guesses from the unit's range.
   final Set<Position>? attackTargets;
@@ -252,6 +255,7 @@ class GameMap3D extends StatefulWidget {
     this.controlsInsets = EdgeInsets.zero,
     this.showPosition = true,
     this.ghost,
+    this.previewGhosts,
     this.attackTargets,
     this.focusTarget,
     this.wallPlan,
@@ -1962,6 +1966,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         motionTime: () => _now,
         repaint: _motionFrame,
         ghost: widget.ghost,
+        previewGhosts: widget.previewGhosts,
         wallPlan: widget.wallPlan,
       );
       final shared = SceneSplit();
