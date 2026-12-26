@@ -285,7 +285,7 @@ jobs:
           status: completed
 
       # Google takes only drafts for an app it has not reviewed yet. Then the build is not lost: it waits in the Console.
-      # A failed attempt is not committed, so the versionCode is still free.
+      # A failed attempt is not committed, so the versionCode is normally still free.
       - name: Upload to Google Play as a draft instead
         if: steps.play.outcome == 'failure'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5

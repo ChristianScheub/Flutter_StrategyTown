@@ -2,7 +2,7 @@
 
 `release-android.yml` baut das signierte App Bundle (AAB) für Google Play **nur bei einem Tag `v*`**. Mit dem Secret
 `PLAY_SERVICE_ACCOUNT_JSON` gibt er es in der Testspur **Interner Test** frei: Die dort eingetragenen Tester bekommen
-es **ohne weiteren Klick**. Ohne das Secret hängt das AAB nur als Artefakt am Lauf, und der Lauf ist trotzdem grün.
+es **ohne weiteren Klick** (lehnt Google das ab, liegt es als Entwurf dort, siehe [unten](#wenn-der-upload-scheitert)). Ohne das Secret hängt das AAB nur als Artefakt am Lauf, und der Lauf ist trotzdem grün.
 Derselbe Tag bringt iOS nach TestFlight, sobald die iOS-Secrets gesetzt sind ([ios-upload.md](ios-upload.md)), und legt
 das GitHub-Release an. Merges und
 Läufe von Hand schicken nichts zu Google Play; in die Produktion geht nie etwas automatisch.
