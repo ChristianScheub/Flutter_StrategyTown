@@ -28,13 +28,7 @@ final chemin = mission(
       ...army(UnitType.dragoon, 23, 12, 3, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6500)),
     scripted('americans', 'Americans', SeatRole.guard, const [], ww1Techs, enemyFood),
-    scripted('seventh', 'Seventh Army', SeatRole.assault, [
-      ...block(UnitType.soldierTroop, 34, 4, 14, wide: 2, tag: 'seventh'),
-      ...block(UnitType.soldierTroop, 34, 15, 14, wide: 2, tag: 'seventh'),
-      ...block(UnitType.machineGunTeam, 37, 6, 4, wide: 1, tag: 'seventh'),
-      ...block(UnitType.howitzer, 39, 20, 2, wide: 1, tag: 'seventh'),
-      ...block(UnitType.dragoon, 33, 12, 4, wide: 1, tag: 'seventh'),
-    ], ww1Techs, enemyFood),
+    scripted('seventh', 'Seventh Army', SeatRole.assault, const [], ww1Techs, enemyFood),
     // The gas guns follow the army: they are not on the field before it is back over the river.
     scripted('gas', 'Gas battery', SeatRole.guard, const [], ww1Techs, enemyFood),
   ],
@@ -56,6 +50,16 @@ final chemin = mission(
             ...wave(UnitType.machineGunTeam, 1, 12, 2, wide: 1),
           ], tag: 'americans'),
         ]),
+      ]),
+    ],
+    triggers: [
+      // The Seventh Army follows the broken line over the far edge.
+      Trigger('pursuit', const RoundReached(1), warning: 2, [
+        Spawn('seventh', [
+          ...wave(UnitType.soldierTroop, 39, 6, 14, wide: 2), ...wave(UnitType.soldierTroop, 39, 13, 14, wide: 2),
+          ...wave(UnitType.machineGunTeam, 38, 8, 4, wide: 1), ...wave(UnitType.howitzer, 38, 20, 2, wide: 1),
+          ...wave(UnitType.dragoon, 38, 12, 4, wide: 1),
+        ], tag: 'seventh'),
       ]),
     ],
     orders: const [

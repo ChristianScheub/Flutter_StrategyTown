@@ -94,8 +94,8 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
           hunt(bot, [for (final id in army) if (!home.contains(id)) id], near.isEmpty ? [at(14, 7), at(14, 18)] : near);
         }
       },
-  // Stop the columns on this side of the marsh and beat the Guard with everything; then the army gathers and crosses by
-  // the middle causeway as one.
+  // Stop the columns on this side of the marsh and beat the Guard with everything; then the army files over the middle
+  // causeway and storms the village.
   'foch_03': () => (bot) {
         final army = guardHome(bot, fighters(bot));
         if (stageOf(bot) == 'guard') {
@@ -103,19 +103,14 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
           final guard = foes(bot, {'guard'}).where((p) => p.x <= 19).toList();
           hunt(bot, army, guard.isNotEmpty ? guard : near.isEmpty ? [at(16, 5), at(16, 12), at(16, 19)] : near);
         } else {
-          final gathered = army.where((id) => Bot.distance(bot.unit(id)!.position, at(22, 12)) <= 7 || bot.unit(id)!.position.x > 21);
-          if (gathered.length < army.length ~/ 2) {
-            bot.strike(army);
-            for (final id in army) {
-              bot.march(id, at(22, 12));
-            }
-            bot.strike(army);
-          } else {
-            hunt(bot, army, [at(33, 12), ...foes(bot, {'village'}).where((p) => p.y >= 8 && p.y <= 16)]);
-            for (final id in army) {
-              bot.march(id, at(33, 12));
-            }
+          bot.strike(army);
+          for (final id in army) {
+            final u = bot.unit(id);
+            if (u == null) continue;
+            bot.march(id, u.position.x >= 22 ? at(33, 12) : u.position.x >= 16 && u.position.y == 12 ? at(23, 12) : at(17, 12));
+            if (bot.unit(id)?.position == at(17, 12)) bot.march(id, at(23, 12));
           }
+          bot.strike(army);
         }
       },
   // First the Germans at the sluice are cleared, under the guns of the ships, with the keepers held back; then they are
