@@ -43,7 +43,14 @@ final brokenRealm = mission(
         Trigger('raid', RoundReached(8), [Spawn('raiders', [(UnitType.soldierTroop, 28, 8), (UnitType.soldierTroop, 28, 9), (UnitType.soldierTroop, 1, 12)], tag: 'raid')], warning: 2),
         Trigger('dry', RoundReached(17), [StartEvent(EventKind.drought)]),
       ]),
-      Stage('border', [Goal('time', RoundReached(25)), Goal('clear', LandClear())]),
+      // One last raid, given notice; the mission is won as soon as it is beaten, without waiting for a round.
+      Stage('border', [Goal('last', GroupBeaten('last')), Goal('clear', LandClear())], triggers: [
+        Trigger('last', StageAge(0), [
+          Spawn('raiders', [
+            (UnitType.soldierTroop, 28, 8), (UnitType.soldierTroop, 28, 9), (UnitType.soldierTroop, 28, 10), (UnitType.soldierTroop, 28, 11),
+          ], tag: 'last')
+        ], warning: 2),
+      ]),
     ],
     defeat: [
       Not(Buildings(BuildingType.cityCenter, min: 3)),
