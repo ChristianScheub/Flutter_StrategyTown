@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import 'act_panel.dart';
 import 'hud_style.dart';
+import 'part_news.dart';
 import 'scroll_hint.dart';
 
 /// Told up the tree when the goals are opened or closed: the HUD gives the open ones more room.
@@ -69,7 +70,8 @@ class _MissionPanelState extends State<MissionPanel> {
       final holds = g.when.holds(view);
       // A bonus goal is only counted at the end: it shows no tick before.
       final icon = bonus ? Icons.star_border : (holds ? Icons.check_circle : Icons.radio_button_unchecked);
-      final place = widget.onLookAt == null ? null : g.at;
+      // (a goal that names no place of its own shows the one its condition is about; a bonus goal shows none)
+      final place = widget.onLookAt == null ? null : g.at ?? (bonus ? null : PartNews.placeOf(g.when, view));
       final row = Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

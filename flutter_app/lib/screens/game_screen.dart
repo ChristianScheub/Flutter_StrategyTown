@@ -2335,6 +2335,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       explored: _explored,
       rallyFlags: _rallyFlags(gameState),
       arrivals: Coming.of(gameState),
+      goalAreas: PartNews.goalAreas(gameState),
       waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
       rallyPath: _rallyPath(gameState, selection),
       travelDestinations: [

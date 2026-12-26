@@ -86,4 +86,30 @@ class PartNews {
       _ => null,
     };
   }
+
+  /// The ground [condition] is about, where it names some.
+  static List<Area> areasOf(Condition condition) => switch (condition) {
+        GroupIn(:final area) => [area],
+        Buildings(:final area?) => [area],
+        Units(:final area?) => [area],
+        HeldPlace(:final x, :final y) => [Area(x, y, x, y)],
+        Not(:final of) => areasOf(of),
+        AllOf(:final of) => [for (final c in of) ...areasOf(c)],
+        AnyOf(:final of) => [for (final c in of) ...areasOf(c)],
+        Lasting(when: final counted) => areasOf(counted),
+        _ => const [],
+      };
+
+  /// The ground of the goals that are still to do in the part being played; a great battle marks its own.
+  static List<Area> goalAreas(GameState state) {
+    final progress = state.scenario?.objectives;
+    if (progress == null || progress.verdict != null) return const [];
+    final mission = ObjectiveLibrary.of(state.scenario!.id);
+    if (mission.battle != null) return const [];
+    final view = ObjectiveView(state, progress, state.turn);
+    return [
+      for (final goal in mission.stages.firstWhere((s) => s.id == progress.stage).goals)
+        if (!goal.when.holds(view)) ...areasOf(goal.when),
+    ];
+  }
 }

@@ -81,4 +81,29 @@ void main() {
         scenario: state.scenario!.withObjectives(state.scenario!.objectives!.copyWith(stage: objectives.stages[1].id)));
     expect(PartNews.between(state, next, known: next), isNull);
   });
+
+  testWidgets('the ground of a goal still to do is outlined, and its line takes the map there', (tester) async {
+    final state = ScenarioStart.build(Campaign.byId('genghis_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+    final home = state.copyWith(
+        scenario: state.scenario!.withObjectives(state.scenario!.objectives!.copyWith(stage: 'home')));
+    // A camp to beat names no ground; a cart to bring home does.
+    expect(PartNews.goalAreas(state), isEmpty);
+    final area = PartNews.goalAreas(home).single;
+    expect(area.contains(const Position(x: 4, y: 16)), isTrue);
+
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Position? shown;
+    await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppTexts.delegates,
+        supportedLocales: AppTexts.locales,
+        home: Scaffold(
+            body: Align(alignment: Alignment.topLeft, child: MissionPanel(state: home, onLookAt: (p) => shown = p)))));
+    await tester.pumpAndSettle();
+    final line = find.byKey(const ValueKey('mission-goal-cart'));
+    expect(tester.getSize(line).height, greaterThanOrEqualTo(48));
+    await tester.tap(line);
+    expect(shown, const Position(x: 4, y: 16));
+  });
 }
