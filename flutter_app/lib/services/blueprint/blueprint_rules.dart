@@ -83,8 +83,8 @@ abstract final class BlueprintRules {
       : BuildRules.buildWithUnit(SendBuild.rested(state, unit, at: step.site), me, unit.id, step.type).error;
 
   /// Why [error] keeps a building off [at], in words (null: the rules give no reason to name).
-  static String? reason(GameState state, Position at, ActionError? error) {
-    final text = SendBuild.failureText(state, at, error);
+  static String? reason(GameState state, Position at, ActionError? error, {BuildingType? type}) {
+    final text = SendBuild.failureText(state, at, error, type: type);
     return text == tr('sendBuild:failOther') ? null : text;
   }
 

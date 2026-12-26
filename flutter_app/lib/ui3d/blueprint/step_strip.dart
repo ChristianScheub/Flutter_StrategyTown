@@ -31,7 +31,7 @@ const Color blueprintAmber = Color(0xFFE3A84E);
       return (context.t('blueprint:waitsResearch'), Icons.lock_outline, blueprintAmber);
     case StepProblem.blocked:
       // A row has many tiles and no one reason.
-      final why = step.isRow ? null : BlueprintRules.reason(state, step.site, BlueprintRules.buildError(state, me, unit, step));
+      final why = step.isRow ? null : BlueprintRules.reason(state, step.site, BlueprintRules.buildError(state, me, unit, step), type: step.type);
       return (
         why == null ? context.t('blueprint:waitsTile') : context.t('blueprint:waitsTileWhy', args: {'reason': why}),
         Icons.block,

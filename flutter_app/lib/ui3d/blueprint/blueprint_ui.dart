@@ -565,7 +565,7 @@ class BlueprintUi extends ChangeNotifier {
       final step = runner().add(_unitId!, type, [p]);
       final problem = BlueprintRules.problemOf(s, _me, unit!, step);
       if (problem == StepProblem.blocked) {
-        final why = BlueprintRules.reason(s, p, BlueprintRules.buildError(s, _me, unit!, step));
+        final why = BlueprintRules.reason(s, p, BlueprintRules.buildError(s, _me, unit!, step), type: type);
         onMessage?.call(why == null
             ? tr('blueprint:notYetThere', args: {'name': type.nameIn(null)})
             : tr('blueprint:notYetThereWhy', args: {'name': type.nameIn(null), 'reason': why}));
