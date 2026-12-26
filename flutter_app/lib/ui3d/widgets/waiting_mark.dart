@@ -64,17 +64,25 @@ void _cart(Canvas canvas, Offset at, double size) {
   }
 }
 
+/// How wide the name sign for [name] is, as the map writes it.
+double waitingSignWidth(String name) {
+  final text = TextPainter(
+    text: TextSpan(text: name, style: const TextStyle(fontFamily: 'Roboto', fontSize: 12, fontWeight: FontWeight.w700, height: 1.1)),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final width = text.width + 14;
+  text.dispose();
+  return width;
+}
+
 /// Where the name signs stand, one for each of [groups]: under the middle of its figures, in screen pixels. [ground]
-/// is where a tile's ground lies on the screen, [width] how wide a sign is. A sign of several moves further down while
-/// it would cover a figure that is not its own ([others] are the grounds of the rest that stands there) or another sign.
-List<(List<WaitingUnit>, Rect)> waitingSigns(List<List<WaitingUnit>> groups, Offset Function(Position) ground,
-    double Function(String name) width, {Iterable<Position> others = const []}) {
+/// is where a tile's ground lies on the screen at [zoom], [width] how wide a sign is. A sign of several moves further
+/// down while it would cover a figure of another group or another sign.
+List<(List<WaitingUnit>, Rect)> waitingSigns(
+    List<List<WaitingUnit>> groups, Offset Function(Position) ground, double Function(String name) width, double zoom) {
   final signs = <(List<WaitingUnit>, Rect)>[];
-  final figures = {
-    for (final g in groups) for (final u in g) u.place: ground(u.place),
-    for (final p in others) p: ground(p),
-  };
-  Rect figure(Offset at) => Rect.fromLTRB(at.dx - 14, at.dy - 26, at.dx + 14, at.dy + 2);
+  // (a figure grows with the map, a sign does not)
+  Rect figure(Offset at) => Rect.fromLTRB(at.dx - 16 * zoom, at.dy - 27 * zoom, at.dx + 16 * zoom, at.dy + 4 * zoom);
   // Single ones first: theirs stands where it always did.
   final ordered = [...groups]..sort((a, b) => a.length.compareTo(b.length));
   for (final group in ordered) {
@@ -84,10 +92,9 @@ List<(List<WaitingUnit>, Rect)> waitingSigns(List<List<WaitingUnit>> groups, Off
     final low = grounds.map((g) => g.dy).reduce((a, b) => a > b ? a : b);
     var rect = Rect.fromCenter(center: Offset(middle, low + 30), width: width(group.first.name), height: 22);
     if (group.length > 1) {
-      final own = {for (final u in group) u.place};
-      bool covers(Rect r) =>
-          signs.any((s) => s.$2.overlaps(r)) || figures.entries.any((e) => !own.contains(e.key) && figure(e.value).overlaps(r));
-      for (var step = 0; step < 6 && covers(rect); step++) {
+      final others = [for (final g in groups) if (g != group) for (final u in g) figure(ground(u.place))];
+      bool covers(Rect r) => signs.any((s) => s.$2.overlaps(r)) || others.any((f) => f.overlaps(r));
+      for (var step = 0; step < 12 && covers(rect); step++) {
         rect = rect.translate(0, 22);
       }
     }

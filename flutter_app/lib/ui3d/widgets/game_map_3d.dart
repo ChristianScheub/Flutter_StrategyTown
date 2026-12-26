@@ -1563,9 +1563,18 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         widget.buildings.any((b) => b.position == p) ||
         (widget.enemyUnits?.any((u) => u.position == p) ?? false) ||
         (widget.enemyBuildings?.any((b) => b.position == p) ?? false);
-    // A tap on a waiting unit's own tile means that one, whatever figure of a neighbour reaches over it.
-    if (taken(tile) || widget.waiting.any((u) => u.place == tile)) return null;
+    if (taken(tile)) return null;
     Offset ground(Position p) => _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
+    // A name sign stands for its group: any of its free tiles opens the same card. It lies on top of the map, so it
+    // comes before the tile under it.
+    if (_camera.zoom >= .6) {
+      for (final (group, rect) in waitingSigns(WaitingUnit.groups(widget.waiting), ground, waitingSignWidth, _camera.zoom)) {
+        final free = group.map((u) => u.place).where((p) => !taken(p)).firstOrNull;
+        if (free != null && rect.inflate(1).contains(at)) return free;
+      }
+    }
+    // A tap on a waiting unit's own tile means that one, whatever figure of a neighbour reaches over it.
+    if (widget.waiting.any((u) => u.place == tile)) return null;
     Position? nearest;
     var best = double.infinity;
     void offer(Position p, Offset middle) {
@@ -1576,12 +1585,6 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     for (final unit in widget.waiting) {
       final figure = Rect.fromCenter(center: ground(unit.place).translate(0, -10), width: 48, height: 48);
       if (figure.contains(at)) offer(unit.place, figure.center);
-    }
-    // A name sign stands for its group: any of its tiles opens the same card.
-    if (_camera.zoom >= .6) {
-      for (final (group, rect) in waitingSigns(WaitingUnit.groups(widget.waiting), ground, (name) => 96)) {
-        if (rect.inflate(1).contains(at)) offer(group.first.place, rect.center);
-      }
     }
     return nearest;
   }

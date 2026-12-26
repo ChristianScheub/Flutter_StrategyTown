@@ -21,20 +21,24 @@ void main() {
 
   test('the sign of a group stands under its middle; a single one keeps its place', () {
     final group = [_unit(2, 2), _unit(3, 2), _unit(4, 2)];
-    final (_, rect) = waitingSigns([group], _ground, (_) => 80).single;
+    final (_, rect) = waitingSigns([group], _ground, (_) => 80, 1).single;
     expect(rect.center.dx, closeTo(_ground(const Position(x: 3, y: 2)).dx, 0.1));
     expect(rect.top, greaterThan(_ground(const Position(x: 4, y: 2)).dy));
-    final (_, single) = waitingSigns([[_unit(2, 2)]], _ground, (_) => 80).single;
+    final (_, single) = waitingSigns([[_unit(2, 2)]], _ground, (_) => 80, 1).single;
     expect(single.center, _ground(const Position(x: 2, y: 2)).translate(0, 30));
   });
 
-  test('it moves down off a figure that is not its own, and off another sign', () {
+  test('it moves down off a figure that is not its own, and off another sign, however near the map is', () {
     final group = [_unit(2, 2), _unit(3, 2)];
     final below = _unit(3, 3, trigger: 'b', name: 'Mago');
-    final signs = waitingSigns([group, [below]], _ground, (_) => 80);
-    final shared = signs.firstWhere((s) => s.$1.length == 2).$2, other = signs.firstWhere((s) => s.$1.length == 1).$2;
-    expect(shared.overlaps(other), isFalse);
-    final at = _ground(below.place);
-    expect(shared.overlaps(Rect.fromLTRB(at.dx - 14, at.dy - 26, at.dx + 14, at.dy + 2)), isFalse);
+    for (final zoom in const [.6, 1.0, 1.8, 4.0]) {
+      Offset ground(Position p) => _ground(p) * zoom;
+      final signs = waitingSigns([group, [below]], ground, (_) => 80, zoom);
+      final shared = signs.firstWhere((s) => s.$1.length == 2).$2, other = signs.firstWhere((s) => s.$1.length == 1).$2;
+      expect(shared.overlaps(other), isFalse, reason: 'sign at $zoom');
+      final at = ground(below.place);
+      expect(shared.overlaps(Rect.fromLTRB(at.dx - 14 * zoom, at.dy - 26 * zoom, at.dx + 14 * zoom, at.dy + 2 * zoom)), isFalse,
+          reason: 'figure at $zoom');
+    }
   });
 }

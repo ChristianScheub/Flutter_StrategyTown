@@ -1297,6 +1297,29 @@ class ScenePainter extends CustomPainter {
   /// What waits to be handed over: a broken frame on its tile, a grey figure and, not too far out, its name.
   void _waiting(Canvas canvas) {
     final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    final zoom = camera.zoom;
+    // Far out only the marks stay.
+    final names = <String, TextPainter>{
+      if (zoom >= .6)
+        for (final unit in overlay.waiting)
+          if (unit.name.isNotEmpty) unit.name: _signText(unit.name, 12, FontWeight.w700, HudStyle.text),
+    };
+    final signs = zoom < .6
+        ? const <(List<WaitingUnit>, Rect)>[]
+        : waitingSigns(WaitingUnit.groups(overlay.waiting), (p) => _groundOf(p) * zoom, (name) => names[name]!.width + 14, zoom);
+    void sign(List<WaitingUnit> group, Rect rect) {
+      final name = names[group.first.name]!;
+      final box = Rect.fromCenter(center: Offset.zero, width: rect.width, height: name.height + 6);
+      canvas.save();
+      canvas.translate(rect.center.dx / zoom, rect.center.dy / zoom);
+      canvas.scale(k);
+      canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
+      name.paint(canvas, box.topLeft + const Offset(7, 3));
+      canvas.restore();
+    }
+
+    // (a unit alone carries its sign with it; the sign of a group lies over all its figures)
+    final alone = {for (final (group, rect) in signs) if (group.length == 1) group.single.place: (group, rect)};
     for (final unit in overlay.waiting) {
       final p = unit.place;
       if (!_shows(p.x, p.y)) continue;
@@ -1308,26 +1331,10 @@ class ScenePainter extends CustomPainter {
         IsoProjection.toBase(p.x.toDouble(), p.y + 1.0, h),
       ], 2.5 * k);
       paintWaitingFigure(canvas, _groundOf(p), unit.type, 30);
+      if (alone[p] case (final group, final rect)) sign(group, rect);
     }
-    // Far out only the marks stay.
-    if (camera.zoom < .6) return;
-    final zoom = camera.zoom;
-    final names = <String, TextPainter>{
-      for (final unit in overlay.waiting)
-        if (unit.name.isNotEmpty) unit.name: _signText(unit.name, 12, FontWeight.w700, HudStyle.text),
-    };
-    final signs = waitingSigns(
-        WaitingUnit.groups(overlay.waiting), (p) => _groundOf(p) * zoom, (name) => names[name]!.width + 14);
     for (final (group, rect) in signs) {
-      final name = names[group.first.name]!;
-      final back = Rect.fromCenter(center: rect.center / zoom, width: rect.width * k, height: (name.height + 6) * k);
-      canvas.save();
-      canvas.translate(back.center.dx, back.center.dy);
-      canvas.scale(k);
-      final box = Rect.fromCenter(center: Offset.zero, width: rect.width, height: name.height + 6);
-      canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
-      name.paint(canvas, box.topLeft + const Offset(7, 3));
-      canvas.restore();
+      if (group.length > 1) sign(group, rect);
     }
   }
 

@@ -141,4 +141,53 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });
+
+  testWidgets('the shared sign of a group opens its card, also with something standing on its first tile', (tester) async {
+    final before = ObjectiveLibrary.of('genghis_01');
+    addTearDown(() => ObjectiveLibrary.register('genghis_01', before));
+    ObjectiveLibrary.register(
+        'genghis_01',
+        Objectives(
+            stages: original.stages,
+            defeat: original.defeat,
+            roundLimit: original.roundLimit,
+            waiting: const [
+              Waiting('pursuit', UnitType.farmer, 8, 18, goal: 'cart'),
+              Waiting('pursuit', UnitType.farmer, 9, 18, goal: 'cart'),
+            ]));
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final state = start();
+    final commander = state.units.firstWhere((u) => u.type == UnitType.commander);
+    c.read(gameStateProvider.notifier).adoptGame(StartedGame(
+        state: state.copyWith(cameraPosition: const Position(x: 8, y: 18), units: [
+      for (final u in state.units) u.id == commander.id ? u.copyWith(position: const Position(x: 8, y: 18)) : u,
+    ])));
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+            localizationsDelegates: AppTexts.delegates, supportedLocales: AppTexts.locales, home: const GameScreen())));
+    Future<void> wait() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await wait();
+    await wait();
+    c.read(gameControllerProvider).clearSelection();
+    await wait();
+    final camera = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
+    final first = camera.worldToScreen(8.5, 18.5, 0), second = camera.worldToScreen(9.5, 18.5, 0);
+    await tester.tapAt(tester.getTopLeft(find.byType(GameMap3D)) + Offset((first.dx + second.dx) / 2, second.dy + 30));
+    await wait();
+    expect(find.textContaining('Waiting here.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
 }
