@@ -16,6 +16,9 @@ enum AutoNoticeKind {
   /// An enemy is close: the order is paused for this turn.
   enemyNear,
 
+  /// An attack order waits: the enemy's towers would destroy the unit.
+  tooRisky,
+
   /// The unit could not take a step toward the resource this turn.
   blocked,
 
