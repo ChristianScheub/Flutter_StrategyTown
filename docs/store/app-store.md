@@ -20,8 +20,9 @@ veröffentlichen („Publish“).
 Warum: Apple zählt als „Erhebung“ nur, was das Gerät so verlässt, dass wir oder Dritte darauf zugreifen können; was nur
 auf dem Gerät verarbeitet wird, muss nicht angegeben werden, Daten, die Apple selbst erhebt, auch nicht
 ([App privacy details](https://developer.apple.com/app-store/app-privacy-details/)). Der Code der App und von
-`packages/` ruft nichts im Netz auf, und unter den iOS-Pods sind nur Flutter, `path_provider` und
-`shared_preferences`. Wer selbst über Apple-Dienste Daten über die App erhebt, muss das angeben; die App ruft keine
+`packages/` ruft selbst nichts im Netz auf; unter den iOS-Pods sind nur Flutter, `path_provider`,
+`shared_preferences` und `in_app_purchase` (StoreKit). Den Kauf wickelt Apple ab, der Kaufstatus bleibt auf dem Gerät
+(Anlegen: [monetarisierung.md](monetarisierung.md)). Wer selbst über Apple-Dienste Daten über die App erhebt, muss das angeben; die App ruft keine
 solchen Dienste auf. Statistiken und Absturzberichte, die Apple im Store zeigt, nutzen wir, wie es die Erklärung unter
 „Kauf und Download“ sagt.
 

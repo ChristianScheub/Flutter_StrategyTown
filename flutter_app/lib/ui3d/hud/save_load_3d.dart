@@ -7,6 +7,7 @@ import 'package:game_core/game_core.dart';
 import '../../screens/start/removed_mission_dialog.dart';
 import '../../services/save_game_service.dart';
 import '../../l10n/app_texts.dart';
+import '../../screens/store/full_version_window.dart';
 import 'hud_style.dart';
 
 /// One saved game as the save list describes it.
@@ -138,10 +139,11 @@ class _SaveLoad3DState extends ConsumerState<SaveLoad3D> {
   Future<void> _load(SaveEntry save) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final state = await SaveGameService.loadGame(save.key);
+    final state = await FullVersionWindow.loadSave(context, save.key);
     if (!mounted) return;
     setState(() => _busy = false);
     if (state == null) {
+      if (SaveGameService.lastLoadProblem == LoadProblem.needsFullVersion) return;
       if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
         if (await RemovedMissionDialog.showInGame(context, ref) && mounted) _done();
         return;

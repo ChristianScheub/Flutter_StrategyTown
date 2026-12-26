@@ -56,6 +56,8 @@ import 'package:flutter_city_frontend/widgets/training_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/worker_autopilot_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:flutter_city_frontend/screens/store/full_version_window.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,6 +65,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../ui3d/alesia_world.dart';
 import '../ui3d/era_world.dart';
 import 'pseudo_language.dart';
+import '../store/fake_shop.dart';
 
 // The main screens and windows in a made-up language (pseudo_language.dart): each text of the translations file is
 // marked «like this» and is about a third longer. What shows without marks did not come from the file; what overflows,
@@ -133,6 +136,11 @@ final _pages = <String, Widget Function()>{
   'great battle near its round limit': () => _actPanel(turn: 88),
   'great battle near its round limit with its goals': () => _actPanel(turn: 88),
   'mastery': () => const Scaffold(body: MasteryPanel()),
+  // A store build that has not bought the full version: its locks.
+  'free start': () => const StartScreen(),
+  'free new game': () => const GameSetupScreen(initial: GameSetup()),
+  'free campaign': () => const CampaignScreen(showChapter: 'modern'),
+  'free campaign list': () => const CampaignScreen(),
 };
 
 /// Windows, dialogs and sheets, opened over an empty screen.
@@ -182,6 +190,10 @@ final _windows = <String, void Function(BuildContext)>{
   'autopilot of rotation': RotationAutopilotSheet.show,
   'autopilot of settlers': SettlerAutopilotSheet.show,
   'autopilot of training': TrainingAutopilotSheet.show,
+  'free full version': FullVersionWindow.show,
+  'free full version of a save': (context) => FullVersionWindow.show(context, savedGame: true),
+  'free full version waiting': FullVersionWindow.show,
+  'free full version without a store': FullVersionWindow.show,
 };
 
 /// What is selected on the game screen before it is looked at.
@@ -297,6 +309,12 @@ void main() {
       final id = '$name $orientation';
       testWidgets(id, (tester) async {
         SharedPreferences.setMockInitialValues({});
+        if (name.startsWith('free ')) {
+          final shop = FakeShop()..reachable = !name.endsWith('without a store');
+          await tester.runAsync(() => lockFullVersion(given: shop));
+          addTearDown(unlockFullVersion);
+          if (name.endsWith('waiting')) shop.later = PurchaseStatus.pending;
+        }
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -330,6 +348,10 @@ void main() {
               child: MaterialApp(theme: AppTheme.lightTheme, localizationsDelegates: AppTexts.delegates, supportedLocales: AppTexts.locales, home: home)));
           await _settle(tester);
           if (_windows.containsKey(name)) await tester.tap(find.byKey(_openKey));
+          if (name.endsWith('full version waiting')) {
+            await _settle(tester);
+            await tester.tap(find.byKey(const ValueKey('full-version-buy')));
+          }
           _selections[name]?.call(container);
           await _settle(tester);
           if (name.endsWith('with its goals')) {

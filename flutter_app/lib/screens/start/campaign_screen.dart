@@ -6,11 +6,13 @@ import 'package:game_scenarios/game_scenarios.dart';
 
 import '../../l10n/app_texts.dart';
 import '../../services/settings_service.dart';
+import '../../services/store/full_version.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/scroll_hint.dart';
 import 'campaign_common.dart';
 import 'chapter_portrait.dart';
 import 'mission_road_screen.dart';
+import '../store/full_version_window.dart';
 
 export 'mission_briefing_screen.dart' show showMissionBriefing;
 
@@ -47,7 +49,10 @@ class _CampaignScreenState extends State<CampaignScreen> {
   void initState() {
     super.initState();
     _load();
+    FullVersion.instance.addListener(_bought);
   }
+
+  void _bought() => setState(() {});
 
   Future<void> _load() async {
     final stars = await SettingsService.loadCampaignStars();
@@ -63,6 +68,7 @@ class _CampaignScreenState extends State<CampaignScreen> {
 
   @override
   void dispose() {
+    FullVersion.instance.removeListener(_bought);
     _controller?.dispose();
     super.dispose();
   }
@@ -103,7 +109,14 @@ class _CampaignScreenState extends State<CampaignScreen> {
     return false;
   }
 
+  /// The row of a locked chapter in the list offers the full version; bought, it leads to the chapter's card.
+  Future<void> _showPage(int page) async {
+    if (!await FullVersionWindow.require(context, (a) => a.chapter(Campaign.chapters[page - 1].id)) || !mounted) return;
+    _goTo(page);
+  }
+
   Future<void> _openChapter(Chapter chapter) async {
+    if (!await FullVersionWindow.require(context, (a) => a.chapter(chapter.id)) || !mounted) return;
     await SettingsService.saveCampaignChapter(chapter.id);
     if (!mounted) return;
     setState(() => _last = chapter.id);
@@ -193,7 +206,7 @@ class _CampaignScreenState extends State<CampaignScreen> {
                             left: i < _page,
                           );
                         } else if (i == 0) {
-                          child = _ChapterList(stars: stars, last: _last, onTap: (n) => _goTo(n));
+                          child = _ChapterList(stars: stars, last: _last, onTap: _showPage);
                         } else {
                           final chapter = Campaign.chapters[i - 1];
                           child = _ChapterCard(chapter: chapter, stars: stars, last: chapter.id == _last, onOpen: () => _openChapter(chapter));
@@ -266,6 +279,22 @@ class _Peek extends StatelessWidget {
       );
 }
 
+/// The mark of a chapter that only the full version plays.
+class _NeedsFullVersion extends StatelessWidget {
+  const _NeedsFullVersion();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          // The word beside it names it; the sign stays silent.
+          const ExcludeSemantics(child: FullVersionLock(size: 16)),
+          const SizedBox(width: 6),
+          Flexible(child: Text(context.t('fullVersion:title'), style: const TextStyle(color: HudStyle.gold, fontSize: 13))),
+        ]),
+      );
+}
+
 /// Page 1: every chapter in a row of its own.
 class _ChapterList extends StatefulWidget {
   final Map<String, int> stars;
@@ -312,6 +341,7 @@ class _ChapterListState extends State<_ChapterList> {
                   style: const TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+              if (!FullVersion.access.chapter(chapter.id)) const _NeedsFullVersion(),
               Text(context.t('campaign:starsOf', args: {'won': starsWon(chapter, widget.stars), 'all': chapter.missions.length * 3}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
               if (last) Text(context.t('campaignScreens:lastPlayed'), style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w700)),
@@ -359,6 +389,7 @@ class _ChapterCard extends StatelessWidget {
           style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
       Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 14)),
+      if (!FullVersion.access.chapter(chapter.id)) const _NeedsFullVersion(),
     ];
     final tail = <Widget>[
       if (last)

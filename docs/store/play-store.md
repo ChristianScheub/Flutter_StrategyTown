@@ -7,7 +7,7 @@ Stand: Dezember 2026. Googles Regeln ändern sich: vor dem Veröffentlichen die 
 | | |
 |---|---|
 | Paketname | `de.scheub.rivalburg` |
-| Preis | 0,99 € (Bezahl-App, kein In-App-Kauf) |
+| Preis | kostenlos, mit einem In-App-Kauf „Vollversion“ für 2,99 € ([monetarisierung.md](monetarisierung.md)) |
 | Werbung | keine („Enthält Werbung“: **Nein**) |
 | Datenschutzerklärung (URL) | `https://christianscheub.github.io/Flutter_StrategyTown/privacy.html` |
 
@@ -22,7 +22,7 @@ Google zählt als „Erhebung“ nur, was das Gerät verlässt; rein lokale Vera
 
 | Frage | Antwort | Warum |
 |---|---|---|
-| Erhebt oder teilt die App Nutzerdaten der abgefragten Typen? | **Nein** | Die Android-App hat keine Internet-Berechtigung (nur die Debug- und Profil-Manifeste) und keine Werbe- oder Analyse-Bibliothek. |
+| Erhebt oder teilt die App Nutzerdaten der abgefragten Typen? | **Nein** | Keine Werbe- oder Analyse-Bibliothek, kein eigener Server. Den Kauf wickelt Google Play ab; was der Zahlungsdienst selbst erhebt, muss die App nicht angeben, solange sie nicht darauf zugreift ([Hilfe](https://support.google.com/googleplay/android-developer/answer/10787469)). Der Kaufstatus bleibt auf dem Gerät. |
 | Datenschutzerklärung | die URL oben | Pflicht, auch ohne Datenerhebung. |
 
 Bei „Nein“ entfallen die Folgefragen (Verschlüsselung bei der Übertragung, Löschung).
@@ -31,8 +31,14 @@ Was auf dem Gerät liegt: Spielstände und Einstellungen. Androids eigene Sicher
 Nutzers kopieren, wenn er sie eingeschaltet hat; das macht das System, nicht die App. Wer das nicht will, setzt
 `android:allowBackup="false"` im Manifest (dann sind Spielstände nach einem Gerätewechsel weg).
 
-**Diese Antworten gelten nur, solange das so bleibt.** Kommt eine Internet-Berechtigung, Online-Mehrspieler,
-Absturzberichte oder ein Kauf-SDK dazu, sind Formular und Datenschutzerklärung neu zu prüfen.
+**Berechtigungen.** Die Kaufbibliothek (`in_app_purchase`, Play Billing) bringt `com.android.vending.BILLING` mit,
+und über ihre Abhängigkeit `transport-backend-cct` auch `INTERNET` und `ACCESS_NETWORK_STATE`. Das eigene Manifest
+verlangt weiter nichts, und der Code der App öffnet keine Verbindung. Vor dem Eintragen die Berechtigungen im
+hochgeladenen App Bundle ansehen (Play Console → App Bundle Explorer). Was die Bibliothek selbst überträgt, ist auf
+keiner offiziellen Seite beschrieben, die beim Schreiben erreichbar war: offen.
+
+**Diese Antworten gelten nur, solange das so bleibt.** Kommt Online-Mehrspieler, Absturzberichte, Analyse oder ein
+weiteres SDK dazu, sind Formular und Datenschutzerklärung neu zu prüfen.
 
 Die Web-Version auf GitHub Pages ist nicht Teil des Formulars, steht aber in der Datenschutzerklärung: GitHub
 protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schriften von `fonts.gstatic.com` (Google).
@@ -47,11 +53,9 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
 
 ## Was du selbst tun musst
 
-1. **Vor der ersten Veröffentlichung den Preis festlegen.** Eine einmal kostenlos angebotene App kann nicht mehr
-   kostenpflichtig werden, nur unter neuem Paketnamen
+1. **Die App als kostenlos anlegen.** Aus kostenlos wird nie kostenpflichtig, nur unter neuem Paketnamen
    ([Hilfe](https://support.google.com/googleplay/android-developer/answer/6334373)).
-2. Händlerkonto (Zahlungsprofil) in der Play Console anlegen, Steuerangaben ausfüllen, Preis 0,99 € setzen und die
-   Länder wählen.
+2. Zahlungsprofil anlegen und den In-App-Kauf einrichten: Schritt für Schritt in [monetarisierung.md](monetarisierung.md).
 3. **Händlerstatus (EU, Digital Services Act) angeben**, siehe unten. Wer eine App verkauft, ist in der Regel Händler;
    Google trifft diese Einordnung nicht für dich.
 4. Bei einem **persönlichen** Entwicklerkonto, das nach dem 13.11.2023 angelegt wurde: geschlossener Test mit
@@ -64,7 +68,7 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
    Funktionsgrafik 1024×500 und Screenshots ([screenshots/](screenshots/)).
 7. Die Datenschutzerklärung lesen und bestätigen. Sie beschreibt, was der Code tut; sie ist keine Rechtsberatung.
 
-## Was Google öffentlich anzeigt (Bezahl-App)
+## Was Google öffentlich anzeigt (App mit Käufen)
 
 Google hat die Regeln im November 2026 angekündigt bzw. geändert und prüft laut Berichten noch, weniger anzuzeigen.
 Vor dem Anlegen in der Play Console nachsehen.

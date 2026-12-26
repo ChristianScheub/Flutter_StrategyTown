@@ -68,7 +68,8 @@ void main() {
     for (final (section, parts) in [('privacy', privacyParts), ('imprint', imprintParts)]) {
       for (final language in ['de', 'en']) {
         for (final id in parts) {
-          final part = (en[section] as Map)[language][id] as Map;
+          final from = section == 'privacy' && storePrivacyParts.contains(id) ? 'privacyStore' : section;
+          final part = (en[from] as Map)[language][id] as Map;
           for (final text in [part['title'], ...(part['text'] as String).split('\n\n')]) {
             expect(page, contains(text), reason: '$section $language $id');
           }

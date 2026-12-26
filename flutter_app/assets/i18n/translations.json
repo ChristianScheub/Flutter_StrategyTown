@@ -8896,6 +8896,60 @@
       "elizabeth": "Elizabeth I",
       "napoleon": "Napoleon",
       "otto": "Otto the Great"
+    },
+    "fullVersion": {
+      "title": "Full version",
+      "intro": "Buy once, play everything:",
+      "chapters": "All campaign chapters",
+      "scenarios": "Scenarios",
+      "freeGame": "Free game: large and endless worlds, up to 8 rivals",
+      "ownMaps": "Your own maps",
+      "noSubscription": "No subscription, no ads.",
+      "buyFor": "Buy for {{price}}",
+      "buy": "Buy",
+      "restore": "Restore purchase",
+      "notNow": "Not now",
+      "working": "Purchase in progress …",
+      "pending": "The purchase is waiting for payment. Everything unlocks after that.",
+      "unreachable": "The store cannot be reached right now.",
+      "retry": "Try again",
+      "failed": "The purchase did not go through.",
+      "nothingToRestore": "No earlier purchase found.",
+      "thanks": "Thank you! Everything is unlocked.",
+      "savedGame": "This saved game needs the full version. It stays saved.",
+      "smallWorld": "Small world ({{side}} × {{side}})",
+      "smallWorldName": "Small world",
+      "more": "Larger worlds, more rivals and your own maps: full version"
+    },
+    "privacyStore": {
+      "de": {
+        "intro": {
+          "title": "Kurz gesagt",
+          "text": "Rivalburg hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Zum Spielen braucht die App keine Internetverbindung. Nur für die Vollversion (Kaufen, Wiederherstellen, Kauf prüfen) spricht sie mit dem App-Store. Sie schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
+        },
+        "store": {
+          "title": "Kauf und Download",
+          "text": "In den Apps aus den App-Stores wickelt der Store den Download der App und den Kauf der Vollversion (einmaliger In-App-Kauf) nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Die App fragt den Store, ob die Vollversion gekauft wurde, und merkt sich die Antwort auf deinem Gerät. Die Kaufbibliothek des Stores kann dabei technische Daten an dessen Anbieter senden. Der Store zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte. Wir nutzen sie nur, um Fehler zu beheben und die App zu verbessern (Art. 6 Abs. 1 lit. f DSGVO), und bewahren sie nicht länger auf, als dafür nötig ist."
+        },
+        "changes": {
+          "title": "Stand",
+          "text": "Stand: 26. Dezember 2026. Ändert sich die App, passen wir diese Erklärung an."
+        }
+      },
+      "en": {
+        "intro": {
+          "title": "In short",
+          "text": "Rivalburg has no user account, no advertising, no analytics and no tracking. You need no internet connection to play. The app talks to the app store only for the full version (buying, restoring, checking the purchase). It sends us no data. This policy covers the app and the web version."
+        },
+        "store": {
+          "title": "Purchase and download",
+          "text": "In the apps from the app stores, the store handles the download of the app and the purchase of the full version (a one-time in-app purchase) under its own privacy policy. We receive no payment data. The app asks the store whether the full version was bought and remembers the answer on your device. The store’s purchase library may send technical data to the store’s provider while doing so. The store shows us statistics and, if you have allowed sharing of diagnostics, crash reports. We use them only to fix errors and improve the app (Art. 6(1)(f) GDPR) and keep them no longer than that needs."
+        },
+        "changes": {
+          "title": "Date",
+          "text": "As of 26 December 2026. When the app changes, we update this policy."
+        }
+      }
     }
   },
   "de": {
@@ -17691,6 +17745,30 @@
       "elizabeth": "Elisabeth I.",
       "napoleon": "Napoleon",
       "otto": "Otto der Große"
+    },
+    "fullVersion": {
+      "title": "Vollversion",
+      "intro": "Einmal kaufen, alles spielen:",
+      "chapters": "Alle Kampagnen-Kapitel",
+      "scenarios": "Szenarien",
+      "freeGame": "Freies Spiel: große und endlose Welten, bis zu 8 Gegner",
+      "ownMaps": "Eigene Karten",
+      "noSubscription": "Kein Abo, keine Werbung.",
+      "buyFor": "Kaufen für {{price}}",
+      "buy": "Kaufen",
+      "restore": "Kauf wiederherstellen",
+      "notNow": "Nicht jetzt",
+      "working": "Kauf läuft …",
+      "pending": "Der Kauf wartet noch auf die Zahlung. Danach wird alles freigeschaltet.",
+      "unreachable": "Der Store ist gerade nicht erreichbar.",
+      "retry": "Erneut versuchen",
+      "failed": "Der Kauf hat nicht geklappt.",
+      "nothingToRestore": "Kein früherer Kauf gefunden.",
+      "thanks": "Danke! Alles ist freigeschaltet.",
+      "savedGame": "Dieser Spielstand braucht die Vollversion. Er bleibt gespeichert.",
+      "smallWorld": "Kleine Welt ({{side}} × {{side}})",
+      "smallWorldName": "Kleine Welt",
+      "more": "Größere Welten, mehr Gegner und eigene Karten: Vollversion"
     }
   }
 }

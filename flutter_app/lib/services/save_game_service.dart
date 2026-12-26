@@ -11,6 +11,7 @@ import '../widgets/explored_area.dart';
 import 'auto_harvest/auto_harvest_save.dart';
 import 'recording/recording_codec.dart';
 import 'recording/recording_save.dart';
+import 'store/full_version.dart';
 import 'storage/move_saves.dart' show saveListKey;
 import 'storage/save_codec.dart';
 import 'storage/save_store.dart';
@@ -35,6 +36,9 @@ enum LoadProblem {
 
   /// The save was played on a mission of the campaign that was rebuilt or removed.
   removedMission,
+
+  /// The save is of something only the full version plays; it stays stored.
+  needsFullVersion,
 }
 
 /// Handles saving and loading game states (see [SaveStore] for where they are kept).
@@ -60,6 +64,7 @@ class SaveGameService {
   static String loadMessage(String failed) => switch (lastLoadProblem) {
         LoadProblem.removedWorld => tr('saveGame:removedWorld'),
         LoadProblem.removedMission => tr('saveGame:removedMission'),
+        LoadProblem.needsFullVersion => tr('fullVersion:savedGame'),
         null => failed,
       };
 
@@ -287,6 +292,11 @@ class SaveGameService {
         return null;
       }
       final loaded = GameState.fromJson(gameStateJson);
+      // Before anything of the save is handed over: the save stays as it is, nothing of it leaks into another game.
+      if (!FullVersion.access.savedGame(loaded)) {
+        lastLoadProblem = LoadProblem.needsFullVersion;
+        return null;
+      }
       await AutoHarvestSave.loadFor(store, saveKey);
       await RecordingSave.loadFor(store, saveKey);
       // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).

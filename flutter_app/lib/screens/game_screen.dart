@@ -14,6 +14,7 @@ import '../ui3d/hud/research_tree_model.dart';
 import '../ui3d/hud/mission_panel.dart';
 import '../ui3d/hud/battle_moments.dart';
 import '../ui3d/hud/battle_view.dart';
+import 'store/full_version_window.dart';
 import 'start/removed_mission_dialog.dart';
 import 'start/campaign_common.dart';
 import 'start/campaign_screen.dart';
@@ -900,12 +901,17 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               primaryLabel: label,
               onFlight: _flyHome,
               onUndo: ref.read(giveUpUndoProvider) == null ? null : _undoGiveUp,
-              onPrimary: (route) => _leaveEnd(route,
-                  then: nextChapter != null
-                      ? () => _openChapter(nextChapter)
-                      : next == null
-                          ? _newGame
-                          : () => _playMission(next!)),
+              onPrimary: (route) async {
+                // A locked next chapter is offered over the end screen; "Not now" leaves the player there.
+                if (nextChapter != null && !await FullVersionWindow.require(route, (a) => a.chapter(nextChapter.id))) return;
+                if (!route.mounted) return;
+                _leaveEnd(route,
+                    then: nextChapter != null
+                        ? () => _openChapter(nextChapter)
+                        : next == null
+                            ? _newGame
+                            : () => _playMission(next!));
+              },
               onStats: (route) {
                 Stats3D.show(route, tab: StatsTab.timeline, onLeave: () => Navigator.of(route).pop());
               },
@@ -2000,7 +2006,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             // The newest save the game made by itself or the Quick Save.
             final latest = await SaveGameService.latestAutoOrQuickSave();
             if (latest != null) {
-              final gameState = await SaveGameService.loadGame(latest['key']);
+              if (!mounted) return;
+              final gameState = await FullVersionWindow.loadSave(_dialogContext, latest['key']);
               if (gameState != null) {
                 // Update the game state - use prefixed provider
                 ref.read(gameStateProvider.notifier).loadGameState(gameState);
@@ -2009,7 +2016,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                     SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
                   );
                 }
-              } else if (mounted) {
+              } else if (mounted && SaveGameService.lastLoadProblem != LoadProblem.needsFullVersion) {
                 if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
                   await RemovedMissionDialog.showInGame(_dialogContext, ref);
                   return;

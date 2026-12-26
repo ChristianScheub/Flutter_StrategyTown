@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../services/store/full_version.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/hud_window.dart';
 
@@ -17,6 +18,10 @@ const appVersion = '1.0.0';
 /// The parts of the privacy policy and of the legal notice, in the order shown.
 const privacyParts = ['intro', 'controller', 'device', 'store', 'web', 'contact', 'rights', 'objection', 'changes'];
 const imprintParts = ['provider', 'contact'];
+
+/// The parts of the privacy policy that read otherwise in a build that sells the full version (section "privacyStore").
+/// The public page carries these, as the stores link to it.
+const storePrivacyParts = ['intro', 'store', 'changes'];
 const _creditParts = ['earth', 'terrain', 'art', 'fonts'];
 
 /// The smallest size of what one taps here.
@@ -134,9 +139,18 @@ class _AboutWindowState extends State<AboutWindow> {
           _Row(key: ValueKey('about-${page.name}'), title: context.t('about:${page.name}'), onTap: () => _show(page)),
       ]);
 
+  static String _sectionOf(String section, String id) =>
+      section == 'privacy' && FullVersion.instance.value.sells && storePrivacyParts.contains(id) ? 'privacyStore' : section;
+
   /// A legal text with the choice of its language over it.
   Widget _legal(String section, List<String> parts) => _text(
-        [for (final id in parts) ('$section:$_language.$id.title', '$section:$_language.$id.text')],
+        [
+          for (final id in parts)
+            (
+              '${_sectionOf(section, id)}:$_language.$id.title',
+              '${_sectionOf(section, id)}:$_language.$id.text'
+            )
+        ],
         key: ValueKey('about-$section-$_language'),
         top: Padding(
           padding: const EdgeInsets.only(bottom: 4),

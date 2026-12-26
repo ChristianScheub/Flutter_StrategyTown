@@ -20,6 +20,10 @@ Gründe Städte, forsche durch sechs Zeitalter und bezwinge deine Rivalen.
 ```text play.full
 Aus einem Siedler wird ein Reich. In Rivalburg gründest du Städte, versorgst dein Volk, forschst dich von der Antike bis in die Digitalzeit und behauptest dich gegen Computergegner. Alles rundenbasiert: Du überlegst in Ruhe, gibst deine Befehle und beendest den Zug.
 
+KOSTENLOS UND VOLLVERSION
+• Kostenlos: die ersten zwei Kapitel der Kampagne und das freie Spiel auf einer kleinen Welt gegen einen Gegner.
+• Vollversion (einmaliger In-App-Kauf): alle zehn Kapitel, die Szenarien, große und endlose Welten mit bis zu acht Gegnern und eigene Karten.
+
 AUFBAUEN
 • Gründe Städte und lass sie vom Dorf zur Hauptstadt wachsen.
 • Bauern, Holzfäller und Bergleute sammeln Nahrung, Holz, Stein und Eisen.
@@ -40,14 +44,14 @@ KÄMPFEN UND VERHANDELN
 • Fällt deine Hauptstadt, hast du 15 Runden, um sie zurückzuholen oder eine neue zu ernennen.
 
 KAMPAGNE
-• 100 Missionen in zehn Kapiteln, von der Antike bis in die Moderne.
+• 100 Missionen in zehn Kapiteln, von der Antike bis in die Moderne (Kapitel 3–10: Vollversion).
 • Nach den Grundlagen folgen neun Feldherren-Leben, von Alexander und Hannibal über Napoleon bis Eisenhower und zu Elin Varga, einer erfundenen Figur der Moderne.
 • Jedes dieser neun Kapitel endet mit einer großen Schlacht.
 
 SPIELEN, WIE DU WILLST
-• Europa-Szenarien: heute oder im Mittelalter um 1300.
-• Karteneditor: forme eigene Karten, setze Startplätze, exportiere und importiere sie.
-• Freies Spiel auf zufälligen Karten gegen bis zu acht Gegner mit Namen aus Geschichte und Sage, sechs Schwierigkeitsstufen und verschiedenen Spielweisen.
+• Europa-Szenarien: heute oder im Mittelalter um 1300 (Vollversion).
+• Karteneditor: forme eigene Karten, setze Startplätze, exportiere und importiere sie (Vollversion).
+• Freies Spiel auf zufälligen Karten gegen bis zu acht Gegner mit Namen aus Geschichte und Sage, sechs Schwierigkeitsstufen und verschiedenen Spielweisen. Große und endlose Welten und mehr als ein Gegner: Vollversion.
 • Nebel des Krieges, Zufallsereignisse wie Dürre oder Seuche: alles einstellbar.
 • Klassische Karte oder realistische 3D-Karte (Beta), im Hoch- und Querformat.
 • Autopiloten nehmen dir Routinearbeit ab, wenn dein Reich groß wird.
@@ -55,7 +59,7 @@ SPIELEN, WIE DU WILLST
 • Eingebaute Enzyklopädie erklärt Einheiten, Gebäude, Forschung und Regeln.
 
 FAIR
-• Keine Werbung. Keine In-App-Käufe. Kein Konto.
+• Keine Werbung. Kein Abo. Kein Konto.
 • Spielbar ohne Internet.
 • Deine Spielstände bleiben auf deinem Gerät; das Spiel speichert regelmäßig von selbst.
 ```
@@ -74,7 +78,7 @@ Städte, Forschung und Rivalen
 
 ### Werbetext (170)
 ```text apple.promo
-Gründe Städte, forsche durch sechs Zeitalter und behaupte dich gegen bis zu acht Computergegner. Rundenbasiert, in Ruhe spielbar, ohne Werbung.
+Gründe Städte, forsche durch sechs Zeitalter und behaupte dich. Kostenlos starten, einmal kaufen für alles. Ohne Werbung.
 ```
 
 ### Keywords (100 Byte, ohne Leerzeichen nach dem Komma)

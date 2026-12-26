@@ -10,7 +10,9 @@ import '../../services/settings_service.dart';
 import '../../ui3d/codex/codex_window.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/scroll_hint.dart';
+import '../../services/store/full_version.dart';
 import '../about/about_window.dart';
+import '../store/full_version_window.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
 
@@ -37,7 +39,16 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   void initState() {
     super.initState();
     _refresh();
+    FullVersion.instance.addListener(_bought);
   }
+
+  @override
+  void dispose() {
+    FullVersion.instance.removeListener(_bought);
+    super.dispose();
+  }
+
+  void _bought() => setState(() {});
 
   Future<void> _refresh() async {
     final latest = await SaveGameService.latestAutoOrQuickSave(running: true);
@@ -125,13 +136,30 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           _MenuButton(key: const ValueKey('campaign'), label: context.t('start:campaign'), onTap: () => _go(() => StartFlow.campaign(context, ref))),
         ],
         SizedBox(height: gap),
-        _MenuButton(key: const ValueKey('scenario-game'), label: context.t('start:scenarioGame'), onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
+        _MenuButton(
+            key: const ValueKey('scenario-game'),
+            label: context.t('start:scenarioGame'),
+            locked: !FullVersion.access.scenarios,
+            onTap: () => _go(() => StartFlow.scenarioGame(context, ref))),
         if (_anySaves) ...[
           SizedBox(height: gap),
           _MenuButton(key: const ValueKey('load-game'), label: context.t('start:loadGame'), onTap: () => _go(() => StartFlow.loadGame(context, ref))),
         ],
         SizedBox(height: gap),
         _MenuButton(key: const ValueKey('how-to-play'), label: context.t('start:howToPlay'), onTap: _howToPlay),
+        if (!FullVersion.access.full) ...[
+          SizedBox(height: gap),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('full-version'),
+              style: TextButton.styleFrom(minimumSize: const Size(fullVersionTouch, fullVersionTouch)),
+              onPressed: () => _go(() => FullVersionWindow.show(context)),
+              icon: const FullVersionLock(),
+              label: Text(context.t('fullVersion:title')),
+            ),
+          ),
+        ],
       ]),
     );
   }
@@ -276,7 +304,8 @@ class _Primary extends StatelessWidget {
 class _MenuButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
-  const _MenuButton({super.key, required this.label, required this.onTap});
+  final bool locked;
+  const _MenuButton({super.key, required this.label, required this.onTap, this.locked = false});
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -284,7 +313,9 @@ class _MenuButton extends StatelessWidget {
         child: ElevatedButton(
           onPressed: onTap,
           style: ElevatedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
-          child: Text(label, style: const TextStyle(fontSize: 16)),
+          child: locked
+              ? Row(children: [Expanded(child: Text(label, style: const TextStyle(fontSize: 16))), const SizedBox(width: 8), const FullVersionLock()])
+              : Text(label, style: const TextStyle(fontSize: 16)),
         ),
       );
 }
