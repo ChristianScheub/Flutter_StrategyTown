@@ -40,7 +40,7 @@ final frederickChotusitz = mission(
     orders: [
       const Order('austria', Assault(), groups: {'first'}),
       const Order('austria', Assault(), groups: {'line'}, when: AnyOf([InStage('flank'), RoundReached(10)])),
-      ...sally('austria', 'line', 'lineStruck', const Area(23, 6, 25, 14)),
+      ...sally('austria', 'line', 'lineStruck', post: const Area(23, 6, 25, 14)),
     ],
     defeat: const [Not(HeldPlace(8, 9)), Not(Units(min: 6))],
     roundLimit: 35,

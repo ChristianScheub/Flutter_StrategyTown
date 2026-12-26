@@ -36,7 +36,7 @@ final frederickMollwitz = mission(
     ],
     orders: [
       const Order('horse', Flee(Area(1, 14, 3, 16)), when: Fired('runs')),
-      ...sally('foot', 'foot', 'footStruck', const Area(12, 5, 14, 12)),
+      ...sally('foot', 'foot', 'footStruck', post: const Area(12, 5, 14, 12)),
       const Order('foot', Advance(Area(12, 5, 14, 12)), when: RoundReached(3)),
     ],
     defeat: const [Not(Units(types: {UnitType.musketeer}, min: 4))],
