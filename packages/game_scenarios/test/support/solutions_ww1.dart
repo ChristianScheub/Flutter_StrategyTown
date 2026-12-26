@@ -115,18 +115,22 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
           }
         }
       },
+  // First the Germans at the sluice are cleared, under the guns of the ships, with the keepers held back; then they are
+  // walked in with the army around them.
   'foch_04': () => (bot) {
         final keepers = group(bot, 'keepers');
         for (final ship in bot.mine(UnitType.warship)) {
           bot.strike([ship.id]);
         }
+        final army = fighters(bot).where((id) => !bot.unit(id)!.isNaval).toList();
         if (stageOf(bot) == 'water') {
-          hunt(bot, fighters(bot).where((id) => !bot.unit(id)!.isNaval), [...foes(bot, {'fourth'}).where((p) => p.x <= 16), at(11, 7)]);
+          final post = [...foes(bot, {'post'}), ...foes(bot, {'fourth'}).where((p) => p.x <= 16)];
+          hunt(bot, army, post.isEmpty ? [at(11, 7)] : post);
           for (final id in keepers) {
-            bot.march(id, at(10, 4));
+            bot.march(id, foes(bot, {'post'}).isEmpty ? at(10, 4) : at(8, 14));
           }
         } else {
-          hunt(bot, fighters(bot).where((id) => !bot.unit(id)!.isNaval), foes(bot, {'dike'}));
+          hunt(bot, army, foes(bot, {'dike'}));
         }
       },
   'foch_05': () => (bot) {

@@ -85,6 +85,18 @@ void rush(Bot bot) {
   _runTo(bot, places, workers: stage == goals.keys.first);
 }
 
+/// The workers are walked to the goal of the act while the army marches at the nearest enemy.
+void errand(Bot bot) {
+  final goals = _goals[bot.state.scenario!.id]!;
+  if (bot.state.scenario!.objectives!.stage == goals.keys.first) {
+    final places = goals.values.first;
+    for (final u in bot.mine()) {
+      if (!u.isCombatUnit) bot.march(u.id, Position(x: places.first.$1, y: places.first.$2));
+    }
+  }
+  blunt(bot);
+}
+
 /// Never minding the order of the acts: everybody for the last goal of the mission while anybody holds it, then as
 /// [rush].
 void lastGoalFirst(Bot bot) {
