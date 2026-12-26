@@ -20,7 +20,7 @@ void main() {
   testWidgets('nothing celebrates either when the saved army closes the chapter', (tester) async {
     await tester.runAsync(AppTexts.load);
     final saved = GameEndData.of(waterlooSaved());
-    // Waterloo is not in the campaign list yet: the closing words are put on it as the chapter's last mission gets them.
+    // Closing words put on the saved army's end as the chapter's last mission gets them.
     final data = GameEndData(
         victory: saved.victory,
         festive: saved.festive,

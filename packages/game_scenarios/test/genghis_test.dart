@@ -17,7 +17,7 @@ import 'support/ride_past.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_genghis.dart';
 
-/// Genghis Khan's life before it takes its place in the campaign list.
+/// The ten missions of Genghis Khan's life.
 final missions = [
   genghisBride, genghisGorge, genghisTatars, genghisNight, genghisFires, genghisXia, genghisPass, genghisGrain, genghisSamarkand, genghisIndus,
 ];

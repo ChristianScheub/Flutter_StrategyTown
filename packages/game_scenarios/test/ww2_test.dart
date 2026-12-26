@@ -5,8 +5,7 @@ import 'package:test/test.dart';
 import 'support/bot.dart';
 import 'support/solutions_ww2.dart';
 
-/// Chapter 9 is built but not in the campaign's list yet: its missions are registered here and proven the same way as
-/// the others, by a test player that wins each one and by waiting, which wins none.
+/// Chapter 9: a test player wins each mission and waiting wins none.
 void main() {
   setUpAll(() {
     Campaign.install();

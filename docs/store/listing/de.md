@@ -40,7 +40,7 @@ KÄMPFEN UND VERHANDELN
 • Fällt deine Hauptstadt, hast du 15 Runden, um sie zurückzuholen oder eine neue zu ernennen.
 
 SPIELEN, WIE DU WILLST
-• Kampagne mit 20 Missionen in zwei Kapiteln: Grundlagen und Caesar in Gallien.
+• Kampagne mit 100 Missionen in zehn Kapiteln, von den Grundlagen bis in die Moderne.
 • Europa-Szenarien: heute oder im Mittelalter um 1300.
 • Karteneditor: forme eigene Karten, setze Startplätze, exportiere und importiere sie.
 • Freies Spiel auf zufälligen Karten gegen bis zu acht Gegner mit Namen aus Geschichte und Sage, sechs Schwierigkeitsstufen und verschiedenen Spielweisen.
