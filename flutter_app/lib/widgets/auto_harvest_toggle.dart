@@ -25,7 +25,8 @@ class AutoHarvestToggle extends ConsumerStatefulWidget {
   static bool offeredFor(GameState state, Unit unit) =>
       unit.ownerID == state.currentPlayerId &&
       state.isHumanPlayer(unit.ownerID) &&
-      AutoHarvestService.supports(unit);
+      AutoHarvestService.supports(unit) &&
+      ObjectiveLibrary.namedTagOf(state, unit.id) == null;
 
   @override
   ConsumerState<AutoHarvestToggle> createState() => _AutoHarvestToggleState();

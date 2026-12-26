@@ -142,6 +142,9 @@ class ArmyPlace {
 /// field). Worked out from the game state and the app's standing orders; no
 /// unit has to be confirmed or marked by hand.
 class ArmyOverview {
+  /// The game it was read from (for the names a mission gives units).
+  final GameState state;
+
   /// In the order they should be looked at (fronts first).
   final List<ArmyNeed> needs;
 
@@ -172,6 +175,7 @@ class ArmyOverview {
   final bool atWar;
 
   const ArmyOverview({
+    required this.state,
     required this.needs,
     required this.garrison,
     required this.garrisonNew,
@@ -265,7 +269,9 @@ class ArmyOverview {
       }
       // Waits at a rally point as the player wished: nothing to remind of.
       if (waiting.contains(u.id)) continue;
-      if (reminders.idleWorkers && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
+      // (a unit the mission needs can take no work: it is never one without any)
+      final bound = ObjectiveLibrary.namedTagOf(state, u.id) != null;
+      if (reminders.idleWorkers && !bound && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
         idle.add(u);
         continue;
       }
@@ -296,19 +302,21 @@ class ArmyOverview {
       ..._fronts(state, danger, enemies),
       for (final e in stops.entries)
         ?_march(state, e.key, marches[e.key] ?? const [], e.value),
-      if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle), tr('armyOverview:noOrder', args: {'units': armyName(idle)})),
+      if (idle.isNotEmpty) _group(ArmyNeedKind.idleWorkers, idle, _idleTitle(idle, state), tr('armyOverview:noOrder', args: {'units': armyName(idle, state)})),
       if (fresh.isNotEmpty)
         _group(
             ArmyNeedKind.newTroops, fresh, tr('armyOverview:newThisRound', args: {'count': fresh.length}),
-            tr('armyOverview:trainedThisRound', args: {'units': armyName(fresh)})),
-      for (final group in _upgradeGroups(upgradeable)) _upgradeable(group),
+            tr('armyOverview:trainedThisRound', args: {'units': armyName(fresh, state)})),
+      for (final group in _upgradeGroups(upgradeable)) _upgradeable(group, state),
     ];
     final ready = _places(field);
-    if (reminders.readyField && field.isNotEmpty) {
-      needs.add(_group(ArmyNeedKind.readyField, field, tr('armyOverview:readyInField', args: {'count': field.length}),
-          tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(field)})));
+    final free = [for (final u in field) if (ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
+    if (reminders.readyField && free.isNotEmpty) {
+      needs.add(_group(ArmyNeedKind.readyField, free, tr('armyOverview:readyInField', args: {'count': free.length}),
+          tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(free, state)})));
     }
     return ArmyOverview(
+      state: state,
       needs: needs,
       garrison: garrison,
       garrisonNew: garrisonNew,
@@ -317,13 +325,13 @@ class ArmyOverview {
       marching: marching,
       building: building,
       ready: ready,
-      readyIsNeed: reminders.readyField && field.isNotEmpty,
+      readyIsNeed: reminders.readyField && free.isNotEmpty,
       total: own.length,
       atWar: atWar,
     );
   }
 
-  static ArmyNeed _upgradeable(List<Unit> units) {
+  static ArmyNeed _upgradeable(List<Unit> units, GameState state) {
     final next = UnitSpecs.of(units.first.type).successor!;
     final costs = UnitUpgradeRules.price(units.first.type, next);
     final costText = costs.entries.map((e) => '${e.value * units.length} ${e.key.wordIn(null)}').join(tr('armyOverview:costAnd'));
@@ -334,7 +342,7 @@ class ArmyOverview {
           'to': troopName(next, units.length),
           'cost': costText,
         }),
-        tr('armyOverview:upgradeAvailable', args: {'units': armyName(units)}));
+        tr('armyOverview:upgradeAvailable', args: {'units': armyName(units, state)}));
   }
 
   static List<List<Unit>> _upgradeGroups(List<Unit> units) {
@@ -443,7 +451,7 @@ class ArmyOverview {
         ArmyNeedKind.front,
         tr('armyOverview:front', count: c.length, args: {'city': nearestCityName(state, state.currentPlayerId, focus)}),
         [
-          armyName(c),
+          armyName(c, state),
           if (stacks.isNotEmpty) tr('armyOverview:frontStacks', count: stacks.length),
           if (towers > 0) tr('armyOverview:frontTowers', count: towers),
         ].join(' · '),
@@ -462,15 +470,15 @@ class ArmyOverview {
     ];
     if (units.isEmpty) return null;
     final (focus, type) = _focus(units);
-    return ArmyNeed(ArmyNeedKind.march, tr('armyOverview:marchStopped', args: {'units': armyName(units)}), stop.reason, focus, type,
+    return ArmyNeed(ArmyNeedKind.march, tr('armyOverview:marchStopped', args: {'units': armyName(units, state)}), stop.reason, focus, type,
         [for (final u in units) u.id],
         group: group);
   }
 
-  static String _idleTitle(List<Unit> idle) {
+  static String _idleTitle(List<Unit> idle, GameState state) {
     final kinds = {for (final u in idle) u.type};
     return kinds.length == 1
-        ? tr('armyOverview:unitIdle', args: {'count': idle.length, 'unit': troopName(kinds.first, idle.length)})
+        ? tr('armyOverview:unitIdle', args: {'count': idle.length, 'unit': nameOfUnits(null, state, kinds.first, idle, count: idle.length)})
         : tr('armyOverview:workersIdle', args: {'count': idle.length});
   }
 

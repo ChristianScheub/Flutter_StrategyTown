@@ -346,7 +346,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
               _row(
                 key: ValueKey('place-${p.center}'),
                 title: p.label,
-                detail: armyName(p.units),
+                detail: armyName(p.units, widget.overview.state),
                 count: p.units.length,
                 onTap: () => widget.onPlace(p),
                 action: TextButton(

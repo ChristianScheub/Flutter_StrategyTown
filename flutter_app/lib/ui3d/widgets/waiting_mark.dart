@@ -80,9 +80,11 @@ double waitingSignWidth(String name) {
 
 /// Where the name signs stand, one for each of [groups]: under the middle of its figures, in screen pixels. [ground]
 /// is where a tile's ground lies on the screen at [zoom], [width] how wide a sign is. A sign of several moves further
-/// down while it would cover a figure of another group or another sign.
+/// down while it would cover a figure of another group, one of [others] (tiles something else stands on) or another
+/// sign.
 List<(List<WaitingUnit>, Rect)> waitingSigns(
-    List<List<WaitingUnit>> groups, Offset Function(Position) ground, double Function(String name) width, double zoom) {
+    List<List<WaitingUnit>> groups, Offset Function(Position) ground, double Function(String name) width, double zoom,
+    {Iterable<Position> others = const []}) {
   final signs = <(List<WaitingUnit>, Rect)>[];
   // (a figure grows with the map, a sign does not)
   Rect figure(Offset at) => Rect.fromLTRB(at.dx - 16 * zoom, at.dy - 27 * zoom, at.dx + 16 * zoom, at.dy + 4 * zoom);
@@ -94,9 +96,28 @@ List<(List<WaitingUnit>, Rect)> waitingSigns(
     final middle = grounds.map((g) => g.dx).reduce((a, b) => a + b) / grounds.length;
     final low = grounds.map((g) => g.dy).reduce((a, b) => a > b ? a : b);
     var rect = Rect.fromCenter(center: Offset(middle, low + 30), width: width(group.first.name), height: waitingSignHeight);
-    if (group.length > 1) {
-      final others = [for (final g in groups) if (g != group) for (final u in g) figure(ground(u.place))];
-      bool covers(Rect r) => signs.any((s) => s.$2.overlaps(r)) || others.any((f) => f.overlaps(r));
+    if (others.isNotEmpty) {
+      // Among figures that stand close: by one of its own where there is room, under it, over it or beside it. No room,
+      // no sign (the unit's card names it).
+      final blocked = [
+        for (final p in others) if (!group.any((u) => u.place == p)) figure(ground(p)),
+      ];
+      bool free(Rect r) => !signs.any((s) => s.$2.overlaps(r)) && !blocked.any((f) => f.overlaps(r));
+      final centre = Offset(middle, grounds.map((g) => g.dy).reduce((a, b) => a + b) / grounds.length);
+      final own = [...grounds]..sort((a, b) => (a - centre).distanceSquared.compareTo((b - centre).distanceSquared));
+      final beside = rect.width / 2 + 16 * zoom;
+      final places = [
+        for (final g in own) g.translate(0, 30),
+        for (final g in own) g.translate(0, -27 * zoom - 12),
+        for (final g in own) g.translate(beside, -8 * zoom),
+        for (final g in own) g.translate(-beside, -8 * zoom),
+      ];
+      final room = places.map((c) => Rect.fromCenter(center: c, width: rect.width, height: rect.height)).where(free).firstOrNull;
+      if (room == null) continue;
+      rect = room;
+    } else if (group.length > 1) {
+      final figures = [for (final g in groups) if (g != group) for (final u in g) figure(ground(u.place))];
+      bool covers(Rect r) => signs.any((s) => s.$2.overlaps(r)) || figures.any((f) => f.overlaps(r));
       for (var step = 0; step < 12 && covers(rect); step++) {
         rect = rect.translate(0, 22);
       }

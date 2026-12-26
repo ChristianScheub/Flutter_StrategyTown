@@ -164,7 +164,7 @@ abstract final class MarchService {
         members.add(u);
       }
     }
-    final name = armyName(members);
+    final name = armyName(members, state);
     final at = tileText(goal);
     if (!state.isHumanPlayer(playerId)) return MarchTurn(const [], state, gone: gone);
     final arrived = {
@@ -285,7 +285,7 @@ abstract final class MarchService {
         if (e.position == at && e.ownerID == closest.ownerID) e,
     ];
     final others = near.where((e) => e.position != at).length;
-    final reason = tr('march:came', args: {'name': armyName(there), 'at': tileText(at)}) +
+    final reason = tr('march:came', args: {'name': armyName(there, state), 'at': tileText(at)}) +
         (others > 0 ? tr('march:andMore', args: {'count': others}) : '');
     return MarchStop({for (final e in near) e.id}, at, tr('march:stopped', args: {'name': name, 'reason': reason}), reason);
   }

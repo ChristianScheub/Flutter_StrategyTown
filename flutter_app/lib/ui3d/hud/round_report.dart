@@ -113,31 +113,36 @@ class RoundReport {
     // Only my own are looked up: a late game has many thousand units and buildings of others.
     final mine = {for (final u in before.units) if (u.ownerID == me) u.id};
     final nowById = {for (final u in after.units) if (mine.contains(u.id)) u.id: u};
-    final hurt = <(Position, UnitType), (int, int)>{};
-    final gone = <(Position, UnitType), int>{};
+    // (those a mission names are told apart from others of their kind)
+    final hurt = <(Position, UnitType, String?), (List<Unit>, int)>{};
+    final gone = <(Position, UnitType, String?), List<Unit>>{};
     for (final u in before.units) {
       if (u.ownerID != me) continue;
       final now = nowById[u.id];
+      final tag = ObjectiveLibrary.namedTagOf(before, u.id);
       if (now == null || now.ownerID != me) {
-        gone[(u.position, u.type)] = (gone[(u.position, u.type)] ?? 0) + 1;
+        (gone[(u.position, u.type, tag)] ??= []).add(u);
       } else if (now.currentHealth < u.currentHealth) {
-        final k = (now.position, now.type);
-        final (n, d) = hurt[k] ?? (0, 0);
-        hurt[k] = (n + 1, d + u.currentHealth - now.currentHealth);
+        final k = (now.position, now.type, tag);
+        final (units, d) = hurt[k] ?? (<Unit>[], 0);
+        hurt[k] = (units..add(u), d + u.currentHealth - now.currentHealth);
       }
     }
     for (final e in gone.entries) {
-      final (p, type) = e.key;
+      final (p, type, _) = e.key;
+      final n = e.value.length;
       out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
           tr('roundReportNews:lostUnits',
-              args: {'count': e.value, 'troop': troopName(type, e.value), 'why': why(p, past: true)}),
+              args: {'count': n, 'troop': nameOfUnits(null, before, type, e.value, count: n), 'why': why(p, past: true)}),
           at: p, place: placeOf(p), lost: true));
     }
     for (final e in hurt.entries) {
-      final (p, type) = e.key;
-      final (n, d) = e.value;
+      final (p, type, _) = e.key;
+      final (units, d) = e.value;
+      final n = units.length;
       out.add(ReportEntry(ReportSection.underAttack, Icons.sports_martial_arts, HudStyle.bad,
-          tr('roundReportNews:hurtUnits', args: {'count': n, 'troop': troopName(type, n), 'damage': d, 'why': why(p)}),
+          tr('roundReportNews:hurtUnits',
+              args: {'count': n, 'troop': nameOfUnits(null, before, type, units, count: n), 'damage': d, 'why': why(p)}),
           at: p, place: placeOf(p), hit: true));
     }
 

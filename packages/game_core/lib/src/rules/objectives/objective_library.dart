@@ -17,6 +17,17 @@ abstract final class ObjectiveLibrary {
     return found;
   }
 
+  /// The tag under which the mission names the unit [unitId] (see [Objectives.named]), or null.
+  static String? namedTagOf(GameState state, String unitId) {
+    final scenario = state.scenario;
+    final progress = scenario?.objectives;
+    if (progress == null) return null;
+    for (final tag in of(scenario!.id).named) {
+      if (progress.tags[tag]?.contains(unitId) ?? false) return tag;
+    }
+    return null;
+  }
+
   /// What is closed to [playerId] in this game, or null (every game that is no mission, and every other side).
   static Locks? locksOf(GameState state, String playerId) {
     final scenario = state.scenario;

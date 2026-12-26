@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
-import '../../l10n/engine_texts.dart';
+import '../../utils/unit_names.dart';
 import '../auto_harvest/auto_harvest_service.dart';
 import '../auto_harvest/auto_travel_service.dart';
 
@@ -291,7 +291,7 @@ class RallyRunner extends ChangeNotifier {
       if (ownAutopilot?.call(unit) ?? false) continue;
       final refused = send(unitId, goal, buildingId);
       if (refused != null) {
-        notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, tr('rally:cannotGo', args: {'name': unit.type.nameIn(null)}), at: unit.position));
+        notices.add(AutoNotice(unitId, AutoNoticeKind.blocked, tr('rally:cannotGo', args: {'name': nameOfUnits(null, state, unit.type, [unit])}), at: unit.position));
         continue;
       }
       final now = read();

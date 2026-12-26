@@ -159,6 +159,7 @@ final class Objectives {
     this.orders = const [],
     this.battle,
     this.waiting = const [],
+    this.named = const {},
   });
 
   final List<Stage> stages;
@@ -185,6 +186,10 @@ final class Objectives {
   final Battle? battle;
 
   final List<Waiting> waiting;
+
+  /// Tags of the player's own units the mission needs under a name of their own (a cart, lock keepers). They move,
+  /// but take no worker's order. The app's names are `campaign:<mission>.unit.<tag>` in its translations.
+  final Set<String> named;
 
   /// The triggers of every stage and of the whole mission.
   Iterable<Trigger> get allTriggers => [for (final s in stages) ...s.triggers, ...triggers];

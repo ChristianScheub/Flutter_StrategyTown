@@ -246,7 +246,7 @@ extension _ArmyCommand on _GameScreenState {
       ];
       final goal = runner.marchGoal(e.key);
       if (units.isEmpty || goal == null) continue;
-      rows.add(MarchRow(e.key, armyName(units), goal,
+      rows.add(MarchRow(e.key, armyName(units, state), goal,
           turnsLeft: runner.marchRoute(state, e.key)?.turns, stopped: runner.stopOf(e.key)?.reason));
     }
     // Stopped first: they wait for the player.
@@ -625,14 +625,14 @@ extension _ArmyCommand on _GameScreenState {
     return MarchCard(
       attackers: attackers == 0 ? null : attackers,
       key: ValueKey('march-${draft.target}'),
-      name: armyName(units),
+      name: armyName(units, state),
       type: type,
       units: units.length,
       goal: goal,
       staging: goal != draft.target,
       turns: turns,
       arrives: turns == null ? null : state.turn + turns - (lead.canAct ? 1 : 0),
-      others: others.isEmpty ? null : armyName(others),
+      others: others.isEmpty ? null : armyName(others, state),
       together: draft.together,
       onTogether: (on) => _update(() {
         _march = draft.withTogether(on);
@@ -690,7 +690,7 @@ extension _ArmyCommand on _GameScreenState {
     final runner = ref.read(autoHarvestProvider);
     final result = runner.setMarch([for (final u in units) u.id], draft.target);
     final group = result.group;
-    final name = armyName(units);
+    final name = armyName(units, state);
     if (result.attacking.isNotEmpty) {
       // A wait is what the player has to hear; else who goes, and how many stay behind.
       if (runner.attackWaits(result.attacking) case final waits?) {
@@ -708,7 +708,7 @@ extension _ArmyCommand on _GameScreenState {
       final stay = units.length - result.attacking.length;
       // Struck at once with all of them: what it did has been told.
       if (building == null || turns == 0 && stay == 0) return;
-      final going = armyName([for (final u in units) if (result.attacking.contains(u.id)) u]);
+      final going = armyName([for (final u in units) if (result.attacking.contains(u.id)) u], state);
       final args = {'name': going, 'building': building.type.nameIn(context)};
       final text = turns == 0
           ? context.t('travelOrders:attackNow', args: args)
@@ -787,12 +787,12 @@ extension _ArmyCommand on _GameScreenState {
     final pacer = MarchService.pacer(members, state: state);
     return MarchPanel(
       key: ValueKey('marching-$group'),
-      name: armyName(members),
+      name: armyName(members, state),
       type: troop.type,
       goal: goal,
       turnsLeft: runner.marchRoute(state, group)?.turns,
       pace: kinds.length > 1 && pacer != null
-          ? context.t('gameScreenArmy:pace', count: pacer.maxActions, args: {'troop': pacer.type.nameIn(context, count: 2)})
+          ? context.t('gameScreenArmy:pace', count: pacer.maxActions, args: {'troop': nameOfUnits(context, state, pacer.type, [pacer], count: 2)})
           : null,
       stopped: runner.stopOf(group)?.reason,
       onStop: () {
