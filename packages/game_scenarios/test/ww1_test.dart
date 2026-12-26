@@ -106,6 +106,28 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
 
+  test('foch_01: the crossing is judged when the flank corps is there, not while it is only announced', () {
+    GameRng.seed(5);
+    final bot = Bot.of(ww1Missions.first);
+    var announced = 0;
+    var arrived = false;
+    // The ridge is stormed with everything, nobody stays behind.
+    bot.play((b) {
+      final objectives = b.state.scenario!.objectives!;
+      if (objectives.due.containsKey('flank')) {
+        announced++;
+        expect(objectives.fired, isNot(contains('cut')));
+      }
+      if (objectives.fired.contains('flank') && !arrived) {
+        arrived = true;
+        expect(objectives.fired, contains('cut'));
+      }
+      headlong(b);
+    }, rounds: 45);
+    expect(announced, isPositive);
+    expect(arrived, isTrue);
+  });
+
   // Nobody appears out of nowhere: who comes later is announced and enters over the edge, or was shown waiting.
   test('every unit that arrives later comes over the edge with notice, or waits on the map', () {
     for (final m in ww1Missions) {

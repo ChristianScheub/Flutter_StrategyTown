@@ -7138,7 +7138,7 @@
         "title": "Lorraine",
         "when": "August 1914 · Lorraine",
         "story": "You are Ferdinand Foch, a French general. Germany and France are at war, and France wants to win back land lost in 1871. You lead the XX Corps, a large body of troops, from Nancy into Lorraine. Crown Prince Rupprecht of Bavaria commands the German armies there.",
-        "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops hide in the wood on your flank. Silence them, then lead your army back over the river.",
+        "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops are coming through the wood on your flank. Silence the machine guns, then lead your army back over the river.",
         "goal": {
           "guns": "Destroy the 4 machine-gun teams behind the wall",
           "out": "Bring 12 units back over the crossing",
@@ -14947,7 +14947,7 @@
         "title": "Lothringen",
         "when": "August 1914 · Lothringen",
         "story": "Du bist Ferdinand Foch, ein französischer General. Frankreich ist im Krieg mit Deutschland und will 1871 verlorenes Land zurück. Du führst das XX. Korps, einen großen Truppenverband, von Nancy nach Lothringen. Die deutschen Armeen dort führt Kronprinz Rupprecht von Bayern.",
-        "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und im Wald an deiner Flanke liegen weitere Truppen. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
+        "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und durch den Wald rücken weitere Truppen auf deine Flanke vor. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
         "goal": {
           "guns": "Vernichte die 4 MG-Trupps hinter der Mauer",
           "out": "Bring 12 Einheiten über die Furt zurück",
