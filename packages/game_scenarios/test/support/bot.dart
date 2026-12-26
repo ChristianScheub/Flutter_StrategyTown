@@ -6,7 +6,7 @@ class Bot {
   Bot(String id, {int worldSeed = 1})
       : state = ScenarioStart.build(Campaign.byId(id)!.resolve(const GameSetup()), worldSeed: worldSeed).state;
 
-  /// For a mission that is not in the campaign list yet.
+  /// For a mission given itself, not by its id.
   Bot.of(Scenario mission, {int worldSeed = 1})
       : state = ScenarioStart.build(mission.resolve(const GameSetup()), worldSeed: worldSeed).state;
 

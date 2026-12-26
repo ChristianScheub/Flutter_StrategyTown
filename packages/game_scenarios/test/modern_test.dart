@@ -9,7 +9,6 @@ import 'support/solutions_ww1.dart';
 import 'support/solutions_ww2.dart';
 
 /// Chapter 10, proven the same way as the others: a test player wins each mission with all stars, waiting wins none.
-/// Its missions are registered here, so the file also runs while the chapter is not in the campaign's list.
 void main() {
   setUpAll(() {
     Campaign.install();
