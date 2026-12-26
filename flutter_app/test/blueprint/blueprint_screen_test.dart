@@ -242,6 +242,30 @@ void main() {
     });
   });
 
+  testWidgets('a tower that cannot be built names the reason of the rule: message, card and step', (tester) async {
+    const far = Position(x: 20, y: 3);
+    const why = 'it must touch land of your city, tower or fortress';
+    final c = await open(tester, start(), size: const Size(844, 390));
+    await select(tester, c, 'a');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-defensiveTower');
+    tapMap(tester, far);
+    await frames(tester, 3);
+    expect(find.text('Defensive Tower planned. Not buildable there yet: $why.'), findsOneWidget);
+    final id = c.read(blueprintProvider).stepsOf('a').single.id;
+    // (sideways the steps take the brushes' place)
+    await press(tester, 'blueprintExpand');
+    await press(tester, 'blueprintToggle');
+    await press(tester, 'step-$id');
+    final status = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.byKey(const ValueKey('blueprintStepStatus')), matching: find.byType(RichText)));
+    expect(status.text.toPlainText(), 'Waits, cannot be built here: $why');
+    expect(status.didExceedMaxLines, isFalse);
+    await press(tester, 'blueprintDone');
+    expect(find.text('Waits, cannot be built here: $why'), findsOneWidget, reason: 'the card says it too');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a saved game brings its blueprint back and goes on with it', (tester) async {
     final c = await open(tester, start());
     await select(tester, c, 'a');

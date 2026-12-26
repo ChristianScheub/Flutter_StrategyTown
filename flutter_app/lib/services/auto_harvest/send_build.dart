@@ -138,8 +138,11 @@ class SendBuild {
   }
 
   /// Why a building could not be put up at [at], for a message.
-  static String failureText(GameState state, Position at, ActionError? error) {
+  static String failureText(GameState state, Position at, ActionError? error, {BuildingType? type}) {
     if (state.getBuildingAt(at) != null) return tr('sendBuild:failOccupied');
+    // A harbour also stands right next to a city tile.
+    if (error == ActionError.notInCityArea && type == BuildingType.harbour) return tr('sendBuild:failNotInCityAreaHarbour');
+    if (error == ActionError.cityLimit && type != null) return _cityFull(state, at, type);
     return switch (error) {
       ActionError.needsCoast => tr('sendBuild:failNeedsCoast'),
       ActionError.alreadyBuilt => tr('sendBuild:failLimit'),
@@ -155,6 +158,20 @@ class SendBuild {
       ActionError.cityTooSmall => tr('sendBuild:failCityTooSmall'),
       _ => tr('sendBuild:failOther'),
     };
+  }
+
+  /// A city that has no room for [type]: "upgrade it" only where a level it can still reach brings room.
+  static String _cityFull(GameState state, Position at, BuildingType type) {
+    final city = CityArea.of(state).cityAt(at);
+    if (city == null) return tr('sendBuild:failCityLimit');
+    final capital = CityArea.capitalOf(state, city.ownerID);
+    final top = capital != null && capital.id != city.id ? CityArea.capitalLevel - 1 : CityArea.capitalLevel;
+    final landmark = landmarkTypes.contains(type);
+    final helps = landmark
+        ? CityArea.landmarkSlotsFor(top) > CityArea.landmarkSlotsFor(city.level)
+        : type == BuildingType.university && CityArea.universitiesFor(top) > CityArea.universitiesFor(city.level);
+    if (helps) return tr('sendBuild:failCityLimit');
+    return tr(landmark ? 'sendBuild:failNoLandmarkRoom' : 'sendBuild:failCityFull');
   }
 
   /// Why an option cannot be chosen, short, for its tile.
