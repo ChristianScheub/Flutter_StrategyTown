@@ -22,6 +22,25 @@ class SettingsService {
     await prefs.setString(_aiDifficultyKey, name);
   }
 
+  static const _musicOnKey = 'setting_music_on';
+  static const _musicVolumeKey = 'setting_music_volume';
+
+  /// Whether music plays and how loud (0 to 1), where the player has set it.
+  static Future<(bool?, double?)> loadMusic() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getBool(_musicOnKey), prefs.getDouble(_musicVolumeKey));
+  }
+
+  static Future<void> saveMusicEnabled(bool on) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_musicOnKey, on);
+  }
+
+  static Future<void> saveMusicVolume(double volume) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_musicVolumeKey, volume);
+  }
+
   static const _mapStyleKey = 'setting_map_style';
 
   /// The map style the player chose last (a name of MapStyle), if any.

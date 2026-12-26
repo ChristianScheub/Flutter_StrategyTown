@@ -42,6 +42,7 @@ dependencies:
   hooks: ^2.2.0
 
   vector_math: ^2.2.0
+  audioplayers: ^6.8.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -61,6 +62,8 @@ flutter:
     - assets/licences/
     # The figure on each campaign chapter card (rendered by tool/portraits).
     - assets/chapters/
+    # The music (lib/services/music/music_tracks.dart); where it comes from: docs/music.md.
+    - assets/audio/
     - assets/models/manifest.json
     # The map files (terrain and region layers) of the scenarios; written by packages/game_world/tool/pack_maps.dart.
     - assets/maps/
