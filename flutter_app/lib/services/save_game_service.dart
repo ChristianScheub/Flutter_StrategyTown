@@ -68,6 +68,9 @@ class SaveGameService {
   static ExploredArea? exploredToSave;
   static List<int>? pendingExplored;
 
+  /// What was looked at beyond the explored land (see [ExploredArea.lookAt]).
+  static List<int>? pendingViewed;
+
   /// The difficulty of the computer players to note in the save list (set by the game
   /// screen: one level, or "Mixed"); empty: not noted.
   static String Function()? levelSummary;
@@ -142,7 +145,10 @@ class SaveGameService {
       // The game and its recording are taken now, before the first wait: packing them takes a while and the game goes on.
       // The text is written in slices: see [encodeGameInSlices] for why it is still this moment's game.
       final encoding = encodeGameInSlices(gameState,
-          extra: {if (exploredToSave != null) 'explored': exploredToSave!.toJson()}, slice: slice, atOnce: _appIsLeft)
+          extra: {
+            'explored': ?exploredToSave?.toJson(),
+            'viewed': ?exploredToSave?.viewedToJson,
+          }, slice: slice, atOnce: _appIsLeft)
         ..ignore(); // an error is thrown by the await below
       final recording = RecordingSave.snapshot();
 
@@ -208,6 +214,7 @@ class SaveGameService {
 
       final Map<String, dynamic> gameStateJson = decodeSharingStrings(SaveCodec.unpack(stored));
       final explored = (gameStateJson['explored'] as List?)?.cast<int>();
+      final viewed = switch (gameStateJson['viewed']) { final List<dynamic> v when v.every((n) => n is int) => v.cast<int>(), _ => null };
       // Checked first: reading such a save fails at its map, which says nothing to the player.
       if (_isRemovedMission(gameStateJson['scenario'])) {
         lastLoadProblem = LoadProblem.removedMission;
@@ -218,6 +225,7 @@ class SaveGameService {
       await RecordingSave.loadFor(store, saveKey);
       // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).
       pendingExplored = explored;
+      pendingViewed = viewed;
       return loaded;
     } catch (e) {
       if (e is UnsupportedWorldException) lastLoadProblem = LoadProblem.removedWorld;

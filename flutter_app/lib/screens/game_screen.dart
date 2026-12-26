@@ -675,6 +675,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
+    _explored.restoreViewed(SaveGameService.pendingViewed);
+    SaveGameService.pendingViewed = null;
     // The blueprints of this game replace the ones before, at once (a loaded game's show before its first change), and
     // what was being drawn for the game before is dropped.
     _blueprint.discard();
@@ -1923,7 +1925,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onDefenseView: _toggleDefenseView,
       onWorldMap: () {
         final now = ref.read(gameStateProvider);
-        WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
+        WorldOverview.show(_dialogContext, now, _known(now), _explored,
+            factions: ref.read(factionViewProvider), onJump: (p) {
+          // Near enough to see the place: far out a jump would not move an endless world.
+          final controller = ref.read(gameMapControllerProvider);
+          controller?.setZoom?.call(1.0);
+          controller?.jumpToPosition?.call(p);
+        });
       },
       onJumpToFirstCity: ref.read(gameControllerProvider).jumpToFirstCity,
       onJumpToSettler: ref.read(gameControllerProvider).jumpToFirstSettler,
@@ -2490,7 +2498,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _openWorldMap() {
     final now = ref.read(gameStateProvider);
-    WorldOverview.show(_dialogContext, now, _known(now), _explored, factions: ref.read(factionViewProvider));
+    WorldOverview.show(_dialogContext, now, _known(now), _explored,
+            factions: ref.read(factionViewProvider), onJump: (p) {
+          // Near enough to see the place: far out a jump would not move an endless world.
+          final controller = ref.read(gameMapControllerProvider);
+          controller?.setZoom?.call(1.0);
+          controller?.jumpToPosition?.call(p);
+        });
   }
 
   /// The game (map and player) whose start the camera was taken to.
