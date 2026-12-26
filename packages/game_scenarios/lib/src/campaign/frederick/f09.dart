@@ -30,7 +30,10 @@ final frederickNeumarkt = mission(
     scripted('croats', 'Croats', SeatRole.assault, [
       ...block(UnitType.rider, 15, 17, 10, width: 5), ...block(UnitType.musketeer, 17, 2, 6, width: 3),
     ], const {}, hostFood),
-    scripted('corps', 'Austrian corps', SeatRole.assault, const [], const {}, hostFood),
+    // It stands across the road beyond the stream from the first round. Whoever is past it still has to beat it.
+    scripted('corps', 'Austrian corps', SeatRole.assault, [
+      ...block(UnitType.musketeer, 30, 7, 10, width: 2, tag: 'corps'), ...block(UnitType.dragoon, 30, 12, 6, width: 2, tag: 'corps'),
+    ], const {}, hostFood),
     scripted('tower', 'Tower guard', SeatRole.guard, [tower(36, 11)], const {}, hostFood),
   ],
   wars: warWith(['garrison', 'croats', 'corps']),
@@ -38,20 +41,7 @@ final frederickNeumarkt = mission(
   objectives: Objectives(
     stages: [
       Stage('bakery', [Goal('bakery', Not(HeldPlace(21, 11, side: 'garrison')))]),
-      Stage('march', [Goal('march', AllOf([StageAge(3), GroupIn({'army'}, Area(32, 7, 38, 15), min: 18), GroupBroken({'corps'}, fewerThan: 4)]))], triggers: [
-        Trigger('corps', StageAge(0), [
-          // They draw up across the road beyond the stream. Whoever is past them already still has to beat them.
-          Spawn('corps', [
-            (UnitType.musketeer, 30, 7), (UnitType.musketeer, 31, 7), (UnitType.musketeer, 30, 8), (UnitType.musketeer, 31, 8),
-            (UnitType.musketeer, 30, 9), (UnitType.musketeer, 31, 9), (UnitType.musketeer, 30, 10), (UnitType.musketeer, 31, 10),
-            (UnitType.musketeer, 30, 11), (UnitType.musketeer, 31, 11),
-          ], tag: 'corps'),
-          Spawn('corps', [
-            (UnitType.dragoon, 30, 12), (UnitType.dragoon, 31, 12), (UnitType.dragoon, 30, 13),
-            (UnitType.dragoon, 31, 13), (UnitType.dragoon, 30, 14), (UnitType.dragoon, 31, 14),
-          ], tag: 'corps'),
-        ], warning: 2),
-      ]),
+      Stage('march', [Goal('march', AllOf([StageAge(3), GroupIn({'army'}, Area(32, 7, 38, 15), min: 18), GroupBroken({'corps'}, fewerThan: 4)]))]),
     ],
     triggers: const [
       Trigger('garrisonStruck', GroupStruck({'garrison'}), []),

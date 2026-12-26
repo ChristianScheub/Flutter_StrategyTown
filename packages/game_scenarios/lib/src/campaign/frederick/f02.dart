@@ -34,7 +34,8 @@ final frederickChotusitz = mission(
           (UnitType.dragoon, 27, 17), (UnitType.dragoon, 27, 18), (UnitType.dragoon, 26, 18),
         ], tag: 'vanguard'),
       ], warning: 2),
-      Trigger('lineStruck', GroupStruck({'line'}), []),
+      // The line stands two losses; the third sends it forward.
+      Trigger('lineStruck', GroupBroken({'line'}, fewerThan: 8), []),
     ],
     orders: [
       const Order('austria', Assault(), groups: {'first'}),

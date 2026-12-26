@@ -60,10 +60,16 @@ final class Trigger {
 /// the nearest free one). Only for the screens: no rule reads it, nobody
 /// can attack it and it is in nobody's way.
 final class Waiting {
-  const Waiting(this.trigger, this.type, this.x, this.y);
+  const Waiting(this.trigger, this.type, this.x, this.y, {this.goal, this.byRound});
   final String trigger;
   final UnitType type;
   final int x, y;
+
+  /// The id of the goal this unit is needed for, told when the player asks about it.
+  final String? goal;
+
+  /// For a unit no goal names: the round by which it has joined at the latest. Give it the value the trigger uses.
+  final int? byRound;
 }
 
 /// What a trigger that gave notice will bring: at the start of round [round].

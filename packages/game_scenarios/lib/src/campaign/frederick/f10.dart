@@ -73,7 +73,7 @@ final frederickLeuthen = mission(
       // Who comes head-on meets their reserve as well.
       Trigger('reserve', Fired('headOn'), [
         Spawn('austria', [
-          for (var i = 0; i < 24; i++) (UnitType.dragoon, 39 + i ~/ 12, 11 + i % 12),
+          for (var i = 0; i < 24; i++) (UnitType.dragoon, 43 + i ~/ 12, 11 + i % 12),
         ], tag: _reserve),
       ], warning: 2),
       Trigger('strike', AnyOf([InStage('village'), RoundReached(30), Fired('headOn')]), []),

@@ -70,4 +70,16 @@ void main() {
       }
     }
   });
+
+  test('everything that waits to be handed over has a name in every language', () {
+    final languages = jsonDecode(File('assets/i18n/translations.json').readAsStringSync()) as Map;
+    for (final m in Campaign.missions) {
+      for (final w in m.objectives!.waiting) {
+        for (final language in languages.keys) {
+          final names = ((languages[language]['campaign'] as Map)[m.id] as Map)['waiting'] as Map?;
+          expect(names?[w.trigger], isNotEmpty, reason: '$language ${m.id} ${w.trigger}');
+        }
+      }
+    }
+  });
 }

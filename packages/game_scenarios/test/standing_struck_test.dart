@@ -15,7 +15,7 @@ void main() {
   setUp(() => GameRng.seed(5));
 
   ridesWhenStruck('frederick_01', 'foot', 'footStruck', loss: 3);
-  ridesWhenStruck('frederick_02', 'line', 'lineStruck');
+  ridesWhenStruck('frederick_02', 'line', 'lineStruck', loss: 3);
   ridesWhenStruck('frederick_03', 'saxons', 'saxonsStruck', loss: 4);
   ridesWhenStruck('frederick_03', 'austrians', 'austriansStruck');
   ridesWhenStruck('frederick_04', 'battery', 'batteryStruck');

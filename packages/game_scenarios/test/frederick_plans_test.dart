@@ -47,19 +47,6 @@ Policy _ride(Position via) {
   };
 }
 
-/// Neumarkt, played by one who leaves the town standing as long as [spares].
-class _Sparing extends Bot {
-  _Sparing() : super('frederick_09');
-  bool spares = true;
-
-  @override
-  bool run(GameCommand command) {
-    const town = Position(x: 21, y: 11);
-    if (spares && (command is Attack && command.target == town || command is MoveUnit && command.target == town)) return false;
-    return super.run(command);
-  }
-}
-
 /// Whether [policy] wins Leuthen, and how many it loses doing so.
 ({bool won, int lost}) _fight(Policy policy) {
   GameRng.seed(5);
@@ -100,18 +87,14 @@ void main() {
     expect(bot.state.units.where((u) => hussars.contains(u.id)).length, lessThan(4));
   });
 
-  test('Neumarkt: the corps cannot be walked round, and both its places are announced', () {
+  test('Neumarkt: the corps stands across the road from the start and cannot be walked round', () {
     for (final side in [8, 14]) {
       GameRng.seed(5);
       final bot = Bot('frederick_09');
-      var announced = 0;
+      expect(group(bot, 'corps'), hasLength(16));
       final march = [at(29, 11), at(33, side), at(35, 11)];
       var leg = 0;
       final verdict = bot.play((b) {
-        final progress = b.state.scenario!.objectives!;
-        for (final a in ObjectiveLibrary.of('frederick_09').arrivals(progress)) {
-          announced = a.spawns.length;
-        }
         if (stageOf(b) == 'bakery') return against(b, ['garrison'], at(21, 11));
         final men = fighters(b);
         if (leg < 2 && men.where((id) => Bot.distance(b.unit(id)!.position, march[leg]) <= 3).length >= 10) leg++;
@@ -119,38 +102,7 @@ void main() {
           b.march(id, march[leg]);
         }
       }, rounds: 45);
-      expect(announced, 2);
       expect(verdict?.won, isFalse, reason: 'past by y=$side');
     }
-  });
-
-  test('Neumarkt: an army that slips east before the bakery falls still has to beat the corps', () {
-    GameRng.seed(5);
-    final bot = _Sparing();
-    var most = 0;
-    bot.play((_) {
-      final men = fighters(bot);
-      final there = men.where((id) => bot.unit(id)!.position.x >= 32).length;
-      most = there > most ? there : most;
-      bot.spares = bot.spares && there < 18;
-      if (!bot.spares) {
-        // The army is across and fires no shot more; those left behind take the town.
-        for (final id in men) {
-          if (bot.unit(id)!.position.x >= 32) continue;
-          bot.march(id, at(21, 11));
-          bot.run(Attack(bot.me, id, at(21, 11)));
-        }
-      } else if (group(bot, 'garrison').length > 3) {
-        against(bot, ['garrison'], at(19, 11));
-      } else {
-        walk(bot, at(35, 11));
-      }
-    }, rounds: 45);
-    final progress = bot.state.scenario!.objectives!;
-    expect(most, greaterThanOrEqualTo(18));
-    expect(progress.stage, 'march', reason: 'the bakery was taken');
-    final alive = {for (final u in bot.state.units) u.id};
-    expect(progress.tags['corps']!.where(alive.contains).length, greaterThanOrEqualTo(4));
-    expect(bot.verdict?.won, isFalse);
   });
 }
