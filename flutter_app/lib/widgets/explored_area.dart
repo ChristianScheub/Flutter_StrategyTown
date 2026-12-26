@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:game_core/game_core.dart';
@@ -33,6 +34,59 @@ class ExploredArea {
   /// the grid it grows on (so that a new building rarely changes the box).
   static const int boxMargin = 12, boxGrid = 8;
 
+  /// Looking around in a game without fog of war whose world has no end reaches to where the game itself ends ([worldEdge]
+  /// tiles from the start, see `TileMap.isValidPosition`); the shown world grows on a grid of [lookStep] tiles.
+  static const int worldEdge = 1000, lookStep = 16;
+
+  /// The corners of what the main view showed when it last rested, in tiles (for the overview).
+  List<(double, double)> view = const [];
+
+  /// The box round what is there ([_base]), what was looked at beyond it ([_viewed], kept with a save) and how far the
+  /// view may go ([limit]; null where looking adds nothing).
+  ({int minX, int minY, int maxX, int maxY})? _base, _viewed, _limit;
+  ({int minX, int minY, int maxX, int maxY})? get limit => _limit;
+
+  /// What was looked at, to be saved (null: nothing).
+  List<int>? get viewedToJson => switch (_viewed) { null => null, final v => [v.minX, v.minY, v.maxX, v.maxY] };
+
+  /// Takes what [viewedToJson] gave; anything else is nothing looked at.
+  void restoreViewed(List<int>? v) {
+    // Near the world's edge the shown box reaches a little past it (its margin and grid): such a value is cut, not dropped.
+    int cut(int n) => n.clamp(-worldEdge - 4 * lookStep, worldEdge + 4 * lookStep);
+    _viewed = v != null && v.length == 4 && v[0] <= v[2] && v[1] <= v[3]
+        ? (minX: cut(v[0]), minY: cut(v[1]), maxX: cut(v[2]), maxY: cut(v[3]))
+        : null;
+  }
+
+  /// The tiles [minX] .. [maxY] were on the screen: in an endless world without fog of war they belong to the shown world
+  /// from now on, up to [limit]. Whether that grew.
+  bool lookAt(int minX, int minY, int maxX, int maxY) {
+    final limit = _limit;
+    if (limit == null) return false;
+    int down(int v) => (v / lookStep).floor() * lookStep;
+    int up(int v) => (v / lookStep).ceil() * lookStep;
+    final seen = _cut((minX: down(minX), minY: down(minY), maxX: up(maxX), maxY: up(maxY)), limit);
+    if (seen == null) return false;
+    final before = box;
+    _viewed = _union(_viewed, seen);
+    _spread();
+    return box != before;
+  }
+
+  static ({int minX, int minY, int maxX, int maxY})? _union(
+          ({int minX, int minY, int maxX, int maxY})? a, ({int minX, int minY, int maxX, int maxY})? b) =>
+      a == null
+          ? b
+          : b == null
+              ? a
+              : (minX: math.min(a.minX, b.minX), minY: math.min(a.minY, b.minY), maxX: math.max(a.maxX, b.maxX), maxY: math.max(a.maxY, b.maxY));
+
+  static ({int minX, int minY, int maxX, int maxY})? _cut(
+      ({int minX, int minY, int maxX, int maxY}) a, ({int minX, int minY, int maxX, int maxY}) to) {
+    final cut = (minX: math.max(a.minX, to.minX), minY: math.max(a.minY, to.minY), maxX: math.min(a.maxX, to.maxX), maxY: math.min(a.maxY, to.maxY));
+    return cut.minX <= cut.maxX && cut.minY <= cut.maxY ? cut : null;
+  }
+
   /// Sets what the display shows for the game in [state]: with fog of war what was
   /// explored, without it the whole world. The world of a fixed map (a scenario) is the
   /// whole map; in a free game, whose map has no end, it is the box round every
@@ -41,13 +95,14 @@ class ExploredArea {
     final global = Vision.agiSight(state, state.currentPlayerId);
     if (state.fogOfWar && !global && !Vision.spaceReveal(state, state.currentPlayerId)) {
       showAll = false;
-      box = null;
+      box = _base = _limit = null;
       return;
     }
     showAll = true;
     final frame = state.map.frame;
     if (frame != null) {
       box = (minX: frame.minX, minY: frame.minY, maxX: frame.maxX, maxY: frame.maxY);
+      _base = _limit = null;
       return;
     }
     int? x0, y0, x1, y1;
@@ -78,13 +133,27 @@ class ExploredArea {
       add(minX, minY);
       add(maxX, maxY);
     }
+    // An endless world round a map the player made: the whole map is there from the start.
+    if (state.map.drawn?.frame case final own?) {
+      add(own.minX, own.minY);
+      add(own.maxX, own.maxY);
+    }
     if (x0 == null) {
-      box = null;
+      box = _base = _limit = null;
       return;
     }
     int floorTo(int v) => (v / boxGrid).floor() * boxGrid;
     int ceilTo(int v) => (v / boxGrid).ceil() * boxGrid;
-    box = (minX: floorTo(x0! - boxMargin), minY: floorTo(y0! - boxMargin), maxX: ceilTo(x1! + boxMargin), maxY: ceilTo(y1! + boxMargin));
+    final base = (minX: floorTo(x0! - boxMargin), minY: floorTo(y0! - boxMargin), maxX: ceilTo(x1! + boxMargin), maxY: ceilTo(y1! + boxMargin));
+    _base = base;
+    _spread();
+  }
+
+  /// The box and the limit from what is there and what was looked at: nothing that was shown is taken away again.
+  void _spread() {
+    const world = (minX: -worldEdge, minY: -worldEdge, maxX: worldEdge, maxY: worldEdge);
+    box = _union(_base, _viewed)!;
+    _limit = _union(world, box);
   }
 
   /// Whether the display shows the tile [p]: all of them without fog of war.
@@ -180,6 +249,8 @@ class ExploredArea {
     _count = 0;
     _anchors.clear();
     minX = maxX = minY = maxY = 0;
+    box = _base = _viewed = _limit = null;
+    view = const [];
   }
 
   void _from(Position p) {

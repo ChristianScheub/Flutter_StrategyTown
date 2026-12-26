@@ -41,3 +41,4 @@ docs/concept/
 | [Map editor](map_editor/ConceptMapEditor.md): draw or shape your own map and play a free game on it; three screen flows to choose from | Accepted | 2026-12-24 | 2026-12-24 | Go given 2026-12-24 (flow 2), not built yet |
 | [Local LLM opponent](llm_opponent/ConceptLlmOpponent.md): a small on-device language model as another kind of opponent, set up as an optional model download | Draft | 2026-12-25 | 2026-12-25 | Not planned (no Go yet) |
 | [Storage limit and warehouses](storage/ConceptStorage.md): a limit on wood, stone, iron and food by era, raised by warehouses | Draft | 2026-12-24 | 2026-12-25 | Topic for 2027; not approved (no Go) |
+| [UI crawler](ui_crawler/ConceptUiCrawler.md): an end-to-end test that taps through the app by itself, in a workflow of its own | Draft | 2026-12-24 | 2026-12-24 | Not built (no Go yet); prototype in `analysis/` |
