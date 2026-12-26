@@ -17,7 +17,7 @@ import 'support/ride_past.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_napoleon.dart';
 
-/// Napoleon's life before it takes its place in the campaign list.
+/// The ten missions of Napoleon's life.
 final missions = [
   napoleonToulon, napoleonLodi, napoleonPyramids, napoleonMarengo, napoleonAusterlitz, napoleonJena, napoleonBorodino, napoleonBerezina, napoleonLeipzig, napoleonWaterloo,
 ];

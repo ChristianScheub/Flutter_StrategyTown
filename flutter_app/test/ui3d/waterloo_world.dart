@@ -1,4 +1,4 @@
-// The mission Waterloo, which is not in the campaign list yet, at its end.
+// The mission Waterloo at its end.
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/src/campaign/napoleon/n10.dart';
 

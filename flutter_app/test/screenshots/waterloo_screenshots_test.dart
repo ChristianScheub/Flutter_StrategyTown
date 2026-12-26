@@ -76,8 +76,7 @@ void main() {
     }
   }
 
-  // The game shows the act panel only for a mission of the campaign list: until Waterloo is in it, add it there for
-  // the run.
+  // The game shows the act panel only for a mission of the campaign list.
   for (final state in ['closed', 'open', 'through']) {
     for (final size in const [Size(390, 844), Size(844, 390)]) {
       for (final scale in [1.3, 2.0]) {
