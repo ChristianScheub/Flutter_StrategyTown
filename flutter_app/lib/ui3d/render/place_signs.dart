@@ -73,12 +73,17 @@ abstract final class PlaceSigns {
     ];
   }
 
+  /// Cities ranked below this are never left out (see [cities]).
+  static const _always = 1000;
+
   static const _fontSize = 12.0, _gap = 3.0, _lift = 14.0, _below = 8.0, _star = 14.0;
 
   /// Where the signs of [signs], of [sizes] and with their places at [feet] on the screen, go; null: left out. They keep
-  /// clear of [taken] and of each other. A place of a mission stands just above its spot or else at the nearest free one
-  /// around; a city name stands below its city or else above it.
-  static List<Rect?> layout(List<PlaceSign> signs, List<Size> sizes, List<Offset> feet, List<Rect> taken) {
+  /// clear of [taken], of the [marks] (action dots, health bars) and of each other. A place of a mission stands just
+  /// above its spot or else at the nearest free one around; a city name stands below its city or else above it. A city
+  /// a mission names and the own capital are never left out: they cover [marks] if they must, else stand at home.
+  static List<Rect?> layout(List<PlaceSign> signs, List<Size> sizes, List<Offset> feet, List<Rect> taken,
+      {List<Rect> marks = const []}) {
     final room = [...taken];
     final out = List<Rect?>.filled(signs.length, null);
     final order = [for (var i = 0; i < signs.length; i++) i]
@@ -88,15 +93,12 @@ abstract final class PlaceSigns {
       });
     for (final i in order) {
       final size = sizes[i];
-      Rect? free;
-      for (final at in signs[i].rank == null ? _around(size, feet[i]) : _cityspots(size, feet[i])) {
-        if (!room.any(at.overlaps)) {
-          free = at;
-          break;
-        }
+      final spots = signs[i].rank == null ? _around(size, feet[i]) : _cityspots(size, feet[i]);
+      var free = spots.where((at) => !room.any(at.overlaps) && !marks.any(at.overlaps)).firstOrNull;
+      // A place, a city a mission names and the own capital are never left out.
+      if (free == null && (signs[i].rank ?? 0) < _always) {
+        free = spots.where((at) => !room.any(at.overlaps)).firstOrNull ?? spots.first;
       }
-      // A place is never left out; where nothing is free it stands at home.
-      if (free == null && signs[i].rank == null) free = _around(size, feet[i]).first;
       if (free != null) room.add(free);
       out[i] = free;
     }
@@ -146,7 +148,7 @@ abstract final class PlaceSigns {
 
   /// Draws [signs] at [feet] (screen points) in the size the phone's text setting asks for.
   static void paint(Canvas canvas, List<PlaceSign> signs, List<Offset> feet,
-      {required TextScaler scaler, List<Rect> keepClear = const []}) {
+      {required TextScaler scaler, List<Rect> keepClear = const [], List<Rect> marks = const []}) {
     if (signs.isEmpty) return;
     final size = scaler.scale(_fontSize);
     // (emptied only here: no text of a picture is thrown away while it is drawn)
@@ -159,7 +161,7 @@ abstract final class PlaceSigns {
     final texts = [for (final s in signs) _textOf(s.name, size)];
     final rects = layout(signs, [
       for (var i = 0; i < signs.length; i++) Size(texts[i].width + 16 + (signs[i].capital ? _star : 0), texts[i].height + 8),
-    ], feet, keepClear);
+    ], feet, keepClear, marks: marks);
     // The most important on top.
     for (var i = signs.length - 1; i >= 0; i--) {
       final rect = rects[i];

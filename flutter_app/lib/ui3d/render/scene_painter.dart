@@ -1409,13 +1409,12 @@ class ScenePainter extends CustomPainter {
   void _nameSigns(Canvas canvas, List<Rect> marks) {
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
     final shown = [for (final p in overlay.signs) if (_shows(p.at.x, p.at.y)) p];
-    for (final mark in marks) {
-      _take(mark, zoom);
-    }
     canvas.save();
     canvas.scale(1 / zoom);
     PlaceSigns.paint(canvas, shown, [for (final p in shown) _groundOf(p.at) * zoom],
-        scaler: overlay.textScaler, keepClear: _taken);
+        scaler: overlay.textScaler,
+        keepClear: _taken,
+        marks: [for (final m in marks) Rect.fromPoints(m.topLeft * zoom, m.bottomRight * zoom)]);
     canvas.restore();
   }
 

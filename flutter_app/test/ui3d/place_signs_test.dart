@@ -114,7 +114,7 @@ void main() {
 
   test('a city name stands below its city or above, and far out the less important one is left out', () {
     const size = Size(80, 22), foot = Offset(100, 100);
-    final signs = [for (var i = 0; i < 12; i++) PlaceSign(Position(x: i, y: 0), 'city $i', rank: 12 - i)];
+    final signs = [for (var i = 0; i < 12; i++) PlaceSign(Position(x: i, y: 0), 'city $i', rank: 3012 - i)];
     final rects = PlaceSigns.layout(signs, [for (final _ in signs) size], [for (final _ in signs) foot], const []);
     final shown = rects.nonNulls.toList();
     expect(rects.last!.top, greaterThan(foot.dy), reason: 'the most important one stands below');
@@ -182,6 +182,32 @@ void main() {
           scaler: TextScaler.noScaling);
       recorder.endRecording().dispose();
     }
+  });
+
+  test('a city a mission names and the own capital are never left out, however crowded it is', () {
+    const size = Size(100, 22), foot = Offset(200, 200);
+    const everywhere = [Rect.fromLTWH(-1000, -1000, 3000, 3000)];
+    for (final mission in Campaign.missions.where((m) => m.objectives!.cityNames.isNotEmpty)) {
+      final state = at(mission.id);
+      final cities = PlaceSigns.cities(state, state.buildings, state.currentPlayerId);
+      for (final name in mission.objectives!.cityNames) {
+        final sign = cities.singleWhere((c) => c.at.x == name.x && c.at.y == name.y);
+        expect(PlaceSigns.layout([sign], [size], [foot], everywhere).single, isNotNull, reason: '${mission.id} ${name.name}');
+      }
+    }
+    const capital = PlaceSign(Position(x: 1, y: 1), 'a', rank: 999, capital: true);
+    const other = PlaceSign(Position(x: 2, y: 2), 'b', rank: 2000);
+    expect(PlaceSigns.layout([capital], [size], [foot], everywhere).single, isNotNull);
+    expect(PlaceSigns.layout([other], [size], [foot], everywhere).single, isNull);
+  });
+
+  test('where only action dots and health bars are in the way, an important city takes their spot', () {
+    const size = Size(100, 22), foot = Offset(200, 200);
+    const dots = [Rect.fromLTWH(-1000, -1000, 3000, 3000)];
+    const count = Rect.fromLTWH(150, 200, 100, 40); // under the city
+    const sign = PlaceSign(Position(x: 1, y: 1), 'a', rank: 0);
+    final rect = PlaceSigns.layout([sign], [size], [foot], [count], marks: dots).single!;
+    expect(rect.overlaps(count), isFalse);
   });
 
   test('signs keep clear of each other and of the counts', () {

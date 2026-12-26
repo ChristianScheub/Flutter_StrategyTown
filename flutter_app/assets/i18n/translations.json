@@ -7034,7 +7034,7 @@
         "story": "Darius fled at Issus, but Persia still has a fleet. So you are first securing the harbours of the coast. Most cities of the Phoenicians, a seafaring people, have opened their gates. Tyre refused to let you in to sacrifice to its god, whom you call Heracles.",
         "goal": {
           "sea": "Sink the Tyrian galleys",
-          "city": "Take the island city",
+          "city": "Take the island city of Tyre",
           "ships": "Lose no galley",
           "fast": "Win by round 45"
         },
@@ -16375,7 +16375,7 @@
         "story": "Darius ist bei Issos geflohen, doch Persien hat noch eine Flotte. Darum sicherst du erst die Häfen. Die meisten Städte der Phönizier, eines Seevolks, sind nun dein. Tyros aber ließ dich nicht ein, als du seinem Gott opfern wolltest, den du Herakles nennst.",
         "goal": {
           "sea": "Versenke die Galeeren von Tyros",
-          "city": "Nimm die Inselstadt ein",
+          "city": "Nimm die Inselstadt Tyros ein",
           "ships": "Verliere keine Galeere",
           "fast": "Siege bis Runde 45"
         },

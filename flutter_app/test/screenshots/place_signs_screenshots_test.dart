@@ -45,7 +45,7 @@ void main() {
     for (final (size, scale) in [
       (const Size(390, 844), 1.0),
       (const Size(844, 390), 1.0),
-      if (mission == 'foch_10') (const Size(360, 640), 1.3),
+      if (mission == 'foch_10' || mission == 'caesar_06') (const Size(360, 640), 1.3),
     ]) {
       final name = '${mission}_${size.width.toInt()}x${size.height.toInt()}';
       testWidgets(name, skip: !enabled, (tester) async {
