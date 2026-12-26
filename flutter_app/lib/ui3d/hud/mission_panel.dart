@@ -60,7 +60,8 @@ class _MissionPanelState extends State<MissionPanel> {
       final holds = g.when.holds(view);
       // A bonus goal is only counted at the end: it shows no tick before.
       final icon = bonus ? Icons.star_border : (holds ? Icons.check_circle : Icons.radio_button_unchecked);
-      return Padding(
+      final place = widget.onLookAt == null ? null : g.at;
+      final row = Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, size: 16, color: !bonus && holds ? HudStyle.good : HudStyle.muted),
@@ -71,7 +72,22 @@ class _MissionPanelState extends State<MissionPanel> {
           if (g.when case final Lasting lasting)
             Text(' ${lasting.count(view).clamp(0, lasting.rounds)}/${lasting.rounds}',
                 key: ValueKey('mission-streak-${lasting.id}'), style: const TextStyle(color: HudStyle.gold, fontSize: 13)),
+          if (place != null) const Icon(Icons.my_location, size: 16, color: HudStyle.gold),
         ]),
+      );
+      if (place == null) return row;
+      // A goal about a place shows it, as in a great battle.
+      final name = context.t('campaign:$id.goal.${g.id}');
+      return Semantics(
+        button: true,
+        label: context.t(holds ? 'campaign:goalDone' : 'campaign:goalOpen', args: {'goal': name}),
+        onTap: () => widget.onLookAt!(place),
+        excludeSemantics: true,
+        child: InkWell(
+          key: ValueKey('mission-goal-${g.id}'),
+          onTap: () => widget.onLookAt!(place),
+          child: ConstrainedBox(constraints: const BoxConstraints(minHeight: ActPanel.row), child: Center(child: row)),
+        ),
       );
     }
 

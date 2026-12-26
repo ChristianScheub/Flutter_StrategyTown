@@ -3,8 +3,9 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
 import 'support/blunt.dart';
+import 'support/blunt_play.dart';
 import 'support/bot.dart';
-import 'support/sniper.dart';
+import 'support/gunner.dart';
 import 'support/solutions_ww1.dart';
 
 /// Chapter 8: every mission is won by a test player and not by waiting or by stupid play.

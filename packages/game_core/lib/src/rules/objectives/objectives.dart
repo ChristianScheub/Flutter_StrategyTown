@@ -32,9 +32,12 @@ abstract interface class Effect {
 
 /// A condition shown to the player under its [id].
 final class Goal {
-  const Goal(this.id, this.when);
+  const Goal(this.id, this.when, {this.at});
   final String id;
   final Condition when;
+
+  /// The place the goal is about, outside a great battle (whose [Battle.places] say it): tapping the goal shows it.
+  final Position? at;
 }
 
 /// Fires once, when [when] holds while its stage is the current one. With a [warning] it gives notice then and acts
@@ -87,30 +90,36 @@ final class Stage {
 
 /// A tip the app shows while [when] holds; [at] is a place on the map.
 final class Hint {
-  const Hint(this.id, this.when, {this.at});
+  const Hint(this.id, this.when, {this.at, this.done});
+
   final String id;
   final Condition when;
   final Position? at;
+
+  /// Set for a hint that asks for something: once it holds the hint shows as done
+  /// (`campaign:<id>.hintDone.<hint id>`) until [when] ends; until then tapping it shows the place [at].
+  final Condition? done;
 }
 
 /// What the app shows of a great battle, a mission played in acts (its stages) against an army that breaks.
 /// Only for the screens: nothing in the rules reads it.
 final class Battle {
   const Battle(
-      {required this.side, required this.army, required this.general, required this.fleesBelow, required this.breaks, required this.places, this.generalFrom});
+      {required this.side, required this.army, this.general, this.fleesBelow, this.breaks, required this.places, this.generalFrom, this.generalBelow});
 
   /// The enemy side whose army it is.
   final String side;
 
   /// The groups that are counted, and the group of its general.
   final Set<String> army;
-  final String general;
+  final String? general;
 
   /// Fewer units of [army] than this and the army flees.
-  final int fleesBelow;
+  final int? fleesBelow;
 
-  /// The id of the trigger that breaks the army.
-  final String breaks;
+  /// The id of the trigger that breaks the army. Null: it does not break; the battle is lost and the mission is to get
+  /// away from it, so the screens say the army was saved and celebrate nothing.
+  final String? breaks;
 
   /// The places of each goal on the map: goal id -> tiles.
   final Map<String, List<Position>> places;
@@ -118,6 +127,10 @@ final class Battle {
   /// The id of the stage from which the general's fall breaks the army; null: from the start. Before it the screens say
   /// that he does not count yet.
   final String? generalFrom;
+
+  /// With [generalFrom]: the general's fall breaks the army only once fewer than this are left of [army]; null: whatever
+  /// its strength.
+  final int? generalBelow;
 }
 
 /// What the mission side may not build, train or research.
