@@ -9,8 +9,11 @@ import '../models/units/unit.dart';
 class SwimRules {
   SwimRules._();
 
+  /// Switched off by the bots that prove the missions can be won: their plans ferry the marines.
+  static bool enabled = true;
+
   static bool canSwim(GameState state, Unit unit) =>
-      unit.spec.amphibious && state.isHumanPlayer(unit.ownerID) && !state.isEmbarked(unit.id);
+      enabled && unit.spec.amphibious && state.isHumanPlayer(unit.ownerID) && !state.isEmbarked(unit.id);
 
   /// Water a unit would have to swim in (a dam is walked over).
   static bool isOpenWater(GameState state, Position p) =>
