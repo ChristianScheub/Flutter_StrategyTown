@@ -34,6 +34,11 @@ final hannibalGaul = mission(
   ],
   wars: warWith(['hostile']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('hostile_tribe', 24, 4, stages: {'passage'}),
+      NamedPlace('rhone', 34, 11, stages: {'river'}),
+      NamedPlace('chief', 22, 17, stages: {'passage', 'river'}),
+    ],
     stages: const [
       Stage('passage', [Goal('tribe', GroupBeaten('tribe'))]),
       Stage('river', [Goal('rhone', Units(min: 10, area: Area(32, 1, 36, 20)))]),

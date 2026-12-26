@@ -35,6 +35,12 @@ final hannibalTrasimene = mission(
   ],
   wars: warWith(['rome']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('tower_west', 12, 7, stages: {'posts'}),
+      NamedPlace('tower_middle', 22, 7, stages: {'posts'}),
+      NamedPlace('tower_east', 32, 7, stages: {'posts'}),
+      NamedPlace('road_block', 5, 12, stages: {'close'}),
+    ],
     stages: [
       Stage('posts', [
         Goal('posts', AllOf([

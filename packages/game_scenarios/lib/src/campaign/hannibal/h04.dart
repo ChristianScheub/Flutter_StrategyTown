@@ -30,6 +30,10 @@ final hannibalRhone = mission(
   ],
   wars: warWith(['volcae']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('far_bank', 20, 14, stages: {'across'}),
+      NamedPlace('upper_ford', 16, 3, stages: {'across'}),
+    ],
     stages: const [
       Stage('across', [
         Goal('elephants', AllOf([

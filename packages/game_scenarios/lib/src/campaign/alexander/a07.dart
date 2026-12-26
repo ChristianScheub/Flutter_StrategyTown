@@ -25,6 +25,10 @@ final alexanderJaxartes = mission(
   ],
   wars: warWith(['scythians']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('river_bank', 13, 10, stages: {'guns'}),
+      NamedPlace('other_bank', 18, 10, stages: {'bank'}),
+    ],
     stages: const [
       Stage('guns', [Goal('guns', Units(types: {UnitType.catapult}, min: 3, area: Area(12, 4, 14, 17)))], triggers: [
         // Riders who crossed lower down go for the catapults on the way.

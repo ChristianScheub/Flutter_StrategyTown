@@ -34,6 +34,11 @@ final frederickKolin = mission(
   wars: warWith(['heights', 'cavalry']),
   alliances: const [Alliance(['heights', 'cavalry'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('first_battery', 22, 10, stages: {'try'}),
+      NamedPlace('home_bank', 3, 12, stages: {'home'}),
+      NamedPlace('ford', 6, 12, stages: {'home'}),
+    ],
     stages: const [
       Stage('try', [Goal('try', GroupBeaten('battery'))]),
       // The cavalry has its ride before anybody counts as home.

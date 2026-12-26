@@ -23,6 +23,7 @@ final frederickChotusitz = mission(
   ],
   wars: warWith(['austria']),
   objectives: Objectives(
+    cityNames: const [CityName(8, 9, 'Chotusitz')],
     stages: const [
       Stage('village', [Goal('village', GroupBroken({'first'}, fewerThan: 3))]),
       Stage('flank', [Goal('flank', GroupBroken({'line'}, fewerThan: 4))]),

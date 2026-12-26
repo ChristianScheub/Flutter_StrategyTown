@@ -36,6 +36,9 @@ final napoleonBerezina = mission(
   wars: warWith(['wittgenstein', 'chichagov', 'cossacks']),
   alliances: const [Alliance(['wittgenstein', 'chichagov', 'cossacks'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('past_river', 28, 7, stages: {'carts'}),
+    ],
     named: {'carts'},
     stages: const [
       Stage('carts', [Goal('carts', GroupIn({'carts'}, Area(26, 1, 38, 22), min: 5))]),

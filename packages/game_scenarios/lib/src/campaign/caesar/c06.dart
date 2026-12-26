@@ -35,6 +35,11 @@ final caesarRubicon = mission(
   ],
   wars: warWith(['pompeians']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('ariminum', 14, 10, stages: {'ariminum'}),
+      NamedPlace('brundisium', 39, 10, stages: {'brundisium'}),
+    ],
+    cityNames: const [CityName(26, 13, 'Corfinium')],
     stages: const [
       Stage('ariminum', [Goal('ariminum', Not(HeldPlace(14, 10, side: 'pompeians')))]),
       Stage('corfinium', [Goal('corfinium', Not(HeldPlace(26, 13, side: 'pompeians')))]),

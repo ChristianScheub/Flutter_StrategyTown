@@ -34,6 +34,9 @@ final genghisGorge = mission(
   wars: warWith(['jamukha', 'ambush']),
   alliances: const [Alliance(['jamukha', 'ambush'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('gorge_exit', 35, 9, stages: {'retreat'}),
+    ],
     stages: const [
       Stage('retreat', [Goal('through', GroupIn({'tribe'}, Area(35, 1, 46, 18), min: 8))]),
     ],

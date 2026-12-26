@@ -70,8 +70,8 @@ class MapDescription {
   /// The ground the current goals of a mission are about, outlined on the map.
   final List<Area> goalAreas;
 
-  /// The signs of the places a mission names.
-  final List<PlaceSign> places;
+  /// The names on the map: the cities and the places a mission names.
+  final List<PlaceSign> signs;
 
   /// What the units of a kind are called where they stand together, for the chooser of a tile (null: by their kind).
   final String Function(UnitType type, List<Unit> units)? unitName;
@@ -130,7 +130,7 @@ class MapDescription {
     this.rallyFlags = const [],
     this.arrivals = const [],
     this.goalAreas = const [],
-    this.places = const [],
+    this.signs = const [],
     this.named = const [],
     this.unitName,
     this.waiting = const [],

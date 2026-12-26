@@ -46,6 +46,13 @@ final airWar = mission(
   ],
   wars: warWith(['coast', 'battery', 'boats']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('airfield_north', 15, 10, stages: {'fields'}),
+      NamedPlace('airfield_south', 15, 14, stages: {'fields'}),
+      NamedPlace('coast_battery', 17, 12, stages: {'battery'}),
+      NamedPlace('your_harbour', 9, 16, stages: {'fields', 'battery'}),
+      NamedPlace('your_airfield', 7, 12, stages: {'fields', 'battery'}),
+    ],
     stages: [
       Stage('fields', [Goal('fields', AllOf([for (final (x, y) in _fields) Not(HeldPlace(x, y, side: 'coast'))]))]),
       const Stage('battery', [Goal('battery', GroupBeaten('battery'))]),

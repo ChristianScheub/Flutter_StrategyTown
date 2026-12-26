@@ -126,8 +126,8 @@ class GameMap3D extends StatefulWidget {
   /// The player's own units a mission names, with the sign each group of them carries.
   final List<WaitingUnit> named;
 
-  /// The signs of the places a mission names.
-  final List<PlaceSign> places;
+  /// The names on the map: the cities and the places a mission names.
+  final List<PlaceSign> signs;
   final List<WaitingUnit> waiting;
 
   /// Before [onTileTap]: the waiting unit the tap was near (null: none).
@@ -246,7 +246,7 @@ class GameMap3D extends StatefulWidget {
     this.arrivals = const [],
     this.goalAreas = const [],
     this.named = const [],
-    this.places = const [],
+    this.signs = const [],
     this.unitName,
     this.waiting = const [],
     this.onNearWaiting,
@@ -341,7 +341,7 @@ class GameMap3D extends StatefulWidget {
         arrivals: map.arrivals,
         goalAreas: map.goalAreas,
         named: map.named,
-        places: map.places,
+        signs: map.signs,
         unitName: map.unitName,
         waiting: map.waiting,
         onNearWaiting: map.onNearWaiting,
@@ -1950,7 +1950,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           arrivals: widget.arrivals,
           goalAreas: widget.goalAreas,
           named: widget.named,
-          places: widget.places,
+          signs: widget.signs,
           textScaler: MediaQuery.textScalerOf(context),
           occupied: widget.named.isEmpty
               ? const []

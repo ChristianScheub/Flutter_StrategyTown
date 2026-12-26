@@ -36,6 +36,12 @@ final genghisNight = mission(
   wars: warWith(['camps', 'kereit']),
   alliances: const [Alliance(['camps', 'kereit'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('toghrul_camp', 36, 8, stages: {'tent'}),
+      NamedPlace('camp_a', 14, 12, stages: {'tent'}),
+      NamedPlace('camp_b', 21, 6, stages: {'tent'}),
+      NamedPlace('camp_c', 27, 12, stages: {'tent'}),
+    ],
     stages: const [
       Stage('tent', [Goal('guard', GroupBeaten('guard'))]),
     ],

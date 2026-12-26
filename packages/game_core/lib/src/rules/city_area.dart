@@ -14,6 +14,8 @@ import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
 import '../models/same_sort.dart';
+import 'objectives/objective_library.dart';
+import 'objectives/objectives.dart';
 
 /// The land of the cities: every city owns the tiles of its core (its
 /// "city tiles"), and around the core lies its countryside.
@@ -369,7 +371,13 @@ class CityArea {
       }
       sites.add(n);
     }
-    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _CityNames(cities, state.regionLayer), state.buildings, at);
+    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _CityNames(cities, state.regionLayer, _ownNames(state)), state.buildings, at);
+  }
+
+  /// The names the mission of [state] gives some of its cities (see [Objectives.cityNames]).
+  static List<CityName> _ownNames(GameState state) {
+    final scenario = state.scenario;
+    return scenario?.objectives == null ? const [] : ObjectiveLibrary.find(scenario!.id)?.cityNames ?? const [];
   }
 
   // ---- questions -------------------------------------------------------------
@@ -690,10 +698,19 @@ class CityArea {
 /// The names of the cities of one land, worked out when the first of them is asked: a game being set up founds hundreds
 /// of cities, each making a new area, and nobody asks for names in between. Areas taken over from one another share it.
 class _CityNames {
-  _CityNames(this.cities, this.layer);
+  _CityNames(this.cities, this.layer, this.own);
 
   final List<CityCenter> cities;
   final RegionLayer? layer;
 
-  late final List<String> all = CityArea._nameAll(cities, layer);
+  final List<CityName> own;
+
+  late final List<String> all = () {
+    final names = CityArea._nameAll(cities, layer);
+    if (own.isEmpty) return names;
+    return List<String>.unmodifiable([
+      for (var i = 0; i < cities.length; i++)
+        own.where((n) => n.x == cities[i].position.x && n.y == cities[i].position.y).firstOrNull?.name ?? names[i],
+    ]);
+  }();
 }

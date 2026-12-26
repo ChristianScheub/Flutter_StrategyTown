@@ -35,6 +35,11 @@ final kasserine = mission(
   wars: const [War([you, 'africa']), War(['british', 'africa'])],
   alliances: const [Alliance([you, 'british'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('ridge', 15, 12, stages: {'back'}),
+      NamedPlace('gap_north', 16, 7, stages: {'back'}),
+      NamedPlace('gap_south', 16, 18, stages: {'back'}),
+    ],
     stages: [
       const Stage('back', [Goal('back', GroupIn({'army'}, _ridge, min: 14))]),
       Stage('turn', const [Goal('turn', GroupBroken({'panzer'}, fewerThan: 5))], triggers: [

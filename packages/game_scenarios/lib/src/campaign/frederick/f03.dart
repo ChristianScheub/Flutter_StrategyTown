@@ -35,6 +35,9 @@ final frederickHohenfriedberg = mission(
   wars: warWith(['saxons', 'austria']),
   alliances: const [Alliance(['saxons', 'austria'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('saxon_camp', 24, 4, stages: {'saxons'}),
+    ],
     stages: const [
       Stage('saxons', [Goal('saxons', GroupBroken({'saxons'}, fewerThan: 3))]),
       Stage('austrians', [Goal('austrians', GroupBroken({'austrians'}, fewerThan: 5))]),

@@ -53,9 +53,8 @@ List<SceneLayer> overlayLayers() {
       PlanLayer<GoalAreaPlan>(
         name: 'goal-areas',
         renderOrder: 1.3,
-        watch: (f) => [f.input.map.goalAreas, f.input.map.places],
-        // (only for a mission that names its places)
-        planOf: (f) => f.input.map.places.isEmpty ? null : GoalAreaPlan.of(f.input.map.goalAreas),
+        watch: (f) => [f.input.map.goalAreas],
+        planOf: (f) => GoalAreaPlan.of(f.input.map.goalAreas),
       ),
       PlanLayer<EventPlan>(
         name: 'event-marks',

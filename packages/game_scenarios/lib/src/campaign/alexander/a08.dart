@@ -29,6 +29,12 @@ final alexanderSpitamenes = mission(
   wars: warWith(['raiders', 'spitamenes']),
   alliances: const [Alliance(['raiders', 'spitamenes'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('village_north', 14, 4, stages: {'hold'}),
+      NamedPlace('village_middle', 14, 12, stages: {'hold'}),
+      NamedPlace('village_south', 14, 21, stages: {'hold'}),
+      NamedPlace('spitamenes_camp', 33, 12, stages: {'catch'}),
+    ],
     stages: [
       Stage('hold', const [
         Goal('villages', Lasting('villages', 8, AllOf([HeldPlace(14, 4), HeldPlace(14, 12), HeldPlace(14, 21)]),

@@ -557,6 +557,10 @@ class _SceneMapViewState extends State<SceneMapView> {
     }
   }
 
+  /// The point on the ground, or on the water, in the middle of the tile [at].
+  vm.Vector3 _onGround(Position at) => vm.Vector3(at.x.toDouble(),
+      math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, at.x.toDouble(), at.y.toDouble())), at.y.toDouble());
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         _camera.setView(box.biggest, widget.input.controlsInsets);
@@ -604,14 +608,10 @@ class _SceneMapViewState extends State<SceneMapView> {
                           camera: _camera,
                           badges: _badges,
                           general: widget.input.map.eventMarks?.general,
-                          places: [
-                            for (final p in widget.input.map.places)
-                              (
-                                p.name,
-                                vm.Vector3(p.at.x.toDouble(),
-                                    math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, p.at.x.toDouble(), p.at.y.toDouble())),
-                                    p.at.y.toDouble())
-                              ),
+                          places: [for (final p in widget.input.map.signs) (p, _onGround(p.at))],
+                          marks: [
+                            for (final a in widget.input.map.arrivals) _onGround(a.place),
+                            for (final w in widget.input.map.waiting) _onGround(w.place),
                           ],
                           textScaler: MediaQuery.textScalerOf(context))),
                 ),

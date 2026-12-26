@@ -33,6 +33,9 @@ final frederickLobositz = mission(
   wars: warWith(['saxons', 'relief']),
   alliances: const [Alliance(['saxons', 'relief'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('saxon_camp', 3, 8, stages: {'camp'}),
+    ],
     stages: const [
       Stage('relief', [Goal('relief', GroupBroken({'column'}, fewerThan: 6))]),
       Stage('camp', [Goal('camp', GroupBroken({'saxons'}, fewerThan: 4))]),

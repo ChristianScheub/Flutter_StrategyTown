@@ -33,6 +33,10 @@ final scholars = mission(
   ],
   wars: warWith(['raiders']),
   objectives: const Objectives(
+    places: [
+      NamedPlace('north_pass', 11, 3, stages: {'learn'}),
+      NamedPlace('valley_entrance', 20, 7, stages: {'learn'}),
+    ],
     stages: [
       Stage('learn', [Goal('research', Researched(8))], triggers: [
         Trigger('raid1', RoundReached(6), [Spawn('raiders', [(UnitType.soldierTroop, 22, 7)], tag: 'raid1')], warning: 2),

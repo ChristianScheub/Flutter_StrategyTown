@@ -30,6 +30,9 @@ final alexanderChaeronea = mission(
   wars: const [War([you, 'greeks']), War(['father', 'greeks'])],
   alliances: const [Alliance([you, 'father'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('stone_fort', 27, 5, stages: {'band'}),
+    ],
     stages: const [
       Stage('wing', [Goal('wing', GroupBroken({'greeks'}, fewerThan: 6))]),
       Stage('band', [Goal('band', GroupBeaten('band'))]),

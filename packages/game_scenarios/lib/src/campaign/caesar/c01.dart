@@ -34,6 +34,11 @@ final caesarPirates = mission(
   wars: warWith(['pirates', 'raiders']),
   alliances: const [Alliance([you, 'friends']), Alliance(['pirates', 'raiders'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('harbour_north', 13, 4, stages: {'ships'}),
+      NamedPlace('harbour_south', 13, 20, stages: {'ships'}),
+      NamedPlace('pirate_tower', 32, 12, stages: {'haven'}),
+    ],
     stages: const [
       Stage('ships', [Goal('harbours', AllOf([Fired('first'), Fired('second')]))], triggers: [
         Trigger('first', Units(area: Area(10, 3, 13, 6)), [Spawn(you, [(UnitType.galley, 15, 4)], tag: 'ally')]),

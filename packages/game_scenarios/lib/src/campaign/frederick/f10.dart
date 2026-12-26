@@ -51,6 +51,11 @@ final frederickLeuthen = mission(
   wars: const [War([you, 'austria']), War(['zieten', 'austria']), War(['driesen', 'austria'])],
   alliances: const [Alliance([you, 'zieten', 'driesen'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('before_nippern', 29, 5, stages: {'feint'}),
+      NamedPlace('at_sagschuetz', 29, 29, stages: {'march'}),
+      NamedPlace('leuthen', 36, 17, stages: {'village'}),
+    ],
     stages: const [
       Stage('feint', [Goal('feint', AnyOf([GroupIn({'army'}, Area(27, 1, 31, 10), min: 6), Fired('break')]))]),
       Stage('march', [Goal('march', AnyOf([GroupIn({'army'}, Area(27, 25, 31, 32), min: 20), Fired('break')]))]),

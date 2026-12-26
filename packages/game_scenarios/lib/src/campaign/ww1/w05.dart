@@ -45,6 +45,13 @@ final vimy = mission(
   ],
   wars: warWith(['line', 'battery', 'reserve']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('battery', 34, 14, stages: {'guns'}, hidden: true),
+      NamedPlace('pillbox_north', 29, 6, stages: {'line'}),
+      NamedPlace('pillbox_middle', 29, 12, stages: {'line'}),
+      NamedPlace('pillbox_south', 29, 18, stages: {'line'}),
+      NamedPlace('airfield', 12, 18, stages: {'guns'}),
+    ],
     stages: [
       const Stage('guns', [Goal('guns', GroupBeaten('battery'))]),
       Stage('line', [Goal('line', AllOf([for (final (x, y) in _pillboxes) Not(HeldPlace(x, y, side: 'line'))]))]),

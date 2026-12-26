@@ -53,6 +53,10 @@ final forest = mission(
   ],
   alliances: const [Alliance([you, 'corps']), Alliance(['spear', 'field', 'relief'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('airfield', 36, 7, stages: {'flank'}),
+      NamedPlace('crossing', 30, 14, stages: {'cut'}),
+    ],
     stages: [
       Stage('flank', [Goal('flank', Not(HeldPlace(_airfield.$1, _airfield.$2, side: 'field')))]),
       // The relief sets out when the army turns for the crossing, so it comes into the fight for the trap.

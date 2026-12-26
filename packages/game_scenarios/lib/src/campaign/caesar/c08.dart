@@ -34,6 +34,10 @@ final caesarAlexandria = mission(
   wars: const [War([you, 'fleet']), War([you, 'ptolemy']), War(['mithridates', 'ptolemy'])],
   alliances: const [Alliance(['fleet', 'ptolemy']), Alliance([you, 'mithridates'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('lighthouse', 22, 4, stages: {'light'}),
+      NamedPlace('palace', 10, 13),
+    ],
     stages: const [
       Stage('sea', [Goal('fleet', GroupBeaten('fleet'))]),
       Stage('light', [Goal('light', Not(HeldPlace(22, 4, side: 'fleet')))]),

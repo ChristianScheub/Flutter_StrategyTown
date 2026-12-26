@@ -106,7 +106,8 @@ class PartNews {
         Buildings(:final area?) => [area],
         Units(:final area?) => [area],
         HeldPlace(:final x, :final y) => [Area(x, y, x, y)],
-        Not(:final of) => areasOf(of, view),
+        // (only a place to be taken: "not so many of us there" names ground to leave)
+        Not(of: final HeldPlace held) => areasOf(held, view),
         AllOf(:final of) => [for (final c in of) if (!c.holds(view)) ...areasOf(c, view)],
         AnyOf(:final of) => [for (final c in of) ...areasOf(c, view)],
         Lasting(when: final counted) => areasOf(counted, view),
@@ -121,10 +122,9 @@ class PartNews {
     final mission = ObjectiveLibrary.of(state.scenario!.id);
     if (mission.battle != null && mission.places.isEmpty) return const [];
     final view = ObjectiveView(state, progress, state.turn);
-    final areas = mission.places.isEmpty ? areasOf : _standingAreasOf;
     final open = [
       for (final goal in mission.stages.firstWhere((s) => s.id == progress.stage).goals)
-        if (!goal.when.holds(view)) ...areas(goal.when, view),
+        if (!goal.when.holds(view)) ..._standingAreasOf(goal.when, view),
     ];
     // (the same ground once, however many conditions speak of it)
     return {for (final a in open) (a.left, a.top, a.right, a.bottom): a}.values.toList();
@@ -137,6 +137,8 @@ class PartNews {
             for (final c in of)
               if (c is GroupIn || c is Units) ...areasOf(c, view) else if (!c.holds(view)) ..._standingAreasOf(c, view),
           ],
+        AnyOf(:final of) => [for (final c in of) ..._standingAreasOf(c, view)],
+        Lasting(when: final counted) => _standingAreasOf(counted, view),
         _ => areasOf(condition, view),
       };
 }

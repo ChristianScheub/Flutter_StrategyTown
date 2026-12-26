@@ -33,6 +33,11 @@ final alexanderForts = mission(
   wars: warWith(['hills', 'sally']),
   alliances: const [Alliance(['hills', 'sally'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('fort_north', 20, 5, stages: {'forts'}),
+      NamedPlace('fort_south', 20, 16, stages: {'forts'}),
+      NamedPlace('hydaspes_camp', 36, 11, stages: {'camp'}),
+    ],
     named: {'carts'},
     stages: const [
       Stage('forts', [Goal('forts', AllOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]))], triggers: [

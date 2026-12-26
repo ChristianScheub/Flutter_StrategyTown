@@ -41,6 +41,9 @@ final taskForce = mission(
   wars: const [War([you, 'base']), War([you, 'fleet']), War([you, 'landing'])],
   alliances: const [Alliance([you, 'militia'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('their_harbour', 25, 12, stages: {'strike'}),
+    ],
     stages: [
       const Stage('rebuild', [Goal('rebuild', Units(types: {UnitType.jetFighter, UnitType.stealthFighter}, min: 6))]),
       // Taking their harbour counts, and so does wrecking it.

@@ -51,6 +51,11 @@ final caesarMunda = mission(
   wars: const [War([you, 'pompeians']), War(['bogud', 'pompeians'])],
   alliances: const [Alliance([you, 'bogud'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('across_stream', 18, 10, stages: {'stream'}),
+      NamedPlace('heights', 27, 15, stages: {'line'}),
+      NamedPlace('pompeian_camp', 40, 15, stages: {'camp'}),
+    ],
     stages: const [
       Stage('stream', [Goal('stream', AnyOf([Units(min: 10, area: Area(17, 1, 25, 28)), Fired('break')]))]),
       Stage('line', [Goal('line', AnyOf([GroupBroken({'line'}, fewerThan: 54), Fired('break')]))]),

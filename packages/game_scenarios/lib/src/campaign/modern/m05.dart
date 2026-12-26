@@ -43,6 +43,9 @@ final wrongStrike = mission(
   ],
   wars: const [War([you, 'launchers']), War([you, 'screen']), War([you, 'flank'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('market_town', 16, 11, stages: {'check'}),
+    ],
     stages: [
       // With every drone shot down, any other fighter may go and look: the mission never gets stuck.
       const Stage('check', [

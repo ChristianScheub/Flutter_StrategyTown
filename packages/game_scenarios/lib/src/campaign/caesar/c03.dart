@@ -34,6 +34,10 @@ final caesarCliffs = mission(
   wars: warWith(['britons', 'chariots']),
   alliances: const [Alliance(['britons', 'chariots'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('beach', 12, 12, stages: {'land', 'beach'}),
+      NamedPlace('hill_fort', 24, 3, stages: {'fort'}),
+    ],
     stages: const [
       Stage('land', [Goal('land', Units(min: 6, area: Area(1, 1, 19, 12)))]),
       Stage('beach', [Goal('hold', Lasting('beach', 6, Units(min: 3, area: Area(6, 5, 18, 12))))], triggers: [

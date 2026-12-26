@@ -38,6 +38,9 @@ final genghisTatars = mission(
   wars: warWith(['tatars', 'band']),
   alliances: const [Alliance(['tatars', 'tents', 'band'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('tatar_camp', 36, 10, stages: {'tents'}),
+    ],
     stages: const [
       Stage('army', [Goal('army', Fired('broken'))]),
       Stage('tents', [Goal('tents', Not(HeldPlace(36, 10, side: 'tents')))], triggers: [

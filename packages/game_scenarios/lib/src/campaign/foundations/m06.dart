@@ -35,6 +35,9 @@ final robbersKeep = mission(
   ],
   wars: warWith(['robbers']),
   objectives: const Objectives(
+    places: [
+      NamedPlace('robber_tower', 19, 7, stages: {'storm'}),
+    ],
     stages: [
       Stage('storm', [Goal('keep', Not(HeldPlace(19, 7, side: 'robbers')))]),
     ],

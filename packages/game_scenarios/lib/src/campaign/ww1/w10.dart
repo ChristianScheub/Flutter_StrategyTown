@@ -74,6 +74,18 @@ final lastOffensive = mission(
   wars: const [War([you, 'army']), War(['british', 'army']), War(['americans', 'army'])],
   alliances: const [Alliance([you, 'british']), Alliance([you, 'americans']), Alliance(['british', 'americans'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('start_line', 13, 15, stages: {'deploy'}),
+      NamedPlace('pillbox_1', 21, 7, stages: {'battle'}),
+      NamedPlace('pillbox_2', 21, 12, stages: {'battle'}),
+      NamedPlace('pillbox_3', 21, 18, stages: {'battle'}),
+      NamedPlace('pillbox_4', 21, 23, stages: {'battle'}),
+      NamedPlace('argonne', 30, 4, stages: {'battle'}),
+      NamedPlace('hindenburg', 41, 15, stages: {'decision'}),
+      NamedPlace('british_hq', 8, 3),
+      NamedPlace('american_hq', 8, 27),
+    ],
+    cityNames: const [CityName(5, 15, 'Amiens')],
     stages: [
       const Stage('deploy', [Goal('deploy', GroupIn({'tanks'}, _startLine, min: 6))]),
       Stage('battle', [
