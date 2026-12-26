@@ -38,6 +38,7 @@ void main() {
     ('portrait-20', Size(390, 844), 2.0),
     ('landscape-13', Size(844, 390), 1.3),
     ('landscape-20', Size(844, 390), 2.0),
+    ('flat-20', Size(800, 330), 2.0),
   ]) {
     for (final (kind, type, health) in const [('farm', BuildingType.farm, 0), ('risky', BuildingType.defensiveTower, 1)]) {
       testWidgets('attack order $kind $name', (tester) async {

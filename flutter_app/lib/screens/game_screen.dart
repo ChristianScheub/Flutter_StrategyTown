@@ -1765,6 +1765,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                       gameState: gameState,
                       unit: selection.selectedUnit!)
                   : null,
+              statusWaits: _travelAsks(gameState, selection.selectedUnit),
               travelButtons: [
                 ..._blueprintButtons(gameState, selection.selectedUnit, plans),
                 if (_travels(gameState, selection.selectedUnit)) TravelBarButtons(unit: selection.selectedUnit!),
@@ -2620,6 +2621,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     } else if (AutoTravelService.boardingTile(_known(state), lead, ship) == null) {
       _troopNotice(context.t('gameScreen:shipOutOfReach'));
     }
+  }
+
+  /// Whether the sent [unit] waits for the player (an enemy, or an attack too risky).
+  bool _travelAsks(GameState state, Unit? unit) {
+    if (unit == null || !_travels(state, unit)) return false;
+    final runner = ref.read(autoHarvestProvider);
+    if (runner.orderOf(unit.id)?.destination == null) return false;
+    return runner.travelRisky(state, unit) || runner.travelWaitsFor(state, unit) != null;
   }
 
   /// Whether an opponent at war with me stands on a tile next to [p].
