@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
 import 'package:flutter_city_frontend/screens/about/about_window.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/editor/map_draft.dart';
@@ -101,11 +102,25 @@ final _pages = <String, Widget Function()>{
   'campaign road': () => MissionRoadScreen(chapter: Campaign.chapters.last, stars: const {'caesar_01': 2}),
   'briefing': () => MissionBriefingScreen(mission: Campaign.byId('foundations_09')!),
   'briefing of a great battle': () => MissionBriefingScreen(mission: Campaign.byId('caesar_05')!),
+  'briefing with its story': () => MissionBriefingScreen(mission: Campaign.byId('hannibal_07')!),
   'scenarios': () => const ScenarioMenuScreen(),
   'game': () => const GameScreen(),
   'game with a unit': () => const GameScreen(),
   'game with a city': () => const GameScreen(),
   // The act panel by itself, in a quarter of the height as on the map (the HUD around it is the one of 'game').
+  'units on their way': () => Builder(
+      builder: (context) => Center(
+              child: NoticeBanner(
+            leading: const Icon(Icons.groups, size: 32),
+            title: context.t('campaign:arrive.title'),
+            text: [
+              for (final kind in ['enemy', 'own', 'ally']) context.t('campaign:arrive.$kind', count: 2, args: {'count': 2})
+            ].join('\n'),
+            stay: const Duration(days: 1),
+            onClose: _nothing,
+            showLabel: context.t('campaign:showOnMap'),
+            onShow: _nothing,
+          ))),
   'great battle': () => _actPanel(),
   'great battle with its goals': () => _actPanel(),
   'great battle near its round limit': () => _actPanel(turn: 88),
@@ -245,6 +260,8 @@ Iterable<String> _unmarkedWords(String text, GameState state) {
   rest = rest.replaceAll(RegExp(r'\b[IVX]+\b'), ' ');
   return RegExp(r'[A-Za-z]{2,}').allMatches(rest).map((m) => m[0]!);
 }
+
+void _nothing() {}
 
 void main() {
   setUpAll(() async {

@@ -1,3 +1,5 @@
+import '../hud/arrival_news.dart';
+import '../widgets/arrival_mark.dart';
 import '../hud/hud_style.dart';
 import '../../widgets/map_description.dart' show RallyFlag, SettlerSite;
 import 'dart:math' as math;
@@ -48,8 +50,13 @@ class OwnerColors {
 
   factory OwnerColors.of(Iterable<String> enemyIds) {
     final ids = enemyIds.toSet().toList()..sort();
+    // A colour that is someone's by assignment is nobody else's.
+    final free = [
+      for (final c in Ui3dTheme.enemyColors)
+        if (!assigned.containsValue(c)) c,
+    ];
     return OwnerColors._({
-      for (var i = 0; i < ids.length; i++) ids[i]: assigned[ids[i]] ?? Ui3dTheme.enemyColors[i % Ui3dTheme.enemyColors.length],
+      for (var i = 0; i < ids.length; i++) ids[i]: assigned[ids[i]] ?? free[i % free.length],
     });
   }
 
@@ -125,6 +132,9 @@ class SceneOverlay {
 
   /// The player's rally points and the way to the selected building's.
   final List<RallyFlag> rallyFlags;
+
+  /// Units of a mission on their way: a mark on the tile where each arrives.
+  final List<Coming> arrivals;
   final List<Position> rallyPath;
 
   /// The zones round the cities and the free sites for a selected settler
@@ -169,6 +179,7 @@ class SceneOverlay {
     this.exploring = const [],
     this.settlerSites = const [],
     this.rallyFlags = const [],
+    this.arrivals = const [],
     this.rallyPath = const [],
     this.founding,
     this.zones,
@@ -444,6 +455,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.events case final marks?) _battleMarks(canvas, marks);
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
       if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
+      if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -1271,6 +1283,21 @@ class ScenePainter extends CustomPainter {
         canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
         name.paint(canvas, back.topLeft + const Offset(7, 3));
       }
+      canvas.restore();
+    }
+  }
+
+  /// The marks of what is on its way, the same size on the screen however far the view is.
+  void _arrivals(Canvas canvas) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    for (final coming in overlay.arrivals) {
+      final p = coming.place;
+      if (!_shows(p.x, p.y)) continue;
+      final base = _groundOf(p);
+      canvas.save();
+      canvas.translate(base.dx, base.dy);
+      canvas.scale(k);
+      paintArrivalMark(canvas, Offset.zero, coming.kind, coming.rounds, 28);
       canvas.restore();
     }
   }
