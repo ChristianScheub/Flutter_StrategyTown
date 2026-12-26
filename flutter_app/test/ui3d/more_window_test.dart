@@ -26,7 +26,7 @@ void main() {
   });
 
   Future<void> open(WidgetTester tester,
-      {Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false}) async {
+      {bool canLeave = true, Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -54,7 +54,7 @@ void main() {
               onDefenseView: () => calls.add('defence'),
               moreMenu: MoreMenuData(
                 onAction: calls.add,
-                canLeaveToMenu: true,
+                canLeaveToMenu: canLeave,
                 hasCity: hasCity,
                 limited: limited,
                   defenseView: false,
@@ -148,23 +148,53 @@ void main() {
     expect(find.byKey(const ValueKey('quick-rival')), findsNothing);
   });
 
-  testWidgets('Game: quick save, last autosave, new game and main menu (set apart)', (tester) async {
+  testWidgets('Game: quick save, last autosave and main menu (set apart); a new game begins from the main menu', (tester) async {
     await open(tester);
-    for (final k in ['autosave', 'load_autosave', 'new_game', 'main_menu']) {
+    for (final k in ['autosave', 'load_autosave', 'main_menu']) {
       await openMore(tester);
       await tapKey(tester, 'more-saveload');
+      expect(find.byKey(const ValueKey('more-new_game')), findsNothing);
       await tapKey(tester, 'more-$k');
       expectAllClosed(k);
     }
-    expect(calls, ['autosave', 'load_autosave', 'new_game', 'main_menu']);
+    expect(calls, ['autosave', 'load_autosave', 'main_menu']);
+    // Who looks for a new game finds the way there.
+    for (final word in ['new', 'New game']) {
+      await openMore(tester);
+      await tester.enterText(find.byKey(const ValueKey('moreSearch')), word);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('found-more-main_menu')), findsOneWidget, reason: word);
+      await tester.tap(find.byKey(const ValueKey('hudWindowClose')));
+      await tester.pumpAndSettle();
+    }
   });
 
-  testWidgets('Players, Settings and Help hold the rest of the old menu', (tester) async {
+  testWidgets('without a main menu to go to, a new game is offered here', (tester) async {
+    await open(tester, canLeave: false);
+    await openMore(tester);
+    await tapKey(tester, 'more-saveload');
+    expect(find.byKey(const ValueKey('more-main_menu')), findsNothing);
+    await tapKey(tester, 'more-new_game');
+    expect(calls, ['new_game']);
+  });
+
+  testWidgets('Help opens the guide over More, which stays with its search', (tester) async {
+    await open(tester);
+    await openMore(tester);
+    await tester.enterText(find.byKey(const ValueKey('moreSearch')), 'help');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'more-help');
+    expect(calls, ['how_to_play']);
+    expect(find.byType(MoreWindow), findsOneWidget);
+    expect(find.byKey(const ValueKey('morePageBack')), findsNothing, reason: 'no page between');
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('moreSearch'))).controller!.text, 'help');
+  });
+
+  testWidgets('Players and Settings hold the rest of the old menu', (tester) async {
     await open(tester);
     final groups = {
       'players': ['switch_player'],
       'settings': ['map_style'],
-      'help': ['how_to_play'],
     };
     final expected = <String>[];
     for (final g in groups.entries) {
@@ -392,10 +422,9 @@ void main() {
     await open(tester, realistic: true);
     final reached = <String>{};
     final pages = {
-      'saveload': ['autosave', 'load_autosave', 'new_game', 'main_menu'],
+      'saveload': ['autosave', 'load_autosave', 'main_menu'],
       'players': ['switch_player'],
       'settings': ['map_style'],
-      'help': ['how_to_play'],
     };
     for (final p in pages.entries) {
       await openMore(tester);
@@ -410,6 +439,16 @@ void main() {
     }
     await openMore(tester);
     if (find.byKey(const ValueKey('more-autopilot')).evaluate().isNotEmpty) reached.add('autopilot');
+    // (the Help tile opens the guide itself)
+    if (find.byKey(const ValueKey('more-help')).evaluate().isNotEmpty) reached.add('how_to_play');
+    await tester.tap(find.byKey(const ValueKey('hudWindowClose')));
+    await tester.pumpAndSettle();
+    // A new game has its place where there is no main menu.
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, realistic: true, canLeave: false);
+    await openMore(tester);
+    await tapKey(tester, 'more-saveload');
+    if (find.byKey(const ValueKey('more-new_game')).evaluate().isNotEmpty) reached.add('new_game');
     expect(reached, keys, reason: 'a menu key without a place in More (or a place without a key)');
   });
 }

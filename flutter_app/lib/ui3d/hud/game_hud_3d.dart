@@ -104,6 +104,12 @@ class GameHud3D extends StatefulWidget {
   /// Esc, second step: closes what is shown over the map (false: nothing).
   final bool Function()? onCloseOverlay;
 
+  /// Back, before anything Esc does: true when it was taken care of (see [_GameHud3DState._back]).
+  final bool Function()? onBack;
+
+  /// Back with nothing left to close: the way out of the game (null: back goes to the app, which leaves the screen).
+  final VoidCallback? onLeave;
+
   /// B, M and A.
   final VoidCallback? onFoundCity;
   final VoidCallback? onWorldMap;
@@ -214,6 +220,8 @@ class GameHud3D extends StatefulWidget {
     required this.onClearSelection,
     this.onCancelPick,
     this.onCloseOverlay,
+    this.onBack,
+    this.onLeave,
     this.onFoundCity,
     this.onWorldMap,
     this.onArmy,
@@ -516,10 +524,28 @@ class _GameHud3DState extends State<GameHud3D> {
   /// One step per press: a pick first, then what is open, then the selection.
   void _escape() {
     if (widget.onCancelPick?.call() ?? false) return;
-    if (_openOdds != null) return _closeVerdict();
-    if (_compareOpen) return setState(() => _compareOpen = false);
-    if (widget.onCloseOverlay?.call() ?? false) return;
-    widget.onClearSelection();
+    if (!_closeShown()) widget.onClearSelection();
+  }
+
+  /// Closes what lies over the map (not a selection). False when there is nothing of the kind.
+  bool _closeShown() {
+    if (_openOdds != null) {
+      _closeVerdict();
+      return true;
+    }
+    if (_compareOpen) {
+      setState(() => _compareOpen = false);
+      return true;
+    }
+    return widget.onCloseOverlay?.call() ?? false;
+  }
+
+  /// Back (Android's gesture or button, the browser's back): one thing at a time, as Esc does, and with nothing left the
+  /// way out of the game. [GameHud3D.onBack] comes first: it takes what Esc would carry out rather than cancel.
+  void _back() {
+    if ((widget.onBack?.call() ?? false) || (widget.onCancelPick?.call() ?? false) || _closeShown()) return;
+    if (_hasSelection) return widget.onClearSelection();
+    widget.onLeave?.call();
   }
 
   void _focusNextUnit() {
@@ -582,7 +608,7 @@ class _GameHud3DState extends State<GameHud3D> {
     final rail = HudBar.useRail(context);
     final drop = GameHud3D.topDrop(context, _state);
     HudBar.topDrop = drop;
-    return MapKeys(
+    final keys = MapKeys(
       onPan: widget.onPanMap,
       onZoom: widget.onZoomMap,
       child: CallbackShortcuts(
@@ -815,6 +841,13 @@ class _GameHud3DState extends State<GameHud3D> {
         ),),
       ),
     ));
+    return PopScope(
+      canPop: widget.onLeave == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: keys,
+    );
   }
 
   // Top bar ------------------------------------------------------------------

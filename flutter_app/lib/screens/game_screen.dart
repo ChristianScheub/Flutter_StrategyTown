@@ -36,6 +36,7 @@ import '../ui3d/hud/action_panel_3d.dart';
 import '../ui3d/hud/border_prompt.dart';
 import '../services/blueprint/blueprint_runner.dart';
 import '../ui3d/blueprint/blueprint_card.dart';
+import '../ui3d/blueprint/blueprint_dock.dart';
 import '../ui3d/blueprint/blueprint_ui.dart';
 import '../ui3d/hud/combat_3d.dart' show Clash, CombatPreview;
 import '../ui3d/hud/nuclear_launch_dialog.dart';
@@ -120,6 +121,7 @@ import 'package:game_core/game_core.dart';
 import '../ui3d/hud/territory_layer.dart';
 import '../ui3d/hud/world_overview.dart';
 import '../ui3d/hud/hud_nav.dart';
+import '../ui3d/hud/save_load_3d.dart';
 import '../widgets/explore_marks.dart';
 import '../widgets/founding_go_button.dart';
 import '../widgets/founding_view.dart';
@@ -792,26 +794,102 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.dispose();
   }
 
+  /// Loads the last autosave (or Quick Save) in place of the game on the screen; a running one is asked about and kept.
+  Future<void> _loadLastAutosave() async {
+    // The newest save the game made by itself or the Quick Save.
+    final latest = await SaveGameService.latestAutoOrQuickSave();
+    if (latest != null) {
+      if (!mounted) return;
+      final title = context.t('gameScreen:loadAutosaveTitle');
+      final (state: gameState, :stayed) =
+          await loadInPlace(_dialogContext, latest['key'], () => _keepRunningGame(title));
+      // (left for the main menu while the save was read: nothing of it may wait for the next game)
+      if (!mounted) return SaveGameService.dropLoaded();
+      if (stayed) return;
+      if (gameState != null) {
+        // Update the game state - use prefixed provider
+        ref.read(gameStateProvider.notifier).loadGameState(gameState);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
+          );
+        }
+      } else if (mounted && SaveGameService.lastLoadProblem != LoadProblem.needsFullVersion) {
+        if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
+          await RemovedMissionDialog.showInGame(_dialogContext, ref);
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SaveGameService.loadMessage(context.t('gameScreen:loadFailed')))),
+        );
+      }
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.t('gameScreen:noAutosave'))),
+      );
+    }
+  }
+
+  /// Before a save takes the place of a running game: asks, then keeps that game as an autosave. False: stay with it
+  /// (the player said so, or it could not be saved). A finished game is let go without a question.
+  Future<bool> _keepRunningGame(String title) async {
+    if (ref.read(gameStateProvider).isGameOver) return true;
+    if (!await _askToGo(title, context.t('gameScreen:loadAutosaveText'), context.t('gameScreen:load'))) return false;
+    if (!mounted) return false;
+    // (a round that ran meanwhile may have ended the game: there is nothing left to keep)
+    if (ref.read(gameStateProvider).isGameOver) return true;
+    final saved = await _autoSaver.tick(force: true);
+    if (!saved && mounted) _say(SaveGameService.saveMessage(false, ''));
+    return saved && mounted;
+  }
+
+  /// The question before the running game is left or replaced: [go] does it, "Stay" (the default) does not.
+  Future<bool> _askToGo(String title, String text, String go) async =>
+      await showDialog<bool>(
+        context: _dialogContext,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: Text(text),
+          actions: [
+            OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: Text(dialogContext.t('gameScreen:stay'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(go)),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// What Back does before it closes things as Esc does: nothing while rounds are running (no way past them), and a
+  /// blueprint being drawn is left as by its "X" (Esc would start building).
+  bool _backFirst() {
+    if (ref.read(turnRunningProvider) || ref.read(modeRunnerProvider).running) return true;
+    if (!_blueprint.planning) return false;
+    unawaited(leaveBlueprint(_dialogContext, _blueprint));
+    return true;
+  }
+
+  /// The question or the save of [_leaveToMenu] is under way.
+  bool _leaving = false;
+
+  Future<void> _leaveToMenu() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      await _askAndLeave();
+    } finally {
+      _leaving = false;
+    }
+  }
+
   /// Back to the start screen. A running game asks first and is then saved (an autosave) so nothing is lost; a
   /// finished one is just left.
-  Future<void> _leaveToMenu() async {
+  Future<void> _askAndLeave() async {
     // A finished game is left without a question: there is nothing left to play.
     if (ref.read(gameStateProvider).isGameOver) {
       Navigator.of(context).popUntil((route) => route.isFirst);
       return;
     }
-    final leave = await showDialog<bool>(
-      context: _dialogContext,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.t('gameScreen:leaveTitle')),
-        content: Text(dialogContext.t('gameScreen:leaveText')),
-        actions: [
-          OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: Text(dialogContext.t('gameScreen:stay'))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(dialogContext.t('gameScreen:mainMenu'))),
-        ],
-      ),
-    );
-    if (leave != true || !mounted) return;
+    final leave = await _askToGo(context.t('gameScreen:leaveTitle'), context.t('gameScreen:leaveText'), context.t('gameScreen:mainMenu'));
+    if (!leave || !mounted) return;
     await _autoSaver.tick(force: true);
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
@@ -1887,6 +1965,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onClearSelection: controller.clearSelection,
             onCancelPick: () => _cancelPick(troop != null),
             onCloseOverlay: _closeOverlay,
+            onBack: _backFirst,
+            onLeave: Navigator.of(context).canPop() ? _leaveToMenu : null,
             onFoundCity: _foundCityByKey,
             onWorldMap: _openWorldMap,
             onArmy: _openArmyOverview,
@@ -1992,6 +2072,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MoreMenuData(
       onAction: (key) => _menuAction(key),
       canLeaveToMenu: Navigator.of(context).canPop(),
+      beforeLoad: () => _keepRunningGame(context.t('gameScreen:loadSaveTitle')),
       over: gameState.isGameOver,
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
       defenseView: _defenseView,
@@ -2033,33 +2114,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             }
             break;
           case 'load_autosave':
-            // The newest save the game made by itself or the Quick Save.
-            final latest = await SaveGameService.latestAutoOrQuickSave();
-            if (latest != null) {
-              if (!mounted) return;
-              final gameState = await FullVersionWindow.loadSave(_dialogContext, latest['key']);
-              if (gameState != null) {
-                // Update the game state - use prefixed provider
-                ref.read(gameStateProvider.notifier).loadGameState(gameState);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
-                  );
-                }
-              } else if (mounted && SaveGameService.lastLoadProblem != LoadProblem.needsFullVersion) {
-                if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
-                  await RemovedMissionDialog.showInGame(_dialogContext, ref);
-                  return;
-                }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(SaveGameService.loadMessage(context.t('gameScreen:loadFailed')))),
-                );
-              }
-            } else if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.t('gameScreen:noAutosave'))),
-              );
-            }
+            await _loadLastAutosave();
             break;
           case 'switch_player':
             _switchToNextPlayer();
