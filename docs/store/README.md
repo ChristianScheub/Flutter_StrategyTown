@@ -4,6 +4,7 @@
 |---|---|
 | Namen (10 Vorschläge, Empfehlung) | [names.md](names.md) |
 | Texte Deutsch / Englisch | [listing/de.md](listing/de.md), [listing/en.md](listing/en.md) |
+| Monetarisierung: Plan und Einrichtung in den Stores | [monetarisierung.md](monetarisierung.md) |
 | App-Icon (gewählt: **A1 Nachtblau**) | [icons/a1-night-1024.png](icons/a1-night-1024.png), Ordner [icons/](icons/) |
 | Screenshots und Feature-Grafik | [screenshots/](screenshots/) |
 | Play-Console-Angaben (Datensicherheit, Konto) | [play-store.md](play-store.md) |
@@ -25,7 +26,7 @@ Texturen stammen aus den eigenen Skripten in `tools/models/`.
 ## Screenshots
 
 Echte Bilder aus dem Web-Build mit Bildzeile, als JPEG ohne Transparenz, je Ordner `de/` und `en/` mit der
-Oberfläche in dieser Sprache. Sieben Motive: Reich, Angriff, Europa um 1300, Diplomatie, Karteneditor, Kampagne (Kapitelkarte), Schlacht (Cannae). Jedes Bild zeigt etwas aus der Vollversion und trägt darum die zweite Zeile „Vollversion“.
+Oberfläche in dieser Sprache. Sieben Motive: Reich, Angriff, Europa um 1300, Diplomatie, Karteneditor, Kampagne (Kapitelkarte), Schlacht (Cannae). Europa, Diplomatie (drei andere Länder, kostenlos ist nur ein Gegner), Karteneditor, Kampagne und Schlacht zeigen etwas aus der Vollversion und tragen darum die zweite Zeile „Vollversion“ (Apple-Richtlinie 2.3.2); Reich und Angriff zeigen, was es auch kostenlos gibt, sie haben keine.
 Reich, Europa und Schlacht zeigen die realistische 3D-Karte (im Spiel „Beta“).
 
 | Ordner | Größe | wofür |

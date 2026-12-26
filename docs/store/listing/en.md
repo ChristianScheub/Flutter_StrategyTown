@@ -18,6 +18,10 @@ Found cities, live commanders’ lives in the campaign and outlast your rivals.
 ```text play.full
 From one settler to an empire. In Rivalburg you found cities, feed your people, research your way from Antiquity to the Digital Age and hold your own against computer rivals. It is all turn-based: take your time, give your orders, end the turn.
 
+FREE AND FULL VERSION
+• Free: the first two campaign chapters and the free game on a small world against one rival.
+• Full version (one-time in-app purchase): all ten chapters, the scenarios, large and endless worlds with up to eight rivals, and your own maps.
+
 BUILD
 • Found cities and grow them from village to capital.
 • Farmers, lumberjacks and miners gather food, wood, stone and iron.
@@ -38,14 +42,14 @@ FIGHT AND NEGOTIATE
 • Lose your capital and you have 15 rounds to win it back or name a new one.
 
 CAMPAIGN
-• 100 missions in ten chapters, from Antiquity to the modern age.
+• 100 missions in ten chapters, from Antiquity to the modern age (chapters 3–10: full version).
 • After the basics come nine commanders’ lives, from Alexander and Hannibal through Napoleon to Eisenhower and Elin Varga, a fictional figure of the modern age.
 • Each of these nine chapters ends with a great battle.
 
 PLAY YOUR WAY
-• Europe scenarios: today, or around 1300.
-• Map editor: shape your own maps, place the starts, export and import them.
-• Free games on random maps against up to eight rivals named after figures of history and legend, six difficulty levels and different playstyles.
+• Europe scenarios: today, or around 1300 (full version).
+• Map editor: shape your own maps, place the starts, export and import them (full version).
+• Free games on random maps against up to eight rivals named after figures of history and legend, six difficulty levels and different playstyles. Large and endless worlds and more than one rival: full version.
 • Fog of war and random events such as drought or plague: your choice.
 • Classic map or realistic 3D map (beta), portrait and landscape.
 • Autopilots take over routine work as your empire grows.
