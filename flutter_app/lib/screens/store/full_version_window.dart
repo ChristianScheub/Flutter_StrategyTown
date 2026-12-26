@@ -53,11 +53,12 @@ class FullVersionWindow extends StatelessWidget {
 
   /// [SaveGameService.loadGame], offering the full version for a save that needs it. Null as there; with
   /// [LoadProblem.needsFullVersion] the player has seen the window and nothing more is to be said.
-  static Future<GameState?> loadSave(BuildContext context, String key) async {
-    final state = await SaveGameService.loadGame(key);
+  static Future<GameState?> loadSave(BuildContext context, String key,
+      {Future<GameState?> Function(String key) read = SaveGameService.loadGame}) async {
+    final state = await read(key);
     if (state != null || SaveGameService.lastLoadProblem != LoadProblem.needsFullVersion || !context.mounted) return state;
     if (!await show(context, savedGame: true)) return null;
-    return SaveGameService.loadGame(key);
+    return read(key);
   }
 
   /// A window this low shows what is bought beside the buttons, so that the buttons stay in view.

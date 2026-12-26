@@ -119,6 +119,16 @@ class AutoHarvestSave {
     await store.write(keyFor(saveKey), jsonEncode(AutoOrder.encodeAll(orders)));
   }
 
+  /// Forgets what a load laid aside: the game it was read for does not enter.
+  static void dropPending() {
+    pendingOrders = null;
+    pendingUpgrade = null;
+    pendingWorkers = null;
+    pendingHub = null;
+    pendingAreas = null;
+    takeBlueprint();
+  }
+
   /// Reads the orders saved for [saveKey] into [pendingOrders].
   static Future<void> loadFor(SaveStore store, String saveKey) async {
     final text = await store.read(keyFor(saveKey));
