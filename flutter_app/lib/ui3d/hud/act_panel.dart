@@ -244,6 +244,10 @@ class _ActPanelState extends State<ActPanel> {
     if (battle.battle.generalBelow case final shaken?) {
       return context.t(battle.act < from ? 'campaign:fleeRuleShakenLater' : 'campaign:fleeRuleShaken', args: {...args, 'general': shaken});
     }
+    // The army does not flee before its reinforcement is there.
+    if (battle.battle.waitsFor case final wait? when !fog && !battle.progress.fired.contains(wait)) {
+      return context.t(battle.act < from ? 'campaign:fleeRuleReserveLater' : 'campaign:fleeRuleReserve', args: args);
+    }
     if (battle.act < from) return context.t(fog ? 'campaign:fleeRuleFogLater' : 'campaign:fleeRuleLater', args: args);
     return context.t(fog ? 'campaign:fleeRuleFog' : 'campaign:fleeRule', args: args);
   }

@@ -105,7 +105,8 @@ final class Hint {
 /// Only for the screens: nothing in the rules reads it.
 final class Battle {
   const Battle(
-      {required this.side, required this.army, this.general, this.fleesBelow, this.breaks, required this.places, this.generalFrom, this.generalBelow});
+      {required this.side, required this.army, this.general, this.fleesBelow, this.breaks, required this.places, this.generalFrom, this.generalBelow,
+      this.waitsFor});
 
   /// The enemy side whose army it is.
   final String side;
@@ -131,6 +132,10 @@ final class Battle {
   /// With [generalFrom]: the general's fall breaks the army only once fewer than this are left of [army]; null: whatever
   /// its strength.
   final int? generalBelow;
+
+  /// The id of the trigger that brings a part of [army] the army does not flee without. Until it has fired the screens
+  /// say so; [breaks] holds the same condition.
+  final String? waitsFor;
 }
 
 /// What the mission side may not build, train or research.

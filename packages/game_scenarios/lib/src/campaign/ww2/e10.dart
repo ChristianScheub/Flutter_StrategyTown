@@ -1,0 +1,143 @@
+import 'package:game_core/game_core.dart';
+
+import '../mission_kit.dart';
+import '../sketch.dart';
+import '../ww1/kit.dart';
+import 'kit.dart';
+
+/// The six bunkers of the three beaches.
+const _bunkers = [(14, 4), (14, 7), (14, 14), (14, 17), (14, 24), (14, 27)];
+const _port = (26, 4);
+const _gap = Area(37, 20, 40, 26);
+
+/// The strip of beach where the British and Canadians stand from the first round.
+const _thirdBeach = Area(12, 19, 13, 30);
+
+/// The army that breaks: fewer of the hedgerow army and the armoured reserve than this and they flee.
+const _fleesBelow = 12;
+
+/// 10. Normandy, June to August 1944: land on three beaches, take Cherbourg, close the gap at Falaise.
+final normandy = mission(
+  id: 'ike_10',
+  title: 'Normandy',
+  rows: (Sketch(48, 32)
+        ..water(8, 1, 11, 30)
+        ..water(28, 1, 46, 2)
+        ..forest(18, 8, 20, 12)
+        ..forest(18, 18, 20, 22)
+        ..forest(22, 14, 23, 17)
+        ..food(2, 12, 3, 20))
+      .rows,
+  sides: [
+    player([
+      city(4, 16, level: 4), library(3, 16), barracks(4, 14), Piece.building(BuildingType.airfield, 5, 18, level: 4),
+      Piece.building(BuildingType.harbour, 7, 16), farm(2, 13), farm(2, 15), farm(2, 18), farm(3, 20),
+      unit(UnitType.commander, 5, 16, 'army'),
+      ...army(UnitType.marines, 6, 2, 20, wide: 2),
+      ...army(UnitType.motorizedInfantry, 5, 22, 10, wide: 2),
+      ...army(UnitType.tank, 3, 22, 8, wide: 2),
+      ...army(UnitType.howitzer, 3, 2, 4, wide: 2),
+      Piece.unit(UnitType.fighter, 5, 18), Piece.unit(UnitType.fighter, 5, 17), Piece.unit(UnitType.fighter, 4, 18), Piece.unit(UnitType.fighter, 6, 18),
+      Piece.unit(UnitType.bomber, 5, 19), Piece.unit(UnitType.bomber, 4, 19), Piece.unit(UnitType.bomber, 6, 19),
+      for (final y in const [6, 16, 25]) Piece.unit(UnitType.warship, 10, y),
+      for (final y in const [3, 8, 13, 18]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
+      for (final y in const [23, 28]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
+    ], techs: ww2Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
+    scripted('british', 'British and Canadians', SeatRole.assault, [
+      // None of them stands beside a bunker: they wait for the order to advance.
+      ...block(UnitType.motorizedInfantry, 12, 19, 8, wide: 2),
+      for (final (x, y) in const [(12, 23), (12, 24), (12, 25), (13, 25), (12, 26), (13, 26)]) Piece.unit(UnitType.motorizedInfantry, x, y),
+      Piece.unit(UnitType.tank, 12, 27), Piece.unit(UnitType.tank, 12, 28), ...block(UnitType.tank, 12, 29, 4, wide: 2),
+    ], ww2Techs, enemyFood),
+    scripted('french', 'French armour', SeatRole.guard, const [], ww2Techs, enemyFood),
+    scripted('polish', 'Polish armour', SeatRole.guard, const [], ww2Techs, enemyFood),
+    scripted('beach', 'Coast defence', SeatRole.guard, [
+      for (final (x, y) in _bunkers) tower(x, y),
+      for (final (x, y) in _bunkers) Piece.unit(UnitType.machineGunTeam, x + 1, y, tag: 'coast'),
+      Piece.unit(UnitType.antiTankGun, 16, 6, tag: 'coast'), Piece.unit(UnitType.antiTankGun, 16, 15, tag: 'coast'),
+      Piece.unit(UnitType.antiTankGun, 16, 25, tag: 'coast'),
+    ], ww2Techs, enemyFood),
+    scripted('seventh', 'Seventh Army', SeatRole.guard, [
+      ...block(UnitType.motorizedInfantry, 21, 5, 6, wide: 1, tag: 'hedge'),
+      ...block(UnitType.motorizedInfantry, 21, 13, 8, wide: 1, tag: 'hedge'),
+      ...block(UnitType.motorizedInfantry, 21, 23, 6, wide: 1, tag: 'hedge'),
+      ...block(UnitType.antiTankGun, 24, 12, 3, wide: 1, tag: 'hedge'),
+      ...block(UnitType.howitzer, 26, 14, 2, wide: 1, tag: 'hedge'),
+      fortress(_port.$1, _port.$2),
+      Piece.unit(UnitType.commander, 27, 16, tag: 'general'),
+      ...block(UnitType.soldierTroop, 28, 3, 6, wide: 3, tag: 'garrison'), ...block(UnitType.antiTankGun, 24, 4, 2, wide: 1, tag: 'garrison'),
+    ], ww2Techs, enemyFood),
+    scripted('columns', 'Retreating columns', SeatRole.guard, [
+      house(38, 23), ...block(UnitType.motorizedInfantry, 30, 16, 14, wide: 2, tag: 'columns'),
+    ], ww2Techs, enemyFood),
+  ],
+  wars: const [
+    War([you, 'beach']), War([you, 'seventh']), War([you, 'columns']),
+    War(['british', 'beach']), War(['british', 'seventh']), War(['french', 'columns']), War(['french', 'seventh']),
+    War(['polish', 'columns']), War(['polish', 'seventh']),
+  ],
+  alliances: const [Alliance([you, 'british']), Alliance([you, 'french']), Alliance([you, 'polish'])],
+  objectives: Objectives(
+    stages: [
+      Stage('beaches', [Goal('beaches', AllOf([for (final (x, y) in _bunkers) Not(HeldPlace(x, y, side: 'beach'))]))]),
+      Stage('port', [Goal('port', Not(HeldPlace(_port.$1, _port.$2, side: 'seventh')))], triggers: [
+        // The armoured reserve drives in from the north and the east.
+        Trigger('reserve', const AllOf([InStage('port'), Not(Fired('break'))]), [
+          Spawn('seventh', [
+            ...wave(UnitType.tank, 20, 1, 8, wide: 8), ...wave(UnitType.heavyTank, 24, 2, 3, wide: 3),
+            ...wave(UnitType.motorizedInfantry, 45, 20, 6, wide: 2),
+          ], tag: 'armour'),
+        ], warning: 2),
+      ]),
+      Stage('pocket', const [
+        Goal('pocket', Units(types: {UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.howitzer, UnitType.commander}, area: _gap, min: 8)),
+      ], triggers: [
+        Trigger('allies', const InStage('pocket'), [
+          Spawn('french', [(UnitType.tank, 17, 30), (UnitType.tank, 18, 30), (UnitType.motorizedInfantry, 19, 30), (UnitType.motorizedInfantry, 20, 30)], tag: 'french'),
+          Spawn('polish', [(UnitType.tank, 22, 30), (UnitType.tank, 23, 30), (UnitType.motorizedInfantry, 24, 30), (UnitType.motorizedInfantry, 25, 30)], tag: 'polish'),
+        ], warning: 2),
+      ]),
+    ],
+    triggers: const [
+      // The size counts once the armour has arrived, the general's fall in the last act.
+      Trigger('break', AllOf([Fired('reserve'), AnyOf([GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow), AllOf([InStage('pocket'), GroupBeaten('general')])])]), [Rout({'hedge', 'armour', 'general'})]),
+    ],
+    orders: const [
+      Order('british', Hold(_thirdBeach), when: Not(RoundReached(3))),
+      Order('british', Advance(Area(24, 20, 30, 26))),
+      Order('seventh', Assault(), groups: {'armour'}),
+      Order('seventh', Assault(), groups: {'hedge'}, when: GroupStruck({'hedge'})),
+      Order('seventh', Assault(), groups: {'garrison'}, when: GroupStruck({'garrison'})),
+      Order('beach', Assault(), when: GroupStruck({'coast'})),
+      // Once his fall would break the army, their general gets away when he is shot at.
+      Order('seventh', Flee(Area(42, 14, 46, 18)), groups: {'general'}, when: AllOf([InStage('pocket'), GroupStruck({'general'})])),
+      Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
+      // Shot at before the pocket, they do not wait to be picked off.
+      Order('columns', Assault(), when: GroupStruck({'columns'})),
+      Order('french', Advance(_gap)),
+      Order('polish', Advance(_gap)),
+    ],
+    defeat: const [Not(Units(min: 20)), Not(Units(types: {UnitType.commander}))],
+    roundLimit: 100,
+    stars: const [
+      Goal('columns', GroupBroken({'columns'}, fewerThan: 5)),
+      Goal('fast', ByRound(60)),
+    ],
+    locks: ww2Locks,
+    hints: const [Hint('ships', InStage('beaches'))],
+    battle: Battle(
+      side: 'seventh',
+      army: {'hedge', 'armour'},
+      general: 'general',
+      fleesBelow: _fleesBelow,
+      breaks: 'break',
+      waitsFor: 'reserve',
+      generalFrom: 'pocket',
+      places: {
+        'beaches': [for (final (x, y) in _bunkers) Position(x: x, y: y)],
+        'port': const [Position(x: 26, y: 4)],
+        'pocket': const [Position(x: 38, y: 23)],
+      },
+    ),
+  ),
+);
