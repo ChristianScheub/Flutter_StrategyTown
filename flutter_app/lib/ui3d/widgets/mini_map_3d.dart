@@ -159,6 +159,9 @@ class MiniMap3D extends StatefulWidget {
     this.land,
   });
 
+  /// From this width of the screen on the map is drawn at its full size; what stands under it asks the same.
+  static const double largeFrom = 600;
+
   @override
   State<MiniMap3D> createState() => _MiniMap3DState();
 }
