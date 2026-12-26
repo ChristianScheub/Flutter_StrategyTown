@@ -38,11 +38,7 @@ final rescue = mission(
       for (final y in const [9, 13]) Piece.unit(UnitType.mobileFlak, 26, y),
       ...block(UnitType.motorizedInfantry, 25, 10, 4, wide: 1, tag: 'guards'),
     ], modernTechs, enemyFood),
-    scripted('pursuit', 'Pursuit', SeatRole.assault, [
-      // The reserve waits in the woods on both flanks of the valley.
-      ...block(UnitType.mainBattleTank, 18, 2, 3, wide: 3, tag: 'reserve'),
-      ...block(UnitType.motorizedInfantry, 18, 20, 6, wide: 3, tag: 'reserve'),
-    ], modernTechs, enemyFood),
+    scripted('pursuit', 'Pursuit', SeatRole.assault, const [], modernTechs, enemyFood),
   ],
   wars: warWith(['screen', 'pursuit']),
   objectives: Objectives(
@@ -58,11 +54,12 @@ final rescue = mission(
       ]),
     ],
     waiting: [for (final (x, y) in _cells) Waiting('workers', UnitType.farmer, x, y, goal: 'out')],
-    triggers: const [
-      // The reserve closes the valley a few rounds after the prisoners are out.
-      Trigger('reserve', AllOf([InStage('out'), StageAge(5)]), []),
+    triggers: [
+      // The reserve closes the valley a few rounds after the prisoners are out, from both flanks over the map edge.
+      Trigger('reserve', const AllOf([InStage('out'), StageAge(5)]), [
+        Spawn('pursuit', [...wave(UnitType.mainBattleTank, 18, 1, 3, wide: 3), ...wave(UnitType.motorizedInfantry, 18, 21, 6, wide: 3)], tag: 'reserve'),
+      ], warning: 2),
     ],
-    orders: const [Order('pursuit', Hold(Area(18, 2, 20, 21)), groups: {'reserve'}, when: Not(AnyOf([Fired('reserve'), GroupStruck({'reserve'})])))],
     defeat: const [
       AllOf([Fired('workers'), Not(GroupLeft({'workers'}, min: 3))]),
       Not(Units(types: {UnitType.commander})),

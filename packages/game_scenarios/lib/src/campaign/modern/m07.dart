@@ -29,9 +29,7 @@ final strait = mission(
       Piece.unit(UnitType.attackHelicopter, 3, 16), Piece.unit(UnitType.attackHelicopter, 4, 16), Piece.unit(UnitType.attackHelicopter, 3, 17),
       for (final y in const [10, 11, 13, 14]) Piece.unit(UnitType.fishingBoat, 7, y, tag: 'supply'),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6000)),
-    scripted('boats', 'Drone boats', SeatRole.assault, [
-      ...block(UnitType.seaDrone, 26, 5, 4, tag: 'droneBoats'), ...block(UnitType.seaDrone, 26, 17, 4, tag: 'droneBoats'),
-    ], modernTechs, enemyFood),
+    scripted('boats', 'Drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
     scripted('batteries', 'Coastal batteries', SeatRole.guard, [
       for (final (x, y) in const [(13, 2), (14, 2), (15, 3), (14, 3)]) Piece.unit(UnitType.howitzer, x, y, tag: 'north'),
       Piece.unit(UnitType.mobileFlak, 12, 2, tag: 'north'), Piece.unit(UnitType.mobileFlak, 16, 3, tag: 'north'),
@@ -47,12 +45,15 @@ final strait = mission(
       Stage('ships', [Goal('ships', AllOf([GroupIn({'supply'}, _through, min: 3), GroupBeaten('second')]))]),
     ],
     triggers: [
+      // The drone boats come in from the far end of the strait.
+      Trigger('boats', const RoundReached(1), [
+        Spawn('boats', [...wave(UnitType.seaDrone, 34, 5, 4, wide: 1), ...wave(UnitType.seaDrone, 34, 16, 4, wide: 1)], tag: 'droneBoats'),
+      ], warning: 2),
       // The second fleet comes in from the open sea.
       Trigger('behind', const AnyOf([GroupBeaten('north'), GroupBeaten('south')]), [
         Spawn('second', [...wave(UnitType.warship, 34, 5, 2, wide: 1), ...wave(UnitType.submarine, 34, 17, 1)], tag: 'second'),
       ], warning: 2),
     ],
-    orders: const [Order('boats', Hold(Area(26, 5, 29, 17)), when: Not(RoundReached(2)))],
     defeat: const [Not(GroupLeft({'supply'}, min: 3)), Not(Units(types: {UnitType.carrier})), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
     stars: const [Goal('supply', GroupLeft({'supply'}, min: 4)), Goal('destroyers', LostAtMost(3, units: [UnitType.destroyer]))],

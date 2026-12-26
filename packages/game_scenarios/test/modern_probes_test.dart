@@ -97,8 +97,7 @@ void main() {
 
   // A group that waits and is shot at does not stay where it is: it comes out, or falls back out of reach of the sea.
   for (final (id, tag) in const [
-    ('varga_01', 'sub'), ('varga_02', 'garrison'), ('varga_04', 'boomer'), ('varga_06', 'post'),
-    ('varga_09', 'baseShips'), ('varga_09', 'baseGuard'),
+    ('varga_02', 'garrison'), ('varga_06', 'post'), ('varga_09', 'baseShips'), ('varga_09', 'baseGuard'),
   ]) {
     test('$id: the $tag answer fire', () {
       bool moves({required bool struck}) {

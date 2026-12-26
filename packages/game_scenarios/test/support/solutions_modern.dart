@@ -25,7 +25,8 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         final raid = foes(bot, {'league'}).where((p) => p.x <= 9).toList();
         final commander = bot.mine(UnitType.commander).firstOrNull;
         if (commander != null && bot.state.turn >= 3 && group(bot, 'raid').isNotEmpty) bot.march(commander.id, at(8, 6));
-        final boats = [for (final id in group(bot, 'boats')) bot.unit(id)!.position];
+        // Boats far out are not chased: the ships wait and meet them together.
+        final boats = [for (final id in group(bot, 'boats')) if (bot.unit(id)!.position.x <= 14) bot.unit(id)!.position];
         sortie(bot, raid.isNotEmpty ? raid : (boats.isNotEmpty ? boats : foes(bot, {'league'})), at(4, 12));
         if (raid.isNotEmpty) {
           hunt(bot, ground(bot), raid);
@@ -41,7 +42,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         boats.sort((a, b) => Bot.distance(a, at(12, 10)).compareTo(Bot.distance(b, at(12, 10))));
         // The last boats are left to a part of the ships, the destroyers go out to meet the submarine.
         final sub = [for (final id in group(bot, 'sub')) bot.unit(id)!.position];
-        final out = [for (final id in escorts(bot)) if (bot.unit(id)!.type == UnitType.destroyer && boats.length <= 4) id];
+        final out = [for (final id in escorts(bot)) if (bot.unit(id)!.type == UnitType.destroyer && boats.length <= 4 && sub.isNotEmpty) id];
         hunt(bot, out, sub);
         hunt(bot, [for (final id in escorts(bot)) if (!out.contains(id)) id], boats.isNotEmpty ? [boats.first] : (stageOf(bot) == 'sub' ? sub : [at(12, 10)]));
       },
@@ -62,7 +63,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         sortie(bot, enemies, at(7, 14));
         final near = [for (final p in enemies) if (p.x <= 26 && p.x > 4) p];
         hunt(bot, [for (final id in ground(bot)) if (stageOf(bot) != 'breakout' || bot.unit(id)!.type != UnitType.motorizedInfantry) id],
-            near.isNotEmpty ? near : [at(16, 4), at(16, 20)]);
+            near.isNotEmpty ? near : [at(16, 6), at(16, 17)]);
         // The infantry holds the city, whose raiders would come from the west; the commander stays with it.
         final raid = [for (final id in group(bot, 'raid')) bot.unit(id)!.position];
         final home = [
@@ -82,9 +83,9 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         // The ships stay between the supply ships and whatever comes; the missile submarine is hunted once it is in.
         final boomer = [for (final p in foes(bot, {'boomer'})) if (p.x <= 20) p];
         final enemies = [...foes(bot, {'pack', 'boats'}), if (stageOf(bot) == 'missile') ...boomer];
-        final near = enemies.where((p) => p.x <= 22).toList();
+        final near = enemies.where((p) => p.x <= 26).toList();
         sortie(bot, near.isNotEmpty ? near : enemies, at(2, 8));
-        hunt(bot, escorts(bot), near.isNotEmpty ? near : [at(10, 11)]);
+        hunt(bot, escorts(bot), near.isNotEmpty ? near : [at(12, 8)]);
         hunt(bot, ground(bot), near);
       },
   'varga_05': () => (bot) {
