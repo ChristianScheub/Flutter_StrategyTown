@@ -745,7 +745,7 @@ class AutoTravelService {
           tr('autoTravel:waitingToBuild', args: {'name': name, 'at': at, 'needs': needs, 'what': what})));
       return UnitPlan(steps, notices, const {}, state);
     }
-    final why = SendBuild.failureText(state, goal, rested.error);
+    final why = SendBuild.failureText(state, goal, rested.error, type: type);
     notices.add(AutoNotice(unit.id, AutoNoticeKind.buildFailed, tr('autoTravel:couldntBuild', args: {'name': name, 'what': what, 'at': at, 'why': why})));
     return UnitPlan(steps, notices, {unit.id}, state);
   }
