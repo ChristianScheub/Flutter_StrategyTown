@@ -2886,7 +2886,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final occupied = state.units.any((u) => u.position == position) ||
         state.buildings.any((b) => b.position == position);
     if (occupied) return false;
-    _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': troop.type.nameIn(context, count: troop.size)}));
+    _troopNotice(context.t('gameScreen:outOfReach',
+        args: {'troops': nameOfUnits(context, ref.read(gameStateProvider), troop.type, troop.units, count: troop.size)}));
     return true;
   }
 
@@ -2943,10 +2944,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       return TroopMoveCard(
         key: ValueKey('troop-move-${move.to}'),
         type: troop.type,
-        kind: nameOfUnits(context, state, troop.type, troop.units, count: troop.size),
+        kind: nameOfUnits(context, state, troop.type, troop.units, count: move.movers),
         movers: move.movers,
         chosen: move.chosen,
-        there: [for (final t in move.there) (t.type, t.size)],
+        there: [for (final t in move.there) (nameOfUnits(context, state, t.type, t.units, count: t.size), t.size)],
         building: move.building,
         exposed: move.exposed,
         displaced: move.displaced,

@@ -209,8 +209,7 @@ class AutoHarvestService {
       if (!order.isHarvest) continue; // a travel order: see AutoTravelService
       if (unit.ownerID != playerId) continue; // another player's unit: not ours to touch
       if (!human) continue;
-      // (an older save may hold an order of a unit the mission needs: it works for nobody)
-      if (!resourcesOf(unit).contains(order.resource) || ObjectiveLibrary.namedTagOf(state, unit.id) != null) {
+      if (!resourcesOf(unit).contains(order.resource)) {
         dropped.add(unit.id);
         continue;
       }
@@ -240,7 +239,8 @@ class AutoHarvestService {
     }
     final resource = order.resource;
     if (resource == null) return UnitPlan(steps, notices, const {}, state);
-    if (!resourcesOf(start).contains(resource)) {
+    // (an older save may hold an order of a unit the mission needs: it works for nobody)
+    if (!resourcesOf(start).contains(resource) || ObjectiveLibrary.namedTagOf(state, unitId) != null) {
       return UnitPlan(steps, notices, {unitId}, state);
     }
     final name = start.type.nameIn(null);

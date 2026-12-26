@@ -269,7 +269,9 @@ class ArmyOverview {
       }
       // Waits at a rally point as the player wished: nothing to remind of.
       if (waiting.contains(u.id)) continue;
-      if (reminders.idleWorkers && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
+      // (a unit the mission needs can take no work: it is never one without any)
+      final bound = ObjectiveLibrary.namedTagOf(state, u.id) != null;
+      if (reminders.idleWorkers && !bound && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
         idle.add(u);
         continue;
       }
@@ -308,9 +310,10 @@ class ArmyOverview {
       for (final group in _upgradeGroups(upgradeable)) _upgradeable(group, state),
     ];
     final ready = _places(field);
-    if (reminders.readyField && field.isNotEmpty) {
-      needs.add(_group(ArmyNeedKind.readyField, field, tr('armyOverview:readyInField', args: {'count': field.length}),
-          tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(field, state)})));
+    final free = [for (final u in field) if (ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
+    if (reminders.readyField && free.isNotEmpty) {
+      needs.add(_group(ArmyNeedKind.readyField, free, tr('armyOverview:readyInField', args: {'count': free.length}),
+          tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(free, state)})));
     }
     return ArmyOverview(
       state: state,
@@ -322,7 +325,7 @@ class ArmyOverview {
       marching: marching,
       building: building,
       ready: ready,
-      readyIsNeed: reminders.readyField && field.isNotEmpty,
+      readyIsNeed: reminders.readyField && free.isNotEmpty,
       total: own.length,
       atWar: atWar,
     );

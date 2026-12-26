@@ -5,6 +5,7 @@ import 'upgrade_payback_view.dart';
 import 'demolish_confirm.dart';
 import 'market_panel.dart';
 import '../utils/amounts.dart';
+import '../utils/unit_names.dart';
 import '../l10n/app_texts.dart';
 import '../l10n/engine_texts.dart';
 import '../l10n/engine_labels.dart';
@@ -123,7 +124,7 @@ class ActionPanel extends StatelessWidget {
   String _getActionPanelTitle(BuildContext context) {
     if (selection.selectedUnitId != null) {
       final unit = selection.selectedUnit!;
-      return context.t('unifiedActionPanel:selectedUnit', args: {'name': unit.type.nameIn(context), 'left': unit.actionsLeft, 'max': unit.maxActions});
+      return context.t('unifiedActionPanel:selectedUnit', args: {'name': unitNameIn(context, gameState, unit), 'left': unit.actionsLeft, 'max': unit.maxActions});
     } else if (selection.selectedBuildingId != null) {
       final building = selection.selectedBuilding!;
       return context.t('unifiedActionPanel:selectedBuilding', args: {'name': building.type.nameIn(context), 'level': building.level});
@@ -243,7 +244,7 @@ class ActionPanel extends StatelessWidget {
               Text(
                 onBoard.isEmpty
                     ? context.t('unifiedActionPanel:boardHint')
-                    : context.t('unifiedActionPanel:unloadHint', args: {'units': onBoard.map((u) => u.type.nameIn(context)).join(', ')}),
+                    : context.t('unifiedActionPanel:unloadHint', args: {'units': onBoard.map((u) => unitNameIn(context, gameState, u)).join(', ')}),
                 style: const TextStyle(fontSize: 12),
               ),
             ],

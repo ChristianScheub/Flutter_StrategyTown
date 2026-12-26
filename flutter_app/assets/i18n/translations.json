@@ -6481,7 +6481,7 @@
           "fast": "Win by round 25"
         },
         "hint": {
-          "oxen": "Send your farmers with the oxen along the mountains, away from the pass."
+          "oxen": "Send the oxen along the mountains, away from the pass."
         },
         "lose": {
           "1": "Your commander falls",
@@ -15383,7 +15383,7 @@
           "fast": "Siege bis Runde 25"
         },
         "hint": {
-          "oxen": "Schick die Bauern mit den Ochsen an den Bergen entlang, weg vom Pass."
+          "oxen": "Schick die Ochsen an den Bergen entlang, weg vom Pass."
         },
         "lose": {
           "1": "Dein Feldherr fällt",

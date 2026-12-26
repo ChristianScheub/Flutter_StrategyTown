@@ -459,7 +459,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
   final int chosen;
 
   /// My troops on the destination: kind and number.
-  final List<(UnitType, int)> there;
+  final List<(String, int)> there;
 
   /// My building on the destination (its name), if any.
   final String? building;
@@ -496,7 +496,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
 
   @override
   Widget build(BuildContext context) {
-    final names = [for (final (t, n) in there) '$n ${t.nameIn(context, count: n)}'].join(', ');
+    final names = [for (final (name, n) in there) '$n $name'].join(', ');
     final ship = carrier;
     final plane = ship != null && !ship.isNaval;
     final stay = chosen - movers;
@@ -556,7 +556,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
       if (building != null)
         Text(context.t('troopPanel:buildingThere', args: {'building': building ?? ''}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
       for (final u in displaced)
-        Text(context.t('troopPanel:seat', args: {'name': (u.type == type ? kind : null) ?? u.type.nameIn(context), 'x': u.position.x, 'y': u.position.y}),
+        Text(context.t('troopPanel:seat', args: {'name': u.type.nameIn(context), 'x': u.position.x, 'y': u.position.y}),
             style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
       if (exposed)
         Text(context.t('troopPanel:nextToEnemy'),

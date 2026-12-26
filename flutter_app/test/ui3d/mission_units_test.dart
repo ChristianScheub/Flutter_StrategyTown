@@ -2,6 +2,7 @@
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_explore_service.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/send_build.dart';
+import 'package:flutter_city_frontend/ui3d/army/army_overview.dart';
 import 'package:flutter_city_frontend/ui3d/hud/waiting_units.dart';
 import 'package:flutter_city_frontend/utils/unit_names.dart';
 import 'package:flutter_city_frontend/widgets/auto_harvest_toggle.dart';
@@ -34,6 +35,9 @@ void main() {
     expect(AutoHarvestToggle.offeredFor(state, cart), isFalse);
     expect(AutoExploreService.canExplore(state, cart), isFalse);
     expect(SendBuild.isBuilder(state, cart), isFalse);
+    // Never a worker without work, though they have not moved.
+    final needs = ArmyOverview.of(state).needs.where((n) => n.kind == ArmyNeedKind.idleWorkers);
+    expect([for (final n in needs) ...n.unitIds], isNot(contains(cart.id)));
     final signs = WaitingUnit.named(state, (mission, tag, count) => count > 1 ? 'Carts' : 'Cart');
     expect(signs, isNotEmpty);
     expect(signs.map((s) => s.place).toSet(), hasLength(signs.length));
