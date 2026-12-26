@@ -6,6 +6,7 @@ import '../ww1/kit.dart';
 import 'kit.dart';
 
 const _station = (28, 11);
+const _nearStation = Area(22, 6, 32, 17);
 
 /// 2. The radar island: land by boat, take the station, then sink the fleet that turns for the island.
 final radarIsland = mission(
@@ -29,9 +30,9 @@ final radarIsland = mission(
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
     scripted('garrison', 'Island garrison', SeatRole.guard, [
       house(_station.$1, _station.$2),
-      ...block(UnitType.motorizedInfantry, 25, 8, 9, wide: 3), ...block(UnitType.motorizedInfantry, 25, 14, 3, wide: 3),
-      for (final y in const [10, 12]) Piece.unit(UnitType.samLauncher, 29, y),
-      Piece.unit(UnitType.mobileFlak, 27, 11), Piece.unit(UnitType.mobileFlak, 29, 9),
+      ...block(UnitType.motorizedInfantry, 25, 8, 9, wide: 3, tag: 'garrison'), ...block(UnitType.motorizedInfantry, 25, 14, 3, wide: 3, tag: 'garrison'),
+      for (final y in const [10, 12]) Piece.unit(UnitType.samLauncher, 29, y, tag: 'garrison'),
+      Piece.unit(UnitType.mobileFlak, 27, 11, tag: 'garrison'), Piece.unit(UnitType.mobileFlak, 29, 9, tag: 'garrison'),
     ], modernTechs, enemyFood),
     scripted('korr', "Korr's fleet", SeatRole.assault, const [], modernTechs, enemyFood),
   ],
@@ -47,6 +48,12 @@ final radarIsland = mission(
           ], tag: 'fleet'),
         ], warning: 2),
       ]),
+    ],
+    // Shot at, the garrison does not stand on the shore and take it: it cannot reach a ship, so it falls back around the
+    // station, out of the reach of guns at sea. Against troops at its doorstep it stands its ground.
+    orders: const [
+      Order('garrison', Hold(Area(26, 10, 29, 13)), groups: {'garrison'},
+          when: AllOf([GroupStruck({'garrison'}), Not(GroupIn({'army'}, _nearStation))])),
     ],
     defeat: const [Not(Units(min: 8)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 60,

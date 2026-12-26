@@ -57,7 +57,7 @@ final rescue = mission(
         ], warning: 2),
       ]),
     ],
-    waiting: [for (final (x, y) in _cells) Waiting('workers', UnitType.farmer, x, y)],
+    waiting: [for (final (x, y) in _cells) Waiting('workers', UnitType.farmer, x, y, goal: 'out')],
     triggers: const [
       // The reserve closes the valley a few rounds after the prisoners are out.
       Trigger('reserve', AllOf([InStage('out'), StageAge(5)]), []),

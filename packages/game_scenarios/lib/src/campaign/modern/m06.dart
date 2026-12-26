@@ -50,12 +50,18 @@ final blindSky = mission(
           Spawn('you', [...wave(UnitType.reconDrone, 1, 6, 5, wide: 1), ...wave(UnitType.combatDrone, 1, 15, 6, wide: 1)], tag: 'drones'),
           Spawn('brigade', [
             ...wave(UnitType.mainBattleTank, 36, 1, 10, wide: 1), ...wave(UnitType.motorizedInfantry, 36, 13, 10, wide: 1),
-            ...wave(UnitType.howitzer, 36, 11, 2, wide: 1),
+            ...wave(UnitType.howitzer, 36, 11, 2, wide: 1), ...wave(UnitType.rocketLauncher, 37, 5, 2, wide: 1),
           ], tag: 'brigadeGroup'),
+          // While everybody looks east, a party makes for the headquarters itself, from the western edge.
+          Spawn('brigade', wave(UnitType.motorizedInfantry, 1, 14, 3, wide: 1), tag: 'west'),
         ], warning: 2),
       ]),
     ],
-    orders: const [Order('ambush', Assault(), groups: {'ambushers'}, when: AnyOf([GroupIn({'army'}, Area(12, 1, 24, 22)), GroupStruck({'ambushers'})]))],
+    orders: const [
+      Order('brigade', Hold(Area(4, 14, 4, 14)), groups: {'west'}),
+      Order('jammer', Assault(), groups: {'post'}, when: GroupStruck({'post'})),
+      Order('ambush', Assault(), groups: {'ambushers'}, when: AnyOf([GroupIn({'army'}, Area(12, 1, 24, 22)), GroupStruck({'ambushers'})])),
+    ],
     defeat: const [Not(Units(min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [Goal('army', LostAtMost(24, units: [UnitType.motorizedInfantry, UnitType.marines, UnitType.mainBattleTank, UnitType.antiTankGun])), Goal('fast', ByRound(46))],

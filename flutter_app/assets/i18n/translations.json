@@ -7793,6 +7793,9 @@
         "lose": {
           "1": "Fewer than 3 aid workers are left",
           "2": "Your commander falls"
+        },
+        "waiting": {
+          "workers": "Aid workers"
         }
       },
       "varga_09": {
@@ -16106,6 +16109,9 @@
         "lose": {
           "1": "Weniger als 3 Helfer übrig sind",
           "2": "Dein Feldherr fällt"
+        },
+        "waiting": {
+          "workers": "Helfer"
         }
       },
       "varga_09": {

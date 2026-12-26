@@ -20,17 +20,30 @@ void battle(Bot bot, Set<String> sides, Position base, {List<(int, int)> otherwi
 /// The test players of chapter 10.
 final Map<String, void Function(Bot bot) Function()> modernSolutions = {
   'varga_01': () => (bot) {
-        // The submarine out at sea is left alone until it shows itself.
-        if (stageOf(bot) == 'boats') {
-          final boats = [for (final id in group(bot, 'boats')) bot.unit(id)!.position];
-          sortie(bot, boats, at(4, 12));
-          // The ships stay together and take one boat after the other.
-          boats.sort((a, b) => Bot.distance(a, at(12, 10)).compareTo(Bot.distance(b, at(12, 10))));
-          hunt(bot, escorts(bot), boats.isNotEmpty ? [boats.first] : [at(12, 10)]);
-          hunt(bot, ground(bot), boats);
+        // The landing behind the base is announced: the commander gets out of its way, the marines and the
+        // helicopters turn on it, and the ships hold off the boats.
+        final raid = foes(bot, {'league'}).where((p) => p.x <= 9).toList();
+        final commander = bot.mine(UnitType.commander).firstOrNull;
+        if (commander != null && bot.state.turn >= 3 && group(bot, 'raid').isNotEmpty) bot.march(commander.id, at(8, 6));
+        final boats = [for (final id in group(bot, 'boats')) bot.unit(id)!.position];
+        sortie(bot, raid.isNotEmpty ? raid : (boats.isNotEmpty ? boats : foes(bot, {'league'})), at(4, 12));
+        if (raid.isNotEmpty) {
+          hunt(bot, ground(bot), raid);
+        } else if (bot.state.turn >= 3 && bot.state.turn < 7 && stageOf(bot) == 'boats') {
+          // They wait for the landing where it is announced.
+          for (final (i, id) in ground(bot).indexed) {
+            bot.march(id, at(2 + i % 2, 8 + i % 8));
+          }
+          bot.strike();
         } else {
-          battle(bot, {'league'}, at(4, 12), otherwise: [(12, 10)]);
+          hunt(bot, ground(bot), [at(7, 11)]);
         }
+        boats.sort((a, b) => Bot.distance(a, at(12, 10)).compareTo(Bot.distance(b, at(12, 10))));
+        // The last boats are left to a part of the ships, the destroyers go out to meet the submarine.
+        final sub = [for (final id in group(bot, 'sub')) bot.unit(id)!.position];
+        final out = [for (final id in escorts(bot)) if (bot.unit(id)!.type == UnitType.destroyer && boats.length <= 4) id];
+        hunt(bot, out, sub);
+        hunt(bot, [for (final id in escorts(bot)) if (!out.contains(id)) id], boats.isNotEmpty ? [boats.first] : (stageOf(bot) == 'sub' ? sub : [at(12, 10)]));
       },
   'varga_02': () => (bot) {
         final troops = ground(bot);
@@ -45,8 +58,25 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         }
       },
   'varga_03': () => (bot) {
-        battle(bot, {'ridge', 'ford', 'third'}, at(7, 14), reach: 26, otherwise: [(16, 4), (16, 20)]);
-        guardHome(bot, ground(bot));
+        final enemies = foes(bot, {'ridge', 'ford', 'third'});
+        sortie(bot, enemies, at(7, 14));
+        final near = [for (final p in enemies) if (p.x <= 26 && p.x > 4) p];
+        hunt(bot, [for (final id in ground(bot)) if (stageOf(bot) != 'breakout' || bot.unit(id)!.type != UnitType.motorizedInfantry) id],
+            near.isNotEmpty ? near : [at(16, 4), at(16, 20)]);
+        // The infantry holds the city, whose raiders would come from the west; the commander stays with it.
+        final raid = [for (final id in group(bot, 'raid')) bot.unit(id)!.position];
+        final home = [
+          if (stageOf(bot) == 'breakout')
+            for (final id in ground(bot)) if (bot.unit(id)!.type == UnitType.motorizedInfantry) id
+        ];
+        if (raid.isNotEmpty) {
+          hunt(bot, home, raid);
+        } else {
+          for (final (i, id) in home.indexed) {
+            bot.march(id, at(3 + i % 3, 9 + i));
+          }
+        }
+        guardHome(bot, [for (final id in ground(bot)) if (!home.contains(id)) id]);
       },
   'varga_04': () => (bot) {
         // The ships stay between the supply ships and whatever comes; the missile submarine is hunted once it is in.
@@ -77,6 +107,9 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         final stage = stageOf(bot);
         final enemies = foes(bot, stage == 'relay' ? {'ambush'} : {'brigade'}).where((p) => p.x <= 30).toList();
         sortie(bot, foes(bot, {'jammer', 'brigade'}), at(4, 12));
+        // A party comes in from the west for the headquarters: the commander leaves it in time and joins the army.
+        final commander = bot.mine(UnitType.commander).firstOrNull;
+        if (commander != null && stage == 'post') bot.march(commander.id, at(8, 4));
         hunt(bot, ground(bot), enemies.isNotEmpty ? enemies : (stage == 'relay' ? buildingsAt(bot, [(20, 6)]) : foes(bot, {'jammer', 'brigade'})));
       },
   'varga_07': () => (bot) {

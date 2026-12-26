@@ -31,9 +31,9 @@ final taskForce = mission(
     scripted('militia', 'Harbour militia', SeatRole.guard, [...block(UnitType.motorizedInfantry, 9, 18, 7, wide: 2)], modernTechs, enemyFood),
     scripted('base', 'League base', SeatRole.guard, [
       Piece.building(BuildingType.harbour, _harbour.$1 - 5, _harbour.$2),
-      for (final y in const [10, 12, 14]) Piece.unit(UnitType.warship, 23, y),
-      ...block(UnitType.samLauncher, 28, 9, 3, wide: 1), ...block(UnitType.mobileFlak, 28, 14, 2, wide: 1),
-      ...block(UnitType.motorizedInfantry, 27, 9, 8, wide: 1),
+      for (final y in const [10, 12, 14]) Piece.unit(UnitType.warship, 23, y, tag: 'baseShips'),
+      ...block(UnitType.samLauncher, 28, 9, 3, wide: 1, tag: 'baseGuard'), ...block(UnitType.mobileFlak, 28, 14, 2, wide: 1, tag: 'baseGuard'),
+      ...block(UnitType.motorizedInfantry, 27, 9, 8, wide: 1, tag: 'baseGuard'),
     ], modernTechs, enemyFood),
     scripted('fleet', 'League fleet', SeatRole.assault, const [], modernTechs, enemyFood),
     scripted('landing', 'Landing force', SeatRole.assault, const [], modernTechs, enemyFood),
@@ -59,7 +59,9 @@ final taskForce = mission(
         Spawn('fleet', [...wave(UnitType.submarine, 22, 22, 1), ...wave(UnitType.seaDrone, 18, 22, 3)], tag: 'wave2'),
       ], warning: 2),
     ],
-    orders: const [Order('militia', Assault(), when: Fired('turncoats')), Order('militia', Hold(Area(8, 17, 11, 22)))],
+    // The base answers fire: its ships go after whoever shoots at them, and its troops, who cannot reach a ship, fall
+    // back inland out of the reach of guns at sea.
+    orders: const [Order('base', Assault(), groups: {'baseShips'}, when: GroupStruck({'baseShips'})), Order('base', Hold(Area(29, 8, 33, 16)), groups: {'baseGuard'}, when: GroupStruck({'baseGuard'})), Order('militia', Assault(), when: Fired('turncoats')), Order('militia', Hold(Area(8, 17, 11, 22)))],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.carrier})), Not(Units(types: {UnitType.commander}))],
     roundLimit: 70,
     stars: const [Goal('destroyers', LostAtMost(1, units: [UnitType.destroyer])), Goal('army', LostAtMost(12, units: [UnitType.marines, UnitType.mainBattleTank, UnitType.samLauncher]))],

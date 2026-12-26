@@ -45,10 +45,10 @@ final nightRaid = mission(
     triggers: [
       // The second wave comes in from the open sea.
       Trigger('wave2', const RoundReached(2), [Spawn('league', wave(UnitType.seaDrone, 20, 20, 4), tag: 'boats')], warning: 2),
-      // The raiding party lands on the western shore, behind the base.
-      Trigger('raid', const Fired('surface'), [Spawn('league', wave(UnitType.motorizedInfantry, 1, 16, 3, wide: 1), tag: 'raid')], warning: 2),
+      // The raiding party lands on the western shore, behind the base, while the drone boats draw everybody east.
+      Trigger('raid', const RoundReached(3), [Spawn('league', wave(UnitType.motorizedInfantry, 1, 9, 6, wide: 1), tag: 'raid')], warning: 2),
     ],
-    orders: [Order('league', Hold(Area(_lair.$1, _lair.$2, _lair.$1, _lair.$2)), groups: const {'sub'}, when: const Not(Fired('surface')))],
+    orders: [Order('league', Hold(Area(_lair.$1, _lair.$2, _lair.$1, _lair.$2)), groups: const {'sub'}, when: const Not(AnyOf([Fired('surface'), GroupStruck({'sub'})])))],
     defeat: const [Not(HeldPlace(8, 10)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 45,
     stars: const [Goal('marines', LostAtMost(2, units: [UnitType.marines])), Goal('fast', ByRound(24))],

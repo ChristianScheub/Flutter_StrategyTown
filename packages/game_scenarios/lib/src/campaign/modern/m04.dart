@@ -46,6 +46,8 @@ final depths = mission(
     ],
     // It lies far out at sea and comes in to the port when its time has come.
     orders: [
+      // Found and fired on out there, it does not lie still.
+      const Order('boomer', Assault(), when: GroupStruck({'boomer'})),
       Order('boomer', Hold(Area(_lair.$1, _lair.$2, _lair.$1, _lair.$2)), when: const Not(Fired('surface'))),
       const Order('boomer', Hold(Area(16, 3, 16, 3))),
     ],
