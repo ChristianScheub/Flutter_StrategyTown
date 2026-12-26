@@ -86,7 +86,7 @@ const _matched = {
 
 /// Written into saved games or compared as data, so it stays English (docs/i18n.md).
 const _saved = {
-  'screens/game_screen.dart': ['Mixed', 'Quick Save', 'Quick Save'],
+  'screens/game_screen.dart': ['Mixed', 'Quick Save'],
   'screens/start/load_game_screen.dart': ['Mixed', 'Quick Save'],
   'services/autopilot/architect_runner.dart': ['Research buildings'],
   'services/save_game_service.dart': ['Autosave', 'Quick Save', 'Quick Save', 'Save'],
