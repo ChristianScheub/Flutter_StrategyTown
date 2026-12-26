@@ -41,7 +41,7 @@ permissions:
 concurrency:
   # (a push to main must not cancel a run started by hand, which may be uploading)
   group: android-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref_type != 'tag' }}
 
 jobs:
   apk:

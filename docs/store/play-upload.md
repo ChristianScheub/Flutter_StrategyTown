@@ -21,16 +21,53 @@ kein JSON in dieses Repository, in ein Issue oder in einen Chat kopieren.
 
 Gebraucht wird ein Browser mit Zugang zum Google-Konto des Entwicklerkontos und zum GitHub-Repository.
 
-### 0. Prüfen, ob der Release-Keystore in GitHub liegt
+### 0. Die fehlenden Secrets anlegen
 
-GitHub → Repository → **Settings → Secrets and variables → Actions**: Es braucht `ANDROID_KEYSTORE_BASE64`,
-`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` und `ANDROID_KEY_PASSWORD`.
+GitHub → Repository → **Settings → Secrets and variables → Actions → New repository secret**.
 
-**Stand 26.12.2026: `ANDROID_KEYSTORE_BASE64` ist in den Läufen leer.** Die APKs sind deshalb mit einem
-Debug-Schlüssel signiert, und der AAB-Job bricht ab. Zuerst den Inhaber des Projekts fragen, ob es schon einen
-Release-Keystore gibt, und genau diesen eintragen (`base64 -w0 release.jks`). Gibt es keinen, entscheidet der Inhaber,
-ob einer angelegt wird; der Keystore und seine Passwörter müssen dann außerhalb von GitHub sicher aufbewahrt werden,
-denn GitHub gibt Secrets nicht wieder heraus.
+| Secret | Inhalt | wofür |
+|---|---|---|
+| `ANDROID_KEYSTORE_BASE64` | die Keystore-Datei, base64-kodiert, in einer Zeile | AAB und signierte APK |
+| `ANDROID_KEYSTORE_PASSWORD` | Passwort des Keystores | |
+| `ANDROID_KEY_ALIAS` | Name des Schlüssels im Keystore | |
+| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels | |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Schritte 2 bis 4 | nur der Upload |
+
+**Stand 26.12.2026: `ANDROID_KEYSTORE_BASE64` ist in den Läufen leer.** Deshalb ist der AAB-Job rot, und die APKs sind
+mit einem Debug-Schlüssel signiert. (Auch die iOS-Secrets fehlen; welche das sind, steht oben in
+`.github/workflows/release-ios.yml`.)
+
+1. Zuerst klären, ob der Inhaber schon einen Release-Keystore hat. Dann genau diesen eintragen.
+2. Gibt es keinen und soll einer angelegt werden, auf dem eigenen Rechner (braucht ein JDK):
+
+   ```
+   keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   openssl base64 -A -in release.jks
+   ```
+
+   Die erste Zeile fragt nach den Passwörtern, die zweite gibt den Wert für `ANDROID_KEYSTORE_BASE64` aus.
+3. Keystore und Passwörter **außerhalb von GitHub sicher aufbewahren** (Passwortmanager und eine zweite Kopie): GitHub
+   gibt Secrets nicht wieder heraus. Nie in einen Chat, ein Issue oder das Repository kopieren.
+
+### Vor dem ersten Release: welcher Schlüssel signiert, was Play ausliefert?
+
+Android aktualisiert eine installierte App nur mit einer Datei, die **dieselbe Signatur** trägt. Bei
+[Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) signiert Google die
+Auslieferung; dafür gibt es zwei Wege:
+
+| Weg | Folge für von Hand installierte APKs |
+|---|---|
+| **Google erzeugt den App-Signaturschlüssel** (Voreinstellung, von Google empfohlen; der Keystore aus GitHub ist nur Upload-Schlüssel) | Eine APK aus GitHub lässt sich **nicht** auf die Play-Version aktualisieren. Man muss sie deinstallieren, der Spielstand geht dabei verloren. |
+| **Den eigenen Keystore als App-Signaturschlüssel hinterlegen** | APKs, die mit diesem Keystore signiert sind, und die Play-Version lassen sich gegenseitig aktualisieren. Google hat dann eine Kopie des Schlüssels; Google rät, Upload- und Signaturschlüssel zu trennen. |
+
+Die APKs, die bisher aus GitHub kommen, sind mit einem Debug-Schlüssel signiert. Sie lassen sich in keinem der beiden
+Wege auf die Play-Version aktualisieren, und in der Regel nicht einmal auf den nächsten APK-Lauf.
+
+Eigenen Schlüssel hinterlegen: nur möglich, **bevor** ein Release in den offenen Test oder die Produktion geht. In der
+Play Console zur Seite **Play-App-Signatur** der App, **Schlüssel ändern** wählen, dann eine Kopie des eigenen
+Schlüssels bereitstellen und den dort angezeigten Schritten folgen (Google nennt für vorhandene Schlüssel das Werkzeug
+PEPK). Der Schlüssel muss RSA mit mindestens 2048 Bit sein und länger als bis zum 22.10.2033 gelten. Danach lässt
+sich der Schlüssel kaum mehr ändern.
 
 ### 1. Die App in der Play Console anlegen und das erste AAB von Hand hochladen
 
@@ -84,7 +121,9 @@ Console unter **Interner Test** den Entwurf öffnen, prüfen und dort selbst ver
 
 ## Stand der Angaben
 
-Berechtigungen und Signatur sind an Googles Hilfeseiten geprüft. Die Schritte zum Dienstkonto und dass das erste AAB
+Berechtigungen und Signatur sind an Googles Hilfeseiten geprüft (auch
+<https://developer.android.com/studio/publish/app-signing>); die Menüwege zum eigenen Signaturschlüssel wurden nicht in
+der Console selbst ausprobiert. Die Schritte zum Dienstkonto und dass das erste AAB
 von Hand hochgeladen werden muss, stammen aus der Anleitung der verwendeten Aktion
 [r0adkll/upload-google-play](https://github.com/r0adkll/upload-google-play); Googles Entwicklerseite dazu
 (<https://developers.google.com/android-publisher/getting_started>) war beim Schreiben nicht erreichbar. Die
