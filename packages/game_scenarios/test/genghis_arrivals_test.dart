@@ -61,9 +61,9 @@ void main() {
   test('riders who come later are not on the map at the start', () {
     for (final (id, side) in const [('genghis_01', 'hunt'), ('genghis_09', 'gate')]) {
       final bot = Bot(id);
-      expect(bot.state.units.where((u) => u.ownerID == side), isEmpty, reason: id);
-      final trigger = bot.state.scenario!.objectives!;
-      expect(trigger.fired, isEmpty);
+      final progress = bot.state.scenario!.objectives!;
+      expect(progress.tags[side] ?? const <String>[], isEmpty, reason: id);
+      expect(progress.fired, isEmpty);
       expect(
           ObjectiveLibrary.of(id).allTriggers.any((t) => t.warning >= 2 && t.then.whereType<Spawn>().any((s) => s.side == side)),
           isTrue,
@@ -94,6 +94,12 @@ void main() {
       bot.play((_) {}, rounds: 4);
       expect(bot.state.scenario!.objectives!.fired, isNot(contains('riders')));
       expect(bot.state.scenario!.objectives!.tags[side], hasLength(2), reason: 'no second band');
+
+      // Nor when all of the old riders have fallen.
+      final ids = bot.state.scenario!.objectives!.tags[side]!.toSet();
+      bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) if (!ids.contains(u.id)) u]);
+      bot.play((_) {}, rounds: 4);
+      expect(bot.state.scenario!.objectives!.tags[side], hasLength(2), reason: 'no second band after the old one fell');
     });
   }
 }
