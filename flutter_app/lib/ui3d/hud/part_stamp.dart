@@ -49,7 +49,7 @@ class PartStamp extends StatelessWidget {
     ];
     return Material(
       key: const ValueKey('partStamp'),
-      color: const Color(0xF2070B10),
+      color: const Color(0xFF070B10),
       child: Stack(children: [
         if (!MediaQuery.disableAnimationsOf(context))
           const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: StampSparks()))),
