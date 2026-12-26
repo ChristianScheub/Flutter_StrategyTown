@@ -7376,7 +7376,7 @@
         "title": "Waterloo",
         "brief": "This battle was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.",
         "goal": {
-          "farms": "Break Hougoumont's guard, put 8 units there",
+          "farms": "Drive off the guard, put 8 units around Hougoumont",
           "centre": "Take La Haye Sainte, clear Plancenoit",
           "home": "Get the Emperor and 16 units to the inn",
           "saved": "Still have 26 units at the end",
@@ -7418,7 +7418,7 @@
           "fast": "Win by round 38"
         },
         "hint": {
-          "fort": "Shoot the fort with cannons, guard them, then storm: the garrison sallies."
+          "fort": "Shell the fort and guard your cannons: the garrison comes out. Then storm it."
         },
         "lose": {
           "1": "Fewer than 2 cannons are left"
@@ -7436,7 +7436,7 @@
           "fast": "Win by round 18"
         },
         "hint": {
-          "guns": "Cross together; cannons reach from the far end. Keep your general with you."
+          "guns": "Cross together and keep your general with you. Your cannons reach from the far end."
         },
         "lose": {
           "1": "Fewer than 6 units are left",
@@ -7480,7 +7480,7 @@
         "lose": {
           "1": "The city is lost",
           "2": "Your commander falls",
-          "3": "Under 10 units are left before you fall back"
+          "3": "Fewer than 10 units are left before you fall back"
         },
         "when": "14 June 1800 · Marengo, Italy",
         "story": "You left Egypt, seized power in France and now rule as First Consul. Austria had retaken much of Italy, so you crossed the Alps and got behind its army under General Melas. Fearing he might slip away, you sent part of your force off, one under General Desaix."
@@ -7542,7 +7542,7 @@
         },
         "hint": {
           "redoubts": "Cannons on the redoubts, then the columns.",
-          "horse": "Their horse falls on your flank: do not leave your rear empty."
+          "horse": "Their horse goes for your rear: do not leave it empty."
         },
         "lose": {
           "1": "Your camp is lost",
@@ -15437,7 +15437,7 @@
         "title": "Waterloo",
         "brief": "Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.",
         "goal": {
-          "farms": "Brich Hougoumonts Wache, stell 8 Einheiten hin",
+          "farms": "Vertreib die Wache, stell 8 Einheiten um Hougoumont",
           "centre": "Nimm La Haye Sainte, räum Plancenoit frei",
           "home": "Bring den Kaiser und 16 Einheiten zum Gasthof",
           "saved": "Habe am Ende noch 26 Einheiten",
@@ -15479,7 +15479,7 @@
           "fast": "Siege bis Runde 38"
         },
         "hint": {
-          "fort": "Beschieß das Fort, schütz die Geschütze: Die Besatzung fällt aus. Dann stürm."
+          "fort": "Beschieß das Fort und schütz die Geschütze: Die Besatzung macht einen Ausfall. Dann stürm."
         },
         "lose": {
           "1": "Weniger als 2 Kanonen übrig sind"
@@ -15497,7 +15497,7 @@
           "fast": "Siege bis Runde 18"
         },
         "hint": {
-          "guns": "Geschlossen hinüber; vom Brückenende treffen Kanonen. Feldherr zur Truppe."
+          "guns": "Geh geschlossen hinüber, der Feldherr bleibt dabei. Vom Brückenende treffen deine Kanonen."
         },
         "lose": {
           "1": "Weniger als 6 Einheiten übrig sind",
@@ -15541,7 +15541,7 @@
         "lose": {
           "1": "Die Stadt fällt",
           "2": "Dein Feldherr fällt",
-          "3": "Unter 10 Einheiten vor dem Rückzug übrig sind"
+          "3": "Vor dem Rückzug weniger als 10 Einheiten übrig sind"
         },
         "when": "14. Juni 1800 · Marengo, Italien",
         "story": "Zurück aus Ägypten hast du die Macht ergriffen und regierst als Erster Konsul. Österreich hatte viel von Italien zurückerobert, also zogst du über die Alpen in den Rücken von General Melas. Damit er nicht entkommt, sandtest du Truppen aus, einen Teil mit General Desaix."
@@ -15558,7 +15558,7 @@
         },
         "hint": {
           "leave": "Weich in der Mitte hinter den Bach. Dein rechter Flügel bleibt und hält.",
-          "bait": "Sie kommen, wenn rechts unter 16 Einheiten stehen oder du auf sie schießt.",
+          "bait": "Sie kommen, wenn rechts weniger als 16 Einheiten stehen oder du auf sie schießt.",
           "heights": "Geh sofort hinauf: Bald steht ihre Mitte auf der Höhe."
         },
         "lose": {
@@ -15583,7 +15583,7 @@
         },
         "hint": {
           "first": "Schnelle Truppen blockieren, langsame schlagen zu.",
-          "ruechel": "Rüchel kommt in deinen Rücken: Halt den Feldherrn bei der Truppe."
+          "ruechel": "General Rüchel kommt dir in den Rücken: Halt den Feldherrn bei der Truppe."
         },
         "lose": {
           "1": "14 vom zweiten Korps das erste erreichen",
@@ -15603,7 +15603,7 @@
         },
         "hint": {
           "redoubts": "Geschütze auf die Schanzen, dann die Kolonnen.",
-          "horse": "Ihre Reiter fallen dir in die Flanke: Lass den Rücken nicht leer."
+          "horse": "Ihre Reiter zielen auf deinen Rücken: Lass ihn nicht ungedeckt."
         },
         "lose": {
           "1": "Dein Lager fällt",
@@ -15622,7 +15622,7 @@
         },
         "hint": {
           "clear": "Räum erst das andere Ufer, dann die Wagen.",
-          "cossacks": "Kosaken kommen in deinem Rücken: Lass eine Wache bei den Wagen."
+          "cossacks": "Kosaken kommen dir in den Rücken: Lass eine Wache bei den Wagen."
         },
         "lose": {
           "1": "Weniger als 5 Wagen übrig sind",
