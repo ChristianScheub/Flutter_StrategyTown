@@ -5,7 +5,6 @@ library;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -16,7 +15,7 @@ import 'unit_bar_scene.dart';
 const _enabled = bool.fromEnvironment('SCREENSHOTS');
 const _sea = Position(x: 12, y: 12);
 const _shore = Position(x: 11, y: 12);
-const _far = Position(x: 17, y: 12);
+const _far = Position(x: 13, y: 12);
 
 VideoScene _scene(Position at) {
   final map = testMap(tiles: [for (var x = 12; x < 24; x++) for (var y = 0; y < 24; y++) water(x, y)]);
@@ -39,27 +38,23 @@ void main() {
     Future<void> open(WidgetTester tester, Position at) async {
       tester.platformDispatcher.localesTestValue = [const Locale('de')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      await openGame(tester, _scene(at), size: size, scale: 1.3, select: false, zoom: 1.1);
+      final c = await openGame(tester, _scene(at), size: size, scale: 1.3, select: false, zoom: 1.1);
+      c.read(gameControllerProvider).selectUnit('marine');
+      await settle(tester, frames: 10);
     }
 
     testWidgets('marines on the shore $name', (tester) async {
       await open(tester, _shore);
-      tester.widget<GameMap3D>(find.byType(GameMap3D)).onTileTap(_shore);
-      await settle(tester, frames: 10);
       await shoot(tester, 'marines-swim/$name-1-green');
     }, skip: !_enabled);
 
     testWidgets('marines in the water $name', (tester) async {
       await open(tester, _sea);
-      tester.widget<GameMap3D>(find.byType(GameMap3D)).onTileTap(_sea);
-      await settle(tester, frames: 10);
       await shoot(tester, 'marines-swim/$name-2-swimming');
     }, skip: !_enabled);
 
     testWidgets('marines sent over the sea $name', (tester) async {
       await open(tester, _shore);
-      tester.widget<GameMap3D>(find.byType(GameMap3D)).onTileTap(_shore);
-      await settle(tester, frames: 8);
       await tester.tap(find.byKey(const ValueKey('travel')));
       await settle(tester, frames: 4);
       await tester.tapAt(tileOnScreen(tester, _far));
