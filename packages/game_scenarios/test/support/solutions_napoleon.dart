@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 
 import 'army_plays.dart';
 import 'army_tactics.dart';
+import 'bot.dart';
 import 'solutions.dart';
 import 'solutions_caesar.dart';
 
@@ -9,6 +10,8 @@ final Map<String, Policy Function()> napoleonSolutions = {
   'napoleon_01': () => (bot) {
         skirmish(bot);
         if (stageOf(bot) == 'fort') {
+          // Close up in front of the hill first: the garrison sallies when it is fired on.
+          if (bot.state.turn <= 6) return walk(bot, at(19, 9));
           against(bot, ['fort'], at(19, 6));
           for (final u in bot.mine(UnitType.soldierTroop)) {
             bot.march(u.id, at(19, 6));
@@ -22,16 +25,29 @@ final Map<String, Policy Function()> napoleonSolutions = {
         }
         skirmish(bot);
       },
-  'napoleon_02': () => (bot) => stageOf(bot) == 'cross' ? walk(bot, at(22, 9)) : against(bot, ['guns', 'returning'], at(22, 9)),
+  'napoleon_02': () => (bot) {
+        stageOf(bot) == 'cross' ? walk(bot, at(22, 9)) : against(bot, ['guns', 'returning'], at(22, 9));
+        generalBehind(bot, 1);
+      },
   'napoleon_03': () => (bot) {
         final camp = group(bot, 'camp');
-        if (stageOf(bot) == 'charges' && !camp.any((p) => p.x < 11)) {
-          stand(bot, at(13, 12));
+        final gone = camp.any((p) => p.x < 28);
+        if (stageOf(bot) == 'charges' && !camp.any((p) => p.x < 14)) {
+          stand(bot, at(13, 16));
         } else if (camp.any((p) => p.x < 13)) {
           // Bar the road to the river.
           against(bot, ['camp'], at(7, 12));
         } else {
           stand(bot, at(7, 12));
+        }
+        // The dragoons leave the square to head off the train.
+        if (gone) {
+          final van = camp.reduce((a, b) => a.x <= b.x ? a : b);
+          for (final u in bot.mine(UnitType.dragoon)) {
+            bot.strike([u.id]);
+            bot.march(u.id, at(van.x - 2, van.y));
+            bot.strike([u.id]);
+          }
         }
       },
   'napoleon_04': () => (bot) => stageOf(bot) == 'back' ? walk(bot, at(14, 10)) : against(bot, ['austrians', 'flank'], at(20, 10)),
@@ -45,7 +61,11 @@ final Map<String, Policy Function()> napoleonSolutions = {
             against(bot, ['russian', 'allies.columns', 'allies.centre', 'allies.general'], at(30, 14));
         }
       },
-  'napoleon_06': () => (bot) => stageOf(bot) == 'first' ? against(bot, ['first'], at(24, 5)) : against(bot, ['ruechel', 'second'], at(24, 8)),
+  'napoleon_06': () => (bot) {
+        stageOf(bot) == 'first' ? against(bot, ['first'], at(24, 5)) : against(bot, ['ruechel', 'second'], at(24, 8));
+        // Ruechel comes in behind the army: the general stays close to the men.
+        generalBehind(bot, 1);
+      },
   'napoleon_07': () => (bot) {
         final enemy = bot.state.getBuildingAt(at(24, 8))?.ownerID;
         final target = stageOf(bot) == 'fleches'
@@ -73,20 +93,62 @@ final Map<String, Policy Function()> napoleonSolutions = {
       },
   'napoleon_09': () => (bot) => stageOf(bot) == 'storm' ? stand(bot, at(19, 12)) : walk(bot, at(19, 26)),
   'napoleon_10': () => (bot) {
+        /// The [count] units nearest to Plancenoit guard it against the Prussians; the others are returned.
+        List<String> guardTown(int count) {
+          final men = fighters(bot)..sort((a, b) => Bot.distance(bot.unit(a)!.position, at(14, 25)).compareTo(Bot.distance(bot.unit(b)!.position, at(14, 25))));
+          final prussians = [...group(bot, 'bulow'), ...group(bot, 'blucher')];
+          for (final id in men.take(count)) {
+            final from = bot.unit(id)?.position;
+            if (from == null) continue;
+            bot.strike([id]);
+            final foe = nearest(prussians.where((p) => Bot.distance(p, at(14, 25)) <= 9), from);
+            bot.march(id, foe ?? at(15, 24));
+            bot.strike([id]);
+          }
+          return men.skip(count).toList();
+        }
+
         switch (stageOf(bot)) {
           case 'farms':
-            walk(bot, at(28, 7));
+            // The rearguard for Plancenoit stays behind from the start.
+            for (final id in guardTown(12)) {
+              bot.march(id, at(28, 7));
+              bot.strike([id]);
+            }
           case 'centre':
-            against(bot, ['bulow'], at(30, 17));
-            for (final u in bot.mine(UnitType.dragoon).take(3)) {
-              bot.march(u.id, at(33, 17));
-              bot.run(Attack(bot.me, u.id, at(33, 17)));
+            final others = guardTown(bot.state.scenario!.objectives!.tags['bulow'] != null && group(bot, 'bulow').isEmpty ? 0 : 12);
+            final farm = group(bot, 'lahaye');
+            if (farm.length < 3 && bot.state.getBuildingAt(at(33, 17))?.ownerID == null) {
+              // The farm is taken: out of reach of the ridge.
+              for (final id in others) {
+                bot.strike([id]);
+                bot.march(id, at(14, 20));
+              }
+              return;
+            }
+            bot.assault(others, farm.firstOrNull ?? at(33, 17));
+            for (final id in others) {
+              bot.run(Attack(bot.me, id, at(33, 17)));
             }
           default:
-            walk(bot, at(3, 16));
+            for (final id in guardTown(16)) {
+              bot.strike([id]);
+              bot.march(id, at(3, 16));
+            }
             for (final u in bot.mine(UnitType.commander)) {
               bot.march(u.id, at(3, 15));
             }
         }
       },
 };
+
+/// The general keeps just behind the men ([towards] 1: the enemy stands to the right of them; -1: they face a foe
+/// from behind, so he goes to the far end).
+void generalBehind(Bot bot, int towards) {
+  final men = [for (final id in fighters(bot)) bot.unit(id)!.position]..sort((a, b) => (a.x - b.x) * towards);
+  if (men.isEmpty) return;
+  final rear = men.first;
+  for (final u in bot.mine(UnitType.commander)) {
+    bot.march(u.id, at(rear.x - towards, rear.y));
+  }
+}

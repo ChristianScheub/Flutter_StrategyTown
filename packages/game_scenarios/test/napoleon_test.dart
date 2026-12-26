@@ -200,19 +200,90 @@ void main() {
     'below': [Position(x: 17, y: 24), Position(x: 40, y: 23)],
   });
 
-  test('Austerlitz is lost by marching the whole army at the nearest enemy', () {
-    for (final seed in const [1, 5, 9]) {
-      GameRng.seed(seed);
-      final bot = Bot.of(napoleonAusterlitz);
-      expect(bot.play(blunt, rounds: 90)?.won, isFalse, reason: 'seed $seed');
+  // Attacking and nothing else wins none of them, whether the army moves as one or every unit for itself.
+  for (final m in missions) {
+    for (final (name, stubborn) in const [('the whole army at the nearest enemy', blunt), ('every unit at its own nearest enemy', bluntEach)]) {
+      test('${m.id} is not won by sending $name', () {
+        for (final seed in const [1, 5, 9]) {
+          GameRng.seed(seed);
+          final bot = Bot.of(m);
+          expect(bot.play(stubborn, rounds: 90)?.won, isFalse, reason: 'seed $seed');
+        }
+      }, timeout: const Timeout(Duration(minutes: 5)));
     }
-  }, timeout: const Timeout(Duration(minutes: 5)));
+  }
 
-  test('Waterloo is not saved by marching the whole army at the nearest enemy', () {
-    for (final seed in const [1, 5, 9]) {
-      GameRng.seed(seed);
-      final bot = Bot.of(napoleonWaterloo);
-      expect(bot.play(blunt, rounds: 90)?.won, isFalse, reason: 'seed $seed');
+  // Nobody appears from nowhere: whoever comes later comes in at the edge of the map, on ground that carries him.
+  for (final m in missions) {
+    test('${m.id}: every arrival is at the edge of the map, on a free walkable tile', () {
+      final state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
+      final height = (m.start as PlacedStart).rows.length, width = (m.start as PlacedStart).rows.first.length;
+      for (final trigger in m.objectives!.allTriggers) {
+        final spots = <Position>{};
+        for (final spawn in trigger.then.whereType<Spawn>()) {
+          expect(trigger.warning, greaterThanOrEqualTo(2), reason: '${trigger.id} is not announced');
+          for (final (type, x, y) in spawn.units) {
+            final at = Position(x: x, y: y), reason = '${trigger.id}: ${type.name} at $x,$y';
+            expect(state.map.getTile(at).isWalkable, isTrue, reason: reason);
+            expect(state.getBuildingAt(at), isNull, reason: reason);
+            expect(spots.add(at), isTrue, reason: 'two units: $reason');
+            expect(x <= 4 || y <= 4 || x >= width - 5 || y >= height - 5, isTrue, reason: 'inland: $reason');
+          }
+        }
+      }
+    });
+  }
+
+  test('Marengo: Desaix is in the fight before he falls', () {
+    GameRng.seed(5);
+    final bot = Bot.of(napoleonMarengo);
+    final plan = napoleonSolutions[napoleonMarengo.id]!();
+    bot.play(plan, rounds: 45);
+    final progress = bot.state.scenario!.objectives!;
+    final his = progress.tags['desaix']!.toSet();
+    final standing = bot.state.units.where((u) => his.contains(u.id)).length;
+    expect(standing, lessThan(his.length), reason: 'nobody ever reached him');
+    if (progress.fired.contains('falls')) expect(standing, 0);
+  });
+
+  test('Marengo: Desaix does not fall before his men have met the enemy', () {
+    var state = ScenarioStart.build(napoleonMarengo.resolve(const GameSetup()), worldSeed: 1).state;
+    // The army has fallen back and then stands still: Desaix marches on the Austrians by himself.
+    final army = state.scenario!.objectives!.tags['army']!.toSet();
+    var back = 0;
+    state = state.copyWith(units: [
+      for (final u in state.units)
+        army.contains(u.id) && back < 12 ? u.copyWith(position: Position(x: 10 + back % 6, y: 9 + back++ ~/ 6)) : u,
+    ]);
+    var arrived = 0;
+    for (var round = 0; round < 40 && !state.isGameOver; round++) {
+      state = pass(state);
+      final progress = state.scenario!.objectives!;
+      final his = progress.tags['desaix']?.toSet() ?? const <String>{};
+      final standing = state.units.where((u) => his.contains(u.id)).length;
+      if (arrived == 0) arrived = standing;
+      if (progress.fired.contains('falls')) break;
+      if (arrived > 0) expect(standing, greaterThanOrEqualTo(6), reason: 'half of them gone and he has not fallen');
     }
-  }, timeout: const Timeout(Duration(minutes: 5)));
+    expect(state.scenario!.objectives!.fired, contains('falls'));
+  });
+
+  test('Waterloo: an undefended Plancenoit falls to the Prussians', () {
+    var state = ScenarioStart.build(napoleonWaterloo.resolve(const GameSetup()), worldSeed: 1).state;
+    const town = Position(x: 14, y: 25);
+    // Nobody is left near the town, and the battle has reached its second act.
+    final progress = state.scenario!.objectives!;
+    state = state.copyWith(
+      units: [
+        for (final u in state.units)
+          if (u.ownerID != ScenarioStart.humanId || u.type == UnitType.commander || Bot.distance(u.position, town) > 10) u,
+      ],
+      scenario: state.scenario!.withObjectives(progress.copyWith(stage: 'centre', since: state.turn)),
+    );
+    for (var round = 0; round < 40 && !state.isGameOver; round++) {
+      state = pass(state);
+    }
+    expect(state.scenario!.objectives!.verdict?.won, isFalse);
+    expect(state.getBuildingAt(town)?.ownerID, isNot(ScenarioStart.humanId));
+  });
 }
