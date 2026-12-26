@@ -85,6 +85,7 @@ class AgentSession {
     return done + moved;
   }
 
+  bool disembark(String unitId, Position target) => issue(Disembark(playerId, unitId, target)).ok;
   bool foundCity(String unitId) => issue(FoundCity(playerId, unitId)).ok;
   bool build(String unitId, BuildingType type) =>
       issue(BuildWithUnit(playerId, unitId, type)).ok;

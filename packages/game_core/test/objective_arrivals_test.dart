@@ -48,7 +48,7 @@ void main() {
     expect(progress.fired, isEmpty);
     expect(state.units, isEmpty);
     expect(_mission.arrivals(progress).single.round, progress.due['relief']);
-    expect(_mission.arrivals(progress).single.spawns.single.tag, 'relief');
+    expect((_mission.arrivals(progress).single.spawns.single as Spawn).tag, 'relief');
 
     // A saved game still knows what is coming.
     expect(ObjectiveState.fromJson(progress.toJson()), progress);
