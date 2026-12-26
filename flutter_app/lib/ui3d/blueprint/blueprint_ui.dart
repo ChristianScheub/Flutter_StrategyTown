@@ -485,8 +485,10 @@ class BlueprintUi extends ChangeNotifier {
     if (!s.map.isValidPosition(p)) return tr('blueprint:notThere', args: {'name': name});
     final tile = s.map.getTile(p);
     final ground = Tile.isDefence(type) ? tile.canBuildDefenceOn : tile.type != TileType.water && tile.type != TileType.mountain;
-    if (!ground || (type == BuildingType.harbour && !BuildRules.touchesWater(s, p))) {
-      return tr('blueprint:notThere', args: {'name': name});
+    final coast = type != BuildingType.harbour || BuildRules.touchesWater(s, p);
+    if (!ground || !coast) {
+      final why = BlueprintRules.reason(s, p, ground ? ActionError.needsCoast : ActionError.cannotBuildHere)!;
+      return tr('blueprint:notThereWhy', args: {'name': name, 'reason': why});
     }
     if (s.getBuildingAt(p) != null) return tr('blueprint:tileTaken');
     final own = moving == null ? null : steps.where((e) => e.id == moving).firstOrNull;
@@ -562,7 +564,12 @@ class BlueprintUi extends ChangeNotifier {
       slim = true;
       final step = runner().add(_unitId!, type, [p]);
       final problem = BlueprintRules.problemOf(s, _me, unit!, step);
-      if (problem == StepProblem.blocked) onMessage?.call(tr('blueprint:notYetThere', args: {'name': type.nameIn(null)}));
+      if (problem == StepProblem.blocked) {
+        final why = BlueprintRules.reason(s, p, BlueprintRules.buildError(s, _me, unit!, step), type: type);
+        onMessage?.call(why == null
+            ? tr('blueprint:notYetThere', args: {'name': type.nameIn(null)})
+            : tr('blueprint:notYetThereWhy', args: {'name': type.nameIn(null), 'reason': why}));
+      }
       _refresh();
       notifyListeners();
     } else {
