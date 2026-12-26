@@ -58,8 +58,8 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
    mindestens 12 Testern, 14 Tage ununterbrochen, dann Produktionszugriff beantragen
    ([Hilfe](https://support.google.com/googleplay/android-developer/answer/14151465)).
 5. Release-Keystore anlegen und sicher aufbewahren. Ohne ihn signiert `android/app/build.gradle.kts` mit dem
-   Debug-Schlüssel, den Play nicht annimmt. Play verlangt ein App Bundle (`flutter build appbundle`);
-   `release-android.yml` baut bisher APKs.
+   Debug-Schlüssel, den Play nicht annimmt. Play verlangt ein App Bundle; das baut und lädt `release-android.yml`
+   ([play-upload.md](play-upload.md)).
 6. Store-Eintrag: Name, Kurz- und Langbeschreibung ([listing/](listing/)), Symbol 512×512 ([icons/](icons/)),
    Funktionsgrafik 1024×500 und Screenshots ([screenshots/](screenshots/)).
 7. Die Datenschutzerklärung lesen und bestätigen. Sie beschreibt, was der Code tut; sie ist keine Rechtsberatung.

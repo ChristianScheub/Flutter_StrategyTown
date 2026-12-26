@@ -4,7 +4,11 @@ name: Android APK
 # the run. A tag vX.Y.Z also publishes it as a GitHub release. Pull requests and other branches
 # do not build it (start it by hand with "Run workflow" when a branch needs an APK).
 #
-# Signing: with the secrets below the APK is signed with your release key. Without
+# Started by hand or by a tag, it also builds the signed app bundle (AAB) for Google Play and, with
+# the secret PLAY_SERVICE_ACCOUNT_JSON, uploads it to the internal testing track as a draft
+# (docs/store/play-upload.md). The bundle is only ever signed with the release key.
+#
+# Signing: with the secrets below the APK is signed with your release key (the AAB needs them). Without
 # them it is signed with a debug key, so it installs and runs all the same, but a
 # later build signed with the real key cannot update it (uninstall first).
 #
@@ -35,7 +39,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  # (a push to main must not cancel a run started by hand, which may be uploading)
+  group: android-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
@@ -136,6 +141,143 @@ jobs:
       - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
+
+  # The store build. In this workflow so that it counts with the same run number as the APK: the versionCode only goes up.
+  aab:
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Use a Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cp .github/gradle/maven-central-mirror.gradle "$HOME/.gradle/init.d/"
+
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.sdk.outputs.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Derive version
+        run: bash .github/scripts/app_version.sh
+
+      # No debug key here: Play takes only the release key, so without it there is nothing to build.
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The release keystore secrets are not all set (ANDROID_${name#ANDROID_} is empty): no app bundle without the release key."
+              exit 1
+            fi
+          done
+          umask 077
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+
+      - name: Build app bundle (release)
+        working-directory: flutter_app
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if flutter build appbundle --release \
+              --dart-define=STORE_BUILD=true \
+              --build-name "$VERSION_NAME" \
+              --build-number "$BUILD_NUMBER" 2>&1 | tee "$RUNNER_TEMP/build.log"; then
+              exit 0
+            fi
+            if ! grep -qE 'downloading artifacts from the network|Server returned HTTP response code: (429|50[0-9])' \
+              "$RUNNER_TEMP/build.log" || [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            echo "::warning::A download failed (attempt $attempt of 3). Trying again in $((attempt * 60)) seconds."
+            sleep $((attempt * 60))
+          done
+
+      # The bundle must carry the certificate of the release keystore: a debug-signed one stops here.
+      - name: Verify signature
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          AAB=flutter_app/build/app/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$AAB" | grep -q 'jar verified'
+          fingerprint() { sed -n 's/^.*SHA256: *//p' | head -1; }
+          want=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD \
+            -alias "$ANDROID_KEY_ALIAS" | fingerprint)
+          got=$(keytool -printcert -jarfile "$AAB" | fingerprint)
+          if [ -z "$want" ] || [ "$want" != "$got" ]; then
+            echo "::error::The app bundle is not signed with the release key."
+            exit 1
+          fi
+          cp "$AAB" "StrategyTown-${VERSION_LABEL}.aab"
+          {
+            echo "### Android app bundle"
+            echo "StrategyTown-${VERSION_LABEL}.aab, versionCode ${BUILD_NUMBER}, signed with the release key"
+            echo "Certificate SHA-256: ${got}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: StrategyTown-${{ env.VERSION_LABEL }}-aab
+          path: StrategyTown-*.aab
+          if-no-files-found: error
+
+      - name: Check for the Play service account
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$SERVICE_ACCOUNT" ]; then
+            echo "PLAY_UPLOAD=true" >> "$GITHUB_ENV"
+          else
+            echo "::notice::No PLAY_SERVICE_ACCOUNT_JSON secret: nothing is uploaded. The app bundle is attached to the run."
+            echo "Not uploaded to Google Play (no PLAY_SERVICE_ACCOUNT_JSON secret)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload to Google Play (internal testing, draft)
+        if: env.PLAY_UPLOAD == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: de.scheub.rivalburg
+          releaseFiles: StrategyTown-*.aab
+          tracks: internal
+          status: draft
 
   # The only job that may write to the repository: it publishes the APK of a tag.
   release:
