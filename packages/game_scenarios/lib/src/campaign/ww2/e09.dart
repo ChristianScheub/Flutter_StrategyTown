@@ -47,9 +47,7 @@ final nightDrop = mission(
       for (final y in const [8, 10]) Piece.unit(UnitType.antiTankGun, 26, y, tag: 'north'),
       for (final y in const [14, 16]) Piece.unit(UnitType.antiTankGun, 26, y, tag: 'south'),
     ], ww2Techs, enemyFood),
-    scripted('panzer', 'Panzer reserve', SeatRole.assault, [
-      ...block(UnitType.motorizedInfantry, 28, 8, 8, wide: 1, tag: 'reserve'), ...block(UnitType.tank, 34, 8, 8, wide: 1, tag: 'reserve'),
-    ], ww2Techs, enemyFood),
+    scripted('panzer', 'Panzer reserve', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
   wars: const [War([you, 'division']), War([you, 'panzer']), War(['sea', 'panzer']), War(['sea', 'division'])],
   alliances: const [Alliance([you, 'sea'])],
@@ -59,12 +57,14 @@ final nightDrop = mission(
       Stage('relief', [
         Goal('relief', AllOf([const GroupIn({'sea'}, _atTowers, min: _enough), for (final (x, y) in _towers) HeldPlace(x, y)])),
       ], triggers: [
-        const Trigger('panzer', InStage('relief'), []),
+        Trigger('panzer', const InStage('relief'), [
+          Spawn('panzer', [...wave(UnitType.motorizedInfantry, 33, 8, 8, wide: 1), ...wave(UnitType.tank, 34, 8, 8, wide: 1)], tag: 'reserve'),
+        ], warning: 2),
       ]),
     ],
     triggers: const [
       // The troops from the sea need some rounds after the towers are taken: until then the paratroopers hold them alone
-      // against the tanks, which are there first.
+      // against the tanks, which come first.
       Trigger('sea', AllOf([InStage('relief'), StageAge(2)]), [
         Spawn('sea', [
           (UnitType.motorizedInfantry, 15, 1), (UnitType.motorizedInfantry, 16, 1), (UnitType.motorizedInfantry, 17, 1),
@@ -76,7 +76,6 @@ final nightDrop = mission(
       ], warning: 2),
     ],
     orders: const [
-      Order('panzer', Hold(Area(28, 8, 34, 15)), when: Not(AnyOf([Fired('panzer'), GroupStruck({'reserve'})]))),
       // Only while the towers are still theirs to defend: afterwards the guards stay back.
       Order('division', Assault(), groups: {'north'}, when: AllOf([InStage('take'), GroupStruck({'north'})])),
       Order('division', Assault(), groups: {'south'}, when: AllOf([InStage('take'), GroupStruck({'south'})])),

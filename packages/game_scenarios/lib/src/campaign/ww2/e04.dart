@@ -34,10 +34,7 @@ final tunisPocket = mission(
       for (final y in const [16, 21]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'south'),
       Piece.unit(UnitType.antiTankGun, 26, 9, tag: 'north'), Piece.unit(UnitType.antiTankGun, 26, 17, tag: 'south'),
     ], ww2Techs, enemyFood),
-    scripted('reserve', 'Tunis reserve', SeatRole.assault, [
-      house(33, 13),
-      ...block(UnitType.motorizedInfantry, 33, 2, 16, wide: 2, tag: 'reserve'), ...block(UnitType.tank, 33, 19, 5, wide: 2, tag: 'reserve'),
-    ], ww2Techs, enemyFood),
+    scripted('reserve', 'Tunis reserve', SeatRole.assault, [house(33, 13)], ww2Techs, enemyFood),
     scripted('ships', 'Evacuation ships', SeatRole.guard, const [], ww2Techs, enemyFood),
   ],
   wars: warWith(['hill', 'reserve', 'ships']),
@@ -49,6 +46,10 @@ final tunisPocket = mission(
     triggers: [
       // The first fort to fall sends the reserve forward and calls the ships.
       Trigger('breakout', AnyOf([for (final (x, y) in _hills) Not(HeldPlace(x, y, side: 'hill'))]), const []),
+      // The reserve comes down from the north.
+      Trigger('reserve', const Fired('breakout'), [
+        Spawn('reserve', [...wave(UnitType.motorizedInfantry, 29, 1, 16, wide: 7), ...wave(UnitType.tank, 31, 3, 5, wide: 5)], tag: 'reserve'),
+      ], warning: 2),
       const Trigger('evacuation', Fired('breakout'), [
         Spawn('ships', [
           (UnitType.warship, 45, 3), (UnitType.warship, 45, 4), (UnitType.warship, 45, 5), (UnitType.warship, 45, 6),
@@ -57,7 +58,6 @@ final tunisPocket = mission(
       ], warning: 2),
     ],
     orders: const [
-      Order('reserve', Hold(Area(33, 1, 34, 21)), when: Not(AnyOf([Fired('breakout'), GroupStruck({'reserve'})]))),
       Order('hill', Assault(), groups: {'north'}, when: GroupStruck({'north'})),
       Order('hill', Assault(), groups: {'south'}, when: GroupStruck({'south'})),
       Order('ships', Flee(Area(36, 1, 38, 24))),

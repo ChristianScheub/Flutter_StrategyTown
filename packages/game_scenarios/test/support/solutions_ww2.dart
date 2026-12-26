@@ -193,7 +193,7 @@ void Function(Bot bot) decide(int order) => (bot) {
       final waveIsHere = bot.state.scenario!.objectives!.fired.any((t) => t.endsWith('Boats'));
       if (!waveIsHere || boats.length > 1) {
         // Against the small wave the fleet sails out to where its fighters still reach; the great one it awaits by the harbour.
-        together(bot, [...ships(bot), ...planes], {'boats'}, !waveIsHere ? at(10, 6) : at(order < 12 ? 16 : 9, 12), frail: {UnitType.scoutBoat});
+        together(bot, [...ships(bot), ...planes], {'boats'}, !waveIsHere ? (order < 12 ? at(8, 15) : at(10, 6)) : at(order < 12 ? 12 : 9, 12), frail: {UnitType.scoutBoat});
         sortie(bot, boats, at(6, 5));
         return;
       }
@@ -304,8 +304,9 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
           }
           bot.strike();
         } else {
+          // Until his army is near, they wait in front of the ridge.
           final near = foes(bot, {'africa'}).where((p) => p.x <= 22).toList();
-          wary(bot, ground(bot), near.isNotEmpty ? near : foes(bot, {'africa'}), at(10, 12), 0.7);
+          wary(bot, ground(bot), near.isNotEmpty ? near : [at(18, 12)], at(10, 12), 0.7);
         }
       },
   'ike_04': () => (bot) {
@@ -347,7 +348,7 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
           hunt(bot, [id], [at(11, 12)]);
         }
       },
-  'ike_08': () => decide(3),
+  'ike_08': () => decide(1),
   'ike_01': () => (bot) {
         final troops = ground(bot);
         for (final id in ships(bot).where((id) => !group(bot, 'boat').contains(id))) {
@@ -378,7 +379,7 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
   'ike_05': () => (bot) {
         // The paratroopers stay on the far side as the guard of the airfield and the commander.
         final paras = [for (final id in group(bot, 'army')) if (bot.unit(id)!.type == UnitType.paratrooper) id];
-        final troops = [for (final id in ground(bot)) if (bot.unit(id)!.type == UnitType.marines || paras.take(3).contains(id)) id];
+        final troops = [for (final id in ground(bot)) if (bot.unit(id)!.type == UnitType.marines || paras.take(6).contains(id)) id];
         for (final id in ships(bot).where((id) => !group(bot, 'boat').contains(id))) {
           hunt(bot, [id], [at(12, 12)]);
         }
@@ -386,9 +387,36 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         final landed = ashore(bot, troops, 10);
         final counter = foes(bot, {'axis'});
         final raiders = counter.where((p) => p.x <= 6).toList();
-        hunt(bot, [for (final id in ground(bot)) if (paras.skip(3).contains(id)) id], raiders.isNotEmpty ? raiders : [at(3, 11), at(3, 13)]);
-        final ashoreFoes = counter.where((p) => p.x > 6 && (stageOf(bot) == 'beach' || p.x > 22)).toList();
-        hunt(bot, landed, ashoreFoes.isNotEmpty ? ashoreFoes : [...foes(bot, {'italy'}), ...buildingsAt(bot, [(30, 12)])]);
+        hunt(bot, [for (final id in ground(bot)) if (paras.skip(6).contains(id)) id], raiders.isNotEmpty ? raiders : [at(3, 11), at(3, 13)]);
+        final ashoreFoes = counter.where((p) => p.x > 6 && (stageOf(bot) == 'beach' || p.x > 10)).toList();
+        // The counter-attack is announced from the north and the south: half of the troops wait for each column, and once
+        // it is there they fire together with the ships.
+        if (stageOf(bot) == 'beach') {
+          final fleet = ships(bot).where((id) => !group(bot, 'boat').contains(id)).toList();
+          if (ashoreFoes.isNotEmpty) {
+            together(bot, [...landed, ...fleet], {'axis'}, at(14, 8));
+            return;
+          }
+          for (final north in [true, false]) {
+            hunt(bot, [for (final (i, id) in landed.indexed) if (i.isEven == north) id], [at(19, north ? 8 : 15)]);
+          }
+          for (final id in fleet) {
+            hunt(bot, [id], [at(10, 12)]);
+          }
+          return;
+        }
+        // In the town they make straight for the harbour.
+        for (final id in landed) {
+          bot.run(Attack(bot.me, id, at(30, 12)));
+        }
+        for (final id in landed) {
+          bot.march(id, at(29, 12));
+          bot.run(Attack(bot.me, id, at(30, 12)));
+        }
+        bot.strike();
+        for (final id in ships(bot)) {
+          hunt(bot, [id], [...foes(bot, {'italy'}), ...buildingsAt(bot, [(30, 12)])]);
+        }
       },
   'ike_09': nightDropPlayer,
   'ike_10': () => (bot) {
