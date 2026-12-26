@@ -35,10 +35,8 @@ final chemin = mission(
       ...block(UnitType.howitzer, 39, 20, 2, wide: 1, tag: 'seventh'),
       ...block(UnitType.dragoon, 33, 12, 4, wide: 1, tag: 'seventh'),
     ], ww1Techs, enemyFood),
-    scripted('gas', 'Gas battery', SeatRole.guard, [
-      for (final y in const [9, 13, 17]) Piece.unit(UnitType.gasArtillery, 39, y, tag: 'gas'),
-      ...block(UnitType.soldierTroop, 37, 11, 4, wide: 1),
-    ], ww1Techs, enemyFood),
+    // The gas guns follow the army: they are not on the field before it is back over the river.
+    scripted('gas', 'Gas battery', SeatRole.guard, const [], ww1Techs, enemyFood),
   ],
   wars: const [
     War([you, 'seventh']), War([you, 'gas']), War(['americans', 'seventh']), War(['americans', 'gas']),
@@ -48,6 +46,10 @@ final chemin = mission(
     stages: [
       const Stage('back', [Goal('back', GroupIn({'army'}, _across, min: 14))]),
       Stage('gas', const [Goal('gas', GroupBeaten('gas'))], triggers: [
+        Trigger('guns', const InStage('gas'), warning: 2, [
+          Spawn('gas', [for (final y in const [9, 13, 17]) (UnitType.gasArtillery, 39, y)], tag: 'gas'),
+          Spawn('gas', wave(UnitType.soldierTroop, 38, 11, 4, wide: 1), tag: 'escort'),
+        ]),
         Trigger('americans', const InStage('gas'), warning: 2, [
           Spawn('americans', [
             ...wave(UnitType.soldierTroop, 1, 6, 8, wide: 2), ...wave(UnitType.soldierTroop, 1, 16, 6, wide: 2),

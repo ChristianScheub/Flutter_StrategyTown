@@ -17,6 +17,13 @@ final ww1Techs = {
 
 final Locks ww1Locks = Locks(techs: {for (final t in TechTree.standard.technologies) if (t.era > 4) t.id});
 
+/// True once the group [tag] has been shot at while no troops of the player stand [before] it: guns with nobody to cover
+/// them. A garrison answers that with a sortie, so none is shot to pieces from afar.
+Condition gunsAlone(String tag, Area before) => AllOf([
+      GroupStruck({tag}),
+      Not(Units(types: const {UnitType.soldierTroop, UnitType.machineGunTeam, UnitType.dragoon, UnitType.tank, UnitType.armouredCar}, min: 6, area: before)),
+    ]);
+
 /// Food of the computer sides: they never starve before the round limit.
 const enemyFood = 99999;
 

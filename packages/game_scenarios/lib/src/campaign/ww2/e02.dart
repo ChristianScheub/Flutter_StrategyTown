@@ -32,11 +32,11 @@ final raceForTunis = mission(
       tower(28, 10), tower(28, 15),
       ...block(UnitType.motorizedInfantry, 30, 8, 14, wide: 2, tag: 'corps'),
       ...block(UnitType.tank, 33, 9, 4, wide: 1, tag: 'corps'),
-      Piece.unit(UnitType.antiTankGun, 29, 11), Piece.unit(UnitType.antiTankGun, 29, 14),
+      Piece.unit(UnitType.antiTankGun, 29, 11, tag: 'guns'), Piece.unit(UnitType.antiTankGun, 29, 14, tag: 'guns'),
     ], ww2Techs, enemyFood),
     scripted('field', 'Airfield guard', SeatRole.guard, [
       Piece.building(BuildingType.airfield, _theirField.$1, _theirField.$2),
-      ...block(UnitType.soldierTroop, 36, 10, 4, wide: 1), Piece.unit(UnitType.antiTankGun, 37, 14),
+      ...block(UnitType.soldierTroop, 36, 10, 4, wide: 1, tag: 'field'), Piece.unit(UnitType.antiTankGun, 37, 14, tag: 'field'),
     ], ww2Techs, enemyFood),
     scripted('paras', 'Paratroopers', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
@@ -46,14 +46,21 @@ final raceForTunis = mission(
       Stage('airfield', [Goal('airfield', Not(HeldPlace(_theirField.$1, _theirField.$2, side: 'field')))]),
       Stage('rear', const [Goal('rear', GroupBeaten('drop'))], triggers: [
         Trigger('drop', const InStage('rear'), [
-          Spawn('paras', wave(UnitType.paratrooper, 16, 2, 4, wide: 4), tag: 'drop'),
+          Spawn('paras', [
+            // Around the city, on both sides of it.
+            ...wave(UnitType.paratrooper, 3, 5, 3, wide: 4), ...wave(UnitType.paratrooper, 3, 20, 3, wide: 4),
+          ], tag: 'drop'),
         ], warning: 2),
       ]),
     ],
     triggers: const [
       Trigger('pass', Units(area: Area(22, 1, 44, 26), side: 'you'), []),
     ],
-    orders: const [Order('corps', Assault(), when: AnyOf([Fired('pass'), GroupStruck({'corps'})]))],
+    orders: const [
+      Order('corps', Assault(), when: AnyOf([Fired('pass'), GroupStruck({'corps'})])),
+      Order('corps', Assault(), groups: {'guns'}, when: GroupStruck({'guns'})),
+      Order('field', Assault(), when: GroupStruck({'field'})),
+    ],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
     stars: const [Goal('city', LostAtMost(0, buildings: {BuildingType.farm, BuildingType.cityCenter, BuildingType.barracks})), Goal('fast', ByRound(42))],

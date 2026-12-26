@@ -60,7 +60,10 @@ final decision = mission(
         Spawn('boats', [...wave(UnitType.warship, 18, 1, 4), ...wave(UnitType.warship, 26, 1, 4), ...wave(UnitType.warship, 22, 22, 4)], tag: 'wave1'),
       ], warning: 2),
     ],
-    orders: const [Order('boats', Hold(Area(12, 2, 15, 2)), groups: {'subs'}, when: Not(AnyOf([Fired('early'), Fired('late')])))],
+    orders: const [
+      Order('boats', Hold(Area(12, 2, 15, 2)), groups: {'subs'}, when: Not(AnyOf([Fired('early'), Fired('late')]))),
+      Order('battery', Assault(), when: GroupStruck({'guns'})),
+    ],
     defeat: const [Not(GroupLeft({'fleet'}, min: 5)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 60,
     stars: const [Goal('destroyers', LostAtMost(0, units: [UnitType.destroyer])), Goal('fast', ByRound(24))],

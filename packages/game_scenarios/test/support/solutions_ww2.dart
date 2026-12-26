@@ -278,15 +278,21 @@ void Function(Bot bot) nightDropPlayer() {
 final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
   'ike_02': () => (bot) {
         sortie(bot, foes(bot, {'corps', 'field', 'paras'}), at(7, 14));
+        // A guard never leaves the city: the paratroopers will come down beside it.
+        final guard = [for (final id in ground(bot)) if (bot.unit(id)!.type == UnitType.motorizedInfantry) id].reversed.take(3).toList();
+        final raiders = foes(bot, {'paras'});
+        hunt(bot, guard, raiders.isNotEmpty ? raiders : [at(3, 9), at(3, 17)]);
+        final army = [for (final id in ground(bot)) if (!guard.contains(id)) id];
         if (stageOf(bot) == 'airfield') {
-          hunt(bot, ground(bot), [...foes(bot, {'corps'}).where((p) => p.x < 34), ...(foes(bot, {'corps'}).where((p) => p.x < 34).isEmpty ? [at(38, 12)] : <Position>[])]);
+          final near = foes(bot, {'corps'}).where((p) => p.x < 34).toList();
+          hunt(bot, army, near.isNotEmpty ? near : [at(38, 12)]);
           if (foes(bot, {'field'}).isEmpty) {
-            for (final id in ground(bot)) {
+            for (final id in army) {
               bot.march(id, at(38, 12));
             }
           }
         } else {
-          hunt(bot, ground(bot), foes(bot, {'paras'}));
+          hunt(bot, army, raiders);
         }
       },
   'ike_03': () => (bot) {
@@ -304,7 +310,7 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
       },
   'ike_04': () => (bot) {
         final sea = stageOf(bot) == 'sea';
-        sortie(bot, foes(bot, sea ? {'ships'} : {'hill', 'reserve'}), at(20, 13));
+        sortie(bot, foes(bot, sea ? {'ships'} : {}), at(20, 13));
         for (final id in ships(bot)) {
           hunt(bot, [id], foes(bot, {'ships'}));
         }
@@ -318,8 +324,10 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
   'ike_06': () => (bot) {
         final enemies = foes(bot, {'panzer'});
         sortie(bot, enemies, at(9, 17));
+        // Back to the beach while they come; then out after the thrust that waits inland.
         final near = enemies.where((p) => p.x <= 22).toList();
-        hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : [at(12, 8), at(12, 19)]);
+        final fresh = stageOf(bot) == 'first' ? [at(12, 8), at(12, 19)] : enemies;
+        hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : fresh);
       },
   'ike_07': () => (bot) {
         final raid = foes(bot, {'boats'});
@@ -357,17 +365,30 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
           bot.strike(landed);
           return;
         }
+        // Ashore they close up before they go at the fort.
+        if (stageOf(bot) == 'harbour' && landed.length < 14) {
+          bot.strike(landed);
+          for (final id in landed) {
+            bot.march(id, at(15, 12));
+          }
+          return;
+        }
         hunt(bot, landed, relief.isNotEmpty ? relief : [...foes(bot, {'vichy'}), ...buildingsAt(bot, [(20, 12)])]);
       },
   'ike_05': () => (bot) {
-        final troops = [for (final id in ground(bot)) if (bot.unit(id)!.type == UnitType.marines) id];
+        // The paratroopers stay on the far side as the guard of the airfield and the commander.
+        final paras = [for (final id in group(bot, 'army')) if (bot.unit(id)!.type == UnitType.paratrooper) id];
+        final troops = [for (final id in ground(bot)) if (bot.unit(id)!.type == UnitType.marines || paras.take(3).contains(id)) id];
         for (final id in ships(bot).where((id) => !group(bot, 'boat').contains(id))) {
           hunt(bot, [id], [at(12, 12)]);
         }
         ferry(bot, troops, load: 7, land: 10);
         final landed = ashore(bot, troops, 10);
         final counter = foes(bot, {'axis'});
-        hunt(bot, landed, counter.isNotEmpty ? counter : [...foes(bot, {'italy'}), ...buildingsAt(bot, [(30, 12)])]);
+        final raiders = counter.where((p) => p.x <= 6).toList();
+        hunt(bot, [for (final id in ground(bot)) if (paras.skip(3).contains(id)) id], raiders.isNotEmpty ? raiders : [at(3, 11), at(3, 13)]);
+        final ashoreFoes = counter.where((p) => p.x > 6 && (stageOf(bot) == 'beach' || p.x > 22)).toList();
+        hunt(bot, landed, ashoreFoes.isNotEmpty ? ashoreFoes : [...foes(bot, {'italy'}), ...buildingsAt(bot, [(30, 12)])]);
       },
   'ike_09': nightDropPlayer,
   'ike_10': () => (bot) {

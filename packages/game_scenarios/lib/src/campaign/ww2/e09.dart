@@ -40,10 +40,12 @@ final nightDrop = mission(
     scripted('division', 'Coastal division', SeatRole.guard, [
       // Strong towers: a few bombs do not fell them.
       for (final (x, y) in _towers) Piece.building(BuildingType.defensiveTower, x, y, level: 4),
-      ...block(UnitType.soldierTroop, 22, 7, 4, wide: 1), ...block(UnitType.soldierTroop, 22, 14, 4, wide: 1),
-      ...block(UnitType.soldierTroop, 25, 6, 3, wide: 1), ...block(UnitType.soldierTroop, 25, 16, 3, wide: 1),
-      for (final (x, y) in const [(20, 7), (20, 17), (24, 9), (24, 15)]) Piece.unit(UnitType.machineGunTeam, x, y),
-      for (final y in const [8, 10, 14, 16]) Piece.unit(UnitType.antiTankGun, 26, y),
+      ...block(UnitType.soldierTroop, 22, 7, 4, wide: 1, tag: 'north'), ...block(UnitType.soldierTroop, 22, 14, 4, wide: 1, tag: 'south'),
+      ...block(UnitType.soldierTroop, 25, 6, 3, wide: 1, tag: 'north'), ...block(UnitType.soldierTroop, 25, 16, 3, wide: 1, tag: 'south'),
+      for (final (x, y) in const [(20, 7), (24, 9)]) Piece.unit(UnitType.machineGunTeam, x, y, tag: 'north'),
+      for (final (x, y) in const [(20, 17), (24, 15)]) Piece.unit(UnitType.machineGunTeam, x, y, tag: 'south'),
+      for (final y in const [8, 10]) Piece.unit(UnitType.antiTankGun, 26, y, tag: 'north'),
+      for (final y in const [14, 16]) Piece.unit(UnitType.antiTankGun, 26, y, tag: 'south'),
     ], ww2Techs, enemyFood),
     scripted('panzer', 'Panzer reserve', SeatRole.assault, [
       ...block(UnitType.motorizedInfantry, 28, 8, 8, wide: 1, tag: 'reserve'), ...block(UnitType.tank, 34, 8, 8, wide: 1, tag: 'reserve'),
@@ -75,6 +77,9 @@ final nightDrop = mission(
     ],
     orders: const [
       Order('panzer', Hold(Area(28, 8, 34, 15)), when: Not(AnyOf([Fired('panzer'), GroupStruck({'reserve'})]))),
+      // Only while the towers are still theirs to defend: afterwards the guards stay back.
+      Order('division', Assault(), groups: {'north'}, when: AllOf([InStage('take'), GroupStruck({'north'})])),
+      Order('division', Assault(), groups: {'south'}, when: AllOf([InStage('take'), GroupStruck({'south'})])),
       Order('sea', Advance(_atTowers)),
     ],
     defeat: [

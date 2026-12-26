@@ -29,9 +29,9 @@ final torch = mission(
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
     scripted('vichy', 'Vichy garrison', SeatRole.guard, [
       fortress(_fort.$1, _fort.$2),
-      ...block(UnitType.soldierTroop, 17, 8, 8, wide: 2), ...block(UnitType.soldierTroop, 18, 15, 6, wide: 2),
-      for (final y in const [10, 14]) Piece.unit(UnitType.machineGunTeam, 16, y),
-      Piece.unit(UnitType.antiTankGun, 19, 11), Piece.unit(UnitType.antiTankGun, 19, 13),
+      ...block(UnitType.soldierTroop, 17, 8, 8, wide: 2, tag: 'garrison'), ...block(UnitType.soldierTroop, 18, 15, 6, wide: 2, tag: 'garrison'),
+      for (final y in const [10, 14]) Piece.unit(UnitType.machineGunTeam, 16, y, tag: 'garrison'),
+      Piece.unit(UnitType.antiTankGun, 19, 11, tag: 'garrison'), Piece.unit(UnitType.antiTankGun, 19, 13, tag: 'garrison'),
     ], ww2Techs, enemyFood),
     scripted('axis', 'Relief column', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
@@ -49,6 +49,8 @@ final torch = mission(
         ], warning: 2),
       ]),
     ],
+    // Shot at, the garrison does not sit still; after Darlan's deal it holds its ground again.
+    orders: const [Order('vichy', Assault(), when: AllOf([Not(Fired('darlan')), GroupStruck({'garrison'})]))],
     defeat: const [Not(Units(min: 10)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
     stars: const [Goal('army', LostAtMost(11, units: [UnitType.marines, UnitType.lightTank])), Goal('fast', ByRound(32))],

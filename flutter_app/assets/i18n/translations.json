@@ -6912,13 +6912,13 @@
           "elephants": "Break the elephants",
           "surrender": "Beat Porus until he surrenders",
           "riders": "Lose at most 8 riders",
-          "fast": "Win by round 40"
+          "ford": "Stay at the ford until the elephants break"
         },
         "hint": {
           "bows": "Archers weaken elephants. Pikes are the wall they run into."
         },
         "act": {
-          "elephants": "You are across. The king sends his elephants.",
+          "elephants": "You are across. The king sends his elephants. Break them before you push on.",
           "surrender": "The elephants are broken. Porus throws in everything."
         },
         "lose": {
@@ -7053,6 +7053,9 @@
       "roundsLeft": "{{count}} round left",
       "roundsLeft_plural": "{{count}} rounds left",
       "genghis_01": {
+        "waiting": {
+          "pursuit": "Börte's cart"
+        },
         "title": "The Stolen Bride",
         "brief": "The Merkits have taken Börte. Toghrul lends you riders. Break their camp and bring her home. Börte's cart must not be destroyed.",
         "when": "About 1180 · Mongolian steppe",
@@ -7341,6 +7344,9 @@
         "when": "September 1916 · River Somme",
         "story": "Since 1 July French and British have been attacking on the Somme. As Germany assaulted the French fortress city of Verdun, the British carry the main load. You lead the French here. Since August, Hindenburg and Ludendorff have headed the German army.",
         "brief": "Since July this battle has drawn their troops away from Verdun. Your British ally is pinned between two lines; new tanks will follow. Break through to them. Guard your commander against raiders. In reality there was no breakthrough.",
+        "waiting": {
+          "tanks": "British tanks"
+        },
         "goal": {
           "reach": "Reach the British with 6 units",
           "back": "Destroy the counter-attack",
@@ -15228,13 +15234,13 @@
           "elephants": "Brich die Elefanten",
           "surrender": "Schlag Poros, bis er sich ergibt",
           "riders": "Verliere höchstens 8 Reiter",
-          "fast": "Siege bis Runde 40"
+          "ford": "Bleib an der Furt, bis die Elefanten brechen"
         },
         "hint": {
           "bows": "Bogenschützen schwächen Elefanten. Piken sind die Wand, in die sie laufen."
         },
         "act": {
-          "elephants": "Du bist drüben. Der König schickt seine Elefanten.",
+          "elephants": "Du bist drüben. Der König schickt seine Elefanten. Brich sie, bevor du vorrückst.",
           "surrender": "Die Elefanten sind gebrochen. Poros wirft alles nach vorn."
         },
         "lose": {
@@ -15369,6 +15375,9 @@
       "roundsLeft": "Noch {{count}} Runde",
       "roundsLeft_plural": "Noch {{count}} Runden",
       "genghis_01": {
+        "waiting": {
+          "pursuit": "Börtes Wagen"
+        },
         "title": "Die geraubte Braut",
         "brief": "Die Merkiten haben Börte verschleppt. Toghrul leiht dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.",
         "when": "Um 1180 · Mongolische Steppe",
@@ -15657,6 +15666,9 @@
         "when": "September 1916 · An der Somme",
         "story": "Seit dem 1. Juli greifen Franzosen und Briten an der Somme an. Weil Deutschland die Festungsstadt Verdun bestürmt, tragen die Briten die Hauptlast. Du führst hier die Franzosen. Seit August leiten Hindenburg und Ludendorff das deutsche Heer.",
         "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt zwischen zwei Linien fest; neue Panzer folgen. Brich zu ihm durch. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
+        "waiting": {
+          "tanks": "Britische Panzer"
+        },
         "goal": {
           "reach": "Erreiche die Briten mit 6 Einheiten",
           "back": "Zerschlage den Gegenangriff",
