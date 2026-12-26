@@ -303,6 +303,9 @@ class NoticeBanner extends StatefulWidget {
 
   /// Shows the place the notice is about ("Show": the view jumps there).
   final VoidCallback? onShow;
+
+  /// The words of the "Show" button, where the short one says too little.
+  final String? showLabel;
   final Duration stay;
 
   const NoticeBanner(
@@ -313,6 +316,7 @@ class NoticeBanner extends StatefulWidget {
       required this.onClose,
       this.onReport,
       this.onShow,
+      this.showLabel,
       this.stay = const Duration(seconds: 6)});
 
   @override
@@ -340,7 +344,7 @@ class _NoticeBannerState extends State<NoticeBanner> {
   @override
   Widget build(BuildContext context) {
     final actions = [
-      if (widget.onShow != null) _action('noticeBannerShow', context.t('eraMoment:show'), widget.onShow!),
+      if (widget.onShow != null) _action('noticeBannerShow', widget.showLabel ?? context.t('eraMoment:show'), widget.onShow!),
       if (widget.onReport != null) _action('noticeBannerReport', context.t('eraMoment:roundReport'), widget.onReport!),
     ];
     return Material(

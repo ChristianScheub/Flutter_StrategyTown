@@ -134,6 +134,7 @@ class SceneMapControls extends StatelessWidget {
                         onMoved?.call();
                         camera.flyTo(p);
                       },
+                      arrivals: input.map.arrivals,
                       size: miniSize,
                       land: land,
                     ),
