@@ -99,7 +99,7 @@ final lastOffensive = mission(
     ],
     orders: [
       // Shot at by guns that no army covers, the line and the fortress come out after them.
-      Order('army', const Assault(), groups: {'garrison', 'general'}, when: gunsAlone('garrison', const Area(30, 1, 46, 28))),
+      Order('army', const Assault(), groups: {'garrison'}, when: gunsAlone('garrison', const Area(30, 1, 46, 28))),
       Order('army', const Assault(), groups: {'amiens'}, when: gunsAlone('amiens', const Area(15, 1, 46, 28))),
       const Order('british', Advance(Area(19, 5, 25, 11)), when: Fired('haig')),
       const Order('americans', Advance(Area(19, 19, 25, 25)), when: Fired('pershing')),
