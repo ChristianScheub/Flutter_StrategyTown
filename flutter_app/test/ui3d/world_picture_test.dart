@@ -77,7 +77,7 @@ void main() {
     expect(w.image!.width, greaterThan(first!.width));
   });
 
-  testWidgets('has nothing for a world that is not known yet, and none for one that is too wide', (tester) async {
+  testWidgets('has nothing for a world that is not known yet, and samples a generated one that is very wide', (tester) async {
     final s = world(map, const [], buildings: const []);
     final w = WorldPicture();
     addTearDown(w.dispose);
@@ -86,8 +86,9 @@ void main() {
     final wide = ExploredArea()
       ..showAll = true
       ..box = (minX: 0, minY: 0, maxX: WorldPicture.maxSide + 10, maxY: 10);
-    expect(w.ensure(s.map, wide), isFalse);
-    expect(w.image, isNull);
+    expect(w.ensure(s.map, wide), isTrue);
+    expect(w.image!.width, lessThanOrEqualTo(WorldPicture.sampledSide));
+    expect(w.tilesPerPixel, greaterThan(1));
   });
 
   testWidgets('makes the picture of a world wider than the picture from its map alone, several tiles to a pixel, asking no tile (stage 6)',
