@@ -128,16 +128,9 @@ class GameService {
 }
 ```
 
-## UI/UX Design Principles
+## UI/UX Design
 
-The application follows these key UI/UX principles:
-
-1. **Immediate Feedback** - Visual and audio feedback for all user actions
-2. **Progressive Disclosure** - Complex mechanics revealed gradually
-3. **Consistent Mental Model** - Game elements behave consistently
-4. **Error Prevention** - Invalid actions are prevented or clearly marked
-5. **Undo/Redo** - Where possible, actions can be undone
-6. **Accessibility** - Support for different input methods and screen readers
+How screens are designed, checked and approved: [docs/design/UX_GUIDE.md](../docs/design/UX_GUIDE.md) (German).
 
 ## Getting Started
 

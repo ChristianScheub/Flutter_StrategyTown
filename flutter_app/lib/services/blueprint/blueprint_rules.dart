@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:game_core/game_core.dart';
 
+import '../../l10n/app_texts.dart';
 import '../../ui3d/plan/wall_plan.dart';
 import '../auto_harvest/send_build.dart';
 import 'blueprint.dart';
@@ -67,14 +68,24 @@ abstract final class BlueprintRules {
     }
     if (isDone(state, me, step)) return null;
     if (state.getBuildingAt(step.site) != null) return StepProblem.blocked;
-    // The build rule itself, as if the architect stood there with all actions.
-    final there = SendBuild.rested(state, unit, at: step.site);
-    return switch (BuildRules.buildWithUnit(there, me, unit.id, step.type).error) {
+    return switch (buildError(state, me, unit, step)) {
       null => null,
       ActionError.notEnoughResources => StepProblem.money,
       ActionError.notResearched => StepProblem.research,
       _ => StepProblem.blocked,
     };
+  }
+
+  /// What the build rule itself says to a building step, as if the architect
+  /// stood on its tile with all actions (null: it can be built; rows have no one answer).
+  static ActionError? buildError(GameState state, String me, Unit unit, BuildStep step) => step.isRow
+      ? null
+      : BuildRules.buildWithUnit(SendBuild.rested(state, unit, at: step.site), me, unit.id, step.type).error;
+
+  /// Why [error] keeps a building off [at], in words (null: the rules give no reason to name).
+  static String? reason(GameState state, Position at, ActionError? error, {BuildingType? type}) {
+    final text = SendBuild.failureText(state, at, error, type: type);
+    return text == tr('sendBuild:failOther') ? null : text;
   }
 
   /// The step the architect goes on with: the first that is neither done nor
