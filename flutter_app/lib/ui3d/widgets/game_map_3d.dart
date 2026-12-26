@@ -2166,7 +2166,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   Widget _miniMap(ExploredArea explored) {
-    final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
+    final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < MiniMap3D.largeFrom;
     final size = phone ? const Size(118, 72) : const Size(184, 112);
     return Positioned(
       left: 8 + widget.controlsInsets.left,

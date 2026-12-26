@@ -19,6 +19,7 @@ import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
 import 'package:flutter_city_frontend/ui3d/hud/mission_panel.dart';
 import 'package:flutter_city_frontend/ui3d/hud/save_load_3d.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -114,6 +115,21 @@ void main() {
           await close(tester);
         });
       }
+    }
+
+    // Tablets upright are wide enough for the large mini map, yet narrow for the rest of the screen.
+    for (final size in const [Size(390, 844), Size(640, 1024), Size(645, 860), Size(1024, 640), Size(860, 645)]) {
+      testWidgets('the goals leave the mini map free at ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+        await open(tester, size: size);
+        final map = tester.getRect(find.byType(MiniMap3D));
+        if (find.byKey(const ValueKey('mission-goals-open')).evaluate().isNotEmpty) {
+          expect(tester.getRect(find.byKey(const ValueKey('mission-goals-open'))).overlaps(map), isFalse);
+          await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
+          await settle(tester);
+        }
+        expect(tester.getRect(find.byKey(const ValueKey('mission-goals'))).overlaps(map), isFalse);
+        await close(tester);
+      });
     }
 
     testWidgets('says the act, the enemy and when it flees; a goal shows its place', (tester) async {
