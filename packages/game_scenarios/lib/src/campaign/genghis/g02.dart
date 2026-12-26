@@ -37,6 +37,9 @@ final genghisGorge = mission(
     stages: const [
       Stage('retreat', [Goal('through', GroupIn({'tribe'}, Area(35, 1, 46, 18), min: 8))]),
     ],
+    // They hold the far end; whoever shoots at them from afar draws them in.
+    triggers: const [Trigger('ambushStruck', GroupStruck({'ambush'}), [])],
+    orders: const [Order('ambush', Assault(), when: Fired('ambushStruck'))],
     defeat: const [Not(Units(min: 8))],
     roundLimit: 30,
     stars: const [

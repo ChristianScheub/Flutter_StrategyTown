@@ -47,10 +47,11 @@ final genghisSamarkand = mission(
     ],
     triggers: const [
       Trigger('lure', Units(area: Area(22, 7, 29, 16)), []),
+      Trigger('gateStruck', GroupStruck({'gate'}), []),
     ],
     orders: const [
       Order('samarkand', Assault(), groups: {'elephants', 'sally'}, when: Fired('lure')),
-      Order('gate', Assault(), when: InStage('city')),
+      Order('gate', Assault(), when: AnyOf([InStage('city'), Fired('gateStruck')])),
     ],
     defeat: const [commanderLost],
     roundLimit: 70,
