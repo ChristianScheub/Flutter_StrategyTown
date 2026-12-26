@@ -49,9 +49,11 @@ final napoleonJena = mission(
         ], warning: 2),
       ]),
     ],
+    triggers: const [Trigger('ruechelThere', GroupIn({'ruechel'}, Area(4, 7, 8, 11)), [])],
     orders: const [
       Order('second', Advance(Area(20, 2, 24, 8))),
-      Order('ruechel', Advance(Area(5, 8, 7, 10))),
+      // Ruechel makes for the camp; once there he falls on whoever is nearest.
+      Order('ruechel', Advance(Area(5, 8, 7, 10)), when: Not(Fired('ruechelThere'))),
     ],
     defeat: const [AllOf([GroupIn({'second'}, Area(18, 1, 28, 10), min: 14), InStage('first')]), commanderLost],
     roundLimit: 50,
