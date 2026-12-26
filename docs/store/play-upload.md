@@ -12,7 +12,7 @@ Veröffentlicht wird nie automatisch.
 | versionName | Tag ohne `v`, sonst `version` aus `flutter_app/pubspec.yaml` |
 | Signatur | Release-Keystore aus den GitHub-Secrets `ANDROID_KEYSTORE_*`, `ANDROID_KEY_*`; fehlt eines, bricht der Lauf ab |
 
-**Die vorhandenen Keystore-Secrets nicht ersetzen oder neu anlegen.** Er ist der Upload-Schlüssel der App; bei neuen
+**Vorhandene Keystore-Secrets nicht ersetzen oder neu anlegen.** Der Keystore ist der Upload-Schlüssel der App; bei neuen
 Apps hält Google den eigentlichen Signaturschlüssel
 ([Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756)). Keinen Schlüssel und
 kein JSON in dieses Repository, in ein Issue oder in einen Chat kopieren.
@@ -20,6 +20,17 @@ kein JSON in dieses Repository, in ein Issue oder in einen Chat kopieren.
 ## Einmalig einrichten
 
 Gebraucht wird ein Browser mit Zugang zum Google-Konto des Entwicklerkontos und zum GitHub-Repository.
+
+### 0. Prüfen, ob der Release-Keystore in GitHub liegt
+
+GitHub → Repository → **Settings → Secrets and variables → Actions**: Es braucht `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` und `ANDROID_KEY_PASSWORD`.
+
+**Stand 26.12.2026: `ANDROID_KEYSTORE_BASE64` ist in den Läufen leer.** Die APKs sind deshalb mit einem
+Debug-Schlüssel signiert, und der AAB-Job bricht ab. Zuerst den Inhaber des Projekts fragen, ob es schon einen
+Release-Keystore gibt, und genau diesen eintragen (`base64 -w0 release.jks`). Gibt es keinen, entscheidet der Inhaber,
+ob einer angelegt wird; der Keystore und seine Passwörter müssen dann außerhalb von GitHub sicher aufbewahrt werden,
+denn GitHub gibt Secrets nicht wieder heraus.
 
 ### 1. Die App in der Play Console anlegen und das erste AAB von Hand hochladen
 
