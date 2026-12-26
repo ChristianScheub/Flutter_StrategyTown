@@ -716,12 +716,14 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     final out = <PanelAction>[];
     if (b is UnitTrainer) {
       final trainer = b as UnitTrainer;
+      // What needs research comes after what can be trained.
+      final unresearched = <PanelAction>[];
       for (final type in trainer.trainableUnits) {
         if (UnitUpgradeRules.replacedIn(state, me, trainer, type)) continue;
         final r = TrainingRules.trainUnit(state, me, b.id, type);
         if (r.error == ActionError.cannotTrain) continue;
         final spec = UnitSpecs.of(type);
-        out.add(PanelAction(
+        (r.error == ActionError.notResearched ? unresearched : out).add(PanelAction(
           id: 'train:${type.name}',
           emoji: spec.emoji,
           art: ModelIcon.unit(type, size: 34),
@@ -734,6 +736,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
           onPressed: () => cb.onTrain(type),
         ));
       }
+      out.addAll(unresearched);
     }
     final up = BuildRules.upgradeBuilding(state, me, b.id);
     if (up.error == ActionError.maxLevel) {
