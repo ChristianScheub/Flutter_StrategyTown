@@ -8,6 +8,9 @@ abstract final class ObjectiveLibrary {
 
   static void register(String id, Objectives objectives) => _byId[id] = objectives;
 
+  /// The definition of [id], or null when it is not registered: for what is only shown.
+  static Objectives? find(String id) => _byId[id];
+
   /// The definition of [id]; with [stage], that stage must be part of it. Throws a [StateError] otherwise, so that a
   /// mission is never played without its rules.
   static Objectives of(String id, {String? stage}) {

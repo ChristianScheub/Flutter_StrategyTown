@@ -91,7 +91,9 @@ void main() {
             final signed = o.places.any((p) =>
                     (p.stages.isEmpty || p.stages.contains(stage.id)) && area.contains(Position(x: p.x, y: p.y))) ||
                 o.cityNames.any((c) => area.contains(Position(x: c.x, y: c.y)));
-            if (!signed) missing.add('${mission.id} ${goal.id} ${area.left},${area.top},${area.right},${area.bottom}');
+            if (!signed) {
+              missing.add('${mission.id} ${goal.id} ${area.left},${area.top},${area.right},${area.bottom}');
+            }
           }
         }
       }
@@ -113,7 +115,7 @@ void main() {
     const size = Size(80, 22), foot = Offset(100, 100);
     final signs = [for (var i = 0; i < 12; i++) PlaceSign(Position(x: i, y: 0), 'city $i', rank: 12 - i)];
     final rects = PlaceSigns.layout(signs, [for (final _ in signs) size], [for (final _ in signs) foot], const []);
-    final shown = [for (final r in rects) if (r != null) r];
+    final shown = rects.nonNulls.toList();
     expect(rects.last!.top, greaterThan(foot.dy), reason: 'the most important one stands below');
     expect(shown.length, lessThan(signs.length));
     expect(rects.first, isNull, reason: 'the least important one gives way');

@@ -377,7 +377,7 @@ class CityArea {
   /// The names the mission of [state] gives some of its cities (see [Objectives.cityNames]).
   static List<CityName> _ownNames(GameState state) {
     final scenario = state.scenario;
-    return scenario?.objectives == null ? const [] : ObjectiveLibrary.of(scenario!.id).cityNames;
+    return scenario?.objectives == null ? const [] : ObjectiveLibrary.find(scenario!.id)?.cityNames ?? const [];
   }
 
   // ---- questions -------------------------------------------------------------
