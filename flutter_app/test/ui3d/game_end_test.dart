@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_end_view.dart';
-import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_over_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -307,7 +306,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a game that ends now is not saved by itself: leaving it asks first', (tester) async {
+  testWidgets('a finished game is left without a question, and can still be saved by hand', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -326,16 +325,54 @@ void main() {
     c.read(gameStateProvider.notifier).updateState(game([city]));
     await wait(18);
     expect(find.byKey(const Key('gameOverTitle')), findsOneWidget);
-    expect(find.textContaining('Loaded game'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('gameEndMenu')));
+    // By hand: look at the map, then the menu saves.
+    await tester.tap(find.byKey(const ValueKey('gameEndMap')));
     await wait();
-    expect(find.text('This finished game is not saved automatically.'), findsOneWidget);
-    await tester.tap(find.text('Stay'));
+    await tester.tap(find.text('More'));
     await wait();
-    expect(find.byKey(const Key('gameOverTitle')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('more-saveload')));
+    await wait();
+    final save = find.byKey(const ValueKey('more-autosave'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    // The game is packed in the background: real time and frames in turn.
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await wait();
+    expect(await tester.runAsync(SaveGameService.getSaveList), isNotEmpty);
+    await tester.tap(find.byKey(const ValueKey('resultsButton')));
+    await wait();
 
-    // Looking at the map and then asking the menu for a new game asks too.
+    // On to a new game: no window in between.
+    await tester.tap(find.byKey(const ValueKey('gameEndPrimary')));
+    await wait(12);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const Key('gameOverTitle')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('a new game from the menu over a finished one asks nothing about saving it', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    c.read(gameStateProvider.notifier).loadGameState(game([city, other]));
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const MaterialApp(home: GameScreen())));
+    Future<void> wait([int times = 6]) async {
+      for (var i = 0; i < times; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await wait();
+    c.read(gameStateProvider.notifier).updateState(game([city]));
+    await wait(18);
     await tester.tap(find.byKey(const ValueKey('gameEndMap')));
     await wait();
     await tester.tap(find.text('More'));
@@ -345,68 +382,9 @@ void main() {
     final entry = find.byKey(const ValueKey('more-new_game'));
     await tester.ensureVisible(entry);
     await tester.tap(entry);
-    await wait();
-    expect(find.text('This finished game is not saved automatically.'), findsOneWidget);
-    await tester.tap(find.text('Stay'));
-    await wait();
-    await tester.tap(find.byKey(const ValueKey('resultsButton')));
-    await wait();
-
-    // The Results button of the bar below the statistics keeps the map bare.
-    await tester.tap(find.byKey(const ValueKey('gameOverStats')));
-    await wait();
-    await tester.tap(find.text('RESULTS').last);
-    await wait();
-    expect(find.byKey(const Key('gameOverTitle')), findsOneWidget);
-    expect(tester.widget<GameHud3D>(find.byType(GameHud3D)).bare, isTrue);
-
-    await tester.tap(find.byKey(const ValueKey('gameEndPrimary')));
-    await wait();
-    expect(find.text('Start a new game?'), findsOneWidget);
-    await tester.tap(find.text('Save first'));
-    // The game is packed in the background: real time and frames in turn.
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    await wait();
-    expect(find.byKey(const Key('gameOverTitle')), findsNothing, reason: 'saved, and on to the new game');
-    expect(await tester.runAsync(SaveGameService.getSaveList), isNotEmpty);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(minutes: 2));
-  });
-
-  testWidgets('going back while the game is saved closes only the end', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    c.read(gameStateProvider.notifier).loadGameState(game([city, other]));
-    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const MaterialApp(home: GameScreen())));
-    Future<void> wait([int times = 6]) async {
-      for (var i = 0; i < times; i++) {
-        await tester.pump(const Duration(milliseconds: 250));
-      }
-    }
-
-    await wait();
-    c.read(gameStateProvider.notifier).updateState(game([city]));
-    await wait(18);
-    await tester.tap(find.byKey(const ValueKey('gameEndMenu')));
-    await wait();
-    await tester.tap(find.text('Save first'));
-    await tester.pump(const Duration(milliseconds: 250));
-    await tester.binding.handlePopRoute();
-    // The save ends while the end screen still fades out.
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pump(const Duration(milliseconds: 5));
-    }
-    await wait();
-    expect(tester.takeException(), isNull);
-    expect(find.byType(GameScreen), findsOneWidget);
+    await wait(12);
+    expect(find.textContaining('not saved'), findsNothing);
+    expect(await tester.runAsync(SaveGameService.getSaveList), isEmpty);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });

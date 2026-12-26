@@ -4594,9 +4594,6 @@
       "you": "You",
       "shares": "Share of score · round {{from}} to {{to}}",
       "lookAtMap": "Look at the map",
-      "notSavedTitle": "Start a new game?",
-      "notSaved": "This finished game is not saved automatically.",
-      "saveFirst": "Save first",
       "capitalFell": "{{holder}} kept your capital: your realm passed to them in round {{turn}}."
     },
     "gameOver3d": {
@@ -13496,9 +13493,6 @@
       "you": "Du",
       "shares": "Punkteanteil · Runde {{from}} bis {{to}}",
       "lookAtMap": "Karte ansehen",
-      "notSavedTitle": "Neues Spiel starten?",
-      "notSaved": "Dieses beendete Spiel wird nicht automatisch gespeichert.",
-      "saveFirst": "Erst speichern",
       "capitalFell": "{{holder}} hielt deine Hauptstadt: Dein Reich ging in Runde {{turn}} an diese Seite."
     },
     "gameOver3d": {
