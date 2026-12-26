@@ -146,4 +146,3 @@ Mit einem Testkonto auf einem Gerät mit dem Store-Build:
 - Rechtliche Prüfung: Datenschutzerklärung, Händlerstatus, Widerruf, Impressum.
 - Steuern auf die Einnahmen (Besitzer, ggf. Steuerberatung).
 - Was die Kaufbibliothek von Google selbst überträgt.
-- Store-Bilder: was Gesperrtes zeigt, braucht die Unterzeile „Vollversion“.
