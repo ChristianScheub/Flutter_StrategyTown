@@ -13,6 +13,7 @@ import '../../ui3d/hud/scroll_hint.dart';
 import '../about/about_window.dart';
 import 'start_backdrop.dart';
 import 'start_flow.dart';
+import '../../widgets/music_window.dart';
 
 /// The first screen: Continue (the newest autosave or quick save, when there is one), New free game,
 /// Campaign, Scenario Game, Load game and How to play, in front of the 3D landscape. Without a saved game
@@ -147,7 +148,18 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           final wide = sideBySide || c.maxWidth >= 700;
           // The way to "About & legal": in the line of the crest (top right), in a low window under the title, so that it
           // is never over the title or the menu and scrolls with what it stands by.
-          final about = Semantics(
+          final music = Semantics(
+            button: true,
+            label: context.t('music:title'),
+            child: HudButton(
+              key: const ValueKey('music'),
+              icon: Icons.music_note,
+              tooltip: context.t('music:title'),
+              size: 48,
+              onPressed: () => MusicWindow.show(context),
+            ),
+          );
+          final info = Semantics(
             button: true,
             label: context.t('about:tooltip'),
             child: HudButton(
@@ -158,6 +170,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
               onPressed: () => AboutWindow.open(context),
             ),
           );
+          final about = Row(mainAxisSize: MainAxisSize.min, children: [music, const SizedBox(width: 8), info]);
           final title = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (sideBySide)
               const _Crest()

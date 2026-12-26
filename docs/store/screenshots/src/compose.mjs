@@ -1,4 +1,5 @@
-// Puts the caption over the raw pictures and draws the feature graphic.
+// Puts the caption over the raw pictures and draws the feature graphic. Every picture shows something only the full
+// version has, and says so in a second line.
 // The name and the lines are in captions.json: after a new name only this script runs again.
 //   node compose.mjs [raw dir]      (default: ../raw)
 import { createRequire } from 'node:module';
@@ -42,8 +43,11 @@ for (const lang of ['de', 'en']) {
     const iw = Math.round(ih * w / h);
     for (const s of text.shots.filter((s) => wanted(s.file))) {
       await shot(w, h, `<div style="width:${w}px;height:${h}px;background:#131a27;position:relative">
-        <div style="height:${band}px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 ${margin}px;
-          color:#e6c47f;font-weight:700;font-size:${Math.round(w * 0.062)}px;line-height:1.2;text-wrap:balance">${esc(s[lang])}</div>
+        <div style="height:${band}px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 ${margin}px;
+          line-height:1.2">
+          <div style="color:#e6c47f;font-weight:700;font-size:${Math.round(Math.min(w * 0.062, band * 0.28))}px;text-wrap:balance">${esc(s[lang])}</div>
+          <div style="color:#e8ecf3;font-size:${Math.round(Math.min(w * 0.038, band * 0.18))}px;margin-top:${Math.round(band * 0.03)}px">${esc(text.full[lang])}</div>
+        </div>
         <img src="${data(join(raw, lang, device, s.file + '.png'))}" style="position:absolute;left:${(w - iw) / 2}px;top:${band}px;width:${iw}px;height:${ih}px;border-radius:${Math.round(w * 0.028)}px;box-shadow:0 0 0 2px #3a4356">
       </div>`, join(out, dir, lang, s.file + '.jpg'));
       console.log(dir, lang, s.file);
