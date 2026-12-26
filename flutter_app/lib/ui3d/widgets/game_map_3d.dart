@@ -115,6 +115,9 @@ class GameMap3D extends StatefulWidget {
   final List<RallyFlag> rallyFlags;
   final List<Coming> arrivals;
   final List<WaitingUnit> waiting;
+
+  /// Before [onTileTap]: the waiting unit the tap was near (null: none).
+  final void Function(Position?)? onNearWaiting;
   final List<Position> rallyPath;
 
   /// While a settler is selected in a game with a city gap: the zones round
@@ -228,6 +231,7 @@ class GameMap3D extends StatefulWidget {
     this.rallyFlags = const [],
     this.arrivals = const [],
     this.waiting = const [],
+    this.onNearWaiting,
     this.rallyPath = const [],
     this.founding,
     this.onOverview,
@@ -318,6 +322,7 @@ class GameMap3D extends StatefulWidget {
         rallyFlags: map.rallyFlags,
         arrivals: map.arrivals,
         waiting: map.waiting,
+        onNearWaiting: map.onNearWaiting,
         rallyPath: map.rallyPath,
         founding: map.founding,
         onOverview: map.onOverview,
@@ -1492,7 +1497,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     switch (tap) {
       case TapTile(:final position):
         _foundingNoteFor(position);
-        widget.onTileTap(_waitingAt(d.localPosition, position));
+        // (the tile tapped stays what it is: who asks for a command gets this one)
+        widget.onNearWaiting?.call(_waitingAt(d.localPosition, position));
+        widget.onTileTap(position);
       case TapUnit(:final id):
         widget.onUnitTap(id);
       case TapBuilding(:final id):
@@ -1502,18 +1509,23 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
   }
 
-  /// A waiting unit is small on a map seen from far: with nothing selected, a tap within 48 dp of its figure, or on its
-  /// name, means its tile. Otherwise [tile].
-  Position _waitingAt(Offset at, Position tile) {
-    if (widget.selectedUnitId != null || widget.selectedBuildingId != null || widget.selectedTilePosition != null) return tile;
+  /// A waiting unit is small on a map seen from far: a tap within 48 dp of its figure, or on its name, is near it. Null
+  /// where something stands on the tile tapped or on the waiting one.
+  Position? _waitingAt(Offset at, Position tile) {
+    bool taken(Position p) =>
+        widget.units.any((u) => u.position == p) ||
+        widget.buildings.any((b) => b.position == p) ||
+        (widget.enemyUnits?.any((u) => u.position == p) ?? false) ||
+        (widget.enemyBuildings?.any((b) => b.position == p) ?? false);
+    if (taken(tile)) return null;
     for (final unit in widget.waiting) {
       final p = unit.place;
       final ground = _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
       final figure = Rect.fromCenter(center: ground.translate(0, -10), width: 48, height: 48);
       final sign = Rect.fromCenter(center: ground.translate(0, 30), width: 96, height: 24);
-      if (figure.contains(at) || (_camera.zoom >= .6 && unit.name.isNotEmpty && sign.contains(at))) return p;
+      if (figure.contains(at) || (_camera.zoom >= .6 && unit.name.isNotEmpty && sign.contains(at))) return taken(p) ? null : p;
     }
-    return tile;
+    return null;
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a

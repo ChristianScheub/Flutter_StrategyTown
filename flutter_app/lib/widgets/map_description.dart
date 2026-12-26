@@ -66,6 +66,7 @@ class MapDescription {
   /// Units of a mission on their way (see the HUD's arrival card).
   final List<Coming> arrivals;
   final List<WaitingUnit> waiting;
+  final void Function(Position?)? onNearWaiting;
 
   /// The way from the selected building to its rally point (empty: none).
   final List<Position> rallyPath;
@@ -116,6 +117,7 @@ class MapDescription {
     this.rallyFlags = const [],
     this.arrivals = const [],
     this.waiting = const [],
+    this.onNearWaiting,
     this.rallyPath = const [],
     this.founding,
     this.onOverview,

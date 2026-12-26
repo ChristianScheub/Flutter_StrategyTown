@@ -84,6 +84,27 @@ void main() {
     await wait();
     expect(find.textContaining('by round 5 at the latest'), findsOneWidget);
 
+    // Real taps: on the figure, which reaches into the tile behind, but not where an enemy or a command is meant.
+    // The view on the cart's tile: what is in the middle of the map is that tile.
+    c.read(gameStateProvider.notifier).adoptGame(StartedGame(state: start().copyWith(cameraPosition: const Position(x: 8, y: 18))));
+    await wait();
+    await wait();
+    final middle = tester.getCenter(find.byType(GameMap3D));
+    await tester.tapAt(middle.translate(0, -28));
+    await wait();
+    expect(find.textContaining('Waiting here.'), findsOneWidget);
+    await tester.tap(find.descendant(of: card, matching: find.byTooltip('Close')));
+    await wait();
+    c.read(gameControllerProvider).clearSelection();
+    final commander = c.read(gameStateProvider).units.firstWhere((u) => u.type == UnitType.commander);
+    c.read(gameControllerProvider).selectUnit(commander.id);
+    await wait();
+    await tester.tapAt(middle.translate(0, -28));
+    await wait();
+    expect(find.textContaining('Waiting here.'), findsNothing);
+    c.read(gameControllerProvider).clearSelection();
+    await wait();
+
     // Painting the marks draws no id of the game.
     final ids = GameRng.idCalls;
     await wait();
@@ -93,7 +114,7 @@ void main() {
     map().onTileTap(const Position(x: 9, y: 18));
     await wait();
     expect(find.textContaining('Waiting here.'), findsOneWidget);
-    c.read(gameControllerProvider).selectUnit(own.id);
+    c.read(gameControllerProvider).selectUnit(commander.id);
     await wait();
     c.read(gameControllerProvider).clearSelection();
     await wait();

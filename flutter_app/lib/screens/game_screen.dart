@@ -299,6 +299,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// The waiting unit the player asked about (its trigger; null: none).
   String? _askedWaiting;
+
+  /// The waiting unit the last tap on the map was near.
+  Position? _nearWaiting;
   bool? _fledDue, _fled;
 
   /// The place a tapped goal of a great battle points at, marked on the map for a moment.
@@ -2288,7 +2291,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           .keys
           .map(GameState.mineKeyPosition)
           .toList(),
+      onNearWaiting: (place) => _nearWaiting = place,
       onTileTap: (position) {
+        final near = _nearWaiting;
+        _nearWaiting = null;
         if (_rallyTapped(position)) return;
         if (_planSiteTapped(position)) return;
         if (_orphanTapped(position)) return;
@@ -2302,7 +2308,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         if (_openVerdict(position)) return;
         // With something selected the tap is for it (a move, a strike).
         if (selection.selectedUnit == null && _troop == null && _arrivalTapped(position)) return;
-        if (selection.selectedUnit == null && _troop == null && _waitingTapped(position)) return;
+        if (selection.selectedUnit == null && _troop == null && _waitingTapped(near ?? position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {
