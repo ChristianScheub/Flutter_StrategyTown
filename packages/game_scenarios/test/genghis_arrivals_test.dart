@@ -30,9 +30,7 @@ void main() {
   });
 
   for (final (id, side, fired) in const [
-    ('genghis_01', 'hunt', 'huntStruck'),
     ('genghis_02', 'ambush', 'ambushStruck'),
-    ('genghis_09', 'gate', 'gateStruck'),
   ]) {
     test('$id: the waiting $side rides as soon as one of them is wounded', () {
       final bot = Bot(id);
@@ -57,6 +55,51 @@ void main() {
       bot.play((_) {}, rounds: 2);
       expect(bot.state.scenario!.objectives!.fired, contains(fired));
       expect(bot.state.units.any((u) => before[u.id] != null && before[u.id] != u.position), isTrue);
+    });
+  }
+
+  test('riders who come later are not on the map at the start', () {
+    for (final (id, side) in const [('genghis_01', 'hunt'), ('genghis_09', 'gate')]) {
+      final bot = Bot(id);
+      final progress = bot.state.scenario!.objectives!;
+      expect(progress.tags[side] ?? const <String>[], isEmpty, reason: id);
+      expect(progress.fired, isEmpty);
+      expect(
+          ObjectiveLibrary.of(id).allTriggers.any((t) => t.warning >= 2 && t.then.whereType<Spawn>().any((s) => s.side == side)),
+          isTrue,
+          reason: id);
+    }
+  });
+
+  // A game saved while the riders still stood on the map from the start.
+  for (final (id, side, spawn) in const [
+    ('genghis_01', 'hunt', Spawn('hunt', [(UnitType.rider, 1, 7), (UnitType.rider, 2, 7)], tag: 'hunt')),
+    ('genghis_09', 'gate', Spawn('gate', [(UnitType.rider, 26, 1), (UnitType.rider, 27, 1)], tag: 'gate')),
+  ]) {
+    test('$id: a saved game with the $side already there gets no second band, and they wait as before', () {
+      final bot = Bot(id);
+      bot.state = spawn.apply(ObjectiveView(bot.state, bot.state.scenario!.objectives!, 1));
+      Set<(String, Position)> riders() {
+        final ids = bot.state.scenario!.objectives!.tags[side]!.toSet();
+        return {for (final u in bot.state.units) if (ids.contains(u.id)) (u.id, u.position)};
+      }
+
+      final old = riders();
+      expect(old, hasLength(2));
+      bot.play((_) {}, rounds: 1);
+      expect(riders(), old, reason: 'they wait');
+      // In the stage in which the riders of a new game are announced.
+      final progress = bot.state.scenario!.objectives!;
+      bot.state = bot.state.copyWith(scenario: bot.state.scenario!.withObjectives(progress.copyWith(stage: side == 'hunt' ? 'home' : 'city')));
+      bot.play((_) {}, rounds: 4);
+      expect(bot.state.scenario!.objectives!.fired, isNot(contains('riders')));
+      expect(bot.state.scenario!.objectives!.tags[side], hasLength(2), reason: 'no second band');
+
+      // Nor when all of the old riders have fallen.
+      final ids = bot.state.scenario!.objectives!.tags[side]!.toSet();
+      bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) if (!ids.contains(u.id)) u]);
+      bot.play((_) {}, rounds: 4);
+      expect(bot.state.scenario!.objectives!.tags[side], hasLength(2), reason: 'no second band after the old one fell');
     });
   }
 }
