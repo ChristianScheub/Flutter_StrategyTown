@@ -191,7 +191,7 @@ void main() {
             .firstOrNull;
         final answers = switch (order?.behaviour) {
           null => role == SeatRole.assault,
-          Assault() || Flee() || Advance() => true,
+          Assault() || Flee() || Advance() || Land() => true,
           Hold() || Protect() => false,
         };
         expect(answers, isTrue, reason: '${m.id} $side ${unit.type.name} at ${unit.position.x},${unit.position.y}');
