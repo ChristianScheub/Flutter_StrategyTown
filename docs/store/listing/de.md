@@ -13,7 +13,7 @@ Rivalburg: Strategie
 
 ### Kurzbeschreibung (80)
 ```text play.short
-Gründe Städte, forsche durch sechs Zeitalter und bezwinge deine Rivalen.
+Gründe Städte, führe Feldherren durch die Kampagne, erforsche sechs Zeitalter.
 ```
 
 ### Vollständige Beschreibung (4000)
@@ -69,12 +69,12 @@ Rivalburg
 
 ### Untertitel (30)
 ```text apple.subtitle
-Städte, Forschung und Rivalen
+Kampagne, Reich und Forschung
 ```
 
 ### Werbetext (170)
 ```text apple.promo
-Gründe Städte, forsche durch sechs Zeitalter und behaupte dich gegen bis zu acht Computergegner. Rundenbasiert, in Ruhe spielbar, ohne Werbung.
+Erlebe Feldherrenleben in der Kampagne oder gründe dein Reich. Kostenlos starten, einmal kaufen für alles. Rundenbasiert, ohne Werbung.
 ```
 
 ### Keywords (100 Byte, ohne Leerzeichen nach dem Komma)

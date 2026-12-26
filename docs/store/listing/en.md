@@ -11,7 +11,7 @@ Rivalburg: Strategy
 
 ### Short description (80)
 ```text play.short
-Found cities, research through six eras and outlast your rivals.
+Found cities, live commanders’ lives in the campaign and outlast your rivals.
 ```
 
 ### Full description (4000)
@@ -67,12 +67,12 @@ Rivalburg
 
 ### Subtitle (30)
 ```text apple.subtitle
-Cities, research and rivals
+Campaign, cities and research
 ```
 
 ### Promotional text (170)
 ```text apple.promo
-Found cities, research through six eras and hold your own against up to eight computer players. Turn-based, at your pace, with no ads.
+Live commanders’ lives in the campaign, or found an empire. Start free, buy once for everything. Turn-based, with no ads.
 ```
 
 ### Keywords (100 bytes, no spaces after commas)
