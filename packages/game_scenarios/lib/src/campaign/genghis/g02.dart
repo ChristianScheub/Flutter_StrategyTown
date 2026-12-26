@@ -25,7 +25,11 @@ final genghisGorge = mission(
       ...block(UnitType.rider, 2, 5, 14, width: 2, tag: 'jamukha'), ...block(UnitType.archer, 4, 6, 8, width: 2, tag: 'jamukha'),
       ...block(UnitType.knight, 6, 8, 3, tag: 'jamukha'),
     ]),
-    scripted('ambush', "Jamukha's ambush", SeatRole.guard),
+    // They hold the far end of the gorge, in sight from the start.
+    scripted('ambush', "Jamukha's ambush", SeatRole.guard, [
+      ...[for (var y = 7; y <= 11; y++) unit(UnitType.rider, 38, y, 'ambush')], unit(UnitType.rider, 39, 9, 'ambush'),
+      ...[for (var y = 8; y <= 11; y++) unit(UnitType.soldierTroop, 37, y, 'ambush')],
+    ]),
   ],
   wars: warWith(['jamukha', 'ambush']),
   alliances: const [Alliance(['jamukha', 'ambush'])],
@@ -33,14 +37,9 @@ final genghisGorge = mission(
     stages: const [
       Stage('retreat', [Goal('through', GroupIn({'tribe'}, Area(35, 1, 46, 18), min: 8))]),
     ],
-    triggers: const [
-      Trigger('ambush', AnyOf([GroupIn({'tribe'}, Area(31, 9, 34, 9)), GroupIn({'tribe'}, Area(31, 17, 34, 17))]), [
-        Spawn('ambush', [
-          (UnitType.rider, 38, 7), (UnitType.rider, 38, 8), (UnitType.rider, 38, 9), (UnitType.rider, 38, 10), (UnitType.rider, 38, 11), (UnitType.rider, 39, 9),
-          (UnitType.soldierTroop, 37, 8), (UnitType.soldierTroop, 37, 9), (UnitType.soldierTroop, 37, 10), (UnitType.soldierTroop, 37, 11),
-        ], tag: 'ambush'),
-      ]),
-    ],
+    // They hold the far end; whoever shoots at them from afar draws them in.
+    triggers: const [Trigger('ambushStruck', GroupStruck({'ambush'}), [])],
+    orders: const [Order('ambush', Assault(), when: Fired('ambushStruck'))],
     defeat: const [Not(Units(min: 8))],
     roundLimit: 30,
     stars: const [
