@@ -32,6 +32,10 @@ final caesarBibracte = mission(
   ],
   wars: warWith(['helvetii']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('hill_camp', 16, 10, stages: {'hold'}),
+      NamedPlace('cart_camp', 36, 9, stages: {'camp'}),
+    ],
     stages: const [
       Stage('hold', [Goal('column', GroupBroken({'column'}, fewerThan: 6))]),
       Stage('flank', [Goal('flank', GroupBroken({'flank'}, fewerThan: 3))]),

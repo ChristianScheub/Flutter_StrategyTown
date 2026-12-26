@@ -38,6 +38,10 @@ final decision = mission(
   ],
   wars: warWith(['boats', 'battery']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('signal_tower', 5, 12, stages: {'order'}),
+      NamedPlace('coast_battery', 35, 12, stages: {'lane'}),
+    ],
     stages: [
       const Stage('order', [Goal('order', GroupIn({'commander'}, _tower))]),
       Stage('lane', [

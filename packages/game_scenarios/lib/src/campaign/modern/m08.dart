@@ -42,6 +42,10 @@ final rescue = mission(
   ],
   wars: warWith(['screen', 'pursuit']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('tower', 28, 11, stages: {'compound'}),
+      NamedPlace('your_coast', 4, 12, stages: {'out'}),
+    ],
     named: {'workers'},
     stages: [
       // Taking the tower counts, and so does bringing it down.

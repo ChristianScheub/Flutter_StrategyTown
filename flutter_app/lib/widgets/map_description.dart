@@ -10,6 +10,7 @@ import 'explore_marks.dart';
 import 'explored_area.dart';
 import 'founding_view.dart';
 import 'map_controller.dart';
+import '../ui3d/render/place_signs.dart';
 
 /// What a map shows and where its taps go: the game screen builds it, the map
 /// renderer draws it.
@@ -69,6 +70,9 @@ class MapDescription {
   /// The ground the current goals of a mission are about, outlined on the map.
   final List<Area> goalAreas;
 
+  /// The names on the map: the cities and the places a mission names.
+  final List<PlaceSign> signs;
+
   /// What the units of a kind are called where they stand together, for the chooser of a tile (null: by their kind).
   final String Function(UnitType type, List<Unit> units)? unitName;
 
@@ -126,6 +130,7 @@ class MapDescription {
     this.rallyFlags = const [],
     this.arrivals = const [],
     this.goalAreas = const [],
+    this.signs = const [],
     this.named = const [],
     this.unitName,
     this.waiting = const [],

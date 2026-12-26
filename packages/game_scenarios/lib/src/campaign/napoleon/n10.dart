@@ -49,6 +49,13 @@ final napoleonWaterloo = mission(
   ],
   alliances: const [Alliance([you, 'ney', 'guard', 'oldguard']), Alliance(['wellington', 'prussians'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('hougoumont', 28, 6, stages: {'farms'}),
+      NamedPlace('lahaye', 33, 17, stages: {'centre'}),
+      NamedPlace('inn', 3, 16, stages: {'home'}),
+      NamedPlace('mill', 45, 17, stages: {'home'}),
+    ],
+    cityNames: const [CityName(14, 25, 'Plancenoit')],
     stages: const [
       Stage('farms', [Goal('farms', AllOf([GroupBroken({'hougoumont'}, fewerThan: 4), GroupIn({'army'}, Area(24, 2, 32, 10), min: 8)]))]),
       Stage('centre', [

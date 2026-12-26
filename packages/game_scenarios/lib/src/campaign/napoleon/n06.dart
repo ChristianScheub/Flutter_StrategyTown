@@ -34,6 +34,9 @@ final napoleonJena = mission(
   wars: warWith(['first', 'second', 'ruechel']),
   alliances: const [Alliance(['first', 'second', 'ruechel'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('your_camp', 3, 9, stages: {'first'}),
+    ],
     stages: const [
       // Ruechel is coming up behind the army: whoever throws everything forward has not secured the camp.
       Stage('first', [

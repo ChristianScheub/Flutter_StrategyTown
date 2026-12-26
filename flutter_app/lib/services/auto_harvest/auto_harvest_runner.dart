@@ -600,7 +600,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final lead = MarchService.pacer(members, state: state) ??
         (members.isEmpty ? null : members.reduce((a, b) => MovementRules.fullReach(state, a) <= MovementRules.fullReach(state, b) ? a : b));
     if (lead == null) return null;
-    return AutoTravelService.plannedRoute(asKnown(state), lead, goal, _routes);
+    return MarchService.together(state, members, () => AutoTravelService.plannedRoute(asKnown(state), lead, goal, _routes));
   }
 
   /// The march [group] walks on past the enemies that stopped it ("Go on"):

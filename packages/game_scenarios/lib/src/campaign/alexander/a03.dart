@@ -29,6 +29,10 @@ final alexanderIssus = mission(
   ],
   wars: warWith(['darius']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('narrows', 18, 9, stages: {'narrows'}),
+      NamedPlace('royal_tent', 31, 9, stages: {'tent'}),
+    ],
     stages: const [
       Stage('narrows', [Goal('narrows', GroupBroken({'line'}, fewerThan: 20))]),
       Stage('tent', [Goal('tent', Not(HeldPlace(31, 9, side: 'darius')))]),

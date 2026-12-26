@@ -211,6 +211,10 @@ extension _AirSeaModels on ModelPainter {
         ModelPainter._shade(_black, 1.25));
     _fill(canvas, [p(0.4, 0), p(0.08, 0.08), p(-0.14, 0.33), p(-0.2, 0.3), p(-0.17, 0.1), p(-0.33, 0.17), p(-0.3, 0)],
         ModelPainter._shade(_black, 1.55));
+    // (dark on a dark sea: the owner's colour along the leading edges)
+    for (final m in const [-1.0, 1.0]) {
+      _stroke(canvas, p(0.4, 0), p(-0.14, 0.33 * m), ModelPainter.edgeColor(owner), 1.5);
+    }
     _fill(canvas, [p(0.4, 0), p(0.02, -0.06, 2.5), p(-0.28, 0, 1), p(0.02, 0.06, 2.5)], ModelPainter._shade(_black, 1.9));
     _stroke(canvas, p(0.08, 0, 3), p(0.18, 0, 2), const Color(0xFF8A7A45), 2);
     _fin(canvas, o, -0.27, -0.09, 1, 6, ModelPainter._shade(_black, 1.4), owner);
@@ -300,7 +304,7 @@ extension _AirSeaModels on ModelPainter {
         ];
     for (final m in [-1.0, 1.0]) {
       _fill(canvas, half(m), ModelPainter._shade(_black, m < 0 ? 1.5 : 1.3));
-      _stroke(canvas, p(12, 0), p(-4, m * 19), ModelPainter._shade(_black, 2.1), 0.6);
+      _stroke(canvas, p(12, 0), p(-4, m * 19), ModelPainter.edgeColor(owner), 1.5);
     }
     _fill(canvas, [p(11, 0), p(1, -3.4), p(-9, 0), p(1, 3.4)], ModelPainter._shade(_black, 1.75));
     _stroke(canvas, p(6.5, -1.6), p(6.5, 1.6), _glass, 1.8);
@@ -407,13 +411,19 @@ extension _AirSeaModels on ModelPainter {
     void tail(double m, Color c) => _fill(
         canvas, [o.p(-0.2, 0, 0), o.p(-0.31, m * 0.15, 6.5), o.p(-0.36, m * 0.15, 6.5), o.p(-0.29, 0, 0)], c);
 
+    // (the owner's colour along the leading edge, as on the stealth planes)
+    void edge(double m) => _stroke(
+        canvas, o.p(half[0].$1, m * half[0].$2), o.p(half[1].$1, m * half[1].$2), ModelPainter.edgeColor(owner), 1.3);
+
     missiles(-1);
     _wing(canvas, o, half, 0, _slate, far: true);
+    edge(-1);
     tail(-1, ModelPainter._shade(_slate, 0.8));
     _fuselage(canvas, o, -0.3, 0.22, 0, 2.8, _slate);
     _dot(canvas, o.p(0.2, 0, 0.6), 2.3, ModelPainter._shade(_slate, 1.1));
     _dot(canvas, o.p(0.16, 0, -2.2), 1.2, _black);
     _wing(canvas, o, half, 0, _slate, far: false);
+    edge(1);
     missiles(1);
     tail(1, ModelPainter._shade(_slate, 1.1));
     _roundel(canvas, o, -0.02, 0.33, 0, owner);

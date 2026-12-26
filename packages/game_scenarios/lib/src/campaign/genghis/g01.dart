@@ -34,6 +34,10 @@ final genghisBride = mission(
   wars: const [War([you, 'merkit']), War([you, 'hunt']), War(['toghrul', 'merkit'])],
   alliances: const [Alliance([you, 'toghrul']), Alliance(['merkit', 'hunt'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('merkit_camp', 26, 3, stages: {'camp'}),
+      NamedPlace('your_tents', 2, 16, stages: {'home'}),
+    ],
     named: {'borte'},
     stages: const [
       Stage('camp', [Goal('camp', GroupBeaten('camp'))]),

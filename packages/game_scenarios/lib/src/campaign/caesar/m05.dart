@@ -114,6 +114,11 @@ final alesia = mission(
   wars: const [War([you, 'alesia']), War([you, 'relief']), War(['germans', 'alesia']), War(['germans', 'relief'])],
   alliances: const [Alliance([you, 'germans']), Alliance(['alesia', 'relief'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('gap_north', 29, 11, stages: {'ring'}),
+      NamedPlace('gap_south', 29, 18, stages: {'ring'}),
+    ],
+    cityNames: const [CityName(36, 14, 'Alesia')],
     stages: [
       Stage('ring', [Goal('ring', AllOf([for (final (x, y) in _gaps) HeldPlace(x, y)]))]),
       const Stage('relief', [Goal('relief', Fired('break'))]),

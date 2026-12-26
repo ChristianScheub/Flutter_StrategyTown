@@ -80,6 +80,14 @@ final portAmbry = mission(
   ],
   alliances: const [Alliance([you, 'ambry'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('radar_north', 19, 5, stages: {'blind'}),
+      NamedPlace('radar_middle', 19, 13, stages: {'blind'}),
+      NamedPlace('radar_south', 19, 22, stages: {'blind'}),
+      NamedPlace('safety', 11, 3, stages: {'corridor'}),
+      NamedPlace('launchers', 38, 4, stages: {'port'}),
+      NamedPlace('allies', 38, 12, stages: {'port'}),
+    ],
     stages: [
       const Stage('blind', [Goal('blind', GroupBeaten('radar'))]),
       Stage('corridor', const [Goal('corridor', AllOf([GroupIn({'people'}, _safe, min: 6), GroupBeaten('swarm'), GroupBeaten('armada')]))], triggers: [

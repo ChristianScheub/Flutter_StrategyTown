@@ -42,6 +42,10 @@ final blindSky = mission(
   ],
   wars: warWith(['ambush', 'jammer', 'brigade']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('relay_tower', 20, 6, stages: {'relay'}),
+      NamedPlace('jamming_post', 34, 11, stages: {'post'}, hidden: true),
+    ],
     stages: [
       // Taking the tower counts, and so does bringing it down.
       Stage('relay', [Goal('relay', Not(HeldPlace(_relay.$1, _relay.$2, side: 'ambush')))]),

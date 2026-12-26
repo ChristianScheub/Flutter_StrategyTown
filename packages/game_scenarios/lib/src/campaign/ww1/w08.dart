@@ -37,6 +37,9 @@ final chemin = mission(
   ],
   alliances: const [Alliance([you, 'americans']), Alliance(['seventh', 'gas'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('across_river', 12, 8, stages: {'back'}),
+    ],
     stages: [
       const Stage('back', [Goal('back', GroupIn({'army'}, _across, min: 14))]),
       Stage('gas', const [Goal('gas', GroupBeaten('gas'))], triggers: [

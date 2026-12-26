@@ -1,3 +1,4 @@
+import 'place_signs.dart';
 import '../hud/waiting_units.dart';
 import '../widgets/waiting_mark.dart';
 import '../hud/arrival_news.dart';
@@ -6,7 +7,7 @@ import '../hud/hud_style.dart';
 import '../../widgets/map_description.dart' show RallyFlag, SettlerSite;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier, visibleForTesting;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:flutter/rendering.dart';
@@ -140,6 +141,10 @@ class SceneOverlay {
 
   /// See [GameMap3D.named]; [occupied] are the tiles a unit stands on, which their signs keep clear.
   final List<WaitingUnit> named;
+
+  /// The names of cities and places, written in the size [textScaler] gives.
+  final List<PlaceSign> signs;
+  final TextScaler textScaler;
   final List<Position> occupied;
 
   /// See [GameMap3D.goalAreas].
@@ -194,6 +199,8 @@ class SceneOverlay {
     this.arrivals = const [],
     this.goalAreas = const [],
     this.named = const [],
+    this.signs = const [],
+    this.textScaler = TextScaler.noScaling,
     this.occupied = const [],
     this.waiting = const [],
     this.rallyPath = const [],
@@ -439,6 +446,8 @@ class ScenePainter extends CustomPainter {
       final now = motionTime?.call() ?? 0;
       final badges = <(SceneObject, bool)>[];
       final buildingBadges = <Rect>[];
+      // Where the action dots and health bars of the units lie: the name signs keep clear of them.
+      final unitMarks = <Rect>[];
       for (final placed in scene) {
         final o = m == null ? placed : m.place(placed, now, field);
         final grow = m == null || o.kind == SceneKind.mine ? 1.0 : m.grow(o.id, now);
@@ -453,12 +462,20 @@ class ScenePainter extends CustomPainter {
         final dim = !o.own && o.kind != SceneKind.mine && (unseen?.call(o.position) ?? false);
         final hidden = o.own && o.kind == SceneKind.unit && concealed.contains(o.id);
         if (here && (dim || hidden)) {
-          canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
+          // (my own hidden ones stay easier to see than those of others out of sight)
+          canvas.saveLayer(fadeBounds(o), Paint()..color = hidden ? const Color(0xC0000000) : const Color(0x8C000000));
         }
         if (here) _object(canvas, o, t, still: identical(o, placed), sprites: grow >= 1);
         if (here && (dim || hidden)) canvas.restore();
         if (grow < 1) canvas.restore();
         if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
+        if (o.unit case final u? when overlay.signs.isNotEmpty) {
+          final below = u.isAir && o.lift > 0 ? o.ground.translate(0, 13 - o.lift) : o.ground.translate(0, 5);
+          unitMarks.add(Rect.fromCenter(center: below.translate(0, 1.6), width: 18, height: 6));
+          if (u.currentHealth < u.maxHealth) {
+            unitMarks.add(Rect.fromCenter(center: Offset(o.ground.dx, o.hitBox.top + 2), width: 18, height: 5));
+          }
+        }
         if (o.building case final b? when b.level > 1 || b.currentHealth < b.maxHealth) {
           // About where its level and health are drawn, for the counts to keep clear of.
           buildingBadges.add(Rect.fromCenter(center: Offset(o.ground.dx, o.hitBox.top + 2), width: 20, height: 11));
@@ -466,6 +483,7 @@ class ScenePainter extends CustomPainter {
       }
       if (!_drawsMoving) return;
       // The counts above everything, so no model covers them.
+      _taken.clear();
       _troopBadges(canvas, badges, buildingBadges);
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
       if (overlay.events case final marks?) _battleMarks(canvas, marks);
@@ -475,6 +493,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.named.isNotEmpty) _named(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
+      if (overlay.signs.isNotEmpty) _nameSigns(canvas, [...buildingBadges, ...unitMarks]);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -492,6 +511,50 @@ class ScenePainter extends CustomPainter {
       }
     }
   }
+
+  /// The water around a swimming figure: a ring in the owner's colour under
+  /// it, and in front of its feet the water with a line of foam.
+  static void paintWater(Canvas canvas, Offset at, Color owner, double t, {required bool front}) {
+    final swell = math.sin(t * 2.2 + at.dx) * 0.6;
+    final rim = Rect.fromCenter(center: at, width: 19 + swell, height: 9.5 + swell / 2);
+    if (!front) {
+      canvas.drawOval(rim, Paint()..color = const Color(0xB33A86B8));
+      canvas.drawOval(
+          rim.inflate(1.5),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = owner);
+      return;
+    }
+    final water = Path()
+      ..moveTo(rim.left, at.dy - 3.5)
+      ..lineTo(rim.right, at.dy - 3.5)
+      ..arcTo(rim, 0, math.pi, false)
+      ..close();
+    canvas.drawPath(water, Paint()..color = const Color(0xD93A86B8));
+    canvas.drawLine(
+        Offset(rim.left + 2, at.dy - 3.5),
+        Offset(rim.right - 2, at.dy - 3.5),
+        Paint()
+          ..strokeWidth = 1.2
+          ..color = const Color(0xE6FFFFFF));
+    canvas.drawArc(
+        rim.inflate(1.5),
+        0,
+        math.pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = owner);
+  }
+
+  /// The area of a unit drawn faded: its model, which [SceneObject.hitBox] already holds at its height, and the ground
+  /// below, where its shadow lies.
+  @visibleForTesting
+  static Rect fadeBounds(SceneObject o) =>
+      o.hitBox.expandToInclude(Rect.fromCircle(center: o.ground, radius: 8)).inflate(14);
 
   // Highlights on the ground ---------------------------------------------------
 
@@ -1301,8 +1364,10 @@ class ScenePainter extends CustomPainter {
         final back = Rect.fromCenter(center: const Offset(0, 16), width: name.width + 14, height: name.height + 6);
         canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
         name.paint(canvas, back.topLeft + const Offset(7, 3));
+        _taken.add(back.shift(base * camera.zoom));
       }
       canvas.restore();
+      _taken.add(Rect.fromLTWH(base.dx * camera.zoom - 2, base.dy * camera.zoom - 36, 22, 36));
     }
   }
 
@@ -1353,6 +1418,7 @@ class ScenePainter extends CustomPainter {
       canvas.scale(k);
       paintArrivalMark(canvas, Offset.zero, coming.kind, coming.rounds, 28);
       canvas.restore();
+      _taken.add(Rect.fromCenter(center: base * camera.zoom, width: 36, height: 36));
     }
   }
 
@@ -1372,8 +1438,27 @@ class ScenePainter extends CustomPainter {
     }
   }
 
+  /// What the counts and signs of this picture cover, in screen pixels: the place signs keep clear of it.
+  final List<Rect> _taken = [];
+
+  void _take(Rect base, double zoom) => _taken.add(Rect.fromPoints(base.topLeft * zoom, base.bottomRight * zoom));
+
+  /// The names of the cities and places, over everything that is written on the map.
+  void _nameSigns(Canvas canvas, List<Rect> marks) {
+    final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
+    final shown = [for (final p in overlay.signs) if (_shows(p.at.x, p.at.y)) p];
+    canvas.save();
+    canvas.scale(1 / zoom);
+    PlaceSigns.paint(canvas, shown, [for (final p in shown) _groundOf(p.at) * zoom],
+        scaler: overlay.textScaler,
+        keepClear: _taken,
+        marks: [for (final m in marks) Rect.fromPoints(m.topLeft * zoom, m.bottomRight * zoom)]);
+    canvas.restore();
+  }
+
   /// A dark name sign with the text [name] at [rect], given in screen pixels.
   void _sign(Canvas canvas, TextPainter name, Rect rect, double zoom) {
+    _taken.add(Rect.fromCenter(center: rect.center, width: rect.width, height: name.height + 6));
     final box = Rect.fromCenter(center: Offset.zero, width: rect.width, height: name.height + 6);
     canvas.save();
     canvas.translate(rect.center.dx / zoom, rect.center.dy / zoom);
@@ -1383,16 +1468,17 @@ class ScenePainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// A gold line round the ground of each goal, along the outer edges of its tiles.
+  /// A line round the ground of each goal, along the outer edges of its tiles: broad, light and dashed, so that it is not
+  /// taken for the border of a land.
   void _goalAreas(Canvas canvas) {
     final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
     final shadow = Paint()
-      ..color = const Color(0x99000000)
-      ..strokeWidth = 5 * k
+      ..color = const Color(0xE6000000)
+      ..strokeWidth = 9 * k
       ..strokeCap = StrokeCap.round;
     final line = Paint()
-      ..color = HudStyle.gold
-      ..strokeWidth = 2.5 * k
+      ..color = const Color(0xFFFFF6DC)
+      ..strokeWidth = 5 * k
       ..strokeCap = StrokeCap.round;
     for (final paint in [shadow, line]) {
       for (final area in overlay.goalAreas) {
@@ -1400,8 +1486,10 @@ class ScenePainter extends CustomPainter {
         void side(int x, int y, int ax, int ay, int bx, int by) {
           if (!_shows(x, y)) return;
           final h = field.standHeight(x, y);
-          canvas.drawLine(IsoProjection.toBase((x + ax).toDouble(), (y + ay).toDouble(), h),
-              IsoProjection.toBase((x + bx).toDouble(), (y + by).toDouble(), h), paint);
+          final from = IsoProjection.toBase((x + ax).toDouble(), (y + ay).toDouble(), h);
+          final to = IsoProjection.toBase((x + bx).toDouble(), (y + by).toDouble(), h);
+          // One dash in the middle of each side of a tile.
+          canvas.drawLine(Offset.lerp(from, to, 0.22)!, Offset.lerp(from, to, 0.78)!, paint);
         }
 
         for (var x = area.left; x <= area.right; x++) {
@@ -1518,11 +1606,13 @@ class ScenePainter extends CustomPainter {
         final u = o.unit!;
         final selected = o.own && u.id == overlay.selectedUnitId;
         if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
+        if (o.swimming) paintWater(canvas, o.ground, colors.of(u.ownerID, own: o.own), t, front: false);
         if (still) {
           models.cachedObject(canvas, o, colors.of(u.ownerID, own: o.own), t, sprites: sprites);
         } else {
           models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
         }
+        if (o.swimming) paintWater(canvas, o.ground, colors.of(u.ownerID, own: o.own), t, front: true);
         if (selected) _arrow(canvas, o.anchor.translate(0, -SceneLayout.unitHeight - 6), t);
     }
   }
@@ -1546,6 +1636,9 @@ class ScenePainter extends CustomPainter {
         }()
     ];
     final at = TroopBadge.place(wanted, keepClear: keepClear, k: k);
+    for (var i = 0; i < order.length; i++) {
+      _take(Rect.fromCenter(center: at[i], width: wanted[i].$2.width, height: wanted[i].$2.height), zoom);
+    }
     // The most important on top.
     for (var i = order.length - 1; i >= 0; i--) {
       final (o, dim) = order[i];
@@ -1746,6 +1839,7 @@ class ScenePainter extends CustomPainter {
         if (taken.any(room.overlaps)) continue;
         taken.add(room);
       }
+      _take(Rect.fromLTWH(ground.dx - w / 2 * inv, ground.dy - (22 + h) * inv, w * inv, h * inv), camera.zoom);
       canvas.save();
       canvas.translate(ground.dx, ground.dy - 22 * inv);
       canvas.scale(inv);
@@ -1984,6 +2078,13 @@ class ScenePainter extends CustomPainter {
         final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
         _planBadge(canvas, ground.translate(0, -30), label, const Color(0xF2131A24), _planGold, outlined: true);
       }
+    }
+    // Whose a tile of another blueprint is, walls and dams too (the building is drawn like a job of the city plan).
+    for (final e in v.others.entries) {
+      final p = e.key;
+      if (!_shows(p.x, p.y)) continue;
+      final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
+      _planBadge(canvas, ground.translate(0, -34), e.value, const Color(0xF2131A24), _planGold, outlined: true);
     }
     for (final e in v.tags.entries) {
       final p = e.key;

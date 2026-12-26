@@ -41,6 +41,13 @@ final napoleonLeipzig = mission(
   wars: warWith(['austrians', 'prussians', 'russians', 'raiders']),
   alliances: const [Alliance([you, 'saxons']), Alliance(['austrians', 'prussians', 'russians', 'raiders'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('gate_west', 12, 13, stages: {'storm'}),
+      NamedPlace('gate_north', 19, 7, stages: {'storm'}),
+      NamedPlace('gate_east', 27, 13, stages: {'storm'}),
+      NamedPlace('bridge_exit', 19, 25, stages: {'out'}),
+    ],
+    cityNames: const [CityName(19, 13, 'Leipzig')],
     stages: const [
       Stage('storm', [
         Goal('storm', AllOf([GroupBroken({'a1'}, fewerThan: 6), GroupBroken({'p1'}, fewerThan: 5), GroupBroken({'r1'}, fewerThan: 5)])),

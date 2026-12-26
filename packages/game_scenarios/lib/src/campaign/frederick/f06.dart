@@ -43,6 +43,11 @@ final frederickPrague = mission(
   ],
   alliances: const [Alliance([you, 'schwerin']), Alliance(['wing', 'army', 'reserve'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('passage_north', 18, 6, stages: {'wing'}),
+      NamedPlace('passage_middle', 18, 12, stages: {'wing'}),
+      NamedPlace('passage_south', 18, 19, stages: {'wing'}),
+    ],
     stages: const [
       Stage('wing', [Goal('wing', GroupBroken({'wing'}, fewerThan: 4))]),
       Stage('army', [Goal('army', GroupBroken({'army'}, fewerThan: 8))]),

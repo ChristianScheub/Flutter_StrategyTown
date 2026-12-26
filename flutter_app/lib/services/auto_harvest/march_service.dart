@@ -111,6 +111,10 @@ abstract final class MarchService {
   /// Whether [unit] can join a march (aircraft and units on board cannot).
   static bool supports(GameState state, Unit unit) => AutoTravelService.supports(state, unit);
 
+  /// [run], a search for the march of [members]: swimmers who march with others stay ashore with them.
+  static T together<T>(GameState state, Iterable<Unit> members, T Function() run) =>
+      members.every((u) => SwimRules.canSwim(state, u)) || !members.any((u) => u.spec.amphibious) ? run() : SwimRules.ashore(run);
+
   /// The member that sets the pace: the one with the fewest steps this turn
   /// (then the fewest per turn, then by id, so it stays the same).
   static Unit? pacer(Iterable<Unit> members, {GameState? state}) {
@@ -153,6 +157,11 @@ abstract final class MarchService {
   /// and stop the march no more. [routes] keeps the long route of the pacer
   /// between turns.
   static MarchTurn plan(GameState state, String playerId, List<String> memberIds, Position goal,
+          {Set<String> ignore = const {}, TravelRoutes? routes}) =>
+      together(state, [for (final id in memberIds) ?GameState.unitById(state.units, id)],
+          () => _plan(state, playerId, memberIds, goal, ignore: ignore, routes: routes));
+
+  static MarchTurn _plan(GameState state, String playerId, List<String> memberIds, Position goal,
       {Set<String> ignore = const {}, TravelRoutes? routes}) {
     final members = <Unit>[];
     final gone = <String>{};

@@ -32,6 +32,11 @@ final napoleonLodi = mission(
   wars: warWith(['rearguard', 'horse', 'returning']),
   alliances: const [Alliance(['rearguard', 'horse', 'returning'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('bridge_end', 19, 9, stages: {'cross'}),
+      NamedPlace('guns', 22, 9, stages: {'guns'}),
+      NamedPlace('ford_end', 21, 17, stages: {'guns'}),
+    ],
     stages: const [
       Stage('cross', [Goal('cross', GroupIn({'army'}, Area(19, 1, 32, 18), min: 6))]),
       // The ford the Austrians forgot: whoever only throws everything at the bridge and the guns leaves it unheld.

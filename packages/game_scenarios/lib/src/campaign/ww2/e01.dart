@@ -37,6 +37,9 @@ final torch = mission(
   ],
   wars: const [War([you, 'vichy']), War([you, 'axis'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('fort', 20, 12, stages: {'harbour'}),
+    ],
     stages: [
       Stage('harbour', [Goal('harbour', Not(HeldPlace(_fort.$1, _fort.$2, side: 'vichy')))]),
       Stage('road', const [Goal('road', GroupBeaten('relief'))], triggers: [

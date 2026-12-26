@@ -5,6 +5,7 @@ import '../scene_layer.dart';
 import 'defense_plan.dart';
 import 'event_plan.dart';
 import 'fog_layer.dart';
+import 'goal_area_plan.dart';
 import 'ghost_plan.dart';
 import 'plan_layer.dart';
 import 'territory_plan.dart';
@@ -48,6 +49,12 @@ List<SceneLayer> overlayLayers() {
         renderOrder: 1.2,
         watch: (f) => [f.input.defense],
         planOf: (f) => DefensePlan.of(f.input.defense),
+      ),
+      PlanLayer<GoalAreaPlan>(
+        name: 'goal-areas',
+        renderOrder: 1.3,
+        watch: (f) => [f.input.map.goalAreas],
+        planOf: (f) => GoalAreaPlan.of(f.input.map.goalAreas),
       ),
       PlanLayer<EventPlan>(
         name: 'event-marks',

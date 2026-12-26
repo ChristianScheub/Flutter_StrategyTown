@@ -54,6 +54,10 @@ final napoleonAusterlitz = mission(
   wars: const [War([you, 'allies']), War([you, 'russian']), War(['davout', 'allies']), War(['davout', 'russian'])],
   alliances: const [Alliance([you, 'davout']), Alliance(['allies', 'russian'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('behind_stream', 12, 13, stages: {'leave'}),
+      NamedPlace('pratzen', 23, 13, stages: {'leave', 'heights'}),
+    ],
     stages: [
       const Stage('leave', [Goal('leave', AnyOf([AllOf([GroupIn({'centre'}, Area(1, 1, 15, 28), min: 12), Not(Units(area: _heights, min: 4))]), Fired('break')]))]),
       const Stage('heights', [Goal('heights', AnyOf([Units(area: _heights, min: 10), Fired('break')]))]),

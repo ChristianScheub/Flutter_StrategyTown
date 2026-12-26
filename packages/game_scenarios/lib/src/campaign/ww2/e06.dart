@@ -36,6 +36,9 @@ final salerno = mission(
   ],
   wars: const [War([you, 'italians']), War([you, 'panzer'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('beach_library', 7, 14, stages: {'first', 'second'}),
+    ],
     stages: const [
       Stage('first', [Goal('first', GroupBeaten('thrust1'))]),
       Stage('second', [Goal('second', GroupBeaten('thrust2'))]),

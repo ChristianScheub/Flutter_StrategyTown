@@ -39,6 +39,9 @@ final sicily = mission(
   ],
   wars: warWith(['italy', 'axis']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('town', 30, 12, stages: {'town'}),
+    ],
     stages: [
       const Stage('beach', [Goal('beach', GroupBeaten('counter'))]),
       Stage('town', [Goal('town', Not(HeldPlace(_town.$1, _town.$2, side: 'italy')))]),

@@ -23,6 +23,7 @@ import 'rule_helpers.dart';
 import 'stealth_rules.dart';
 import 'strike_rules.dart';
 import 'tower_balance.dart';
+import 'swim_rules.dart';
 import '../models/same_sort.dart';
 
 /// Attacks between players. Targets are units and buildings of anyone else.
@@ -389,7 +390,9 @@ class CombatRules {
   /// Whether [attacker] could attack [target] right now.
   static bool canAttack(GameState state, Unit attacker, Position target) {
     final cap = attacker.combatCapability;
-    if (cap == null || !attacker.canAct || !StrikeRules.canLaunch(state, attacker)) return false;
+    if (cap == null || !attacker.canAct || SwimRules.isSwimming(state, attacker) || !StrikeRules.canLaunch(state, attacker)) {
+      return false;
+    }
     if (!cap.canAttackAt(attacker.position, target)) return false;
     if (attacker.spec.nuclearBlast) return state.map.isValidPosition(target);
     if (targetAt(state, attacker, target) != null) return true;
@@ -438,6 +441,7 @@ class CombatRules {
       return ActionResult.fail(state, ActionError.wrongUnitType);
     }
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (SwimRules.isSwimming(state, unit)) return ActionResult.fail(state, ActionError.swimming);
     if (!StrikeRules.canLaunch(state, unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
     if (!unit.combatCapability!.canAttackAt(unit.position, target)) {
       return ActionResult.fail(state, ActionError.outOfRange);
@@ -610,7 +614,9 @@ class CombatRules {
   /// cannot attack there. For the screens: it is what [attack] does.
   static BuildingAttackPreview? buildingAttackPreview(GameState state, Unit attacker, Position target) {
     final cap = attacker.combatCapability;
-    if (cap == null || !attacker.canAct || !StrikeRules.canLaunch(state, attacker)) return null;
+    if (cap == null || !attacker.canAct || SwimRules.isSwimming(state, attacker) || !StrikeRules.canLaunch(state, attacker)) {
+      return null;
+    }
     if (!cap.canAttackAt(attacker.position, target)) return null;
     if (attacker.spec.nuclearBlast || attacker.spec.role == CombatRole.gas || targetAt(state, attacker, target) != null) return null;
     final building = hostileBuildingAt(state, attacker.ownerID, target);

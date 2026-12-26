@@ -31,6 +31,9 @@ final napoleonPyramids = mission(
   wars: warWith(['charge', 'camp']),
   alliances: const [Alliance(['charge', 'camp'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('nile_road', 4, 12, stages: {'road'}),
+    ],
     stages: const [
       // First the road to the river is barred: whoever only runs at the enemy leaves it open.
       Stage('road', [Goal('road', Units(min: 4, area: Area(3, 8, 5, 16)), at: Position(x: 4, y: 12))]),

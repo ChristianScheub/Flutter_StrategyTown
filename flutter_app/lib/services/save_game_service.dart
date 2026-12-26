@@ -11,6 +11,7 @@ import '../widgets/explored_area.dart';
 import 'auto_harvest/auto_harvest_save.dart';
 import 'recording/recording_codec.dart';
 import 'recording/recording_save.dart';
+import 'store/full_version.dart';
 import 'storage/move_saves.dart' show saveListKey;
 import 'storage/save_codec.dart';
 import 'storage/save_store.dart';
@@ -35,6 +36,9 @@ enum LoadProblem {
 
   /// The save was played on a mission of the campaign that was rebuilt or removed.
   removedMission,
+
+  /// The save is of something only the full version plays; it stays stored.
+  needsFullVersion,
 }
 
 /// Handles saving and loading game states (see [SaveStore] for where they are kept).
@@ -60,6 +64,7 @@ class SaveGameService {
   static String loadMessage(String failed) => switch (lastLoadProblem) {
         LoadProblem.removedWorld => tr('saveGame:removedWorld'),
         LoadProblem.removedMission => tr('saveGame:removedMission'),
+        LoadProblem.needsFullVersion => tr('fullVersion:savedGame'),
         null => failed,
       };
 
@@ -270,7 +275,13 @@ class SaveGameService {
 
   /// Loads a game state by its key
   /// Returns the loaded GameState if successful, null otherwise
-  static Future<GameState?> loadGame(String saveKey) async {
+  static Future<GameState?> loadGame(String saveKey) => _read(saveKey, handOver: true);
+
+  /// The game of [saveKey] as [loadGame] would give it (null and [lastLoadProblem] alike), with nothing of the save laid
+  /// aside for the game screen: whether it can be loaded, asked while another game goes on.
+  static Future<GameState?> checkGame(String saveKey) => _read(saveKey, handOver: false);
+
+  static Future<GameState?> _read(String saveKey, {required bool handOver}) async {
     lastLoadProblem = null;
     try {
       final store = await SaveStore.instance();
@@ -287,6 +298,12 @@ class SaveGameService {
         return null;
       }
       final loaded = GameState.fromJson(gameStateJson);
+      // Before anything of the save is handed over: the save stays as it is, nothing of it leaks into another game.
+      if (!FullVersion.access.savedGame(loaded)) {
+        lastLoadProblem = LoadProblem.needsFullVersion;
+        return null;
+      }
+      if (!handOver) return loaded;
       await AutoHarvestSave.loadFor(store, saveKey);
       await RecordingSave.loadFor(store, saveKey);
       // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).
@@ -336,6 +353,17 @@ class SaveGameService {
     }
   }
 
+  /// Puts back what [loadGame] laid aside for the game screen: the save it read is not taken after all.
+  static void dropLoaded() {
+    AutoHarvestSave.dropPending();
+    RecordingSave.pending = null;
+    pendingExplored = null;
+    pendingViewed = null;
+  }
+
+  /// A save that is about to be loaded: no autosave pushes it out, one that is being written already included.
+  static String? spared;
+
   /// The name of the saves the game makes by itself.
   static const String autoSaveName = 'Autosave';
 
@@ -370,20 +398,23 @@ class SaveGameService {
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
     for (final old in autos.take(autos.length > keep ? autos.length - keep : 0)) {
       final key = old['key'] as String;
+      if (key == spared) continue; // about to be loaded
       // A save that can no longer be loaded is not thrown away behind the player's back.
       if (await _isNoLongerLoadable(key)) continue;
       await deleteSave(key);
     }
   }
 
-  /// Whether the save [saveKey] is of something the game no longer has: the "Classic" world or a rebuilt mission. A
-  /// save that cannot be read says no.
+  /// Whether the save [saveKey] cannot be loaded as things are: the "Classic" world, a rebuilt mission, or something only
+  /// the full version plays. A save that cannot be read says no.
   static Future<bool> _isNoLongerLoadable(String saveKey) async {
     try {
       final stored = await (await SaveStore.instance()).read(saveKey);
       if (stored == null) return false;
       final json = jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
-      return _isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
+      if (_isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>)) return true;
+      // Nor one that waits for the full version: it was promised to stay.
+      return !FullVersion.access.full && !FullVersion.access.savedGame(GameState.fromJson(json));
     } catch (_) {
       return false;
     }

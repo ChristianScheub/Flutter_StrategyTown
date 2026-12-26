@@ -33,6 +33,11 @@ final hannibalOath = mission(
   ],
   wars: warWith(['near', 'far']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('near_village', 12, 5, stages: {'villages'}),
+      NamedPlace('far_village', 27, 14, stages: {'villages'}),
+      NamedPlace('ford', 18, 9, stages: {'villages'}),
+    ],
     named: {'silver'},
     stages: [
       Stage('villages', [

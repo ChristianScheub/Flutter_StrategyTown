@@ -33,6 +33,11 @@ final caesarThapsus = mission(
   wars: warWith(['scipio', 'juba']),
   alliances: const [Alliance(['scipio', 'juba'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('scipio_camp', 33, 12, stages: {'camp'}),
+      NamedPlace('fort_north', 12, 7, stages: {'elephants'}),
+      NamedPlace('fort_south', 12, 17, stages: {'elephants'}),
+    ],
     stages: const [
       Stage('elephants', [Goal('elephants', GroupBeaten('elephants'))]),
       Stage('camp', [Goal('camp', Not(HeldPlace(33, 12, side: 'scipio')))]),

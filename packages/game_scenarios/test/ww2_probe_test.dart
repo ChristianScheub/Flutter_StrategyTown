@@ -118,7 +118,7 @@ List<String> _airdrop(Bot bot, Set<String> dropped, List<Position> foes) {
     for (final id in [...?bot.state.cargo[plane]]) {
       for (final (dx, dy) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1), (2, 0), (-2, 0), (0, 2), (0, -2)]) {
         final to = at(bot.unit(plane)!.position.x + dx, bot.unit(plane)!.position.y + dy);
-        if (bot.run(Disembark(bot.me, id, to))) {
+        if (NavalRules.canLandAlone(bot.state, bot.me, to) && bot.run(Disembark(bot.me, id, to))) {
           dropped.add(id);
           break;
         }

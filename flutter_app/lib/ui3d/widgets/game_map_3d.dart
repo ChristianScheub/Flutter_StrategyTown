@@ -14,6 +14,7 @@ import 'package:game_core/game_core.dart';
 import 'free_view.dart';
 import 'reveal_queue.dart';
 import 'waiting_mark.dart';
+import '../render/place_signs.dart';
 import '../hud/waiting_units.dart';
 import '../hud/arrival_news.dart';
 import '../../widgets/map_controller.dart';
@@ -124,6 +125,9 @@ class GameMap3D extends StatefulWidget {
 
   /// The player's own units a mission names, with the sign each group of them carries.
   final List<WaitingUnit> named;
+
+  /// The names on the map: the cities and the places a mission names.
+  final List<PlaceSign> signs;
   final List<WaitingUnit> waiting;
 
   /// Before [onTileTap]: the waiting unit the tap was near (null: none).
@@ -242,6 +246,7 @@ class GameMap3D extends StatefulWidget {
     this.arrivals = const [],
     this.goalAreas = const [],
     this.named = const [],
+    this.signs = const [],
     this.unitName,
     this.waiting = const [],
     this.onNearWaiting,
@@ -336,6 +341,7 @@ class GameMap3D extends StatefulWidget {
         arrivals: map.arrivals,
         goalAreas: map.goalAreas,
         named: map.named,
+        signs: map.signs,
         unitName: map.unitName,
         waiting: map.waiting,
         onNearWaiting: map.onNearWaiting,
@@ -1944,6 +1950,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           arrivals: widget.arrivals,
           goalAreas: widget.goalAreas,
           named: widget.named,
+          signs: widget.signs,
+          textScaler: MediaQuery.textScalerOf(context),
           occupied: widget.named.isEmpty
               ? const []
               : [for (final u in widget.units) u.position, for (final u in widget.enemyUnits ?? const <Unit>[]) u.position],
@@ -2166,7 +2174,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
   }
 
   Widget _miniMap(ExploredArea explored) {
-    final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < 600;
+    final phone = (MediaQuery.maybeSizeOf(context)?.width ?? 1000) < MiniMap3D.largeFrom;
     final size = phone ? const Size(118, 72) : const Size(184, 112);
     return Positioned(
       left: 8 + widget.controlsInsets.left,

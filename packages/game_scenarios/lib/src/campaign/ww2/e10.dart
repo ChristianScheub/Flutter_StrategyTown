@@ -78,6 +78,16 @@ final normandy = mission(
   ],
   alliances: const [Alliance([you, 'british']), Alliance([you, 'french']), Alliance([you, 'polish'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('bunker_1', 14, 4, stages: {'beaches'}),
+      NamedPlace('bunker_2', 14, 7, stages: {'beaches'}),
+      NamedPlace('bunker_3', 14, 14, stages: {'beaches'}),
+      NamedPlace('bunker_4', 14, 17, stages: {'beaches'}),
+      NamedPlace('bunker_5', 14, 24, stages: {'beaches'}),
+      NamedPlace('bunker_6', 14, 27, stages: {'beaches'}),
+      NamedPlace('cherbourg', 26, 4, stages: {'port'}),
+      NamedPlace('falaise_gap', 38, 23, stages: {'pocket'}),
+    ],
     stages: [
       Stage('beaches', [Goal('beaches', AllOf([for (final (x, y) in _bunkers) Not(HeldPlace(x, y, side: 'beach'))]))]),
       Stage('port', [Goal('port', Not(HeldPlace(_port.$1, _port.$2, side: 'seventh')))], triggers: [

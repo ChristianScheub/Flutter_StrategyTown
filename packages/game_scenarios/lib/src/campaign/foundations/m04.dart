@@ -36,6 +36,11 @@ final rightWeapon = mission(
   ],
   wars: warWith(['camps']),
   objectives: const Objectives(
+    places: [
+      NamedPlace('riders_camp', 8, 7, stages: {'first'}),
+      NamedPlace('archers_camp', 15, 4, stages: {'second'}),
+      NamedPlace('pikes_camp', 22, 9, stages: {'third'}),
+    ],
     stages: [
       Stage('first', [Goal('riders', GroupBeaten('riders'))]),
       Stage('second', [Goal('archers', GroupBeaten('archers'))]),

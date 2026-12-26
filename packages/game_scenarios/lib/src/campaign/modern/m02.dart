@@ -38,6 +38,9 @@ final radarIsland = mission(
   ],
   wars: warWith(['garrison', 'korr']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('radar_station', 28, 11, stages: {'radar'}),
+    ],
     stages: [
       Stage('radar', [Goal('radar', Not(HeldPlace(_station.$1, _station.$2, side: 'garrison')))]),
       Stage('fleet', const [Goal('fleet', GroupBeaten('fleet'))], triggers: [

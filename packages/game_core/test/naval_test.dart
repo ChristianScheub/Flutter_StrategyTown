@@ -403,4 +403,54 @@ void main() {
       }
     });
   });
+
+  group('stepping off where someone stands', () {
+    // The boat at (1, 0): the only land beside it is (0, 0).
+    (GameState, Unit, Unit, Unit) aboard() {
+      final boat = unit(UnitType.galley, 1, 0);
+      final a = unit(UnitType.soldierTroop, 1, 0), b = unit(UnitType.soldierTroop, 1, 0);
+      return (coast(units: [boat, a, b]).copyWith(cargo: {boat.id: [a.id, b.id]}), boat, a, b);
+    }
+
+    test('the second passenger steps off onto the tile of the first', () {
+      final (s, _, a, b) = aboard();
+      final first = NavalRules.disembark(s, 'player', a.id, pos(0, 0)).state;
+      expect(MovementRules.validMoves(first, GameState.unitById(first.units, b.id)!), [pos(0, 0)]);
+      final second = NavalRules.disembark(first, 'player', b.id, pos(0, 0));
+      expect(second.error, isNull);
+      expect(second.state.cargo, isEmpty);
+    });
+
+    test('an ally is no obstacle, anyone else is', () {
+      final (s, _, a, _) = aboard();
+      for (final (status, free) in [
+        (DiplomaticStatus.alliance, true),
+        (DiplomaticStatus.peace, false),
+        (DiplomaticStatus.war, false),
+      ]) {
+        final there = s.copyWith(
+            units: [...s.units, unit(UnitType.soldierTroop, 0, 0, 'ai_player_1')],
+            diplomacy: s.diplomacy.withRelation('player', 'ai_player_1', Relation(status, since: 0)));
+        expect(NavalRules.canLandOn(there, 'player', pos(0, 0)), free, reason: status.name);
+        expect(NavalRules.landing(there, 'player')(pos(0, 0)), free, reason: status.name);
+        expect(NavalRules.disembark(there, 'player', a.id, pos(0, 0)).error, free ? isNull : ActionError.occupied,
+            reason: status.name);
+      }
+    });
+
+    test('a building of another player keeps the tile taken, as for walking', () {
+      final (s, _, a, _) = aboard();
+      final there = s.copyWith(
+          buildings: [Building.create(BuildingType.farm, pos(0, 0), ownerID: 'ai_player_1')],
+          diplomacy: s.diplomacy.withRelation('player', 'ai_player_1', const Relation(DiplomaticStatus.alliance, since: 0)));
+      expect(NavalRules.disembark(there, 'player', a.id, pos(0, 0)).error, ActionError.occupied);
+    });
+
+    test('a plane off its runway lights no tile for a soldier', () {
+      final plane = unit(UnitType.transportPlane, 0, 0), soldier = unit(UnitType.soldierTroop, 0, 0);
+      final s = coast(units: [plane, soldier]).copyWith(cargo: {plane.id: [soldier.id]});
+      expect(MovementRules.validMoves(s, soldier), isEmpty);
+      expect(NavalRules.disembark(s, 'player', soldier.id, pos(-1, 0)).error, ActionError.noRunway);
+    });
+  });
 }

@@ -146,6 +146,28 @@ final class Locks {
   final Set<String> techs;
 }
 
+/// A place the texts of a mission speak of: a sign with its name stands on the tile [x], [y]. Its name is the text
+/// `campaign:<mission>.place.<id>`. A place that lies on a city takes the place of its name on the map. Only shown, no part of the rules.
+final class NamedPlace {
+  const NamedPlace(this.id, this.x, this.y, {this.stages = const {}, this.hidden = false});
+  final String id;
+  final int x, y;
+
+  /// The stages in which its sign shows; empty: in all of them.
+  final Set<String> stages;
+
+  /// Something to be searched for: with fog of war its sign waits until its tile has been explored.
+  final bool hidden;
+}
+
+/// The proper name the city on the tile [x], [y] carries in a mission, so it is called as the texts call it. The same in
+/// every language. Only shown, no part of the rules.
+final class CityName {
+  const CityName(this.x, this.y, this.name);
+  final int x, y;
+  final String name;
+}
+
 /// The definition of a mission. Never saved: a save names the mission and keeps its [ObjectiveState].
 final class Objectives {
   const Objectives({
@@ -160,6 +182,8 @@ final class Objectives {
     this.battle,
     this.waiting = const [],
     this.named = const {},
+    this.places = const [],
+    this.cityNames = const [],
   });
 
   final List<Stage> stages;
@@ -190,6 +214,12 @@ final class Objectives {
   /// Tags of the player's own units the mission needs under a name of their own (a cart, lock keepers). They move,
   /// but take no worker's order. The app's names are `campaign:<mission>.unit.<tag>` in its translations.
   final Set<String> named;
+
+  /// Places that get a sign on the map. A great battle that names some also outlines the ground of its open goals.
+  final List<NamedPlace> places;
+
+  /// Cities that carry a name of their own instead of one of the engine's.
+  final List<CityName> cityNames;
 
   /// The triggers of every stage and of the whole mission.
   Iterable<Trigger> get allTriggers => [for (final s in stages) ...s.triggers, ...triggers];

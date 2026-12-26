@@ -53,6 +53,10 @@ final hannibalCannae = mission(
   wars: const [War([you, 'rome']), War(['numidians', 'rome'])],
   alliances: const [Alliance([you, 'numidians'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('stones', 12, 13, stages: {'hold'}),
+      NamedPlace('rocks', 40, 13, stages: {'ring'}),
+    ],
     stages: const [
       // Set up: the crescent gives way until the legions are deep in it.
       Stage('hold', [Goal('hold', AnyOf([Fired('deep'), Fired('break')]))]),

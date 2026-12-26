@@ -49,6 +49,10 @@ final caesarPharsalus = mission(
   wars: const [War([you, 'pompey']), War(['allies', 'pompey'])],
   alliances: const [Alliance([you, 'allies'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('watch_tower', 10, 19, stages: {'wing'}),
+      NamedPlace('pompey_camp', 35, 12, stages: {'camp'}),
+    ],
     stages: const [
       Stage('wing', [Goal('wing', AnyOf([Units(min: 8, area: Area(7, 19, 13, 22), types: {UnitType.legionary}), Fired('break')]))]),
       Stage('horse', [Goal('horse', AnyOf([GroupBroken({'horse'}, fewerThan: 6), Fired('break')]))]),

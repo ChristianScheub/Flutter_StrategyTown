@@ -49,6 +49,9 @@ class UnitView {
   final bool isAir;
   final bool isNaval;
 
+  /// In the water on its own ([SwimRules]): drawn like a swimmer.
+  final bool isSwimming;
+
   const UnitView({
     required this.id,
     required this.kind,
@@ -59,7 +62,11 @@ class UnitView {
     this.dimmed = false,
     this.isAir = false,
     this.isNaval = false,
+    this.isSwimming = false,
   });
+
+  /// Stands on the water surface, not on the ground below it.
+  bool get afloat => isNaval || isSwimming;
 }
 
 /// The model tier of a building level: 1 for levels 1-3, 2 for 4-7, 3 for 8+.
@@ -85,6 +92,7 @@ class ObjectsSelection {
     bool Function(Position p)? inSight,
     bool Function(Position p)? explored,
     int Function(Building b)? eraOf,
+    bool Function(Unit u)? swimming,
   }) {
     final r2 = radius * radius;
     bool near(Position p) {
@@ -112,14 +120,17 @@ class ObjectsSelection {
     final us = <UnitView>[];
     for (final u in units) {
       if (!near(u.position)) continue;
-      us.add(_unit(u, own: true, dimmed: concealed.contains(u.id)));
+      us.add(_unit(u, own: true, dimmed: concealed.contains(u.id), swimming: swimming?.call(u) ?? false));
     }
     for (final u in enemyUnits) {
       if (!near(u.position)) continue;
-      us.add(_unit(u, own: false, dimmed: unseen(u.position)));
+      us.add(_unit(u, own: false, dimmed: unseen(u.position), swimming: swimming?.call(u) ?? false));
     }
     return ObjectsSelection(bs, us);
   }
+
+  /// Whether units of the kind [UnitView.kind] can swim at all.
+  static bool canSwimKind(String kind) => UnitSpecs.of(UnitType.values.byName(kind)).amphibious;
 
   static BuildingView _building(Building b, {required bool own, required bool dimmed, int? era}) => BuildingView(
         id: b.id,
@@ -133,7 +144,7 @@ class ObjectsSelection {
         era: era,
       );
 
-  static UnitView _unit(Unit u, {required bool own, required bool dimmed}) => UnitView(
+  static UnitView _unit(Unit u, {required bool own, required bool dimmed, required bool swimming}) => UnitView(
         id: u.id,
         kind: u.type.name,
         x: u.position.x,
@@ -143,6 +154,7 @@ class ObjectsSelection {
         dimmed: dimmed,
         isAir: u.isAir,
         isNaval: u.isNaval,
+        isSwimming: swimming,
       );
 }
 

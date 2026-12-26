@@ -40,6 +40,11 @@ final strait = mission(
   ],
   wars: warWith(['boats', 'batteries', 'second']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('battery_north', 14, 2, stages: {'batteries'}),
+      NamedPlace('battery_south', 17, 20, stages: {'batteries'}),
+      NamedPlace('strait_exit', 32, 11, stages: {'ships'}),
+    ],
     stages: const [
       Stage('batteries', [Goal('batteries', AllOf([GroupBeaten('north'), GroupBeaten('south')]))]),
       Stage('ships', [Goal('ships', AllOf([GroupIn({'supply'}, _through, min: 3), GroupBeaten('second')]))]),

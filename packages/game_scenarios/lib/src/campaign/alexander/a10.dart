@@ -54,6 +54,9 @@ final alexanderHydaspes = mission(
   wars: const [War([you, 'porus']), War(['craterus', 'porus'])],
   alliances: const [Alliance([you, 'craterus'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('upper_ford', 23, 5, stages: {'cross'}),
+    ],
     stages: [
       Stage('cross', [Goal('cross', Units(min: 12, area: _bank))]),
       Stage('elephants', [Goal('elephants', AnyOf([GroupBroken({_elephants}, fewerThan: 3), Fired('break')]))]),
