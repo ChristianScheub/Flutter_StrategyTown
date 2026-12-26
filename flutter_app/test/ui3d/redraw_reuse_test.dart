@@ -187,7 +187,8 @@ void main() {
 
     // Outposts lost: made in the background, the image is what painting it shows; asking about every tile (a view that
     // hides nothing but has a mask) gives the same as going through the list of the land.
-    final gone = start.buildings.where((b) => b.type != BuildingType.cityCenter && b.type != BuildingType.wall).take(8).toSet();
+    final cities = CityArea.of(start);
+    final gone = start.buildings.where((b) => b.type != BuildingType.wall && cities.cityAt(b.position) == null).take(8).toSet();
     final state = start.copyWith(buildings: [for (final b in start.buildings) if (!gone.contains(b)) b]);
     kept.ensure(state.map, explored, land: landOf(state), background: true);
     await finish(kept);
