@@ -46,12 +46,17 @@ Side rival(String id, String name, String level, List<Piece> pieces,
     Side(Seat.ai(name, id: id, level: level, style: style), pieces, techs: techs, stock: stock);
 
 /// A body that holds its [post] and does not let itself be shot from afar: once the trigger [struck] has fired (give the
-/// mission `Trigger(struck, GroupStruck({group}), [])`) it goes for the enemy while a unit of the player stands [near],
-/// and goes back to its post when none does.
-List<Order> sally(String side, String group, String struck, {required Area post, required Area near}) => [
-      Order(side, const Assault(), groups: {group}, when: AllOf([Fired(struck), Units(area: near)])),
+/// mission `Trigger(struck, GroupStruck({group}), [])`) it goes for the enemy while a unit of the player stands [near]
+/// (left out: as far around its post as no gun shoots), and goes back to its post when none does.
+List<Order> sally(String side, String group, String struck, {required Area post, Area? near}) => [
+      Order(side, const Assault(), groups: {group}, when: AllOf([
+        Fired(struck),
+        Units(area: near ?? Area(post.left - _beyondGuns, post.top - _beyondGuns, post.right + _beyondGuns, post.bottom + _beyondGuns)),
+      ])),
       Order(side, Hold(post), groups: {group}, when: Fired(struck)),
     ];
+
+const _beyondGuns = 8;
 
 /// War between the player and each of [sides] from the first round.
 List<War> warWith(List<String> sides) => [for (final side in sides) War([you, side])];

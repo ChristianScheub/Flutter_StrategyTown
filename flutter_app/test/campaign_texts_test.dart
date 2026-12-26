@@ -34,7 +34,12 @@ void main() {
         final lines = [
           for (final s in o.stages) for (final g in s.goals) (t['goal'] as Map)[g.id] as String,
           ...((t['lose'] as Map?)?.values.cast<String>() ?? const <String>[]),
-          if (o.battle != null) ...[
+          if (o.battle?.generalBelow != null) ...[
+            (texts['fleeRuleCount'] as String).replaceAll('{{count}}', '${o.battle!.fleesBelow}'),
+            (texts['fleeRuleShakenLine'] as String)
+                .replaceAll('{{act}}', '${o.stages.indexWhere((s) => s.id == o.battle!.generalFrom) + 1}')
+                .replaceAll('{{general}}', '${o.battle!.generalBelow}'),
+          ] else if (o.battle != null) ...[
             if (o.battle!.generalFrom case final from?)
               (texts['fleeRuleFogLater'] as String).replaceAll('{{act}}', '${o.stages.indexWhere((s) => s.id == from) + 1}')
             else

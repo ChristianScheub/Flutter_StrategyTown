@@ -36,19 +36,31 @@ final frederickNeumarkt = mission(
   wars: warWith(['garrison', 'croats', 'corps']),
   alliances: const [Alliance(['garrison', 'croats', 'corps'])],
   objectives: Objectives(
-    stages: const [
+    stages: [
       Stage('bakery', [Goal('bakery', Not(HeldPlace(21, 11, side: 'garrison')))]),
-      Stage('march', [Goal('march', AllOf([StageAge(3), GroupIn({'army'}, Area(32, 7, 38, 15), min: 18)]))], triggers: [
+      Stage('march', [Goal('march', AllOf([StageAge(3), GroupIn({'army'}, Area(32, 7, 38, 15), min: 18), GroupBroken({'corps'}, fewerThan: 4)]))], triggers: [
         Trigger('corps', StageAge(0), [
+          // They draw up across the road beyond the stream. Whoever is past them already still has to beat them.
           Spawn('corps', [
-            (UnitType.musketeer, 25, 1), (UnitType.musketeer, 26, 1), (UnitType.musketeer, 27, 1), (UnitType.musketeer, 28, 1),
-            (UnitType.musketeer, 25, 2), (UnitType.musketeer, 26, 2), (UnitType.musketeer, 27, 2), (UnitType.musketeer, 28, 2),
-            (UnitType.musketeer, 25, 3), (UnitType.musketeer, 26, 3),
-            (UnitType.dragoon, 25, 19), (UnitType.dragoon, 26, 19), (UnitType.dragoon, 27, 19),
-            (UnitType.dragoon, 25, 20), (UnitType.dragoon, 26, 20), (UnitType.dragoon, 27, 20),
+            (UnitType.musketeer, 30, 7), (UnitType.musketeer, 31, 7), (UnitType.musketeer, 30, 8), (UnitType.musketeer, 31, 8),
+            (UnitType.musketeer, 30, 9), (UnitType.musketeer, 31, 9), (UnitType.musketeer, 30, 10), (UnitType.musketeer, 31, 10),
+            (UnitType.musketeer, 30, 11), (UnitType.musketeer, 31, 11),
+          ], tag: 'corps'),
+          Spawn('corps', [
+            (UnitType.dragoon, 30, 12), (UnitType.dragoon, 31, 12), (UnitType.dragoon, 30, 13),
+            (UnitType.dragoon, 31, 13), (UnitType.dragoon, 30, 14), (UnitType.dragoon, 31, 14),
           ], tag: 'corps'),
         ], warning: 2),
       ]),
+    ],
+    triggers: const [
+      Trigger('garrisonStruck', GroupStruck({'garrison'}), []),
+      Trigger('corpsStruck', GroupStruck({'corps'}), []),
+    ],
+    orders: [
+      // The corps bars the road until it is shot at, then it falls on you.
+      const Order('corps', Hold(Area(30, 7, 31, 14)), when: Not(Fired('corpsStruck'))),
+      ...sally('garrison', 'garrison', 'garrisonStruck', post: const Area(19, 7, 23, 17)),
     ],
     defeat: const [Not(Units(min: 18))],
     roundLimit: 40,

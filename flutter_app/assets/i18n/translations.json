@@ -6985,6 +6985,10 @@
       "fleeRuleFog": "The enemy flees if its general falls",
       "fleeRuleLater": "The enemy flees below {{count}} units. If its general falls, it flees only from act {{act}}.",
       "fleeRuleFogLater": "If its general falls, the enemy flees only from act {{act}}.",
+      "fleeRuleCount": "The enemy flees below {{count}} units",
+      "fleeRuleShakenLine": "Without its general, from act {{act}}, already below {{general}}",
+      "fleeRuleShakenLater": "The enemy flees below {{count}} units. From act {{act}}, already below {{general}} once its general has fallen.",
+      "fleeRuleShaken": "The enemy flees below {{count}} units, or already below {{general}} once its general has fallen.",
       "fled": "The enemy army flees!",
       "fledGeneral": "The enemy general has fallen. The rest flees.",
       "fledFew": "Too few are left. The rest flees.",
@@ -7285,7 +7289,7 @@
           "few": "Lose at most 12 units"
         },
         "hint": {
-          "ponds": "Put cannons in the middle of the passages: you reach the wing, it cannot reach you."
+          "ponds": "Cannons in the passages reach the wing. After a few losses it charges."
         },
         "lose": {
           "1": "Fewer than 10 units are left"
@@ -7334,7 +7338,7 @@
         "brief": "The army marches from Parchwitz to Leuthen, short of bread. The Austrians bake at Neumarkt. Take their ovens and march on to Leuthen.",
         "goal": {
           "bakery": "Take the bakery at Neumarkt",
-          "march": "Bring 18 units to the watchtower before Leuthen",
+          "march": "Break the corps and bring 18 units to the watchtower",
           "strong": "Still have 24 units when you arrive",
           "fast": "Arrive by round 36"
         },
@@ -15050,6 +15054,10 @@
       "fleeRuleFog": "Der Feind flieht, wenn sein Feldherr fällt",
       "fleeRuleLater": "Der Feind flieht unter {{count}} Einheiten. Fällt sein Feldherr, flieht er erst ab Akt {{act}}.",
       "fleeRuleFogLater": "Fällt sein Feldherr, flieht der Feind erst ab Akt {{act}}.",
+      "fleeRuleCount": "Der Feind flieht unter {{count}} Einheiten",
+      "fleeRuleShakenLine": "Ohne Feldherrn ab Akt {{act}} schon unter {{general}}",
+      "fleeRuleShakenLater": "Der Feind flieht unter {{count}} Einheiten. Ab Akt {{act}} schon unter {{general}}, wenn sein Feldherr gefallen ist.",
+      "fleeRuleShaken": "Der Feind flieht unter {{count}} Einheiten, ohne Feldherrn schon unter {{general}}.",
       "fled": "Das feindliche Heer flieht!",
       "fledGeneral": "Der feindliche Feldherr ist gefallen. Der Rest flieht.",
       "fledFew": "Zu wenige sind übrig. Der Rest flieht.",
@@ -15350,7 +15358,7 @@
           "few": "Verliere höchstens 12 Einheiten"
         },
         "hint": {
-          "ponds": "Stell Geschütze mitten in die Durchgänge: Du triffst den Flügel, er dich nicht."
+          "ponds": "Kanonen in den Durchgängen treffen den Flügel. Nach ein paar Verlusten greift er an."
         },
         "lose": {
           "1": "Weniger als 10 Einheiten übrig sind"
@@ -15399,7 +15407,7 @@
         "brief": "Das Heer zieht von Parchwitz nach Leuthen und hat wenig Brot. Die Österreicher backen in Neumarkt. Nimm ihre Öfen und marschiere weiter nach Leuthen.",
         "goal": {
           "bakery": "Nimm die Bäckerei in Neumarkt ein",
-          "march": "Bring 18 Einheiten zum Wachturm vor Leuthen",
+          "march": "Schlag das Korps und bring 18 Einheiten zum Wachturm",
           "strong": "Habe bei der Ankunft noch 24 Einheiten",
           "fast": "Komm bis Runde 36 an"
         },

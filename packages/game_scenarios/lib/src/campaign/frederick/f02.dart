@@ -34,10 +34,12 @@ final frederickChotusitz = mission(
           (UnitType.dragoon, 27, 17), (UnitType.dragoon, 27, 18), (UnitType.dragoon, 26, 18),
         ], tag: 'vanguard'),
       ], warning: 2),
+      Trigger('lineStruck', GroupStruck({'line'}), []),
     ],
-    orders: const [
-      Order('austria', Assault(), groups: {'first'}),
-      Order('austria', Assault(), groups: {'line'}, when: AnyOf([InStage('flank'), RoundReached(10)])),
+    orders: [
+      const Order('austria', Assault(), groups: {'first'}),
+      const Order('austria', Assault(), groups: {'line'}, when: AnyOf([InStage('flank'), RoundReached(10)])),
+      ...sally('austria', 'line', 'lineStruck', post: const Area(23, 6, 25, 14)),
     ],
     defeat: const [Not(HeldPlace(8, 9)), Not(Units(min: 6))],
     roundLimit: 35,
