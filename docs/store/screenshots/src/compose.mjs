@@ -12,6 +12,8 @@ const out = join(src, '..');
 const raw = process.argv[2] ?? join(out, 'raw');
 const text = JSON.parse(readFileSync(join(src, 'captions.json'), 'utf8'));
 const data = (f) => 'data:image/png;base64,' + readFileSync(f).toString('base64');
+// SHOTS=6-campaign,7-battle: only these are drawn again, the others stay as they are.
+const wanted = (name) => !process.env.SHOTS || process.env.SHOTS.split(',').includes(name);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 // raw folder, store folder, width, height
@@ -38,7 +40,7 @@ for (const lang of ['de', 'en']) {
     // The game picture keeps its shape and fills what is below the caption.
     const ih = h - band - margin;
     const iw = Math.round(ih * w / h);
-    for (const s of text.shots) {
+    for (const s of text.shots.filter((s) => wanted(s.file))) {
       await shot(w, h, `<div style="width:${w}px;height:${h}px;background:#131a27;position:relative">
         <div style="height:${band}px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 ${margin}px;
           color:#e6c47f;font-weight:700;font-size:${Math.round(w * 0.062)}px;line-height:1.2;text-wrap:balance">${esc(s[lang])}</div>
@@ -48,7 +50,7 @@ for (const lang of ['de', 'en']) {
     }
   }
   // Feature graphic 1024 x 500: a piece of the real map, the name and one line.
-  await shot(1024, 500, `<div style="width:1024px;height:500px;position:relative;overflow:hidden;background:#131a27">
+  if (wanted('feature')) await shot(1024, 500, `<div style="width:1024px;height:500px;position:relative;overflow:hidden;background:#131a27">
       <img src="${data(join(raw, lang, 'ipad13', '1-realm.png'))}" style="position:absolute;width:1360px;left:230px;top:-660px">
       <div style="position:absolute;inset:0;background:linear-gradient(90deg,#131a27 0%,#131a27 40%,rgba(19,26,39,0) 62%)"></div>
       <div style="position:absolute;left:56px;top:0;height:500px;width:420px;display:flex;flex-direction:column;justify-content:center">

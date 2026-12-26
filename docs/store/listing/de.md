@@ -39,8 +39,12 @@ KÄMPFEN UND VERHANDELN
 • Schließe Nichtangriffspakte und Bündnisse, handle, spioniere oder erkläre den Krieg.
 • Fällt deine Hauptstadt, hast du 15 Runden, um sie zurückzuholen oder eine neue zu ernennen.
 
+KAMPAGNE
+• 100 Missionen in zehn Kapiteln, von der Antike bis in die Moderne.
+• Nach den Grundlagen folgen neun Feldherren-Leben, von Alexander und Hannibal über Napoleon bis Eisenhower und zu Elin Varga, einer erfundenen Figur der Moderne.
+• Jedes dieser neun Kapitel endet mit einer großen Schlacht.
+
 SPIELEN, WIE DU WILLST
-• Kampagne mit 100 Missionen in zehn Kapiteln, von den Grundlagen bis in die Moderne.
 • Europa-Szenarien: heute oder im Mittelalter um 1300.
 • Karteneditor: forme eigene Karten, setze Startplätze, exportiere und importiere sie.
 • Freies Spiel auf zufälligen Karten gegen bis zu acht Gegner mit Namen aus Geschichte und Sage, sechs Schwierigkeitsstufen und verschiedenen Spielweisen.
