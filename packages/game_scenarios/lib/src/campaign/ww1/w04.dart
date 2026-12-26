@@ -41,21 +41,19 @@ final yser = mission(
       ...block(UnitType.machineGunTeam, 36, 6, 4, wide: 1, tag: 'fourth'),
       ...block(UnitType.cannon, 36, 12, 3, wide: 1, tag: 'fourth'),
     ], ww1Techs, enemyFood),
-    // German storm troops have got to the sluice house first.
-    scripted('post', 'Sluice post', SeatRole.guard, [
-      ...block(UnitType.machineGunTeam, 9, 6, 3, wide: 4, tag: 'post'),
-      ...block(UnitType.soldierTroop, 9, 7, 8, wide: 4, tag: 'post'),
-    ], ww1Techs, enemyFood),
     scripted('dike', 'Dike battery', SeatRole.guard, [
       for (final x in const [31, 33, 35, 37]) Piece.unit(UnitType.howitzer, x, 18, tag: 'dike'),
       ...block(UnitType.soldierTroop, 32, 16, 4), ...block(UnitType.machineGunTeam, 31, 17, 4, wide: 8),
+      // Storm troops of theirs have got to the sluice house first; the flood does not reach them.
+      ...block(UnitType.machineGunTeam, 9, 6, 3, wide: 4, tag: 'post'),
+      ...block(UnitType.soldierTroop, 9, 7, 8, wide: 4, tag: 'post'),
     ], ww1Techs, enemyFood),
   ],
   wars: const [
-    War([you, 'fourth']), War([you, 'dike']), War([you, 'post']), War(['belgians', 'fourth']), War(['belgians', 'dike']),
+    War([you, 'fourth']), War([you, 'dike']), War(['belgians', 'fourth']), War(['belgians', 'dike']),
     War(['british', 'fourth']), War(['british', 'dike']),
   ],
-  alliances: const [Alliance([you, 'belgians']), Alliance([you, 'british']), Alliance(['belgians', 'british']), Alliance(['fourth', 'dike']), Alliance(['fourth', 'post']), Alliance(['dike', 'post'])],
+  alliances: const [Alliance([you, 'belgians']), Alliance([you, 'british']), Alliance(['belgians', 'british']), Alliance(['fourth', 'dike'])],
   objectives: Objectives(
     stages: [
       const Stage('water', [Goal('water', GroupIn({'keepers'}, _sluice, min: 2))], triggers: [
@@ -63,11 +61,11 @@ final yser = mission(
       ]),
       const Stage('out', [Goal('out', GroupBeaten('dike'))]),
     ],
-    orders: const [
-      // Shot at, the post comes out: no gun takes it apart from afar.
-      Order('post', Assault(), when: GroupStruck({'post'})),
-      Order('belgians', Hold(Area(15, 7, 19, 15))),
-      Order('british', Hold(Area(15, 2, 22, 7))),
+    orders: [
+      // Shot at by guns that no army covers, the post comes out.
+      Order('dike', const Assault(), groups: {'post'}, when: gunsAlone('post', const Area(6, 1, 16, 14))),
+      const Order('belgians', Hold(Area(15, 7, 19, 15))),
+      const Order('british', Hold(Area(15, 2, 22, 7))),
     ],
     defeat: const [Not(GroupLeft({'keepers'}, min: 2)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 50,
