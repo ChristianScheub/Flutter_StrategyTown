@@ -150,13 +150,14 @@ class FullVersion extends ValueNotifier<FullVersionState> {
     for (final purchase in purchases) {
       // Google Play names no product when a payment is cancelled or fails: while one is running, it is ours.
       final unnamed = purchase.productID.isEmpty && value.step == PurchaseStep.working;
+      var stored = true;
       if (purchase.productID == fullVersionProduct || unnamed) {
         switch (purchase.status) {
           case PurchaseStatus.purchased || PurchaseStatus.restored:
             if (unnamed) {
               if (!_disposed) value = value.copyWith(step: PurchaseStep.idle);
             } else {
-              await _own();
+              stored = await _own();
             }
           case PurchaseStatus.pending:
             if (!_disposed && !value.owned) value = value.copyWith(step: PurchaseStep.pending);
@@ -169,7 +170,7 @@ class FullVersion extends ValueNotifier<FullVersionState> {
         }
       }
       // Confirmed after the unlock is stored: if the app dies in between, the next start restores and confirms it.
-      if (purchase.pendingCompletePurchase) {
+      if (stored && purchase.pendingCompletePurchase) {
         try {
           await _shop!.complete(purchase);
         } catch (e) {
@@ -182,12 +183,19 @@ class FullVersion extends ValueNotifier<FullVersionState> {
     if (lost) unawaited(restore(quiet: true));
   }
 
-  Future<void> _own() async {
+  /// Unlocks, also when the device cannot store it: the player has paid. False then, and the purchase is left
+  /// unconfirmed, so that the store reports it again.
+  Future<bool> _own() async {
     // Found again at a later start: nothing new to say.
-    if (value.owned) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_ownedKey, true);
+    if (value.owned) return true;
+    var stored = false;
+    try {
+      stored = await (await SharedPreferences.getInstance()).setBool(_ownedKey, true);
+    } catch (e) {
+      debugPrint('The full version could not be stored: $e');
+    }
     if (!_disposed) value = value.copyWith(owned: true, step: PurchaseStep.thanks);
+    return stored;
   }
 
   void _failed(Object? error) {

@@ -50,6 +50,8 @@ dependencies:
   audioplayers: ^6.8.1
 
 dev_dependencies:
+  # Stands in for a device that cannot store (test/store).
+  shared_preferences_platform_interface: ^2.4.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

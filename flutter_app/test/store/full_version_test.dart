@@ -5,6 +5,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'fake_shop.dart';
 
@@ -23,6 +24,14 @@ Future<(FullVersion, FakeShop)> _started([FakeShop? given]) async {
   await version.start();
   await _settle();
   return (version, shop);
+}
+
+/// A device with no room left.
+class _FullStorage extends InMemorySharedPreferencesStore {
+  _FullStorage() : super.empty();
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) => throw StateError('no space left');
 }
 
 void main() {
@@ -171,6 +180,17 @@ void main() {
     await _started(shop);
     await _settle();
     expect(shop.confirmed, hasLength(1));
+  });
+
+  test('a purchase the device cannot store unlocks anyway and is left unconfirmed', () async {
+    final (version, shop) = await _started();
+    SharedPreferencesStorePlatform.instance = _FullStorage();
+    addTearDown(() => SharedPreferences.setMockInitialValues({}));
+    await version.buy();
+    shop.report([_purchase(PurchaseStatus.purchased, unconfirmed: true)]);
+    await _settle();
+    expect(version.value.access.full, isTrue);
+    expect(shop.confirmed, isEmpty);
   });
 
   test('an unreachable store is said, and asking again finds it', () async {
