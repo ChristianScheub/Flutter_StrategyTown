@@ -65,6 +65,9 @@ class MapDescription {
 
   /// Units of a mission on their way (see the HUD's arrival card).
   final List<Coming> arrivals;
+
+  /// The ground the current goals of a mission are about, outlined on the map.
+  final List<Area> goalAreas;
   final List<WaitingUnit> waiting;
   final void Function(Position?)? onNearWaiting;
 
@@ -116,6 +119,7 @@ class MapDescription {
     this.settlerSites = const [],
     this.rallyFlags = const [],
     this.arrivals = const [],
+    this.goalAreas = const [],
     this.waiting = const [],
     this.onNearWaiting,
     this.rallyPath = const [],

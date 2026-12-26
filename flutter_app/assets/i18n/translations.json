@@ -7155,6 +7155,9 @@
       "actStamp": "Act {{number}} · {{name}}",
       "newGoal": "New goal: {{goals}}",
       "newGoal_plural": "New goals: {{goals}}",
+      "partDone": "Part {{done}} of {{total}} done",
+      "part": "Part {{number}} of {{total}}",
+      "newEnemies": "New enemies have appeared.",
       "waitingHere": "Waiting here.",
       "waitingByRound": "They join you by round {{round}} at the latest.",
       "arrive": {
@@ -16026,6 +16029,9 @@
       "actStamp": "Akt {{number}} · {{name}}",
       "newGoal": "Neues Ziel: {{goals}}",
       "newGoal_plural": "Neue Ziele: {{goals}}",
+      "partDone": "Abschnitt {{done}} von {{total}} geschafft",
+      "part": "Abschnitt {{number}} von {{total}}",
+      "newEnemies": "Neue Gegner sind aufgetaucht.",
       "waitingHere": "Wartet hier.",
       "waitingByRound": "Sie schließen sich dir spätestens in Runde {{round}} an.",
       "arrive": {

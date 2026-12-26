@@ -352,6 +352,11 @@ class _VictoryViewState extends State<VictoryView> {
         Text(context.t('campaign:$id.title'),
             style: const TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
+        if (objectives.battle == null && objectives.stages.length > 1)
+          Text(
+              context.t('campaign:part',
+                  args: {'number': objectives.stages.indexOf(stage) + 1, 'total': objectives.stages.length}),
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
         for (final g in stage.goals) _step(g.when.holds(view), context.t('campaign:$id.goal.${g.id}')),
         for (final g in objectives.stars)
           Padding(

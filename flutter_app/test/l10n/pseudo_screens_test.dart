@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
+import 'package:flutter_city_frontend/ui3d/hud/part_news.dart';
+import 'package:flutter_city_frontend/ui3d/hud/part_stamp.dart';
 import 'package:flutter_city_frontend/screens/about/about_window.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/editor/map_draft.dart';
@@ -121,6 +123,11 @@ final _pages = <String, Widget Function()>{
             showLabel: context.t('campaign:showOnMap'),
             onShow: _nothing,
           ))),
+  'a part of a mission done': () => const PartStamp(
+      news: PartNews(
+          mission: 'genghis_01', done: 1, total: 2, finished: ['camp'], goals: ['cart'], newEnemies: true, place: Position(x: 4, y: 16)),
+      onDone: _nothing,
+      onShow: _nothing),
   'great battle': () => _actPanel(),
   'great battle with its goals': () => _actPanel(),
   'great battle near its round limit': () => _actPanel(turn: 88),

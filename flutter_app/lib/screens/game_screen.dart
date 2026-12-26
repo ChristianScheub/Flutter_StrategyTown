@@ -83,6 +83,8 @@ import '../services/autopilot/combat_runner.dart';
 import '../ui3d/hud/cyber_panel.dart';
 import '../ui3d/hud/plan_panel.dart';
 import '../ui3d/hud/mode_chip.dart';
+import '../ui3d/hud/part_news.dart';
+import '../ui3d/hud/part_stamp.dart';
 import '../ui3d/hud/round_digest_sheet.dart';
 import '../services/autopilot/round_digest.dart';
 import '../services/autopilot/mode_provider.dart';
@@ -293,6 +295,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final ValueNotifier<BattleView?> _actView = ValueNotifier(null);
   Route<void>? _actRoute;
   Timer? _actTimer;
+
+  /// The next part of a mission waiting to be shown, and its full screen while it is up.
+  PartNews? _partDue;
+  Timer? _partTimer;
+  Route<void>? _partRoute;
 
   /// The arrivals of a mission whose card was closed or used.
   final Set<String> _toldArrivals = {};
@@ -665,6 +672,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _done.clear();
     _actSeen = BattleView.of(game)?.act;
     _dropBattleNews();
+    _dropPartNews();
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
     _autoSaver.reset();
@@ -733,6 +741,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   void dispose() {
     _verdictAt.dispose();
     _actTimer?.cancel();
+    _partTimer?.cancel();
     _spotTimer?.cancel();
     _actView.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -1167,6 +1176,75 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _spot = null;
     final route = _actRoute;
     _actRoute = null;
+    if (route != null && route.isActive) route.navigator?.removeRoute(route);
+  }
+
+  /// A mission in parts moves on: a full screen says what was done and what is to do now. Like a new act it waits for
+  /// the player's turn and, after a move of their own, until the map has shown it; and it waits for whatever else is
+  /// on the screen, so that two are never shown at once.
+  void _trackPart(GameState? previous, GameState next) {
+    final progress = next.scenario?.objectives;
+    if (progress == null || progress.verdict != null || previous?.scenario?.id != next.scenario?.id) {
+      _dropPartNews();
+      return;
+    }
+    var news = PartNews.between(previous, next, known: _known(next));
+    if (news == null) return;
+    // (one not shown yet is told together with the new one)
+    if (_partDue case final waiting? when waiting.mission == news.mission) news = news.after(waiting);
+    _partDue = news;
+    final side = progress.side;
+    final ownMove = previous!.currentPlayerId == side && next.currentPlayerId == side && previous.turn == next.turn;
+    _waitForPart(ownMove ? _ownMoveShown : const Duration(milliseconds: 50));
+  }
+
+  void _waitForPart(Duration wait) {
+    _partTimer?.cancel();
+    _partTimer = Timer(wait, _showPartNews);
+  }
+
+  void _showPartNews() {
+    final news = _partDue;
+    if (!mounted || news == null || _partRoute != null) return;
+    final state = ref.read(gameStateProvider);
+    final progress = state.scenario?.objectives;
+    if (progress == null || progress.verdict != null) return;
+    final free = state.currentPlayerId == progress.side &&
+        !ref.read(modeRunnerProvider).running &&
+        _eraMoment == null &&
+        !_noticeUp(state) &&
+        !_reportUp(state) &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    if (!free) return _waitForPart(const Duration(milliseconds: 500));
+    _partDue = null;
+    final route = RawDialogRoute<void>(
+      barrierDismissible: false,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (dialogContext, _, _) => PartStamp(
+        news: news,
+        onDone: () => Navigator.of(dialogContext).maybePop(),
+        onShow: news.place == null
+            ? null
+            : () {
+                Navigator.of(dialogContext).maybePop();
+                _showGoal(news.place!);
+              },
+      ),
+    );
+    _partRoute = route;
+    Navigator.of(_dialogContext, rootNavigator: true).push(route).whenComplete(() {
+      if (identical(_partRoute, route)) _partRoute = null;
+      if (mounted && _partDue != null) _waitForPart(const Duration(milliseconds: 50));
+    });
+  }
+
+  void _dropPartNews() {
+    _partTimer?.cancel();
+    _partTimer = null;
+    _partDue = null;
+    final route = _partRoute;
+    _partRoute = null;
     if (route != null && route.isActive) route.navigator?.removeRoute(route);
   }
 
@@ -1801,7 +1879,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onStats: _showEmpire,
             // A mission shows its goals there; other games the countdowns of captured capitals.
             missionPanel: Campaign.byId(gameState.scenario?.id ?? '') != null
-                ? MissionPanel(state: gameState, onLookAt: _showGoal)
+                ? MissionPanel(
+                    state: gameState, known: _known(gameState), game: ref.watch(gameGenerationProvider), onLookAt: _showGoal)
                 : gameState.isCurrentPlayerHuman && CapitalPanel.claimsOf(gameState, gameState.currentPlayerId).isNotEmpty
                     ? CapitalPanel(
                         state: gameState,
@@ -2261,6 +2340,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       explored: _explored,
       rallyFlags: _rallyFlags(gameState),
       arrivals: Coming.of(gameState),
+      goalAreas: PartNews.goalAreas(gameState),
       waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
       rallyPath: _rallyPath(gameState, selection),
       travelDestinations: [
@@ -3407,6 +3487,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackReport(previous, next);
       _trackEra(previous, next);
       _trackBattle(previous, next);
+      _trackPart(previous, next);
       _trackArrivals(previous, next);
       _trackWaiting(previous, next);
       _trackPromotions(previous, next);

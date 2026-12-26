@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import 'act_panel.dart';
 import 'hud_style.dart';
+import 'part_news.dart';
 import 'scroll_hint.dart';
 
 /// Told up the tree when the goals are opened or closed: the HUD gives the open ones more room.
@@ -19,10 +20,16 @@ class GoalsOpened extends Notification {
 class MissionPanel extends StatefulWidget {
   final GameState state;
 
+  /// [state] as the player knows it: a goal shows no unit they cannot see. Null: all of it.
+  final GameState? known;
+
+  /// Which game is played: another one, or one loaded, starts without a dot.
+  final int game;
+
   /// Moves the map to a place (used by the act panel).
   final void Function(Position)? onLookAt;
 
-  const MissionPanel({super.key, required this.state, this.onLookAt});
+  const MissionPanel({super.key, required this.state, this.known, this.game = 0, this.onLookAt});
 
   @override
   State<MissionPanel> createState() => _MissionPanelState();
@@ -30,6 +37,17 @@ class MissionPanel extends StatefulWidget {
 
 class _MissionPanelState extends State<MissionPanel> {
   bool? _open;
+
+  /// The part whose goals were seen last: a new one puts a dot on the folded button until it is opened.
+  late String _seen = widget.state.scenario!.objectives!.stage;
+
+  @override
+  void didUpdateWidget(MissionPanel old) {
+    super.didUpdateWidget(old);
+    if (old.game != widget.game || old.state.scenario!.id != widget.state.scenario!.id) {
+      _seen = widget.state.scenario!.objectives!.stage;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,13 +57,19 @@ class _MissionPanelState extends State<MissionPanel> {
     final objectives = ObjectiveLibrary.of(id);
     if (objectives.battle != null) return ActPanel(state: state, onLookAt: widget.onLookAt);
     final open = _open ?? MediaQuery.sizeOf(context).shortestSide >= 600;
+    if (open) _seen = progress.stage;
     if (!open) {
       return Container(
         decoration: HudStyle.box(),
         child: IconButton(
           key: const ValueKey('mission-goals-open'),
           tooltip: HudStyle.hoverTip(context, context.t('campaign:goals')),
-          icon: const Icon(Icons.flag_outlined, color: HudStyle.gold),
+          icon: Badge(
+            key: const ValueKey('mission-goals-new'),
+            isLabelVisible: _seen != progress.stage,
+            smallSize: 10,
+            child: const Icon(Icons.flag_outlined, color: HudStyle.gold),
+          ),
           onPressed: () {
             setState(() => _open = true);
             const GoalsOpened(true).dispatch(context);
@@ -60,7 +84,8 @@ class _MissionPanelState extends State<MissionPanel> {
       final holds = g.when.holds(view);
       // A bonus goal is only counted at the end: it shows no tick before.
       final icon = bonus ? Icons.star_border : (holds ? Icons.check_circle : Icons.radio_button_unchecked);
-      final place = widget.onLookAt == null ? null : g.at;
+      // (a goal that names no place of its own shows the one its condition is about; a bonus goal shows none)
+      final place = widget.onLookAt == null ? null : g.at ?? (bonus ? null : PartNews.placeOf(g.when, view, widget.known ?? state));
       final row = Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -116,6 +141,12 @@ class _MissionPanelState extends State<MissionPanel> {
             },
           ),
         ]),
+        if (objectives.stages.length > 1)
+          Text(
+              context.t('campaign:part',
+                  args: {'number': objectives.stages.indexOf(stage) + 1, 'total': objectives.stages.length}),
+              key: const ValueKey('mission-part'),
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         for (final g in stage.goals) goal(g, bonus: false),
         for (final g in objectives.stars) goal(g, bonus: true),
         if (objectives.roundLimit != null)

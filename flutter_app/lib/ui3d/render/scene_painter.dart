@@ -138,6 +138,9 @@ class SceneOverlay {
   /// Units of a mission on their way: a mark on the tile where each arrives.
   final List<Coming> arrivals;
 
+  /// See [GameMap3D.goalAreas].
+  final List<Area> goalAreas;
+
   /// Units waiting to be handed over: grey, with their name.
   final List<WaitingUnit> waiting;
   final List<Position> rallyPath;
@@ -185,6 +188,7 @@ class SceneOverlay {
     this.settlerSites = const [],
     this.rallyFlags = const [],
     this.arrivals = const [],
+    this.goalAreas = const [],
     this.waiting = const [],
     this.rallyPath = const [],
     this.founding,
@@ -461,6 +465,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.events case final marks?) _battleMarks(canvas, marks);
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
       if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
+      if (overlay.goalAreas.isNotEmpty) _goalAreas(canvas);
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
@@ -1350,6 +1355,39 @@ class ScenePainter extends CustomPainter {
       canvas.scale(k);
       paintArrivalMark(canvas, Offset.zero, coming.kind, coming.rounds, 28);
       canvas.restore();
+    }
+  }
+
+  /// A gold line round the ground of each goal, along the outer edges of its tiles.
+  void _goalAreas(Canvas canvas) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    final shadow = Paint()
+      ..color = const Color(0x99000000)
+      ..strokeWidth = 5 * k
+      ..strokeCap = StrokeCap.round;
+    final line = Paint()
+      ..color = HudStyle.gold
+      ..strokeWidth = 2.5 * k
+      ..strokeCap = StrokeCap.round;
+    for (final paint in [shadow, line]) {
+      for (final area in overlay.goalAreas) {
+        // One side of the tile at [x], [y], from one of its corners to another.
+        void side(int x, int y, int ax, int ay, int bx, int by) {
+          if (!_shows(x, y)) return;
+          final h = field.standHeight(x, y);
+          canvas.drawLine(IsoProjection.toBase((x + ax).toDouble(), (y + ay).toDouble(), h),
+              IsoProjection.toBase((x + bx).toDouble(), (y + by).toDouble(), h), paint);
+        }
+
+        for (var x = area.left; x <= area.right; x++) {
+          side(x, area.top, 0, 0, 1, 0);
+          side(x, area.bottom, 0, 1, 1, 1);
+        }
+        for (var y = area.top; y <= area.bottom; y++) {
+          side(area.left, y, 0, 0, 0, 1);
+          side(area.right, y, 1, 0, 1, 1);
+        }
+      }
     }
   }
 

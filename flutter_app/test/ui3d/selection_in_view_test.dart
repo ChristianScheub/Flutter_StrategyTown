@@ -80,6 +80,9 @@ void main() {
       }
       c.read(gameControllerProvider).selectUnit(c.read(gameStateProvider).units.first.id);
       c.read(gameControllerProvider).foundCity();
+      await frames(tester, 20);
+      // The city was the first part of the mission: the window that says so is closed before the map is tried.
+      await tester.tap(find.byKey(const ValueKey('partContinue')));
       await frames(tester);
       c.read(gameControllerProvider).clearSelection();
       await frames(tester);
