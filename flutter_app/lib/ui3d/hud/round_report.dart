@@ -556,6 +556,7 @@ class RoundReport {
         case AutoNoticeKind.cancelled:
           out.add(ReportEntry(ReportSection.needsYou, Icons.warning_amber_rounded, HudStyle.bad, n.text, at: at, needs: true));
         case AutoNoticeKind.enemyNear:
+        case AutoNoticeKind.tooRisky:
         case AutoNoticeKind.blocked:
         case AutoNoticeKind.waiting:
         case AutoNoticeKind.waitingToBuild:

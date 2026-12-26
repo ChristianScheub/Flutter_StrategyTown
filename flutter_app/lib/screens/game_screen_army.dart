@@ -668,6 +668,21 @@ extension _ArmyCommand on _GameScreenState {
     final result = runner.setMarch([for (final u in units) u.id], draft.target);
     final group = result.group;
     final name = armyName(units);
+    if (result.attacking.isNotEmpty) {
+      // What was struck at once has been told; who still walks is told when it strikes.
+      final now = ref.read(gameStateProvider);
+      var turns = 0;
+      for (final id in result.attacking) {
+        final unit = GameState.unitById(now.units, id);
+        final left = unit == null || !runner.hasOrder(id) ? null : runner.travelTurns(now, unit);
+        if (left != null && left > turns) turns = left;
+      }
+      final building = runner.asKnown(now).getBuildingAt(result.destination!);
+      if (turns > 0 && building != null) {
+        _troopNotice(context.t('travelOrders:attackIn', count: turns, args: {'name': name, 'building': building.type.nameIn(context)}));
+      }
+      return;
+    }
     if (group == null) {
       _troopNotice(result.refused == null
           ? context.t('gameScreenArmy:cannotMarchThere')

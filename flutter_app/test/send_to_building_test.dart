@@ -140,7 +140,74 @@ void main() {
   });
 
   test('an order to attack is kept in a saved game', () {
-    const order = AutoOrder.travel(at, assault: true, group: 'g', then: at);
+    const order = AutoOrder.travel(at, assault: true, group: 'g');
     expect(AutoOrder.fromJson(order.toJson()), order);
+  });
+
+  test('the chip blames the towers, not an enemy unit far away', () {
+    final s = scene(BuildingType.defensiveTower, unit: UnitType.knight);
+    final g = Game(s.copyWith(units: [
+      for (final u in s.units) u.id == 'u' ? u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: 1)) : u,
+      unitAt(UnitType.knight, 22, 23, owner: 'ai_player', id: 'far'),
+    ]));
+    g.runner.setTravel('u', at);
+    g.endTurns(6);
+    final unit = GameState.unitById(g.state.units, 'u')!;
+    expect(g.runner.travelRisky(g.state, unit), isTrue);
+    expect(g.runner.travelWaitsFor(g.state, unit), isNull);
+  });
+
+  test('a city taken by one of three: later rounds say nothing of an attack without effect', () {
+    final s = scene(BuildingType.cityCenter, unit: UnitType.knight);
+    final g = Game(s.copyWith(units: [...s.units, unitAt(UnitType.knight, 2, 5, id: 'v'), unitAt(UnitType.knight, 2, 6, id: 'w')]));
+    for (final id in ['u', 'v', 'w']) {
+      g.runner.setTravel(id, at);
+    }
+    g.endTurns(30);
+    expect(g.told.where((t) => t.contains('no effect')), isEmpty);
+  });
+
+  test('a stack march to a tower waits where each would be destroyed', () {
+    final s = scene(BuildingType.defensiveTower, unit: UnitType.knight);
+    Unit weak(Unit u) => u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: 5));
+    final g = Game(s.copyWith(units: [
+      for (final u in s.units) u.id == 'u' ? weak(u) : u,
+      weak(unitAt(UnitType.knight, 2, 5, id: 'v')),
+    ]));
+    g.runner.setMarch(['u', 'v'], at);
+    g.endTurns(10);
+    expect(GameState.unitById(g.state.units, 'u'), isNotNull);
+    expect(GameState.unitById(g.state.units, 'v'), isNotNull);
+    g.runner.goAnyway('u');
+    expect(g.runner.orderOf('v')?.anyway, isTrue, reason: 'one decision for the stack');
+  });
+
+  test('a stack already beside the building attacks it', () {
+    final s = scene(BuildingType.farm);
+    const beside = Position(x: 11, y: 5);
+    final g = Game(s.copyWith(units: [
+      for (final u in s.units) u.id == 'u' ? u.copyWith(position: beside) : u,
+      unitAt(UnitType.rider, beside.x, beside.y, id: 'v'),
+    ]));
+    g.runner.setMarch(['u', 'v'], at);
+    g.endTurns(2);
+    expect(g.target.ownerID, 'player');
+  });
+
+  test('a building hidden by the fog is not named and the trip is no attack', () {
+    final g = Game(scene(BuildingType.farm));
+    final hidden = AutoHarvestRunner(
+        read: () => g.state,
+        dispatch: g.dispatch,
+        schedule: (f) => f(),
+        asKnown: (s) => s.copyWith(buildings: [for (final b in s.buildings) if (b.id != 'target') b]));
+    final text = TravelButton.sendTo(hidden, g.state, 'u', at);
+    expect(text, isNot(contains('Farm')));
+    expect(hidden.orderOf('u')?.assault ?? false, isFalse);
+  });
+
+  test('a rally point under an enemy building is refused as before', () {
+    final g = Game(scene(BuildingType.farm));
+    expect(g.runner.sendToRally('u', at, 'home'), TravelRefusal.cannotEnter);
   });
 }

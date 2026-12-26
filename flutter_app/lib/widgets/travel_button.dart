@@ -197,7 +197,8 @@ class TravelButton extends ConsumerWidget {
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return null;
     final free = AutoTravelService.canStandOn(state, unit, position);
-    final foe = free ? null : CombatRules.hostileBuildingAt(state, unit.ownerID, position);
+    // (only what the player knows is named)
+    final foe = free ? null : CombatRules.hostileBuildingAt(runner.asKnown(state), unit.ownerID, position);
     final boarding = !free && foe == null && AutoTravelService.shipAt(state, unit, position) != null;
     final refused = runner.setTravel(unitId, position, build: build);
     final name = unit.type.nameIn(null);
