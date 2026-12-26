@@ -29,9 +29,10 @@ final tunisPocket = mission(
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 13000)),
     scripted('hill', 'Hill garrison', SeatRole.guard, [
       for (final (x, y) in _hills) fortress(x, y),
-      ...block(UnitType.soldierTroop, 29, 6, 9, wide: 3), ...block(UnitType.soldierTroop, 29, 17, 9, wide: 3),
-      for (final y in const [5, 10, 16, 21]) Piece.unit(UnitType.machineGunTeam, 28, y),
-      Piece.unit(UnitType.antiTankGun, 26, 9), Piece.unit(UnitType.antiTankGun, 26, 17),
+      ...block(UnitType.soldierTroop, 29, 6, 9, wide: 3, tag: 'north'), ...block(UnitType.soldierTroop, 29, 17, 9, wide: 3, tag: 'south'),
+      for (final y in const [5, 10]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'north'),
+      for (final y in const [16, 21]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'south'),
+      Piece.unit(UnitType.antiTankGun, 26, 9, tag: 'north'), Piece.unit(UnitType.antiTankGun, 26, 17, tag: 'south'),
     ], ww2Techs, enemyFood),
     scripted('reserve', 'Tunis reserve', SeatRole.assault, [
       house(33, 13),
@@ -57,6 +58,8 @@ final tunisPocket = mission(
     ],
     orders: const [
       Order('reserve', Hold(Area(33, 1, 34, 21)), when: Not(AnyOf([Fired('breakout'), GroupStruck({'reserve'})]))),
+      Order('hill', Assault(), groups: {'north'}, when: GroupStruck({'north'})),
+      Order('hill', Assault(), groups: {'south'}, when: GroupStruck({'south'})),
       Order('ships', Flee(Area(36, 1, 38, 24))),
     ],
     defeat: const [

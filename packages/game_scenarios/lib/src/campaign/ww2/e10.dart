@@ -53,8 +53,9 @@ final normandy = mission(
     scripted('polish', 'Polish armour', SeatRole.guard, const [], ww2Techs, enemyFood),
     scripted('beach', 'Coast defence', SeatRole.guard, [
       for (final (x, y) in _bunkers) tower(x, y),
-      for (final (x, y) in _bunkers) Piece.unit(UnitType.machineGunTeam, x + 1, y),
-      Piece.unit(UnitType.antiTankGun, 16, 6), Piece.unit(UnitType.antiTankGun, 16, 15), Piece.unit(UnitType.antiTankGun, 16, 25),
+      for (final (x, y) in _bunkers) Piece.unit(UnitType.machineGunTeam, x + 1, y, tag: 'coast'),
+      Piece.unit(UnitType.antiTankGun, 16, 6, tag: 'coast'), Piece.unit(UnitType.antiTankGun, 16, 15, tag: 'coast'),
+      Piece.unit(UnitType.antiTankGun, 16, 25, tag: 'coast'),
     ], ww2Techs, enemyFood),
     scripted('seventh', 'Seventh Army', SeatRole.guard, [
       ...block(UnitType.tank, 30, 10, 8, wide: 2, tag: 'armour'), ...block(UnitType.heavyTank, 33, 10, 3, wide: 1, tag: 'armour'),
@@ -102,7 +103,14 @@ final normandy = mission(
       Order('british', Advance(Area(24, 20, 30, 26))),
       Order('seventh', Hold(Area(30, 10, 33, 29)), groups: {'armour'}, when: Not(AnyOf([Fired('reserve'), GroupStruck({'armour'})]))),
       Order('seventh', Assault(), groups: {'armour'}),
+      Order('seventh', Assault(), groups: {'hedge'}, when: GroupStruck({'hedge'})),
+      Order('seventh', Assault(), groups: {'garrison'}, when: GroupStruck({'garrison'})),
+      Order('beach', Assault(), when: GroupStruck({'coast'})),
+      // Once his fall would break the army, their general gets away when he is shot at.
+      Order('seventh', Flee(Area(42, 14, 46, 18)), groups: {'general'}, when: AllOf([InStage('pocket'), GroupStruck({'general'})])),
       Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
+      // Shot at before the pocket, they do not wait to be picked off.
+      Order('columns', Assault(), when: GroupStruck({'columns'})),
       Order('french', Advance(_gap)),
       Order('polish', Advance(_gap)),
     ],
