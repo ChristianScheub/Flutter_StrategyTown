@@ -1307,17 +1307,26 @@ class ScenePainter extends CustomPainter {
         IsoProjection.toBase(p.x + 1.0, p.y + 1.0, h),
         IsoProjection.toBase(p.x.toDouble(), p.y + 1.0, h),
       ], 2.5 * k);
-      final base = _groundOf(p);
-      paintWaitingFigure(canvas, base, unit.type, 30);
-      // Far out only the mark stays.
-      if (camera.zoom < .6 || unit.name.isEmpty) continue;
+      paintWaitingFigure(canvas, _groundOf(p), unit.type, 30);
+    }
+    // Far out only the marks stay.
+    if (camera.zoom < .6) return;
+    final zoom = camera.zoom;
+    final names = <String, TextPainter>{
+      for (final unit in overlay.waiting)
+        if (unit.name.isNotEmpty) unit.name: _signText(unit.name, 12, FontWeight.w700, HudStyle.text),
+    };
+    final signs = waitingSigns(
+        WaitingUnit.groups(overlay.waiting), (p) => _groundOf(p) * zoom, (name) => names[name]!.width + 14);
+    for (final (group, rect) in signs) {
+      final name = names[group.first.name]!;
+      final back = Rect.fromCenter(center: rect.center / zoom, width: rect.width * k, height: (name.height + 6) * k);
       canvas.save();
-      canvas.translate(base.dx, base.dy);
+      canvas.translate(back.center.dx, back.center.dy);
       canvas.scale(k);
-      final name = _signText(unit.name, 12, FontWeight.w700, HudStyle.text);
-      final back = Rect.fromCenter(center: const Offset(0, 30), width: name.width + 14, height: name.height + 6);
-      canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
-      name.paint(canvas, back.topLeft + const Offset(7, 3));
+      final box = Rect.fromCenter(center: Offset.zero, width: rect.width, height: name.height + 6);
+      canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
+      name.paint(canvas, box.topLeft + const Offset(7, 3));
       canvas.restore();
     }
   }

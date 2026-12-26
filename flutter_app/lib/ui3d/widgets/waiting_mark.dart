@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../hud/waiting_units.dart';
+
 const Color _grey = Color(0xFFC9CCD1);
 
 /// The grey figure of a unit that is not yet the player's, standing at [at] (the ground of its tile), [size] high: a
@@ -60,6 +62,38 @@ void _cart(Canvas canvas, Offset at, double size) {
     canvas.drawCircle(hub, 5 * u, line);
     canvas.drawCircle(hub, 1.4 * u, fill);
   }
+}
+
+/// Where the name signs stand, one for each of [groups]: under the middle of its figures, in screen pixels. [ground]
+/// is where a tile's ground lies on the screen, [width] how wide a sign is. A sign of several moves further down while
+/// it would cover a figure that is not its own ([others] are the grounds of the rest that stands there) or another sign.
+List<(List<WaitingUnit>, Rect)> waitingSigns(List<List<WaitingUnit>> groups, Offset Function(Position) ground,
+    double Function(String name) width, {Iterable<Position> others = const []}) {
+  final signs = <(List<WaitingUnit>, Rect)>[];
+  final figures = {
+    for (final g in groups) for (final u in g) u.place: ground(u.place),
+    for (final p in others) p: ground(p),
+  };
+  Rect figure(Offset at) => Rect.fromLTRB(at.dx - 14, at.dy - 26, at.dx + 14, at.dy + 2);
+  // Single ones first: theirs stands where it always did.
+  final ordered = [...groups]..sort((a, b) => a.length.compareTo(b.length));
+  for (final group in ordered) {
+    if (group.first.name.isEmpty) continue;
+    final grounds = [for (final u in group) ground(u.place)];
+    final middle = grounds.map((g) => g.dx).reduce((a, b) => a + b) / grounds.length;
+    final low = grounds.map((g) => g.dy).reduce((a, b) => a > b ? a : b);
+    var rect = Rect.fromCenter(center: Offset(middle, low + 30), width: width(group.first.name), height: 22);
+    if (group.length > 1) {
+      final own = {for (final u in group) u.place};
+      bool covers(Rect r) =>
+          signs.any((s) => s.$2.overlaps(r)) || figures.entries.any((e) => !own.contains(e.key) && figure(e.value).overlaps(r));
+      for (var step = 0; step < 6 && covers(rect); step++) {
+        rect = rect.translate(0, 22);
+      }
+    }
+    signs.add((group, rect));
+  }
+  return signs;
 }
 
 /// The broken line round the tile of [corners].
