@@ -7,7 +7,7 @@ Stand: Dezember 2026. Googles Regeln ändern sich: vor dem Veröffentlichen die 
 | | |
 |---|---|
 | Paketname | `de.scheub.rivalburg` |
-| Preis | 0,99 € (Bezahl-App, kein In-App-Kauf) |
+| Preis | kostenlos, mit einmaligem Kauf „Vollversion“ (`full_version`) für 2,99 € |
 | Werbung | keine („Enthält Werbung“: **Nein**) |
 | Datenschutzerklärung (URL) | `https://christianscheub.github.io/Flutter_StrategyTown/privacy.html` |
 
@@ -50,8 +50,8 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
 1. **Vor der ersten Veröffentlichung den Preis festlegen.** Eine einmal kostenlos angebotene App kann nicht mehr
    kostenpflichtig werden, nur unter neuem Paketnamen
    ([Hilfe](https://support.google.com/googleplay/android-developer/answer/6334373)).
-2. Händlerkonto (Zahlungsprofil) in der Play Console anlegen, Steuerangaben ausfüllen, Preis 0,99 € setzen und die
-   Länder wählen.
+2. Händlerkonto (Zahlungsprofil) in der Play Console anlegen, Steuerangaben ausfüllen, die App als kostenlos anlegen, den
+   einmaligen Kauf `full_version` („Vollversion“, 2,99 €) einrichten und die Länder wählen.
 3. **Händlerstatus (EU, Digital Services Act) angeben**, siehe unten. Wer eine App verkauft, ist in der Regel Händler;
    Google trifft diese Einordnung nicht für dich.
 4. Bei einem **persönlichen** Entwicklerkonto, das nach dem 13.11.2023 angelegt wurde: geschlossener Test mit
@@ -64,7 +64,7 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
    Funktionsgrafik 1024×500 und Screenshots ([screenshots/](screenshots/)).
 7. Die Datenschutzerklärung lesen und bestätigen. Sie beschreibt, was der Code tut; sie ist keine Rechtsberatung.
 
-## Was Google öffentlich anzeigt (Bezahl-App)
+## Was Google öffentlich anzeigt (App mit Kauf)
 
 Google hat die Regeln im November 2026 angekündigt bzw. geändert und prüft laut Berichten noch, weniger anzuzeigen.
 Vor dem Anlegen in der Play Console nachsehen.

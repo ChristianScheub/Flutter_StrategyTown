@@ -14,6 +14,8 @@ import 'hud_style.dart';
 import 'hud_window.dart';
 import 'more_pages.dart';
 import 'save_load_3d.dart';
+import '../../services/music/music_director.dart';
+import '../../widgets/music_window.dart';
 import '../../l10n/player_names.dart';
 
 /// The doors of the bottom bar.
@@ -688,12 +690,18 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-switch_player'), Icons.switch_account_outlined, context.t('hudNav:switchPlayer'), '', () => d.onAction('switch_player')),
       ];
 
-  List<_Entry> get _settingsRows => [
+  List<_Entry> get _settingsRows {
+    // The music window opens after More has closed: from what stays.
+    final over = Navigator.of(context).context;
+    return [
         _Entry(const ValueKey('more-ai_difficulty'), Icons.speed, context.t('hudNav:aiDifficulty'), '', () {}, page: _Page.difficulty),
         _Entry(const ValueKey('more-map_style'), Icons.terrain_outlined, context.t('hudNav:map'), ref.watch(mapStyleProvider).label, () => d.onAction('map_style')),
         if (ref.watch(mapStyleProvider) == MapStyle.realistic)
           _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), '', () {}, page: _Page.settings, body: const _MapDetailRow()),
-      ];
+        _Entry(const ValueKey('more-music'), Icons.music_note, context.t('music:title'),
+            ref.watch(musicProvider).enabled ? context.t('common:on') : context.t('common:off'), () => MusicWindow.show(over)),
+    ];
+  }
 
   List<_Entry> get _helpRows => [
         _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, context.t('hudNav:howToPlay'), '', () => d.onAction('how_to_play')),
