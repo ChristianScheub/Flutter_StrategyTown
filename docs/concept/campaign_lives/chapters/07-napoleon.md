@@ -44,8 +44,8 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 
 **Briefing**
 
-- EN: The British fleet lies in the harbour. Take the fort on the hill, drag your guns up, and the ships must leave.
-- DE: Die britische Flotte liegt im Hafen. Nimm das Fort auf dem Hügel, schaff deine Geschütze hinauf, und die Schiffe müssen fort.
+- EN: The British hold the harbour of Toulon. Take the fort on the hill and drag your guns up: from there they command the harbour.
+- DE: Die Briten halten den Hafen von Toulon. Nimm das Fort auf dem Hügel und schaff deine Geschütze hinauf: Von dort beherrschen sie den Hafen.
 
 **Goals** (stage by stage)
 
