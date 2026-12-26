@@ -34,7 +34,7 @@ GitHub → Repository → **Settings → Secrets and variables → Actions → N
 | `PLAY_SERVICE_ACCOUNT_JSON` | Schritte 2 bis 4 | nur der Upload |
 
 **Stand 26.12.2026:** Die vier Keystore-Secrets (ein Lauf von Hand hat ein signiertes AAB gebaut) und
-`PLAY_SERVICE_ACCOUNT_JSON` sind gesetzt, dann ist hier nichts zu tun. (Die iOS-Secrets fehlen ebenfalls; welche das sind,
+`PLAY_SERVICE_ACCOUNT_JSON` sind gesetzt, dann ist hier nichts zu tun. (Die iOS-Secrets fehlen noch; welche das sind,
 steht oben in `.github/workflows/release-ios.yml`.)
 
 Fehlen die Keystore-Secrets (in einer Kopie des Repositories, oder weil sie gelöscht wurden):
@@ -113,7 +113,7 @@ Name `PLAY_SERVICE_ACCOUNT_JSON`, Wert: der ganze Inhalt der JSON-Datei. Danach 
 
 Im Lauf unter **Summary** stehen Dateiname, versionCode und der Fingerabdruck des Zertifikats. Der Stand liegt danach
 bei den internen Testern (bis das Handy ihn anbietet, kann es dauern). Jeder Start von Hand und jeder Tag erreicht sie
-direkt: nur starten, was getestet werden soll.
+direkt, auch ein Start auf einem anderen Branch als main: nur starten, was getestet werden soll.
 
 ## Wenn der Upload scheitert
 
@@ -121,7 +121,7 @@ direkt: nur starten, was getestet werden soll.
 |---|---|
 | `Package not found: de.scheub.rivalburg` | App noch nicht angelegt oder noch nie ein AAB von Hand hochgeladen (Schritt 1) |
 | `The caller does not have permission` | Einladung oder Berechtigung fehlt (Schritt 3); neue Rechte können eine Weile brauchen |
-| `Only releases with status draft may be created on draft app` | Google hat die App noch nie geprüft: bis dahin im Workflow `status: draft` setzen und den Entwurf in der Console selbst freigeben |
+| `Only releases with status draft may be created on draft app` | Die App steht in der Play Console noch auf „Entwurf“: bis dahin im Workflow `status: draft` setzen und den Entwurf in der Console selbst freigeben. Nach Berichten anderer endet der Zustand mit der ersten von Google geprüften Version, etwa im geschlossenen Test |
 | `Version code … has already been used` | Denselben Lauf nicht noch einmal ausführen, sondern einen neuen starten |
 | `Google Play Android Developer API has not been used …` | API im Projekt nicht aktiviert (Schritt 2) |
 

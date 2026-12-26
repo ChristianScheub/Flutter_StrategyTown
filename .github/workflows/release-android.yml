@@ -2,7 +2,8 @@ name: Android APK
 
 # Builds a release APK of flutter_app on every change to the app on main and attaches it to
 # the run. A tag vX.Y.Z also publishes it as a GitHub release. Pull requests and other branches
-# do not build it (start it by hand with "Run workflow" when a branch needs an APK).
+# do not build it (start it by hand with "Run workflow" when a branch needs an APK; note that a run by hand also
+# releases that branch's bundle to the internal testers, see below).
 #
 # Started by hand or by a tag, it also builds the signed app bundle (AAB) for Google Play and, with
 # the secret PLAY_SERVICE_ACCOUNT_JSON, releases it on the internal testing track: the testers entered there get it.
