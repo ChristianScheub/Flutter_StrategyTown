@@ -2,12 +2,12 @@ name: Android APK
 
 # Builds a release APK of flutter_app on every change to the app on main and attaches it to
 # the run. A tag vX.Y.Z also publishes it as a GitHub release. Pull requests and other branches
-# do not build it (start it by hand with "Run workflow" when a branch needs an APK; note that a run by hand also
-# releases that branch's bundle to the internal testers, see below).
+# do not build it (start it by hand with "Run workflow" when a branch needs an APK).
 #
-# Started by hand or by a tag, it also builds the signed app bundle (AAB) for Google Play and, with
-# the secret PLAY_SERVICE_ACCOUNT_JSON, releases it on the internal testing track: the testers entered there get it.
-# Nothing goes to production (docs/store/play-upload.md). The bundle is only ever signed with the release key.
+# Only a tag vX.Y.Z also builds the signed app bundle (AAB) for Google Play and, with the secret
+# PLAY_SERVICE_ACCOUNT_JSON, releases it on the internal testing track: the testers entered there get it. The same
+# tag sends the iOS build to TestFlight (release-ios.yml). Merges and runs by hand send nothing to Google Play, and
+# nothing ever goes to production (docs/store/play-upload.md). The bundle is only ever signed with the release key.
 #
 # Signing: with the secrets below the APK is signed with your release key (the AAB needs them). Without
 # them it is signed with a debug key, so it installs and runs all the same, but a
@@ -40,7 +40,7 @@ permissions:
   contents: read
 
 concurrency:
-  # (a push to main must not cancel a run started by hand, which may be uploading)
+  # (a push to main must not cancel a run started by hand)
   group: android-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref_type != 'tag' }}
 
@@ -146,7 +146,7 @@ jobs:
 
   # The store build. In this workflow so that it counts with the same run number as the APK: the versionCode only goes up.
   aab:
-    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

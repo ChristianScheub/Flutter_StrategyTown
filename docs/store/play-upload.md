@@ -1,15 +1,16 @@
 # App Bundle zu Google Play hochladen
 
-`release-android.yml` baut das signierte App Bundle (AAB) für Google Play, wenn der Lauf **von Hand gestartet** wird
-oder ein Tag `v*` entsteht. Mit dem Secret `PLAY_SERVICE_ACCOUNT_JSON` gibt er es in der Testspur **Interner Test**
-frei: Die dort eingetragenen Tester bekommen es **ohne weiteren Klick**. Ohne das Secret hängt das AAB nur als
-Artefakt am Lauf, und der Lauf ist trotzdem grün. In die Produktion geht nie etwas automatisch.
+`release-android.yml` baut das signierte App Bundle (AAB) für Google Play **nur bei einem Tag `v*`**. Mit dem Secret
+`PLAY_SERVICE_ACCOUNT_JSON` gibt er es in der Testspur **Interner Test** frei: Die dort eingetragenen Tester bekommen
+es **ohne weiteren Klick**. Ohne das Secret hängt das AAB nur als Artefakt am Lauf, und der Lauf ist trotzdem grün.
+Derselbe Tag bringt iOS nach TestFlight ([ios-upload.md](ios-upload.md)) und legt das GitHub-Release an. Merges und
+Läufe von Hand schicken nichts zu Google Play; in die Produktion geht nie etwas automatisch.
 
 | | |
 |---|---|
 | Paketname | `de.scheub.rivalburg` |
 | versionCode | Laufnummer des Workflows: steigt mit jedem neuen Lauf |
-| versionName | Tag ohne `v`, sonst `version` aus `flutter_app/pubspec.yaml` |
+| versionName | Tag ohne `v` |
 | Signatur | Release-Keystore aus den GitHub-Secrets `ANDROID_KEYSTORE_*`, `ANDROID_KEY_*`; fehlt eines, bricht der Lauf ab |
 
 **Vorhandene Keystore-Secrets nicht ersetzen oder neu anlegen.** Der Keystore ist der Upload-Schlüssel der App; bei neuen
@@ -79,7 +80,7 @@ Die Schnittstelle kann keine App anlegen, und der Paketname muss in der Console 
 
 1. [Play Console](https://play.google.com/console) → **App erstellen** (Name und Angaben: [play-store.md](play-store.md);
    vorher dort den Abschnitt zum Preis lesen).
-2. Auf GitHub: **Actions** → **Android APK** → **Run workflow** (Branch `main`). Nach dem Lauf das Artefakt
+2. Einen Tag `v*` setzen (siehe [unten](#ein-release-hochladen)). Nach dem Lauf das Artefakt
    `StrategyTown-…-aab` herunterladen und entpacken.
 3. In der Play Console: **Testen und veröffentlichen → Tests → Interner Test** → **Neuen Release erstellen** → die
    `.aab` hochladen → speichern.
@@ -108,12 +109,13 @@ Name `PLAY_SERVICE_ACCOUNT_JSON`, Wert: der ganze Inhalt der JSON-Datei. Danach 
 
 ## Ein Release hochladen
 
-- Von Hand: **Actions → Android APK → Run workflow** (Branch wählen), oder
-- per Tag: `git tag v1.2.0 && git push origin v1.2.0`.
+Nur ein Tag `v*` baut das AAB und lädt es hoch; gesetzt wird er auf den Stand, der getestet werden soll:
+
+- `git tag v1.2.0 && git push origin v1.2.0`
 
 Im Lauf unter **Summary** stehen Dateiname, versionCode und der Fingerabdruck des Zertifikats. Der Stand liegt danach
-bei den internen Testern (bis das Handy ihn anbietet, kann es dauern). Jeder Start von Hand und jeder Tag erreicht sie
-direkt, auch ein Start auf einem anderen Branch als main: nur starten, was getestet werden soll.
+bei den internen Testern (bis das Handy ihn anbietet, kann es dauern). Jeder `v*`-Tag erreicht sie direkt, auch auf
+einem anderen Branch als main: nur taggen, was getestet werden soll.
 
 ## Wenn der Upload scheitert
 
@@ -122,7 +124,7 @@ direkt, auch ein Start auf einem anderen Branch als main: nur starten, was getes
 | `Package not found: de.scheub.rivalburg` | App noch nicht angelegt oder noch nie ein AAB von Hand hochgeladen (Schritt 1) |
 | `The caller does not have permission` | Einladung oder Berechtigung fehlt (Schritt 3); neue Rechte können eine Weile brauchen |
 | `Only releases with status draft may be created on draft app` | Die App steht in der Play Console noch auf „Entwurf“: bis dahin im Workflow `status: draft` setzen und den Entwurf in der Console selbst freigeben. Nach Berichten anderer endet der Zustand mit der ersten von Google geprüften Version, etwa im geschlossenen Test |
-| `Version code … has already been used` | Denselben Lauf nicht noch einmal ausführen, sondern einen neuen starten |
+| `Version code … has already been used` | Denselben Lauf nicht noch einmal ausführen, sondern einen neuen Tag setzen |
 | `Google Play Android Developer API has not been used …` | API im Projekt nicht aktiviert (Schritt 2) |
 
 ## Stand der Angaben
