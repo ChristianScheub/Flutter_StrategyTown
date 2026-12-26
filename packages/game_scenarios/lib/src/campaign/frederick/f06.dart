@@ -47,13 +47,15 @@ final frederickPrague = mission(
       Stage('wing', [Goal('wing', GroupBroken({'wing'}, fewerThan: 4))]),
       Stage('army', [Goal('army', GroupBroken({'army'}, fewerThan: 8))]),
     ],
+    // Shot at before the wing is broken, the reserve does not stand and take it.
+    triggers: const [Trigger('reserveStruck', GroupStruck({'reserve'}), [])],
     orders: const [
       // The old marshal stays behind his column.
       Order('schwerin', Advance(Area(14, 19, 16, 20)), groups: {'schwerin'}),
       Order('schwerin', Protect('schwerin'), groups: {'column'}, when: InStage('army')),
       Order('schwerin', Advance(Area(20, 19, 23, 20))),
       Order('army', Assault(), when: AllOf([InStage('army'), RoundReached(6)])),
-      Order('reserve', Assault(), when: InStage('army')),
+      Order('reserve', Assault(), when: AnyOf([InStage('army'), Fired('reserveStruck')])),
     ],
     defeat: const [Not(Units(min: 10))],
     roundLimit: 50,
