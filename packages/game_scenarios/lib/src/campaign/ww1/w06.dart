@@ -34,8 +34,8 @@ final somme = mission(
     scripted('first', 'First line', SeatRole.guard, [
       tower(15, 9), tower(15, 17),
       ...wallLine(14, 4, 22, gaps: {11, 15}),
-      for (final y in const [7, 10, 16, 19]) Piece.unit(UnitType.machineGunTeam, 16, y),
-      ...block(UnitType.soldierTroop, 17, 8, 7, wide: 1), ...block(UnitType.soldierTroop, 18, 13, 7, wide: 1),
+      for (final y in const [7, 10, 16, 19]) Piece.unit(UnitType.machineGunTeam, 16, y, tag: 'first'),
+      ...block(UnitType.soldierTroop, 17, 8, 7, wide: 1, tag: 'first'), ...block(UnitType.soldierTroop, 18, 13, 7, wide: 1, tag: 'first'),
     ], ww1Techs, enemyFood),
     scripted('second', 'Second Army', SeatRole.assault, [
       ...block(UnitType.soldierTroop, 34, 7, 14, wide: 2, tag: 'ring'),
@@ -68,9 +68,12 @@ final somme = mission(
       // While the army pushes east, a German column strikes at the start line from the north.
       Trigger('raid', const RoundReached(22), warning: 2, [Spawn('second', wave(UnitType.dragoon, 1, 1, 6, wide: 4), tag: 'raid')]),
     ],
-    orders: const [Order('british', Hold(_village))],
+    orders: [
+      const Order('british', Hold(_village)),
+      Order('first', const Assault(), when: gunsAlone('first', const Area(9, 1, 42, 24))),
+    ],
     // The British tanks, seen where they will be handed over.
-    waiting: const [Waiting('tanks', UnitType.tank, 23, 14), Waiting('tanks', UnitType.tank, 25, 14)],
+    waiting: const [Waiting('tanks', UnitType.tank, 23, 14, goal: 'reach'), Waiting('tanks', UnitType.tank, 25, 14, goal: 'reach')],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [Goal('tanks', GroupLeft({'tanks'}, min: 2)), Goal('army', GroupLeft({'army'}, min: 16))],

@@ -35,8 +35,8 @@ final amiens = mission(
     scripted('australians', 'Australians', SeatRole.guard, const [], ww1Techs, enemyFood),
     scripted('villages', 'Village garrisons', SeatRole.guard, [
       for (final (x, y) in _villages) house(x, y),
-      ...block(UnitType.soldierTroop, 23, 6, 5, wide: 1), ...block(UnitType.soldierTroop, 23, 18, 5, wide: 1),
-      for (final (x, y) in _villages) ...[Piece.unit(UnitType.machineGunTeam, x + 2, y - 1), Piece.unit(UnitType.machineGunTeam, x + 2, y + 1)],
+      ...block(UnitType.soldierTroop, 23, 6, 5, wide: 1, tag: 'garrisons'), ...block(UnitType.soldierTroop, 23, 18, 5, wide: 1, tag: 'garrisons'),
+      for (final (x, y) in _villages) ...[Piece.unit(UnitType.machineGunTeam, x + 2, y - 1, tag: 'garrisons'), Piece.unit(UnitType.machineGunTeam, x + 2, y + 1, tag: 'garrisons')],
     ], ww1Techs, enemyFood),
     scripted('eighteenth', 'Eighteenth Army', SeatRole.assault, [
       ...block(UnitType.soldierTroop, 34, 12, 13, wide: 2, tag: 'first'),
@@ -79,8 +79,9 @@ final amiens = mission(
         Spawn('eighteenth', [...wave(UnitType.soldierTroop, 41, 3, 13, wide: 2), ...wave(UnitType.machineGunTeam, 40, 26, 3)], tag: 'second'),
       ]),
     ],
-    orders: const [
-      Order('british', Hold(Area(15, 21, 22, 26))),
+    orders: [
+      Order('villages', const Assault(), when: gunsAlone('garrisons', const Area(15, 1, 42, 26))),
+      const Order('british', Hold(Area(15, 21, 22, 26))),
       Order('australians', Hold(Area(4, 9, 10, 17))),
     ],
     defeat: const [Not(HeldPlace(6, 13)), Not(Units(types: {UnitType.commander}))],

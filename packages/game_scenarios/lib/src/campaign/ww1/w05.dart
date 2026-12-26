@@ -34,8 +34,8 @@ final vimy = mission(
     scripted('line', 'Line', SeatRole.guard, [
       for (final (x, y) in _pillboxes) tower(x, y),
       ...wallLine(25, 6, 18, gaps: {8, 12, 15}),
-      for (final y in const [7, 8, 11, 14, 15, 17]) Piece.unit(UnitType.machineGunTeam, 28, y),
-      ...block(UnitType.soldierTroop, 30, 7, 6, wide: 1), ...block(UnitType.soldierTroop, 31, 14, 6, wide: 1),
+      for (final y in const [7, 8, 11, 14, 15, 17]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'line'),
+      ...block(UnitType.soldierTroop, 30, 7, 6, wide: 1, tag: 'line'), ...block(UnitType.soldierTroop, 31, 14, 6, wide: 1, tag: 'line'),
     ], ww1Techs, enemyFood),
     scripted('battery', 'Battery', SeatRole.guard, [
       for (final y in const [8, 14, 19]) Piece.unit(UnitType.howitzer, 34, y, tag: 'battery'),
@@ -58,6 +58,7 @@ final vimy = mission(
       // The reserves do not all come by rail: horse slips round through the southern woods.
       Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', wave(UnitType.dragoon, 1, 26, 4, wide: 4), tag: 'raid')]),
     ],
+    orders: [Order('line', const Assault(), when: gunsAlone('line', const Area(14, 1, 42, 26)))],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [

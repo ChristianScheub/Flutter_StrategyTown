@@ -41,9 +41,9 @@ final forest = mission(
     ], ww1Techs, enemyFood),
     scripted('field', 'Airfield guard', SeatRole.guard, [
       Piece.building(BuildingType.airfield, _airfield.$1, _airfield.$2),
-      ...block(UnitType.soldierTroop, 34, 6, 8, wide: 2),
-      ...block(UnitType.machineGunTeam, 38, 6, 3, wide: 1),
-      Piece.unit(UnitType.howitzer, 38, 10), Piece.unit(UnitType.howitzer, 38, 11),
+      ...block(UnitType.soldierTroop, 34, 6, 8, wide: 2, tag: 'field'),
+      ...block(UnitType.machineGunTeam, 38, 6, 3, wide: 1, tag: 'field'),
+      Piece.unit(UnitType.howitzer, 38, 10, tag: 'field'), Piece.unit(UnitType.howitzer, 38, 11, tag: 'field'),
     ], ww1Techs, enemyFood),
     scripted('relief', 'Relief', SeatRole.assault, const [], ww1Techs, enemyFood),
   ],
@@ -67,10 +67,12 @@ final forest = mission(
       // The relief is part of the act, however early the spearhead was beaten.
       const Stage('trapped', [Goal('trapped', GroupBeaten('spear')), Goal('relief', GroupBeaten('relief'))]),
     ],
-    orders: const [
-      Order('corps', Hold(Area(13, 21, 22, 26))),
-      Order('spear', Advance(_crossing), when: InStage('trapped')),
-      Order('spear', Advance(Area(16, 19, 21, 24))),
+    orders: [
+      Order('spear', const Assault(), when: gunsAlone('spear', const Area(12, 1, 40, 26))),
+      Order('field', const Assault(), when: gunsAlone('field', const Area(27, 1, 40, 26))),
+      const Order('corps', Hold(Area(13, 21, 22, 26))),
+      const Order('spear', Advance(_crossing), when: InStage('trapped')),
+      const Order('spear', Advance(Area(16, 19, 21, 24))),
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,

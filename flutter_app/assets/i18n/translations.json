@@ -7232,6 +7232,9 @@
         "when": "September 1916 · River Somme",
         "story": "Since 1 July French and British have been attacking on the Somme. As Germany assaulted the French fortress city of Verdun, the British carry the main load. You lead the French here. Since August, Hindenburg and Ludendorff have headed the German army.",
         "brief": "Since July this battle has drawn their troops away from Verdun. Your British ally is pinned between two lines; new tanks will follow. Break through to them. Guard your commander against raiders. In reality there was no breakthrough.",
+        "waiting": {
+          "tanks": "British tanks"
+        },
         "goal": {
           "reach": "Reach the British with 6 units",
           "back": "Destroy the counter-attack",
@@ -15035,6 +15038,9 @@
         "when": "September 1916 · An der Somme",
         "story": "Seit dem 1. Juli greifen Franzosen und Briten an der Somme an. Weil Deutschland die Festungsstadt Verdun bestürmt, tragen die Briten die Hauptlast. Du führst hier die Franzosen. Seit August leiten Hindenburg und Ludendorff das deutsche Heer.",
         "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt zwischen zwei Linien fest; neue Panzer folgen. Brich zu ihm durch. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
+        "waiting": {
+          "tanks": "Britische Panzer"
+        },
         "goal": {
           "reach": "Erreiche die Briten mit 6 Einheiten",
           "back": "Zerschlage den Gegenangriff",

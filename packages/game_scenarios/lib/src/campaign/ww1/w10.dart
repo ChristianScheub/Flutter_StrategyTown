@@ -85,7 +85,7 @@ final lastOffensive = mission(
     ],
     triggers: [
       // While the army is forward, the last reserve goes for the city.
-      Trigger('lastReserve', const AllOf([InStage('battle'), StageAge(2)]), warning: 2, [
+      Trigger('lastReserve', const AllOf([InStage('battle'), StageAge(2), Not(Fired('break'))]), warning: 2, [
         Spawn('army', [...wave(UnitType.soldierTroop, 1, 3, 18, wide: 3), ...wave(UnitType.soldierTroop, 1, 20, 18, wide: 3), ...wave(UnitType.dragoon, 1, 26, 6, wide: 3)], tag: 'last'),
       ]),
       Trigger('counter', AllOf([InStage('battle'), AnyOf([for (final (x, y) in _pillboxes) Not(HeldPlace(x, y, side: 'army'))])]), const []),
@@ -96,13 +96,16 @@ final lastOffensive = mission(
         Rout({'garrison', 'general', 'last'}),
       ]),
     ],
-    orders: const [
-      Order('british', Advance(Area(19, 5, 25, 11)), when: Fired('haig')),
-      Order('americans', Advance(Area(19, 19, 25, 25)), when: Fired('pershing')),
-      Order('army', Hold(_argonne), groups: {'argonne'}, when: Not(AnyOf([Fired('argonne'), GroupStruck({'argonne'})]))),
-      Order('army', Assault(), groups: {'argonne', 'last'}),
+    orders: [
+      // Shot at by guns that no army covers, the line and the fortress come out after them.
+      Order('army', const Assault(), groups: {'garrison', 'general'}, when: gunsAlone('garrison', const Area(30, 1, 46, 28))),
+      Order('army', const Assault(), groups: {'amiens'}, when: gunsAlone('amiens', const Area(15, 1, 46, 28))),
+      const Order('british', Advance(Area(19, 5, 25, 11)), when: Fired('haig')),
+      const Order('americans', Advance(Area(19, 19, 25, 25)), when: Fired('pershing')),
+      const Order('army', Hold(_argonne), groups: {'argonne'}, when: Not(AnyOf([Fired('argonne'), GroupStruck({'argonne'})]))),
+      const Order('army', Assault(), groups: {'argonne', 'last'}),
       // A fallen pillbox brings the army before Amiens forward.
-      Order('army', Assault(), groups: {'amiens'}, when: AnyOf([Fired('counter'), GroupStruck({'amiens'})])),
+      const Order('army', Assault(), groups: {'amiens'}, when: AnyOf([Fired('counter'), GroupStruck({'amiens'})])),
     ],
     defeat: const [Not(HeldPlace(5, 15)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 90,
