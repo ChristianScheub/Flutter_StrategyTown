@@ -53,7 +53,7 @@ PLAY YOUR WAY
 • A built-in encyclopedia explains units, buildings, research and rules.
 
 FAIR
-• No ads. No in-app purchases. No account.
+• Start free, buy once for everything. No ads. No account.
 • Playable without an internet connection.
 • Saved games stay on your device, and the game saves itself regularly.
 ```
