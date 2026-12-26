@@ -99,10 +99,10 @@ final lastOffensive = mission(
     orders: const [
       Order('british', Advance(Area(19, 5, 25, 11)), when: Fired('haig')),
       Order('americans', Advance(Area(19, 19, 25, 25)), when: Fired('pershing')),
-      Order('army', Hold(_argonne), groups: {'argonne'}, when: Not(AnyOf([Fired('argonne'), GroupHit({'argonne'})]))),
+      Order('army', Hold(_argonne), groups: {'argonne'}, when: Not(AnyOf([Fired('argonne'), GroupStruck({'argonne'})]))),
       Order('army', Assault(), groups: {'argonne', 'last'}),
       // A fallen pillbox brings the army before Amiens forward.
-      Order('army', Assault(), groups: {'amiens'}, when: AnyOf([Fired('counter'), GroupHit({'amiens'})])),
+      Order('army', Assault(), groups: {'amiens'}, when: AnyOf([Fired('counter'), GroupStruck({'amiens'})])),
     ],
     defeat: const [Not(HeldPlace(5, 15)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 90,
