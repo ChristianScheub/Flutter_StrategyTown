@@ -50,7 +50,7 @@ void main() {
     await wait(4);
     final progress = state.scenario!.objectives!;
     c.read(gameStateProvider.notifier)
-        .loadGameState(state.copyWith(scenario: state.scenario!.withObjectives(progress.copyWith(stage: 'home'))));
+        .updateState(state.copyWith(scenario: state.scenario!.withObjectives(progress.copyWith(stage: 'home'))));
     await wait(10);
     expect(find.byKey(const ValueKey('partStamp')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('partShow')));
@@ -105,5 +105,54 @@ void main() {
     expect(tester.getSize(line).height, greaterThanOrEqualTo(48));
     await tester.tap(line);
     expect(shown, const Position(x: 4, y: 16));
+  });
+
+  testWidgets('a goal shows no enemy the player cannot see', (tester) async {
+    final state = ScenarioStart.build(Campaign.byId('genghis_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+    final camp = state.scenario!.objectives!.tags['camp']!.toSet();
+    final unseen = state.copyWith(units: [for (final u in state.units) if (!camp.contains(u.id)) u]);
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Widget panel(GameState known) => MaterialApp(
+        localizationsDelegates: AppTexts.delegates,
+        supportedLocales: AppTexts.locales,
+        home: Scaffold(
+            body: Align(alignment: Alignment.topLeft, child: MissionPanel(state: state, known: known, onLookAt: (_) {}))));
+    await tester.pumpWidget(panel(state));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mission-goal-camp')), findsOneWidget);
+    await tester.pumpWidget(panel(unseen));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mission-goal-camp')), findsNothing);
+  });
+
+  testWidgets('a loaded game that is further on shows no window', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final state = ScenarioStart.build(Campaign.byId('genghis_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+    c.read(gameStateProvider.notifier).loadGameState(state);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+            localizationsDelegates: AppTexts.delegates, supportedLocales: AppTexts.locales, home: GameScreen())));
+    Future<void> wait(int ticks) async {
+      for (var i = 0; i < ticks; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    await wait(4);
+    c.read(gameStateProvider.notifier).loadGameState(state.copyWith(
+        scenario: state.scenario!.withObjectives(state.scenario!.objectives!.copyWith(stage: 'home'))));
+    await wait(10);
+    expect(find.byKey(const ValueKey('partStamp')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
   });
 }

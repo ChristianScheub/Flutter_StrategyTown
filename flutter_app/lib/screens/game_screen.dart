@@ -672,6 +672,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _done.clear();
     _actSeen = BattleView.of(game)?.act;
     _dropBattleNews();
+    _dropPartNews();
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
     _autoSaver.reset();
@@ -1187,8 +1188,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _dropPartNews();
       return;
     }
-    final news = PartNews.between(previous, next, known: _known(next));
+    var news = PartNews.between(previous, next, known: _known(next));
     if (news == null) return;
+    // (one not shown yet is told together with the new one)
+    if (_partDue case final waiting? when waiting.mission == news.mission) news = news.after(waiting);
     _partDue = news;
     final side = progress.side;
     final ownMove = previous!.currentPlayerId == side && next.currentPlayerId == side && previous.turn == next.turn;
@@ -1209,7 +1212,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final free = state.currentPlayerId == progress.side &&
         !ref.read(modeRunnerProvider).running &&
         _eraMoment == null &&
-        !_reportOpen &&
+        !_noticeUp(state) &&
+        !_reportUp(state) &&
         (ModalRoute.of(context)?.isCurrent ?? true);
     if (!free) return _waitForPart(const Duration(milliseconds: 500));
     _partDue = null;
@@ -1875,7 +1879,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onStats: _showEmpire,
             // A mission shows its goals there; other games the countdowns of captured capitals.
             missionPanel: Campaign.byId(gameState.scenario?.id ?? '') != null
-                ? MissionPanel(state: gameState, onLookAt: _showGoal)
+                ? MissionPanel(
+                    state: gameState, known: _known(gameState), game: ref.watch(gameGenerationProvider), onLookAt: _showGoal)
                 : gameState.isCurrentPlayerHuman && CapitalPanel.claimsOf(gameState, gameState.currentPlayerId).isNotEmpty
                     ? CapitalPanel(
                         state: gameState,

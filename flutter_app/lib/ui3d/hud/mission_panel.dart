@@ -20,10 +20,16 @@ class GoalsOpened extends Notification {
 class MissionPanel extends StatefulWidget {
   final GameState state;
 
+  /// [state] as the player knows it: a goal shows no unit they cannot see. Null: all of it.
+  final GameState? known;
+
+  /// Which game is played: another one, or one loaded, starts without a dot.
+  final int game;
+
   /// Moves the map to a place (used by the act panel).
   final void Function(Position)? onLookAt;
 
-  const MissionPanel({super.key, required this.state, this.onLookAt});
+  const MissionPanel({super.key, required this.state, this.known, this.game = 0, this.onLookAt});
 
   @override
   State<MissionPanel> createState() => _MissionPanelState();
@@ -34,6 +40,14 @@ class _MissionPanelState extends State<MissionPanel> {
 
   /// The part whose goals were seen last: a new one puts a dot on the folded button until it is opened.
   late String _seen = widget.state.scenario!.objectives!.stage;
+
+  @override
+  void didUpdateWidget(MissionPanel old) {
+    super.didUpdateWidget(old);
+    if (old.game != widget.game || old.state.scenario!.id != widget.state.scenario!.id) {
+      _seen = widget.state.scenario!.objectives!.stage;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +85,7 @@ class _MissionPanelState extends State<MissionPanel> {
       // A bonus goal is only counted at the end: it shows no tick before.
       final icon = bonus ? Icons.star_border : (holds ? Icons.check_circle : Icons.radio_button_unchecked);
       // (a goal that names no place of its own shows the one its condition is about; a bonus goal shows none)
-      final place = widget.onLookAt == null ? null : g.at ?? (bonus ? null : PartNews.placeOf(g.when, view));
+      final place = widget.onLookAt == null ? null : g.at ?? (bonus ? null : PartNews.placeOf(g.when, ObjectiveView(widget.known ?? state, progress, state.turn)));
       final row = Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

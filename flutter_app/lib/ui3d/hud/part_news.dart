@@ -22,6 +22,16 @@ class PartNews {
       required this.newEnemies,
       this.place});
 
+  /// This news with that of [earlier], which was not shown yet: the parts done in both.
+  PartNews after(PartNews earlier) => PartNews(
+      mission: mission,
+      done: done,
+      total: total,
+      finished: [...earlier.finished, ...finished],
+      goals: goals,
+      newEnemies: newEnemies || earlier.newEnemies,
+      place: place);
+
   /// The news of the step from [previous] to [next], null when no part began. [known] is [next] as the player knows it.
   static PartNews? between(GameState? previous, GameState next, {required GameState known}) {
     final scenario = next.scenario;
@@ -41,10 +51,11 @@ class PartNews {
         if (!old.contains(u.id) && u.ownerID != side && DiplomacyRules.atWar(next, side, u.ownerID)) u,
     ];
     final stage = mission.stages[to];
-    final view = ObjectiveView(next, progress, next.turn);
+    // (no unit the player cannot see is shown)
+    final view = ObjectiveView(known, progress, next.turn);
     Position? place;
     for (final goal in stage.goals) {
-      place ??= placeOf(goal.when, view);
+      place ??= goal.at ?? placeOf(goal.when, view);
     }
     return PartNews(
       mission: scenario.id,
@@ -80,7 +91,8 @@ class PartNews {
       GroupBeaten(:final tag) => member([tag]),
       GroupBroken(:final groups) => member(groups),
       Not(:final of) => placeOf(of, view),
-      AllOf(:final of) => first(of),
+      // (of several that all count, the one still to do)
+      AllOf(:final of) => first(of.where((c) => !c.holds(view))),
       AnyOf(:final of) => first(of),
       Lasting(when: final counted) => placeOf(counted, view),
       _ => null,
@@ -88,15 +100,15 @@ class PartNews {
   }
 
   /// The ground [condition] is about, where it names some.
-  static List<Area> areasOf(Condition condition) => switch (condition) {
+  static List<Area> areasOf(Condition condition, ObjectiveView view) => switch (condition) {
         GroupIn(:final area) => [area],
         Buildings(:final area?) => [area],
         Units(:final area?) => [area],
         HeldPlace(:final x, :final y) => [Area(x, y, x, y)],
-        Not(:final of) => areasOf(of),
-        AllOf(:final of) => [for (final c in of) ...areasOf(c)],
-        AnyOf(:final of) => [for (final c in of) ...areasOf(c)],
-        Lasting(when: final counted) => areasOf(counted),
+        Not(:final of) => areasOf(of, view),
+        AllOf(:final of) => [for (final c in of) if (!c.holds(view)) ...areasOf(c, view)],
+        AnyOf(:final of) => [for (final c in of) ...areasOf(c, view)],
+        Lasting(when: final counted) => areasOf(counted, view),
         _ => const [],
       };
 
@@ -109,7 +121,7 @@ class PartNews {
     final view = ObjectiveView(state, progress, state.turn);
     return [
       for (final goal in mission.stages.firstWhere((s) => s.id == progress.stage).goals)
-        if (!goal.when.holds(view)) ...areasOf(goal.when),
+        if (!goal.when.holds(view)) ...areasOf(goal.when, view),
     ];
   }
 }
