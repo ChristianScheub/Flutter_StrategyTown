@@ -288,12 +288,14 @@ void main() {
     });
   });
 
-  group('the free game and Europe 2020 are as they were', () {
-    test('the profile of Europe 2020 is unset: era 1, the modern preset, no research seed', () {
+  group('Europe 2020 starts in the modern age, with no seed of its own', () {
+    test('every country knows the eras before the fifth and has a library, and no alliance rule is set', () {
       final g = startScenario().live;
+      final known = EraPresets.techsFor(5);
       for (final id in g.playerManager.playerIds) {
-        expect(g.researchOf(id).completed, isEmpty, reason: id);
-        expect(g.buildings.where((b) => b.ownerID == id && (b.type == BuildingType.library || b.type == BuildingType.university)), isEmpty, reason: id);
+        if (!g.buildings.any((b) => b.ownerID == id)) continue;
+        expect(g.researchOf(id).completed, containsAll(known), reason: id);
+        expect(g.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library), isNotEmpty, reason: id);
       }
       expect(g.diplomacy.relations, isEmpty);
       expect(g.scenario!.allianceLimit, isNull);

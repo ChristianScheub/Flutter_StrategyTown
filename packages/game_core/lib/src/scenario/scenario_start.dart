@@ -212,6 +212,7 @@ abstract final class ScenarioStart {
     };
     state = LandFiller.fill(state, territory, [for (final f in factions) playerOf[f.id]], (i) => profileOf(factions[i]).land,
         allied: (a, b) => alliedFactions.contains((a, b)));
+    state = _raised(state, {for (final f in factions) playerOf[f.id]!: profileOf(f).extraLevels ?? 0});
 
     // A faction that starts in a later era knows what that era's start knows (its libraries keep it, see `CityPreset`), and the
     // alliances and wars of the scenario stand from the first round.
@@ -249,6 +250,21 @@ abstract final class ScenarioStart {
     );
     state = SetupOptions.apply(state, plan.setup);
     return StartedGame(state: state, profiles: profiles, focus: focus);
+  }
+
+  /// Every building but the city centres [extra] levels of its owner higher, where its type has so many.
+  static GameState _raised(GameState state, Map<String, int> extra) {
+    if (extra.values.every((n) => n == 0)) return state;
+    return state.copyWith(buildings: [
+      for (final b in state.buildings)
+        if (b.type != BuildingType.cityCenter && (extra[b.ownerID] ?? 0) > 0) _higher(b, extra[b.ownerID]!) else b,
+    ]);
+  }
+
+  static Building _higher(Building b, int levels) {
+    final wanted = b.level + levels;
+    final max = b.maxLevel;
+    return CityBuilder.leveled(b, max == null || wanted < max ? wanted : max);
   }
 
   /// [owner] knows [techs] (for a start in an era: see [EraPresets]); the free mastery levels of the era it starts in are

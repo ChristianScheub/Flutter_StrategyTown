@@ -134,10 +134,11 @@ void main() {
       for (final city in area.cities) {
         // The people its level needs (a village of level 2 needs none).
         expect(area.peopleOf(state, city.id), greaterThanOrEqualTo(CityArea.peopleNeededFor(city.level)), reason: 'city ${city.id}');
-        if (city.level >= CityPreset.modern.cityLevel) towns++;
+        // (towns are of level 6 here, the capital of 8: three above the usual)
+        if (city.level >= 6) towns++;
         // The capital of a country (its first city) is the biggest.
         if (state.buildings.firstWhere((b) => b.ownerID == city.ownerID && b.type == BuildingType.cityCenter).id == city.id) {
-          expect(city.level, anyOf(CityPreset.modern.capitalLevel, 2));
+          expect(city.level, anyOf(8, 2));
         }
       }
       expect(towns, greaterThan(area.cities.length * 0.95));
@@ -228,7 +229,7 @@ void main() {
         expect(harboursInRing, lessThan(22), reason: 'a second harbour of a city stands inside the ring');
       });
 
-      test('walls: they stand in the country of their city, on land a unit can walk on, the first level, on no core of another city', () {
+      test('walls: they stand in the country of their city, on land a unit can walk on, of level 4, on no core of another city', () {
         final area = CityArea.of(state);
         var walls = 0;
         for (final b in state.buildings.where((b) => b.type == BuildingType.wall)) {
@@ -238,7 +239,7 @@ void main() {
           final core = area.cityAt(b.position);
           expect(core == null || core.id == home!.id, isTrue, reason: 'a wall on the core of another city at ${b.position.x},${b.position.y}');
           expect(state.map.getTile(b.position).isWalkable, isTrue);
-          expect(b.level, 1);
+          expect(b.level, 4);
           expect(state.map.nationIndexAt(b.position.x, b.position.y), state.map.nationIndexAt(home!.position.x, home.position.y));
         }
         expect(walls, greaterThan(area.cities.length * 5));
@@ -334,8 +335,8 @@ void main() {
         final area = CityArea.of(state);
         var beyond = 0, total = 0;
         for (final b in state.buildings) {
-          // The fields, camps and mines of the cities are of level 1; the outposts that fill the land are of level 5 (see the land tests).
-          if (b.level != 1 || (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine)) continue;
+          // The fields, camps and mines of the cities are of level 4; the outposts that fill the land are of level 8 (see the land tests).
+          if (b.level != 4 || (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine)) continue;
           final home = area.homeCityOf(b.ownerID, b.position)!;
           final far = b.position.manhattanDistance(home.position) - CityArea.claimRadiusFor(home.level);
           total++;
@@ -439,11 +440,11 @@ void main() {
         expect(walls, greaterThan(border * 0.8));
       });
 
-      test('the outposts that fill the land: level 5, outside every core, legal, and their claims stay inside the country', () {
+      test('the outposts that fill the land: level 8, outside every core, legal, and their claims stay inside the country', () {
         final area = CityArea.of(state);
         var outposts = 0;
         for (final b in state.buildings) {
-          if (b.level != 5 || (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine)) continue;
+          if (b.level != 8 || (b.type != BuildingType.farm && b.type != BuildingType.lumberCamp && b.type != BuildingType.mine)) continue;
           outposts++;
           expect(area.cityAt(b.position), isNull, reason: '${b.type.name} on a core at ${b.position.x},${b.position.y}');
           final home = territory.factionIndexAt(b.position.x, b.position.y);
