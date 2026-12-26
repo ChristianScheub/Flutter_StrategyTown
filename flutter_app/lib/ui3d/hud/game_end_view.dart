@@ -13,6 +13,7 @@ import 'scroll_hint.dart';
 import 'mission_stars.dart';
 import 'share_chart.dart';
 import '../../l10n/player_names.dart';
+import 'allies.dart';
 
 /// Whose end it is: a person who won (the one at the screen first), else the player at the screen if a person, else
 /// the first person in the game.
@@ -179,7 +180,7 @@ class GameEndData {
       history: history,
       ids: ids,
       colors: {for (final id in ids) id: colors.of(id, own: id == me)},
-      names: {for (final id in ids) id: id == me ? tr('gameEnd:you') : playerNameIn(state, id)},
+      names: {for (final id in ids) id: id == me ? tr('gameEnd:you') : Allies.named(state, me, id, playerNameIn(state, id))},
       me: me,
     );
   }

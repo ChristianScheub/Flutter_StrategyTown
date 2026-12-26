@@ -8,10 +8,13 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../hud/arrival_news.dart';
+import 'arrival_mark.dart';
 import '../../widgets/explored_area.dart' show ExploredArea;
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
 import '../render/world_picture.dart';
+import '../hud/allies.dart';
 
 /// What the main view shows, as the mini map draws it: the tile coordinates
 /// of its middle and of the corners of its outline (empty before it has a size).
@@ -73,6 +76,7 @@ class MiniMap3D extends StatefulWidget {
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
   final MiniMapView view;
+  final List<Coming> arrivals;
   final Size size;
   final void Function(Position p) onJump;
 
@@ -88,6 +92,7 @@ class MiniMap3D extends StatefulWidget {
     required this.enemyBuildings,
     required this.view,
     required this.onJump,
+    this.arrivals = const [],
     this.size = const Size(184, 112),
     this.land,
   });
@@ -228,6 +233,7 @@ class _MiniMap3DState extends State<MiniMap3D> {
               myBuildings: widget.myBuildings,
               myUnits: widget.myUnits,
               enemyBuildings: widget.enemyBuildings,
+              arrivals: widget.arrivals,
               explored: widget.explored,
               dots: _dots,
               devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
@@ -250,6 +256,7 @@ class _MiniMap3DPainter extends CustomPainter {
   final List<Building> myBuildings;
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
+  final List<Coming> arrivals;
   final ExploredArea explored;
   final _MiniMapDots dots;
   final double devicePixelRatio;
@@ -265,6 +272,7 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.myBuildings,
     required this.myUnits,
     required this.enemyBuildings,
+    required this.arrivals,
     required this.explored,
     required this.devicePixelRatio,
   }) : super(repaint: dots);
@@ -286,6 +294,10 @@ class _MiniMap3DPainter extends CustomPainter {
     // The dots change with the game only, not with the camera: drawn again
     // only when one of them moved.
     dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
+    // What is on its way, in the same forms as on the map.
+    for (final coming in arrivals) {
+      paintArrivalMark(canvas, fit.toBox(coming.place.x + 0.5, coming.place.y + 0.5), coming.kind, coming.rounds, 14, number: false);
+    }
     // What the main view shows.
     var outline = view.corners;
     if (view.bounded && (explored.count > 0 || explored.showAll)) {
@@ -324,7 +336,7 @@ class _MiniMap3DPainter extends CustomPainter {
       // Without fog of war every building of every rival is there (a scenario has thousands): only
       // their cities, small, so that the picture of the land stays.
       if (explored.showAll && b.type != BuildingType.cityCenter) continue;
-      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), const Color(0xFFE5574B));
+      dot(b.position, explored.showAll ? 1.3 : (b.type == BuildingType.cityCenter ? 3.2 : 1.6), Allies.mark(b.ownerID, const Color(0xFFE5574B)));
     }
     for (final b in myBuildings) {
       dot(b.position, b.type == BuildingType.cityCenter ? 3.2 : 1.6, const Color(0xFF5B9BE6));
@@ -345,6 +357,7 @@ class _MiniMap3DPainter extends CustomPainter {
       old.myUnits != myUnits ||
       old.myBuildings != myBuildings ||
       old.enemyBuildings != enemyBuildings ||
+      !listEquals(old.arrivals, arrivals) ||
       old.fit.scale != fit.scale;
 }
 
