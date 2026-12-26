@@ -1,5 +1,8 @@
 {
   "en": {
+    "allies": {
+      "marked": "{{name}} · Ally"
+    },
     "rally": {
       "title": "Rally point",
       "short": "Rally",
@@ -2577,6 +2580,18 @@
       "areasOn": "{{mode}} · {{count}} on"
     },
     "gameScreen": {
+      "boarded": "{{count}} {{troops}} aboard.",
+      "boarded_plural": "{{count}} {{troops}} aboard.",
+      "stayAshore": "{{count}} stays ashore: ship full.",
+      "stayAshore_plural": "{{count}} stay ashore: ship full.",
+      "stayBehind": "{{count}} stays behind: {{carrier}} full.",
+      "stayBehind_plural": "{{count}} stay behind: {{carrier}} full.",
+      "shipFull": "Ship full: nobody boards.",
+      "shipOutOfReach": "Ship out of reach: nobody boards.",
+      "headingAboard": "{{count}} {{troops}} is on the way to the ship: {{turns}}.",
+      "headingAboard_plural": "{{count}} {{troops}} are on the way to the ship: {{turns}}.",
+      "turns": "{{count}} round",
+      "turns_plural": "{{count}} rounds",
       "autosaved": "Autosaved",
       "realisticFallback": "The realistic map cannot run here. Showing the classic map.",
       "leaveTitle": "Back to the main menu?",
@@ -2855,6 +2870,20 @@
       "thisList": "This list"
     },
     "troopPanel": {
+      "wayShip": "Way to the ship: {{count}} round.",
+      "wayShip_plural": "Way to the ship: {{count}} rounds.",
+      "boardHere": "Board {{movers}} {{troop}}?",
+      "boardButton": "Board ({{movers}})",
+      "boardPlaneHere": "Board {{movers}} {{troop}}?",
+      "boardPlaneButton": "Board ({{movers}})",
+      "fitShip": "{{count}} of {{chosen}} fits on the ship.",
+      "fitShip_plural": "{{count}} of {{chosen}} fit on the ship.",
+      "staysAshore": "{{count}} stays ashore.",
+      "staysAshore_plural": "{{count}} stay ashore.",
+      "fitPlane": "{{count}} of {{chosen}} fits in.",
+      "fitPlane_plural": "{{count}} of {{chosen}} fit in.",
+      "staysBehind": "{{count}} stays behind.",
+      "staysBehind_plural": "{{count}} stay behind.",
       "readyOf": "{{ready}} of {{size}} ready",
       "healthPercent": "  ·  health {{health}}/{{max}} ({{percent}} %)",
       "ranks": "Ranks of the troop",
@@ -5125,6 +5154,10 @@
       "placeFood": "field"
     },
     "autoTravel": {
+      "aboard": "{{name}} is aboard.",
+      "shipFull": "{{name}}: ship full, order ended.",
+      "shipGone": "{{name}}: the ship is gone, order ended.",
+      "shipOutOfReach": "{{name}}: ship out of reach, order ended.",
       "stoppedBorder": "{{name}} stopped at the border: {{why}}",
       "unreachable": "{{name}}: ({{x}}, {{y}}) cannot be reached any more",
       "wayBlockedAt": "{{name}}: the way to ({{x}}, {{y}}) is blocked, waiting",
@@ -5534,6 +5567,10 @@
       "alliance": "Alliance"
     },
     "travelOrders": {
+      "refusalShipFull": "Ship full: nobody boards.",
+      "aboard": "{{name}} is aboard.",
+      "toShip": "{{name}} is on the way to the ship: {{count}} round.",
+      "toShip_plural": "{{name}} is on the way to the ship: {{count}} rounds.",
       "refusalNotYours": "Only your own units can be sent",
       "refusalNotSupported": "{{name}} cannot be sent this way",
       "refusalCannotEnter": "{{name}} cannot go onto that tile",
@@ -6562,6 +6599,8 @@
       "caesar_19": {
         "title": "Gergovia",
         "brief": "The outwork up on the heights must fall, then we go back down to your town. The Aedui stand along the short way. For now they are friends. Vercingetorix waits on the heights. There is no shame in going back.",
+        "when": "52 BC · Central Gaul",
+        "story": "Gaul has risen against you. Vercingetorix, a noble of the Arverni people, leads many tribes and has stores burned so that your army goes hungry. You have taken the town of Avaricum, but the war goes on. Now you stand before Gergovia, chief town of his people.",
         "goal": {
           "take": "Take the outwork",
           "home": "Bring everyone down, at least 6 fighters",
@@ -6579,6 +6618,8 @@
       "caesar_06": {
         "title": "The Rubicon",
         "brief": "The Senate orders you to give up your army; Pompey stands behind it. Cross the small river, take Ariminum and Corfinium, then reach the harbour of Brundisium.",
+        "when": "January 49 BC · River Rubicon",
+        "story": "Gaul is conquered. But your bond with Pompey, Rome's other great general, has broken, and, it is said, without a command you face trial. You offered that you both disarm. In vain: tribunes, officials who spoke up for you, have fled to you.",
         "goal": {
           "ariminum": "Take Ariminum",
           "corfinium": "Take Corfinium",
@@ -6597,6 +6638,8 @@
       "caesar_07": {
         "title": "Pharsalus",
         "brief": "Pompey has far more men and horse, and Labienus, once your friend, leads his riders round your open wing. Bring 8 legionaries to the watch tower on your right, then advance.",
+        "when": "9 August 48 BC · Thessaly",
+        "story": "Pompey left Italy before you could catch him. You beat his army in Spain, then crossed the sea after him. At Dyrrhachium he broke through your siege lines and you suffered a heavy defeat. Now you face each other again in Thessaly, a region of Greece.",
         "goal": {
           "wing": "Bring 8 legionaries to the watch tower",
           "horse": "Stop the enemy cavalry",
@@ -6619,6 +6662,8 @@
       "caesar_08": {
         "title": "Alexandria",
         "brief": "You came for Pompey and found him dead. King Ptolemy's army wants you gone, as you back his sister Cleopatra. Take the lighthouse and hold the palace until help comes.",
+        "when": "Winter 48–47 BC · Egypt",
+        "story": "Beaten at Pharsalus, Pompey fled to Egypt, and you followed with only a small force. In Alexandria, its capital, young King Ptolemy and his sister Cleopatra are fighting over the throne. You moved into the royal palace to settle their quarrel. Much of the city resents it.",
         "goal": {
           "fleet": "Sink the enemy fleet",
           "light": "Take the lighthouse",
@@ -6637,6 +6682,8 @@
       "caesar_09": {
         "title": "Thapsus",
         "brief": "Scipio comes to free Thapsus, with elephants. Keep both your forts and take his camp before round 20, or King Juba joins him. Archers first.",
+        "when": "April 46 BC · North Africa",
+        "story": "Pompey is dead, but his side fights on. His friends have gathered in the Roman province of Africa, around today's Tunisia, under Metellus Scipio, and King Juba of Numidia holds with them. You crossed in winter with part of your army to defeat them at the port of Thapsus.",
         "goal": {
           "elephants": "Beat the elephants",
           "camp": "Take Scipio's camp",
@@ -6655,6 +6702,8 @@
       "caesar_10": {
         "title": "Munda",
         "brief": "Cross the stream and climb to their line. Gnaeus, son of Pompey, holds the heights, and Labienus, once your best man, is with him. Here you fight for your life.",
+        "when": "17 March 45 BC · Hispania",
+        "story": "You have already held your triumphs, great victory parades, in Rome. But the sons of Pompey raised a new army in Hispania, today's Spain, and many towns went over to them. You hurried there in winter. Near Munda their army now stands ready.",
         "goal": {
           "stream": "Cross the stream",
           "line": "Break the line on the heights",
@@ -6677,6 +6726,8 @@
       "alexander_01": {
         "title": "Chaeronea",
         "brief": "Your father leads the right wing and watches; the left is yours. There stands the Sacred Band, who have never run. Beat them. If you fall, it is over.",
+        "when": "Summer 338 BC · Boeotia",
+        "story": "You are Alexander, eighteen, son of King Philip of Macedon, a kingdom on the edge of the Greek world. Athens and Thebes, two proud Greek cities, find him too powerful and have joined forces. Their army blocks the way at Chaeronea. You have been given a command.",
         "goal": {
           "wing": "Break the Greek wing",
           "band": "Beat the Sacred Band at the stone fort",
@@ -6694,6 +6745,8 @@
       "alexander_02": {
         "title": "The Granicus",
         "brief": "Behind this water waits the first Persian army, looking for your helmet. Cleitus rides beside you. Cross, beat their horse and take their camp.",
+        "when": "May 334 BC · Asia Minor",
+        "story": "Your father was murdered, and at twenty you became king. You took up his plan: war on Persia, a vast empire, as revenge for its old invasion of Greece. This spring you crossed into Asia. Governors of the Persian ruler, the Great King, mean to stop you.",
         "goal": {
           "cross": "Get across the river",
           "horse": "Beat the Persian cavalry",
@@ -6712,6 +6765,8 @@
       "alexander_03": {
         "title": "Issus",
         "brief": "Darius has cut your road home. But the valley is narrow, and his numbers get in their own way. Break through and take his tent.",
+        "when": "November 333 BC · Cilicia",
+        "story": "You have won much of Asia Minor, today's Turkey, and come as far as the edge of Syria. Now the Great King himself, Darius III, has taken the field with a huge army. You pushed on towards Syria to find him, while he took another way through the mountains.",
         "goal": {
           "narrows": "Break through the narrows",
           "tent": "Take the royal tent",
@@ -6729,6 +6784,8 @@
       "alexander_04": {
         "title": "Tyre",
         "brief": "The city says it cannot be taken, because it stands in the sea. Win the sea first, then bring the land to it. Keep your own town safe.",
+        "when": "332 BC · Phoenicia",
+        "story": "Darius fled at Issus, but Persia still has a fleet. So you are first securing the harbours of the coast. Most cities of the Phoenicians, a seafaring people, have opened their gates. Tyre refused to let you in to sacrifice to its god, whom you call Heracles.",
         "goal": {
           "sea": "Sink the Tyrian galleys",
           "city": "Take the island city",
@@ -6746,6 +6803,8 @@
       "alexander_05": {
         "title": "The Persian Gates",
         "brief": "The gate to Persepolis will cost you many men if you knock. A shepherd knows a path around it. Find it, strike from both sides and take the city.",
+        "when": "Winter 330 BC · Persis",
+        "story": "Darius has fled once more, and the great city of Babylon opened its gates to you. Now you march on Persepolis, splendid seat of the Persian kings. The way climbs through mountains, and Ariobarzanes, governor of the land, has shut the pass.",
         "goal": {
           "path": "Get round behind the gate",
           "gate": "Take the gate tower",
@@ -6764,6 +6823,8 @@
       "alexander_06": {
         "title": "Gaugamela",
         "brief": "Darius has a wider army than yours. Parmenion holds your other side. Lead your riders to the far side, away from him: the Persians follow and a gap opens. Then ride at the Great King's tent.",
+        "when": "1 October 331 BC · Mesopotamia",
+        "story": "Tyre fell, and Egypt welcomed you. Darius offered money, land and peace, but you want his whole empire and refused. You have crossed the great rivers Euphrates and Tigris. This time the Great King has chosen a wide plain, with room for his army from many peoples.",
         "goal": {
           "wings": "Draw the Persians out with your riders",
           "king": "Break through to the Great King",
@@ -6783,6 +6844,8 @@
       "alexander_07": {
         "title": "The Jaxartes",
         "brief": "They jeer from the other bank that you dare not cross. Bring your catapults to the river, answer them, then beat their riders when they turn back. Lose your catapults on the way and it is over.",
+        "when": "329 BC · River Jaxartes",
+        "story": "Darius is dead, murdered by his own men. Their leader Bessus has since been handed over to you. You want to found a city by this river, and across it Scythians, horsemen of the steppe, have gathered.",
         "goal": {
           "guns": "Bring 3 catapults to the river bank",
           "bank": "Drive the riders from the other bank",
@@ -6802,6 +6865,8 @@
       "alexander_08": {
         "title": "The Raids of Spitamenes",
         "brief": "He does not stand and fight: he burns a village and is gone. Hold the three villages. He will grow bold, and then you catch him.",
+        "when": "329–328 BC · Sogdiana",
+        "story": "Sogdiana, the land at the empire's far edge, is in revolt. Its leader Spitamenes once helped hand Bessus to you, then turned against you. He attacked your men in Maracanda, today's Samarkand, and wiped out a force sent to help them. His riders know the steppe.",
         "goal": {
           "villages": "Hold all three villages 8 rounds in a row",
           "catch": "Catch Spitamenes at his camp",
@@ -6820,6 +6885,8 @@
       "alexander_09": {
         "title": "The Hill Forts",
         "brief": "Beyond these hills lies the river, and beyond it a king who will not bow. Take the two forts and reach the camp. Keep your carts alive.",
+        "when": "327 BC · The road to India",
+        "story": "After two hard years Sogdiana is subdued, and you have married Roxane, daughter of a noble there. You have led the army over the Hindu Kush, a mighty mountain range, and now march on India, which Greeks know mostly from tales. Not every people on the way has bowed.",
         "goal": {
           "forts": "Take the two hill forts",
           "camp": "Reach the camp on the Hydaspes",
@@ -6838,6 +6905,8 @@
       "alexander_10": {
         "title": "The Hydaspes",
         "brief": "The king waits across the river with elephants, and your horses will not stand against them; even Bucephalus shies. Cross at the upper ford and beat him until he yields.",
+        "when": "May 326 BC · River Hydaspes",
+        "story": "Taxiles, a prince by the Indus, a great river of India, received you as a friend. His neighbour King Porus did not. Told to pay homage, he replied, it is said, that he would meet you at his border, in arms.",
         "goal": {
           "cross": "Cross at the upper ford",
           "elephants": "Break the elephants",
@@ -6861,6 +6930,8 @@
       "caesar_01": {
         "title": "The Pirates",
         "brief": "The pirates asked twenty talents for you; you told them to ask fifty. Now you are free. Fetch ships from two harbours and find their island. If your town falls, it is over.",
+        "when": "About 75 BC · Aegean Sea",
+        "story": "You are Gaius Julius Caesar, a young Roman of an old noble family. On your way to the island of Rhodes, to study the art of speaking, you fell into the hands of pirates from Cilicia, a coast in Asia Minor. You sent your companions off to raise the ransom.",
         "goal": {
           "harbours": "Collect ships in the two friendly harbours",
           "sink": "Sink the pirate squadron",
@@ -6880,6 +6951,8 @@
       "caesar_02": {
         "title": "Bibracte",
         "brief": "A whole people is on the road with its carts. In Rome Pompey, your ally and son-in-law, watches. Hold the hill camp; Labienus stands with you. If the camp falls, it is over.",
+        "when": "Summer 58 BC · Gaul",
+        "story": "You now govern Rome's provinces next to Gaul, today's France. The Helvetii, a people from today's Switzerland, set out to find a new home. You barred their way through your province, so they went round and troubled Rome's friends. You have followed them.",
         "goal": {
           "column": "Hold the hill until the first attack breaks",
           "flank": "Throw back the flank attack",
@@ -6899,6 +6972,8 @@
       "caesar_03": {
         "title": "The White Cliffs",
         "brief": "Some in Rome say the island does not exist. Storm and tide keep most of your riders away. Land on the flat beach, hold it and keep your town safe.",
+        "when": "55 BC · The English Channel",
+        "story": "Three years of war have brought you to the sea at the far end of Gaul. Beyond it lies Britain, an island Romans hardly know. You say its people have helped your enemies. Summer is nearly over.",
         "goal": {
           "land": "Land at least 6 fighters",
           "hold": "Hold the beach for 6 rounds",
@@ -6918,6 +6993,8 @@
       "caesar_05": {
         "title": "Alesia",
         "brief": "Vercingetorix is inside, and all Gaul is coming to free him. Close the ring, then look outward. If your ring town falls, it is over.",
+        "when": "Late summer 52 BC · Alesia",
+        "story": "At Gergovia you had to turn back, and then even the Aedui, long Rome's friends, joined the rising. Vercingetorix grew bold and attacked your army on the march. His riders were beaten, and he has withdrawn with his men to the town of Alesia.",
         "goal": {
           "ring": "Close the inner ring",
           "relief": "Beat the relief army",
@@ -6965,7 +7042,9 @@
       "roundsLeft_plural": "{{count}} rounds left",
       "genghis_01": {
         "title": "The Stolen Bride",
-        "brief": "The Merkits have taken Börte. Toghrul and Jamukha lend you riders. Break their camp and bring her home. Börte's cart must not be destroyed.",
+        "brief": "The Merkits have taken Börte. Toghrul lends you riders. Break their camp and bring her home. Börte's cart must not be destroyed.",
+        "when": "About 1180 · Mongolian steppe",
+        "story": "You are Temüjin, later Genghis Khan. Your father's death left your family poor. After your wedding the Merkits, a steppe people, raided you and carried off your wife Börte, it is said because your father once stole your mother from them. Toghrul was your father's ally.",
         "goal": {
           "camp": "Destroy the Merkit camp",
           "cart": "Bring Börte's cart back to your tents",
@@ -6983,6 +7062,8 @@
       "genghis_02": {
         "title": "Thirteen Camps",
         "brief": "Jamukha was your sworn brother. Now he comes with more riders than you. Get your people through the gorge alive.",
+        "when": "About 1187 · Dalan Balzhut",
+        "story": "Börte is home. For a time you camped beside Jamukha, your friend since boyhood, then you parted. Many followed you and made you khan, their leader. It is said your men clashed over stolen horses, and Jamukha saw a rival in you.",
         "goal": {
           "through": "Get 8 of your units through the gorge",
           "eleven": "Still have 11 units when you win",
@@ -6998,6 +7079,8 @@
       "genghis_03": {
         "title": "The Tatar Reckoning",
         "brief": "The Tatars poisoned your father. Beat their army before anyone touches the tents. It is said that after the victory Temüjin wanted the captives killed.",
+        "when": "1202 · Eastern steppe",
+        "story": "Your flight from Jamukha is long past, and you have grown strong again. In 1196 you and Toghrul already struck the Tatars, a mighty people, on behalf of the Jin, who rule northern China. The old hatred between your family and theirs remains. Now you move against them.",
         "goal": {
           "army": "Beat the Tatar army",
           "tents": "Take the Tatar camp",
@@ -7014,6 +7097,8 @@
       "genghis_04": {
         "title": "The Khan's Tent",
         "brief": "Toghrul, your old protector, wants you dead. Tonight he feasts. Break his camp before the whole valley wakes.",
+        "when": "1203 · Land of the Kereit",
+        "story": "You proposed that your son marry a daughter of Toghrul. It is said Toghrul's son Senggum saw a grab for power in it and turned him against you. Toghrul tried to lure you into a trap. You were warned but badly beaten, and fled with few followers. Since then you have gathered men.",
         "goal": {
           "guard": "Break Toghrul's camp and his guard",
           "fast": "Win by round 20",
@@ -7029,6 +7114,8 @@
       "genghis_05": {
         "title": "The Thousand Fires",
         "brief": "It is told that every rider lit five fires, and the Naimans think you are many. Their khan hesitates on the hill. Beat him or half of his army.",
+        "when": "1204 · Land of the Naimans",
+        "story": "Toghrul has fled and is dead; his people now follow you. One great power of the steppe is left: the Naimans under their ruler Tayang Khan. Jamukha has gone over to them, as have others you have defeated. Whoever wins now will rule the steppe.",
         "goal": {
           "tayang": "Defeat Tayang Khan or half of his army",
           "fast": "Win by round 12",
@@ -7045,13 +7132,15 @@
       "genghis_06": {
         "title": "Walls of Xia",
         "brief": "Arrows do not open gates. You have two catapults; guard them, build more if you need them, and take the fortress that guards the road to Xia.",
+        "when": "1209 · Western Xia",
+        "story": "In 1206 a great assembly of the steppe peoples proclaimed you Genghis Khan. Now you look beyond the grassland. Western Xia, the kingdom of the Tangut people and a neighbour of the Jin, has felt your raids since 1205. Your riders know little of walls.",
         "goal": {
           "fort": "Take the Xia fortress",
           "fast": "Win by round 35",
           "engines": "Lose at most 1 catapult"
         },
         "hint": {
-          "walls": "Catapults break walls from three tiles away; guard them."
+          "walls": "Guard your catapults. When a wall falls, an enemy army arrives behind your town."
         },
         "lose": {
           "1": "Your camp city is lost"
@@ -7060,6 +7149,8 @@
       "genghis_07": {
         "title": "Badger Pass",
         "brief": "The Golden Emperor's army fills the pass. It is long and thin. Break its middle and go for the general.",
+        "when": "1211 · Yehuling",
+        "story": "Western Xia has submitted. The Jin, the “Golden” dynasty of northern China, demanded tribute from the steppe and once put a Mongol khan to death. When a new emperor asked you to submit, you mocked him. Now you have invaded his realm.",
         "goal": {
           "general": "Defeat the Jin general or half of his army",
           "fast": "Win by round 20",
@@ -7076,6 +7167,8 @@
       "genghis_08": {
         "title": "The Hungry Capital",
         "brief": "Destroy the grain columns; no grain cart may reach the city gate. In history the starved city fell, was plundered, and thousands died.",
+        "when": "1215 · Zhongdu",
+        "story": "In 1214 the Jin bought peace with a princess and rich tribute, and you withdrew. Then their emperor left his capital Zhongdu, today's Beijing, and moved south to Kaifeng. It is said you saw in this a new war coming. Now your army is back before the city.",
         "goal": {
           "first": "Destroy the first grain column",
           "second": "Destroy the second grain column",
@@ -7094,6 +7187,8 @@
       "genghis_09": {
         "title": "To Samarkand",
         "brief": "You crossed the desert and Bukhara fell. Samarkand has elephants and walls. Show them a few riders at the gate and fall back to the reed beds.",
+        "when": "1220 · Khwarazm",
+        "story": "Shah Muhammad rules Khwarazm, a great Muslim empire of Central Asia and Persia. You sought trade with it. But the governor of the border town Otrar had your merchants killed, and when you sent envoys for justice, one was put to death. So it came to war.",
         "goal": {
           "elephants": "Draw the garrison out and destroy its elephants",
           "city": "Take Samarkand",
@@ -7110,6 +7205,8 @@
       "genghis_10": {
         "title": "The Indus",
         "brief": "Jalal al-Din has beaten one of your generals. Now the river is behind him. Break his army. If your commander falls, it is over.",
+        "when": "November 1221 · River Indus",
+        "story": "The Shah fled from your riders and died on an island in the Caspian Sea. His son Jalal al-Din fought on and gathered a new army in Afghanistan. But his commanders quarrelled, and many left him. He has drawn back towards India, and you have caught up with him.",
         "goal": {
           "tree": "Put 6 units at the lone tree",
           "rocks": "Put 6 units at the rocks",
@@ -7133,6 +7230,8 @@
       },
       "foch_01": {
         "title": "Lorraine",
+        "when": "August 1914 · Lorraine",
+        "story": "You are Ferdinand Foch, a French general. Germany and France are at war, and France wants to win back land lost in 1871. You lead the XX Corps, a large body of troops, from Nancy into Lorraine. Crown Prince Rupprecht of Bavaria commands the German armies there.",
         "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops hide in the wood on your flank. Silence them, then lead your army back over the river.",
         "goal": {
           "guns": "Destroy the 4 machine-gun teams behind the wall",
@@ -7150,6 +7249,8 @@
       },
       "foch_02": {
         "title": "Nancy",
+        "when": "Late August 1914 · Nancy",
+        "story": "The advance into Lorraine failed with heavy losses, and the French fell back. Your corps covered the retreat to Nancy, the city where it is stationed, close to the German border. Now Rupprecht's armies are pressing after you and want to break through.",
         "brief": "Their heavy howitzers are rolling toward Nancy. Reach them before they reach your city, then hold against the assault that follows.",
         "goal": {
           "guns": "Destroy the 4 siege howitzers",
@@ -7167,6 +7268,8 @@
       },
       "foch_03": {
         "title": "The Saint-Gond Marshes",
+        "when": "September 1914 · Champagne",
+        "story": "Germany has marched through neutral Belgium deep into France, and the French have retreated for days. Now your commander-in-chief Joffre orders them to turn and fight along the river Marne, before Paris. You lead the newly formed Ninth Army against General von Bülow.",
         "brief": "In August your son was killed. Now your army is the centre of the line. Three causeways cross the marsh: stop them there. Their guard will come round your flank: beat it. Guard your commander against raiders.",
         "goal": {
           "guard": "Destroy their guard division",
@@ -7184,6 +7287,8 @@
       },
       "foch_04": {
         "title": "The Yser",
+        "when": "October 1914 · Flanders",
+        "story": "After the Marne, each side tried again and again to get round the other's open flank, until the fighting neared the sea. Joffre sent you to coordinate with the Belgians and British. The Belgian army has retreated from Antwerp to the little river Yser. A new German army is coming.",
         "brief": "Belgians, British and French hold the last corner of Belgium. British ships shell the coast, and the sea can drown the plain. Get the lock keepers to the sluice house before the line breaks.",
         "goal": {
           "water": "Bring both lock keepers to the sluice house",
@@ -7201,6 +7306,8 @@
       },
       "foch_05": {
         "title": "Vimy Ridge",
+        "when": "May 1915 · Artois",
+        "story": "The war of movement is over: trenches run from the sea to Switzerland, and part of France is occupied. You command several French armies. While Germany sends troops against Russia, Joffre wants to break through. In the region of Artois the Germans hold Vimy Ridge.",
         "brief": "Small gains, great losses. An airship shows you their battery behind the ridge. Silence it, take the pillboxes, and watch your flank: their reserves come by train. Guard your commander against raiders. In reality there was no breakthrough.",
         "goal": {
           "guns": "Destroy the battery behind the ridge",
@@ -7219,6 +7326,8 @@
       },
       "foch_06": {
         "title": "The Somme",
+        "when": "September 1916 · River Somme",
+        "story": "Since 1 July French and British have been attacking on the Somme. As Germany assaulted the French fortress city of Verdun, the British carry the main load. You lead the French here. Since August, Hindenburg and Ludendorff have headed the German army.",
         "brief": "Since July this battle has drawn their troops away from Verdun. Your British ally is pinned between two lines; new tanks will follow. Break through to them. Guard your commander against raiders. In reality there was no breakthrough.",
         "goal": {
           "reach": "Reach the British with 6 units",
@@ -7236,6 +7345,8 @@
       },
       "foch_07": {
         "title": "Amiens in Danger",
+        "when": "March 1918 · Before Amiens",
+        "story": "After the Somme you lost your command, later you returned as chief of the general staff. Now Russia has left the war, and Ludendorff has moved many troops to your front. On 21 March he struck the British before more Americans arrive. On 26 March the Allied leaders turn to you.",
         "brief": "The Allied line is splitting and the armies are yours to coordinate. Take back the two villages before Amiens, while their waves press on the town.",
         "goal": {
           "villages": "Take back the two villages before Amiens",
@@ -7253,6 +7364,8 @@
       },
       "foch_08": {
         "title": "The Chemin des Dames",
+        "when": "May 1918 · River Aisne",
+        "story": "You are now commander-in-chief of the Allied armies. In March and April Ludendorff struck mainly the British, and you expect him to do so again. The Chemin des Dames, a ridge above the river Aisne, is held by few divisions, some of them tired British ones sent to rest.",
         "brief": "You were taken by surprise and the line is gone. Fall back over the river, then silence the gas guns that follow. Do not stand close together near them.",
         "goal": {
           "back": "Bring 14 units across the river",
@@ -7270,6 +7383,8 @@
       },
       "foch_09": {
         "title": "Out of the Forest",
+        "when": "July 1918 · River Marne",
+        "story": "Since spring Ludendorff has attacked again and again, and one thrust has driven a deep bulge toward Paris. On 15 July he struck once more, on both sides of the city of Reims. Meanwhile American troops keep arriving, and you have been gathering forces for an answer.",
         "brief": "Their spearhead has crossed the Marne. Your tanks wait in the forest. Strike into their flank, take their airfield and cut the crossing behind them.",
         "goal": {
           "flank": "Take their airfield",
@@ -7289,6 +7404,8 @@
       },
       "foch_10": {
         "title": "The Last Offensive",
+        "when": "August 1918 · Western Front",
+        "story": "Since July the Allies have been attacking. You are now a Marshal of France, the highest rank. Germany's army is worn out, while American soldiers pour in by the hundred thousand. You mean to give Ludendorff no time to recover: one blow is to follow another.",
         "brief": "Amiens first, then the Argonne, then the Hindenburg Line. Visit the British and American headquarters to bring their armies in. Every round costs lives.",
         "goal": {
           "deploy": "Bring 6 tanks to the start line before Amiens",
@@ -7313,6 +7430,8 @@
       },
       "ike_01": {
         "title": "Torch",
+        "when": "November 1942 · North Africa",
+        "story": "You are Dwight D. Eisenhower, an American general. Nazi Germany holds much of Europe, and the USA is at war with it. France, beaten in 1940, is governed from the town of Vichy, and so is French North Africa. American and British forces, the Allies, are under your command.",
         "brief": "Your first battle. Land at Algiers, held by the army of Vichy France. Vichy's Admiral Darlan may deal with you, and many will condemn it. A relief column will follow.",
         "goal": {
           "harbour": "Take the fort",
@@ -7330,6 +7449,8 @@
       },
       "ike_02": {
         "title": "The Race for Tunis",
+        "when": "November 1942 · Tunisia",
+        "story": "The landings succeeded within days. Germany and Italy answered by occupying the rest of France and rushing troops by air and sea to Tunisia, next to French Algeria. Through the port of its capital, Tunis, they can bring in ever more men and weapons.",
         "brief": "Tunis is close. The deal with Darlan saved lives; many condemned it. Take their airfield, and watch your rear. In reality this push failed.",
         "goal": {
           "airfield": "Take their airfield",
@@ -7347,6 +7468,8 @@
       },
       "ike_03": {
         "title": "Kasserine",
+        "when": "February 1943 · Tunisia",
+        "story": "In December your advance was thrown back before Tunis. Meanwhile Field Marshal Erwin Rommel, a famous German commander, has retreated from Egypt across Libya to Tunisia, with the British behind him. Before they arrive, he turns on your untried Americans.",
         "brief": "Rommel is through the pass and your green troops are falling back. Pull back to the ridge and hold it; when the British reinforcements arrive, strike back.",
         "goal": {
           "back": "Bring 14 units back to the ridge",
@@ -7364,6 +7487,8 @@
       },
       "ike_04": {
         "title": "The Tunis Pocket",
+        "when": "April 1943 · Tunisia",
+        "story": "Rommel has left Africa, and General von Arnim now commands the German and Italian army group there. The British Eighth Army, which pursued Rommel from Egypt, has linked up with you. Allied ships and aircraft are choking off the enemy's supplies from Italy.",
         "brief": "The enemy is pushed into the last corner of Africa. Take the two forts that guard Tunis, then sink their ships.",
         "goal": {
           "hills": "Take the two forts",
@@ -7382,6 +7507,8 @@
       },
       "ike_05": {
         "title": "Sicily",
+        "when": "July 1943 · Sicily",
+        "story": "In May the German and Italian troops in Africa surrendered. The Allied leaders had already chosen the next goal: Sicily, the large island off the tip of Italy. Taking it would make the Mediterranean safer for ships and put pressure on Italy. Italian and German troops defend it.",
         "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the town.",
         "goal": {
           "beach": "Destroy the armoured counter-attack",
@@ -7399,6 +7526,8 @@
       },
       "ike_06": {
         "title": "Salerno",
+        "when": "September 1943 · Gulf of Salerno",
+        "story": "Sicily is taken, though many defenders escaped to the Italian mainland. In July Italy's dictator Mussolini was removed from power. Germany will not give up Italy. Its commander in the south, Field Marshal Kesselring, has troops ready for an Allied landing.",
         "brief": "Italy has signed an armistice; the garrison on the hill may join you. The beachhead is thin and their armour comes twice. Break both thrusts.",
         "goal": {
           "first": "Destroy the first armoured thrust",
@@ -7416,6 +7545,8 @@
       },
       "ike_07": {
         "title": "The Air War",
+        "when": "Spring 1944 · England",
+        "story": "You are now Supreme Commander of the Allied forces that are to free western Europe, and you are preparing the great landing in France. Germany has fortified the coast with bunkers and guns. Rommel, your opponent from Africa, has taken charge of strengthening these defences.",
         "brief": "Before the landing the coast must be blind. Destroy their two airfields and the battery, but keep your own base: their fast boats will come for it.",
         "goal": {
           "fields": "Destroy their two airfields",
@@ -7434,6 +7565,8 @@
       },
       "ike_08": {
         "title": "The Decision",
+        "when": "June 1944 · England",
+        "story": "The landing in Normandy, on the coast of France, was set for 5 June. Bad weather forced you to put it off. Men wait aboard ships. Moon and tide suit only a few days. Miss this chance, and the next one is two weeks away.",
         "brief": "The weather office reports rough sea. Give the order at the signal tower now, or wait and face more enemies. Then clear the lane and silence the coast.",
         "goal": {
           "order": "Bring your commander to the signal tower",
@@ -7452,6 +7585,8 @@
       },
       "ike_09": {
         "title": "The Night Before",
+        "when": "5–6 June 1944 · Normandy",
+        "story": "You have given the order, and the fleet is on its way. Airborne troops are to go first, by night. Rommel has had the coast's defences strengthened with concrete and mines, and inland the Germans have flooded low ground that is hard to cross.",
         "brief": "In case it fails you have written: \"If any blame or fault attaches to the attempt it is mine alone.\" Drop behind the coast, take both towers so the men on the beaches get inland, and hold them.",
         "goal": {
           "take": "Take the two towers beside the crossing",
@@ -7470,6 +7605,8 @@
       },
       "ike_10": {
         "title": "Normandy",
+        "when": "6 June 1944 · Normandy",
+        "story": "Day breaks, and a vast landing fleet lies off France. Behind bunkers, mines and obstacles on the beaches the German army waits. The Soviet Union has been fighting Germany for three years at enormous cost. Now the Allies open a front in France.",
         "brief": "Nazi Germany has held much of Europe for four years and murdered millions. Land, take Cherbourg and close the pocket. British, Canadian, French and Polish troops fight beside you.",
         "goal": {
           "beaches": "Take the 6 bunkers on the three beaches",
@@ -8144,6 +8281,9 @@
     }
   },
   "de": {
+    "allies": {
+      "marked": "{{name}} · Verbündet"
+    },
     "rally": {
       "title": "Sammelpunkt",
       "short": "Sammeln",
@@ -10721,6 +10861,18 @@
       "areasOn": "{{mode}} · {{count}} an"
     },
     "gameScreen": {
+      "boarded": "{{count}} {{troops}} an Bord.",
+      "boarded_plural": "{{count}} {{troops}} an Bord.",
+      "stayAshore": "{{count}} bleibt an Land: Schiff voll.",
+      "stayAshore_plural": "{{count}} bleiben an Land: Schiff voll.",
+      "stayBehind": "{{count}} bleibt am Boden: {{carrier}} voll.",
+      "stayBehind_plural": "{{count}} bleiben am Boden: {{carrier}} voll.",
+      "shipFull": "Schiff voll: niemand steigt ein.",
+      "shipOutOfReach": "Schiff nicht erreichbar: niemand steigt ein.",
+      "headingAboard": "{{count}} {{troops}} ist unterwegs zum Schiff: {{turns}}.",
+      "headingAboard_plural": "{{count}} {{troops}} sind unterwegs zum Schiff: {{turns}}.",
+      "turns": "{{count}} Runde",
+      "turns_plural": "{{count}} Runden",
       "autosaved": "Automatisch gespeichert",
       "realisticFallback": "Die realistische Karte läuft hier nicht. Die klassische Karte wird gezeigt.",
       "leaveTitle": "Zurück zum Hauptmenü?",
@@ -10999,6 +11151,20 @@
       "thisList": "Diese Liste"
     },
     "troopPanel": {
+      "wayShip": "Weg zum Schiff: {{count}} Runde.",
+      "wayShip_plural": "Weg zum Schiff: {{count}} Runden.",
+      "boardHere": "{{movers}} {{troop}} einschiffen?",
+      "boardButton": "Einschiffen ({{movers}})",
+      "boardPlaneHere": "{{movers}} {{troop}} einsteigen lassen?",
+      "boardPlaneButton": "Einsteigen ({{movers}})",
+      "fitShip": "{{count}} von {{chosen}} passt aufs Schiff.",
+      "fitShip_plural": "{{count}} von {{chosen}} passen aufs Schiff.",
+      "staysAshore": "{{count}} bleibt an Land.",
+      "staysAshore_plural": "{{count}} bleiben an Land.",
+      "fitPlane": "{{count}} von {{chosen}} passt hinein.",
+      "fitPlane_plural": "{{count}} von {{chosen}} passen hinein.",
+      "staysBehind": "{{count}} bleibt am Boden.",
+      "staysBehind_plural": "{{count}} bleiben am Boden.",
       "readyOf": "{{ready}} von {{size}} bereit",
       "healthPercent": "  ·  LP {{health}}/{{max}} ({{percent}} %)",
       "ranks": "Ränge im Trupp",
@@ -13269,6 +13435,10 @@
       "placeFood": "Feld"
     },
     "autoTravel": {
+      "aboard": "{{name}} ist an Bord.",
+      "shipFull": "{{name}}: Schiff voll, Auftrag beendet.",
+      "shipGone": "{{name}}: Schiff nicht mehr da, Auftrag beendet.",
+      "shipOutOfReach": "{{name}}: Schiff nicht erreichbar, Auftrag beendet.",
       "stoppedBorder": "{{name}} hielt an der Grenze: {{why}}",
       "unreachable": "{{name}}: ({{x}}, {{y}}) ist nicht mehr erreichbar",
       "wayBlockedAt": "{{name}}: Weg nach ({{x}}, {{y}}) versperrt, wartet",
@@ -13678,6 +13848,10 @@
       "alliance": "Bündnis"
     },
     "travelOrders": {
+      "refusalShipFull": "Schiff voll: niemand steigt ein.",
+      "aboard": "{{name}} ist an Bord.",
+      "toShip": "{{name}} ist unterwegs zum Schiff: {{count}} Runde.",
+      "toShip_plural": "{{name}} ist unterwegs zum Schiff: {{count}} Runden.",
       "refusalNotYours": "Nur eigene Einheiten können geschickt werden",
       "refusalNotSupported": "{{name}} kann so nicht geschickt werden",
       "refusalCannotEnter": "{{name}} kann dieses Feld nicht betreten",
@@ -14706,6 +14880,8 @@
       "caesar_19": {
         "title": "Gergovia",
         "brief": "Das Vorwerk auf den Höhen muss fallen, dann geht es wieder hinab in deine Stadt. Am kurzen Weg stehen die Haeduer. Noch sind sie Freunde. Vercingetorix wartet auf den Höhen. Zurückzugehen ist keine Schande.",
+        "when": "52 v. Chr. · Zentralgallien",
+        "story": "Gallien hat sich gegen dich erhoben. Vercingetorix, ein Adliger aus dem Volk der Arverner, führt viele Stämme und lässt Vorräte verbrennen, um dich auszuhungern. Du hast Avaricum erobert, doch der Krieg geht weiter. Nun stehst du vor Gergovia, der Hauptstadt seines Volkes.",
         "goal": {
           "take": "Erobere das Vorwerk",
           "home": "Bring alle hinunter, mindestens 6 Kämpfer",
@@ -14723,6 +14899,8 @@
       "caesar_06": {
         "title": "Der Rubikon",
         "brief": "Der Senat befiehlt dir, dein Heer abzugeben; Pompeius steht dahinter. Geh über den kleinen Fluss, nimm Ariminum und Corfinium und erreiche den Hafen von Brundisium.",
+        "when": "Januar 49 v. Chr. · Am Rubikon",
+        "story": "Gallien ist erobert. Doch dein Bund mit Pompeius, Roms anderem großen Feldherrn, ist zerbrochen, und ohne Kommando, heißt es, droht dir ein Prozess. Du botest an, dass ihr beide abrüstet. Vergeblich: Volkstribunen, Beamte, die für dich sprachen, flohen zu dir.",
         "goal": {
           "ariminum": "Nimm Ariminum",
           "corfinium": "Nimm Corfinium",
@@ -14741,6 +14919,8 @@
       "caesar_07": {
         "title": "Pharsalos",
         "brief": "Pompeius hat weit mehr Männer und Reiter, und Labienus, einst dein Freund, führt seine Reiter um deinen offenen Flügel. Bring 8 Legionäre an den Wachturm rechts, dann rück vor.",
+        "when": "9. August 48 v. Chr. · Thessalien",
+        "story": "Pompeius verließ Italien, bevor du ihn fassen konntest. Du hast sein Heer in Spanien geschlagen und bist ihm über das Meer gefolgt. Bei Dyrrhachium durchbrach er deine Belagerung und schlug dich schwer. Nun steht ihr euch in Thessalien, einem Teil Griechenlands, gegenüber.",
         "goal": {
           "wing": "Bring 8 Legionäre zum alten Wachturm",
           "horse": "Halte die feindliche Reiterei auf",
@@ -14763,6 +14943,8 @@
       "caesar_08": {
         "title": "Alexandria",
         "brief": "Du kamst wegen Pompeius und fandest ihn tot. Das Heer von König Ptolemaios will dich loswerden, weil du zu seiner Schwester Kleopatra hältst. Nimm den Leuchtturm und halte den Palast, bis Hilfe kommt.",
+        "when": "Winter 48/47 v. Chr. · Ägypten",
+        "story": "Nach Pharsalos floh Pompeius nach Ägypten, und du bist ihm mit wenigen Truppen gefolgt. In der Hauptstadt Alexandria streiten der junge König Ptolemaios und seine Schwester Kleopatra um den Thron. Du zogst in den Palast, um zu schlichten. In der Stadt grollen viele.",
         "goal": {
           "fleet": "Versenke die feindliche Flotte",
           "light": "Nimm den Leuchtturm",
@@ -14781,6 +14963,8 @@
       "caesar_09": {
         "title": "Thapsus",
         "brief": "Scipio kommt, um Thapsus zu entsetzen, mit Elefanten. Halte beide Festungen und nimm sein Lager vor Runde 20, sonst stößt König Juba zu ihm. Erst die Bogenschützen.",
+        "when": "April 46 v. Chr. · Nordafrika",
+        "story": "Pompeius ist tot, doch seine Partei kämpft weiter. Seine Freunde sammeln sich unter Metellus Scipio in Roms Provinz Africa, etwa dem heutigen Tunesien. König Juba von Numidien hält zu ihnen. Du kamst im Winter mit einem Teil des Heeres, um sie beim Hafen Thapsus zu schlagen.",
         "goal": {
           "elephants": "Schlage die Elefanten",
           "camp": "Nimm Scipios Lager",
@@ -14799,6 +14983,8 @@
       "caesar_10": {
         "title": "Munda",
         "brief": "Überquere den Bach und steig zu ihrer Linie. Gnaeus, Sohn des Pompeius, hält die Höhe, und Labienus, einst dein bester Mann, ist bei ihm. Hier kämpfst du um dein Leben.",
+        "when": "17. März 45 v. Chr. · Hispanien",
+        "story": "In Rom hast du schon deine Triumphe gefeiert, große Siegesparaden. Doch die Söhne des Pompeius stellten in Hispanien, dem heutigen Spanien, ein neues Heer auf, und viele Städte liefen über. Du eiltest im Winter hin. Bei Munda steht ihr Heer nun bereit.",
         "goal": {
           "stream": "Überquere den Bach",
           "line": "Brich die Linie auf der Höhe",
@@ -14821,6 +15007,8 @@
       "alexander_01": {
         "title": "Chaironeia",
         "brief": "Dein Vater führt den rechten Flügel und sieht zu; der linke ist deiner. Dort steht die Heilige Schar, die nie geflohen ist. Schlag sie. Fällst du, ist alles aus.",
+        "when": "Sommer 338 v. Chr. · Böotien",
+        "story": "Du bist Alexander, 18, Sohn König Philipps von Makedonien, eines Reiches am Rand der griechischen Welt. Athen und Theben, zwei stolze griechische Städte, ist er zu mächtig: Sie haben sich verbündet. Ihr Heer versperrt bei Chaironeia den Weg. Du erhältst ein Kommando.",
         "goal": {
           "wing": "Brich den griechischen Flügel",
           "band": "Schlag die Heilige Schar am Steinfort",
@@ -14838,6 +15026,8 @@
       "alexander_02": {
         "title": "Der Granikos",
         "brief": "Hinter diesem Wasser wartet das erste Heer der Perser und sucht deinen Helm. Kleitos reitet neben dir. Setz über, schlag ihre Reiter und nimm ihr Lager.",
+        "when": "Mai 334 v. Chr. · Kleinasien",
+        "story": "Dein Vater wurde ermordet, mit 20 wurdest du König. Du führst seinen Plan aus: Krieg gegen Persien, ein Riesenreich, als Rache für dessen alten Einfall in Griechenland. Im Frühjahr bist du nach Asien übergesetzt. Statthalter von Persiens Großkönig wollen dich aufhalten.",
         "goal": {
           "cross": "Komm über den Fluss",
           "horse": "Schlag die persische Reiterei",
@@ -14856,6 +15046,8 @@
       "alexander_03": {
         "title": "Issos",
         "brief": "Darius hat dir den Rückweg abgeschnitten. Doch das Tal ist eng, und seine Massen stehen sich selbst im Weg. Brich durch und nimm sein Zelt ein.",
+        "when": "November 333 v. Chr. · Kilikien",
+        "story": "Du hast weite Teile Kleinasiens, der heutigen Türkei, gewonnen und stehst an der Schwelle zu Syrien. Nun zieht der Großkönig selbst, Darius III., mit einem gewaltigen Heer ins Feld. Du bist ihm Richtung Syrien entgegengeeilt, er nahm einen Weg durch die Berge.",
         "goal": {
           "narrows": "Brich durch die Enge",
           "tent": "Nimm das Königszelt",
@@ -14873,6 +15065,8 @@
       "alexander_04": {
         "title": "Tyros",
         "brief": "Die Stadt sagt, sie sei nicht einzunehmen, weil sie im Meer steht. Gewinne erst das Meer, dann bring das Land zu ihr. Schütze deine Stadt.",
+        "when": "332 v. Chr. · Phönizien",
+        "story": "Darius ist bei Issos geflohen, doch Persien hat noch eine Flotte. Darum sicherst du erst die Häfen. Die meisten Städte der Phönizier, eines Seevolks, sind nun dein. Tyros aber ließ dich nicht ein, als du seinem Gott opfern wolltest, den du Herakles nennst.",
         "goal": {
           "sea": "Versenke die Galeeren von Tyros",
           "city": "Nimm die Inselstadt ein",
@@ -14890,6 +15084,8 @@
       "alexander_05": {
         "title": "Das Persische Tor",
         "brief": "Das Tor nach Persepolis kostet dich viele Männer, wenn du anklopfst. Ein Hirte kennt einen Pfad darum herum. Finde ihn, greif von zwei Seiten an und nimm die Stadt.",
+        "when": "Winter 330 v. Chr. · Persis",
+        "story": "Darius ist wieder geflohen, und die große Stadt Babylon hat dir die Tore geöffnet. Nun ziehst du nach Persepolis, zum prächtigen Sitz der persischen Könige. Der Weg führt durchs Gebirge, und Ariobarzanes, der Statthalter des Landes, hat den Pass gesperrt.",
         "goal": {
           "path": "Komm hinter das Tor",
           "gate": "Nimm den Torturm",
@@ -14908,6 +15104,8 @@
       "alexander_06": {
         "title": "Gaugamela",
         "brief": "Darius hat ein breiteres Heer als du. Parmenion hält deine andere Seite. Führ deine Reiter weit auf die Seite, weg von ihm: Die Perser folgen, und eine Lücke geht auf. Dann reite auf das Zelt des Großkönigs zu.",
+        "when": "1. Oktober 331 v. Chr. · Mesopotamien",
+        "story": "Tyros ist gefallen, und Ägypten hat dich empfangen. Darius bot Geld, Land und Frieden, doch du willst sein ganzes Reich und lehntest ab. Du hast die großen Ströme Euphrat und Tigris überschritten. Diesmal wählte der Großkönig eine weite Ebene mit Platz für sein Völkerheer.",
         "goal": {
           "wings": "Lock die Perser mit deinen Reitern heraus",
           "king": "Durchbrich bis zum Großkönig",
@@ -14927,6 +15125,8 @@
       "alexander_07": {
         "title": "Der Jaxartes",
         "brief": "Vom anderen Ufer spotten sie, du würdest dich nicht hinübertrauen. Bring deine Katapulte ans Ufer, antworte ihnen und schlag ihre Reiter, wenn sie umkehren. Verlierst du unterwegs deine Katapulte, ist alles aus.",
+        "when": "329 v. Chr. · Am Jaxartes",
+        "story": "Darius ist tot, ermordet von seinen eigenen Leuten. Ihr Anführer Bessos ist dir inzwischen ausgeliefert worden. Du willst an diesem Fluss eine Stadt gründen, und drüben sammeln sich Skythen, ein Reitervolk der Steppe.",
         "goal": {
           "guns": "Bring 3 Katapulte ans Flussufer",
           "bank": "Vertreibe die Reiter vom anderen Ufer",
@@ -14946,6 +15146,8 @@
       "alexander_08": {
         "title": "Die Überfälle des Spitamenes",
         "brief": "Er stellt sich nicht: Er brennt ein Dorf nieder und ist fort. Halte die drei Dörfer. Dann wird er leichtsinnig, und du fängst ihn.",
+        "when": "329–328 v. Chr. · Sogdien",
+        "story": "Sogdien, das Land am fernen Rand des Reiches, ist im Aufstand. Sein Anführer Spitamenes half erst, dir Bessos auszuliefern, dann wandte er sich gegen dich. Er griff deine Leute in Marakanda, heute Samarkand, an und vernichtete eine Hilfstruppe. Seine Reiter kennen die Steppe.",
         "goal": {
           "villages": "Halte alle drei Dörfer 8 Runden in Folge",
           "catch": "Fang Spitamenes in seinem Lager",
@@ -14964,6 +15166,8 @@
       "alexander_09": {
         "title": "Die Bergfesten",
         "brief": "Hinter diesen Hügeln liegt der Fluss und dahinter ein König, der sich nicht beugt. Nimm die zwei Festungen und erreiche das Lager. Schütze die Karren.",
+        "when": "327 v. Chr. · Der Weg nach Indien",
+        "story": "Nach zwei harten Jahren ist Sogdien unterworfen, und du hast Roxane geheiratet, eine Fürstentochter von dort. Du hast das Heer über den Hindukusch, ein hohes Gebirge, geführt und ziehst nach Indien, das Griechen meist nur aus Erzählungen kennen. Nicht jedes Volk dort beugt sich.",
         "goal": {
           "forts": "Nimm die zwei Bergfestungen",
           "camp": "Erreiche das Lager am Hydaspes",
@@ -14982,6 +15186,8 @@
       "alexander_10": {
         "title": "Der Hydaspes",
         "brief": "Jenseits des Flusses wartet der König mit Elefanten. Deine Pferde halten ihnen nicht stand, selbst Bukephalos scheut. Geh an der oberen Furt hinüber und schlag ihn, bis er sich ergibt.",
+        "when": "Mai 326 v. Chr. · Am Hydaspes",
+        "story": "Taxiles, ein Fürst am Indus, einem Strom Indiens, empfing dich als Freund. Sein Nachbar, König Poros, nicht. Zur Huldigung aufgefordert, soll er geantwortet haben, er erwarte dich an seiner Grenze, in Waffen.",
         "goal": {
           "cross": "Geh an der oberen Furt hinüber",
           "elephants": "Brich die Elefanten",
@@ -15005,6 +15211,8 @@
       "caesar_01": {
         "title": "Die Piraten",
         "brief": "Die Piraten wollten zwanzig Talente; du sagtest, sie sollten fünfzig verlangen. Nun bist du frei. Hol Schiffe aus zwei Häfen und finde ihre Insel. Fällt deine Stadt, ist alles verloren.",
+        "when": "Um 75 v. Chr. · Ägäis",
+        "story": "Du bist Gaius Julius Caesar, ein junger Römer aus altem Adel. Auf der Reise zur Insel Rhodos, wo du Redekunst lernen willst, fielst du Piraten aus Kilikien, einer Küste Kleinasiens, in die Hände. Du hast deine Begleiter ausgeschickt, um das Lösegeld zu beschaffen.",
         "goal": {
           "harbours": "Hole Schiffe aus den zwei Häfen",
           "sink": "Versenke das Geschwader der Piraten",
@@ -15024,6 +15232,8 @@
       "caesar_02": {
         "title": "Bibracte",
         "brief": "Ein ganzes Volk zieht mit seinen Karren. In Rom sieht Pompeius zu, dein Verbündeter und Schwiegersohn. Halte das Lager auf dem Hügel; Labienus steht bei dir. Fällt das Lager, ist alles verloren.",
+        "when": "Sommer 58 v. Chr. · Gallien",
+        "story": "Du verwaltest nun Roms Provinzen neben Gallien, dem heutigen Frankreich. Die Helvetier, ein Volk aus der heutigen Schweiz, suchen eine neue Heimat. Du hast ihnen den Weg durch deine Provinz versperrt, also zogen sie außen herum und bedrängten Roms Freunde. Du folgst ihnen.",
         "goal": {
           "column": "Halte den Hügel, bis der erste Angriff bricht",
           "flank": "Wirf den Flankenangriff zurück",
@@ -15043,6 +15253,8 @@
       "caesar_03": {
         "title": "Die weißen Klippen",
         "brief": "Manche in Rom sagen, die Insel gebe es nicht. Sturm und Flut halten die meisten deiner Reiter fern. Lande am flachen Strand, halte ihn und schütze deine Stadt.",
+        "when": "55 v. Chr. · Am Ärmelkanal",
+        "story": "Drei Jahre Krieg haben dich an das Meer am Rand Galliens geführt. Drüben liegt Britannien, eine Insel, die Römer kaum kennen. Du sagst, ihre Bewohner hätten deinen Feinden geholfen. Der Sommer ist fast vorbei.",
         "goal": {
           "land": "Lande mindestens 6 Kämpfer",
           "hold": "Halte den Strand 6 Runden",
@@ -15062,6 +15274,8 @@
       "caesar_05": {
         "title": "Alesia",
         "brief": "Vercingetorix sitzt drinnen, und ganz Gallien kommt, um ihn zu befreien. Schließ den Ring, dann schau nach außen. Fällt deine Stadt im Ring, ist alles verloren.",
+        "when": "Spätsommer 52 v. Chr. · Alesia",
+        "story": "Bei Gergovia musstest du umkehren, dann fielen sogar die Haeduer ab, lange Roms Freunde. Vercingetorix wurde kühn und griff dein Heer auf dem Marsch an. Seine Reiter wurden geschlagen, und er zog sich in die Stadt Alesia zurück.",
         "goal": {
           "ring": "Schließ den inneren Ring",
           "relief": "Schlage das Entsatzheer",
@@ -15109,7 +15323,9 @@
       "roundsLeft_plural": "Noch {{count}} Runden",
       "genghis_01": {
         "title": "Die geraubte Braut",
-        "brief": "Die Merkiten haben Börte verschleppt. Toghrul und Jamukha leihen dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.",
+        "brief": "Die Merkiten haben Börte verschleppt. Toghrul leiht dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.",
+        "when": "Um 1180 · Mongolische Steppe",
+        "story": "Du bist Temüjin, später Dschingis Khan. Nach deines Vaters Tod verarmte die Familie. Nach deiner Hochzeit raubten die Merkiten, ein Steppenvolk, deine Frau Börte, es heißt, weil dein Vater ihnen einst deine Mutter raubte. Toghrul war der Verbündete deines Vaters.",
         "goal": {
           "camp": "Zerstöre das Lager der Merkiten",
           "cart": "Bring Börtes Wagen zurück zu deinen Zelten",
@@ -15127,6 +15343,8 @@
       "genghis_02": {
         "title": "Dreizehn Lager",
         "brief": "Jamukha war dein Blutsbruder. Jetzt kommt er mit mehr Reitern als du. Bring deine Leute lebend durch die Schlucht.",
+        "when": "Um 1187 · Dalan Balzhut",
+        "story": "Börte ist wieder daheim. Eine Weile lagertest du bei Jamukha, deinem Jugendfreund, dann trenntet ihr euch. Viele folgten dir und machten dich zum Khan, ihrem Anführer. Es heißt, eure Leute stritten um geraubte Pferde, und Jamukha sah in dir einen Rivalen.",
         "goal": {
           "through": "Bring 8 deiner Einheiten durch die Schlucht",
           "eleven": "Habe beim Sieg noch 11 Einheiten",
@@ -15142,6 +15360,8 @@
       "genghis_03": {
         "title": "Abrechnung: Tataren",
         "brief": "Die Tataren haben deinen Vater vergiftet. Schlag ihr Heer, bevor jemand die Zelte anrührt. Es heißt, er wollte nach dem Sieg die Gefangenen töten lassen.",
+        "when": "1202 · Östliche Steppe",
+        "story": "Deine Flucht vor Jamukha liegt lange zurück, du bist wieder stark. 1196 hast du mit Toghrul schon die Tataren, ein mächtiges Volk, im Auftrag der Jin geschlagen, die Nordchina beherrschen. Der alte Hass zwischen deiner Familie und ihnen blieb. Nun ziehst du gegen sie.",
         "goal": {
           "army": "Besiege das Heer der Tataren",
           "tents": "Nimm das Lager der Tataren ein",
@@ -15158,6 +15378,8 @@
       "genghis_04": {
         "title": "Nachts am Khanszelt",
         "brief": "Toghrul, dein alter Gönner, will deinen Tod. Heute Nacht feiert er. Zerschlage sein Lager, bevor das ganze Tal erwacht.",
+        "when": "1203 · Land der Kereit",
+        "story": "Du wolltest deinen Sohn mit einer Tochter Toghruls verheiraten. Es heißt, Toghruls Sohn Senggum sah darin Machtgier und hetzte ihn auf. Toghrul stellte dir eine Falle. Du wurdest gewarnt, aber schwer geschlagen, und flohst mit wenigen Treuen. Seitdem sammelst du Männer.",
         "goal": {
           "guard": "Zerschlage Toghruls Lager und seine Wache",
           "fast": "Siege bis Runde 20",
@@ -15173,6 +15395,8 @@
       "genghis_05": {
         "title": "Die tausend Feuer",
         "brief": "Man erzählt, jeder Reiter habe fünf Feuer angezündet, und die Naimanen halten dein Heer für riesig. Ihr Khan zögert auf dem Hügel. Besiege ihn oder die Hälfte seines Heeres.",
+        "when": "1204 · Land der Naimanen",
+        "story": "Toghrul ist auf der Flucht umgekommen, sein Volk folgt nun dir. Eine große Macht der Steppe ist noch übrig: die Naimanen unter ihrem Herrscher Tayang Khan. Jamukha ist zu ihnen gegangen, ebenso andere, die du besiegt hast. Wer jetzt siegt, beherrscht die Steppe.",
         "goal": {
           "tayang": "Besiege Tayang Khan oder die Hälfte seines Heeres",
           "fast": "Siege bis Runde 12",
@@ -15189,13 +15413,15 @@
       "genghis_06": {
         "title": "Die Mauern der Xia",
         "brief": "Pfeile öffnen keine Tore. Du hast zwei Katapulte; schütze sie, baue mehr, wenn nötig, und nimm die Festung, die die Straße nach Xia bewacht.",
+        "when": "1209 · Westliches Xia",
+        "story": "1206 hat dich eine große Versammlung der Steppenvölker zum Dschingis Khan ausgerufen. Nun blickst du über das Grasland hinaus. Das Westliche Xia, Reich der Tanguten und Nachbar der Jin, spürt seit 1205 deine Raubzüge. Deine Reiter wissen wenig von Mauern.",
         "goal": {
           "fort": "Nimm die Festung der Xia ein",
           "fast": "Siege bis Runde 35",
           "engines": "Verliere höchstens 1 Katapult"
         },
         "hint": {
-          "walls": "Katapulte brechen Mauern aus drei Feldern Entfernung; beschütze sie."
+          "walls": "Beschütze die Katapulte. Fällt eine Mauer, kommt ein feindliches Heer hinter deiner Stadt."
         },
         "lose": {
           "1": "Deine Lagerstadt fällt"
@@ -15204,6 +15430,8 @@
       "genghis_07": {
         "title": "Der Dachspass",
         "brief": "Das Heer des Goldenen Kaisers füllt den Pass. Es ist lang und dünn. Durchbrich die Mitte und hol dir den Feldherrn.",
+        "when": "1211 · Yehuling",
+        "story": "Das Westliche Xia hat sich unterworfen. Die Jin, die „goldene“ Dynastie Nordchinas, forderten Tribut von der Steppe und ließen einst einen Mongolenkhan töten. Als ein neuer Kaiser deine Unterwerfung verlangte, hast du ihn verspottet. Nun bist du in sein Reich eingefallen.",
         "goal": {
           "general": "Schlage den Jin-Feldherrn oder sein halbes Heer",
           "fast": "Siege bis Runde 20",
@@ -15220,6 +15448,8 @@
       "genghis_08": {
         "title": "Die hungernde Stadt",
         "brief": "Vernichte die Getreidekolonnen; kein Kornkarren darf das Stadttor erreichen. Damals fiel die ausgehungerte Stadt, wurde geplündert, und Tausende starben.",
+        "when": "1215 · Zhongdu",
+        "story": "1214 erkauften die Jin Frieden mit einer Prinzessin und reichem Tribut, und du zogst ab. Dann verließ ihr Kaiser die Hauptstadt Zhongdu, das heutige Peking, und zog südwärts nach Kaifeng. Es heißt, du sahst darin neuen Krieg kommen. Nun steht dein Heer wieder vor der Stadt.",
         "goal": {
           "first": "Vernichte die erste Getreidekolonne",
           "second": "Vernichte die zweite Getreidekolonne",
@@ -15238,6 +15468,8 @@
       "genghis_09": {
         "title": "Nach Samarkand",
         "brief": "Du hast die Wüste durchquert, und Buchara ist gefallen. Samarkand hat Elefanten und Mauern. Zeig ihnen ein paar Reiter am Tor und weich ins Schilf zurück.",
+        "when": "1220 · Choresmien",
+        "story": "Schah Mohammed herrscht über Choresmien, ein großes muslimisches Reich in Mittelasien und Persien. Du wolltest Handel. Doch der Statthalter der Grenzstadt Otrar ließ deine Kaufleute töten, und als du Gesandte um Sühne schicktest, wurde einer hingerichtet. So kam es zum Krieg.",
         "goal": {
           "elephants": "Locke die Besatzung heraus und vernichte ihre Elefanten",
           "city": "Nimm Samarkand ein",
@@ -15254,6 +15486,8 @@
       "genghis_10": {
         "title": "Am Indus",
         "brief": "Dschalal ad-Din hat einen deiner Feldherren geschlagen. Jetzt hat er den Fluss im Rücken. Zerschlage sein Heer. Fällt dein Feldherr, ist es vorbei.",
+        "when": "November 1221 · Am Indus",
+        "story": "Der Schah floh vor deinen Reitern und starb auf einer Insel im Kaspischen Meer. Sein Sohn Dschalal ad-Din kämpfte weiter und sammelte in Afghanistan ein neues Heer. Doch seine Anführer zerstritten sich, und viele gingen. Er wich Richtung Indien zurück, und du hast ihn eingeholt.",
         "goal": {
           "tree": "Stelle 6 Einheiten an den einzelnen Baum",
           "rocks": "Stelle 6 Einheiten an die Felsen",
@@ -15277,6 +15511,8 @@
       },
       "foch_01": {
         "title": "Lothringen",
+        "when": "August 1914 · Lothringen",
+        "story": "Du bist Ferdinand Foch, ein französischer General. Frankreich ist im Krieg mit Deutschland und will 1871 verlorenes Land zurück. Du führst das XX. Korps, einen großen Truppenverband, von Nancy nach Lothringen. Die deutschen Armeen dort führt Kronprinz Rupprecht von Bayern.",
         "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und im Wald an deiner Flanke liegen weitere Truppen. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
         "goal": {
           "guns": "Vernichte die 4 MG-Trupps hinter der Mauer",
@@ -15294,6 +15530,8 @@
       },
       "foch_02": {
         "title": "Nancy",
+        "when": "Ende August 1914 · Nancy",
+        "story": "Der Vorstoß nach Lothringen ist unter schweren Verlusten gescheitert, die Franzosen sind zurückgewichen. Dein Korps hat den Rückzug gedeckt bis Nancy, wo es stationiert ist, nahe der deutschen Grenze. Nun drängen Rupprechts Armeen nach und wollen durchbrechen.",
         "brief": "Ihre schweren Haubitzen rollen auf Nancy zu. Erreiche sie, ehe sie deine Stadt erreichen, und halte dann dem Sturm stand, der folgt.",
         "goal": {
           "guns": "Zerstöre die 4 Belagerungshaubitzen",
@@ -15311,6 +15549,8 @@
       },
       "foch_03": {
         "title": "Die Sümpfe von Saint-Gond",
+        "when": "September 1914 · Champagne",
+        "story": "Deutschland ist durch das neutrale Belgien tief nach Frankreich vorgerückt, tagelang wichen die Franzosen zurück. Nun befiehlt Oberbefehlshaber Joffre die Wende an der Marne, vor Paris. Du führst die neu gebildete 9. Armee, dir gegenüber steht General von Bülow.",
         "brief": "Im August ist dein Sohn gefallen. Nun ist deine Armee die Mitte der Front. Drei Dämme führen durch den Sumpf: Halte sie auf. Ihre Garde kommt um deine Flanke herum: Schlag sie. Schütze deinen Feldherrn vor Überfällen.",
         "goal": {
           "guard": "Vernichte ihre Gardedivision",
@@ -15328,6 +15568,8 @@
       },
       "foch_04": {
         "title": "Die Yser",
+        "when": "Oktober 1914 · Flandern",
+        "story": "Nach der Marne suchte jede Seite immer wieder die offene Flanke der anderen, bis die Kämpfe fast ans Meer reichten. Joffre schickte dich zu Belgiern und Briten, um das Vorgehen abzustimmen. Belgiens Heer wich von Antwerpen an den kleinen Fluss Yser. Eine neue deutsche Armee naht.",
         "brief": "Belgier, Briten und Franzosen halten den letzten Zipfel Belgiens. Britische Schiffe beschießen die Küste, und das Meer kann die Ebene fluten. Bring die Schleusenwärter zum Schleusenhaus, bevor die Front bricht.",
         "goal": {
           "water": "Bring beide Schleusenwärter zum Schleusenhaus",
@@ -15345,6 +15587,8 @@
       },
       "foch_05": {
         "title": "Die Höhe von Vimy",
+        "when": "Mai 1915 · Artois",
+        "story": "Der Bewegungskrieg ist vorbei: Gräben reichen vom Meer bis zur Schweiz, Frankreich ist teils besetzt. Du befehligst mehrere französische Armeen. Während Deutschland gegen Russland kämpft, will Joffre durchbrechen. In Artois halten die Deutschen die Höhe von Vimy.",
         "brief": "Kleine Gewinne, große Verluste. Ein Luftschiff zeigt dir ihre Batterie hinter dem Rücken. Bring sie zum Schweigen, nimm die Bunker und achte auf die Flanke: Ihre Reserven kommen mit dem Zug. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
         "goal": {
           "guns": "Zerstöre die Batterie hinter dem Höhenzug",
@@ -15363,6 +15607,8 @@
       },
       "foch_06": {
         "title": "Die Somme",
+        "when": "September 1916 · An der Somme",
+        "story": "Seit dem 1. Juli greifen Franzosen und Briten an der Somme an. Weil Deutschland die Festungsstadt Verdun bestürmt, tragen die Briten die Hauptlast. Du führst hier die Franzosen. Seit August leiten Hindenburg und Ludendorff das deutsche Heer.",
         "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt zwischen zwei Linien fest; neue Panzer folgen. Brich zu ihm durch. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
         "goal": {
           "reach": "Erreiche die Briten mit 6 Einheiten",
@@ -15380,6 +15626,8 @@
       },
       "foch_07": {
         "title": "Amiens in Gefahr",
+        "when": "März 1918 · Vor Amiens",
+        "story": "Nach der Somme verlorst du dein Kommando, später kamst du als Generalstabschef zurück. Russland ist aus dem Krieg, und Ludendorff hat viele Truppen an deine Front geholt. Am 21. März traf er die Briten, ehe mehr Amerikaner kommen. Am 26. März wenden sich die Verbündeten an dich.",
         "brief": "Die alliierte Front reißt, und du koordinierst die Armeen. Erobere die beiden Dörfer vor Amiens zurück, während ihre Wellen auf die Stadt drängen.",
         "goal": {
           "villages": "Erobere die beiden Dörfer vor Amiens zurück",
@@ -15397,6 +15645,8 @@
       },
       "foch_08": {
         "title": "Der Chemin des Dames",
+        "when": "Mai 1918 · An der Aisne",
+        "story": "Du führst jetzt alle alliierten Armeen. Im März und April traf Ludendorff vor allem die Briten, und du erwartest dort den nächsten Schlag. Der Chemin des Dames, ein Höhenrücken an der Aisne, ist nur von wenigen Divisionen besetzt, auch von müden Briten, die ruhen sollten.",
         "brief": "Du wurdest überrumpelt, die Linie ist weg. Geh über den Fluss zurück und bring dann die nachrückenden Gasgeschütze zum Schweigen. Stell deine Einheiten in ihrer Nähe nicht dicht zusammen.",
         "goal": {
           "back": "Bring 14 Einheiten über den Fluss",
@@ -15414,6 +15664,8 @@
       },
       "foch_09": {
         "title": "Aus dem Wald",
+        "when": "Juli 1918 · An der Marne",
+        "story": "Seit dem Frühjahr greift Ludendorff immer wieder an, und ein Stoß hat eine tiefe Ausbuchtung Richtung Paris getrieben. Am 15. Juli schlug er erneut zu, beiderseits der Stadt Reims. Indessen kommen immer mehr Amerikaner an, und du hast Kräfte für eine Antwort gesammelt.",
         "brief": "Ihre Spitze steht jenseits der Marne. Deine Panzer warten im Wald. Stoß in ihre Flanke, nimm ihren Flugplatz und schneide ihnen die Furt ab.",
         "goal": {
           "flank": "Nimm ihren Flugplatz ein",
@@ -15433,6 +15685,8 @@
       },
       "foch_10": {
         "title": "Die letzte Offensive",
+        "when": "August 1918 · Westfront",
+        "story": "Seit Juli greifen die Alliierten an. Du bist nun Marschall von Frankreich, das ist der höchste Rang. Das deutsche Heer ist erschöpft, während amerikanische Soldaten zu Hunderttausenden eintreffen. Ludendorff soll sich nicht erholen: Schlag soll auf Schlag folgen.",
         "brief": "Erst Amiens, dann die Argonnen, dann die Hindenburglinie. Besuche das britische und das amerikanische Hauptquartier, um ihre Armeen dazuzuholen. Jede Runde kostet Leben.",
         "goal": {
           "deploy": "Bring 6 Panzer an die Sturmlinie vor Amiens",
@@ -15457,6 +15711,8 @@
       },
       "ike_01": {
         "title": "Torch",
+        "when": "November 1942 · Nordafrika",
+        "story": "Du bist Dwight D. Eisenhower, ein US-General. NS-Deutschland beherrscht weite Teile Europas, die USA sind mit ihm im Krieg. Das 1940 besiegte Frankreich wird aus der Stadt Vichy regiert, auch Französisch-Nordafrika. Amerikaner und Briten, die Alliierten, hören auf dein Kommando.",
         "brief": "Deine erste Schlacht. Lande bei Algier, das die Armee Vichy-Frankreichs hält. Vichys Admiral Darlan wird vielleicht mit dir verhandeln, und viele werden es verurteilen. Eine Entsatzkolonne wird folgen.",
         "goal": {
           "harbour": "Nimm das Fort ein",
@@ -15474,6 +15730,8 @@
       },
       "ike_02": {
         "title": "Der Wettlauf nach Tunis",
+        "when": "November 1942 · Tunesien",
+        "story": "Die Landungen gelangen in wenigen Tagen. Deutschland und Italien besetzten daraufhin das übrige Frankreich und schaffen eilig Truppen nach Tunesien, neben dem französischen Algerien. Über den Hafen der Hauptstadt Tunis können sie immer mehr Soldaten und Waffen holen.",
         "brief": "Tunis ist nah. Das Abkommen mit Darlan rettete Leben; viele verurteilten es. Nimm ihren Flugplatz und achte auf deinen Rücken. In Wirklichkeit scheiterte der Vorstoß.",
         "goal": {
           "airfield": "Nimm ihren Flugplatz ein",
@@ -15491,6 +15749,8 @@
       },
       "ike_03": {
         "title": "Kasserine",
+        "when": "Februar 1943 · Tunesien",
+        "story": "Im Dezember wurde dein Vormarsch vor Tunis zurückgeworfen. Der berühmte deutsche Feldmarschall Erwin Rommel hat sich aus Ägypten über Libyen nach Tunesien zurückgezogen, die Briten hinter sich. Ehe sie da sind, wendet er sich gegen deine unerprobten Amerikaner.",
         "brief": "Rommel ist durch den Pass, und deine unerfahrenen Truppen weichen. Geh zum Kamm zurück und halte ihn; wenn die britische Verstärkung eintrifft, schlag zurück.",
         "goal": {
           "back": "Bring 14 Einheiten zum Kamm zurück",
@@ -15508,6 +15768,8 @@
       },
       "ike_04": {
         "title": "Der Kessel von Tunis",
+        "when": "April 1943 · Tunesien",
+        "story": "Rommel hat Afrika verlassen, nun führt General von Arnim die deutsch-italienische Heeresgruppe. Die britische 8. Armee, die Rommel von Ägypten her verfolgte, hat sich mit dir vereinigt. Alliierte Schiffe und Flugzeuge schnüren dem Gegner den Nachschub aus Italien ab.",
         "brief": "Der Gegner ist in die letzte Ecke Afrikas gedrängt. Nimm die beiden Festungen vor Tunis und versenke dann ihre Schiffe.",
         "goal": {
           "hills": "Nimm die beiden Festungen ein",
@@ -15526,6 +15788,8 @@
       },
       "ike_05": {
         "title": "Sizilien",
+        "when": "Juli 1943 · Sizilien",
+        "story": "Im Mai haben die deutschen und italienischen Truppen in Afrika kapituliert. Das nächste Ziel stand schon fest: Sizilien, die große Insel vor Italiens Stiefelspitze. Sie zu nehmen soll das Mittelmeer sicherer machen und Italien bedrängen. Italiener und Deutsche verteidigen sie.",
         "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Stadt.",
         "goal": {
           "beach": "Zerschlage den Panzergegenstoß",
@@ -15543,6 +15807,8 @@
       },
       "ike_06": {
         "title": "Salerno",
+        "when": "September 1943 · Golf von Salerno",
+        "story": "Sizilien ist erobert, doch viele Verteidiger sind aufs italienische Festland entkommen. Im Juli wurde Italiens Diktator Mussolini gestürzt. Deutschland will Italien nicht aufgeben. Sein Befehlshaber im Süden, Feldmarschall Kesselring, hält Truppen für eine Landung bereit.",
         "brief": "Italien hat einen Waffenstillstand unterzeichnet; die Besatzung auf der Höhe schließt sich vielleicht an. Der Brückenkopf ist schmal, ihre Panzer kommen zweimal.",
         "goal": {
           "first": "Zerschlage den ersten Panzerstoß",
@@ -15560,6 +15826,8 @@
       },
       "ike_07": {
         "title": "Der Luftkrieg",
+        "when": "Frühjahr 1944 · England",
+        "story": "Du bist jetzt Oberbefehlshaber der alliierten Streitkräfte, die Westeuropa befreien, und planst die große Landung in Frankreich. Deutschland hat die Küste mit Bunkern und Geschützen befestigt. Rommel, dein Gegner aus Afrika, hat den Auftrag, diese Abwehr zu verstärken.",
         "brief": "Vor der Landung muss die Küste blind sein. Zerstöre ihre beiden Flugplätze und die Batterie, aber halte deinen Stützpunkt: Ihre Schnellboote werden kommen.",
         "goal": {
           "fields": "Zerstöre ihre beiden Flugplätze",
@@ -15578,6 +15846,8 @@
       },
       "ike_08": {
         "title": "Die Entscheidung",
+        "when": "Juni 1944 · England",
+        "story": "Die Landung in der Normandie, an Frankreichs Küste, war für den 5. Juni geplant. Schlechtes Wetter zwang dich zum Aufschub. Soldaten sitzen auf Schiffen und warten. Mond und Gezeiten passen selten. Verstreicht die Chance, kommt die nächste erst in zwei Wochen.",
         "brief": "Der Wetterdienst meldet raue See. Gib den Befehl am Signalturm jetzt, oder warte und steh mehr Feinden gegenüber. Dann räum die Fahrrinne und bring die Küste zum Schweigen.",
         "goal": {
           "order": "Bring deinen Feldherrn zum Signalturm",
@@ -15596,6 +15866,8 @@
       },
       "ike_09": {
         "title": "Die Nacht davor",
+        "when": "5./6. Juni 1944 · Normandie",
+        "story": "Du hast den Befehl gegeben, die Flotte ist unterwegs. Zuerst sollen nachts die Luftlandetruppen kommen. Rommel hat die Küste mit Beton und Minen noch stärker befestigen lassen, und dahinter haben die Deutschen Niederungen geflutet, die schwer zu queren sind.",
         "brief": "Für den Fall des Scheiterns hast du geschrieben: „Trifft jemanden Schuld oder Tadel, dann allein mich.“ Spring hinter die Küste, nimm beide Türme, damit die Männer von den Stränden wegkommen, und halte sie.",
         "goal": {
           "take": "Nimm die beiden Türme an der Furt ein",
@@ -15614,6 +15886,8 @@
       },
       "ike_10": {
         "title": "Normandie",
+        "when": "6. Juni 1944 · Normandie",
+        "story": "Der Tag bricht an, vor Frankreich liegt eine riesige Landungsflotte. Hinter Bunkern, Minen und Strandhindernissen wartet das deutsche Heer. Die Sowjetunion kämpft seit drei Jahren unter ungeheuren Opfern gegen Deutschland. Nun eröffnen die Alliierten in Frankreich eine Front.",
         "brief": "NS-Deutschland hält große Teile Europas seit vier Jahren und hat Millionen ermordet. Lande, nimm Cherbourg und schließe den Kessel. Briten, Kanadier, Franzosen und Polen kämpfen an deiner Seite.",
         "goal": {
           "beaches": "Nimm die 6 Bunker an den drei Stränden ein",
