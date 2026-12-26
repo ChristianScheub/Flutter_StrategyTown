@@ -71,7 +71,6 @@ extension _GiveUpFlow on _GameScreenState {
     Navigator.of(route).pop();
     ref.read(giveUpUndoProvider.notifier).state = null;
     GameRecorder.active?.takeBack(GiveUp(before.currentPlayerId));
-    _finishedSaved = false;
     ref.read(gameStateProvider.notifier).updateState(before);
   }
 }

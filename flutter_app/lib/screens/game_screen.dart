@@ -151,9 +151,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The game that entered was over already (a load): its end is shown without the show.
   bool _loadedFinished = false;
 
-  /// The finished game is in the saves (it was loaded, or saved from the end screen).
-  bool _finishedSaved = false;
-
   /// What the player has seen (for the mini map).
   final ExploredArea _explored = ExploredArea();
 
@@ -691,7 +688,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _blueprint.discard();
     ref.read(blueprintProvider).enterGame(ref.read(gameGenerationProvider), AutoHarvestSave.takeBlueprint());
     _seeNow(game);
-    _loadedFinished = _finishedSaved = game.isGameOver;
+    _loadedFinished = game.isGameOver;
     // A finished game shows its end at once.
     if (game.isGameOver) _showGameOverSoon();
   }
@@ -764,13 +761,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-  /// Back to the start screen. The game is saved first (an autosave) so nothing is lost, and the
-  /// player is asked before leaving a game that is running.
+  /// Back to the start screen. A running game asks first and is then saved (an autosave) so nothing is lost; a
+  /// finished one is just left.
   Future<void> _leaveToMenu() async {
+    // A finished game is left without a question: there is nothing left to play.
     if (ref.read(gameStateProvider).isGameOver) {
-      if (await _confirmFinished(_dialogContext, newGame: false) && mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      Navigator.of(context).popUntil((route) => route.isFirst);
       return;
     }
     final leave = await showDialog<bool>(
@@ -905,7 +901,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onFlight: _flyHome,
               onUndo: ref.read(giveUpUndoProvider) == null ? null : _undoGiveUp,
               onPrimary: (route) => _leaveEnd(route,
-                  newGame: true,
                   then: nextChapter != null
                       ? () => _openChapter(nextChapter)
                       : next == null
@@ -915,7 +910,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 Stats3D.show(route, tab: StatsTab.timeline, onLeave: () => Navigator.of(route).pop());
               },
               onMenu: (route) =>
-                  _leaveEnd(route, newGame: false, then: () => Navigator.of(context).popUntil((r) => r.isFirst)),
+                  _leaveEnd(route, then: () => Navigator.of(context).popUntil((r) => r.isFirst)),
             ));
     // (the Results button of the bar may have opened it again already)
     if (mounted && !GameEndScreen.showing) setState(() => _ending = false);
@@ -940,9 +935,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         duration: animate ? const Duration(milliseconds: 1700) : null);
   }
 
-  /// Leaves the end screen for another game or the main menu, after asking about saving the finished one.
-  Future<void> _leaveEnd(BuildContext route, {required bool newGame, required VoidCallback then}) async {
-    if (!await _confirmFinished(route, newGame: newGame) || !mounted || !route.mounted) return;
+  /// Leaves the end screen for another game or the main menu.
+  void _leaveEnd(BuildContext route, {required VoidCallback then}) {
+    if (!mounted || !route.mounted) return;
     final end = ModalRoute.of(route);
     // The back button may have closed the end meanwhile (its page stays mounted while it fades): then stay, for
     // popping "down to it" would close everything.
@@ -951,48 +946,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ..popUntil((r) => r == end)
       ..pop();
     then();
-  }
-
-  /// A finished game is not saved automatically: false when the player stays.
-  Future<bool> _confirmFinished(BuildContext over, {required bool newGame}) async {
-    if (_finishedSaved) return true;
-    final save = await showDialog<bool>(
-      context: over,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.t(newGame ? 'gameEnd:notSavedTitle' : 'gameScreen:leaveTitle')),
-        content: Text(dialogContext.t('gameEnd:notSaved')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('gameScreen:stay'))),
-          OutlinedButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(dialogContext.t(newGame ? 'gameOver3d:newGame' : 'gameScreen:mainMenu'))),
-          FilledButton(
-              autofocus: true,
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(dialogContext.t('gameEnd:saveFirst'))),
-        ],
-      ),
-    );
-    if (save == null || !mounted) return false;
-    if (!save) return true;
-    final saved = await SaveGameService.saveGame(ref.read(gameStateProvider), name: 'Quick Save');
-    if (!mounted) return false;
-    final message = SaveGameService.saveMessage(saved, context.t('gameScreen:gameQuickSaved'));
-    if (saved) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-    } else if (over.mounted) {
-      // A snack bar would lie under the end screen.
-      await showDialog<void>(
-        context: over,
-        builder: (dialogContext) => AlertDialog(content: Text(message), actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('common:close'))),
-        ]),
-      );
-    }
-    // A game that could not be saved is not left.
-    _finishedSaved = saved;
-    return saved;
   }
 
   /// The campaign at the card of [chapter]; a mission chosen there is played.
@@ -2003,6 +1956,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MoreMenuData(
       onAction: (key) => _menuAction(key),
       canLeaveToMenu: Navigator.of(context).canPop(),
+      over: gameState.isGameOver,
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
       defenseView: _defenseView,
       onDefenseView: _toggleDefenseView,
@@ -2036,8 +1990,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ref.read(gameStateProvider),
               name: 'Quick Save'
             );
-            // A finished game saved by hand needs no question when it is left.
-            if (success && ref.read(gameStateProvider).isGameOver) _finishedSaved = true;
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(SaveGameService.saveMessage(success, context.t('gameScreen:gameQuickSaved')))),
@@ -2079,10 +2031,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             ref.read(mapStyleProvider.notifier).toggle();
             break;
           case 'new_game':
-            if (ref.read(gameStateProvider).isGameOver &&
-                !await _confirmFinished(_dialogContext, newGame: true)) {
-              break;
-            }
             _newGame();
             break;
           case 'research':
