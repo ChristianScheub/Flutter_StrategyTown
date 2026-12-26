@@ -446,6 +446,38 @@ class BlueprintUi extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The tiles the drawn architect cannot have, because another blueprint of the
+  /// player has them: what is planned there and the number of the architect who
+  /// has (or had) it.
+  Map<Position, (int, BuildingType)> _takenByOthers(GameState s, String me, String unitId) {
+    final r = runner();
+    return {
+      for (final o in r.orphansOf(me))
+        for (final step in o.steps)
+          for (final t in BlueprintRules.open(s, me, step)) t: (o.number, step.type),
+      for (final plan in r.plans.values)
+        if (plan.owner == me && plan.unitId != unitId)
+          if (GameState.unitById(s.units, plan.unitId) case final other?)
+            for (final step in plan.steps)
+              for (final t in BlueprintRules.open(s, me, step)) t: (r.numberOf(other), step.type),
+    };
+  }
+
+  static String _plannedBy(int n) => tr('blueprint:tilePlannedBy', args: {'n': n});
+
+  /// Why the row being drawn cannot have [p] (null: the tap goes to the row).
+  String? _rowRefusal(Position p) {
+    final d = draft!;
+    final other = _takenByOthers(_state!, _me, _unitId!)[p]?.$1;
+    final own = steps.any((e) => e.id != _redrawing && BlueprintRules.open(_state!, _me, e).contains(p));
+    if (other == null && !own) return null;
+    // A tile that is in the row already can be taken out again.
+    if (!d.gateTool && d.mode == PlanMode.tap && d.picked.contains(p)) return null;
+    // A drawn line may have a corner there and run on; it only makes no gate.
+    if (!d.gateTool && d.mode == PlanMode.line && !(!d.isDam && d.tiles.contains(p) && d.corners.length > 1)) return null;
+    return other != null ? _plannedBy(other) : tr('blueprint:tilePlanned');
+  }
+
   /// Whether a building can be planned at [p]; the text says why not.
   String? refusal(BuildingType type, Position p, {int? moving}) {
     final s = _state!;
@@ -462,7 +494,10 @@ class BlueprintUi extends ChangeNotifier {
       for (final r in runner().reservedSites(_me))
         if (own == null || !own.tiles.contains(r.$2)) r
     ];
-    if (reserved.any((r) => r.$2 == p)) return tr('blueprint:tilePlanned');
+    if (reserved.any((r) => r.$2 == p)) {
+      final other = _takenByOthers(s, _me, _unitId!)[p]?.$1;
+      return other != null ? _plannedBy(other) : tr('blueprint:tilePlanned');
+    }
     final max = BuildRules.maxPerPlayer[type];
     if (max != null && s.buildings.where((b) => b.ownerID == _me && b.type == type).length + reserved.where((r) => r.$1 == type).length >= max) {
       return tr('blueprint:limit', args: {'name': name});
@@ -493,6 +528,11 @@ class BlueprintUi extends ChangeNotifier {
       return;
     }
     if (draft != null) {
+      final no = _rowRefusal(p);
+      if (no != null) {
+        onMessage?.call(no);
+        return;
+      }
       draft!.tapTile(p);
       _makeRoom();
       return;
@@ -500,8 +540,11 @@ class BlueprintUi extends ChangeNotifier {
     final at = steps.where((e) => BlueprintRules.open(s, _me, e).contains(p)).firstOrNull;
     final job = cityPlan.jobs().where((j) => j.site == p).firstOrNull;
     final type = brush;
+    final other = _takenByOthers(s, _me, _unitId!)[p]?.$1;
     if (at != null) {
       select(at.id);
+    } else if (other != null) {
+      onMessage?.call(_plannedBy(other));
     } else if (job != null) {
       slim = false;
       pickedCityJob = job;
@@ -607,7 +650,15 @@ class BlueprintUi extends ChangeNotifier {
     final buildings = <(BuildingType, Position)>[];
     final grey = <(BuildingType, Position)>[];
     Position? next;
+    final others = <Position, String>{};
     if (mine != null) {
+      if (_unitId != null) {
+        for (final e in _takenByOthers(s, me, mine.id).entries) {
+          others[e.key] = tr('blueprint:tag', args: {'n': e.value.$1});
+          // Faint like a job of the city plan; the tag is what tells them apart. (Orphans are added below.)
+          if (!r.orphansOf(me).any((o) => o.number == e.value.$1)) grey.add((e.value.$2, e.key));
+        }
+      }
       final list = r.stepsOf(mine.id);
       final current = BlueprintRules.current(s, me, mine, list, noWay: r.noWayOf(mine.id));
       for (var i = 0; i < list.length; i++) {
@@ -630,6 +681,8 @@ class BlueprintUi extends ChangeNotifier {
       if (d != null) {
         final n = '${list.where((e) => e.id != _redrawing).length + 1}';
         for (final t in d.classified) {
+          // A tile of another blueprint, or of an own step, stays as it is: the row does not get it.
+          if (others.containsKey(t.at) || labels.containsKey(t.at)) continue;
           tiles.removeWhere((e) => e.at == t.at);
           tiles.add(t);
           if (t.spot == PlanSpot.wall) labels[t.at] = n;
@@ -637,7 +690,7 @@ class BlueprintUi extends ChangeNotifier {
       }
       if (_unitId != null) {
         for (final j in cityPlan.jobs()) {
-          if (!labels.containsKey(j.site)) grey.add((j.type, j.site));
+          if (!labels.containsKey(j.site) && !others.containsKey(j.site)) grey.add((j.type, j.site));
         }
       }
     }
@@ -659,6 +712,7 @@ class BlueprintUi extends ChangeNotifier {
         labels: labels,
         buildings: buildings,
         cityJobs: grey,
+        others: others,
         tags: tags,
         next: next,
         draft: _unitId != null);

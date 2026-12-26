@@ -1985,6 +1985,13 @@ class ScenePainter extends CustomPainter {
         _planBadge(canvas, ground.translate(0, -30), label, const Color(0xF2131A24), _planGold, outlined: true);
       }
     }
+    // Whose a tile of another blueprint is, walls and dams too (the building is drawn like a job of the city plan).
+    for (final e in v.others.entries) {
+      final p = e.key;
+      if (!_shows(p.x, p.y)) continue;
+      final ground = IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
+      _planBadge(canvas, ground.translate(0, -34), e.value, const Color(0xF2131A24), _planGold, outlined: true);
+    }
     for (final e in v.tags.entries) {
       final p = e.key;
       if (!_shows(p.x, p.y)) continue;

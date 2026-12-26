@@ -8,6 +8,8 @@ import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
 import 'package:flutter_city_frontend/services/blueprint/blueprint_runner.dart';
 import 'package:flutter_city_frontend/services/rally/rally_provider.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
+import 'package:flutter_city_frontend/ui3d/plan/wall_plan.dart';
+import 'package:flutter_city_frontend/ui3d/plan/wall_plan_draft.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,16 +118,117 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a tile another architect has planned is named, not drawn as one\'s own', (tester) async {
-    final c = await open(tester, cityWorld(units: [architect(13, 8, id: 'a'), architect(14, 8, id: 'b')]));
-    c.read(blueprintProvider).add('a', BuildingType.wall, walls);
-    await select(tester, c, 'b');
-    await press(tester, 'openBlueprint');
-    await press(tester, 'brush-wall');
-    tapMap(tester, walls.first);
-    await frames(tester, 3);
-    final view = tester.widget<GameMap3D>(find.byType(GameMap3D)).wallPlan!.value!;
-    expect(view.labels![walls.first], isNot('1'), reason: 'the tile is not part of the plan of b');
+  group('two architects', () {
+    const free = Position(x: 13, y: 12);
+    const planned = 'Architect 1 has already planned this tile.';
+
+    Future<ProviderContainer> second(WidgetTester tester, {Size size = const Size(390, 844)}) async {
+      final c = await open(tester, cityWorld(units: [architect(13, 8, id: 'a'), architect(14, 8, id: 'b')]), size: size);
+      final a = c.read(blueprintProvider);
+      a.numberOf(c.read(gameStateProvider).units.firstWhere((u) => u.id == 'a'));
+      a.add('a', BuildingType.wall, walls);
+      a.add('a', BuildingType.defensiveTower, [towerAt]);
+      await select(tester, c, 'b');
+      await press(tester, 'openBlueprint');
+      return c;
+    }
+
+    WallPlanView view(WidgetTester tester) => tester.widget<GameMap3D>(find.byType(GameMap3D)).wallPlan!.value!;
+
+    Future<void> gone(WidgetTester tester) async {
+      tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).removeCurrentSnackBar();
+      await frames(tester, 2);
+    }
+
+    Future<void> tap(WidgetTester tester, Position p) async {
+      tapMap(tester, p);
+      await frames(tester, 3);
+    }
+
+    testWidgets('the other plan is shown as its own, a tap on it says whose it is and takes nothing', (tester) async {
+      final c = await second(tester);
+      expect(view(tester).others, {for (final t in [...walls, towerAt]) t: 'A1'});
+      expect(view(tester).cityJobs, unorderedEquals([for (final t in walls) (BuildingType.wall, t), (BuildingType.defensiveTower, towerAt)]));
+
+      await press(tester, 'brush-wall');
+      await tap(tester, walls.first);
+      expect(find.text(planned), findsOneWidget);
+      expect(view(tester).labels![walls.first], isNull);
+      expect(view(tester).tiles, isEmpty);
+      expect(tester.widget<ButtonStyleButton>(find.byKey(const ValueKey('blueprintUndo'))).onPressed, isNull,
+          reason: 'a refused tap is nothing to undo');
+      await gone(tester);
+
+      await tap(tester, free);
+      expect(view(tester).labels![free], '1');
+      await press(tester, 'blueprintDone');
+      expect(c.read(blueprintProvider).planOf('b')?.steps.expand((s) => s.tiles) ?? [free], [free]);
+    });
+
+    testWidgets('a building brush and a tap without a brush say it too', (tester) async {
+      final c = await second(tester);
+      await tap(tester, walls.first);
+      expect(find.text(planned), findsOneWidget);
+      await gone(tester);
+      await press(tester, 'brush-defensiveTower');
+      await tap(tester, towerAt);
+      expect(find.text(planned), findsOneWidget);
+      expect(c.read(blueprintProvider).stepsOf('b'), isEmpty);
+    });
+
+    testWidgets('a drawn line runs through, counts and labels only the free tiles', (tester) async {
+      await second(tester);
+      await press(tester, 'brush-wall');
+      await press(tester, 'mode-line');
+      await tap(tester, walls.first);
+      await tap(tester, free);
+      expect(view(tester).labels!.keys, [free]);
+      expect(find.textContaining('1 wall'), findsOneWidget);
+      // No gate is made of another plan's tile.
+      await press(tester, 'mode-gate');
+      await tap(tester, walls[1]);
+      expect(find.text(planned), findsOneWidget);
+      expect(view(tester).tiles.where((t) => t.spot == PlanSpot.gate), isEmpty);
+    });
+
+    testWidgets('an orphaned plan keeps its number', (tester) async {
+      final c = await open(tester, cityWorld(units: [architect(13, 8, id: 'a'), architect(14, 8, id: 'b')]));
+      final runner = c.read(blueprintProvider);
+      runner.numberOf(c.read(gameStateProvider).units.firstWhere((u) => u.id == 'a'));
+      runner.add('a', BuildingType.wall, walls);
+      final state = c.read(gameStateProvider);
+      c.read(gameStateProvider.notifier).updateState(state.copyWith(units: [for (final u in state.units) if (u.id != 'a') u]));
+      await frames(tester);
+      await select(tester, c, 'b');
+      await press(tester, 'openBlueprint');
+      expect(runner.orphansOf(me), isNotEmpty);
+      expect(view(tester).others, {for (final t in walls) t: 'A1'});
+      // (the news that an architect is gone is still up)
+      tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).clearSnackBars();
+      await frames(tester, 4);
+      await tap(tester, walls.first);
+      expect(find.text(planned), findsOneWidget);
+    });
+
+    testWidgets('tiles of an own step can still be changed, and another step is named', (tester) async {
+      final c = await second(tester);
+      await press(tester, 'brush-wall');
+      // (the way of drawing is the one last used, in the whole session)
+      await press(tester, 'mode-tap');
+      await tap(tester, free);
+      await press(tester, 'blueprintKeepRow');
+      await press(tester, 'brush-wall');
+      await tap(tester, free);
+      expect(find.text('Another step is planned there.'), findsOneWidget);
+      expect(view(tester).labels![free], '1');
+      await gone(tester);
+      await press(tester, 'blueprintKeepRow');
+      await press(tester, 'step-${c.read(blueprintProvider).stepsOf('b').single.id}');
+      await press(tester, 'stepMove');
+      await tap(tester, free);
+      expect(find.text('Another step is planned there.'), findsNothing);
+      expect(view(tester).labels![free], isNull);
+    });
   });
 
   testWidgets('a saved game brings its blueprint back and goes on with it', (tester) async {
