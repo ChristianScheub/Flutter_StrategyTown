@@ -7,7 +7,7 @@ Stand: Dezember 2026. Googles Regeln ändern sich: vor dem Veröffentlichen die 
 | | |
 |---|---|
 | Paketname | `de.scheub.rivalburg` |
-| Preis | kostenlos, mit einmaligem Kauf „Vollversion“ (`full_version`) für 2,99 € |
+| Preis | kostenlos, mit einmaligem Kauf „Vollversion“ (`full_version`) für 2,99 € ([monetarisierung.md](monetarisierung.md)) |
 | Werbung | keine („Enthält Werbung“: **Nein**) |
 | Datenschutzerklärung (URL) | `https://christianscheub.github.io/Flutter_StrategyTown/privacy.html` |
 
@@ -22,7 +22,7 @@ Google zählt als „Erhebung“ nur, was das Gerät verlässt; rein lokale Vera
 
 | Frage | Antwort | Warum |
 |---|---|---|
-| Erhebt oder teilt die App Nutzerdaten der abgefragten Typen? | **Nein** | Die Android-App hat keine Internet-Berechtigung (nur die Debug- und Profil-Manifeste) und keine Werbe- oder Analyse-Bibliothek. |
+| Erhebt oder teilt die App Nutzerdaten der abgefragten Typen? | **Nein** | Keine Werbe- oder Analyse-Bibliothek, kein eigener Server. Den Kauf wickelt Google Play ab; was der Zahlungsdienst selbst erhebt, muss die App nicht angeben, solange sie nicht darauf zugreift ([Hilfe](https://support.google.com/googleplay/android-developer/answer/10787469)). Der Kaufstatus bleibt auf dem Gerät. |
 | Datenschutzerklärung | die URL oben | Pflicht, auch ohne Datenerhebung. |
 
 Bei „Nein“ entfallen die Folgefragen (Verschlüsselung bei der Übertragung, Löschung).
@@ -31,8 +31,14 @@ Was auf dem Gerät liegt: Spielstände und Einstellungen. Androids eigene Sicher
 Nutzers kopieren, wenn er sie eingeschaltet hat; das macht das System, nicht die App. Wer das nicht will, setzt
 `android:allowBackup="false"` im Manifest (dann sind Spielstände nach einem Gerätewechsel weg).
 
-**Diese Antworten gelten nur, solange das so bleibt.** Kommt eine Internet-Berechtigung, Online-Mehrspieler,
-Absturzberichte oder ein Kauf-SDK dazu, sind Formular und Datenschutzerklärung neu zu prüfen.
+**Berechtigungen.** Die Kaufbibliothek (`in_app_purchase`, Play Billing) bringt `com.android.vending.BILLING` mit,
+und über ihre Abhängigkeit `transport-backend-cct` auch `INTERNET` und `ACCESS_NETWORK_STATE`. Das eigene Manifest
+verlangt weiter nichts, und der Code der App öffnet keine Verbindung. Vor dem Eintragen die Berechtigungen im
+hochgeladenen App Bundle ansehen (Play Console → App Bundle Explorer). Was die Bibliothek selbst überträgt, ist auf
+keiner offiziellen Seite beschrieben, die beim Schreiben erreichbar war: offen.
+
+**Diese Antworten gelten nur, solange das so bleibt.** Kommt Online-Mehrspieler, Absturzberichte, Analyse oder ein
+weiteres SDK dazu, sind Formular und Datenschutzerklärung neu zu prüfen.
 
 Die Web-Version auf GitHub Pages ist nicht Teil des Formulars, steht aber in der Datenschutzerklärung: GitHub
 protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schriften von `fonts.gstatic.com` (Google).
@@ -40,18 +46,19 @@ protokolliert IP-Adressen, und das Spiel lädt fehlende Symbol- und Emoji-Schrif
 ## Weitere Angaben unter „App-Inhalte“
 
 - Werbung: Nein.
-- App-Zugriff: alle Funktionen ohne Anmeldung.
+- App-Zugriff: alle Funktionen ohne Anmeldung, keine Zugangsdaten nötig. Was die Vollversion braucht, öffnet der
+  In-App-Kauf (Lizenztester kaufen ohne Abbuchung).
 - Inhaltseinstufung: Fragebogen ausfüllen (Strategiespiel mit Kriegsdarstellung ohne Blut, auch Atomraketen).
 - Zielgruppe: selbst festlegen. Sind Kinder unter 13 ausgewählt, gelten zusätzlich die Familienrichtlinien.
 - Behörden-App, Finanzfunktionen, Gesundheit, Nachrichten: Nein.
 
 ## Was du selbst tun musst
 
-1. **Vor der ersten Veröffentlichung den Preis festlegen.** Eine einmal kostenlos angebotene App kann nicht mehr
-   kostenpflichtig werden, nur unter neuem Paketnamen
+1. **Die App als kostenlos anlegen.** Aus kostenlos wird nie kostenpflichtig, nur unter neuem Paketnamen
    ([Hilfe](https://support.google.com/googleplay/android-developer/answer/6334373)).
 2. Händlerkonto (Zahlungsprofil) in der Play Console anlegen, Steuerangaben ausfüllen, die App als kostenlos anlegen, den
-   einmaligen Kauf `full_version` („Vollversion“, 2,99 €) einrichten und die Länder wählen.
+   einmaligen Kauf `full_version` („Vollversion“, 2,99 €) einrichten und die Länder wählen. Schritt für
+   Schritt: [monetarisierung.md](monetarisierung.md).
 3. **Händlerstatus (EU, Digital Services Act) angeben**, siehe unten. Wer eine App verkauft, ist in der Regel Händler;
    Google trifft diese Einordnung nicht für dich.
 4. Bei einem **persönlichen** Entwicklerkonto, das nach dem 13.11.2023 angelegt wurde: geschlossener Test mit
