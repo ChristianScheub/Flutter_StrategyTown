@@ -601,7 +601,19 @@ class _SceneMapViewState extends State<SceneMapView> {
                   child: CustomPaint(
                       key: const ValueKey('unit-badges'),
                       painter: UnitBadgesPainter(
-                          camera: _camera, badges: _badges, general: widget.input.map.eventMarks?.general)),
+                          camera: _camera,
+                          badges: _badges,
+                          general: widget.input.map.eventMarks?.general,
+                          places: [
+                            for (final p in widget.input.map.places)
+                              (
+                                p.name,
+                                vm.Vector3(p.at.x.toDouble(),
+                                    math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, p.at.x.toDouble(), p.at.y.toDouble())),
+                                    p.at.y.toDouble())
+                              ),
+                          ],
+                          textScaler: MediaQuery.textScalerOf(context))),
                 ),
               ),
               if (!widget.input.ending)

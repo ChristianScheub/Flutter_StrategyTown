@@ -1,9 +1,10 @@
-import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable, listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../ui3d/render/general_badge.dart';
+import '../../ui3d/render/place_signs.dart';
 import '../../ui3d/render/troop_badge.dart';
 import '../camera/map_camera.dart';
 import '../camera/view_geometry.dart';
@@ -18,12 +19,17 @@ class UnitBadgesPainter extends CustomPainter {
   /// The tile of the enemy general of a great battle (his badge carries a crown above it); null: none.
   final Position? general;
 
-  UnitBadgesPainter({required this.camera, required this.badges, this.general})
+  /// The signs of the places a mission names, each with its point on the ground; they keep clear of the badges.
+  final List<(String, vm.Vector3)> places;
+  final TextScaler textScaler;
+
+  UnitBadgesPainter(
+      {required this.camera, required this.badges, this.general, this.places = const [], this.textScaler = TextScaler.noScaling})
       : super(repaint: Listenable.merge([camera, badges]));
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (!camera.hasView || badges.value.isEmpty) return;
+    if (!camera.hasView || (badges.value.isEmpty && places.isEmpty)) return;
     final zoom = camera.zoom;
     final k = TroopBadge.screenHeight(zoom) / TroopBadge.height;
     final aim = camera.aim;
@@ -59,8 +65,19 @@ class UnitBadgesPainter extends CustomPainter {
       GeneralBadge.paint(canvas);
       canvas.restore();
     }
+    final names = <String>[];
+    final feet = <Offset>[];
+    for (final (name, point) in places) {
+      final p = ViewGeometry.project(point, size, aim.dx, aim.dy, zoom);
+      if (p == null || !onScreen.contains(p)) continue;
+      names.add(name);
+      feet.add(p);
+    }
+    PlaceSigns.paint(canvas, names, feet, scaler: textScaler, keepClear: [
+      for (var i = 0; i < shown.length; i++) Rect.fromCenter(center: at[i], width: shown[i].$3.$2.width, height: shown[i].$3.$2.height),
+    ]);
   }
 
   @override
-  bool shouldRepaint(UnitBadgesPainter old) => old.camera != camera || old.badges != badges || old.general != general;
+  bool shouldRepaint(UnitBadgesPainter old) => old.camera != camera || old.badges != badges || old.general != general || old.textScaler != textScaler || !listEquals(old.places, places);
 }
