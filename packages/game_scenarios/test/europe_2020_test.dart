@@ -20,6 +20,7 @@ void main() {
         expect(EraRules.eraOf(s, id), 5, reason: id);
         final libraries = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library).length;
         expect(libraries, inInclusiveRange(1, 3), reason: 'the research of $id lives in a library');
+        expect(s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.university), isNotEmpty, reason: '$id can research');
         expect(s.getPlayerResources(id).getAmount(ResourceType.food), greaterThan(0), reason: id);
       }
       expect(s.researchOf(me).completed, containsAll(EraPresets.techsFor(5)));

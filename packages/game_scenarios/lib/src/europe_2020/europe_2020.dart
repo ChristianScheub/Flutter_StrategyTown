@@ -6,10 +6,10 @@ import 'package:game_core/game_core.dart';
 /// library each: three libraries, the most a player may have). The numbers are first values, not tuned (concept D-86); the
 /// levels are three above those of the other Europe map (cities here, every other building by [StartProfile.extraLevels]).
 const _great = CityPreset(
-    cityLevel: 6, capitalLevel: 8, housing: 3, capitalHousing: 4, farms: 8, lumberCamps: 5, mines: 3, wallRing: true, harbours: 2,
+    cityLevel: 6, capitalLevel: 8, housing: 3, capitalHousing: 3, farms: 8, lumberCamps: 5, mines: 3, wallRing: true, harbours: 2,
     capitalCore: [BuildingType.library, BuildingType.university], cityCore: [BuildingType.library], cityCoreCities: 2);
 const _large = CityPreset(
-    cityLevel: 6, capitalLevel: 8, housing: 3, capitalHousing: 4, farms: 6, lumberCamps: 4, mines: 2, wallRing: true, harbours: 2,
+    cityLevel: 6, capitalLevel: 8, housing: 3, capitalHousing: 3, farms: 6, lumberCamps: 4, mines: 2, wallRing: true, harbours: 2,
     capitalCore: [BuildingType.library, BuildingType.university], cityCore: [BuildingType.library], cityCoreCities: 2);
 const _medium = CityPreset(
     cityLevel: 6, capitalLevel: 8, housing: 3, capitalHousing: 3, farms: 5, lumberCamps: 3, mines: 2, wallRing: true, harbours: 1,
@@ -36,7 +36,7 @@ final europe2020 = Scenario(
   ),
   // The same tiers as the cities: from 1,000,000 million US dollars the biggest build-up, from 250,000 the large one, from 50,000
   // the medium one, else the small one.
-  // The land is built up as the cities are: a wall along the border of every country and outposts (level 5) that fill its inside, so
+  // The land is built up as the cities are: a wall along the border of every country and outposts that fill its inside, so
   // that every country holds its land from the first round through what its buildings claim (concept D-90).
   // Today is the modern age (era V): what its start knows, kept by the libraries in the cities.
   profile: StartProfile(

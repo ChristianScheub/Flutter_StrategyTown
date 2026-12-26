@@ -3,7 +3,7 @@ import 'land_preset.dart';
 
 /// How a faction starts besides where it stands: its era, how its cities are built up, how its land is built up (a wall along its
 /// border and outposts inside) and how its start resources grow with its cities. One type for the scenario's default and for a faction's own: a faction's [over] the scenario's, field by
-/// field (an unset field takes the base's value). Everything unset is today's start of Europe 2020.
+/// field (an unset field takes the base's value). Everything unset is the standard (see [standard]).
 final class StartProfile {
   const StartProfile({this.era, this.cities, this.citiesByStrength, this.land, this.resourcesPerExtraCity, this.extraLevels});
 
