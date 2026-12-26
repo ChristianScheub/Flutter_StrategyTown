@@ -163,12 +163,10 @@ void main() {
 
   // Nobody who waits can be shot to pieces from outside its reach: wounded, it comes out (or gets away).
   test('every enemy that waits answers fire', () {
-    // The flak of mission 7 is what answers there, and its battery fires as far as the ships. The submarines of mission
-    // 8 lie in ambush until the order is given: hunting them before is part of the mission. The general of mission 10
+    // The flak of mission 7 is what answers there, and its battery fires as far as the ships. The general of mission 10
     // counts only from the last act, and only then gets away.
     const stays = {
       'ike_07': {UnitType.mobileFlak, UnitType.howitzer, UnitType.machineGunTeam},
-      'ike_08': {UnitType.submarine},
       'ike_10': {UnitType.commander},
     };
     for (final m in ww2Missions) {
@@ -210,10 +208,11 @@ void main() {
         };
     for (final m in ww2Missions) {
       final battle = m.objectives!.battle;
-      if (battle == null) continue;
+      final breaks = battle?.breaks;
+      if (battle == null || breaks == null) continue;
       for (final trigger in m.objectives!.allTriggers) {
         if (trigger.then.whereType<Spawn>().any((s) => s.side == battle.side)) {
-          expect(guarded(trigger.when, battle.breaks), isTrue, reason: '${m.id} ${trigger.id}');
+          expect(guarded(trigger.when, breaks), isTrue, reason: '${m.id} ${trigger.id}');
         }
       }
     }

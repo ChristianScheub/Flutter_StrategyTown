@@ -32,9 +32,7 @@ final salerno = mission(
     scripted('italians', 'Italian hill guard', SeatRole.guard, [
       house(19, 13), ...block(UnitType.soldierTroop, 17, 12, 8, wide: 2, tag: 'hill'), ...block(UnitType.machineGunTeam, 17, 17, 2, wide: 2, tag: 'hill'),
     ], ww2Techs, enemyFood),
-    scripted('panzer', 'Panzer corps', SeatRole.assault, [
-      ...block(UnitType.motorizedInfantry, 34, 4, 19, wide: 2, tag: 'thrust1'), ...block(UnitType.tank, 37, 4, 13, wide: 2, tag: 'thrust1'),
-    ], ww2Techs, enemyFood),
+    scripted('panzer', 'Panzer corps', SeatRole.assault, const [], ww2Techs, enemyFood),
   ],
   wars: const [War([you, 'italians']), War([you, 'panzer'])],
   objectives: Objectives(
@@ -43,7 +41,9 @@ final salerno = mission(
       Stage('second', [Goal('second', GroupBeaten('thrust2'))]),
     ],
     triggers: [
-      const Trigger('thrust1', RoundReached(4), []),
+      Trigger('thrust1', const RoundReached(4), [
+        Spawn('panzer', [...wave(UnitType.motorizedInfantry, 41, 2, 19, wide: 2), ...wave(UnitType.tank, 40, 2, 13, wide: 1)], tag: 'thrust1'),
+      ], warning: 2),
       const Trigger('armistice', RoundReached(8), [ChangeSide('italians')]),
       Trigger('thrust2', const RoundReached(12), [
         Spawn('panzer', [
@@ -64,7 +64,6 @@ final salerno = mission(
       ], warning: 2),
     ],
     orders: const [
-      Order('panzer', Hold(Area(34, 4, 38, 13)), groups: {'thrust1'}, when: Not(AnyOf([Fired('thrust1'), GroupStruck({'thrust1'})]))),
       // The column behind the army makes for the library.
       Order('panzer', Advance(Area(6, 13, 8, 15)), groups: {'raid'}),
       // The second thrust waits inland until it is shot at or its hour has come.

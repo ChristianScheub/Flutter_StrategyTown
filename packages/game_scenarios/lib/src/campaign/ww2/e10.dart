@@ -58,8 +58,6 @@ final normandy = mission(
       Piece.unit(UnitType.antiTankGun, 16, 25, tag: 'coast'),
     ], ww2Techs, enemyFood),
     scripted('seventh', 'Seventh Army', SeatRole.guard, [
-      ...block(UnitType.tank, 30, 10, 8, wide: 2, tag: 'armour'), ...block(UnitType.heavyTank, 33, 10, 3, wide: 1, tag: 'armour'),
-      ...block(UnitType.motorizedInfantry, 30, 27, 6, wide: 2, tag: 'armour'),
       ...block(UnitType.motorizedInfantry, 21, 5, 6, wide: 1, tag: 'hedge'),
       ...block(UnitType.motorizedInfantry, 21, 13, 8, wide: 1, tag: 'hedge'),
       ...block(UnitType.motorizedInfantry, 21, 23, 6, wide: 1, tag: 'hedge'),
@@ -83,7 +81,13 @@ final normandy = mission(
     stages: [
       Stage('beaches', [Goal('beaches', AllOf([for (final (x, y) in _bunkers) Not(HeldPlace(x, y, side: 'beach'))]))]),
       Stage('port', [Goal('port', Not(HeldPlace(_port.$1, _port.$2, side: 'seventh')))], triggers: [
-        const Trigger('reserve', InStage('port'), []),
+        // The armoured reserve drives in from the north and the east.
+        Trigger('reserve', const AllOf([InStage('port'), Not(Fired('break'))]), [
+          Spawn('seventh', [
+            ...wave(UnitType.tank, 20, 1, 8, wide: 8), ...wave(UnitType.heavyTank, 24, 2, 3, wide: 3),
+            ...wave(UnitType.motorizedInfantry, 45, 20, 6, wide: 2),
+          ], tag: 'armour'),
+        ], warning: 2),
       ]),
       Stage('pocket', const [
         Goal('pocket', Units(types: {UnitType.marines, UnitType.motorizedInfantry, UnitType.tank, UnitType.howitzer, UnitType.commander}, area: _gap, min: 8)),
@@ -95,13 +99,12 @@ final normandy = mission(
       ]),
     ],
     triggers: const [
-      // The size counts in every act, the general's fall from the last one.
-      Trigger('break', AnyOf([GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow), AllOf([InStage('pocket'), GroupBeaten('general')])]), [Rout({'hedge', 'armour', 'general'})]),
+      // The size counts once the armour has arrived, the general's fall in the last act.
+      Trigger('break', AllOf([Fired('reserve'), AnyOf([GroupBroken({'hedge', 'armour'}, fewerThan: _fleesBelow), AllOf([InStage('pocket'), GroupBeaten('general')])])]), [Rout({'hedge', 'armour', 'general'})]),
     ],
     orders: const [
       Order('british', Hold(_thirdBeach), when: Not(RoundReached(3))),
       Order('british', Advance(Area(24, 20, 30, 26))),
-      Order('seventh', Hold(Area(30, 10, 33, 29)), groups: {'armour'}, when: Not(AnyOf([Fired('reserve'), GroupStruck({'armour'})]))),
       Order('seventh', Assault(), groups: {'armour'}),
       Order('seventh', Assault(), groups: {'hedge'}, when: GroupStruck({'hedge'})),
       Order('seventh', Assault(), groups: {'garrison'}, when: GroupStruck({'garrison'})),

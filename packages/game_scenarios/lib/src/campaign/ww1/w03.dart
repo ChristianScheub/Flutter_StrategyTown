@@ -32,11 +32,7 @@ final saintGond = mission(
       ...army(UnitType.cannon, 14, 8, 2, wide: 1), ...army(UnitType.cannon, 14, 15, 2, wide: 1),
       ...army(UnitType.dragoon, 9, 14, 3, wide: 3),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
-    scripted('second', 'Second Army', SeatRole.assault, [
-      ...block(UnitType.soldierTroop, 26, 4, 4, wide: 2, tag: 'columns'),
-      ...block(UnitType.soldierTroop, 26, 11, 4, wide: 2, tag: 'columns'),
-      ...block(UnitType.soldierTroop, 26, 18, 4, wide: 2, tag: 'columns'),
-    ], ww1Techs, enemyFood),
+    scripted('second', 'Second Army', SeatRole.assault, const [], ww1Techs, enemyFood),
     scripted('guard', 'Guard division', SeatRole.assault, const [], ww1Techs, enemyFood),
     scripted('village', 'Village garrison', SeatRole.guard, [
       house(_village.$1, _village.$2),
@@ -58,7 +54,14 @@ final saintGond = mission(
       Stage('village', [Goal('village', Not(HeldPlace(_village.$1, _village.$2, side: 'village')))]),
     ],
     triggers: [
-      // More columns march in over the far edge.
+      // The columns march in over the far edge, and more behind them.
+      Trigger('first', const RoundReached(1), warning: 2, [
+        Spawn('second', [
+          ...wave(UnitType.soldierTroop, 37, 4, 4, wide: 2),
+          ...wave(UnitType.soldierTroop, 37, 11, 4, wide: 2),
+          ...wave(UnitType.soldierTroop, 37, 18, 4, wide: 2),
+        ], tag: 'columns'),
+      ]),
       Trigger('second', const RoundReached(3), warning: 2, [
         Spawn('second', [
           ...wave(UnitType.soldierTroop, 36, 5, 3, wide: 3),

@@ -537,3 +537,13 @@ No further engine blocks are asked for. Marks and sections are areas and groups.
 - [Frederick the Great at Leuthen: the oblique order (Warfare History Network)](https://warfarehistorynetwork.com/article/frederick-the-great-at-leuthen-the-oblique-order/)
 - [Battle of Leuthen (British Battles)](https://britishbattles.com/frederick-the-great-wars/seven-years-war/battle-of-leuthen)
 - [Era of Frederick the Great (EBSCO)](https://ebsco.com/research-starters/history/era-frederick-great)
+
+## As built (where the game differs from the tables above)
+
+- **Chotusitz:** the second Austrian line holds until its third loss (or until act 2 or round 10), then it attacks.
+- **Kolin:** the ridge is held by 10 more musketeers; the way home counts 12 units of the army at once, at the earliest in the fourth
+  round of that act.
+- **Neumarkt:** the Austrian corps stands across the road beyond the second stream from the first round. It holds until it is shot
+  at. Nothing appears in the middle of the map.
+- **Leuthen:** the army flees below 33 of 66. The general's fall counts from act 3 and only once fewer than 45 are left. Attacking
+  head-on brings their reserve of 24 dragoons: announced two rounds ahead, it comes in at the far map edge.

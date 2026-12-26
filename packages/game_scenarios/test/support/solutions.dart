@@ -2,8 +2,10 @@ import 'package:game_core/game_core.dart';
 
 import 'bot.dart';
 import 'solutions_alexander.dart';
+import 'solutions_frederick.dart';
 import 'solutions_genghis.dart';
 import 'solutions_hannibal.dart';
+import 'solutions_napoleon.dart';
 import 'solutions_caesar.dart';
 import 'solutions_modern.dart';
 import 'solutions_ww1.dart';
@@ -184,6 +186,8 @@ final Map<String, Policy Function()> solutions = {
   ...alexanderSolutions,
   ...hannibalSolutions,
   ...genghisSolutions,
+  ...frederickSolutions,
+  ...napoleonSolutions,
 };
 
 /// Every fighter goes for the nearest foe.

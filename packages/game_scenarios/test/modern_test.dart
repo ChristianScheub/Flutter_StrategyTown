@@ -2,7 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart' hide group;
 
-import 'support/blunt.dart';
+import 'support/blunt_play.dart';
 import 'support/bot.dart';
 import 'support/solutions_modern.dart';
 import 'support/solutions_ww1.dart';

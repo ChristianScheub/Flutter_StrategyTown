@@ -28,7 +28,7 @@ final decision = mission(
       Piece.unit(UnitType.scoutBoat, 8, 9, tag: 'fleet'), Piece.unit(UnitType.scoutBoat, 8, 15, tag: 'fleet'),
       Piece.unit(UnitType.fighter, 6, 5), Piece.unit(UnitType.fighter, 6, 4), Piece.unit(UnitType.fighter, 5, 5), Piece.unit(UnitType.fighter, 7, 5),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 9000)),
-    scripted('boats', 'Channel boats', SeatRole.assault, [...block(UnitType.submarine, 12, 2, 6, tag: 'subs')], ww2Techs, enemyFood),
+    scripted('boats', 'Channel boats', SeatRole.assault, const [], ww2Techs, enemyFood),
     scripted('battery', 'Coast battery', SeatRole.guard, [
       fortress(_coastGun.$1, _coastGun.$2),
       for (final y in const [8, 10, 14, 16]) Piece.unit(UnitType.howitzer, 36, y, tag: 'guns'),
@@ -47,9 +47,12 @@ final decision = mission(
     ],
     triggers: [
       // Ordered before round 12 the fleet sails at once against few boats; ordered later the battleships and bombers
-      // are there, and more boats come. The submarines lie in wait either way.
+      // are there, and more boats come. The submarines come either way.
       const Trigger('early', AllOf([InStage('lane'), Not(RoundReached(12))]), []),
       const Trigger('late', AllOf([InStage('lane'), RoundReached(12), Not(Fired('early'))]), []),
+      Trigger('subs', const AnyOf([Fired('early'), Fired('late')]), [
+        Spawn('boats', wave(UnitType.submarine, 12, 1, 6, wide: 6), tag: 'subs'),
+      ], warning: 2),
       Trigger('earlyBoats', const Fired('early'), [
         Spawn('boats', [...wave(UnitType.warship, 18, 1, 4), ...wave(UnitType.warship, 26, 1, 4)], tag: 'wave1'),
       ], warning: 2),
@@ -61,7 +64,6 @@ final decision = mission(
       ], warning: 2),
     ],
     orders: const [
-      Order('boats', Hold(Area(12, 2, 15, 2)), groups: {'subs'}, when: Not(AnyOf([Fired('early'), Fired('late')]))),
       Order('battery', Assault(), when: GroupStruck({'guns'})),
     ],
     defeat: const [Not(GroupLeft({'fleet'}, min: 5)), Not(Units(types: {UnitType.commander}))],
