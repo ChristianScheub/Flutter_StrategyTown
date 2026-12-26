@@ -272,7 +272,8 @@ class AutoTravelService {
     for (final b in [...state.buildings, ...state.buildings]) {
       if (!DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) continue;
       final DefensiveTower? tower = b.type == BuildingType.fortress
-          ? DefensiveTower.create(b.position, ownerID: b.ownerID).copyWith(level: b.level)
+          // (made directly, not with create: a check draws no id from the game's random numbers)
+          ? DefensiveTower(id: '', position: b.position, level: b.level, baseAttackValue: TowerBalance.baseAttack, ownerID: b.ownerID)
           : (b is DefensiveTower ? b : null);
       final bonus = ResearchRules.towerRangeBonus(world, b.ownerID);
       if (b is FlakTower) {

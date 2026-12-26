@@ -612,14 +612,15 @@ extension _ArmyCommand on _GameScreenState {
       kinds[u.type] = (kinds[u.type] ?? 0) + 1;
     }
     final type = kinds.entries.reduce((a, b) => b.value > a.value ? b : a).key;
-    // Onto a building the player knows of an enemy (or of one war is asked about first) the units attack it: the card says who does.
+    // Onto a building the player knows of an enemy the units attack it, and the card says who does. Of a player at peace only where
+    // the march asks about war with them first: beside a wall on the edge of their land nothing is asked, and nothing attacked.
+    final borders = _marchBorders(state, draft, units, goal);
     var attackers = 0;
     final there = _known(state).getBuildingAt(draft.target);
-    if (there != null && there.ownerID != lead.ownerID) {
-      attackers = units.where((u) {
-        final refused = AutoTravelService.check(state, u, draft.target);
-        return refused == null || refused == TravelRefusal.closedLand && AutoTravelService.canAssault(u, there);
-      }).length;
+    if (there != null &&
+        there.ownerID != lead.ownerID &&
+        (DiplomacyRules.atWar(state, lead.ownerID, there.ownerID) || (_marchOwners?.owners.contains(there.ownerID) ?? false))) {
+      attackers = units.where((u) => AutoTravelService.canAssault(u, there)).length;
     }
     return MarchCard(
       attackers: attackers == 0 ? null : attackers,
@@ -641,7 +642,7 @@ extension _ArmyCommand on _GameScreenState {
         _march = null;
         _draftRoutes.clear();
       }),
-      borders: _marchBorders(state, draft, units, goal),
+      borders: borders,
       onMarch: () => unawaited(_giveMarch(draft)),
     );
   }
