@@ -108,7 +108,7 @@ final class ScriptedAgent implements PlayerAgent {
     if (boat.canMove) {
       final state = session.real;
       // The water next to free tiles of the beach; where there is none, next to any of it.
-      var goals = _offShore(state, boat, beach, (p) => NavalRules.canLandOn(state, session.playerId, p));
+      var goals = _offShore(state, boat, beach, (p) => NavalRules.canLandAlone(state, session.playerId, p));
       if (goals.isEmpty) goals = _offShore(state, boat, beach, (p) => state.map.getTile(p).isWalkable);
       _sail(session, boat, goals);
       _putAshore(session, id, beach);
@@ -185,7 +185,7 @@ final class ScriptedAgent implements PlayerAgent {
               Position(x: x, y: y),
       ]..sortSame((a, b) => _nearer(at, a, b));
       for (final shore in shores) {
-        if (NavalRules.canLandOn(session.real, session.playerId, shore) && session.disembark(passenger, shore)) break;
+        if (NavalRules.canLandAlone(session.real, session.playerId, shore) && session.disembark(passenger, shore)) break;
       }
     }
   }

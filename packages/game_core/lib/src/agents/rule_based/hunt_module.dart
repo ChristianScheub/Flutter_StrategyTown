@@ -1176,7 +1176,7 @@ class HuntModule {
   /// The water tile nearest [goal] with free land beside it that [boat] can
   /// sail to, out of the reach of the rival's towers if there is such a one.
   Position? _dropPoint(AiView v, Unit boat, Position goal, Set<int> water) {
-    final free = NavalRules.landing(s.state, me);
+    final free = NavalRules.landing(s.state, me, alone: true);
     final taken = {
       for (final u in s.state.units)
         if (u.id != boat.id) _key(u.position.x, u.position.y)
@@ -1226,7 +1226,7 @@ class HuntModule {
   List<Position> _shore(Position boat, Position goal) {
     final spots = [
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) Position(x: boat.x + d.$1, y: boat.y + d.$2),
-    ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandOn(s.state, me, p)).toList();
+    ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandAlone(s.state, me, p)).toList();
     spots.sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
     return spots;
   }
