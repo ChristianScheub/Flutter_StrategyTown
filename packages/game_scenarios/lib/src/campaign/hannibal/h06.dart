@@ -30,6 +30,10 @@ final hannibalTicinus = mission(
   ],
   wars: warWith(['rome']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('stones', 14, 10, stages: {'draw'}),
+      NamedPlace('crossing', 25, 9, stages: {'ford'}),
+    ],
     stages: const [
       // The yielding line, before it counts at Cannae: let their riders come on.
       Stage('draw', [Goal('draw', AnyOf([GroupIn({'horse'}, Area(1, 1, 15, 18), min: 3), GroupBroken({'horse'}, fewerThan: 4)]))]),

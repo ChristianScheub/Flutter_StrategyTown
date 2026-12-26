@@ -39,6 +39,10 @@ final tunisPocket = mission(
   ],
   wars: warWith(['hill', 'reserve', 'ships']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('fort_north', 27, 8, stages: {'hills'}),
+      NamedPlace('fort_south', 27, 18, stages: {'hills'}),
+    ],
     stages: [
       Stage('hills', [Goal('hills', AllOf([for (final (x, y) in _hills) Not(HeldPlace(x, y, side: 'hill'))]))]),
       const Stage('sea', [Goal('sea', GroupBeaten('fleet'))]),

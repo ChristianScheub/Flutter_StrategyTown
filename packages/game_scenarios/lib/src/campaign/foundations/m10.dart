@@ -42,6 +42,7 @@ final rivalHouse = mission(
   ],
   wars: warWith(['varn']),
   objectives: const Objectives(
+    cityNames: [CityName(26, 11, 'Varnheim')],
     stages: [
       Stage('war', [Goal('varnheim', Not(HeldPlace(26, 11, side: 'varn')))]),
     ],

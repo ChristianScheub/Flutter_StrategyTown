@@ -44,6 +44,10 @@ final lorraine = mission(
   ],
   wars: warWith(['ridge', 'flank']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('mg_wall', 31, 10, stages: {'guns'}),
+      NamedPlace('over_crossing', 6, 11, stages: {'out'}),
+    ],
     stages: [
       Stage('guns', const [Goal('guns', GroupBeaten('mg'))], triggers: [
         // The corps comes through the wood, over the northern edge.

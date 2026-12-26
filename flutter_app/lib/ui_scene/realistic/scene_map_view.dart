@@ -605,9 +605,9 @@ class _SceneMapViewState extends State<SceneMapView> {
                           badges: _badges,
                           general: widget.input.map.eventMarks?.general,
                           places: [
-                            for (final p in widget.input.map.places)
+                            for (final p in widget.input.map.signs)
                               (
-                                p.name,
+                                p,
                                 vm.Vector3(p.at.x.toDouble(),
                                     math.max(TerrainHeight.waterLevel, TerrainHeight.at(widget.input.map.map, p.at.x.toDouble(), p.at.y.toDouble())),
                                     p.at.y.toDouble())

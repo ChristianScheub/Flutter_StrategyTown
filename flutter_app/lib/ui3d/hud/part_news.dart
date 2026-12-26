@@ -121,10 +121,9 @@ class PartNews {
     final mission = ObjectiveLibrary.of(state.scenario!.id);
     if (mission.battle != null && mission.places.isEmpty) return const [];
     final view = ObjectiveView(state, progress, state.turn);
-    final areas = mission.places.isEmpty ? areasOf : _standingAreasOf;
     final open = [
       for (final goal in mission.stages.firstWhere((s) => s.id == progress.stage).goals)
-        if (!goal.when.holds(view)) ...areas(goal.when, view),
+        if (!goal.when.holds(view)) ..._standingAreasOf(goal.when, view),
     ];
     // (the same ground once, however many conditions speak of it)
     return {for (final a in open) (a.left, a.top, a.right, a.bottom): a}.values.toList();

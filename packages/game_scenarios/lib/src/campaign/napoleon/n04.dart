@@ -32,6 +32,9 @@ final napoleonMarengo = mission(
   wars: const [War([you, 'austria']), War([you, 'flank']), War(['desaix', 'austria']), War(['desaix', 'flank'])],
   alliances: const [Alliance([you, 'desaix']), Alliance(['austria', 'flank'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('woods_end', 12, 10, stages: {'back'}),
+    ],
     stages: const [
       Stage('back', [Goal('back', GroupIn({'army'}, Area(10, 1, 17, 20), min: 10))]),
       Stage('turn', [Goal('turn', GroupBroken({'austrians'}, fewerThan: 18))]),

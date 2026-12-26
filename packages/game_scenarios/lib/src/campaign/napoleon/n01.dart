@@ -32,6 +32,9 @@ final napoleonToulon = mission(
   wars: warWith(['fort', 'landing']),
   alliances: const [Alliance(['fort', 'landing'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('hill_fort', 19, 5, stages: {'fort', 'guns'}),
+    ],
     stages: const [
       Stage('fort', [Goal('fort', Not(HeldPlace(19, 5, side: 'fort')))]),
       Stage('guns', [Goal('guns', Units(types: {UnitType.cannon}, min: 2, area: Area(16, 4, 22, 7)))]),

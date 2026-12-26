@@ -20,7 +20,7 @@ class UnitBadgesPainter extends CustomPainter {
   final Position? general;
 
   /// The signs of the places a mission names, each with its point on the ground; they keep clear of the badges.
-  final List<(String, vm.Vector3)> places;
+  final List<(PlaceSign, vm.Vector3)> places;
   final TextScaler textScaler;
 
   UnitBadgesPainter(
@@ -65,15 +65,15 @@ class UnitBadgesPainter extends CustomPainter {
       GeneralBadge.paint(canvas);
       canvas.restore();
     }
-    final names = <String>[];
+    final signs = <PlaceSign>[];
     final feet = <Offset>[];
-    for (final (name, point) in places) {
+    for (final (sign, point) in places) {
       final p = ViewGeometry.project(point, size, aim.dx, aim.dy, zoom);
       if (p == null || !onScreen.contains(p)) continue;
-      names.add(name);
+      signs.add(sign);
       feet.add(p);
     }
-    PlaceSigns.paint(canvas, names, feet, scaler: textScaler, keepClear: [
+    PlaceSigns.paint(canvas, signs, feet, scaler: textScaler, keepClear: [
       for (var i = 0; i < shown.length; i++) Rect.fromCenter(center: at[i], width: shown[i].$3.$2.width, height: shown[i].$3.$2.height),
     ]);
   }

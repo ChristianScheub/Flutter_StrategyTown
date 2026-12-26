@@ -34,6 +34,9 @@ final frederickSoor = mission(
   wars: warWith(['battery', 'austria', 'hussars']),
   alliances: const [Alliance(['battery', 'austria', 'hussars'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('battery', 20, 6, stages: {'guns'}),
+    ],
     stages: const [
       Stage('guns', [Goal('guns', GroupBeaten('battery'))]),
       Stage('field', [Goal('field', AllOf([StageAge(2), GroupBroken({'field'}, fewerThan: 4), GroupBroken({'hussars'}, fewerThan: 4)]))], triggers: [

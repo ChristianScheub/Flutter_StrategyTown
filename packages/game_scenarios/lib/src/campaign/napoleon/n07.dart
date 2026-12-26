@@ -37,6 +37,12 @@ final napoleonBorodino = mission(
   wars: warWith(['redoubts', 'reserve', 'platov']),
   alliances: const [Alliance(['redoubts', 'reserve', 'platov'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('redoubt_north', 24, 8, stages: {'fleches'}),
+      NamedPlace('redoubt_south', 24, 17, stages: {'fleches'}),
+      NamedPlace('great_redoubt', 31, 12, stages: {'redoubt'}),
+      NamedPlace('your_camp', 4, 13, stages: {'redoubt'}),
+    ],
     stages: const [
       Stage('fleches', [Goal('fleches', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]))]),
       // Their horse makes for the rear: the camp must not be left empty.

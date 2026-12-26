@@ -38,6 +38,11 @@ final hannibalAlps = mission(
   ],
   wars: warWith(['tribes']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('pass', 24, 11, stages: {'pass'}),
+      NamedPlace('italy', 40, 12, stages: {'italy'}),
+      NamedPlace('long_way', 8, 8, stages: {'pass'}),
+    ],
     stages: const [
       Stage('pass', [Goal('pass', Units(min: 1, area: Area(22, 10, 27, 13)))]),
       Stage('italy', [Goal('italy', Units(min: 10, area: Area(36, 7, 44, 18)))]),

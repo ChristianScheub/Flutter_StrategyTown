@@ -52,6 +52,10 @@ final nightDrop = mission(
   wars: const [War([you, 'division']), War([you, 'panzer']), War(['sea', 'panzer']), War(['sea', 'division'])],
   alliances: const [Alliance([you, 'sea'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('tower_north', 19, 9, stages: {'take', 'relief'}),
+      NamedPlace('tower_south', 19, 15, stages: {'take', 'relief'}),
+    ],
     stages: [
       Stage('take', [Goal('take', AllOf([for (final (x, y) in _towers) HeldPlace(x, y)]))]),
       Stage('relief', [

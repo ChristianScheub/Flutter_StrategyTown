@@ -29,6 +29,10 @@ final smokeInTheEast = mission(
   ],
   wars: warWith(['raiders']),
   objectives: const Objectives(
+    places: [
+      NamedPlace('pass', 15, 7, stages: {'hold'}),
+      NamedPlace('south_path', 16, 11, stages: {'hold'}),
+    ],
     stages: [
       Stage('hold', [Goal('hold', RoundReached(18))], triggers: [
         Trigger('wave1', RoundReached(3), [

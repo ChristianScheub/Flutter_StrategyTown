@@ -32,6 +32,11 @@ final hannibalOxen = mission(
   ],
   wars: warWith(['rome']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('beyond_pass', 34, 11, stages: {'out'}),
+      NamedPlace('pass', 27, 6, stages: {'out'}),
+      NamedPlace('oxen_way', 21, 16, stages: {'out'}),
+    ],
     named: {'oxen'},
     stages: const [Stage('out', [Goal('out', Units(min: 16, area: Area(31, 3, 38, 18)))])],
     // Lights on the other ridge: the guards of the near pass go after them.

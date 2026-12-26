@@ -30,6 +30,12 @@ final alexanderGates = mission(
   ],
   wars: warWith(['gates']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('behind_gate', 23, 4, stages: {'path'}, hidden: true),
+      NamedPlace('shepherd_path', 16, 5, stages: {'path'}, hidden: true),
+      NamedPlace('gate_tower', 19, 10, stages: {'gate'}),
+    ],
+    cityNames: const [CityName(31, 10, 'Persepolis')],
     stages: const [
       Stage('path', [Goal('path', Units(min: 4, area: Area(19, 1, 27, 8)))]),
       Stage('gate', [Goal('gate', Not(HeldPlace(19, 10, side: 'gates')))]),

@@ -49,6 +49,11 @@ final amiens = mission(
     Alliance(['villages', 'eighteenth']),
   ],
   objectives: Objectives(
+    places: const [
+      NamedPlace('village_north', 22, 7, stages: {'villages'}),
+      NamedPlace('village_south', 22, 19, stages: {'villages'}),
+    ],
+    cityNames: const [CityName(6, 13, 'Amiens')],
     stages: [
       // Taken or shot down: neither the garrisons nor their army holds a village any more.
       Stage('villages', [

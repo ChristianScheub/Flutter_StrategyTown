@@ -60,6 +60,11 @@ final genghisIndus = mission(
   ],
   alliances: const [Alliance([you, 'detachment']), Alliance(['khwarazm', 'late'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('lone_tree', 15, 9, stages: {'lineup'}),
+      NamedPlace('rocks', 15, 23, stages: {'lineup'}),
+      NamedPlace('mountain_path', 12, 5, stages: {'charge'}),
+    ],
     stages: const [
       Stage('lineup', [
         Goal('tree', AnyOf([Units(min: 6, area: Area(13, 7, 17, 11)), Fired('break')])),

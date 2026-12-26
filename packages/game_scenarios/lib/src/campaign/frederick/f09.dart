@@ -39,6 +39,10 @@ final frederickNeumarkt = mission(
   wars: warWith(['garrison', 'croats', 'corps']),
   alliances: const [Alliance(['garrison', 'croats', 'corps'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('neumarkt', 21, 11, stages: {'bakery'}),
+      NamedPlace('watchtower', 36, 11, stages: {'march'}),
+    ],
     stages: [
       Stage('bakery', [Goal('bakery', Not(HeldPlace(21, 11, side: 'garrison')))]),
       Stage('march', [Goal('march', AllOf([StageAge(3), GroupIn({'army'}, Area(32, 7, 38, 15), min: 18), GroupBroken({'corps'}, fewerThan: 4)]))]),

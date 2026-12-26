@@ -31,6 +31,13 @@ final alexanderGranicus = mission(
   ],
   wars: warWith(['persians']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('ford_north', 14, 5, stages: {'cross'}),
+      NamedPlace('ford_middle', 14, 10, stages: {'cross'}),
+      NamedPlace('ford_south', 14, 15, stages: {'cross'}),
+      NamedPlace('far_bank', 17, 10, stages: {'cross'}),
+      NamedPlace('persian_camp', 30, 11, stages: {'camp'}),
+    ],
     stages: const [
       Stage('cross', [Goal('cross', Units(min: 8, area: Area(16, 1, 32, 20)))]),
       Stage('horse', [Goal('horse', GroupBroken({'horse'}, fewerThan: 5))]),

@@ -28,6 +28,9 @@ final frederickRossbach = mission(
   ],
   wars: warWith(['column']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('farm', 51, 15, stages: {'column'}),
+    ],
     stages: const [
       Stage('column', [Goal('column', GroupBroken({'column'}, fewerThan: 19))]),
     ],

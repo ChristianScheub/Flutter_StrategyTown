@@ -29,6 +29,9 @@ final nightRaid = mission(
   ],
   wars: warWith(['league']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('radar_tower', 8, 10, stages: {'boats', 'sub'}),
+    ],
     stages: [
       const Stage('boats', [Goal('boats', AllOf([RoundReached(4), GroupBeaten('boats')]))]),
       // The raiding party has to be beaten too, however early the submarine went down.

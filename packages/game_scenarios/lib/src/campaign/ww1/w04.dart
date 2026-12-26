@@ -55,6 +55,10 @@ final yser = mission(
   ],
   alliances: const [Alliance([you, 'belgians']), Alliance([you, 'british']), Alliance(['belgians', 'british']), Alliance(['fourth', 'dike'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('sluice_house', 10, 3, stages: {'water'}),
+      NamedPlace('howitzers', 33, 18, stages: {'out'}),
+    ],
     named: {'keepers'},
     stages: [
       const Stage('water', [Goal('water', GroupIn({'keepers'}, _sluice, min: 2))], triggers: [

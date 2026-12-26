@@ -42,6 +42,10 @@ final raceForTunis = mission(
   ],
   wars: warWith(['corps', 'field', 'paras']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('their_airfield', 38, 12, stages: {'airfield'}),
+      NamedPlace('pass', 25, 12, stages: {'airfield'}),
+    ],
     stages: [
       Stage('airfield', [Goal('airfield', Not(HeldPlace(_theirField.$1, _theirField.$2, side: 'field')))]),
       Stage('rear', const [Goal('rear', GroupBeaten('drop'))], triggers: [

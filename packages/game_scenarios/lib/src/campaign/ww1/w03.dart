@@ -48,6 +48,10 @@ final saintGond = mission(
   ],
   wars: warWith(['second', 'guard', 'village']),
   objectives: Objectives(
+    places: const [
+      NamedPlace('marsh_village', 33, 12, stages: {'village'}),
+      NamedPlace('middle_causeway', 20, 12, stages: {'guard'}),
+    ],
     stages: [
       const Stage('guard', [Goal('guard', GroupBeaten('guardDivision'))]),
       // Taking it counts, and so does shooting it down.

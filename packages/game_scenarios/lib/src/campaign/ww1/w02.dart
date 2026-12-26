@@ -44,6 +44,7 @@ final nancy = mission(
   ],
   wars: warWith(['column', 'sixth']),
   objectives: Objectives(
+    cityNames: const [CityName(5, 12, 'Nancy')],
     stages: [
       const Stage('guns', [Goal('guns', GroupBeaten('guns'))]),
       Stage('assault', const [Goal('assault', GroupBeaten('assault'))], triggers: [

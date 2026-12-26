@@ -35,6 +35,9 @@ final genghisXia = mission(
   wars: warWith(['xia', 'relief']),
   alliances: const [Alliance(['xia', 'relief'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('xia_fort', 33, 10, stages: {'fort'}),
+    ],
     stages: const [
       Stage('fort', [Goal('fort', Not(HeldPlace(33, 10, side: 'xia')))]),
     ],

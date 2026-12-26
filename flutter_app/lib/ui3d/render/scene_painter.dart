@@ -142,8 +142,8 @@ class SceneOverlay {
   /// See [GameMap3D.named]; [occupied] are the tiles a unit stands on, which their signs keep clear.
   final List<WaitingUnit> named;
 
-  /// The signs of the places a mission names, written in the size [textScaler] gives.
-  final List<PlaceSign> places;
+  /// The names of cities and places, written in the size [textScaler] gives.
+  final List<PlaceSign> signs;
   final TextScaler textScaler;
   final List<Position> occupied;
 
@@ -199,7 +199,7 @@ class SceneOverlay {
     this.arrivals = const [],
     this.goalAreas = const [],
     this.named = const [],
-    this.places = const [],
+    this.signs = const [],
     this.textScaler = TextScaler.noScaling,
     this.occupied = const [],
     this.waiting = const [],
@@ -483,7 +483,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.named.isNotEmpty) _named(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
-      if (overlay.places.isNotEmpty) _places(canvas, buildingBadges);
+      if (overlay.signs.isNotEmpty) _nameSigns(canvas, buildingBadges);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -1310,8 +1310,10 @@ class ScenePainter extends CustomPainter {
         final back = Rect.fromCenter(center: const Offset(0, 16), width: name.width + 14, height: name.height + 6);
         canvas.drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
         name.paint(canvas, back.topLeft + const Offset(7, 3));
+        _taken.add(back.shift(base * camera.zoom));
       }
       canvas.restore();
+      _taken.add(Rect.fromLTWH(base.dx * camera.zoom - 2, base.dy * camera.zoom - 36, 22, 36));
     }
   }
 
@@ -1362,6 +1364,7 @@ class ScenePainter extends CustomPainter {
       canvas.scale(k);
       paintArrivalMark(canvas, Offset.zero, coming.kind, coming.rounds, 28);
       canvas.restore();
+      _taken.add(Rect.fromCenter(center: base * camera.zoom, width: 36, height: 36));
     }
   }
 
@@ -1386,16 +1389,16 @@ class ScenePainter extends CustomPainter {
 
   void _take(Rect base, double zoom) => _taken.add(Rect.fromPoints(base.topLeft * zoom, base.bottomRight * zoom));
 
-  /// The signs of the named places, over everything that is written on the map.
-  void _places(Canvas canvas, List<Rect> buildingBadges) {
+  /// The names of the cities and places, over everything that is written on the map.
+  void _nameSigns(Canvas canvas, List<Rect> buildingBadges) {
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
-    final shown = [for (final p in overlay.places) if (_shows(p.at.x, p.at.y)) p];
+    final shown = [for (final p in overlay.signs) if (_shows(p.at.x, p.at.y)) p];
     for (final badge in buildingBadges) {
       _take(badge, zoom);
     }
     canvas.save();
     canvas.scale(1 / zoom);
-    PlaceSigns.paint(canvas, [for (final p in shown) p.name], [for (final p in shown) _groundOf(p.at) * zoom],
+    PlaceSigns.paint(canvas, shown, [for (final p in shown) _groundOf(p.at) * zoom],
         scaler: overlay.textScaler, keepClear: _taken);
     canvas.restore();
   }
@@ -1412,18 +1415,17 @@ class ScenePainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// A gold line round the ground of each goal, along the outer edges of its tiles. A mission that names places draws it
-  /// broad, light and dashed, so that it is not taken for the border of a land.
+  /// A line round the ground of each goal, along the outer edges of its tiles: broad, light and dashed, so that it is not
+  /// taken for the border of a land.
   void _goalAreas(Canvas canvas) {
     final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
-    final dashed = overlay.places.isNotEmpty;
     final shadow = Paint()
-      ..color = Color(dashed ? 0xE6000000 : 0x99000000)
-      ..strokeWidth = (dashed ? 9 : 5) * k
+      ..color = const Color(0xE6000000)
+      ..strokeWidth = 9 * k
       ..strokeCap = StrokeCap.round;
     final line = Paint()
-      ..color = dashed ? const Color(0xFFFFF6DC) : HudStyle.gold
-      ..strokeWidth = (dashed ? 5 : 2.5) * k
+      ..color = const Color(0xFFFFF6DC)
+      ..strokeWidth = 5 * k
       ..strokeCap = StrokeCap.round;
     for (final paint in [shadow, line]) {
       for (final area in overlay.goalAreas) {
@@ -1433,10 +1435,6 @@ class ScenePainter extends CustomPainter {
           final h = field.standHeight(x, y);
           final from = IsoProjection.toBase((x + ax).toDouble(), (y + ay).toDouble(), h);
           final to = IsoProjection.toBase((x + bx).toDouble(), (y + by).toDouble(), h);
-          if (!dashed) {
-            canvas.drawLine(from, to, paint);
-            return;
-          }
           // One dash in the middle of each side of a tile.
           canvas.drawLine(Offset.lerp(from, to, 0.22)!, Offset.lerp(from, to, 0.78)!, paint);
         }

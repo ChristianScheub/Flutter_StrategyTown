@@ -2312,6 +2312,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final _enemyUnits = _Filtered<Unit>((u, me) => u.ownerID != me);
   final _enemyBuildings = _Filtered<Building>((b, me) => b.ownerID != me);
 
+  /// The names on the map: the places the mission names and the cities the player knows of.
+  List<PlaceSign> _signs(GameState state) {
+    final places = PlaceSigns.of(state, (mission, place) => context.t('campaign:$mission.place.$place', fallback: ''),
+        explored: _explored.contains);
+    return [...places, ...PlaceSigns.cities(state, _known(state).buildings, state.currentPlayerId, places: places)];
+  }
+
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
@@ -2328,7 +2335,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       rallyFlags: _rallyFlags(gameState),
       arrivals: Coming.of(gameState),
       goalAreas: PartNews.goalAreas(gameState),
-      places: PlaceSigns.of(gameState, (mission, place) => context.t('campaign:$mission.place.$place', fallback: '')),
+      signs: _signs(gameState),
       unitName: (type, units) => nameOfUnits(context, gameState, type, units, count: units.length),
       named: WaitingUnit.named(gameState,
           (mission, tag, count) => context.t('campaign:$mission.unit.$tag', count: count, fallback: '')),

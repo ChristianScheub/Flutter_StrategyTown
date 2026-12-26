@@ -31,6 +31,9 @@ final alexanderGaugamela = mission(
   wars: const [War([you, 'persians']), War(['parmenion', 'persians'])],
   alliances: const [Alliance([you, 'parmenion'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('royal_tent', 36, 13, stages: {'through', 'tent'}),
+    ],
     stages: const [
       Stage('hold', [Goal('wings', AnyOf([Fired('gap'), Fired('break')]))]),
       Stage('through', [Goal('king', Units(min: 4, area: Area(32, 9, 39, 17)))]),

@@ -48,6 +48,9 @@ final somme = mission(
   ],
   alliances: const [Alliance([you, 'british']), Alliance(['first', 'second'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('british', 24, 13, stages: {'reach'}),
+    ],
     stages: [
       const Stage('reach', [Goal('reach', GroupIn({'army'}, _village, min: 6))], triggers: [
         Trigger('tanks', GroupIn({'army'}, _village, min: 6), [

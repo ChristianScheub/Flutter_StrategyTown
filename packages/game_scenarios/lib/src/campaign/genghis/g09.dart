@@ -39,6 +39,9 @@ final genghisSamarkand = mission(
   wars: warWith(['samarkand', 'gate']),
   alliances: const [Alliance(['samarkand', 'gate'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('samarkand', 35, 11, stages: {'city'}),
+    ],
     stages: const [
       Stage('sally', [Goal('elephants', GroupBeaten('elephants'))]),
       Stage('city', [Goal('city', Not(HeldPlace(35, 11, side: 'samarkand')))], triggers: [

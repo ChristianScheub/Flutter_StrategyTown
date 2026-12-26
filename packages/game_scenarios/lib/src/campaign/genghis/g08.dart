@@ -39,6 +39,9 @@ final genghisGrain = mission(
   wars: warWith(['zhongdu', 'grain', 'jin']),
   alliances: const [Alliance(['zhongdu', 'grain', 'jin'])],
   objectives: Objectives(
+    places: const [
+      NamedPlace('city_gate', 20, 14, stages: {'starve'}),
+    ],
     stages: const [
       Stage('starve', [
         Goal('first', GroupBeaten('grain1')),
