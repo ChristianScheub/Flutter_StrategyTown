@@ -39,7 +39,7 @@ final napoleonBorodino = mission(
   objectives: Objectives(
     stages: const [
       Stage('fleches', [Goal('fleches', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]))]),
-      Stage('redoubt', [Goal('redoubt', AllOf([StageAge(3), Not(HeldPlace(31, 12, side: 'redoubts'))]))], triggers: [
+      Stage('redoubt', [Goal('redoubt', AllOf([StageAge(6), Not(HeldPlace(31, 12, side: 'redoubts'))]))], triggers: [
         Trigger('cossacks', StageAge(0), [
           Spawn('platov', [(UnitType.rider, 19, 1), (UnitType.rider, 20, 1), (UnitType.rider, 21, 1), (UnitType.rider, 22, 1), (UnitType.rider, 23, 1), (UnitType.rider, 18, 2), (UnitType.rider, 19, 2), (UnitType.rider, 20, 2), (UnitType.rider, 21, 2), (UnitType.dragoon, 22, 2), (UnitType.dragoon, 23, 2), (UnitType.dragoon, 25, 2)], tag: 'platov'),
         ], warning: 2),
@@ -55,15 +55,16 @@ final napoleonBorodino = mission(
       Trigger('counter', AnyOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]), []),
     ],
     orders: const [
+      // Struck comes first: fresh infantry that was called to a redoubt does not stand there to be shot either.
+      Order('reserve', Assault(), groups: {'fresh'}, when: Fired('freshStruck')),
       Order('reserve', Hold(Area(22, 6, 26, 10)), groups: {'fresh'}, when: Fired('freshNorth')),
       Order('reserve', Hold(Area(22, 15, 26, 19)), groups: {'fresh'}, when: Fired('freshSouth')),
-      Order('reserve', Assault(), groups: {'fresh'}, when: Fired('freshStruck')),
       Order('reserve', Assault(), groups: {'reserve'}, when: AnyOf([Fired('counter'), Fired('reserveStruck')])),
     ],
     defeat: const [Not(HeldPlace(3, 12)), Not(Units(min: 12))],
     roundLimit: 60,
     stars: const [Goal('guard', LostAtMost(0, units: {UnitType.soldierTroop})), Goal('army', Units(min: 18))],
     locks: powderAge,
-    hints: const [Hint('redoubts', InStage('fleches'))],
+    hints: const [Hint('redoubts', InStage('fleches')), Hint('horse', InStage('redoubt'))],
   ),
 );

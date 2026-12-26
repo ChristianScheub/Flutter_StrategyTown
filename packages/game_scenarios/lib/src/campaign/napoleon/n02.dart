@@ -39,12 +39,12 @@ final napoleonLodi = mission(
     triggers: const [
       Trigger('returns', GroupIn({'army'}, Area(19, 1, 32, 18)), [
         Spawn('returning', [
-          (UnitType.dragoon, 1, 1), (UnitType.dragoon, 2, 1), (UnitType.dragoon, 3, 1),
+          (UnitType.dragoon, 4, 1), (UnitType.dragoon, 2, 1), (UnitType.dragoon, 3, 1),
           (UnitType.dragoon, 1, 2), (UnitType.dragoon, 2, 2), (UnitType.dragoon, 3, 2),
         ], tag: 'returning'),
       ], warning: 2),
     ],
-    defeat: const [Not(Units(min: 6))],
+    defeat: const [Not(Units(min: 6)), commanderLost],
     roundLimit: 40,
     stars: const [Goal('few', LostAtMost(9, units: {UnitType.musketeer, UnitType.soldierTroop, UnitType.dragoon, UnitType.cannon})), Goal('fast', ByRound(18))],
     locks: powderAge,

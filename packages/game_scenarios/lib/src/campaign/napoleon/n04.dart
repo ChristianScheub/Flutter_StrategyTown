@@ -33,21 +33,27 @@ final napoleonMarengo = mission(
   alliances: const [Alliance([you, 'desaix']), Alliance(['austria', 'flank'])],
   objectives: Objectives(
     stages: const [
-      Stage('back', [Goal('back', AnyOf([GroupIn({'army'}, Area(10, 1, 17, 20), min: 10), RoundReached(10)]))]),
+      Stage('back', [Goal('back', GroupIn({'army'}, Area(10, 1, 17, 20), min: 10))]),
       Stage('turn', [Goal('turn', GroupBroken({'austrians'}, fewerThan: 18))]),
     ],
     triggers: const [
       Trigger('flank', AllOf([InStage('turn'), ByRound(5)]), [
         Spawn('flank', [(UnitType.musketeer, 31, 19), (UnitType.musketeer, 32, 19), (UnitType.musketeer, 33, 19), (UnitType.musketeer, 34, 19), (UnitType.musketeer, 30, 20), (UnitType.musketeer, 31, 20), (UnitType.musketeer, 32, 20), (UnitType.dragoon, 33, 20), (UnitType.dragoon, 34, 20), (UnitType.dragoon, 35, 20), (UnitType.dragoon, 36, 20)], tag: 'flank'),
       ], warning: 2),
-      Trigger('desaix', InStage('turn'), [
-        Spawn('desaix', [(UnitType.musketeer, 1, 14), (UnitType.musketeer, 1, 15), (UnitType.musketeer, 1, 16), (UnitType.musketeer, 1, 17), (UnitType.musketeer, 1, 18), (UnitType.musketeer, 1, 19), (UnitType.musketeer, 2, 15), (UnitType.musketeer, 2, 16), (UnitType.musketeer, 2, 17), (UnitType.musketeer, 2, 18), (UnitType.musketeer, 2, 19)], tag: 'desaix'),
+      // He comes when the army has fallen back, and by round 10 in any case.
+      Trigger('desaix', AnyOf([InStage('turn'), RoundReached(10)]), [
+        Spawn('desaix', [(UnitType.musketeer, 10, 19), (UnitType.musketeer, 11, 19), (UnitType.musketeer, 12, 19), (UnitType.musketeer, 13, 19), (UnitType.musketeer, 14, 19), (UnitType.musketeer, 15, 19), (UnitType.musketeer, 11, 20), (UnitType.musketeer, 12, 20), (UnitType.musketeer, 13, 20), (UnitType.musketeer, 14, 20), (UnitType.musketeer, 15, 20)], tag: 'desaix'),
         Spawn('you', [(UnitType.dragoon, 1, 20), (UnitType.dragoon, 2, 20), (UnitType.dragoon, 3, 20), (UnitType.dragoon, 4, 20), (UnitType.dragoon, 5, 20), (UnitType.dragoon, 6, 20), (UnitType.dragoon, 7, 20), (UnitType.dragoon, 8, 20)], tag: 'army'),
       ], warning: 2),
-      // He leads one charge and falls.
-      Trigger('falls', AllOf([Fired('desaix'), StageAge(4)]), [Rout({'desaix'})]),
+      // He leads one charge and falls: once his men have been in it and half of them are gone.
+      Trigger('falls', GroupBroken({'desaix'}, fewerThan: 6), [Rout({'desaix'})]),
     ],
-    defeat: const [Not(HeldPlace(5, 10)), commanderLost],
+    // Whoever throws the army away before it has fallen back has nothing left to turn with.
+    defeat: const [
+      Not(HeldPlace(5, 10)), commanderLost,
+      // Only once the horse that joins the army is there: a notice still open must not decide it.
+      AllOf([InStage('back'), Fired('desaix'), GroupBroken({'army'}, fewerThan: 10)]),
+    ],
     roundLimit: 45,
     stars: const [Goal('line', Units(min: 7)), Goal('fast', ByRound(28))],
     locks: powderAge,

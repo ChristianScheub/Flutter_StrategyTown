@@ -80,6 +80,10 @@ final napoleonAusterlitz = mission(
       ], warning: 2),
       // Shot at before the last act, the Guard does not stand and take it.
       Trigger('guardStruck', GroupStruck({'russian'}), []),
+      // Nor do the others wait to be shot down.
+      Trigger('columnsStruck', GroupStruck({_columns}), []),
+      Trigger('centreStruck', GroupStruck({_centre}), []),
+      Trigger('headquartersStruck', GroupStruck({_guard, _general}), []),
       Trigger('davout', GroupBroken({'wing'}, fewerThan: 6), [
         Spawn('davout', [
           (UnitType.musketeer, 17, 26), (UnitType.musketeer, 18, 26), (UnitType.musketeer, 19, 26), (UnitType.musketeer, 20, 26),
@@ -90,10 +94,12 @@ final napoleonAusterlitz = mission(
       ], warning: 2),
     ],
     orders: const [
+      Order('allies', Assault(), groups: {_guard}, when: AllOf([Fired('headquartersStruck'), Units(area: Area(35, 3, 45, 17))])),
       Order('allies', Protect(_general), groups: {_guard}),
       Order('russian', Assault(), groups: {'russian'}, when: AnyOf([InStage('army'), Fired('guardStruck')])),
       Order('russian', Assault(), groups: {'uphill'}),
-      Order('allies', Assault(), groups: {_columns}, when: Fired('down')),
+      Order('allies', Assault(), groups: {_columns}, when: AnyOf([Fired('down'), Fired('columnsStruck')])),
+      Order('allies', Assault(), groups: {_centre}, when: Fired('centreStruck')),
       Order('allies', Advance(_heights), groups: {_centre}, when: Fired('down')),
     ],
     defeat: const [AllOf([GroupBeaten('wing'), Not(InStage('army'))]), commanderLost],

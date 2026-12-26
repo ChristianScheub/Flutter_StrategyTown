@@ -5,8 +5,8 @@ import '../mission_kit.dart';
 import '../powder_kit.dart';
 import '../sketch.dart';
 
-/// Where the Prussians break in, round the houses before Plancenoit, and the ground at the inn on the road to France.
-const _plancenoit = Area(16, 22, 24, 28), _inn = Area(1, 13, 6, 19);
+/// The ground at the inn on the road to France.
+const _inn = Area(1, 13, 6, 19);
 
 /// The ground at the mill, from where a rider reaches Grouchy.
 const _mill = Area(43, 15, 46, 19);
@@ -37,6 +37,9 @@ final napoleonWaterloo = mission(
       ...block(UnitType.musketeer, 29, 4, 10, width: 2, tag: 'hougoumont'),
       ...block(UnitType.musketeer, 37, 6, 14, width: 1, tag: 'ridge'), ...block(UnitType.musketeer, 38, 6, 14, width: 1, tag: 'ridge'),
       ...block(UnitType.cannon, 36, 8, 6, tag: 'ridge'), ...block(UnitType.dragoon, 41, 10, 6, tag: 'ridge'),
+      // The farm of La Haye Sainte is held.
+      ...block(UnitType.musketeer, 33, 15, 4, width: 2, tag: 'lahaye'), ...block(UnitType.musketeer, 32, 17, 2, width: 1, tag: 'lahaye'),
+      ...block(UnitType.cannon, 34, 17, 2, width: 1, tag: 'lahaye'),
     ], const {}, hostFood),
     scripted('prussians', 'Prussians', SeatRole.assault, const [], const {}, hostFood),
   ],
@@ -47,13 +50,19 @@ final napoleonWaterloo = mission(
   alliances: const [Alliance([you, 'ney', 'guard', 'oldguard']), Alliance(['wellington', 'prussians'])],
   objectives: Objectives(
     stages: const [
-      Stage('farms', [Goal('farms', GroupIn({'army'}, Area(24, 2, 32, 10), min: 8))]),
-      Stage('centre', [Goal('centre', AllOf([Not(HeldPlace(33, 17, side: 'wellington')), GroupBroken({'bulow'}, fewerThan: 6)]))], triggers: [
+      Stage('farms', [Goal('farms', AllOf([GroupBroken({'hougoumont'}, fewerThan: 4), GroupIn({'army'}, Area(24, 2, 32, 10), min: 8)]))]),
+      Stage('centre', [
+        Goal('centre', AllOf([
+          Not(HeldPlace(33, 17, side: 'wellington')), GroupBroken({'lahaye'}, fewerThan: 3), GroupBroken({'bulow'}, fewerThan: 6),
+        ])),
+      ], triggers: [
         Trigger('bulow', AnyOf([StageAge(2), RoundReached(12)]), [
           Spawn('prussians', [
+            // The horse leads: only they can take the town.
+            (UnitType.dragoon, 22, 30), (UnitType.dragoon, 23, 30),
             (UnitType.musketeer, 24, 30), (UnitType.musketeer, 25, 30), (UnitType.musketeer, 26, 30), (UnitType.musketeer, 27, 30),
             (UnitType.musketeer, 28, 30), (UnitType.musketeer, 29, 30), (UnitType.musketeer, 30, 30), (UnitType.musketeer, 31, 30),
-            (UnitType.musketeer, 32, 30), (UnitType.musketeer, 33, 30), (UnitType.dragoon, 34, 30), (UnitType.dragoon, 35, 30),
+            (UnitType.musketeer, 32, 30), (UnitType.musketeer, 33, 30),
             (UnitType.cannon, 36, 30), (UnitType.cannon, 37, 30),
           ], tag: 'bulow'),
         ], warning: 2),
@@ -83,12 +92,20 @@ final napoleonWaterloo = mission(
     ],
     triggers: const [
       Trigger('grouchy', Units(types: {UnitType.rider}, area: _mill), []),
+      // No body of Wellington's army lets itself be shot from afar.
+      Trigger('hougoumontStruck', GroupStruck({'hougoumont'}), []),
+      Trigger('lahayeStruck', GroupStruck({'lahaye'}), []),
+      Trigger('ridgeStruck', GroupStruck({'ridge'}), []),
     ],
-    orders: const [
-      Order('ney', Advance(Area(31, 16, 34, 19)), when: InStage('centre')),
-      Order('guard', Advance(Area(35, 12, 37, 16)), when: InStage('home')),
-      Order('wellington', Assault(), groups: {'ridge'}, when: InStage('home')),
-      Order('prussians', Advance(_plancenoit), when: Not(InStage('home'))),
+    orders: [
+      const Order('ney', Advance(Area(31, 16, 34, 19)), when: InStage('centre')),
+      const Order('guard', Advance(Area(35, 12, 37, 16)), when: InStage('home')),
+      const Order('wellington', Assault(), groups: {'ridge'}, when: InStage('home')),
+      ...sally('wellington', 'hougoumont', 'hougoumontStruck', post: const Area(29, 4, 30, 8), near: const Area(23, 1, 35, 13)),
+      ...sally('wellington', 'lahaye', 'lahayeStruck', post: const Area(32, 15, 34, 18), near: const Area(27, 10, 39, 23)),
+      ...sally('wellington', 'ridge', 'ridgeStruck', post: const Area(36, 6, 42, 19), near: const Area(35, 2, 46, 23)),
+      // For the town itself, not for the houses before it.
+      const Order('prussians', Advance(Area(14, 25, 14, 25)), when: Not(InStage('home'))),
     ],
     defeat: const [
       Not(Units(types: {UnitType.commander})),
@@ -100,13 +117,14 @@ final napoleonWaterloo = mission(
     locks: powderAge,
     hints: const [
       Hint('home', InStage('home')),
+      Hint('answer', InStage('farms')),
       // Only while the ride still counts: until the second wave is there.
       Hint('grouchy', AllOf([AnyOf([InStage('centre'), InStage('home')]), Not(Fired('secondCalled')), Not(Fired('secondSmall'))]),
           at: Position(x: 45, y: 17), done: Fired('grouchy')),
     ],
     battle: Battle(
       side: 'wellington',
-      army: {'hougoumont', 'ridge'},
+      army: {'hougoumont', 'ridge', 'lahaye'},
       places: {'farms': [Position(x: 28, y: 6)], 'centre': [Position(x: 33, y: 17)], 'home': [Position(x: 3, y: 16)]},
     ),
   ),

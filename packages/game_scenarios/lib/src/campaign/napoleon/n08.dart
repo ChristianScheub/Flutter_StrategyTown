@@ -40,8 +40,10 @@ final napoleonBerezina = mission(
       Stage('carts', [Goal('carts', GroupIn({'carts'}, Area(26, 1, 38, 22), min: 5))]),
     ],
     triggers: const [
-      Trigger('wakes', GroupIn({'carts'}, Area(22, 1, 38, 22)), []),
-      Trigger('cossacks', GroupIn({'carts'}, Area(22, 1, 38, 22), min: 3), [
+      // The far bank also wakes when it is fired on.
+      Trigger('wakes', AnyOf([GroupIn({'carts'}, Area(22, 1, 38, 22)), GroupStruck({'far'})]), []),
+      // They do not wait for the carts to cross: they come down on the near bank early.
+      Trigger('cossacks', AnyOf([RoundReached(3), GroupIn({'carts'}, Area(19, 1, 38, 22))]), [
         Spawn('cossacks', [
           (UnitType.rider, 1, 20), (UnitType.rider, 2, 20), (UnitType.rider, 3, 20), (UnitType.rider, 1, 21), (UnitType.rider, 2, 21),
           (UnitType.rider, 3, 21), (UnitType.rider, 1, 22), (UnitType.rider, 2, 22), (UnitType.rider, 3, 22), (UnitType.rider, 4, 22),
@@ -55,6 +57,9 @@ final napoleonBerezina = mission(
     roundLimit: 45,
     stars: const [Goal('moreCarts', GroupLeft({'carts'}, min: 8)), Goal('army', Units(min: 10))],
     locks: powderAge,
-    hints: const [Hint('clear', Not(RoundReached(6)))],
+    hints: const [
+      Hint('cossacks', AllOf([RoundReached(3), Not(RoundReached(8))])),
+      Hint('clear', Not(RoundReached(3))),
+    ],
   ),
 );

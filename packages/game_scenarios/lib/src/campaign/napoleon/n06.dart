@@ -39,19 +39,20 @@ final napoleonJena = mission(
       Stage('second', [Goal('second', GroupBroken({'second'}, fewerThan: 7))], triggers: [
         Trigger('ruechel', StageAge(0), [
           Spawn('ruechel', [
-          (UnitType.musketeer, 30, 22), (UnitType.musketeer, 31, 22), (UnitType.musketeer, 32, 22), (UnitType.musketeer, 33, 22), (UnitType.musketeer, 34, 22), (UnitType.musketeer, 35, 22),
-          (UnitType.dragoon, 30, 24), (UnitType.dragoon, 31, 24), (UnitType.dragoon, 32, 24), (UnitType.dragoon, 33, 24),
+          (UnitType.musketeer, 2, 1), (UnitType.musketeer, 3, 1), (UnitType.musketeer, 4, 1), (UnitType.musketeer, 5, 1), (UnitType.musketeer, 6, 1), (UnitType.musketeer, 7, 1),
+          (UnitType.dragoon, 2, 2), (UnitType.dragoon, 3, 2), (UnitType.dragoon, 4, 2), (UnitType.dragoon, 5, 2),
         ], tag: 'ruechel'),
         ], warning: 2),
       ]),
     ],
     orders: const [
       Order('second', Advance(Area(20, 2, 24, 8))),
+      Order('ruechel', Advance(Area(5, 8, 7, 10))),
     ],
     defeat: const [AllOf([GroupIn({'second'}, Area(18, 1, 28, 10), min: 14), InStage('first')]), commanderLost],
     roundLimit: 50,
     stars: const [Goal('fast', ByRound(30)), Goal('few', LostAtMost(24, units: {UnitType.musketeer, UnitType.dragoon, UnitType.cannon}))],
     locks: powderAge,
-    hints: const [Hint('first', InStage('first'))],
+    hints: const [Hint('first', InStage('first')), Hint('ruechel', InStage('second'))],
   ),
 );

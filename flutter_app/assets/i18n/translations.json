@@ -7376,7 +7376,7 @@
         "title": "Waterloo",
         "brief": "This battle was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.",
         "goal": {
-          "farms": "Put 8 units around Hougoumont",
+          "farms": "Break Hougoumont's guard, put 8 units there",
           "centre": "Take La Haye Sainte, clear Plancenoit",
           "home": "Get the Emperor and 16 units to the inn",
           "saved": "Still have 26 units at the end",
@@ -7384,7 +7384,8 @@
         },
         "hint": {
           "home": "Leave a rearguard at Plancenoit; the rest goes to the inn.",
-          "grouchy": "Send a rider to the mill: Grouchy then holds back some Prussians."
+          "grouchy": "Send a rider to the mill: Grouchy then holds back some Prussians.",
+          "answer": "Fire on their lines and they come out at you."
         },
         "hintDone": {
           "grouchy": "The rider is through."
@@ -7417,7 +7418,7 @@
           "fast": "Win by round 38"
         },
         "hint": {
-          "fort": "Shoot the fort down with cannons, then storm it with soldier troops."
+          "fort": "Shoot the fort with cannons, guard them, then storm: the garrison sallies."
         },
         "lose": {
           "1": "Fewer than 2 cannons are left"
@@ -7435,10 +7436,11 @@
           "fast": "Win by round 18"
         },
         "hint": {
-          "guns": "Cross the bridge together. Only from its far end do your cannons reach."
+          "guns": "Cross together; cannons reach from the far end. Keep your general with you."
         },
         "lose": {
-          "1": "Fewer than 6 units are left"
+          "1": "Fewer than 6 units are left",
+          "2": "Your commander falls"
         },
         "when": "May 1796 · Lodi, Italy",
         "story": "Toulon made you a general at 24. Now you lead the French army in Italy against Austria, which rules large parts of it, and its ally, the kingdom of Piedmont. Piedmont has already stopped fighting. The Austrians are falling back and hold the river Adda."
@@ -7453,7 +7455,8 @@
           "fast": "Win by round 32"
         },
         "hint": {
-          "square": "Stay in the square; a unit alone is lost."
+          "square": "Stay in the square; a unit alone is lost.",
+          "train": "Their train makes for the Nile from round 8, or if shot at: bar its road."
         },
         "lose": {
           "1": "5 of their train reach the Nile",
@@ -7476,7 +7479,8 @@
         },
         "lose": {
           "1": "The city is lost",
-          "2": "Your commander falls"
+          "2": "Your commander falls",
+          "3": "Under 10 units are left before you fall back"
         },
         "when": "14 June 1800 · Marengo, Italy",
         "story": "You left Egypt, seized power in France and now rule as First Consul. Austria had retaken much of Italy, so you crossed the Alps and got behind its army under General Melas. Fearing he might slip away, you sent part of your force off, one under General Desaix."
@@ -7493,7 +7497,7 @@
         },
         "hint": {
           "leave": "Fall back over the stream in the middle. Your right wing holds.",
-          "bait": "They come when fewer than 16 units hold your right.",
+          "bait": "They come if under 16 units hold your right, or if you shoot at them.",
           "heights": "Go up at once: soon their centre will stand on the heights."
         },
         "lose": {
@@ -7517,7 +7521,8 @@
           "few": "Lose at most 24 units"
         },
         "hint": {
-          "first": "Fast troops to block, slow ones to kill."
+          "first": "Fast troops to block, slow ones to kill.",
+          "ruechel": "Ruechel comes up behind you: keep your general with the men."
         },
         "lose": {
           "1": "14 of the second corps join the first",
@@ -7536,7 +7541,8 @@
           "army": "Keep at least 18 units"
         },
         "hint": {
-          "redoubts": "Cannons on the redoubts, then the columns."
+          "redoubts": "Cannons on the redoubts, then the columns.",
+          "horse": "Their horse falls on your flank: do not leave your rear empty."
         },
         "lose": {
           "1": "Your camp is lost",
@@ -7554,7 +7560,8 @@
           "army": "Keep 10 fighting units"
         },
         "hint": {
-          "clear": "Clear the far bank first, then send the carts."
+          "clear": "Clear the far bank first, then send the carts.",
+          "cossacks": "Cossacks come up behind you: leave a guard with the carts."
         },
         "lose": {
           "1": "Fewer than 5 carts are left",
@@ -15430,7 +15437,7 @@
         "title": "Waterloo",
         "brief": "Diese Schlacht ging verloren, und du wirst sie nicht gewinnen: Rette dich und dein Heer. Du hast abgedankt und bist von Elba zurückgekehrt. Wellington wartet auf dem Höhenzug, und die Preußen kommen.",
         "goal": {
-          "farms": "Stelle 8 Einheiten um Hougoumont",
+          "farms": "Brich Hougoumonts Wache, stell 8 Einheiten hin",
           "centre": "Nimm La Haye Sainte, räum Plancenoit frei",
           "home": "Bring den Kaiser und 16 Einheiten zum Gasthof",
           "saved": "Habe am Ende noch 26 Einheiten",
@@ -15438,7 +15445,8 @@
         },
         "hint": {
           "home": "Lass eine Nachhut in Plancenoit; der Rest zieht zum Gasthof.",
-          "grouchy": "Schick einen Reiter zur Mühle: Dann hält Grouchy einen Teil der Preußen auf."
+          "grouchy": "Schick einen Reiter zur Mühle: Dann hält Grouchy einen Teil der Preußen auf.",
+          "answer": "Beschießt du ihre Reihen, brechen sie gegen dich vor."
         },
         "hintDone": {
           "grouchy": "Der Reiter ist durch."
@@ -15471,7 +15479,7 @@
           "fast": "Siege bis Runde 38"
         },
         "hint": {
-          "fort": "Schieß das Fort sturmreif, dann stürm es mit Soldatentrupps."
+          "fort": "Beschieß das Fort, schütz die Geschütze: Die Besatzung fällt aus. Dann stürm."
         },
         "lose": {
           "1": "Weniger als 2 Kanonen übrig sind"
@@ -15489,10 +15497,11 @@
           "fast": "Siege bis Runde 18"
         },
         "hint": {
-          "guns": "Geh geschlossen hinüber. Erst vom Brückenende reichen deine Kanonen."
+          "guns": "Geschlossen hinüber; vom Brückenende treffen Kanonen. Feldherr zur Truppe."
         },
         "lose": {
-          "1": "Weniger als 6 Einheiten übrig sind"
+          "1": "Weniger als 6 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
         },
         "when": "Mai 1796 · Lodi, Italien",
         "story": "Toulon hat dich mit 24 Jahren zum General gemacht. Nun führst du Frankreichs Heer in Italien gegen Österreich, das dort weite Gebiete beherrscht, und das verbündete Königreich Piemont. Piemont hat schon aufgegeben. Die Österreicher weichen und halten den Fluss Adda."
@@ -15507,7 +15516,8 @@
           "fast": "Siege bis Runde 32"
         },
         "hint": {
-          "square": "Bleib im Karree; wer allein steht, ist verloren."
+          "square": "Bleib im Karree; wer allein steht, ist verloren.",
+          "train": "Ihr Tross zieht ab Runde 8 oder unter Beschuss zum Nil: Sperr den Weg."
         },
         "lose": {
           "1": "5 aus dem Tross den Nil erreichen",
@@ -15530,7 +15540,8 @@
         },
         "lose": {
           "1": "Die Stadt fällt",
-          "2": "Dein Feldherr fällt"
+          "2": "Dein Feldherr fällt",
+          "3": "Unter 10 Einheiten vor dem Rückzug übrig sind"
         },
         "when": "14. Juni 1800 · Marengo, Italien",
         "story": "Zurück aus Ägypten hast du die Macht ergriffen und regierst als Erster Konsul. Österreich hatte viel von Italien zurückerobert, also zogst du über die Alpen in den Rücken von General Melas. Damit er nicht entkommt, sandtest du Truppen aus, einen Teil mit General Desaix."
@@ -15547,7 +15558,7 @@
         },
         "hint": {
           "leave": "Weich in der Mitte hinter den Bach. Dein rechter Flügel bleibt und hält.",
-          "bait": "Sie kommen, wenn rechts weniger als 16 Einheiten stehen.",
+          "bait": "Sie kommen, wenn rechts unter 16 Einheiten stehen oder du auf sie schießt.",
           "heights": "Geh sofort hinauf: Bald steht ihre Mitte auf der Höhe."
         },
         "lose": {
@@ -15571,7 +15582,8 @@
           "few": "Verliere höchstens 24 Einheiten"
         },
         "hint": {
-          "first": "Schnelle Truppen blockieren, langsame schlagen zu."
+          "first": "Schnelle Truppen blockieren, langsame schlagen zu.",
+          "ruechel": "Rüchel kommt in deinen Rücken: Halt den Feldherrn bei der Truppe."
         },
         "lose": {
           "1": "14 vom zweiten Korps das erste erreichen",
@@ -15590,7 +15602,8 @@
           "army": "Behalte mindestens 18 Einheiten"
         },
         "hint": {
-          "redoubts": "Geschütze auf die Schanzen, dann die Kolonnen."
+          "redoubts": "Geschütze auf die Schanzen, dann die Kolonnen.",
+          "horse": "Ihre Reiter fallen dir in die Flanke: Lass den Rücken nicht leer."
         },
         "lose": {
           "1": "Dein Lager fällt",
@@ -15608,7 +15621,8 @@
           "army": "Behalte 10 kämpfende Einheiten"
         },
         "hint": {
-          "clear": "Räum erst das andere Ufer, dann die Wagen."
+          "clear": "Räum erst das andere Ufer, dann die Wagen.",
+          "cossacks": "Kosaken kommen in deinem Rücken: Lass eine Wache bei den Wagen."
         },
         "lose": {
           "1": "Weniger als 5 Wagen übrig sind",

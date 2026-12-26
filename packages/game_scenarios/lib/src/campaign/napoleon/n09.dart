@@ -52,7 +52,7 @@ final napoleonLeipzig = mission(
       Trigger('bridge', RoundReached(22), [
         Spawn('raiders', [
           (UnitType.rider, 1, 27), (UnitType.rider, 2, 27), (UnitType.rider, 3, 27), (UnitType.rider, 4, 27),
-          (UnitType.rider, 1, 28), (UnitType.rider, 2, 28), (UnitType.rider, 3, 28), (UnitType.rider, 4, 28),
+          (UnitType.rider, 2, 28), (UnitType.rider, 3, 28), (UnitType.rider, 4, 28), (UnitType.rider, 5, 28),
         ], tag: 'raiders'),
       ], warning: 2),
     ],

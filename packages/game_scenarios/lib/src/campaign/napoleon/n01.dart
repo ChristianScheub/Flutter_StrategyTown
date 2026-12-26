@@ -38,14 +38,17 @@ final napoleonToulon = mission(
       Stage('landing', [Goal('landing', GroupBeaten('landing'))]),
     ],
     triggers: const [
+      // The boats put the landing ashore on the coast below the hill.
       Trigger('ashore', Not(HeldPlace(19, 5, side: 'fort')), [
         Spawn('landing', [
-          (UnitType.musketeer, 15, 14), (UnitType.musketeer, 16, 14), (UnitType.musketeer, 17, 14), (UnitType.musketeer, 15, 15),
-          (UnitType.musketeer, 16, 15), (UnitType.musketeer, 17, 15), (UnitType.dragoon, 14, 14), (UnitType.dragoon, 14, 15), (UnitType.musketeer, 13, 16), (UnitType.musketeer, 14, 16),
-          (UnitType.musketeer, 10, 17), (UnitType.musketeer, 11, 17), (UnitType.musketeer, 12, 17), (UnitType.dragoon, 10, 15), (UnitType.dragoon, 11, 15), (UnitType.dragoon, 12, 15), (UnitType.dragoon, 13, 15),
+          (UnitType.musketeer, 8, 18), (UnitType.musketeer, 9, 18), (UnitType.musketeer, 10, 18), (UnitType.musketeer, 11, 18), (UnitType.musketeer, 12, 18), (UnitType.musketeer, 13, 18), (UnitType.musketeer, 14, 18), (UnitType.musketeer, 15, 18), (UnitType.musketeer, 16, 18), (UnitType.musketeer, 17, 18), (UnitType.musketeer, 17, 17),
+          (UnitType.dragoon, 9, 17), (UnitType.dragoon, 10, 17), (UnitType.dragoon, 11, 17), (UnitType.dragoon, 12, 17), (UnitType.dragoon, 13, 17), (UnitType.dragoon, 14, 17),
         ], tag: 'landing'),
       ], warning: 2),
+      // Shot at from below, the garrison comes out of its fort.
+      Trigger('fortStruck', GroupStruck({'fort'}), []),
     ],
+    orders: [...sally('fort', 'fort', 'fortStruck', post: const Area(17, 5, 22, 6), near: const Area(12, 1, 26, 12))],
     defeat: const [Not(Units(types: {UnitType.cannon}, min: 2))],
     roundLimit: 50,
     stars: const [Goal('keepGuns', LostAtMost(0, units: {UnitType.cannon})), Goal('fast', ByRound(38))],

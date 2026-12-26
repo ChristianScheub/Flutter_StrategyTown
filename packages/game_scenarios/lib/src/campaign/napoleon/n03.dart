@@ -41,12 +41,14 @@ final napoleonPyramids = mission(
       // Shot at before their turn, they charge at once.
       Trigger('struck2', GroupStruck({'charge2'}), []),
       Trigger('struck3', GroupStruck({'charge3'}), []),
+      // Fired on, the train does not wait for the battle to end.
+      Trigger('campStruck', GroupStruck({'camp'}), []),
     ],
     orders: const [
       Order('charge', Assault(), groups: {'charge1'}),
       Order('charge', Assault(), groups: {'charge2'}, when: AnyOf([Fired('second'), Fired('struck2')])),
       Order('charge', Assault(), groups: {'charge3'}, when: AnyOf([Fired('third'), Fired('struck3')])),
-      Order('camp', Advance(Area(3, 10, 4, 14)), when: AnyOf([InStage('camp'), RoundReached(14)])),
+      Order('camp', Advance(Area(3, 10, 4, 14)), when: AnyOf([InStage('camp'), RoundReached(8), Fired('campStruck')])),
     ],
     defeat: const [GroupIn({'camp'}, Area(3, 8, 5, 16), min: 5), Not(Units(min: 12))],
     roundLimit: 45,
@@ -55,6 +57,9 @@ final napoleonPyramids = mission(
       Goal('fast', ByRound(32)),
     ],
     locks: powderAge,
-    hints: const [Hint('square', InStage('charges'))],
+    hints: const [
+      Hint('square', AllOf([InStage('charges'), Not(RoundReached(6))])),
+      Hint('train', AllOf([InStage('charges'), RoundReached(6)])),
+    ],
   ),
 );
