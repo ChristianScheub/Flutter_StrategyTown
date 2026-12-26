@@ -7,13 +7,18 @@ import 'kit.dart';
 /// Where the player's army has to be when it has got back over the river.
 const _home = Area(1, 1, 7, 22);
 
+/// The crossing, and the ground before it where a rearguard stands.
+const _ford = Area(8, 11, 9, 12);
+const _rear = Area(10, 8, 16, 16);
+
 /// The wood where the flank corps hides.
 const _wood = Area(15, 1, 27, 4);
 
 /// 1. Lorraine, August 1914: the attack on the machine guns, and the way out when a corps breaks out of the wood.
 ///
 /// A river with one crossing lies behind the player. The ridge is wire (walls) with machine guns behind it; when two
-/// of them are gone the flank corps storms out of the wood, and the army has to get back over the crossing.
+/// of them are gone the flank corps storms out of the wood, and the army has to get back over the crossing. A
+/// rearguard before the crossing draws the corps upon itself; without one the corps takes the crossing and holds it.
 final lorraine = mission(
   id: 'foch_01',
   title: 'Lorraine',
@@ -38,8 +43,8 @@ final lorraine = mission(
       Piece.unit(UnitType.cannon, 34, 10), Piece.unit(UnitType.cannon, 34, 13),
     ], ww1Techs, enemyFood),
     scripted('flank', 'Flank corps', SeatRole.assault, [
-      ...block(UnitType.soldierTroop, 17, 2, 10, wide: 5, tag: 'corps'),
-      ...block(UnitType.dragoon, 25, 3, 2, wide: 2, tag: 'corps'),
+      ...block(UnitType.soldierTroop, 17, 2, 12, wide: 5, tag: 'corps'),
+      ...block(UnitType.dragoon, 25, 3, 4, wide: 2, tag: 'corps'),
     ], ww1Techs, enemyFood),
   ],
   wars: warWith(['ridge', 'flank']),
@@ -51,7 +56,15 @@ final lorraine = mission(
       ]),
       const Stage('out', [Goal('out', GroupIn({'army'}, _home, min: 12))]),
     ],
-    orders: const [Order('flank', Hold(_wood), groups: {'corps'}, when: Not(AnyOf([Fired('flank'), GroupStruck({'corps'})])))],
+    triggers: const [
+      // Nobody watches the crossing when the corps breaks out: it makes for the crossing and closes it.
+      Trigger('cut', AllOf([Fired('flank'), Not(Units(min: 3, area: _rear))]), []),
+    ],
+    orders: const [
+      Order('flank', Hold(_wood), groups: {'corps'}, when: Not(AnyOf([Fired('flank'), GroupStruck({'corps'})]))),
+      // Else the role applies: it storms the nearest.
+      Order('flank', Hold(_ford), groups: {'corps'}, when: Fired('cut')),
+    ],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 45,
     stars: const [Goal('army', GroupLeft({'army'}, min: 18)), Goal('fast', ByRound(36))],
