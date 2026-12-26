@@ -116,4 +116,20 @@ void main() {
     final boats = [for (final u in state.units) if (u.type == UnitType.galley) u.position];
     expect(boats.any((p) => p.y == 4 && p.x >= 4 && p.x <= 9), isTrue, reason: '$boats');
   });
+
+  test('one boat off a beach of a single tile does not keep the landing away: the boats come up and fight', () {
+    const narrow = Objectives(
+      stages: [Stage('one', [Goal('never', _Never())], triggers: [Trigger('ashore', _Always(), [_landing])])],
+      orders: [Order('foe', Land(Area(9, 3, 9, 3)), groups: {'boats'})],
+      roundLimit: 40,
+    );
+    var state = _start();
+    ObjectiveLibrary.register('test.landing', narrow);
+    state = withUnits(state, [(UnitType.scoutBoat, 9, 4)]);
+    state = sailFor(state, 12);
+    final blockers = state.units.where((u) => u.type == UnitType.scoutBoat);
+    final boats = [for (final u in state.units) if (u.type == UnitType.galley) u.position];
+    // (either the boat in the way is sunk and they land, or they lie beside it)
+    expect(blockers.isEmpty || boats.any((p) => p.manhattanDistance(const Position(x: 9, y: 4)) <= 3), isTrue, reason: '$boats');
+  });
 }

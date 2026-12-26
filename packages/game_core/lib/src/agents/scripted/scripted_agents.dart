@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../models/buildings/building.dart';
 import '../../models/buildings/wall.dart';
 import '../../models/game/game_state.dart';
@@ -123,14 +125,18 @@ final class ScriptedAgent implements PlayerAgent {
       };
 
   /// Sails [boat] as far as this turn reaches towards the one of [goals] with the shortest way over open water. Water
-  /// that cannot be reached (a pond, a blockade) is passed over.
+  /// that cannot be reached (a pond, a blockade) is passed over; where none can be, the boat comes as close as the water
+  /// lets it, near enough to attack what bars the way.
   void _sail(AgentSession session, Unit boat, Set<Position> goals) {
     if (goals.isEmpty || goals.contains(boat.position)) return;
     final state = session.real;
     final held = _held(state, boat);
+    int short(Position p) => goals.map(p.manhattanDistance).reduce(math.min);
     // One flood over the water from the boat, nearest first, until a goal is met.
     final seen = <Position>{boat.position};
     final queue = <Position>[boat.position];
+    var closest = boat.position;
+    var gap = short(closest);
     for (var i = 0; i < queue.length && i < _flood; i++) {
       final from = queue[i];
       for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
@@ -138,15 +144,23 @@ final class ScriptedAgent implements PlayerAgent {
         if (seen.contains(next) || held.contains(next) || !_fits(state, boat, next)) continue;
         seen.add(next);
         queue.add(next);
-        if (!goals.contains(next)) continue;
-        final path = PathFinder.path(state, boat, next);
-        if (path == null) continue;
-        for (var step = path.length - 1; step >= 0; step--) {
-          if (session.move(boat.id, path[step])) return;
-        }
-        return;
+        if (goals.contains(next) && _towards(session, boat, next)) return;
+        final left = short(next);
+        // (the first of equals in the order of the flood, the same in every run)
+        if (left < gap) (closest, gap) = (next, left);
       }
     }
+    if (closest != boat.position) _towards(session, boat, closest);
+  }
+
+  /// Moves [boat] as far along its way to [goal] as this turn reaches; false where there is no way.
+  bool _towards(AgentSession session, Unit boat, Position goal) {
+    final path = PathFinder.path(session.real, boat, goal);
+    if (path == null) return false;
+    for (var step = path.length - 1; step >= 0; step--) {
+      if (session.move(boat.id, path[step])) break;
+    }
+    return true;
   }
 
   /// How many water tiles a boat looks over for its way to a beach.

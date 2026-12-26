@@ -53,7 +53,7 @@ final class Trigger {
 }
 
 /// Something the player will be given, shown where it waits from the first round: a unit of [type] that becomes real
-/// when the trigger [trigger] acts (whose [Spawn] names this type and tile; it appears there or, if that is taken, on
+/// when the trigger [trigger] acts (whose [Spawn] or [SpawnAboard] names this type and tile; it appears there or, if that is taken, on
 /// the nearest free one). Only for the screens: no rule reads it, nobody
 /// can attack it and it is in nobody's way.
 final class Waiting {
