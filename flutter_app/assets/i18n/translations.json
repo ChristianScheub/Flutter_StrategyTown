@@ -6390,7 +6390,7 @@
           "hold": "Let the centre give way to the stones",
           "ring": "Get their army down to 48, then 6 riders behind",
           "break": "Destroy the Roman army",
-          "riders": "Lose at most 10 riders",
+          "closed": "Close the ring before Rome flees",
           "centre": "Keep 10 soldier troops"
         },
         "hint": {
@@ -14745,7 +14745,7 @@
           "hold": "Lass die Mitte bis zu den Steinen weichen",
           "ring": "Bring ihr Heer auf 48, dann 6 Reiter dahinter",
           "break": "Vernichte das römische Heer",
-          "riders": "Verliere höchstens 10 Reiter",
+          "closed": "Schließ den Ring, ehe Rom flieht",
           "centre": "Halte 10 Soldatentrupps am Leben"
         },
         "hint": {

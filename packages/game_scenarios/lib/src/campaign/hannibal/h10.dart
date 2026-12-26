@@ -72,6 +72,13 @@ final hannibalCannae = mission(
       Trigger('advance', AnyOf([RoundReached(4), Units(area: Area(21, 5, 30, 21), min: 8)]), []),
       // The legions have pushed deep enough: now the ring can be closed.
       Trigger('deep', GroupIn({_legions}, Area(1, 1, 15, 25), min: 6), []),
+      // The ring was closed while their army still stood: the act's goal, asked for again by a star.
+      Trigger('closed', AllOf([
+        Not(Fired('break')),
+        GroupBroken(_sections, fewerThan: _worn + 1),
+        Units(types: {UnitType.rider}, min: 6, area: Area(34, 7, 42, 19)),
+        Units(types: {UnitType.soldierTroop}, min: 8),
+      ]), []),
       // The consul's fall counts once the ring is closed: no ride past the army ends the battle.
       Trigger('break', AnyOf([AllOf([InStage('destroy'), GroupBeaten(_consul)]), GroupBroken(_sections, fewerThan: _fleesBelow)]), [
         Rout({..._sections, _consul}),
@@ -85,7 +92,7 @@ final hannibalCannae = mission(
     ],
     roundLimit: 90,
     stars: const [
-      Goal('riders', LostAtMost(10, units: {UnitType.rider})),
+      Goal('closed', Fired('closed')),
       Goal('centre', Units(types: {UnitType.soldierTroop}, min: 10)),
     ],
     locks: antiquity,
