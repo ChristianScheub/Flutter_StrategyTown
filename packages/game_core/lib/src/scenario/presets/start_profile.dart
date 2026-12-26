@@ -5,7 +5,7 @@ import 'land_preset.dart';
 /// border and outposts inside) and how its start resources grow with its cities. One type for the scenario's default and for a faction's own: a faction's [over] the scenario's, field by
 /// field (an unset field takes the base's value). Everything unset is today's start of Europe 2020.
 final class StartProfile {
-  const StartProfile({this.era, this.cities, this.citiesByStrength, this.land, this.resourcesPerExtraCity});
+  const StartProfile({this.era, this.cities, this.citiesByStrength, this.land, this.resourcesPerExtraCity, this.extraLevels});
 
   /// The era the faction starts in (1 to 5; 1: the free game's start, no research seed).
   final int? era;
@@ -24,6 +24,10 @@ final class StartProfile {
   /// not tuned.
   final double? resourcesPerExtraCity;
 
+  /// How many levels every start building but the city centres (their level is the [CityPreset]'s) stands higher than it
+  /// was placed, as far as its type goes (see `maxBuildingLevels`); null: none.
+  final int? extraLevels;
+
   /// What every unset field of every profile is.
   static const StartProfile standard = StartProfile(era: 1, cities: CityPreset.modern, resourcesPerExtraCity: 0.5);
 
@@ -36,6 +40,7 @@ final class StartProfile {
         citiesByStrength: citiesByStrength ?? base.citiesByStrength,
         land: land ?? base.land,
         resourcesPerExtraCity: resourcesPerExtraCity ?? base.resourcesPerExtraCity,
+        extraLevels: extraLevels ?? base.extraLevels,
       );
 
   int get eraOrFirst => era ?? standard.era!;
