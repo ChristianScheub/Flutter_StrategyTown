@@ -42,6 +42,7 @@ final rescue = mission(
   ],
   wars: warWith(['screen', 'pursuit']),
   objectives: Objectives(
+    named: {'workers'},
     stages: [
       // Taking the tower counts, and so does bringing it down.
       Stage('compound', [Goal('compound', AllOf([Not(HeldPlace(_compound.$1, _compound.$2, side: 'screen')), const GroupBeaten('guards')]))]),

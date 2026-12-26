@@ -8,7 +8,7 @@ import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'send_build.dart';
 import '../../l10n/app_texts.dart';
-import '../../l10n/engine_texts.dart';
+import '../../utils/unit_names.dart';
 
 /// Why a destination cannot be given to a unit.
 enum TravelRefusal {
@@ -510,7 +510,7 @@ class AutoTravelService {
     if (goal == null) return UnitPlan(steps, notices, const {}, state);
     if (unit == null || unit.ownerID != playerId) return UnitPlan(steps, notices, {unitId}, state);
     if (!state.isHumanPlayer(playerId)) return UnitPlan(steps, notices, const {}, state);
-    final name = unit.type.nameIn(null);
+    final name = nameOfUnits(null, state, unit.type, [unit]);
     Unit? ship;
     if (order.boat != null) {
       if (state.isEmbarked(unitId)) return UnitPlan(steps, notices, {unitId}, state);
@@ -606,7 +606,7 @@ class AutoTravelService {
   static UnitPlan _assault(GameState state, String playerId, Unit unit, AutoOrder order, Building foe, List<Unit> enemies,
       List<AutoStep> steps, List<AutoNotice> notices, TravelRoutes? routes) {
     final goal = foe.position;
-    final name = unit.type.nameIn(null);
+    final name = nameOfUnits(null, state, unit.type, [unit]);
     UnitPlan risky(GameState s) {
       notices.add(AutoNotice(unit.id, AutoNoticeKind.tooRisky, tr('autoTravel:tooRisky', args: {'name': name})));
       return UnitPlan(steps, notices, const {}, s);
@@ -657,7 +657,7 @@ class AutoTravelService {
     final r = NavalRules.embark(state, playerId, unit.id, ship.id);
     if (!r.ok) return UnitPlan(steps, notices, const {}, state);
     steps.add(AutoStep(unit.id, Embark(playerId, unit.id, ship.id)));
-    notices.add(AutoNotice(unit.id, AutoNoticeKind.arrived, tr('autoTravel:aboard', args: {'name': unit.type.nameIn(null)})));
+    notices.add(AutoNotice(unit.id, AutoNoticeKind.arrived, tr('autoTravel:aboard', args: {'name': nameOfUnits(null, state, unit.type, [unit])})));
     return UnitPlan(steps, notices, {unit.id}, r.state);
   }
 
@@ -713,7 +713,7 @@ class AutoTravelService {
       GameState state, String playerId, Unit unit, AutoOrder order, List<AutoStep> steps, List<AutoNotice> notices) {
     final goal = order.destination!;
     final type = order.build;
-    final name = unit.type.nameIn(null);
+    final name = nameOfUnits(null, state, unit.type, [unit]);
     final at = '(${goal.x}, ${goal.y})';
     if (type == null) {
       notices.add(AutoNotice(unit.id, AutoNoticeKind.arrived, tr('autoTravel:arrived', args: {'name': name, 'at': at})));

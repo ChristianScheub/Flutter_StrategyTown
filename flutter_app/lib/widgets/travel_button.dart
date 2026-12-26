@@ -1,4 +1,5 @@
 // ignore: deprecated_member_use
+import '../utils/unit_names.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
@@ -185,7 +186,7 @@ class TravelButton extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: _Waits(
                 why: enemy == null || risky
-                    ? context.t('autoTravel:tooRisky', args: {'name': unit.type.nameIn(context)})
+                    ? context.t('autoTravel:tooRisky', args: {'name': unitNameIn(context, gameState, unit)})
                     : context.t('travelButton:waits', args: {'name': enemy.type.nameIn(context)}),
                 trip: label,
                 anywayLabel: context.t('travelButton:goAnyway'),
@@ -232,7 +233,7 @@ class TravelButton extends ConsumerWidget {
     final foe = free ? null : CombatRules.hostileBuildingAt(runner.asKnown(state), unit.ownerID, position);
     final boarding = !free && foe == null && AutoTravelService.shipAt(state, unit, position) != null;
     final refused = runner.setTravel(unitId, position, build: build);
-    final name = unit.type.nameIn(null);
+    final name = unitNameIn(null, state, unit);
     if (refused != null) return refusalText(name, refused);
     final at = '(${position.x}, ${position.y})';
     final what = build == null ? null : SendBuild.nameOf(build);

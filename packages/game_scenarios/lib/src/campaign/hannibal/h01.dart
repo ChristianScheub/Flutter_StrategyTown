@@ -33,6 +33,7 @@ final hannibalOath = mission(
   ],
   wars: warWith(['near', 'far']),
   objectives: Objectives(
+    named: {'silver'},
     stages: [
       Stage('villages', [
         Goal('near', Not(HeldPlace(_near.x, _near.y, side: 'near'))),

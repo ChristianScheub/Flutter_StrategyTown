@@ -24,6 +24,9 @@ import '../../l10n/engine_labels.dart';
 class TroopPanel3D extends StatefulWidget with ScrollsItself {
   final Troop troop;
 
+  /// What its units are called where that is not their kind's name (a unit of a mission).
+  final String? kind;
+
   /// How many units the next order goes to (null: all ready ones).
   final int? count;
   final ValueChanged<int?> onCount;
@@ -51,6 +54,7 @@ class TroopPanel3D extends StatefulWidget with ScrollsItself {
   const TroopPanel3D({
     super.key,
     required this.troop,
+    this.kind,
     required this.count,
     required this.onCount,
     required this.onSingle,
@@ -200,7 +204,7 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
           ),
         SelectionBar(
           portrait: SizedBox.square(dimension: 38, child: ModelIcon.unit(troop.type, size: 38)),
-          name: '${troop.size} ${troop.type.nameIn(context, count: troop.size)}',
+          name: '${troop.size} ${widget.kind ?? troop.type.nameIn(context, count: troop.size)}',
           under: Text(
               ready == 0
                   ? context.t('troopPanel:noneReady')
@@ -448,12 +452,14 @@ class TroopAttackCard extends StatelessWidget {
 /// turn, or my other units stand there (tapping them may have meant to select
 /// them).
 class TroopMoveCard extends StatelessWidget with ScrollsItself {
+  /// What the units are called where that is not their kind's name.
+  final String? kind;
   final UnitType type;
   final int movers;
   final int chosen;
 
   /// My troops on the destination: kind and number.
-  final List<(UnitType, int)> there;
+  final List<(String, int)> there;
 
   /// My building on the destination (its name), if any.
   final String? building;
@@ -474,6 +480,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
   const TroopMoveCard({
     super.key,
     required this.type,
+    this.kind,
     required this.movers,
     required this.chosen,
     required this.there,
@@ -489,7 +496,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
 
   @override
   Widget build(BuildContext context) {
-    final names = [for (final (t, n) in there) '$n ${t.nameIn(context, count: n)}'].join(', ');
+    final names = [for (final (name, n) in there) '$n $name'].join(', ');
     final ship = carrier;
     final plane = ship != null && !ship.isNaval;
     final stay = chosen - movers;
@@ -528,7 +535,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
         Expanded(
           child: Text(context.t(
               ship == null ? 'troopPanel:moveHere' : plane ? 'troopPanel:boardPlaneHere' : 'troopPanel:boardHere',
-              args: {'movers': movers, 'troop': type.nameIn(context, count: movers)}),
+              args: {'movers': movers, 'troop': kind ?? type.nameIn(context, count: movers)}),
               style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
         ),
       ]),

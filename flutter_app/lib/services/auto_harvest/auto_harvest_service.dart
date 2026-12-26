@@ -239,7 +239,8 @@ class AutoHarvestService {
     }
     final resource = order.resource;
     if (resource == null) return UnitPlan(steps, notices, const {}, state);
-    if (!resourcesOf(start).contains(resource)) {
+    // (an older save may hold an order of a unit the mission needs: it works for nobody)
+    if (!resourcesOf(start).contains(resource) || ObjectiveLibrary.namedTagOf(state, unitId) != null) {
       return UnitPlan(steps, notices, {unitId}, state);
     }
     final name = start.type.nameIn(null);

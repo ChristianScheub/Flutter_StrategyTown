@@ -151,9 +151,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// The game that entered was over already (a load): its end is shown without the show.
   bool _loadedFinished = false;
 
-  /// The finished game is in the saves (it was loaded, or saved from the end screen).
-  bool _finishedSaved = false;
-
   /// What the player has seen (for the mini map).
   final ExploredArea _explored = ExploredArea();
 
@@ -680,6 +677,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _explored.clear();
     // Another game: there is no give-up of this one to take back.
     ref.read(giveUpUndoProvider.notifier).state = null;
+    SaveGameService.enterGame(game);
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);
@@ -690,7 +688,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _blueprint.discard();
     ref.read(blueprintProvider).enterGame(ref.read(gameGenerationProvider), AutoHarvestSave.takeBlueprint());
     _seeNow(game);
-    _loadedFinished = _finishedSaved = game.isGameOver;
+    _loadedFinished = game.isGameOver;
     // A finished game shows its end at once.
     if (game.isGameOver) _showGameOverSoon();
   }
@@ -763,13 +761,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-  /// Back to the start screen. The game is saved first (an autosave) so nothing is lost, and the
-  /// player is asked before leaving a game that is running.
+  /// Back to the start screen. A running game asks first and is then saved (an autosave) so nothing is lost; a
+  /// finished one is just left.
   Future<void> _leaveToMenu() async {
+    // A finished game is left without a question: there is nothing left to play.
     if (ref.read(gameStateProvider).isGameOver) {
-      if (await _confirmFinished(_dialogContext, newGame: false) && mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      Navigator.of(context).popUntil((route) => route.isFirst);
       return;
     }
     final leave = await showDialog<bool>(
@@ -875,6 +872,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final scenarioId = state.scenario?.id;
     final mission = scenarioId == null ? null : Campaign.byId(scenarioId);
     final verdict = mission == null ? null : state.scenario!.objectives?.verdict;
+    // (none of its saves is one to continue with)
+    unawaited(SaveGameService.markEnded());
     var next = mission;
     if (verdict != null && verdict.won) {
       SettingsService.saveMissionStars(mission!.id, verdict.stars);
@@ -902,7 +901,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               onFlight: _flyHome,
               onUndo: ref.read(giveUpUndoProvider) == null ? null : _undoGiveUp,
               onPrimary: (route) => _leaveEnd(route,
-                  newGame: true,
                   then: nextChapter != null
                       ? () => _openChapter(nextChapter)
                       : next == null
@@ -912,7 +910,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 Stats3D.show(route, tab: StatsTab.timeline, onLeave: () => Navigator.of(route).pop());
               },
               onMenu: (route) =>
-                  _leaveEnd(route, newGame: false, then: () => Navigator.of(context).popUntil((r) => r.isFirst)),
+                  _leaveEnd(route, then: () => Navigator.of(context).popUntil((r) => r.isFirst)),
             ));
     // (the Results button of the bar may have opened it again already)
     if (mounted && !GameEndScreen.showing) setState(() => _ending = false);
@@ -937,9 +935,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         duration: animate ? const Duration(milliseconds: 1700) : null);
   }
 
-  /// Leaves the end screen for another game or the main menu, after asking about saving the finished one.
-  Future<void> _leaveEnd(BuildContext route, {required bool newGame, required VoidCallback then}) async {
-    if (!await _confirmFinished(route, newGame: newGame) || !mounted || !route.mounted) return;
+  /// Leaves the end screen for another game or the main menu.
+  void _leaveEnd(BuildContext route, {required VoidCallback then}) {
+    if (!mounted || !route.mounted) return;
     final end = ModalRoute.of(route);
     // The back button may have closed the end meanwhile (its page stays mounted while it fades): then stay, for
     // popping "down to it" would close everything.
@@ -948,48 +946,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ..popUntil((r) => r == end)
       ..pop();
     then();
-  }
-
-  /// A finished game is not saved automatically: false when the player stays.
-  Future<bool> _confirmFinished(BuildContext over, {required bool newGame}) async {
-    if (_finishedSaved) return true;
-    final save = await showDialog<bool>(
-      context: over,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.t(newGame ? 'gameEnd:notSavedTitle' : 'gameScreen:leaveTitle')),
-        content: Text(dialogContext.t('gameEnd:notSaved')),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('gameScreen:stay'))),
-          OutlinedButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(dialogContext.t(newGame ? 'gameOver3d:newGame' : 'gameScreen:mainMenu'))),
-          FilledButton(
-              autofocus: true,
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(dialogContext.t('gameEnd:saveFirst'))),
-        ],
-      ),
-    );
-    if (save == null || !mounted) return false;
-    if (!save) return true;
-    final saved = await SaveGameService.saveGame(ref.read(gameStateProvider), name: 'Quick Save');
-    if (!mounted) return false;
-    final message = SaveGameService.saveMessage(saved, context.t('gameScreen:gameQuickSaved'));
-    if (saved) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-    } else if (over.mounted) {
-      // A snack bar would lie under the end screen.
-      await showDialog<void>(
-        context: over,
-        builder: (dialogContext) => AlertDialog(content: Text(message), actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(dialogContext.t('common:close'))),
-        ]),
-      );
-    }
-    // A game that could not be saved is not left.
-    _finishedSaved = saved;
-    return saved;
   }
 
   /// The campaign at the card of [chapter]; a mission chosen there is played.
@@ -1828,7 +1784,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               buildNote: _settlerNote(gameState, selection.selectedUnit),
               foundNote: _settlerFoundNote(selection.selectedUnit),
               quietTiles: selection.selectedUnitId != null && plans.has(selection.selectedUnitId!),
-              unitTitle: _architectName(gameState, selection.selectedUnit, plans),
+              unitTitle: _architectName(gameState, selection.selectedUnit, plans) ?? _missionName(gameState, selection.selectedUnit),
               topBanner: _rallyBanner(gameState, selection.selectedUnit),
               buildingExtra: _rallyRow(gameState, selection.selectedBuilding),
               // (the running blueprint; "Blueprint" itself is a button of the bar, see [_blueprintButtons])
@@ -2000,6 +1956,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MoreMenuData(
       onAction: (key) => _menuAction(key),
       canLeaveToMenu: Navigator.of(context).canPop(),
+      over: gameState.isGameOver,
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
       defenseView: _defenseView,
       onDefenseView: _toggleDefenseView,
@@ -2033,8 +1990,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ref.read(gameStateProvider),
               name: 'Quick Save'
             );
-            // A finished game saved by hand needs no question when it is left.
-            if (success && ref.read(gameStateProvider).isGameOver) _finishedSaved = true;
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(SaveGameService.saveMessage(success, context.t('gameScreen:gameQuickSaved')))),
@@ -2076,10 +2031,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             ref.read(mapStyleProvider.notifier).toggle();
             break;
           case 'new_game':
-            if (ref.read(gameStateProvider).isGameOver &&
-                !await _confirmFinished(_dialogContext, newGame: true)) {
-              break;
-            }
             _newGame();
             break;
           case 'research':
@@ -2217,7 +2168,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         icon: Icons.touch_app,
         text: site != null
             ? context.t('gameScreen:tapCityTile', args: {'name': site.nameIn(context)})
-            : context.t('travelButton:tapDestination', args: {'name': unit.type.nameIn(context)}),
+            : context.t('travelButton:tapDestination', args: {'name': unitNameIn(context, state, unit)}),
         onCancel: () {
           ref.read(travelPickProvider.notifier).state = null;
           ref.read(buildSitePickProvider.notifier).state = null;
@@ -2341,6 +2292,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       rallyFlags: _rallyFlags(gameState),
       arrivals: Coming.of(gameState),
       goalAreas: PartNews.goalAreas(gameState),
+      unitName: (type, units) => nameOfUnits(context, gameState, type, units, count: units.length),
+      named: WaitingUnit.named(gameState,
+          (mission, tag, count) => context.t('campaign:$mission.unit.$tag', count: count, fallback: '')),
       waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
       rallyPath: _rallyPath(gameState, selection),
       travelDestinations: [
@@ -2749,16 +2703,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (carrier != null && moved > 0 && ref.read(gameStateProvider).isEmbarked(movers.first.id)) {
       final stay = chosen.length - moved;
       _troopNotice([
-        context.t('gameScreen:boarded', count: moved, args: {'troops': focus.type.nameIn(context, count: moved)}),
+        context.t('gameScreen:boarded', count: moved, args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: moved)}),
         if (stay > 0) context.t(carrier.isNaval ? 'gameScreen:stayAshore' : 'gameScreen:stayBehind', count: stay, args: {'carrier': carrier.type.nameIn(context)}),
       ].join(' '));
     } else if (moved == 0) {
-      _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': focus.type.nameIn(context, count: chosen.length)}));
+      _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: chosen.length)}));
     } else if (taken != null) {
       _troopNotice(context.t('gameScreen:troopsCaptured', args: {
-        'moved': moved, 'troops': focus.type.nameIn(context, count: moved), 'place': taken}), good: true);
+        'moved': moved, 'troops': nameOfUnits(context, state, focus.type, chosen, count: moved), 'place': taken}), good: true);
     } else {
-      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': focus.type.nameIn(context, count: moved)}));
+      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': nameOfUnits(context, state, focus.type, chosen, count: moved)}));
     }
     return moved;
   }
@@ -2788,10 +2742,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     _troopNotice([
       if (boarded > 0)
-        context.t('gameScreen:boarded', count: boarded, args: {'troops': focus.type.nameIn(context, count: boarded)}),
+        context.t('gameScreen:boarded', count: boarded, args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: boarded)}),
       if (heading > 0)
         context.t('gameScreen:headingAboard', count: heading, args: {
-          'troops': focus.type.nameIn(context, count: heading),
+          'troops': nameOfUnits(context, state, focus.type, chosen, count: heading),
           'turns': context.t('gameScreen:turns', count: turns < 1 ? 1 : turns),
         }),
       if (sent == 0) context.t('gameScreen:shipOutOfReach'),
@@ -2883,7 +2837,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final occupied = state.units.any((u) => u.position == position) ||
         state.buildings.any((b) => b.position == position);
     if (occupied) return false;
-    _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': troop.type.nameIn(context, count: troop.size)}));
+    _troopNotice(context.t('gameScreen:outOfReach',
+        args: {'troops': nameOfUnits(context, ref.read(gameStateProvider), troop.type, troop.units, count: troop.size)}));
     return true;
   }
 
@@ -2940,9 +2895,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       return TroopMoveCard(
         key: ValueKey('troop-move-${move.to}'),
         type: troop.type,
+        kind: nameOfUnits(context, state, troop.type, troop.units, count: move.movers),
         movers: move.movers,
         chosen: move.chosen,
-        there: [for (final t in move.there) (t.type, t.size)],
+        there: [for (final t in move.there) (nameOfUnits(context, state, t.type, t.units, count: t.size), t.size)],
         building: move.building,
         exposed: move.exposed,
         displaced: move.displaced,
@@ -2963,6 +2919,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       targets: targets.length,
       onTargets: targets.isEmpty ? null : () => _orderTroop(targets.first),
       troop: troop,
+      kind: nameOfUnits(context, state, troop.type, troop.units, count: troop.size),
       count: focus.count,
       onCount: (count) => setState(() => _troop = focus.withCount(count)),
       onSingle: () => setState(() => _troop = null),
@@ -3120,6 +3077,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return true;
   }
 
+  /// The name a mission gives [unit], or its kind's.
+  String? _missionName(GameState state, Unit? unit) =>
+      unit == null ? null : nameOfUnits(context, state, unit.type, [unit]);
+
   /// "Architect 2" for one of the player's architects (null: not one).
   String? _architectName(GameState state, Unit? unit, BlueprintRunner blueprints) =>
       unit != null && unit.type == UnitType.architect && unit.ownerID == state.currentPlayerId
@@ -3228,7 +3189,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final refused = AutoTravelService.check(state, unit, position);
       if (refused != null) {
         // The destination is still waited for (and an open "what to build" sheet stays).
-        _say(TravelButton.refusalText(unit.type.nameIn(context), refused));
+        _say(TravelButton.refusalText(unitNameIn(context, ref.read(gameStateProvider), unit), refused));
         return true;
       }
       ref.read(buildSitePickProvider.notifier).state = null;
@@ -3242,7 +3203,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final refused = AutoTravelService.check(state, unit, position);
       if (refused != null) {
         if (draft != null && position == draft.destination) return true;
-        _say(TravelButton.refusalText(unit.type.nameIn(context), refused));
+        _say(TravelButton.refusalText(unitNameIn(context, ref.read(gameStateProvider), unit), refused));
         // A wrong first tap keeps waiting for the destination.
         return true;
       }

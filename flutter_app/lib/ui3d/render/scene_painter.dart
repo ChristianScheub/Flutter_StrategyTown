@@ -138,6 +138,10 @@ class SceneOverlay {
   /// Units of a mission on their way: a mark on the tile where each arrives.
   final List<Coming> arrivals;
 
+  /// See [GameMap3D.named]; [occupied] are the tiles a unit stands on, which their signs keep clear.
+  final List<WaitingUnit> named;
+  final List<Position> occupied;
+
   /// See [GameMap3D.goalAreas].
   final List<Area> goalAreas;
 
@@ -189,6 +193,8 @@ class SceneOverlay {
     this.rallyFlags = const [],
     this.arrivals = const [],
     this.goalAreas = const [],
+    this.named = const [],
+    this.occupied = const [],
     this.waiting = const [],
     this.rallyPath = const [],
     this.founding,
@@ -467,6 +473,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
       if (overlay.goalAreas.isNotEmpty) _goalAreas(canvas);
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
+      if (overlay.named.isNotEmpty) _named(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
@@ -1312,16 +1319,7 @@ class ScenePainter extends CustomPainter {
     final signs = zoom < .6
         ? const <(List<WaitingUnit>, Rect)>[]
         : waitingSigns(WaitingUnit.groups(overlay.waiting), (p) => _groundOf(p) * zoom, (name) => names[name]!.width + 14, zoom);
-    void sign(List<WaitingUnit> group, Rect rect) {
-      final name = names[group.first.name]!;
-      final box = Rect.fromCenter(center: Offset.zero, width: rect.width, height: name.height + 6);
-      canvas.save();
-      canvas.translate(rect.center.dx / zoom, rect.center.dy / zoom);
-      canvas.scale(k);
-      canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
-      name.paint(canvas, box.topLeft + const Offset(7, 3));
-      canvas.restore();
-    }
+    void sign(List<WaitingUnit> group, Rect rect) => _sign(canvas, names[group.first.name]!, rect, zoom);
 
     // (a unit alone carries its sign with it; the sign of a group lies over all its figures)
     final alone = {for (final (group, rect) in signs) if (group.length == 1) group.single.place: (group, rect)};
@@ -1356,6 +1354,33 @@ class ScenePainter extends CustomPainter {
       paintArrivalMark(canvas, Offset.zero, coming.kind, coming.rounds, 28);
       canvas.restore();
     }
+  }
+
+  /// The name signs of the player's own units a mission names: a sign only, which takes no tap.
+  void _named(Canvas canvas) {
+    final zoom = camera.zoom;
+    if (zoom < .6) return;
+    final names = <String, TextPainter>{
+      for (final unit in overlay.named) unit.name: _signText(unit.name, 12, FontWeight.w700, HudStyle.text),
+    };
+    // (a sign moves off the figures of others, and off what stands there)
+    final signs = waitingSigns(WaitingUnit.groups(overlay.named), (p) => _groundOf(p) * zoom,
+        (name) => names[name]!.width + 14, zoom,
+        others: overlay.occupied);
+    for (final (group, rect) in signs) {
+      if (group.any((u) => _shows(u.place.x, u.place.y))) _sign(canvas, names[group.first.name]!, rect, zoom);
+    }
+  }
+
+  /// A dark name sign with the text [name] at [rect], given in screen pixels.
+  void _sign(Canvas canvas, TextPainter name, Rect rect, double zoom) {
+    final box = Rect.fromCenter(center: Offset.zero, width: rect.width, height: name.height + 6);
+    canvas.save();
+    canvas.translate(rect.center.dx / zoom, rect.center.dy / zoom);
+    canvas.scale(1 / zoom);
+    canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(8)), Paint()..color = const Color(0xE6101722));
+    name.paint(canvas, box.topLeft + const Offset(7, 3));
+    canvas.restore();
   }
 
   /// A gold line round the ground of each goal, along the outer edges of its tiles.

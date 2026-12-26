@@ -4594,9 +4594,6 @@
       "you": "You",
       "shares": "Share of score · round {{from}} to {{to}}",
       "lookAtMap": "Look at the map",
-      "notSavedTitle": "Start a new game?",
-      "notSaved": "This finished game is not saved automatically.",
-      "saveFirst": "Save first",
       "capitalFell": "{{holder}} kept your capital: your realm passed to them in round {{turn}}."
     },
     "gameOver3d": {
@@ -6299,6 +6296,10 @@
     },
     "campaign": {
       "hannibal_01": {
+        "unit": {
+          "silver": "Silver cart",
+          "silver_plural": "Silver carts"
+        },
         "title": "The Oath",
         "brief": "At nine you swore never to be Rome's friend. Now, in Iberia, your father shows you how an army is paid: win two villages and bring the silver home.",
         "when": "229 BC · Iberia",
@@ -6463,6 +6464,10 @@
         }
       },
       "hannibal_09": {
+        "unit": {
+          "oxen": "Ox",
+          "oxen_plural": "Oxen"
+        },
         "title": "Fabius and the Oxen",
         "brief": "Fabius will not fight, and his men hold the pass. Send the oxen with torches along the mountains, away from the pass, and make him look the wrong way.",
         "when": "Late summer 217 BC · Campania",
@@ -6473,7 +6478,7 @@
           "fast": "Win by round 25"
         },
         "hint": {
-          "oxen": "Send your farmers with the oxen along the mountains, away from the pass."
+          "oxen": "Send the oxen along the mountains, away from the pass."
         },
         "lose": {
           "1": "Your commander falls",
@@ -7010,6 +7015,10 @@
         }
       },
       "alexander_09": {
+        "unit": {
+          "carts": "Cart",
+          "carts_plural": "Carts"
+        },
         "title": "The Hill Forts",
         "brief": "Beyond these hills lies the river, and beyond it a king who will not bow. Take the two forts and reach the camp. Keep your carts alive.",
         "when": "327 BC · The road to India",
@@ -7193,6 +7202,10 @@
       "roundsLeft": "{{count}} round left",
       "roundsLeft_plural": "{{count}} rounds left",
       "genghis_01": {
+        "unit": {
+          "borte": "Börte's cart",
+          "borte_plural": "Börte's carts"
+        },
         "waiting": {
           "pursuit": "Börte's cart"
         },
@@ -7757,10 +7770,14 @@
         "story": "You now rule much of Europe. Russia stopped keeping your ban on trade with Britain, so in June you invaded it with a huge army. The Russians kept falling back while sickness and hunger thinned your ranks. Now, under General Kutuzov, they stand and fight."
       },
       "napoleon_08": {
+        "unit": {
+          "carts": "Cart",
+          "carts_plural": "Carts"
+        },
         "title": "The Berezina",
         "brief": "The army that marched in does not march out. Eblé's men have built two bridges in the icy water. Get the carts and the wounded over; those left behind are lost. Eblé will then set the bridges on fire.",
         "goal": {
-          "carts": "Bring 5 carts (farmers) 5 tiles past the river",
+          "carts": "Bring 5 carts 5 tiles past the river",
           "moreCarts": "Lose no cart",
           "army": "Keep 10 fighting units"
         },
@@ -7852,6 +7869,10 @@
         }
       },
       "foch_04": {
+        "unit": {
+          "keepers": "Lock keeper",
+          "keepers_plural": "Lock keepers"
+        },
         "title": "The Yser",
         "when": "October 1914 · Flanders",
         "story": "After the Marne, each side tried again and again to get round the other's open flank, until the fighting neared the sea. Joffre sent you to coordinate with the Belgians and British. The Belgian army has retreated from Antwerp to the little river Yser. A new German army is coming.",
@@ -8334,6 +8355,10 @@
         }
       },
       "varga_08": {
+        "unit": {
+          "workers": "Aid worker",
+          "workers_plural": "Aid workers"
+        },
         "title": "Ninety Minutes",
         "when": "Late autumn · A wooded coast",
         "story": "Four people of a civilian aid group set out with medicine for villages near the fighting and did not come back. The League calls them spies. Talks have led nowhere, and their families are waiting. Now you have word of where they are being held.",
@@ -13468,9 +13493,6 @@
       "you": "Du",
       "shares": "Punkteanteil · Runde {{from}} bis {{to}}",
       "lookAtMap": "Karte ansehen",
-      "notSavedTitle": "Neues Spiel starten?",
-      "notSaved": "Dieses beendete Spiel wird nicht automatisch gespeichert.",
-      "saveFirst": "Erst speichern",
       "capitalFell": "{{holder}} hielt deine Hauptstadt: Dein Reich ging in Runde {{turn}} an diese Seite."
     },
     "gameOver3d": {
@@ -15173,6 +15195,10 @@
     },
     "campaign": {
       "hannibal_01": {
+        "unit": {
+          "silver": "Silberkarren",
+          "silver_plural": "Silberkarren"
+        },
         "title": "Der Schwur",
         "brief": "Mit neun schworst du, Rom nie Freund zu sein. Nun zeigt dir dein Vater in Iberien, wie man ein Heer bezahlt: Gewinne zwei Dörfer und bring das Silber heim.",
         "when": "229 v. Chr. · Iberien",
@@ -15337,6 +15363,10 @@
         }
       },
       "hannibal_09": {
+        "unit": {
+          "oxen": "Ochse",
+          "oxen_plural": "Ochsen"
+        },
         "title": "Fabius und die Ochsen",
         "brief": "Fabius kämpft nicht, und seine Männer halten den Pass. Schick die Ochsen mit Fackeln an den Bergen entlang, weg vom Pass, und lass ihn falsch hinsehen.",
         "when": "Spätsommer 217 v. Chr. · Kampanien",
@@ -15347,7 +15377,7 @@
           "fast": "Siege bis Runde 25"
         },
         "hint": {
-          "oxen": "Schick die Bauern mit den Ochsen an den Bergen entlang, weg vom Pass."
+          "oxen": "Schick die Ochsen an den Bergen entlang, weg vom Pass."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
@@ -15884,6 +15914,10 @@
         }
       },
       "alexander_09": {
+        "unit": {
+          "carts": "Karren",
+          "carts_plural": "Karren"
+        },
         "title": "Die Bergfesten",
         "brief": "Hinter diesen Hügeln liegt der Fluss und dahinter ein König, der sich nicht beugt. Nimm die zwei Festungen und erreiche das Lager. Schütze die Karren.",
         "when": "327 v. Chr. · Der Weg nach Indien",
@@ -16067,6 +16101,10 @@
       "roundsLeft": "Noch {{count}} Runde",
       "roundsLeft_plural": "Noch {{count}} Runden",
       "genghis_01": {
+        "unit": {
+          "borte": "Börtes Wagen",
+          "borte_plural": "Börtes Wagen"
+        },
         "waiting": {
           "pursuit": "Börtes Wagen"
         },
@@ -16631,10 +16669,14 @@
         "story": "Du beherrschst nun große Teile Europas. Russland hielt dein Handelsverbot gegen Britannien nicht mehr ein, so fielst du im Juni mit einem Riesenheer ein. Die Russen wichen stets zurück, während Krankheit und Hunger deine Reihen lichteten. Nun kämpfen sie unter General Kutusow."
       },
       "napoleon_08": {
+        "unit": {
+          "carts": "Wagen",
+          "carts_plural": "Wagen"
+        },
         "title": "Die Beresina",
         "brief": "Das Heer, das einmarschiert ist, kommt nicht zurück. Eblés Männer haben zwei Brücken ins eisige Wasser gebaut. Bring Wagen und Verwundete hinüber; wer zurückbleibt, ist verloren. Danach zündet Eblé die Brücken an.",
         "goal": {
-          "carts": "Bring 5 Wagen (Bauern) 5 Felder über den Fluss",
+          "carts": "Bring 5 Wagen 5 Felder über den Fluss",
           "moreCarts": "Verliere keinen Wagen",
           "army": "Behalte 10 kämpfende Einheiten"
         },
@@ -16726,6 +16768,10 @@
         }
       },
       "foch_04": {
+        "unit": {
+          "keepers": "Schleusenwärter",
+          "keepers_plural": "Schleusenwärter"
+        },
         "title": "Die Yser",
         "when": "Oktober 1914 · Flandern",
         "story": "Nach der Marne suchte jede Seite immer wieder die offene Flanke der anderen, bis die Kämpfe fast ans Meer reichten. Joffre schickte dich zu Belgiern und Briten, um das Vorgehen abzustimmen. Belgiens Heer wich von Antwerpen an den kleinen Fluss Yser. Eine neue deutsche Armee naht.",
@@ -17208,6 +17254,10 @@
         }
       },
       "varga_08": {
+        "unit": {
+          "workers": "Helfer",
+          "workers_plural": "Helfer"
+        },
         "title": "Neunzig Minuten",
         "when": "Spätherbst · Bewaldete Küste",
         "story": "Vier Leute einer zivilen Hilfsgruppe brachen mit Arznei zu Dörfern nahe den Kämpfen auf und kamen nicht zurück. Die Liga nennt sie Spione. Gespräche haben nichts gebracht, und ihre Familien warten. Nun weißt du, wo sie festgehalten werden.",

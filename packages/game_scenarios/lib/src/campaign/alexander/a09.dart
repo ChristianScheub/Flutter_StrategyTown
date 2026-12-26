@@ -20,7 +20,7 @@ final alexanderForts = mission(
       city(5, 10, level: 3), library(4, 10), farm(2, 9), farm(2, 10), farm(2, 11),
       unit(UnitType.commander, 6, 8), ...block(UnitType.pikeman, 9, 4, 10), ...block(UnitType.soldierTroop, 8, 6, 6),
       ...block(UnitType.rider, 7, 6, 4), ...block(UnitType.archer, 6, 12, 4), unit(UnitType.ram, 8, 13),
-      unit(UnitType.farmer, 4, 14), unit(UnitType.farmer, 4, 15),
+      unit(UnitType.farmer, 4, 14, 'carts'), unit(UnitType.farmer, 4, 15, 'carts'),
       // The camp on the Hydaspes, where the march ends: it stands there to be seen.
       house(35, 9), house(37, 9), house(35, 13), house(37, 13),
     ], techs: {...macedonTechs, 'siege_engineering'}, stock: stock(wood: 500, stone: 200, iron: 200, food: 4800)),
@@ -33,6 +33,7 @@ final alexanderForts = mission(
   wars: warWith(['hills', 'sally']),
   alliances: const [Alliance(['hills', 'sally'])],
   objectives: Objectives(
+    named: {'carts'},
     stages: const [
       Stage('forts', [Goal('forts', AllOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]))], triggers: [
         Trigger('sally', AnyOf([Not(HeldPlace(20, 5, side: 'hills')), Not(HeldPlace(20, 16, side: 'hills'))]), [

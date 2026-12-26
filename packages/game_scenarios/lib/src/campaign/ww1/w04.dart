@@ -55,6 +55,7 @@ final yser = mission(
   ],
   alliances: const [Alliance([you, 'belgians']), Alliance([you, 'british']), Alliance(['belgians', 'british']), Alliance(['fourth', 'dike'])],
   objectives: Objectives(
+    named: {'keepers'},
     stages: [
       const Stage('water', [Goal('water', GroupIn({'keepers'}, _sluice, min: 2))], triggers: [
         Trigger('flood', GroupIn({'keepers'}, _sluice, min: 2), [Rout({'fourth'})]),
