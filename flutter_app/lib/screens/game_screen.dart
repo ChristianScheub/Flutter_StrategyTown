@@ -654,7 +654,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         final state = ref.read(gameStateProvider);
         _endPicks();
         _onNewGame(state);
-        ref.read(modeRunnerProvider).clearAll(); // (a load keeps it: what it holds is of the game before)
         _automationOnGameChanged(null, state);
       }
     });

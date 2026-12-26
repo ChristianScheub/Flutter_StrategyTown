@@ -9,6 +9,10 @@ import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provide
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_runner.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/worker_autopilot.dart';
+import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_provider.dart';
+import 'package:flutter_city_frontend/services/auto_upgrade/auto_upgrade_runner.dart';
+import 'package:flutter_city_frontend/services/autopilot/mode_provider.dart';
+import 'package:flutter_city_frontend/services/autopilot/round_digest.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,6 +175,44 @@ void main() {
     await openScreen(tester, c);
     expect(c.read(autoHarvestProvider).hasOrder(id), isTrue, reason: 'the order of the save is there');
     await expectWalksOn(tester, c, id);
+    await leaveScreen(tester);
+  });
+
+  /// What the screens show of the rounds played: the digests of the full autopilot and the last auto-upgrade.
+  void leaveReports(ProviderContainer c) {
+    c.read(modeRunnerProvider).history.add(const RoundDigest(round: 77));
+    c.read(autoUpgradeProvider).last = const AutoUpgradeResult(
+        upgrades: [], eligible: 1, withinLimit: 1, tooDear: 0, reserved: 0, capped: false, limit: 1, cap: 1);
+  }
+
+  void expectNoReports(ProviderContainer c) {
+    expect(c.read(modeRunnerProvider).history, isEmpty, reason: 'no rounds of another game');
+    expect(c.read(autoUpgradeProvider).last, isNull, reason: 'no upgrade report of another game');
+  }
+
+  testWidgets('a new game from the main menu, and a save loaded in a running game, show nothing of the game before',
+      (tester) async {
+    final c = newApp(tester);
+    await startMission(tester, c);
+    await openScreen(tester, c);
+    expect(await tester.runAsync(() => SaveGameService.saveGame(c.read(gameStateProvider), name: 'early')), isTrue);
+    final list = await tester.runAsync(SaveGameService.getSaveList);
+    final key = list!.firstWhere((s) => s['name'] == 'early')['key'] as String;
+
+    // Loaded while the screen is open.
+    await playRound(tester, c);
+    leaveReports(c);
+    final loaded = await tester.runAsync(() => SaveGameService.loadGame(key));
+    c.read(gameStateProvider.notifier).loadGameState(loaded!);
+    await settle(tester);
+    expectNoReports(c);
+
+    // Begun from the main menu.
+    leaveReports(c);
+    await leaveScreen(tester);
+    await startFreeGame(tester, c);
+    await openScreen(tester, c);
+    expectNoReports(c);
     await leaveScreen(tester);
   });
 }
