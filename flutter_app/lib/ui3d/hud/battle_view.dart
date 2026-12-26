@@ -39,7 +39,7 @@ class BattleView {
     return state.units.where((u) => ids.contains(u.id)).length;
   }
 
-  bool get broken => progress.fired.contains(battle.breaks);
+  bool get broken => battle.breaks != null && progress.fired.contains(battle.breaks);
 
   /// The army fled because its general fell (else: too few were left).
   bool get generalFell {
@@ -50,7 +50,7 @@ class BattleView {
   /// The places of [goal] on the map. The goal to break the army points at its general where the player may see them
   /// (no fog of war).
   List<Position> placesOf(Goal goal) {
-    if (!state.fogOfWar && goal.when is Fired && (goal.when as Fired).trigger == battle.breaks) {
+    if (!state.fogOfWar && battle.breaks != null && goal.when is Fired && (goal.when as Fired).trigger == battle.breaks) {
       final general = progress.tags[battle.general]?.toSet() ?? const <String>{};
       for (final u in state.units) {
         if (general.contains(u.id)) return [u.position];

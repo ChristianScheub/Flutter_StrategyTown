@@ -47,8 +47,8 @@ final frederickHohenfriedberg = mission(
     ],
     orders: [
       const Order('austria', Assault(), when: Fired('awake')),
-      ...sally('austria', 'austrians', 'austriansStruck', const Area(20, 17, 25, 21)),
-      ...sally('saxons', 'saxons', 'saxonsStruck', const Area(17, 3, 20, 12)),
+      ...sally('austria', 'austrians', 'austriansStruck', post: const Area(20, 17, 25, 21)),
+      ...sally('saxons', 'saxons', 'saxonsStruck', post: const Area(17, 3, 20, 12)),
     ],
     defeat: const [AllOf([RoundReached(16), InStage('saxons')]), Not(Units(min: 8))],
     roundLimit: 40,

@@ -5,6 +5,7 @@ import 'solutions_alexander.dart';
 import 'solutions_frederick.dart';
 import 'solutions_genghis.dart';
 import 'solutions_hannibal.dart';
+import 'solutions_napoleon.dart';
 import 'solutions_caesar.dart';
 
 typedef Policy = void Function(Bot bot);
@@ -180,6 +181,7 @@ final Map<String, Policy Function()> solutions = {
   ...hannibalSolutions,
   ...genghisSolutions,
   ...frederickSolutions,
+  ...napoleonSolutions,
 };
 
 /// Every fighter goes for the nearest foe.
