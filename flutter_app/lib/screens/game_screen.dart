@@ -1242,10 +1242,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     });
   }
 
+  /// Whether the round report lies open over the screen.
+  bool _reportUp(GameState state) =>
+      _reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId));
+
   /// Whether a notice of promotions or research stands under the top bar.
   bool _noticeUp(GameState state) =>
       state.isCurrentPlayerHuman &&
-      !(_reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId))) &&
+      !_reportUp(state) &&
       (_promos.containsKey(state.currentPlayerId) || _done.containsKey(state.currentPlayerId));
 
   /// A new notice ends rounds that run on their own: it is read before the units are there.
@@ -1260,11 +1264,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   List<Coming> _arrivalNews(GameState state) {
     final progress = state.scenario?.objectives;
     if (progress == null || progress.verdict != null || state.currentPlayerId != progress.side) return const [];
-    // (a report of an earlier round is no longer shown, though it was never closed)
-    final reportShown =
-        _reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId));
     // The word that an army fled stands in the middle of the screen: the card comes after it.
-    if (reportShown || _fled != null || ref.read(modeRunnerProvider).running) return const [];
+    if (_reportUp(state) || _fled != null || ref.read(modeRunnerProvider).running) return const [];
     final coming = Coming.of(state);
     // What has arrived is forgotten.
     _toldArrivals.removeWhere((id) => !coming.any((c) => c.trigger == id));
@@ -1353,7 +1354,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         selection.buildingId != null ||
         selection.tile != null ||
         ref.read(modeRunnerProvider).running ||
-        (_reportOpen && (_report?.turn == state.turn || WeatherSection.hasNews(state, state.currentPlayerId)))) {
+        _reportUp(state)) {
       return null;
     }
     final id = state.scenario?.id;
@@ -1671,10 +1672,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onGift: () => EraGiftDialog.show(_dialogContext),
             reportCount: _reportCount(gameState),
             // (a tip would lie over the buttons of a notice: it comes once that is gone)
+            // (the first-promotion tip also waits for the round report to be closed; it is not seen until then)
             coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty || _waitingCard(gameState) != null))
                 ? null
                 : _rankTip && gameState.isCurrentPlayerHuman
-                ? CoachCard(
+                ? _reportUp(gameState)
+                    ? null
+                    : CoachCard(
                     title: context.t('gameScreen:firstPromotion'),
                     text: context.t('gameScreen:promotionCoach', args: {
                       'veteran': VeteranRules.veteranXp,
