@@ -12,8 +12,10 @@ GameState moved(GameState state, Unit unit, Position to) {
   return result.state;
 }
 
+/// (a fixed map: on a random one water now and then lies where the rider is to go)
 GameState smallWorld(Unit unit, List<Building> buildings) => GameState.empty()
     .copyWith(
+      map: TileMap(seed: 1),
       units: [unit],
       buildings: buildings,
       fogOfWar: true,
