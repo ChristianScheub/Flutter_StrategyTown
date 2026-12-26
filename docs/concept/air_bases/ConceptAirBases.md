@@ -70,6 +70,7 @@ Checked on 2026-12-26 on `main` at commit `69d8a0f`. "Read" means read in the co
 | Repair | `air_rules.dart` `endOfRound` | An aircraft on an own airfield tile is healed completely (read). A carrier does not heal |
 | Carrier | `unit_spec.dart` `hangar` (l. 103), `air_rules.dart` `carrierSeats` (l. 166) | 5 seats, more with navy mastery; seats are given out automatically (read) |
 | Who can hit aircraft | [`combat_system.dart`](../../../packages/game_core/lib/src/models/combat/combat_system.dart) `canHit` (l. 254) | Only units with `hitsAir` hit aircraft; towers of the flak type fire at the end of the turn (read) |
+| Capturing an airfield | [`combat_rules.dart`](../../../packages/game_core/lib/src/rules/combat_rules.dart) `fallsByDamageType` (l. 414), `movement_rules.dart` (l. 227) | Like a civilian building: a ground unit that walks onto it takes it over with its level and health, also when aircraft are parked there; a melee unit can also take it with an attack. Units with building damage and towers can destroy it. Towers, fortresses, flak towers and cities are different: below 25 % health first, then a melee unit takes them at half the level (checked with a throw-away test on `main` at `dd2a2af`) |
 | Air defence units | `unit_spec.dart` (mobile flak l. 236, flak cruiser l. 210, SAM launcher l. 336) | They shoot only in their owner's turn (read) |
 | Aircraft | `unit_spec.dart` | 19 types that are not expendable; today's values in [21.1](#211-todays-aircraft) (read from the engine) |
 
@@ -129,7 +130,7 @@ is approved.
 | R-02 | An aircraft gets at most one order per round; after it, it is on its base | MUST | D-01 |
 | R-03 | All aircraft types may be based on a carrier | MUST | D-02 |
 | R-04 | Each order checks the radius from the base and closed land, and names the reason when refused | MUST | D-15, D-19 |
-| R-05 | Air defence fires against incoming aircraft before they strike | MUST | D-07, D-16 |
+| R-05 | Air defence fires against incoming aircraft before they strike | MUST | D-07, D-16, D-23 |
 | R-06 | A lost base never leaves an aircraft in an undefined state | MUST | D-18 |
 | R-07 | Range, targets and known defence are shown before confirming | MUST | UX review |
 | R-08 | Air fights, interceptions and losses appear in the round report with a jump to the place | MUST | UX review |
@@ -138,6 +139,7 @@ is approved.
 | R-11 | An aircraft is visible on the map while it flies | MUST | D-20 |
 | R-12 | Fighters intercept only while on patrol | MUST | D-17 |
 | R-13 | From level 8 an airfield has its own air defence | MUST | D-21 |
+| R-14 | Fighters of the same base can be added to an attack as escorts | MUST | D-22 |
 
 Non-functional requirements:
 
@@ -218,7 +220,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 - A parked aircraft is not cargo: it stays attackable, and a parked transport plane keeps its passengers.
 - The automatic seat assignment and the warning that a move takes another aircraft's seat go away.
 
-**Air defence** (the order of one attack)
+**Air defence** (the order of one flight)
 
 1. Every emplacement that reaches the target and has shots left this round fires at the incoming flight: one aircraft
    per shot, a different one for each shot as far as there are. Flak towers and airfield flak get more range and more
@@ -226,13 +228,17 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
    without levels and have one shot.
 2. Every patrol over the target: each patrolling fighter hits one aircraft, once per round. A fighter that is parked
    does not defend.
-3. Escorts are hit first and shoot back (how escorts are ordered is open, [Q-08](#15-open-questions)).
-4. Those that survive attack, and all survivors are back on their base.
+3. Escorts are hit first and shoot back. When attacking, fighters of the same base can be added to the flight; this is
+   their order for the round.
+4. Those that survive carry out the order, and all survivors are back on their base.
 
 - Hit order is fixed: escorts first, then the attacker with the most health.
 - Stealth aircraft are only fought by who has detected them, as today.
-- Emplacements with shots left shoot at parked aircraft at the end of the round, as towers do today.
-- Whether flights that do not attack (scouting, jump, airlift) are shot at too is open ([Q-09](#15-open-questions)).
+- The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
+- A patrol is shot at when it flies out, if its centre is in reach (the timing is the author's reading of D-23).
+- Emplacements with shots left shoot at parked and patrolling aircraft in reach at the end of the round, as towers do
+  today.
+- A transport that is shot down takes what it carries with it, as today.
 
 **Repair**
 
@@ -289,7 +295,9 @@ not grow with its level today (5, plus research); the range steps of the flak ar
 - **Portrait:** the sheet stays below 45 % of the height. **Landscape:** one row; the aircraft chips scroll
   sideways with a scroll mark, are never shrunk, are at least 48 dp, their text at least 12 sp; the actions are always
   visible.
-- **Preview.** The existing combat preview is extended with the defence, and it **replaces** the aircraft bar: there is
+- **Escorts.** The attack also offers the fighters of the same base as escorts, with their number.
+- **Preview.** Scouting, jump and airlift show the known defence before confirming, like an attack.
+  The existing combat preview is extended with the defence, and it **replaces** the aircraft bar: there is
   never more than one sheet with one ✕. It names what is known and ends with "Unbekannte Abwehr ist möglich" when the
   player cannot be sure. It says "Flieger verloren: 0", not "Verluste: keine". In landscape the card is fully visible
   or shows a scroll mark. Targets can only be what the player sees, or a building already known.
@@ -352,7 +360,7 @@ force and needs no rule change, but its training data describes the old game.
 | Airfield destroyed | Parked aircraft are lost with it; patrolling ones fly the emergency flight |
 | Carrier sunk | The same as for an airfield |
 | Nearest base full after a loss | The emergency flight takes the next base with a free seat |
-| Auto-explore | Flies aircraft today (`auto_explore_service.dart`); it becomes repeated scouting orders or stops for aircraft ([Q-06](#15-open-questions)) |
+| Auto-explore | Works for aircraft too (D-24): an aircraft with the scout order flies one by itself each round, to the target in its radius that uncovers the most. Proposed: it never flies into known air defence, a damaged one rests until repaired, and when nothing safe and new is left it stops and says so |
 
 ### 6.7 Comparison matrix
 
@@ -457,6 +465,9 @@ confirmed; the alternative of each is in section 10.
 | D-19 | 2026-12-26 | No overflight of peaceful closed land, except for stealth aircraft, which stay undetected, as today | Owner | Decided |
 | D-20 | 2026-12-26 | No figures for parked aircraft, but aircraft are seen while they fly | Owner | Decided |
 | D-21 | 2026-12-26 | An airfield at 0 health is destroyed; upgrades give it more health; from level 8 it has its own air defence | Owner | Decided |
+| D-22 | 2026-12-26 | Fighters of the same base can be sent along with an attack as escorts | Owner | Decided |
+| D-23 | 2026-12-26 | Air defence also fires at scouting, jump and airlift flights and at patrols, not at relocation | Owner | Decided |
+| D-24 | 2026-12-26 | Auto-explore works for aircraft too | Owner: it makes sense there as well | Decided |
 
 ## 10. Alternatives considered
 
@@ -678,11 +689,12 @@ flowchart TD
 | Q-03 | Reinforcements arrive at the map edge (modern mission 6, combat drones; WW2 mission 8, bombers) and are announced two rounds before (C-02). Under this concept an aircraft needs a base. | (a) they fly in from the edge and land on an own base in the round they appear; (b) they stand on a base from the start | (a): it keeps the announced arrival | Stage 4 | Open |
 | Q-04 | Radii for all 19 types | per type | Start values in 21.1, tuned in the balance runs | Stage 5 | Closed: rather large (D-15) |
 | Q-05 | Does the owner confirm D-05 to D-14? | yes, or the alternative in section 10 | | | Closed on 2026-12-26: D-05, D-10, D-12 as proposed, the others changed (D-15 to D-21) |
-| Q-06 | What does auto-explore do with aircraft? | repeat a scouting order, or ignore aircraft | Ignore aircraft in the first version | Stage 2 | Open |
+| Q-06 | What does auto-explore do with aircraft? | repeat a scouting order, or ignore aircraft | | | Closed: it flies scouting orders (D-24) |
 | Q-07 | Are the two jump bugs found during the analysis (the paratrooper jump could not be triggered from the screen; a jump off a ship) still there after [pull request 833](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/833) changed landing? | check | Check before building the jump order | Stage 2 | Open |
-| Q-08 | How is an escort ordered? Squads are one type from one base and an aircraft has one order. | (a) fighters of the same base can be added to an attack, it counts as their order; (b) no escorts | (a) | Stage 1 | Open |
-| Q-09 | Does air defence also fire at flights that do not attack, and at patrols in its range? | (a) at scouting, jump, airlift and patrols, not at relocation; (b) only at attacks | (a) | Stage 1 | Open |
+| Q-08 | How is an escort ordered? | (a) fighters of the same base are added to an attack; (b) no escorts | | | Closed: (a) (D-22) |
+| Q-09 | Does air defence also fire at flights that do not attack, and at patrols in its range? | (a) yes, but not at relocation; (b) only at attacks | | | Closed: (a) (D-23) |
 | Q-10 | Demolishing an own airfield with aircraft on it would lose them. | refuse while aircraft stand on it, or allow with a warning | Refuse | Stage 1 | Open |
+| Q-11 | How is an airfield captured? Today one ground unit that walks onto it takes it (2.1). With D-18 that removes every parked aircraft there, the upgrades and flak of D-21 do not help against it, and the attacker gets the upgraded airfield. | (a) as today; (b) like a flak tower: below 25 % health first, then a melee unit takes it at half the level | (b) | Stage 1 | Open |
 
 ## 16. Implementation plan
 
@@ -691,7 +703,7 @@ players or the campaign broken.
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
-| 1 | Engine rules with tests: bases, orders, approach fire, loss of a base, old saves | Engine tests green; old saves load without damage | Land and sea rules | Go, Q-08, Q-09, Q-10 |
+| 1 | Engine rules with tests: bases, orders, approach fire, loss of a base, old saves | Engine tests green; old saves load without damage | Land and sea rules | Go, Q-10, Q-11 |
 | 2 | Screens and texts, with the flight animation | UX request with real screenshots agreed, including flight figures and airfield flak | Other screens | 1 |
 | 3 | Air force of the computer players | AI games run through; strength checked | Land and sea AI | 1 |
 | 4 | Campaign missions and test bots | All missions winnable by the test bots | Missions without aircraft | 1, 3, Q-03 |
@@ -763,6 +775,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 
 | Date | Change |
 |---|---|
+| 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
 | 2026-12-26 | Document created from the working version, with both UX reviews and the second opinion worked in. |
 
