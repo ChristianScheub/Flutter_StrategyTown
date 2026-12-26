@@ -165,6 +165,17 @@ void main() {
       expect(c.read(blueprintProvider).planOf('b')?.steps.expand((s) => s.tiles) ?? [free], [free]);
     });
 
+    testWidgets('a tile the other plan holds without building there now is still taken', (tester) async {
+      final c = await second(tester);
+      // A dam's tile that a drought left dry: nothing to build there for now.
+      c.read(blueprintProvider).add('a', BuildingType.dam, [free]);
+      await press(tester, 'brush-wall');
+      await tap(tester, free);
+      expect(find.text(planned), findsOneWidget);
+      expect(view(tester).others[free], 'A1');
+      expect(view(tester).labels![free], isNull);
+    });
+
     testWidgets('a building brush and a tap without a brush say it too', (tester) async {
       final c = await second(tester);
       await tap(tester, walls.first);

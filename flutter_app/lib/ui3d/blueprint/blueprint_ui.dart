@@ -454,12 +454,12 @@ class BlueprintUi extends ChangeNotifier {
     return {
       for (final o in r.orphansOf(me))
         for (final step in o.steps)
-          for (final t in BlueprintRules.open(s, me, step)) t: (o.number, step.type),
+          for (final t in BlueprintRules.held(s, me, step)) t: (o.number, step.type),
       for (final plan in r.plans.values)
         if (plan.owner == me && plan.unitId != unitId)
           if (GameState.unitById(s.units, plan.unitId) case final other?)
             for (final step in plan.steps)
-              for (final t in BlueprintRules.open(s, me, step)) t: (r.numberOf(other), step.type),
+              for (final t in BlueprintRules.held(s, me, step)) t: (r.numberOf(other), step.type),
     };
   }
 
@@ -469,7 +469,7 @@ class BlueprintUi extends ChangeNotifier {
   String? _rowRefusal(Position p) {
     final d = draft!;
     final other = _takenByOthers(_state!, _me, _unitId!)[p]?.$1;
-    final own = steps.any((e) => e.id != _redrawing && BlueprintRules.open(_state!, _me, e).contains(p));
+    final own = steps.any((e) => e.id != _redrawing && BlueprintRules.held(_state!, _me, e).contains(p));
     if (other == null && !own) return null;
     // A tile that is in the row already can be taken out again.
     if (!d.gateTool && d.mode == PlanMode.tap && d.picked.contains(p)) return null;
