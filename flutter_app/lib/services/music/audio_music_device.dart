@@ -32,10 +32,15 @@ class AudioMusicDevice implements MusicDevice {
   }
 
   @override
-  MusicVoice voice() => _AudioVoice(_setUp());
+  MusicVoice voice() => _AudioVoice(_setUp(), preload);
+
+  /// The songs that are being fetched: asked again meanwhile, one download answers all.
+  final Map<String, Future<void>> _fetching = {};
 
   @override
-  Future<void> preload(String asset) => AudioCache.instance.load(asset);
+  Future<void> preload(String asset) => _fetching[asset] ??= AudioCache.instance.load(asset).then((_) {}).whenComplete(() {
+        _fetching.remove(asset);
+      });
 
   @override
   Future<bool> mustStaySilent({required bool playing}) async {
@@ -49,36 +54,48 @@ class AudioMusicDevice implements MusicDevice {
 }
 
 class _AudioVoice implements MusicVoice {
-  _AudioVoice(this._ready) {
-    // Nothing shows the position: without this the player asks for a new frame all the time while it plays.
-    _player.positionUpdater = null;
+  _AudioVoice(this._ready, this._fetch) {
     _ready.ignore();
   }
 
   final Future<void> _ready;
-  final AudioPlayer _player = AudioPlayer();
+  final Future<void> Function(String asset) _fetch;
+
+  /// Made only once the settings are through: on Android a player keeps what was set when it was made.
+  AudioPlayer? _player;
+  bool _stopped = false;
 
   @override
   Future<void> play(String asset, double volume) async {
     await _ready;
-    await _player.setReleaseMode(ReleaseMode.stop);
-    await _player.play(AssetSource(asset), volume: volume);
+    if (_stopped) return;
+    // Nothing shows the position: without this the player asks for a new frame all the time while it plays.
+    final player = _player = AudioPlayer()..positionUpdater = null;
+    await _fetch(asset);
+    await player.setReleaseMode(ReleaseMode.stop);
+    await player.play(AssetSource(asset), volume: volume);
   }
 
   @override
-  Future<void> setVolume(double volume) => _player.setVolume(volume);
+  Future<void> setVolume(double volume) async => _player?.setVolume(volume);
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async => _player?.pause();
   @override
-  Future<void> resume() => _player.resume();
+  Future<void> resume() async => _player?.resume();
+
   @override
-  Future<void> stop() => _player.dispose();
+  Future<void> stop() async {
+    _stopped = true;
+    await _player?.dispose();
+  }
 
   @override
   Future<Duration?> remaining() async {
+    final player = _player;
+    if (player == null) return null;
     // A song that has run out counts as nothing left.
-    if (_player.state == PlayerState.completed) return Duration.zero;
-    final length = await _player.getDuration(), at = await _player.getCurrentPosition();
+    if (player.state == PlayerState.completed) return Duration.zero;
+    final length = await player.getDuration(), at = await player.getCurrentPosition();
     return length == null || at == null || length == Duration.zero ? null : length - at;
   }
 }

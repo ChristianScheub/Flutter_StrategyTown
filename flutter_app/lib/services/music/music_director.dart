@@ -33,8 +33,9 @@ class MusicDirector extends ChangeNotifier {
   /// How long one song takes to give way to the next.
   static const fade = Duration(milliseconds: 2500);
 
-  /// The next song starts this long before the end of one: its fade and the silence the files end with.
-  static const lead = Duration(milliseconds: 4500);
+  /// The next song starts this long before the end of one: its fade, the silence the files end with,
+  /// and the second that may pass until the end is noticed.
+  static const lead = Duration(milliseconds: 5500);
 
   /// How often the phone is asked whether the music must stay silent.
   static const _askEvery = Duration(seconds: 2);
