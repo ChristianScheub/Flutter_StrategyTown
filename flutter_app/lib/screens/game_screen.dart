@@ -3077,7 +3077,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (unit != null) {
       // A way over land of a player at peace: the war question first, nothing is declared without a yes; with the war declared the order
       // goes on as it always does (the tap is taken again, the unit is still waiting for its destination).
-      final owners = AutoTravelService.warOwnersAfter(AutoTravelService.check(state, unit, position), state, [unit], position);
+      final refused = AutoTravelService.check(state, unit, position);
+      final owners = {...AutoTravelService.warOwnersAfter(refused, state, [unit], position)};
+      // A building behind a closed border that no way leads into (a tower): its owner is asked about all the same.
+      final at = state.getBuildingAt(position);
+      if (refused == TravelRefusal.closedLand && at != null && DiplomacyRules.declareWarError(state, unit.ownerID, at.ownerID) == null) {
+        owners.add(at.ownerID);
+      }
       if (owners.isNotEmpty) {
         unawaited(_travelOverBorder(state, unit, position, owners, () => _sendPickedUnitTo(position)));
         return true;

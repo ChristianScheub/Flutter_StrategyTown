@@ -8,6 +8,7 @@ import 'auto_harvest_service.dart';
 import 'auto_order.dart';
 import 'auto_travel_service.dart';
 import 'march_service.dart';
+import 'send_build.dart';
 import 'worker_autopilot.dart';
 import '../autopilot/hub_settings.dart';
 import '../autopilot/savings.dart';
@@ -432,8 +433,10 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (unit == null) return TravelRefusal.notYours;
     final refused = AutoTravelService.check(state, unit, destination);
     if (refused != null) return refused;
-    final ship = AutoTravelService.canStandOn(state, unit, destination) ? null : AutoTravelService.shipAt(state, unit, destination);
-    _replace(unitId, AutoOrder.travel(destination, build: build, boat: ship?.id));
+    final free = AutoTravelService.canStandOn(state, unit, destination);
+    final foe = free ? null : CombatRules.hostileBuildingAt(state, unit.ownerID, destination);
+    final ship = free || foe != null ? null : AutoTravelService.shipAt(state, unit, destination);
+    _replace(unitId, AutoOrder.travel(destination, build: build, boat: ship?.id, assault: foe != null));
     _waiting.remove(unitId);
     _stuck.remove(unitId);
     _routes.forget(unitId);
@@ -454,7 +457,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final order = orderOf(unitId);
     final goal = order?.destination;
     if (order == null || goal == null) return;
-    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true, rallyFrom: order.rallyFrom, boat: order.boat));
+    _replace(unitId, AutoOrder.travel(goal, build: order.build, group: order.group, anyway: true, rallyFrom: order.rallyFrom, boat: order.boat, assault: order.assault, then: order.then));
     _stuck.remove(unitId);
     notifyListeners();
     _runUnits(read().currentPlayerId, only: unitId);
@@ -476,6 +479,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (lead == null) return const MarchStart(null, 0, null, TravelRefusal.notYours);
     final goal = MarchService.destinationFor(state, lead, destination, lead.position);
     if (goal == null) return const MarchStart(null, 0, null, TravelRefusal.cannotEnter);
+    final foe = CombatRules.hostileBuildingAt(state, lead.ownerID, destination);
     final members = <String>[];
     TravelRefusal? refused;
     for (final u in units) {
@@ -496,7 +500,7 @@ class AutoHarvestRunner extends ChangeNotifier {
         _ignore.containsKey(group) ||
         _stuck.containsKey(group));
     for (final id in members) {
-      _replace(id, AutoOrder.travel(goal, group: group));
+      _replace(id, AutoOrder.travel(goal, group: group, then: foe == null ? null : destination));
       _waiting.remove(id);
       _stuck.remove(id);
       _routes.forget(id);
@@ -672,8 +676,9 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// Null: no travel order or no route found.
   int? travelTurns(GameState state, Unit unit) {
     final boat = _orders[unit.id]?.boat;
-    if (boat == null) return travelRoute(state, unit)?.turns;
     final known = asKnown(state);
+    if (_orders[unit.id]?.assault ?? false) return AutoTravelService.assaultTurns(known, unit, _orders[unit.id]!.destination!);
+    if (boat == null) return travelRoute(state, unit)?.turns;
     final ship = GameState.unitById(known.units, boat);
     return ship == null ? null : AutoTravelService.boardingTurns(known, unit, ship);
   }
@@ -731,7 +736,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       if (order.isExplore) {
         if (!AutoExploreService.modesFor(unit).contains(order.explore) || AutoExploreService.offerFor(unit) == ExploreOffer.no) continue;
       } else if (order.isTravel) {
-        if (unit.isAir || (order.boat == null && !AutoTravelService.canStandOn(state, unit, order.destination!))) continue;
+        if (unit.isAir || (order.boat == null && !order.assault && !AutoTravelService.canStandOn(state, unit, order.destination!))) continue;
       } else if (!AutoHarvestService.resourcesOf(unit).contains(order.resource)) {
         continue;
       }
@@ -892,6 +897,10 @@ class AutoHarvestRunner extends ChangeNotifier {
       var count = 0;
       String? last;
       var cut = false;
+      // What the attack orders of this run did, by the building: told once for all of them.
+      final assaults = <Position, (GameState, List<String>)>{};
+      // Targets said to be gone, or destroyed in this run: the others for them end without a word of their own.
+      final gone = <Position>{};
       for (final id in ids) {
         final order = _orders[id];
         if (order == null) continue;
@@ -923,6 +932,12 @@ class AutoHarvestRunner extends ChangeNotifier {
           count++;
         }
         last = id;
+        if (order.assault && gone.contains(order.destination)) {
+          _orders.remove(id);
+          _routes.forget(id);
+          changed = true;
+          continue;
+        }
         final spendable = _spendable(before, playerId, id, order);
         final plan = order.isExplore
             ? AutoExploreService.planUnit(before, playerId, id, order,
@@ -942,6 +957,7 @@ class AutoHarvestRunner extends ChangeNotifier {
           if (n.kind == AutoNoticeKind.waitingToBuild && !_waiting.add(n.unitId)) continue;
           notices.add(_whyWaiting(n, before, spendable, order));
         }
+        if (order.assault && plan.dropped.contains(id) && before.getBuildingAt(order.destination!) == null) gone.add(order.destination!);
         // Marked as waiting before its last step: whoever sees that step must not take it for the player's (the order is
         // dropped first).
         final rallies = order.rally &&
@@ -964,6 +980,15 @@ class AutoHarvestRunner extends ChangeNotifier {
           _own.add(result.state);
         }
         _acting = null;
+        if (order.assault) {
+          final at = order.destination!;
+          final was = before.getBuildingAt(at);
+          final now = read().getBuildingAt(at);
+          if (was != null && (plan.steps.any((s) => s.command is Attack) || now?.ownerID == playerId)) {
+            assaults.putIfAbsent(at, () => (before, <String>[])).$2.add(id);
+            if (now == null) gone.add(at);
+          }
+        }
         if (rallies) {
           if (GameState.unitById(read().units, id)?.position == order.destination) {
             (rallied[order.destination!] ??= []).add(id);
@@ -988,6 +1013,40 @@ class AutoHarvestRunner extends ChangeNotifier {
           }
         }
       }
+      for (final e in assaults.entries) {
+        final (was, attackers) = e.value;
+        notices.add(AutoNotice(attackers.first, AutoNoticeKind.arrived, _assaultSummary(was, read(), e.key, attackers), at: e.key));
+      }
+      // Destroyed: who else was sent there is done too.
+      for (final at in gone) {
+        _orders.removeWhere((_, o) => o.assault && o.destination == at);
+      }
+      // Those a march has brought to their building attack with what they have left.
+      if (_toAssault.isNotEmpty) {
+        final there = <Position, (GameState, List<String>)>{};
+        for (final id in _toAssault.toList()..sort()) {
+          final order = _orders[id];
+          if (order == null || !order.assault) continue;
+          final before = read();
+          final plan = AutoTravelService.planUnit(before, playerId, id, order, routes: _routes);
+          notices.addAll(plan.notices);
+          if (plan.dropped.contains(id)) _orders.remove(id);
+          _acting = id;
+          for (final step in plan.steps) {
+            final result = dispatch(step.command);
+            if (!result.ok) break;
+            _own.add(result.state);
+          }
+          _acting = null;
+          if (plan.steps.any((s) => s.command is Attack)) {
+            there.putIfAbsent(order.destination!, () => (before, <String>[])).$2.add(id);
+          }
+        }
+        _toAssault.clear();
+        for (final e in there.entries) {
+          notices.add(AutoNotice(e.value.$2.first, AutoNoticeKind.arrived, _assaultSummary(e.value.$1, read(), e.key, e.value.$2), at: e.key));
+        }
+      }
       if (whole) _resumeAfter = cut ? last : null;
       for (final e in rallied.entries) {
         notices.add(AutoNotice(e.value.first, AutoNoticeKind.arrived,
@@ -1001,6 +1060,41 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (notices.isNotEmpty) onNotices?.call(notices);
   }
 
+
+  /// What the attack orders of [attackers] did to the building on [at] between [before] and [after], in the words of a direct attack.
+  String _assaultSummary(GameState before, GameState after, Position at, List<String> attackers) {
+    final was = before.getBuildingAt(at)!;
+    final now = after.getBuildingAt(at);
+    final units = [for (final id in attackers) ?GameState.unitById(before.units, id)];
+    final types = {for (final u in units) u.type};
+    final n = attackers.length;
+    final who = types.length == 1
+        ? tr('troopAttack:namedUnits', args: {'count': n, 'name': n == 1 ? types.single.nameIn(null) : types.single.nameIn(null, count: n)})
+        : tr('troopAttack:unitsCount', count: n);
+    final building = was.type.nameIn(null);
+    final what = now == null
+        ? tr('troopAttack:destroyedBuilding', args: {'building': building})
+        : now.ownerID != was.ownerID
+            ? tr('troopAttack:capturedBuilding', args: {'building': building})
+            : now.currentHealth < was.currentHealth
+                ? tr('troopAttack:healthLoss', args: {'loss': was.currentHealth - now.currentHealth, 'after': now.currentHealth, 'max': now.maxHealth})
+                : tr('troopAttack:noEffect');
+    return tr('troopAttack:summary', args: {'who': who, 'whom': tr('troopAttack:theBuilding', args: {'building': building}), 'what': what});
+  }
+
+  /// Units a march has just brought to the building they are to attack.
+  final Set<String> _toAssault = {};
+
+  /// Whether the attack order of [unit] waits because the enemy's towers would destroy it.
+  bool travelRisky(GameState state, Unit unit) {
+    final order = orderOf(unit.id);
+    if (order == null || !order.assault || order.anyway) return false;
+    final goal = order.destination!;
+    final building = state.getBuildingAt(goal);
+    if (building == null) return false;
+    final plan = AutoTravelService.planUnit(SendBuild.rested(state, unit), unit.ownerID, unit.id, order, routes: _routes);
+    return plan.steps.isEmpty && plan.notices.any((n) => n.text == tr('autoTravel:tooRisky', args: {'name': unit.type.nameIn(null)}));
+  }
 
   /// Workers that came to the player during the turn (trained): they get
   /// their autopilot order at once and start with the actions they have.
@@ -1117,13 +1211,24 @@ class AutoHarvestRunner extends ChangeNotifier {
       if (result.ok) _own.add(result.state);
     }
     final now = read();
+    final arrived = <String>[];
     for (final id in ids) {
-      if (GameState.unitById(now.units, id)?.position == goal) {
-        _orders.remove(id);
+      final unit = GameState.unitById(now.units, id);
+      if (unit?.position == goal) {
+        final then = _orders[id]?.then;
+        final building = then == null ? null : now.getBuildingAt(then);
         _routes.forget(id);
         changed = true;
+        if (building != null && DiplomacyRules.atWar(now, playerId, building.ownerID) && AutoTravelService.canAssault(unit!, building)) {
+          _orders[id] = AutoOrder.travel(then!, assault: true);
+          arrived.add(id);
+        } else {
+          _orders.remove(id);
+        }
       }
     }
+    // They attack at once, with what they have left (run after this march).
+    _toAssault.addAll(arrived);
     final notice = plan.notice;
     if (notice != null && (notice.kind != AutoNoticeKind.blocked || fresh)) notices.add(notice);
     if (stop == null && fresh) {

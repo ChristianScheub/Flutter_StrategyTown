@@ -82,9 +82,11 @@ class TravelButton extends ConsumerWidget {
       // would cut a single line short).
       String? second;
       final enemy = runner.travelWaitsFor(gameState, unit);
+      final risky = order.assault && runner.travelRisky(gameState, unit);
       if (build == null) {
-        // The goal is shown on the map (flag and path); a coordinate says little.
-        label = context.t('travelButton:onTheWay', args: {'when': when});
+        // The goal is shown on the map (flag and path); a coordinate says little. An attack says so; while it waits, no rounds count.
+        label = context.t(order.assault ? 'travelButton:attacking' : 'travelButton:onTheWay',
+            args: {'when': order.assault && (risky || enemy != null) ? '' : when});
         tooltip = context.t('travelButton:walkingTo', args: {'where': where});
       } else if (short == null) {
         label = build.nameIn(context);
@@ -126,7 +128,7 @@ class TravelButton extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
         margin: const EdgeInsets.only(bottom: 4),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (enemy == null)
+          if (enemy == null && !risky)
             row
           else
             // It stays put: why, and the trip it is on, in one box with "Go anyway".
@@ -137,7 +139,10 @@ class TravelButton extends ConsumerWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(context.t('travelButton:waits', args: {'name': enemy.type.nameIn(context)}),
+                    Text(
+                        enemy == null
+                            ? context.t('autoTravel:tooRisky', args: {'name': unit.type.nameIn(context)})
+                            : context.t('travelButton:waits', args: {'name': enemy.type.nameIn(context)}),
                         key: const ValueKey('travel-waits'), style: const TextStyle(fontSize: 13, color: amber)),
                     Text(label,
                         key: const ValueKey('travel-label'), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
@@ -191,13 +196,29 @@ class TravelButton extends ConsumerWidget {
       {BuildingType? build}) {
     final unit = GameState.unitById(state.units, unitId);
     if (unit == null) return null;
-    final boarding = !AutoTravelService.canStandOn(state, unit, position) && AutoTravelService.shipAt(state, unit, position) != null;
+    final free = AutoTravelService.canStandOn(state, unit, position);
+    final foe = free ? null : CombatRules.hostileBuildingAt(state, unit.ownerID, position);
+    final boarding = !free && foe == null && AutoTravelService.shipAt(state, unit, position) != null;
     final refused = runner.setTravel(unitId, position, build: build);
     final name = unit.type.nameIn(null);
     if (refused != null) return refusalText(name, refused);
     final at = '(${position.x}, ${position.y})';
     final what = build == null ? null : SendBuild.nameOf(build);
     final now = runner.read();
+    if (foe != null) {
+      // Done at once: what it did has been told.
+      if (!runner.hasOrder(unitId)) return null;
+      final there = GameState.unitById(now.units, unitId) ?? unit;
+      if (runner.travelRisky(now, there)) return tr('autoTravel:tooRisky', args: {'name': name});
+      final building = foe.type.nameIn(null);
+      final turns = CombatRules.canAttack(SendBuild.rested(now, there), SendBuild.rested(now, there).units.firstWhere((u) => u.id == unitId), position)
+          ? 0
+          : runner.travelTurns(now, there);
+      if (turns == null) return tr('travelOrders:noRoute', args: {'name': name, 'at': at});
+      return turns == 0
+          ? tr('travelOrders:attackNow', args: {'name': name, 'building': building})
+          : tr('travelOrders:attackIn', count: turns, args: {'name': name, 'building': building});
+    }
     if (!runner.hasOrder(unitId)) {
       // (an order to board that ended without the unit on board: never "arrived")
       if (boarding) {
