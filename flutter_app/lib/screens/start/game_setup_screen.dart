@@ -10,9 +10,13 @@ import '../../ui3d/hud/hud_style.dart';
 import '../../services/settings_service.dart';
 import '../../services/map_library.dart';
 import '../../services/setup_choice.dart';
+import '../../services/store/access.dart';
+import '../../services/store/full_version.dart';
+import '../../services/store/small_world.dart';
 import '../editor/editor_widgets.dart';
 import '../editor/map_paint.dart';
 import '../editor/my_maps_screen.dart';
+import '../store/full_version_window.dart';
 import 'game_options_panel.dart';
 import 'playstyles.dart';
 import 'rival_sheet.dart';
@@ -101,7 +105,8 @@ class GameSetupScreen extends StatefulWidget {
             cancellable: cancellable,
             hasLast: remembered != null)));
     if (choice == null) return null;
-    if (choice.drawn != null) {
+    // A map of the player's own has a key in the library; the small world of the free version is made anew each time.
+    if (choice.mapKey != null) {
       await SettingsService.saveDrawnSetup(choice.setup, mapKey: choice.mapKey!, endless: choice.endless);
     } else {
       await SettingsService.saveSetup(scenario, choice);
@@ -129,7 +134,9 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   late GameSetup? _other = widget.initialMine;
   late bool _endless = widget.initialEndless;
   bool get _offersMine => widget.scenario == Scenario.free;
-  int get _maxRivals => _mine ? math.min(GameSetup.maxOpponents, _map!.map.starts.length - 1) : GameSetup.maxOpponents;
+  /// The free game without the full version: the small world, one rival (see [Access]).
+  bool get _locked => widget.scenario == Scenario.free && !FullVersion.access.full;
+  int get _maxRivals => _locked ? Access.freeRivals : _mine ? math.min(GameSetup.maxOpponents, _map!.map.starts.length - 1) : GameSetup.maxOpponents;
 
   /// A scenario with sites: the factions of its region layer (empty for the free game).
   late final StartKind _kind = widget.scenario.start;
@@ -154,6 +161,12 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   @override
   void initState() {
     super.initState();
+    FullVersion.instance.addListener(_bought);
+    if (_locked) {
+      _draft(_setup);
+      _preset = 'custom';
+      return;
+    }
     if (!widget.hasLast && widget.scenario == Scenario.free) {
       _preset = 'first';
       _draft(_setup.copyWith(levels: _first.levels, styles: _first.styles));
@@ -162,6 +175,19 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       _switchWorld(true);
       _preset = 'last';
     }
+  }
+
+  @override
+  void dispose() {
+    FullVersion.instance.removeListener(_bought);
+    super.dispose();
+  }
+
+  void _bought() => setState(() {});
+
+  /// A tap on something locked.
+  Future<void> _unlock() async {
+    if (await FullVersionWindow.require(context, (a) => a.full) && mounted) setState(() => _draft(_setup));
   }
 
   /// The smallest distance between two start places of the own map: cities may not be asked to stand farther apart.
@@ -188,6 +214,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   }
 
   Future<void> _chooseWorld(bool mine) async {
+    if (mine && _locked) return _unlock();
     if (!mine) {
       setState(() => _switchWorld(false));
     } else if (_map != null) {
@@ -222,6 +249,7 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
   /// on the own map there are no more rivals than start places and no city spacing wider than they are apart.
   void _draft(GameSetup next) {
     var fit = GameSetupScreen.normalize(widget.scenario, next);
+    if (_locked && fit.opponents > Access.freeRivals) fit = fit.withOpponents(Access.freeRivals);
     if (_mine) {
       if (fit.opponents > _maxRivals) fit = fit.withOpponents(_maxRivals);
       if (fit.citySpacing.gap > _placesApart!) {
@@ -284,7 +312,15 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
         values: const [false, true],
         id: (mine) => mine ? 'mine' : 'random',
         value: _mine,
-        label: (mine) => Text(context.t(mine ? 'editor:worldMine' : 'editor:worldRandom')),
+        label: (mine) {
+          if (!_locked) return Text(context.t(mine ? 'editor:worldMine' : 'editor:worldRandom'));
+          if (!mine) return Text(context.t('fullVersion:smallWorld', args: {'side': Access.smallWorldSide}), textAlign: TextAlign.center);
+          return Row(mainAxisSize: MainAxisSize.min, children: [
+            const FullVersionLock(),
+            const SizedBox(width: 6),
+            Flexible(child: Text(context.t('editor:worldMine'))),
+          ]);
+        },
         onChanged: _chooseWorld,
       ),
       if (_mine && map != null) ...[
@@ -347,12 +383,16 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       Row(children: [
         _RoundButton(key: const ValueKey('fewer'), icon: Icons.remove, onTap: n > GameSetup.minOpponents ? () => _change(_setup.withOpponents(n - 1)) : null),
         SizedBox(width: 44, child: Text('$n', key: const ValueKey('rival-count'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22))),
-        _RoundButton(key: const ValueKey('more'), icon: Icons.add, onTap: n < _maxRivals ? () => _change(_setup.withOpponents(n + 1)) : null),
+        _RoundButton(
+            key: const ValueKey('more'),
+            icon: _locked ? Icons.lock_outline : Icons.add,
+            label: _locked ? context.t('fullVersion:title') : null,
+            onTap: _locked ? _unlock : (n < _maxRivals ? () => _change(_setup.withOpponents(n + 1)) : null)),
         const SizedBox(width: 8),
-        Text(context.t('setup:maxRivals', args: {'max': _maxRivals}), style: const TextStyle(color: HudStyle.muted)),
+        Flexible(child: Text(context.t('setup:maxRivals', args: {'max': _maxRivals}), style: const TextStyle(color: HudStyle.muted))),
       ]),
-      // On the own map the players start on its places.
-      if (!_mine) ...[
+      // On the own map the players start on its places, and so they do on the small world.
+      if (!_mine && !_locked) ...[
       _label(context.t('setup:startDistance')),
       OptionSeg<StartDistance>(
         keyPrefix: 'distance',
@@ -369,7 +409,17 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       ),
       ],
       options,
-      if (!_mine) ...[const SizedBox(height: 14), Center(child: _Ring(rivals: n))],
+      if (_locked) ...[
+        const SizedBox(height: 8),
+        TextButton.icon(
+          key: const ValueKey('full-version-more'),
+          style: TextButton.styleFrom(minimumSize: const Size(fullVersionTouch, fullVersionTouch), alignment: Alignment.centerLeft),
+          onPressed: _unlock,
+          icon: const FullVersionLock(),
+          label: Text(context.t('fullVersion:more')),
+        ),
+      ],
+      if (!_mine && !_locked) ...[const SizedBox(height: 14), Center(child: _Ring(rivals: n))],
     ]));
   }
 
@@ -438,12 +488,16 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
     ]));
   }
 
-  Widget _presetChip(String key, String label, GameSetup? rivals) => ChoiceChip(
-        key: ValueKey('preset-$key'),
-        label: Text(label),
-        selected: _preset == key,
-        onSelected: rivals == null ? null : (_) => _apply(key, rivals),
-      );
+  Widget _presetChip(String key, String label, GameSetup? rivals) {
+    final locked = _locked && rivals != null && rivals.opponents > Access.freeRivals;
+    return ChoiceChip(
+      key: ValueKey('preset-$key'),
+      avatar: locked ? const FullVersionLock() : null,
+      label: Text(label),
+      selected: _preset == key,
+      onSelected: rivals == null ? null : (_) => locked ? _unlock() : _apply(key, rivals),
+    );
+  }
 
   Widget _rivals({required bool scrollList}) {
     final rows = [for (var i = 0; i < _setup.opponents; i++) _RivalRow(index: i, setup: _setup, onTap: () => _edit(i))];
@@ -594,7 +648,9 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
             TextSpan(
                 text: _mine
                     ? [_map!.map.name, if (_endless) context.t('editor:summaryEndless')].join(' · ')
-                    : context.t('setup:distanceWorld', args: {'distance': _setup.distance.nameIn(context)})),
+                    : _locked
+                        ? context.t('fullVersion:smallWorld', args: {'side': Access.smallWorldSide})
+                        : context.t('setup:distanceWorld', args: {'distance': _setup.distance.nameIn(context)})),
             ..._worldParts(),
           ]),
           key: const ValueKey('world-summary'),
@@ -632,7 +688,12 @@ class _GameSetupScreenState extends State<GameSetupScreen> {
       child: FilledButton(
         key: const ValueKey('start-game'),
         onPressed: () => Navigator.pop(
-            context, _mine ? SetupChoice(_setup, _faction, _map!.map, _map!.key, _endless) : SetupChoice(_setup, _faction)),
+            context,
+            _mine
+                ? SetupChoice(_setup, _faction, _map!.map, _map!.key, _endless)
+                : _locked
+                    ? SetupChoice(_setup, _faction, SmallWorld.generate(DateTime.now().millisecondsSinceEpoch % 2147483647))
+                    : SetupChoice(_setup, _faction)),
         child: Text(context.t(running != null ? 'setup:startNewGame' : 'setup:startGame'), style: const TextStyle(fontSize: 18)),
       ),
     );
@@ -792,15 +853,18 @@ class _RivalRow extends StatelessWidget {
 class _RoundButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
-  const _RoundButton({super.key, required this.icon, this.onTap});
+  /// Said by a screen reader in place of the icon.
+  final String? label;
+  const _RoundButton({super.key, required this.icon, this.onTap, this.label});
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 44,
-        height: 44,
+        // A lock is tapped like every other one.
+        width: label == null ? 44 : fullVersionTouch,
+        height: label == null ? 44 : fullVersionTouch,
         child: OutlinedButton(
           style: OutlinedButton.styleFrom(shape: const CircleBorder(), padding: EdgeInsets.zero),
           onPressed: onTap,
-          child: Icon(icon, size: 20),
+          child: Icon(icon, size: 20, semanticLabel: label),
         ),
       );
 }
