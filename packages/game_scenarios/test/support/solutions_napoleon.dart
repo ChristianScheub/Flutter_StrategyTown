@@ -72,7 +72,12 @@ final Map<String, Policy Function()> napoleonSolutions = {
   'napoleon_06': () => (bot) => holdPost(bot, stageOf(bot) == 'first' ? 7 : 0, at(3, 9), () {
         stageOf(bot) == 'first' ? against(bot, ['first'], at(24, 5)) : against(bot, ['ruechel', 'second'], at(24, 8));
         // Ruechel comes in behind the army: the general stays close to the men.
-        generalAway(bot, at(3, 9));
+        // At the camp while the first corps is beaten; then with the men, as the hint asks.
+        if (stageOf(bot) == 'first') return generalAway(bot, at(3, 9));
+        final men = [for (final id in fighters(bot)) bot.unit(id)!.position]..sort((a, b) => a.x - b.x);
+        for (final u in bot.mine(UnitType.commander)) {
+          if (men.isNotEmpty) bot.march(u.id, men.first);
+        }
       }),
   'napoleon_07': () => (bot) => holdPost(bot, 6, at(4, 12), () {
         final enemy = bot.state.getBuildingAt(at(24, 8))?.ownerID;
