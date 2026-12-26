@@ -491,6 +491,10 @@ Sizes are fighting units on the field (allies included in their side). Food is t
 | 2 Battle | Break their charge in front of your camp; pin their archers; plug gaps. | The centre `Advance`s on your camp; late riders are spawned. | Starts over the path when your rider stands at its foot. | Send the detachment now or later. |
 | 3 Decision | Come over the path and drive them against the river. | The guard `Assault`s. | Falls on the Khwarazm flank from the river bank. | Army break: their general beaten or half gone. |
 
+## Who stands on the map from the start
+
+No unit appears from nowhere. Arrivals give two turns' notice; Börte's cart is shown waiting in the camp. Troops that wait for their cue ride as soon as one of them is wounded or falls: the Merkit hunters (mission 1), Jamukha's ambush (2), the riders at the second gate (9).
+
 ## Variety and difficulty curve
 
 | # | Kind of task | Your army | Enemy | New for the player | Difficulty |

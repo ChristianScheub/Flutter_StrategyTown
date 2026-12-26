@@ -47,21 +47,23 @@ final genghisGrain = mission(
       ]),
     ],
     triggers: const [
-      Trigger('second', RoundReached(8), [
+      Trigger('second', RoundReached(6), [
         Spawn('grain', [(UnitType.farmer, 34, 28), (UnitType.farmer, 35, 28), (UnitType.farmer, 36, 28)], tag: 'grain2'),
         Spawn('grain', [(UnitType.soldierTroop, 34, 27), (UnitType.soldierTroop, 35, 27), (UnitType.archer, 36, 27)], tag: 'escort2'),
-      ]),
-      Trigger('third', RoundReached(16), [
+      ], warning: 2),
+      Trigger('third', RoundReached(14), [
         Spawn('grain', [(UnitType.farmer, 3, 1), (UnitType.farmer, 4, 1), (UnitType.farmer, 5, 1)], tag: 'grain3'),
         Spawn('grain', [(UnitType.soldierTroop, 3, 2), (UnitType.soldierTroop, 4, 2), (UnitType.archer, 5, 2)], tag: 'escort3'),
-      ]),
-      Trigger('sally', GroupBeaten('grain2'), [
+      ], warning: 2),
+      // The garrison is there and sallies at once; the relief from outside gives notice.
+      Trigger('sally', GroupBeaten('grain2'), []),
+      Trigger('relief', GroupBeaten('grain2'), [
         Spawn('jin', [
           (UnitType.knight, 1, 25), (UnitType.knight, 2, 25), (UnitType.knight, 3, 25), (UnitType.knight, 1, 26), (UnitType.knight, 2, 26), (UnitType.knight, 3, 26),
           (UnitType.soldierTroop, 1, 27), (UnitType.soldierTroop, 2, 27), (UnitType.soldierTroop, 3, 27), (UnitType.soldierTroop, 4, 27),
           (UnitType.soldierTroop, 1, 28), (UnitType.soldierTroop, 2, 28), (UnitType.soldierTroop, 3, 28), (UnitType.soldierTroop, 4, 28),
         ], tag: 'jin'),
-      ]),
+      ], warning: 2),
     ],
     orders: const [
       Order('grain', Advance(Area(18, 14, 20, 14)), groups: {'grain1', 'grain2', 'grain3'}),
