@@ -44,6 +44,18 @@ void main() {
     expect(PartNews.goalAreas(at('napoleon_05')), isEmpty);
   });
 
+  test('the ground stays outlined while the men stand there and the goal is still open', () {
+    var state = at('napoleon_10', stage: 'farms');
+    final army = {...state.scenario!.objectives!.tags['army']!};
+    var put = 0;
+    state = state.copyWith(units: [
+      for (final u in state.units)
+        army.contains(u.id) && put < 8 ? u.copyWith(position: Position(x: 24 + put % 4, y: 2 + put++ ~/ 4)) : u,
+    ]);
+    expect(put, 8);
+    expect(PartNews.goalAreas(state), hasLength(1));
+  });
+
   test('signs keep clear of each other and of the counts', () {
     const count = Rect.fromLTWH(70, 60, 60, 30);
     final rects = PlaceSigns.layout([const Size(100, 22), const Size(100, 22)], [const Offset(100, 100), const Offset(104, 102)], [count]);

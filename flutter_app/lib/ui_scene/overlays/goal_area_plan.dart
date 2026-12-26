@@ -14,11 +14,14 @@ class GoalAreaPlan extends OverlayPlan {
 
   static GoalAreaPlan? of(List<Area> areas) => areas.isEmpty ? null : GoalAreaPlan(areas);
 
-  @override
-  bool operator ==(Object other) => other is GoalAreaPlan && listEquals(other.areas, areas);
+  // (an Area has no equality of its own)
+  static List<(int, int, int, int)> _sides(List<Area> areas) => [for (final a in areas) (a.left, a.top, a.right, a.bottom)];
 
   @override
-  int get hashCode => Object.hashAll(areas);
+  bool operator ==(Object other) => other is GoalAreaPlan && listEquals(_sides(other.areas), _sides(areas));
+
+  @override
+  int get hashCode => Object.hashAll(_sides(areas));
 
   @override
   Iterable<void> build(ShapeBuffer out, HeightFn h) sync* {
