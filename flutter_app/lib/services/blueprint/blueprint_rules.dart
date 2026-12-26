@@ -45,6 +45,15 @@ abstract final class BlueprintRules {
         ]
       : (isDone(state, me, step) ? const [] : [step.site]);
 
+  /// The tiles [step] keeps for itself: all of a row that has nothing of its
+  /// kind yet, also one that takes nothing for now (a dam's tile in a drought).
+  static List<Position> held(GameState state, String me, BuildStep step) => step.isRow
+      ? [
+          for (final t in step.tiles)
+            if (!state.buildings.any((b) => b.ownerID == me && b.type == step.type && b.position == t)) t
+        ]
+      : open(state, me, step);
+
   static WallPlan _plan(String unitId, BuildStep step) => WallPlan(unitId: unitId, tiles: step.tiles, type: step.type);
 
   /// Why [unit] cannot go on with [step] now (null: it can).
