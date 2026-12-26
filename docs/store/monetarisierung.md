@@ -42,6 +42,9 @@ nach drei Tagen). Ein wartender Kauf schaltet erst nach der Zahlung frei. Nach d
 findet einen früheren Kauf bei einer Neuinstallation selbst, auf iOS geht es über „Kauf wiederherstellen“. Eine
 Erstattung nimmt die App nicht zurück (sie prüft nicht gegen einen Server).
 
+Auf iPhone und iPad braucht die App seit dem Kauf-Einbau mindestens iOS 15 (vorher 13): Die Kauf-Schnittstelle des
+Plugins (StoreKit 2) gibt es erst ab dort. Jedes Gerät, das iOS 13 kann, kann auch auf iOS 15 aktualisieren.
+
 ## Google Play
 
 Gebraucht: Browser mit dem Google-Konto des Entwicklerkontos.

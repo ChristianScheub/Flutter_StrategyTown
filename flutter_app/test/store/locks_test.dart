@@ -135,6 +135,33 @@ void main() {
     expect(FullVersion.access.freeGame(chosen!.setup, chosen!.drawn), isTrue);
   });
 
+  testWidgets('every way to a saved game is shut: Continue and the list offer the full version', (tester) async {
+    final state = ScenarioStart.build(Campaign.byId('caesar_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+    expect(await tester.runAsync(() => SaveGameService.autoSave(state)), isTrue);
+    await lockFullVersion();
+    await _show(tester, const StartScreen());
+    await _tap(tester, 'continue');
+    expect(find.byKey(const ValueKey('full-version-save')), findsOneWidget);
+    await _tap(tester, 'full-version-later');
+    expect(find.byKey(const ValueKey('continue')), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    await _tap(tester, 'load-game');
+    await _tap(tester, 'load-this');
+    expect(find.byKey(const ValueKey('full-version-save')), findsOneWidget);
+  });
+
+  test('autosaves that wait for the full version are not thrown away', () async {
+    final locked = ScenarioStart.build(Campaign.byId('caesar_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+    expect(await SaveGameService.autoSave(locked), isTrue);
+    final open = ScenarioStart.build(Campaign.byId('foundations_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+    await lockFullVersion();
+    for (var i = 0; i < SaveGameService.autoSavesKept + 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(await SaveGameService.autoSave(open), isTrue);
+    }
+    expect(await SaveGameService.getSaveList(), hasLength(SaveGameService.autoSavesKept + 1));
+  });
+
   test('a save of something locked does not load, stays stored and hands nothing over', () async {
     final state = ScenarioStart.build(Campaign.byId('caesar_01')!.resolve(const GameSetup()), worldSeed: 1).state;
     expect(await SaveGameService.saveGame(state, name: 'Kept'), isTrue);

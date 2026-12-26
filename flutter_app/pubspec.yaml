@@ -44,6 +44,9 @@ dependencies:
   vector_math: ^2.2.0
   # The one purchase of the store builds (docs/store/monetarisierung.md); the web version never touches it.
   in_app_purchase: ^3.3.2
+  # What only Google Play does (see lib/services/store/shop.dart).
+  in_app_purchase_android: ^0.5.5
+  in_app_purchase_platform_interface: ^1.4.0
 
 dev_dependencies:
   flutter_test:

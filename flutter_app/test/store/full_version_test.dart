@@ -1,6 +1,9 @@
 import 'package:flutter_city_frontend/services/store/full_version.dart';
+import 'package:flutter_city_frontend/services/store/shop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_shop.dart';
@@ -88,6 +91,86 @@ void main() {
     await version.buy();
     await _settle();
     expect(version.value.access.full, isTrue);
+  });
+
+  /// What Google Play sends when the sheet is closed or the payment fails: no product is named.
+  PurchaseDetails unnamed(PurchaseStatus status) => PurchaseDetails(
+      productID: '',
+      verificationData: PurchaseVerificationData(localVerificationData: '', serverVerificationData: '', source: 'test'),
+      transactionDate: null,
+      status: status);
+
+  test('a cancelled or failed payment without a product ends the wait', () async {
+    final (version, shop) = await _started();
+    for (final (status, step) in [(PurchaseStatus.canceled, PurchaseStep.idle), (PurchaseStatus.error, PurchaseStep.failed)]) {
+      await version.buy();
+      expect(version.value.step, PurchaseStep.working);
+      shop.report([unnamed(status)]);
+      await _settle();
+      expect(version.value.step, step);
+      expect(version.value.access.full, isFalse);
+    }
+    await version.buy();
+    expect(shop.payments, 3);
+  });
+
+  test('"already owned", said as an error, brings the purchase back', () async {
+    final (version, shop) = await _started();
+    await version.buy();
+    shop.earlier.add(_purchase(PurchaseStatus.restored));
+    shop.report([unnamed(PurchaseStatus.error)]);
+    await _settle();
+    await _settle();
+    expect(version.value.access.full, isTrue);
+  });
+
+  test('a purchase Google Play restores before it is paid stays waiting', () async {
+    PurchaseDetails restored(PurchaseStateWrapper state) => asPaid(GooglePlayPurchaseDetails(
+        productID: fullVersionProduct,
+        verificationData: PurchaseVerificationData(localVerificationData: '', serverVerificationData: '', source: 'test'),
+        transactionDate: null,
+        status: PurchaseStatus.restored,
+        billingClientPurchase: PurchaseWrapper(
+            orderId: '1',
+            packageName: 'p',
+            purchaseTime: 0,
+            purchaseToken: 't',
+            signature: 's',
+            products: const [fullVersionProduct],
+            isAutoRenewing: false,
+            originalJson: '{}',
+            isAcknowledged: false,
+            purchaseState: state)));
+    final (version, shop) = await _started();
+    shop.earlier.add(restored(PurchaseStateWrapper.pending));
+    await version.restore();
+    await _settle();
+    expect(version.value.access.full, isFalse);
+    expect(version.value.step, PurchaseStep.pending);
+    expect(shop.confirmed, isEmpty);
+    shop.earlier
+      ..clear()
+      ..add(restored(PurchaseStateWrapper.purchased));
+    await version.restore();
+    await _settle();
+    expect(version.value.access.full, isTrue);
+    expect(shop.confirmed, hasLength(1));
+  });
+
+  test('a purchase that could not be confirmed is confirmed at the next start', () async {
+    final (first, shop) = await _started(FakeShop()..confirmFails = true);
+    await first.buy();
+    shop.report([_purchase(PurchaseStatus.purchased, unconfirmed: true)]);
+    await _settle();
+    expect(first.value.access.full, isTrue);
+    expect(shop.confirmed, isEmpty);
+    shop
+      ..confirmFails = false
+      ..earlier.add(_purchase(PurchaseStatus.restored, unconfirmed: true));
+    first.dispose(); // the app was closed
+    await _started(shop);
+    await _settle();
+    expect(shop.confirmed, hasLength(1));
   });
 
   test('an unreachable store is said, and asking again finds it', () async {

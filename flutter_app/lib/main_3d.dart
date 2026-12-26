@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'l10n/app_texts.dart';
 import 'services/map_assets.dart';
+import 'services/store/full_version.dart';
 import 'theme/app_theme.dart';
 import 'ui3d/widgets/game_3d_screen.dart';
 
@@ -15,6 +16,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppTexts.load();
   Campaign.install();
+  await FullVersion.startStore();
   runApp(ProviderScope(overrides: appOverrides, child: const StrategyTown3DApp()));
 }
 

@@ -386,14 +386,16 @@ class SaveGameService {
     }
   }
 
-  /// Whether the save [saveKey] is of something the game no longer has: the "Classic" world or a rebuilt mission. A
-  /// save that cannot be read says no.
+  /// Whether the save [saveKey] cannot be loaded as things are: the "Classic" world, a rebuilt mission, or something only
+  /// the full version plays. A save that cannot be read says no.
   static Future<bool> _isNoLongerLoadable(String saveKey) async {
     try {
       final stored = await (await SaveStore.instance()).read(saveKey);
       if (stored == null) return false;
       final json = jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
-      return _isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
+      if (_isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>)) return true;
+      // Nor one that waits for the full version: it was promised to stay.
+      return !FullVersion.access.full && !FullVersion.access.savedGame(GameState.fromJson(json));
     } catch (_) {
       return false;
     }

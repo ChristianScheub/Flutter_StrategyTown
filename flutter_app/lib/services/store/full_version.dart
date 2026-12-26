@@ -59,7 +59,8 @@ class FullVersion extends ValueNotifier<FullVersionState> {
   final Duration restoreWait;
   StreamSubscription<List<PurchaseDetails>>? _listening;
   ProductDetails? _product;
-  Completer<void>? _restoring;
+  Future<void>? _restoring;
+  Completer<void>? _answered;
   bool _disposed = false;
 
   /// Reads what is already known and starts listening to the store; call once when the app starts, before the first
@@ -73,9 +74,9 @@ class FullVersion extends ValueNotifier<FullVersionState> {
     _listening = shop.purchases.listen(_arrived, onError: (Object e) => _failed(e));
     // The price is asked for without making the start wait for the store.
     unawaited(loadPrice());
-    // A new install on Android finds an earlier purchase by itself; on iOS that would ask for the Apple password, so
-    // there it is left to "Restore purchase".
-    if (!value.owned && defaultTargetPlatform == TargetPlatform.android) unawaited(restore(quiet: true));
+    // On Android every start asks: a new install finds its purchase, and one that could not be confirmed yet is
+    // confirmed now. On iOS this is left to "Restore purchase" (asking unbidden has not been tried on a device).
+    if (defaultTargetPlatform == TargetPlatform.android) unawaited(restore(quiet: true));
   }
 
   /// Asks the store for the product; also the "try again" after it could not be reached.
@@ -103,24 +104,24 @@ class FullVersion extends ValueNotifier<FullVersionState> {
     if (product == null) return loadPrice();
     value = value.copyWith(step: PurchaseStep.working);
     try {
-      await shop.buy(product);
+      if (await shop.buy(product)) return;
+      debugPrint('The store did not open the payment');
     } catch (e) {
-      // Bought before on this store account: the store refuses a second purchase, restoring brings it back.
       debugPrint('The purchase could not be started: $e');
-      await restore();
-      if (!_disposed && !value.owned) value = value.copyWith(step: PurchaseStep.failed);
     }
+    // Bought before on this store account: the store refuses a second purchase, restoring brings it back.
+    await restore();
+    if (!_disposed && !value.owned && value.step != PurchaseStep.pending) value = value.copyWith(step: PurchaseStep.failed);
   }
 
   /// [quiet]: nobody asked, so only a purchase that is found shows.
   Future<void> restore({bool quiet = false}) async {
-    final shop = _shop;
-    if (shop == null || _restoring != null) return;
+    if (_shop == null) return;
     if (!quiet) value = value.copyWith(step: PurchaseStep.working);
-    final answered = _restoring = Completer<void>();
+    // One question to the store at a time: a tap while the start still asks waits for that answer.
+    final asking = _restoring ??= _askForPurchases().whenComplete(() => _restoring = null);
     try {
-      await shop.restore();
-      await answered.future.timeout(restoreWait, onTimeout: () {});
+      await asking;
       if (!quiet && !_disposed && !value.owned && value.step == PurchaseStep.working) {
         value = value.copyWith(step: PurchaseStep.nothingToRestore);
       }
@@ -130,9 +131,13 @@ class FullVersion extends ValueNotifier<FullVersionState> {
       } else {
         _failed(e);
       }
-    } finally {
-      _restoring = null;
     }
+  }
+
+  Future<void> _askForPurchases() async {
+    final answered = _answered = Completer<void>();
+    await _shop!.restore().timeout(restoreWait);
+    await answered.future.timeout(restoreWait, onTimeout: () {});
   }
 
   /// The window that showed the step was closed: the next one starts fresh.
@@ -141,33 +146,45 @@ class FullVersion extends ValueNotifier<FullVersionState> {
   }
 
   Future<void> _arrived(List<PurchaseDetails> purchases) async {
+    var lost = false;
     for (final purchase in purchases) {
-      if (purchase.productID == fullVersionProduct) {
+      // Google Play names no product when a payment is cancelled or fails: while one is running, it is ours.
+      final unnamed = purchase.productID.isEmpty && value.step == PurchaseStep.working;
+      if (purchase.productID == fullVersionProduct || unnamed) {
         switch (purchase.status) {
           case PurchaseStatus.purchased || PurchaseStatus.restored:
-            await _own();
+            if (unnamed) {
+              if (!_disposed) value = value.copyWith(step: PurchaseStep.idle);
+            } else {
+              await _own();
+            }
           case PurchaseStatus.pending:
             if (!_disposed && !value.owned) value = value.copyWith(step: PurchaseStep.pending);
           case PurchaseStatus.error:
             _failed(purchase.error);
+            // "Already owned" arrives as an error too.
+            lost = true;
           case PurchaseStatus.canceled:
             if (!_disposed) value = value.copyWith(step: PurchaseStep.idle);
         }
       }
-      // Confirmed after the unlock is stored: if the app dies in between, the store reports the purchase again.
+      // Confirmed after the unlock is stored: if the app dies in between, the next start restores and confirms it.
       if (purchase.pendingCompletePurchase) {
         try {
           await _shop!.complete(purchase);
         } catch (e) {
-          debugPrint('The purchase could not be confirmed, the store will report it again: $e');
+          debugPrint('The purchase could not be confirmed yet: $e');
         }
       }
     }
-    final restoring = _restoring;
-    if (restoring != null && !restoring.isCompleted) restoring.complete();
+    final answered = _answered;
+    if (answered != null && !answered.isCompleted) answered.complete();
+    if (lost) unawaited(restore(quiet: true));
   }
 
   Future<void> _own() async {
+    // Found again at a later start: nothing new to say.
+    if (value.owned) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_ownedKey, true);
     if (!_disposed) value = value.copyWith(owned: true, step: PurchaseStep.thanks);
