@@ -49,12 +49,16 @@ final napoleonBorodino = mission(
       // A small redoubt that was taken and left empty gets fresh infantry, once.
       Trigger('freshNorth', AllOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(Units(area: Area(22, 6, 26, 10)))]), []),
       Trigger('freshSouth', AllOf([Not(Fired('freshNorth')), Not(HeldPlace(24, 17, side: 'redoubts')), Not(Units(area: Area(22, 15, 26, 19)))]), []),
+      // Shot at where they wait, the fresh infantry and the reserve come on.
+      Trigger('freshStruck', GroupStruck({'fresh'}), []),
+      Trigger('reserveStruck', GroupStruck({'reserve'}), []),
       Trigger('counter', AnyOf([Not(HeldPlace(24, 8, side: 'redoubts')), Not(HeldPlace(24, 17, side: 'redoubts'))]), []),
     ],
     orders: const [
       Order('reserve', Hold(Area(22, 6, 26, 10)), groups: {'fresh'}, when: Fired('freshNorth')),
       Order('reserve', Hold(Area(22, 15, 26, 19)), groups: {'fresh'}, when: Fired('freshSouth')),
-      Order('reserve', Assault(), groups: {'reserve'}, when: Fired('counter')),
+      Order('reserve', Assault(), groups: {'fresh'}, when: Fired('freshStruck')),
+      Order('reserve', Assault(), groups: {'reserve'}, when: AnyOf([Fired('counter'), Fired('reserveStruck')])),
     ],
     defeat: const [Not(HeldPlace(3, 12)), Not(Units(min: 12))],
     roundLimit: 60,

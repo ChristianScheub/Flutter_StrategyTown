@@ -38,11 +38,14 @@ final napoleonPyramids = mission(
     triggers: const [
       Trigger('second', AnyOf([GroupBroken({'charge1'}, fewerThan: 5), RoundReached(7)]), []),
       Trigger('third', AnyOf([GroupBroken({'charge1', 'charge2'}, fewerThan: 6), RoundReached(14)]), []),
+      // Shot at before their turn, they charge at once.
+      Trigger('struck2', GroupStruck({'charge2'}), []),
+      Trigger('struck3', GroupStruck({'charge3'}), []),
     ],
     orders: const [
       Order('charge', Assault(), groups: {'charge1'}),
-      Order('charge', Assault(), groups: {'charge2'}, when: Fired('second')),
-      Order('charge', Assault(), groups: {'charge3'}, when: Fired('third')),
+      Order('charge', Assault(), groups: {'charge2'}, when: AnyOf([Fired('second'), Fired('struck2')])),
+      Order('charge', Assault(), groups: {'charge3'}, when: AnyOf([Fired('third'), Fired('struck3')])),
       Order('camp', Advance(Area(3, 10, 4, 14)), when: AnyOf([InStage('camp'), RoundReached(14)])),
     ],
     defeat: const [GroupIn({'camp'}, Area(3, 8, 5, 16), min: 5), Not(Units(min: 12))],

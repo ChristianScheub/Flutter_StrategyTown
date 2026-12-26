@@ -78,6 +78,8 @@ final napoleonAusterlitz = mission(
           (UnitType.musketeer, 12, 2), (UnitType.musketeer, 13, 2), (UnitType.musketeer, 14, 2), (UnitType.musketeer, 15, 2),
         ], tag: 'uphill'),
       ], warning: 2),
+      // Shot at before the last act, the Guard does not stand and take it.
+      Trigger('guardStruck', GroupStruck({'russian'}), []),
       Trigger('davout', GroupBroken({'wing'}, fewerThan: 6), [
         Spawn('davout', [
           (UnitType.musketeer, 17, 26), (UnitType.musketeer, 18, 26), (UnitType.musketeer, 19, 26), (UnitType.musketeer, 20, 26),
@@ -89,7 +91,7 @@ final napoleonAusterlitz = mission(
     ],
     orders: const [
       Order('allies', Protect(_general), groups: {_guard}),
-      Order('russian', Assault(), groups: {'russian'}, when: InStage('army')),
+      Order('russian', Assault(), groups: {'russian'}, when: AnyOf([InStage('army'), Fired('guardStruck')])),
       Order('russian', Assault(), groups: {'uphill'}),
       Order('allies', Assault(), groups: {_columns}, when: Fired('down')),
       Order('allies', Advance(_heights), groups: {_centre}, when: Fired('down')),
