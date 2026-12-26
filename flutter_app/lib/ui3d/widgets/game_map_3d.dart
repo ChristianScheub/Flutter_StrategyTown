@@ -1565,14 +1565,21 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         (widget.enemyBuildings?.any((b) => b.position == p) ?? false);
     if (taken(tile)) return null;
     Offset ground(Position p) => _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
-    // A name sign stands for its group: any of its free tiles opens the same card. It lies on top of the map, so it
-    // comes before the tile under it.
-    if (_camera.zoom >= .6) {
-      for (final (group, rect) in waitingSigns(WaitingUnit.groups(widget.waiting), ground, waitingSignWidth, _camera.zoom)) {
+    // A name sign stands for its group: any of its free tiles opens the same card.
+    final signs = _camera.zoom >= .6
+        ? waitingSigns(WaitingUnit.groups(widget.waiting), ground, waitingSignWidth, _camera.zoom)
+        : const <(List<WaitingUnit>, Rect)>[];
+    Position? signed(bool Function(List<WaitingUnit>) which) {
+      for (final (group, rect) in signs) {
         final free = group.map((u) => u.place).where((p) => !taken(p)).firstOrNull;
-        if (free != null && rect.inflate(1).contains(at)) return free;
+        if (which(group) && free != null && rect.inflate(1).contains(at)) return free;
       }
+      return null;
     }
+
+    // The sign of several lies on top of the map and has room of its own, so it comes before the tile under it.
+    final shared = signed((group) => group.length > 1);
+    if (shared != null) return shared;
     // A tap on a waiting unit's own tile means that one, whatever figure of a neighbour reaches over it.
     if (widget.waiting.any((u) => u.place == tile)) return null;
     Position? nearest;
@@ -1586,7 +1593,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final figure = Rect.fromCenter(center: ground(unit.place).translate(0, -10), width: 48, height: 48);
       if (figure.contains(at)) offer(unit.place, figure.center);
     }
-    return nearest;
+    return nearest ?? signed((group) => group.length == 1);
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a
