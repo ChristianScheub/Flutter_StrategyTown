@@ -130,6 +130,23 @@ void main() {
     }
   });
 
+  test('what can be trained comes first, what needs research after it, both in the old order', () {
+    const pos = Position(x: 1, y: 1);
+    final port = Harbour(id: 'port', position: pos, ownerID: 'player');
+    final s = stateWith([], map: grass(), buildings: [port]).copyWith(research: {
+      'player': const PlayerResearch(completed: {'seafaring', 'shipbuilding', 'fishing', 'minesweeping'}),
+    });
+    final shown = [
+      for (final a in ActionPanel3D.actionsFor(s, ResolvedSelection(Selection(buildingId: port.id), s), panel(s, Selection.none)))
+        if (a.id.startsWith('train:')) UnitType.values.byName(a.id.substring('train:'.length)),
+    ];
+    bool locked(UnitType t) => !ResearchRules.canTrain(s, 'player', t);
+    final original = port.trainableUnits.where(shown.contains).toList();
+    // (the harbour's own list mixes the two, or this would prove nothing)
+    expect(original.indexWhere(locked), lessThan(original.lastIndexWhere((t) => !locked(t))));
+    expect(shown, [...original.where((t) => !locked(t)), ...original.where(locked)]);
+  });
+
   test('a rider upgrade shows exact price, movement and the reason it is blocked', () {
     const pos = Position(x: 1, y: 1);
     final rider = UnitFactory.createUnit(UnitType.rider, pos, ownerID: 'player');
