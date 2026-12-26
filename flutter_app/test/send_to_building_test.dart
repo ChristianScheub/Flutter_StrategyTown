@@ -210,4 +210,64 @@ void main() {
     final g = Game(scene(BuildingType.farm));
     expect(g.runner.sendToRally('u', at, 'home'), TravelRefusal.cannotEnter);
   });
+
+  test('"Stop" ends the attack of all who were sent against the same building', () {
+    final s = scene(BuildingType.farm);
+    final g = Game(s.copyWith(units: [...s.units, unitAt(UnitType.rider, 2, 5, id: 'v')]));
+    g.runner.setMarch(['u', 'v'], at);
+    g.runner.stopTravel('u');
+    expect(g.runner.hasOrder('u') || g.runner.hasOrder('v'), isFalse);
+  });
+
+  test('a wait is told at the order, not covered by the rounds', () {
+    final s = scene(BuildingType.farm);
+    final g = Game(s.copyWith(units: [...s.units, unitAt(UnitType.knight, 4, 5, owner: 'ai_player', id: 'near')]));
+    final text = TravelButton.sendTo(g.runner, g.state, 'u', at);
+    expect(text, 'Rider waits this round: enemy in reach');
+    expect(g.runner.attackWaits(['u']), text);
+  });
+
+  test('a march says who goes; a unit that cannot attack is not counted', () {
+    final s = scene(BuildingType.farm);
+    final g = Game(s.copyWith(units: [...s.units, unitAt(UnitType.settler, 2, 6, id: 'v')]));
+    final start = g.runner.setMarch(['u', 'v'], at);
+    expect(start.attacking, ['u']);
+  });
+
+  test('an archer sent onto a farm walks in and takes it', () {
+    final g = Game(scene(BuildingType.farm, unit: UnitType.archer));
+    expect(g.runner.setTravel('u', at), isNull);
+    g.endTurns(12);
+    expect(g.target.ownerID, 'player');
+  });
+
+  test('a strike on the unit standing on the farm is told as such', () {
+    final s = scene(BuildingType.farm, unit: UnitType.knight);
+    final g = Game(s.copyWith(units: [
+      for (final u in s.units) u.id == 'u' ? u.copyWith(position: const Position(x: 11, y: 5)) : u,
+      unitAt(UnitType.knight, at.x, at.y, owner: 'ai_player', id: 'guard'),
+    ]));
+    g.runner.setTravel('u', at);
+    g.runner.goAnyway('u');
+    expect(g.told.where((t) => t.contains('no effect')), isEmpty);
+    expect(g.told.where((t) => t.startsWith('1 Knight attacked the Knight: ')), isNotEmpty);
+  });
+
+  test('three sent at once beside a weak tower: one notice, nobody walks in after it', () {
+    final s = scene(BuildingType.defensiveTower, unit: UnitType.knight);
+    const beside = Position(x: 11, y: 5);
+    final g = Game(s.copyWith(units: [
+      for (final u in s.units) u.id == 'u' ? u.copyWith(position: beside) : u,
+      unitAt(UnitType.knight, 11, 5, id: 'v'),
+      unitAt(UnitType.knight, 11, 5, id: 'w'),
+    ], buildings: [
+      for (final b in s.buildings) b.id == 'target' ? b.copyWith(currentHealth: 5) : b,
+    ]));
+    g.runner.setMarch(['u', 'v', 'w'], at);
+    expect(g.told, hasLength(1), reason: '${g.told}');
+    for (final id in ['u', 'v', 'w']) {
+      expect(GameState.unitById(g.state.units, id)!.position, beside);
+      expect(g.runner.hasOrder(id), isFalse);
+    }
+  });
 }

@@ -29,7 +29,7 @@ class TravelBarButtons extends ConsumerWidget {
           key: const ValueKey('travel-stop'),
           icon: Icons.stop_rounded,
           label: context.t('travelButton:stop'),
-          onTap: () => ref.read(autoHarvestProvider).clearOrder(unit.id),
+          onTap: () => ref.read(autoHarvestProvider).stopTravel(unit.id),
         ),
       BarButton(
         key: ValueKey(under ? 'travel-send' : 'travel'),
@@ -43,6 +43,55 @@ class TravelBarButtons extends ConsumerWidget {
       ),
     ]);
   }
+}
+
+/// Why a sent unit stays put, the trip it is on, and "Go anyway": beside the words, or below them where a word would not fit.
+class _Waits extends StatelessWidget {
+  final String why, trip, anywayLabel;
+  final VoidCallback onAnyway;
+
+  const _Waits({required this.why, required this.trip, required this.anywayLabel, required this.onAnyway});
+
+  static const Color _amber = Color(0xFFE3A84E);
+  static const TextStyle _whyStyle = TextStyle(fontSize: 13, color: _amber);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
+        double width(String text, TextStyle? style) {
+          painter
+            ..text = TextSpan(text: text, style: style)
+            ..layout();
+          return painter.width;
+        }
+
+        // (the button's own padding and the icon with its gaps)
+        final button = width(anywayLabel, Theme.of(context).textTheme.labelLarge) + 26;
+        final room = box.maxWidth - button - 32;
+        final below = why.split(' ').any((w) => width(w, DefaultTextStyle.of(context).style.merge(_whyStyle)) > room);
+        painter.dispose();
+        final words = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(why, key: const ValueKey('travel-waits'), style: _whyStyle),
+          Text(trip, key: const ValueKey('travel-label'), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
+        ]);
+        final anyway = OutlinedButton(
+          key: const ValueKey('travel-anyway'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(HudStyle.touch, HudStyle.touch),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          onPressed: onAnyway,
+          child: Text(anywayLabel),
+        );
+        final row = Row(children: [
+          const Icon(Icons.warning_amber_rounded, size: 18, color: _amber),
+          const SizedBox(width: 6),
+          Expanded(child: words),
+          if (!below) ...[const SizedBox(width: 8), anyway],
+        ]);
+        return below ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, anyway]) : row;
+      });
 }
 
 /// Where a sent unit of the human player is heading: the chip shows where to
@@ -134,32 +183,14 @@ class TravelButton extends ConsumerWidget {
             // It stays put: why, and the trip it is on, in one box with "Go anyway".
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(children: [
-                const Icon(Icons.warning_amber_rounded, size: 18, color: amber),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(
-                        enemy == null
-                            ? context.t('autoTravel:tooRisky', args: {'name': unit.type.nameIn(context)})
-                            : context.t('travelButton:waits', args: {'name': enemy.type.nameIn(context)}),
-                        key: const ValueKey('travel-waits'), style: const TextStyle(fontSize: 13, color: amber)),
-                    Text(label,
-                        key: const ValueKey('travel-label'), style: const TextStyle(fontSize: 12, color: HudStyle.muted)),
-                  ]),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  key: const ValueKey('travel-anyway'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(HudStyle.touch, HudStyle.touch),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  onPressed: () => ref.read(autoHarvestProvider).goAnyway(unit.id),
-                  child: Text(context.t('travelButton:goAnyway')),
-                ),
-              ]),
+              child: _Waits(
+                why: enemy == null || risky
+                    ? context.t('autoTravel:tooRisky', args: {'name': unit.type.nameIn(context)})
+                    : context.t('travelButton:waits', args: {'name': enemy.type.nameIn(context)}),
+                trip: label,
+                anywayLabel: context.t('travelButton:goAnyway'),
+                onAnyway: () => ref.read(autoHarvestProvider).goAnyway(unit.id),
+              ),
             ),
         ]),
       );
@@ -210,7 +241,7 @@ class TravelButton extends ConsumerWidget {
       // Done at once: what it did has been told.
       if (!runner.hasOrder(unitId)) return null;
       final there = GameState.unitById(now.units, unitId) ?? unit;
-      if (runner.travelRisky(now, there)) return tr('autoTravel:tooRisky', args: {'name': name});
+      if (runner.attackWaits([unitId]) case final waits?) return waits;
       final building = foe.type.nameIn(null);
       final turns = CombatRules.canAttack(SendBuild.rested(now, there), SendBuild.rested(now, there).units.firstWhere((u) => u.id == unitId), position)
           ? 0

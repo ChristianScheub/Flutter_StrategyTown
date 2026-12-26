@@ -467,9 +467,31 @@ class AutoHarvestRunner extends ChangeNotifier {
       _risky.remove(id);
     }
     notifyListeners();
+    _runUnits(read().currentPlayerId, these: all.toSet());
+  }
+
+  /// "Stop" of a sent unit: its order ends; who attacks the same building stops with it (a stack is one decision).
+  void stopTravel(String unitId) {
+    final order = orderOf(unitId);
+    if (order == null || !order.assault) return clearOrder(unitId);
+    final all = [for (final e in _orders.entries) if (e.value.assault && e.value.destination == order.destination) e.key];
     for (final id in all) {
-      _runUnits(read().currentPlayerId, only: id);
+      clearOrder(id);
+      _risky.remove(id);
     }
+  }
+
+  /// What an attacker among [unitIds] waits for, in the words told when it began to wait (null: none waits).
+  String? attackWaits(Iterable<String> unitIds) {
+    final state = read();
+    for (final id in unitIds) {
+      final unit = GameState.unitById(state.units, id);
+      if (unit == null || !(orderOf(id)?.assault ?? false)) continue;
+      final name = unit.type.nameIn(null);
+      if (travelRisky(state, unit)) return tr('autoTravel:tooRisky', args: {'name': name});
+      if (travelWaitsFor(state, unit) != null) return tr('autoTravel:waitsInReach', args: {'name': name});
+    }
+    return null;
   }
 
   /// Sends [unitIds] together to [destination]: they march there over as
@@ -489,11 +511,19 @@ class AutoHarvestRunner extends ChangeNotifier {
     // Onto a building of an enemy the player knows: each unit attacks it (as one unit sent alone: it waits where it would be
     // destroyed, and one already beside it strikes at once).
     if (CombatRules.hostileBuildingAt(asKnown(state), lead.ownerID, destination) != null) {
-      final sent = <String>[];
-      for (final u in units) {
-        if (setTravel(u.id, destination) == null) sent.add(u.id);
+      final sent = [for (final u in units) if (AutoTravelService.check(state, u, destination) == null) u.id];
+      if (sent.isNotEmpty) {
+        // All orders first, then one run: who is left once it is taken has nothing to walk to, and each thing is told once.
+        for (final id in sent) {
+          _replace(id, AutoOrder.travel(destination, assault: true));
+          _waiting.remove(id);
+          _stuck.remove(id);
+          _routes.forget(id);
+        }
+        notifyListeners();
+        _runUnits(state.currentPlayerId, these: sent.toSet());
+        return MarchStart(null, sent.length, destination, null, attacking: sent);
       }
-      if (sent.isNotEmpty) return MarchStart(null, sent.length, destination, null, attacking: sent);
     }
     final goal = MarchService.destinationFor(state, lead, destination, lead.position);
     if (goal == null) return const MarchStart(null, 0, null, TravelRefusal.cannotEnter);
@@ -712,6 +742,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   /// Forgets all orders (a new game).
   void clearAll() {
     _done.clear();
+    _risky.clear();
     _own.clear();
     _stuck.clear();
     _stops.clear();
@@ -735,6 +766,7 @@ class AutoHarvestRunner extends ChangeNotifier {
   void restore(Map<String, AutoOrder> orders, GameState state) {
     _orders.clear();
     _done.clear();
+    _risky.clear();
     _own.clear();
     _stuck.clear();
     _stops.clear();
@@ -875,7 +907,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     _runUnits(state.currentPlayerId);
   }
 
-  void _runUnits(String playerId, {String? only, String? onlyGroup}) {
+  void _runUnits(String playerId, {String? only, String? onlyGroup, Set<String>? these}) {
     if (_running) return;
     final start = read();
     // The player's turn only, and never for an AI player.
@@ -885,7 +917,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     final notices = <AutoNotice>[];
     var changed = false;
     try {
-      if (only == null && onlyGroup == null) {
+      if (only == null && onlyGroup == null && these == null) {
         _harvest.keepOnly({
           for (final e in _orders.entries)
             if (e.value.isHarvest) e.key,
@@ -900,11 +932,12 @@ class AutoHarvestRunner extends ChangeNotifier {
           if (u.ownerID == playerId &&
               _orders.containsKey(u.id) &&
               (only == null || u.id == only) &&
+              (these == null || these.contains(u.id)) &&
               (onlyGroup == null || _orders[u.id]!.group == onlyGroup))
             u.id,
       }.toList()
         ..sort();
-      final whole = only == null && onlyGroup == null;
+      final whole = only == null && onlyGroup == null && these == null;
       final after = whole ? _resumeAfter : null;
       final from = after == null ? 0 : all.indexWhere((id) => id.compareTo(after) > 0);
       final ids = from <= 0 ? all : [...all.sublist(from), ...all.sublist(0, from)];
@@ -1022,7 +1055,7 @@ class AutoHarvestRunner extends ChangeNotifier {
           }
           changed = true;
         }
-        if (order.isTravel && _orders.containsKey(id) && only == null) {
+        if (order.isTravel && _orders.containsKey(id) && only == null && these == null) {
           if (plan.notices.any((n) => n.kind == AutoNoticeKind.blocked)) {
             final turns = (_stuck[id] ?? 0) + 1;
             _stuck[id] = turns;
@@ -1071,6 +1104,31 @@ class AutoHarvestRunner extends ChangeNotifier {
         ? tr('troopAttack:namedUnits', args: {'count': n, 'name': n == 1 ? types.single.nameIn(null) : types.single.nameIn(null, count: n)})
         : tr('troopAttack:unitsCount', count: n);
     final building = was.type.nameIn(null);
+    // Units standing on the building are struck first: what happened to them, where the building is as it was.
+    final enemies = [for (final u in before.units) if (u.position == at && u.ownerID == was.ownerID && !before.isEmbarked(u.id)) u];
+    if (now != null && now.ownerID == was.ownerID && now.currentHealth >= was.currentHealth && enemies.isNotEmpty) {
+      final left = [for (final u in enemies) ?GameState.unitById(after.units, u.id)];
+      final kinds = {for (final u in enemies) u.type};
+      final whom = enemies.length == 1
+          ? tr('troopAttack:theUnit', args: {'name': enemies.single.type.nameIn(null)})
+          : kinds.length == 1
+              ? tr('troopAttack:namedUnits', args: {'count': enemies.length, 'name': kinds.single.nameIn(null, count: enemies.length)})
+              : tr('troopAttack:countUnits', args: {'count': enemies.length});
+      final health = enemies.fold<int>(0, (sum, u) => sum + u.currentHealth);
+      final rest = left.fold<int>(0, (sum, u) => sum + u.currentHealth);
+      final killed = <UnitType, int>{};
+      for (final u in enemies) {
+        if (!left.any((l) => l.id == u.id)) killed[u.type] = (killed[u.type] ?? 0) + 1;
+      }
+      final what = killed.isNotEmpty
+          ? tr('troopAttack:destroyed', args: {
+              'units': [for (final e in killed.entries) '${e.value} ${e.key.nameIn(null, count: e.value)}'].join(', ')
+            })
+          : rest < health
+              ? tr('troopAttack:healthLoss', args: {'loss': health - rest, 'after': rest, 'max': enemies.fold<int>(0, (sum, u) => sum + u.maxHealth)})
+              : tr('troopAttack:noEffect');
+      return tr('troopAttack:summary', args: {'who': who, 'whom': whom, 'what': what});
+    }
     final what = now == null
         ? tr('troopAttack:destroyedBuilding', args: {'building': building})
         : now.ownerID != was.ownerID

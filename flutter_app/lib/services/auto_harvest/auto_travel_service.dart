@@ -242,7 +242,7 @@ class AutoTravelService {
 
   static Position? _assaultTile(GameState state, Unit unit, Building building) {
     final at = building.position;
-    if (CombatRules.isMeleeCapturer(unit) && !CombatRules.fallsByDamage(building) && building is! Wall) return at;
+    if (unit.canCapture && !unit.isSiege && !CombatRules.fallsByDamage(building) && building is! Wall) return at;
     final cap = unit.combatCapability!;
     if (cap.canAttackAt(unit.position, at)) return unit.position;
     final range = cap.attackRange;

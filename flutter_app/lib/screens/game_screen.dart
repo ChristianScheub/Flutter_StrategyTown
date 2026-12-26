@@ -2874,6 +2874,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final targets = _troopTargets(state, troop, focus);
     final card = TroopPanel3D(
       key: ValueKey('troop-${focus.at}-${focus.type}'),
+      status: _attackStatus(state, troop),
+      onStop: _attackStop(troop),
       targets: targets.length,
       onTargets: targets.isEmpty ? null : () => _orderTroop(targets.first),
       troop: troop,
@@ -2889,6 +2891,30 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
     );
     return chips.isEmpty ? card : PanelWithStrip(strip: TileStrip3D(items: chips), panel: card);
+  }
+
+  /// The units of the troop under an attack order.
+  List<Unit> _attackersOf(Troop troop) {
+    final runner = ref.watch(autoHarvestProvider);
+    return [for (final u in troop.units) if (runner.orderOf(u.id)?.assault ?? false) u];
+  }
+
+  /// The attack order of the troop: the chip of one of its attackers (one that waits, if any). "Go anyway" goes for all who
+  /// attack that building. Null: none attacks.
+  Widget? _attackStatus(GameState state, Troop troop) {
+    final runner = ref.watch(autoHarvestProvider);
+    final attackers = _attackersOf(troop);
+    if (attackers.isEmpty) return null;
+    final shown = attackers.where((u) => runner.travelRisky(state, u) || runner.travelWaitsFor(state, u) != null).firstOrNull ??
+        attackers.first;
+    return TravelButton(key: ValueKey('travel-${shown.id}'), gameState: state, unit: shown);
+  }
+
+  /// "Stop" of the troop's attack: for all who attack that building. Null: none attacks.
+  VoidCallback? _attackStop(Troop troop) {
+    final attackers = _attackersOf(troop);
+    if (attackers.isEmpty) return null;
+    return () => ref.read(autoHarvestProvider).stopTravel(attackers.first.id);
   }
 
   /// What the chosen units of the troop can attack now, the nearest first.
@@ -3100,13 +3126,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (unit != null) {
       // A way over land of a player at peace: the war question first, nothing is declared without a yes; with the war declared the order
       // goes on as it always does (the tap is taken again, the unit is still waiting for its destination).
-      final refused = AutoTravelService.check(state, unit, position);
-      final owners = {...AutoTravelService.warOwnersAfter(refused, state, [unit], position)};
-      // A building behind a closed border that no way leads into (a tower): its owner is asked about all the same.
-      final at = state.getBuildingAt(position);
-      if (refused == TravelRefusal.closedLand && at != null && DiplomacyRules.declareWarError(state, unit.ownerID, at.ownerID) == null) {
-        owners.add(at.ownerID);
-      }
+      final owners = _travelOwners(state, unit, position);
       if (owners.isNotEmpty) {
         unawaited(_travelOverBorder(state, unit, position, owners, () => _sendPickedUnitTo(position)));
         return true;

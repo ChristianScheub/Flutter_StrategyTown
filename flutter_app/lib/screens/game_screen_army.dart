@@ -536,6 +536,18 @@ extension _ArmyCommand on _GameScreenState {
     }
   }
 
+  /// Whom the trip of [unit] to [goal] would have to declare war on (empty: no war question).
+  Set<String> _travelOwners(GameState state, Unit unit, Position goal) {
+    final refused = AutoTravelService.check(state, unit, goal);
+    final owners = {...AutoTravelService.warOwnersAfter(refused, state, [unit], goal)};
+    // A building behind a closed border that no way leads into (a tower): its owner is asked about all the same.
+    final at = state.getBuildingAt(goal);
+    if (refused == TravelRefusal.closedLand && at != null && DiplomacyRules.declareWarError(state, unit.ownerID, at.ownerID) == null) {
+      owners.add(at.ownerID);
+    }
+    return owners;
+  }
+
   /// An order for a trip of [unit] to [goal] whose way leads over the land of [owners]: asks the war question and, when the war is
   /// declared, goes on with [then] (the order as it would have been given at war). Nothing is declared by itself. The yes belongs to
   /// the order asked about: the unit must still be the one waiting for its destination.
@@ -546,7 +558,7 @@ extension _ArmyCommand on _GameScreenState {
         units: 1,
         onNo: context.t('gameScreenArmy:noWarTapAnother'),
         needs: (now) => stillWaiting() && GameState.unitById(now.units, unit.id) != null
-            ? AutoTravelService.warOwners(now, [GameState.unitById(now.units, unit.id)!], goal)
+            ? _travelOwners(now, GameState.unitById(now.units, unit.id)!, goal)
             : const {});
     if (declared && mounted) then();
   }
@@ -600,7 +612,13 @@ extension _ArmyCommand on _GameScreenState {
       kinds[u.type] = (kinds[u.type] ?? 0) + 1;
     }
     final type = kinds.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    // Onto an enemy building the player knows the units attack it: the card says who does.
+    var attackers = 0;
+    if (CombatRules.hostileBuildingAt(_known(state), lead.ownerID, draft.target) != null) {
+      attackers = units.where((u) => AutoTravelService.check(state, u, draft.target) == null).length;
+    }
     return MarchCard(
+      attackers: attackers == 0 ? null : attackers,
       key: ValueKey('march-${draft.target}'),
       name: armyName(units),
       type: type,
@@ -669,7 +687,11 @@ extension _ArmyCommand on _GameScreenState {
     final group = result.group;
     final name = armyName(units);
     if (result.attacking.isNotEmpty) {
-      // What was struck at once has been told; who still walks is told when it strikes.
+      // A wait is what the player has to hear; else who goes, and how many stay behind.
+      if (runner.attackWaits(result.attacking) case final waits?) {
+        _troopNotice(waits);
+        return;
+      }
       final now = ref.read(gameStateProvider);
       var turns = 0;
       for (final id in result.attacking) {
@@ -678,9 +700,17 @@ extension _ArmyCommand on _GameScreenState {
         if (left != null && left > turns) turns = left;
       }
       final building = runner.asKnown(now).getBuildingAt(result.destination!);
-      if (turns > 0 && building != null) {
-        _troopNotice(context.t('travelOrders:attackIn', count: turns, args: {'name': name, 'building': building.type.nameIn(context)}));
-      }
+      final stay = units.length - result.attacking.length;
+      // Struck at once with all of them: what it did has been told.
+      if (building == null || turns == 0 && stay == 0) return;
+      final going = armyName([for (final u in units) if (result.attacking.contains(u.id)) u]);
+      final args = {'name': going, 'building': building.type.nameIn(context)};
+      final text = turns == 0
+          ? context.t('travelOrders:attackNow', args: args)
+          : context.t('travelOrders:attackIn', count: turns, args: args);
+      _troopNotice(stay == 0
+          ? text
+          : '${text.substring(0, text.length - 1)}${context.t('gameScreenArmy:someCannotGo', args: {'count': stay})}.');
       return;
     }
     if (group == null) {
