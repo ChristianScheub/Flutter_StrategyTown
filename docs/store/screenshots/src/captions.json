@@ -29,6 +29,16 @@
       "file": "5-editor",
       "de": "Eigene Karten gestalten",
       "en": "Shape your own maps"
+    },
+    {
+      "file": "6-campaign",
+      "de": "Erlebe große Feldherrenleben",
+      "en": "Live great commanders’ lives"
+    },
+    {
+      "file": "7-battle",
+      "de": "Schlag berühmte Schlachten",
+      "en": "Fight famous battles"
     }
   ]
 }
