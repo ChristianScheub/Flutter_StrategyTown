@@ -6,7 +6,7 @@ import '../hud/hud_style.dart';
 import '../../widgets/map_description.dart' show RallyFlag, SettlerSite;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier, visibleForTesting;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:flutter/rendering.dart';
@@ -453,7 +453,8 @@ class ScenePainter extends CustomPainter {
         final dim = !o.own && o.kind != SceneKind.mine && (unseen?.call(o.position) ?? false);
         final hidden = o.own && o.kind == SceneKind.unit && concealed.contains(o.id);
         if (here && (dim || hidden)) {
-          canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
+          // (my own hidden ones stay easier to see than those of others out of sight)
+          canvas.saveLayer(fadeBounds(o), Paint()..color = hidden ? const Color(0xC0000000) : const Color(0x8C000000));
         }
         if (here) _object(canvas, o, t, still: identical(o, placed), sprites: grow >= 1);
         if (here && (dim || hidden)) canvas.restore();
@@ -530,6 +531,12 @@ class ScenePainter extends CustomPainter {
           ..strokeWidth = 2
           ..color = owner);
   }
+
+  /// The area of a unit drawn faded: its model, which [SceneObject.hitBox] already holds at its height, and the ground
+  /// below, where its shadow lies.
+  @visibleForTesting
+  static Rect fadeBounds(SceneObject o) =>
+      o.hitBox.expandToInclude(Rect.fromCircle(center: o.ground, radius: 8)).inflate(14);
 
   // Highlights on the ground ---------------------------------------------------
 
