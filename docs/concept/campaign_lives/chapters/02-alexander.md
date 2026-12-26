@@ -163,7 +163,7 @@ See the three acts in section 5.
 ### 4.8 The Raids of Spitamenes (329-328 BC)
 
 - **Station**: the war that no great battle ends.
-- **Goal**: (1) "Hold all three villages 8 rounds in a row" (2) "Catch Spitamenes at his camp".
+- **Goal**: (1) "Hold all three villages 8 rounds in a row" (counted from the first raid on) (2) "Catch Spitamenes at his camp".
 - **Defeat**: your town is lost, your commander falls, or fewer than 6 fighters are left; the round limit passes.
 - **Town**: your town in the valley (city, library, farms), behind the three villages.
 - **Twist**: the raiders strike one village after another; when you have held all three, Spitamenes comes out.

@@ -2429,6 +2429,57 @@
         "oldguard": "Old Guard",
         "wellington": "Wellington's army",
         "prussians": "Prussians"
+      },
+      "foch_01": {
+        "ridge": "Ridge guard",
+        "flank": "Flank corps"
+      },
+      "foch_02": {
+        "column": "Siege column",
+        "sixth": "Sixth Army"
+      },
+      "foch_03": {
+        "second": "Second Army",
+        "guard": "Guard division",
+        "village": "Village garrison"
+      },
+      "foch_04": {
+        "belgians": "Belgian army",
+        "british": "British corps",
+        "fourth": "Fourth Army",
+        "dike": "Dike battery"
+      },
+      "foch_05": {
+        "line": "Line",
+        "battery": "Battery",
+        "reserve": "Reserve"
+      },
+      "foch_06": {
+        "british": "British Fourth Army",
+        "first": "First line",
+        "second": "Second Army"
+      },
+      "foch_07": {
+        "british": "British Fifth Army",
+        "australians": "Australians",
+        "villages": "Village garrisons",
+        "eighteenth": "Eighteenth Army"
+      },
+      "foch_08": {
+        "americans": "Americans",
+        "seventh": "Seventh Army",
+        "gas": "Gas battery"
+      },
+      "foch_09": {
+        "corps": "British and Italians",
+        "spear": "Spearhead",
+        "field": "Airfield guard",
+        "relief": "Relief"
+      },
+      "foch_10": {
+        "british": "British",
+        "americans": "Americans",
+        "army": "Army Group"
       }
     },
     "actionPanel": {
@@ -2764,6 +2815,7 @@
       "perRound": " /round"
     },
     "travelButton": {
+      "attacking": "Attack{{when}}",
       "when": " · ~{{count}} turn",
       "when_plural": " · ~{{count}} turns",
       "onTheWay": "On the way{{when}}",
@@ -4114,6 +4166,10 @@
       "builds": "The {{name}} builds the {{what}} as soon as it arrives."
     },
     "marchCards": {
+      "attack": "Attack: {{name}}",
+      "attackThere": "An enemy building stands there: they walk up and attack it.",
+      "everyRound": "They attack every round until it falls or you stop them. In danger they wait.",
+      "attackUnits": "Attack ({{units}})",
       "march": "March {{name}}",
       "toTile": "To {{tile}} · ",
       "noRoute": "no known route, heading that way",
@@ -5103,6 +5159,10 @@
       "placeFood": "field"
     },
     "autoTravel": {
+      "peace": "{{name}}: no longer at war, order ended.",
+      "targetGone": "{{name}}: the target is gone, order ended.",
+      "unreachableTarget": "{{name}}: no way to the target, order ended.",
+      "tooRisky": "{{name}}: attack too risky, waiting.",
       "aboard": "{{name}} is aboard.",
       "shipFull": "{{name}}: ship full, order ended.",
       "shipGone": "{{name}}: the ship is gone, order ended.",
@@ -5516,6 +5576,9 @@
       "alliance": "Alliance"
     },
     "travelOrders": {
+      "attackNow": "{{name}}: attacking {{building}}.",
+      "attackIn": "{{name}}: attacking {{building}} in ~{{count}} round.",
+      "attackIn_plural": "{{name}}: attacking {{building}} in ~{{count}} rounds.",
       "refusalShipFull": "Ship full: nobody boards.",
       "aboard": "{{name}} is aboard.",
       "toShip": "{{name}} is on the way to the ship: {{count}} round.",
@@ -6155,6 +6218,9 @@
           "1": "Your commander falls",
           "2": "Your town falls",
           "3": "The silver cart is lost"
+        },
+        "waiting": {
+          "cart": "Silver cart"
         }
       },
       "hannibal_02": {
@@ -6272,6 +6338,9 @@
           "1": "Your commander falls",
           "2": "Your camp falls",
           "3": "Fewer than 10 fighters are left"
+        },
+        "waiting": {
+          "mago": "Mago's men"
         }
       },
       "hannibal_08": {
@@ -6379,6 +6448,11 @@
           "title": "Napoleon",
           "card": "Toulon, 1793. A thin young gunner looks at the harbour: whoever holds that hill holds the city.",
           "epilogue": "He gives up the throne again and dies in 1821 on Saint Helena. His wars cost countless lives."
+        },
+        "ww1": {
+          "title": "The First World War",
+          "card": "Metz, 1871. A student sees foreign soldiers in the streets of his town and decides to learn how wars are won.",
+          "epilogue": "11 November 1918: Foch signs the terms, the guns fall silent. Millions are dead, his son among them."
         }
       },
       "foundations_01": {
@@ -6890,6 +6964,10 @@
           "1": "Your town falls",
           "2": "Your commander falls",
           "3": "Fewer than 3 fighters are left"
+        },
+        "waiting": {
+          "first": "Friendly galley",
+          "second": "Friendly galley"
         }
       },
       "caesar_02": {
@@ -6905,7 +6983,7 @@
           "fast": "Win by round 30"
         },
         "hint": {
-          "wood": "Watch the wood beside the hill."
+          "wood": "Keep a guard back for your flank: a second force is coming."
         },
         "lose": {
           "1": "The hill camp falls",
@@ -7601,6 +7679,209 @@
         },
         "when": "October 1813 · Leipzig, Saxony",
         "story": "The disaster in Russia cost you most of your army. Prussia and later Austria joined your enemies, and Sweden fights with them too. You raised new, young soldiers and still won battles, but your marshals suffered defeats. The King of Saxony is your ally."
+      },
+      "foch_01": {
+        "title": "Lorraine",
+        "when": "August 1914 · Lorraine",
+        "story": "You are Ferdinand Foch, a French general. Germany and France are at war, and France wants to win back land lost in 1871. You lead the XX Corps, a large body of troops, from Nancy into Lorraine. Crown Prince Rupprecht of Bavaria commands the German armies there.",
+        "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops are coming through the wood on your flank. Silence the machine guns, then lead your army back over the river.",
+        "goal": {
+          "guns": "Destroy the 4 machine-gun teams behind the wall",
+          "out": "Bring 12 units back over the crossing",
+          "army": "Keep at least 18 units",
+          "fast": "Win by round 36"
+        },
+        "hint": {
+          "flank": "Keep the guns back and the cavalry ready for the flank."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_02": {
+        "title": "Nancy",
+        "when": "Late August 1914 · Nancy",
+        "story": "The advance into Lorraine failed with heavy losses, and the French fell back. Your corps covered the retreat to Nancy, the city where it is stationed, close to the German border. Now Rupprecht's armies are pressing after you and want to break through.",
+        "brief": "Their heavy howitzers are rolling toward Nancy. Reach them before they reach your city, then hold against the assault that follows.",
+        "goal": {
+          "guns": "Destroy the 4 siege howitzers",
+          "assault": "Beat the assault on Nancy",
+          "farms": "Keep every farm",
+          "army": "Lose at most 16 units"
+        },
+        "hint": {
+          "guns": "Send the dragoons at the guns; keep the machine-gun teams at home."
+        },
+        "lose": {
+          "1": "Nancy is taken",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_03": {
+        "title": "The Saint-Gond Marshes",
+        "when": "September 1914 · Champagne",
+        "story": "Germany has marched through neutral Belgium deep into France, and the French have retreated for days. Now your commander-in-chief Joffre orders them to turn and fight along the river Marne, before Paris. You lead the newly formed Ninth Army against General von Bülow.",
+        "brief": "In August your son was killed. Now your army is the centre of the line. Three causeways cross the marsh: stop them there. Their guard will come round your flank: beat it. Guard your commander against raiders.",
+        "goal": {
+          "guard": "Destroy their guard division",
+          "village": "Take the village behind the marsh",
+          "fast": "Win by round 32",
+          "army": "Keep 16 units"
+        },
+        "hint": {
+          "reserve": "Keep a reserve behind the middle causeway."
+        },
+        "lose": {
+          "1": "Fewer than 8 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_04": {
+        "title": "The Yser",
+        "when": "October 1914 · Flanders",
+        "story": "After the Marne, each side tried again and again to get round the other's open flank, until the fighting neared the sea. Joffre sent you to coordinate with the Belgians and British. The Belgian army has retreated from Antwerp to the little river Yser. A new German army is coming.",
+        "brief": "Belgians, British and French hold the last corner of Belgium. British ships shell the coast, and the sea can drown the plain. Get the lock keepers to the sluice house before the line breaks.",
+        "goal": {
+          "water": "Bring both lock keepers to the sluice house",
+          "out": "Destroy the 4 howitzers they left behind",
+          "allies": "Both allied armies survive",
+          "fleet": "Keep every warship"
+        },
+        "hint": {
+          "fleet": "Lead the keepers along the coast, under cover of your ships."
+        },
+        "lose": {
+          "1": "A lock keeper is lost",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_05": {
+        "title": "Vimy Ridge",
+        "when": "May 1915 · Artois",
+        "story": "The war of movement is over: trenches run from the sea to Switzerland, and part of France is occupied. You command several French armies. While Germany sends troops against Russia, Joffre wants to break through. In the region of Artois the Germans hold Vimy Ridge.",
+        "brief": "Small gains, great losses. An airship shows you their battery behind the ridge. Silence it, take the pillboxes, and watch your flank: their reserves come by train. Guard your commander against raiders. In reality there was no breakthrough.",
+        "goal": {
+          "guns": "Destroy the battery behind the ridge",
+          "line": "Take the 3 pillboxes",
+          "rail": "Beat their reserves",
+          "army": "Lose at most 12 units",
+          "fast": "Win by round 34"
+        },
+        "hint": {
+          "airship": "End each round with the airship near the airfield."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_06": {
+        "title": "The Somme",
+        "when": "September 1916 · River Somme",
+        "story": "Since 1 July French and British have been attacking on the Somme. As Germany assaulted the French fortress city of Verdun, the British carry the main load. You lead the French here. Since August, Hindenburg and Ludendorff have headed the German army.",
+        "brief": "Since July this battle has drawn their troops away from Verdun. Your British ally is pinned between two lines; new tanks will follow. Break through to them. Guard your commander against raiders. In reality there was no breakthrough.",
+        "waiting": {
+          "tanks": "British tanks"
+        },
+        "goal": {
+          "reach": "Reach the British with 6 units",
+          "back": "Destroy the counter-attack",
+          "tanks": "Both British tanks survive",
+          "army": "Keep at least 16 units"
+        },
+        "hint": {
+          "walls": "Howitzers break the walls; the British cannot hold for ever."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_07": {
+        "title": "Amiens in Danger",
+        "when": "March 1918 · Before Amiens",
+        "story": "After the Somme you lost your command, later you returned as chief of the general staff. Now Russia has left the war, and Ludendorff has moved many troops to your front. On 21 March he struck the British before more Americans arrive. On 26 March the Allied leaders turn to you.",
+        "brief": "The Allied line is splitting and the armies are yours to coordinate. Take back the two villages before Amiens, while their waves press on the town.",
+        "goal": {
+          "villages": "Take back the two villages before Amiens",
+          "wave": "Destroy the last wave at Amiens",
+          "british": "The British corps survives",
+          "army": "Lose at most 34 units"
+        },
+        "hint": {
+          "villages": "Take one village at a time and leave a guard at home."
+        },
+        "lose": {
+          "1": "Amiens is taken",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_08": {
+        "title": "The Chemin des Dames",
+        "when": "May 1918 · River Aisne",
+        "story": "You are now commander-in-chief of the Allied armies. In March and April Ludendorff struck mainly the British, and you expect him to do so again. The Chemin des Dames, a ridge above the river Aisne, is held by few divisions, some of them tired British ones sent to rest.",
+        "brief": "You were taken by surprise and the line is gone. Fall back over the river, then silence the gas guns that follow. Do not stand close together near them.",
+        "goal": {
+          "back": "Bring 14 units across the river",
+          "gas": "Destroy the 3 gas guns",
+          "army": "Keep at least 22 units",
+          "fast": "Win by round 30"
+        },
+        "hint": {
+          "gas": "Keep apart: gas also hits the neighbours. Your cannons reach farther."
+        },
+        "lose": {
+          "1": "Fewer than 14 units left before the river is crossed",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_09": {
+        "title": "Out of the Forest",
+        "when": "July 1918 · River Marne",
+        "story": "Since spring Ludendorff has attacked again and again, and one thrust has driven a deep bulge toward Paris. On 15 July he struck once more, on both sides of the city of Reims. Meanwhile American troops keep arriving, and you have been gathering forces for an answer.",
+        "brief": "Their spearhead has crossed the Marne. Your tanks wait in the forest. Strike into their flank, take their airfield and cut the crossing behind them.",
+        "goal": {
+          "flank": "Take their airfield",
+          "cut": "Stand at the crossing with 6 units",
+          "trapped": "Destroy the trapped spearhead",
+          "relief": "Beat the relief force",
+          "tanks": "Lose no more than 2 tanks",
+          "fast": "Win by round 44"
+        },
+        "hint": {
+          "tanks": "Tanks first, infantry close behind them."
+        },
+        "lose": {
+          "1": "Fewer than 12 units are left",
+          "2": "Your commander falls"
+        }
+      },
+      "foch_10": {
+        "title": "The Last Offensive",
+        "when": "August 1918 · Western Front",
+        "story": "Since July the Allies have been attacking. You are now a Marshal of France, the highest rank. Germany's army is worn out, while American soldiers pour in by the hundred thousand. You mean to give Ludendorff no time to recover: one blow is to follow another.",
+        "brief": "Amiens first, then the Argonne, then the Hindenburg Line. Visit the British and American headquarters to bring their armies in. Every round costs lives.",
+        "goal": {
+          "deploy": "Bring 6 tanks to the start line before Amiens",
+          "pillboxes": "Take the 4 pillboxes at Amiens",
+          "argonne": "Destroy their reserve in the Argonne",
+          "line": "Take the fortress on the Hindenburg Line",
+          "allies": "Both allied armies take part",
+          "fast": "End it by round 55"
+        },
+        "hint": {
+          "headquarters": "Visit the British headquarters: the house among their troops on your flank.",
+          "pershing": "Now the American headquarters: the house among their troops, on your other flank."
+        },
+        "act": {
+          "battle": "The attack begins. The pillboxes before Amiens stand in your way.",
+          "decision": "Only the Hindenburg Line is left."
+        },
+        "lose": {
+          "1": "Your city is taken",
+          "2": "Your commander falls"
+        }
       }
     },
     "campaignScreens": {
@@ -7753,8 +8034,8 @@
       "tools": "Tools",
       "startShort": "Start",
       "steps": "Steps",
-      "gap": "{{count}} gap",
-      "gap_plural": "{{count}} gaps"
+      "gap": "{{count}}\u00a0gap",
+      "gap_plural": "{{count}}\u00a0gaps"
     },
     "giveUp": {
       "title": "Give up this game?",
@@ -10503,6 +10784,57 @@
         "oldguard": "Alte Garde",
         "wellington": "Wellingtons Heer",
         "prussians": "Preußen"
+      },
+      "foch_01": {
+        "ridge": "Höhenbesatzung",
+        "flank": "Flankenkorps"
+      },
+      "foch_02": {
+        "column": "Belagerungskolonne",
+        "sixth": "6. Armee"
+      },
+      "foch_03": {
+        "second": "2. Armee",
+        "guard": "Gardedivision",
+        "village": "Dorfbesatzung"
+      },
+      "foch_04": {
+        "belgians": "Belgisches Heer",
+        "british": "Britisches Korps",
+        "fourth": "4. Armee",
+        "dike": "Deichbatterie"
+      },
+      "foch_05": {
+        "line": "Stellung",
+        "battery": "Batterie",
+        "reserve": "Reserve"
+      },
+      "foch_06": {
+        "british": "Britische 4. Armee",
+        "first": "Erste Linie",
+        "second": "2. Armee"
+      },
+      "foch_07": {
+        "british": "Britische 5. Armee",
+        "australians": "Australier",
+        "villages": "Dorfbesatzungen",
+        "eighteenth": "18. Armee"
+      },
+      "foch_08": {
+        "americans": "Amerikaner",
+        "seventh": "7. Armee",
+        "gas": "Gasbatterie"
+      },
+      "foch_09": {
+        "corps": "Briten und Italiener",
+        "spear": "Stoßkeil",
+        "field": "Flugplatzwache",
+        "relief": "Entsatz"
+      },
+      "foch_10": {
+        "british": "Briten",
+        "americans": "Amerikaner",
+        "army": "Heeresgruppe"
       }
     },
     "actionPanel": {
@@ -10838,6 +11170,7 @@
       "perRound": " /Runde"
     },
     "travelButton": {
+      "attacking": "Angriff{{when}}",
       "when": " · ~{{count}} Runde",
       "when_plural": " · ~{{count}} Runden",
       "onTheWay": "Unterwegs{{when}}",
@@ -12188,6 +12521,10 @@
       "builds": "{{name}} baut gleich nach der Ankunft: {{what}}."
     },
     "marchCards": {
+      "attack": "Angriff: {{name}}",
+      "attackThere": "Dort steht ein feindliches Gebäude: Sie gehen hin und greifen es an.",
+      "everyRound": "Sie greifen jede Runde an, bis es fällt oder du stoppst. Bei Gefahr warten sie.",
+      "attackUnits": "Angreifen ({{units}})",
       "march": "Marsch: {{name}}",
       "toTile": "Nach {{tile}} · ",
       "noRoute": "keine bekannte Route, grob in die Richtung",
@@ -13177,6 +13514,10 @@
       "placeFood": "Feld"
     },
     "autoTravel": {
+      "peace": "{{name}}: kein Krieg mehr, Auftrag beendet.",
+      "targetGone": "{{name}}: Ziel gibt es nicht mehr, Auftrag beendet.",
+      "unreachableTarget": "{{name}}: kein Weg zum Ziel, Auftrag beendet.",
+      "tooRisky": "{{name}}: Angriff zu riskant, wartet.",
       "aboard": "{{name}} ist an Bord.",
       "shipFull": "{{name}}: Schiff voll, Auftrag beendet.",
       "shipGone": "{{name}}: Schiff nicht mehr da, Auftrag beendet.",
@@ -13590,6 +13931,9 @@
       "alliance": "Bündnis"
     },
     "travelOrders": {
+      "attackNow": "{{name}}: Angriff auf {{building}}.",
+      "attackIn": "{{name}}: Angriff auf {{building}} in ~{{count}} Runde.",
+      "attackIn_plural": "{{name}}: Angriff auf {{building}} in ~{{count}} Runden.",
       "refusalShipFull": "Schiff voll: niemand steigt ein.",
       "aboard": "{{name}} ist an Bord.",
       "toShip": "{{name}} ist unterwegs zum Schiff: {{count}} Runde.",
@@ -14229,6 +14573,9 @@
           "1": "Dein Feldherr fällt",
           "2": "Deine Stadt fällt",
           "3": "Der Silberkarren ist verloren"
+        },
+        "waiting": {
+          "cart": "Silberkarren"
         }
       },
       "hannibal_02": {
@@ -14346,6 +14693,9 @@
           "1": "Dein Feldherr fällt",
           "2": "Dein Lager fällt",
           "3": "Weniger als 10 Kämpfer übrig"
+        },
+        "waiting": {
+          "mago": "Magos Trupp"
         }
       },
       "hannibal_08": {
@@ -14453,6 +14803,11 @@
           "title": "Napoleon",
           "card": "Toulon 1793. Ein junger Artillerist blickt auf den Hafen: Wer den Hügel hat, hat die Stadt.",
           "epilogue": "Er dankt erneut ab und stirbt 1821 auf St. Helena. Seine Kriege kosteten ungezählte Leben."
+        },
+        "ww1": {
+          "title": "Der Erste Weltkrieg",
+          "card": "Metz 1871. Ein Schüler sieht fremde Soldaten in seiner Stadt und will lernen, wie man Kriege gewinnt.",
+          "epilogue": "11. November 1918: Foch unterschreibt, die Geschütze schweigen. Millionen sind tot, auch sein Sohn."
         }
       },
       "foundations_01": {
@@ -14964,6 +15319,10 @@
           "1": "Deine Stadt fällt",
           "2": "Dein Feldherr fällt",
           "3": "Weniger als 3 Kämpfer sind übrig"
+        },
+        "waiting": {
+          "first": "Befreundete Galeere",
+          "second": "Befreundete Galeere"
         }
       },
       "caesar_02": {
@@ -14979,7 +15338,7 @@
           "fast": "Siege bis Runde 30"
         },
         "hint": {
-          "wood": "Behalte den Wald neben dem Hügel im Auge."
+          "wood": "Halte eine Wache für die Flanke zurück: Ein zweiter Trupp kommt."
         },
         "lose": {
           "1": "Das Lager auf dem Hügel fällt",
@@ -15675,6 +16034,209 @@
         },
         "when": "Oktober 1813 · Leipzig, Sachsen",
         "story": "Die Katastrophe in Russland hat dich den Großteil des Heeres gekostet. Preußen und später Österreich schlossen sich deinen Feinden an, auch Schweden kämpft mit. Mit neuen, jungen Soldaten hast du noch gesiegt, doch deine Marschälle wurden geschlagen. Sachsens König hält zu dir."
+      },
+      "foch_01": {
+        "title": "Lothringen",
+        "when": "August 1914 · Lothringen",
+        "story": "Du bist Ferdinand Foch, ein französischer General. Frankreich ist im Krieg mit Deutschland und will 1871 verlorenes Land zurück. Du führst das XX. Korps, einen großen Truppenverband, von Nancy nach Lothringen. Die deutschen Armeen dort führt Kronprinz Rupprecht von Bayern.",
+        "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und durch den Wald rücken weitere Truppen auf deine Flanke vor. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
+        "goal": {
+          "guns": "Vernichte die 4 MG-Trupps hinter der Mauer",
+          "out": "Bring 12 Einheiten über die Furt zurück",
+          "army": "Behalte mindestens 18 Einheiten",
+          "fast": "Siege bis Runde 36"
+        },
+        "hint": {
+          "flank": "Halte die Geschütze hinten und die Reiter für die Flanke bereit."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_02": {
+        "title": "Nancy",
+        "when": "Ende August 1914 · Nancy",
+        "story": "Der Vorstoß nach Lothringen ist unter schweren Verlusten gescheitert, die Franzosen sind zurückgewichen. Dein Korps hat den Rückzug gedeckt bis Nancy, wo es stationiert ist, nahe der deutschen Grenze. Nun drängen Rupprechts Armeen nach und wollen durchbrechen.",
+        "brief": "Ihre schweren Haubitzen rollen auf Nancy zu. Erreiche sie, ehe sie deine Stadt erreichen, und halte dann dem Sturm stand, der folgt.",
+        "goal": {
+          "guns": "Zerstöre die 4 Belagerungshaubitzen",
+          "assault": "Schlage den Sturm auf Nancy zurück",
+          "farms": "Behalte jede Farm",
+          "army": "Verliere höchstens 16 Einheiten"
+        },
+        "hint": {
+          "guns": "Schick die Dragoner auf die Geschütze; die MG-Trupps bleiben daheim."
+        },
+        "lose": {
+          "1": "Nancy fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_03": {
+        "title": "Die Sümpfe von Saint-Gond",
+        "when": "September 1914 · Champagne",
+        "story": "Deutschland ist durch das neutrale Belgien tief nach Frankreich vorgerückt, tagelang wichen die Franzosen zurück. Nun befiehlt Oberbefehlshaber Joffre die Wende an der Marne, vor Paris. Du führst die neu gebildete 9. Armee, dir gegenüber steht General von Bülow.",
+        "brief": "Im August ist dein Sohn gefallen. Nun ist deine Armee die Mitte der Front. Drei Dämme führen durch den Sumpf: Halte sie auf. Ihre Garde kommt um deine Flanke herum: Schlag sie. Schütze deinen Feldherrn vor Überfällen.",
+        "goal": {
+          "guard": "Vernichte ihre Gardedivision",
+          "village": "Nimm das Dorf hinter dem Sumpf ein",
+          "fast": "Siege bis Runde 32",
+          "army": "Behalte 16 Einheiten"
+        },
+        "hint": {
+          "reserve": "Halte eine Reserve hinter dem mittleren Damm."
+        },
+        "lose": {
+          "1": "Weniger als 8 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_04": {
+        "title": "Die Yser",
+        "when": "Oktober 1914 · Flandern",
+        "story": "Nach der Marne suchte jede Seite immer wieder die offene Flanke der anderen, bis die Kämpfe fast ans Meer reichten. Joffre schickte dich zu Belgiern und Briten, um das Vorgehen abzustimmen. Belgiens Heer wich von Antwerpen an den kleinen Fluss Yser. Eine neue deutsche Armee naht.",
+        "brief": "Belgier, Briten und Franzosen halten den letzten Zipfel Belgiens. Britische Schiffe beschießen die Küste, und das Meer kann die Ebene fluten. Bring die Schleusenwärter zum Schleusenhaus, bevor die Front bricht.",
+        "goal": {
+          "water": "Bring beide Schleusenwärter zum Schleusenhaus",
+          "out": "Zerstöre die 4 zurückgelassenen Haubitzen",
+          "allies": "Beide verbündeten Armeen überleben",
+          "fleet": "Behalte alle Kriegsschiffe"
+        },
+        "hint": {
+          "fleet": "Führ die Wärter an der Küste entlang, im Schutz deiner Schiffe."
+        },
+        "lose": {
+          "1": "Ein Schleusenwärter fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_05": {
+        "title": "Die Höhe von Vimy",
+        "when": "Mai 1915 · Artois",
+        "story": "Der Bewegungskrieg ist vorbei: Gräben reichen vom Meer bis zur Schweiz, Frankreich ist teils besetzt. Du befehligst mehrere französische Armeen. Während Deutschland gegen Russland kämpft, will Joffre durchbrechen. In Artois halten die Deutschen die Höhe von Vimy.",
+        "brief": "Kleine Gewinne, große Verluste. Ein Luftschiff zeigt dir ihre Batterie hinter dem Rücken. Bring sie zum Schweigen, nimm die Bunker und achte auf die Flanke: Ihre Reserven kommen mit dem Zug. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
+        "goal": {
+          "guns": "Zerstöre die Batterie hinter dem Höhenzug",
+          "line": "Nimm die 3 Bunker ein",
+          "rail": "Schlage ihre Reserven",
+          "army": "Verliere höchstens 12 Einheiten",
+          "fast": "Siege bis Runde 34"
+        },
+        "hint": {
+          "airship": "Beende jede Runde mit dem Luftschiff nahe am Flugplatz."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_06": {
+        "title": "Die Somme",
+        "when": "September 1916 · An der Somme",
+        "story": "Seit dem 1. Juli greifen Franzosen und Briten an der Somme an. Weil Deutschland die Festungsstadt Verdun bestürmt, tragen die Briten die Hauptlast. Du führst hier die Franzosen. Seit August leiten Hindenburg und Ludendorff das deutsche Heer.",
+        "brief": "Seit Juli zieht diese Schlacht ihre Truppen von Verdun ab. Dein britischer Verbündeter steckt zwischen zwei Linien fest; neue Panzer folgen. Brich zu ihm durch. Schütze deinen Feldherrn vor Überfällen. In Wirklichkeit gelang kein Durchbruch.",
+        "waiting": {
+          "tanks": "Britische Panzer"
+        },
+        "goal": {
+          "reach": "Erreiche die Briten mit 6 Einheiten",
+          "back": "Zerschlage den Gegenangriff",
+          "tanks": "Beide britischen Panzer überstehen",
+          "army": "Behalte mindestens 16 Einheiten"
+        },
+        "hint": {
+          "walls": "Haubitzen brechen die Mauern; die Briten halten nicht ewig."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_07": {
+        "title": "Amiens in Gefahr",
+        "when": "März 1918 · Vor Amiens",
+        "story": "Nach der Somme verlorst du dein Kommando, später kamst du als Generalstabschef zurück. Russland ist aus dem Krieg, und Ludendorff hat viele Truppen an deine Front geholt. Am 21. März traf er die Briten, ehe mehr Amerikaner kommen. Am 26. März wenden sich die Verbündeten an dich.",
+        "brief": "Die alliierte Front reißt, und du koordinierst die Armeen. Erobere die beiden Dörfer vor Amiens zurück, während ihre Wellen auf die Stadt drängen.",
+        "goal": {
+          "villages": "Erobere die beiden Dörfer vor Amiens zurück",
+          "wave": "Vernichte die letzte Welle vor Amiens",
+          "british": "Das britische Korps überlebt",
+          "army": "Verliere höchstens 34 Einheiten"
+        },
+        "hint": {
+          "villages": "Nimm ein Dorf nach dem anderen und lass eine Wache zurück."
+        },
+        "lose": {
+          "1": "Amiens fällt",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_08": {
+        "title": "Der Chemin des Dames",
+        "when": "Mai 1918 · An der Aisne",
+        "story": "Du führst jetzt alle alliierten Armeen. Im März und April traf Ludendorff vor allem die Briten, und du erwartest dort den nächsten Schlag. Der Chemin des Dames, ein Höhenrücken an der Aisne, ist nur von wenigen Divisionen besetzt, auch von müden Briten, die ruhen sollten.",
+        "brief": "Du wurdest überrumpelt, die Linie ist weg. Geh über den Fluss zurück und bring dann die nachrückenden Gasgeschütze zum Schweigen. Stell deine Einheiten in ihrer Nähe nicht dicht zusammen.",
+        "goal": {
+          "back": "Bring 14 Einheiten über den Fluss",
+          "gas": "Zerstöre die 3 Gasgeschütze",
+          "army": "Behalte mindestens 22 Einheiten",
+          "fast": "Siege bis Runde 30"
+        },
+        "hint": {
+          "gas": "Halte Abstand: Gas trifft auch die Nachbarn. Deine Geschütze reichen weiter."
+        },
+        "lose": {
+          "1": "Vor dem Übergang weniger als 14 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_09": {
+        "title": "Aus dem Wald",
+        "when": "Juli 1918 · An der Marne",
+        "story": "Seit dem Frühjahr greift Ludendorff immer wieder an, und ein Stoß hat eine tiefe Ausbuchtung Richtung Paris getrieben. Am 15. Juli schlug er erneut zu, beiderseits der Stadt Reims. Indessen kommen immer mehr Amerikaner an, und du hast Kräfte für eine Antwort gesammelt.",
+        "brief": "Ihre Spitze steht jenseits der Marne. Deine Panzer warten im Wald. Stoß in ihre Flanke, nimm ihren Flugplatz und schneide ihnen die Furt ab.",
+        "goal": {
+          "flank": "Nimm ihren Flugplatz ein",
+          "cut": "Steh mit 6 Einheiten an der Furt",
+          "trapped": "Vernichte den eingeschlossenen Stoßkeil",
+          "relief": "Schlage den Entsatz",
+          "tanks": "Verliere höchstens 2 Panzer",
+          "fast": "Siege bis Runde 44"
+        },
+        "hint": {
+          "tanks": "Die Panzer voran, die Infanterie dicht dahinter."
+        },
+        "lose": {
+          "1": "Weniger als 12 Einheiten übrig sind",
+          "2": "Dein Feldherr fällt"
+        }
+      },
+      "foch_10": {
+        "title": "Die letzte Offensive",
+        "when": "August 1918 · Westfront",
+        "story": "Seit Juli greifen die Alliierten an. Du bist nun Marschall von Frankreich, das ist der höchste Rang. Das deutsche Heer ist erschöpft, während amerikanische Soldaten zu Hunderttausenden eintreffen. Ludendorff soll sich nicht erholen: Schlag soll auf Schlag folgen.",
+        "brief": "Erst Amiens, dann die Argonnen, dann die Hindenburglinie. Besuche das britische und das amerikanische Hauptquartier, um ihre Armeen dazuzuholen. Jede Runde kostet Leben.",
+        "goal": {
+          "deploy": "Bring 6 Panzer an die Sturmlinie vor Amiens",
+          "pillboxes": "Nimm die 4 Bunker bei Amiens ein",
+          "argonne": "Vernichte ihre Reserve in den Argonnen",
+          "line": "Nimm die Festung an der Hindenburglinie ein",
+          "allies": "Beide verbündeten Armeen greifen mit an",
+          "fast": "Beende es bis Runde 55"
+        },
+        "hint": {
+          "headquarters": "Besuche das britische Hauptquartier: das Haus bei ihren Truppen an deiner Flanke.",
+          "pershing": "Nun das amerikanische Hauptquartier: das Haus bei ihren Truppen an deiner anderen Flanke."
+        },
+        "act": {
+          "battle": "Der Angriff beginnt. Vor Amiens stehen die Bunker im Weg.",
+          "decision": "Jetzt bleibt nur die Hindenburglinie."
+        },
+        "lose": {
+          "1": "Deine Stadt fällt",
+          "2": "Dein Feldherr fällt"
+        }
       }
     },
     "campaignScreens": {

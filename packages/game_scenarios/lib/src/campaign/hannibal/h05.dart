@@ -4,7 +4,7 @@ import '../mission_kit.dart';
 import '../sketch.dart';
 import 'hannibal_kit.dart';
 
-/// 5. The Alps, 218 BC: up to the pass and down into Italy, through three ambushes.
+/// 5. The Alps, 218 BC: up to the pass and down into Italy, through four ambushes.
 final hannibalAlps = mission(
   id: 'hannibal_05',
   title: 'The Alps',
@@ -26,7 +26,14 @@ final hannibalAlps = mission(
       ...block(UnitType.soldierTroop, 5, 10, 12, width: 3), ...block(UnitType.rider, 8, 10, 4), ...block(UnitType.archer, 4, 10, 3),
       ...block(UnitType.warElephant, 2, 14, 4, width: 4), ...block(UnitType.farmer, 2, 9, 2, width: 2),
     ], techs: punicTechs, stock: stock(food: 5200)),
-    scripted('tribes', 'Mountain tribes', SeatRole.assault, [house(24, 10)]),
+    scripted('tribes', 'Mountain tribes', SeatRole.guard, [
+      house(24, 10),
+      // Four ambushes, in sight from the start.
+      troop(18, 11, 'first'), troop(18, 12, 'first'), troop(19, 11, 'first'), troop(19, 12, 'first'), bowman(20, 11, 'first'), bowman(20, 12, 'first'),
+      troop(21, 4, 'long'), troop(21, 5, 'long'), troop(22, 4, 'long'), bowman(23, 4, 'long'),
+      troop(30, 11, 'second'), troop(30, 12, 'second'), troop(30, 13, 'second'), troop(31, 11, 'second'), bowman(32, 12, 'second'), bowman(32, 13, 'second'),
+      troop(37, 8, 'third'), troop(37, 9, 'third'), troop(37, 16, 'third'), troop(37, 17, 'third'), bowman(38, 8, 'third'), bowman(38, 17, 'third'),
+    ]),
     scripted('town', 'Taurini', SeatRole.guard, [house(42, 12)]),
   ],
   wars: warWith(['tribes']),
@@ -36,22 +43,17 @@ final hannibalAlps = mission(
       Stage('italy', [Goal('italy', Units(min: 10, area: Area(36, 7, 44, 18)))]),
     ],
     triggers: const [
-      Trigger('first', Units(area: Area(12, 11, 14, 12)), [
-        Spawn('tribes', [(UnitType.soldierTroop, 18, 11), (UnitType.soldierTroop, 18, 12), (UnitType.soldierTroop, 19, 11),
-          (UnitType.soldierTroop, 19, 12), (UnitType.archer, 20, 11), (UnitType.archer, 20, 12)], tag: 'first'),
-      ]),
-      Trigger('long', Units(area: Area(11, 4, 14, 5)), [
-        Spawn('tribes', [(UnitType.soldierTroop, 21, 4), (UnitType.soldierTroop, 21, 5), (UnitType.soldierTroop, 22, 4),
-          (UnitType.archer, 23, 4)], tag: 'long'),
-      ]),
-      Trigger('second', Units(area: Area(23, 10, 27, 13)), [
-        Spawn('tribes', [(UnitType.soldierTroop, 30, 11), (UnitType.soldierTroop, 30, 12), (UnitType.soldierTroop, 30, 13),
-          (UnitType.soldierTroop, 31, 11), (UnitType.archer, 32, 12), (UnitType.archer, 32, 13)], tag: 'second'),
-      ]),
-      Trigger('third', Units(area: Area(33, 11, 35, 13)), [
-        Spawn('tribes', [(UnitType.soldierTroop, 37, 8), (UnitType.soldierTroop, 37, 9), (UnitType.soldierTroop, 37, 16),
-          (UnitType.soldierTroop, 37, 17), (UnitType.archer, 38, 8), (UnitType.archer, 38, 17)], tag: 'third'),
-      ]),
+      Trigger('first', AnyOf([Units(area: Area(12, 11, 14, 12)), GroupStruck({'first'})]), []),
+      Trigger('long', AnyOf([Units(area: Area(11, 4, 14, 5)), GroupStruck({'long'})]), []),
+      Trigger('second', AnyOf([Units(area: Area(23, 10, 27, 13)), GroupStruck({'second'})]), []),
+      Trigger('third', AnyOf([Units(area: Area(33, 11, 35, 13)), GroupStruck({'third'})]), []),
+    ],
+    // An ambush moves once the march reaches it, or it is hit from afar.
+    orders: const [
+      Order('tribes', Assault(), groups: {'first'}, when: Fired('first')),
+      Order('tribes', Assault(), groups: {'long'}, when: Fired('long')),
+      Order('tribes', Assault(), groups: {'second'}, when: Fired('second')),
+      Order('tribes', Assault(), groups: {'third'}, when: Fired('third')),
     ],
     defeat: const [commanderLost, Not(Units(min: 10))],
     roundLimit: 70,

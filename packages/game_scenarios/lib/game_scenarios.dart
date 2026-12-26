@@ -2,6 +2,7 @@
 library;
 
 export 'src/campaign/campaign.dart';
+export 'src/campaign/ww1/ww1.dart' show ww1Missions;
 export 'src/europe_2020/europe_2020.dart';
 export 'src/europe_medieval/europe_medieval.dart';
 export 'src/scenario_catalog.dart';
