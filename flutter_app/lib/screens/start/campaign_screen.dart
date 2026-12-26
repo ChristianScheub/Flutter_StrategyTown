@@ -340,8 +340,11 @@ class _ChapterListState extends State<_ChapterList> {
               Text('$number. ${context.t('campaign:chapters.${chapter.id}.title')}',
                   style: const TextStyle(color: HudStyle.gold, fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
-              Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
-              if (!FullVersion.access.chapter(chapter.id)) const _NeedsFullVersion(),
+              // A locked chapter says only that; "open" beside the lock would read as playable.
+              if (FullVersion.access.chapter(chapter.id))
+                Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 13))
+              else
+                const _NeedsFullVersion(),
               Text(context.t('campaign:starsOf', args: {'won': starsWon(chapter, widget.stars), 'all': chapter.missions.length * 3}),
                   style: const TextStyle(color: HudStyle.muted, fontSize: 13)),
               if (last) Text(context.t('campaignScreens:lastPlayed'), style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w700)),
@@ -388,8 +391,10 @@ class _ChapterCard extends StatelessWidget {
       Text(context.t('campaign:chapters.${chapter.id}.title'),
           style: const TextStyle(color: HudStyle.gold, fontSize: 22, fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
-      Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 14)),
-      if (!FullVersion.access.chapter(chapter.id)) const _NeedsFullVersion(),
+      if (FullVersion.access.chapter(chapter.id))
+        Text.rich(signAndWord(state.icon, context.t(state.textKey)), style: const TextStyle(color: HudStyle.text, fontSize: 14))
+      else
+        const _NeedsFullVersion(),
     ];
     final tail = <Widget>[
       if (last)

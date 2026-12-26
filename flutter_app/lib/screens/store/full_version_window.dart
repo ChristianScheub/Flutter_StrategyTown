@@ -8,6 +8,7 @@ import '../../services/store/access.dart';
 import '../../services/store/full_version.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/hud_window.dart';
+import '../../ui3d/hud/scroll_hint.dart';
 
 /// The smallest size of what one taps here and on the locks that lead here.
 const fullVersionTouch = 48.0;
@@ -184,15 +185,19 @@ class _OfferState extends State<_Offer> {
         ),
       ]),
     ];
-    const padding = EdgeInsets.fromLTRB(16, 12, 16, 16);
     if (!FullVersionWindow._low(MediaQuery.sizeOf(context))) {
-      return ListView(padding: padding, children: [...info, const SizedBox(height: 14), ...actions]);
+      return _column([...info, const SizedBox(height: 14), ...actions]);
     }
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Expanded(child: ListView(padding: padding, children: info)),
-      Expanded(
-        child: ListView(padding: padding, children: [for (final action in actions) SizedBox(width: double.infinity, child: action)]),
-      ),
+      Expanded(child: _column(info)),
+      Expanded(child: _column(actions)),
     ]);
   }
+
+  /// With large text not everything fits: the sign says that more lies below.
+  Widget _column(List<Widget> children) => ScrollHint(
+        fill: true,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
 }
