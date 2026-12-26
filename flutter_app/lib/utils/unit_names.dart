@@ -16,9 +16,12 @@ String nameOfUnits(BuildContext? context, GameState state, UnitType type, Iterab
   return tag == null ? kind : namedText(context, 'campaign:${state.scenario!.id}.unit.$tag', kind, count: count);
 }
 
+/// What [unit] is called, see [nameOfUnits].
+String unitNameIn(BuildContext? context, GameState state, Unit unit) => nameOfUnits(context, state, unit.type, [unit]);
+
 /// A short name for a group of units by kind, the largest first:
 /// "33 Knights + 2 Archers", "40 Musketeers + 12 Knights + 3 more".
-String armyName(Iterable<Unit> units, [GameState? state]) {
+String armyName(Iterable<Unit> units, GameState state) {
   final byType = <UnitType, List<Unit>>{};
   for (final u in units) {
     (byType[u.type] ??= []).add(u);
@@ -28,7 +31,7 @@ String armyName(Iterable<Unit> units, [GameState? state]) {
     ..sort((a, b) => b.value.length != a.value.length ? b.value.length.compareTo(a.value.length) : a.key.index.compareTo(b.key.index));
   final shown = [
     for (final e in kinds.take(2))
-      '${e.value.length} ${state == null ? troopName(e.key, e.value.length) : nameOfUnits(null, state, e.key, e.value, count: e.value.length)}'
+      '${e.value.length} ${nameOfUnits(null, state, e.key, e.value, count: e.value.length)}'
   ];
   final rest = kinds.skip(2).fold<int>(0, (n, e) => n + e.value.length);
   return [...shown, if (rest > 0) tr('unitNames:more', args: {'count': rest})].join(' + ');

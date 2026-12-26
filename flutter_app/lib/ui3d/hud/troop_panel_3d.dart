@@ -452,6 +452,8 @@ class TroopAttackCard extends StatelessWidget {
 /// turn, or my other units stand there (tapping them may have meant to select
 /// them).
 class TroopMoveCard extends StatelessWidget with ScrollsItself {
+  /// What the units are called where that is not their kind's name.
+  final String? kind;
   final UnitType type;
   final int movers;
   final int chosen;
@@ -478,6 +480,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
   const TroopMoveCard({
     super.key,
     required this.type,
+    this.kind,
     required this.movers,
     required this.chosen,
     required this.there,
@@ -532,7 +535,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
         Expanded(
           child: Text(context.t(
               ship == null ? 'troopPanel:moveHere' : plane ? 'troopPanel:boardPlaneHere' : 'troopPanel:boardHere',
-              args: {'movers': movers, 'troop': type.nameIn(context, count: movers)}),
+              args: {'movers': movers, 'troop': kind ?? type.nameIn(context, count: movers)}),
               style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
         ),
       ]),
@@ -553,7 +556,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
       if (building != null)
         Text(context.t('troopPanel:buildingThere', args: {'building': building ?? ''}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
       for (final u in displaced)
-        Text(context.t('troopPanel:seat', args: {'name': u.type.nameIn(context), 'x': u.position.x, 'y': u.position.y}),
+        Text(context.t('troopPanel:seat', args: {'name': (u.type == type ? kind : null) ?? u.type.nameIn(context), 'x': u.position.x, 'y': u.position.y}),
             style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
       if (exposed)
         Text(context.t('troopPanel:nextToEnemy'),

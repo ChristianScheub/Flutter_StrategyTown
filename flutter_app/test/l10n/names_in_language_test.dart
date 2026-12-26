@@ -65,7 +65,7 @@ void main() {
     expect(ResourceType.wood.wordIn(context), 'Holz');
     expect(tech.nameIn(context), 'Ein Fortschritt');
     // Without a context too: the sentences built outside the widgets follow the app.
-    expect(armyName([unit(UnitType.knight), unit(UnitType.knight), unit(UnitType.archer)]), '2 Ritter + 1 Bogenschütze');
+    expect(armyName([unit(UnitType.knight), unit(UnitType.knight), unit(UnitType.archer)], GameState.empty()), '2 Ritter + 1 Bogenschütze');
     expect(troopName(UnitType.archer, 3), 'Bogenschützen');
     expect(eraNameIn(null, 1), 'Erstes Zeitalter');
     // A sentence of the engine names its resources too, even where its template is still English.

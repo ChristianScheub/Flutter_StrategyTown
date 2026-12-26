@@ -149,15 +149,15 @@ class TapDispatcher {
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
                   for (final u in list)
-                    row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:unit'), () => m.onUnitTap(u.id))
+                    row(context, ModelIcon.unit(u.type), m.unitName?.call(u.type, [u]) ?? u.type.nameIn(context), context.t('tapDispatcher:unit'), () => m.onUnitTap(u.id))
                 else if (list.length == 1)
-                  row(context, ModelIcon.unit(type), type.nameIn(context), context.t('tapDispatcher:unit'), () => m.onUnitTap(list.single.id))
+                  row(context, ModelIcon.unit(type), m.unitName?.call(type, list) ?? type.nameIn(context), context.t('tapDispatcher:unit'), () => m.onUnitTap(list.single.id))
                 else
-                  row(context, ModelIcon.unit(type), '${list.length} ${type.nameIn(context, count: list.length)}', context.t('tapDispatcher:troop'),
+                  row(context, ModelIcon.unit(type), '${list.length} ${m.unitName?.call(type, list) ?? type.nameIn(context, count: list.length)}', context.t('tapDispatcher:troop'),
                       () => onTroop(position, type),
                       note: context.t('tapDispatcher:ready', args: {'ready': list.where((u) => u.canAct).length, 'total': list.length})),
               for (final u in aboard)
-                row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:onBoard'), () => m.onUnitTap(u.id)),
+                row(context, ModelIcon.unit(u.type), m.unitName?.call(u.type, [u]) ?? u.type.nameIn(context), context.t('tapDispatcher:onBoard'), () => m.onUnitTap(u.id)),
             ],
           ),
         ),

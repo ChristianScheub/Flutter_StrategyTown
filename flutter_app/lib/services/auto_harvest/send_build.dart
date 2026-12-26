@@ -78,6 +78,7 @@ class SendBuild {
   /// Whether [unit] builds anything at all (a destination then asks what to
   /// build there).
   static bool isBuilder(GameState state, Unit unit) {
+    if (ObjectiveLibrary.namedTagOf(state, unit.id) != null) return false;
     final ready = rested(state, unit);
     for (final type in BuildRules.unitBuildableTypes) {
       final r = BuildRules.buildWithUnit(ready, unit.ownerID, unit.id, type);

@@ -69,6 +69,9 @@ class MapDescription {
   /// The ground the current goals of a mission are about, outlined on the map.
   final List<Area> goalAreas;
 
+  /// What the units of a kind are called where they stand together, for the chooser of a tile (null: by their kind).
+  final String Function(UnitType type, List<Unit> units)? unitName;
+
   /// The player's own units a mission names.
   final List<WaitingUnit> named;
   final List<WaitingUnit> waiting;
@@ -124,6 +127,7 @@ class MapDescription {
     this.arrivals = const [],
     this.goalAreas = const [],
     this.named = const [],
+    this.unitName,
     this.waiting = const [],
     this.onNearWaiting,
     this.rallyPath = const [],

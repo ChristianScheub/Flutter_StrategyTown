@@ -1,6 +1,7 @@
 // A unit a mission needs carries its name, moves, and takes no worker's order.
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_explore_service.dart';
+import 'package:flutter_city_frontend/services/auto_harvest/send_build.dart';
 import 'package:flutter_city_frontend/ui3d/hud/waiting_units.dart';
 import 'package:flutter_city_frontend/utils/unit_names.dart';
 import 'package:flutter_city_frontend/widgets/auto_harvest_toggle.dart';
@@ -11,7 +12,7 @@ import 'package:game_scenarios/game_scenarios.dart';
 void main() {
   setUpAll(Campaign.install);
 
-  test('every unit a mission names has its name in every language, and the tag is a unit of the player', () {
+  test('every tag a mission names has a name, singular and plural', () {
     for (final mission in Campaign.missions) {
       final objectives = ObjectiveLibrary.of(mission.id);
       for (final tag in objectives.named) {
@@ -32,6 +33,7 @@ void main() {
     expect(HarvestRules.harvest(state, side, cart.id).error, ActionError.missionLocked);
     expect(AutoHarvestToggle.offeredFor(state, cart), isFalse);
     expect(AutoExploreService.canExplore(state, cart), isFalse);
+    expect(SendBuild.isBuilder(state, cart), isFalse);
     final signs = WaitingUnit.named(state, (mission, tag, count) => count > 1 ? 'Carts' : 'Cart');
     expect(signs, isNotEmpty);
     expect(signs.map((s) => s.place).toSet(), hasLength(signs.length));

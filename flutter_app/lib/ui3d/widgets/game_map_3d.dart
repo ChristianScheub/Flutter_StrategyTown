@@ -119,6 +119,9 @@ class GameMap3D extends StatefulWidget {
   /// The ground the current goals of a mission are about, outlined on the map.
   final List<Area> goalAreas;
 
+  /// What the units of a kind are called where they stand together, for the chooser of a tile (null: by their kind).
+  final String Function(UnitType type, List<Unit> units)? unitName;
+
   /// The player's own units a mission names, with the sign each group of them carries.
   final List<WaitingUnit> named;
   final List<WaitingUnit> waiting;
@@ -239,6 +242,7 @@ class GameMap3D extends StatefulWidget {
     this.arrivals = const [],
     this.goalAreas = const [],
     this.named = const [],
+    this.unitName,
     this.waiting = const [],
     this.onNearWaiting,
     this.rallyPath = const [],
@@ -332,6 +336,7 @@ class GameMap3D extends StatefulWidget {
         arrivals: map.arrivals,
         goalAreas: map.goalAreas,
         named: map.named,
+        unitName: map.unitName,
         waiting: map.waiting,
         onNearWaiting: map.onNearWaiting,
         rallyPath: map.rallyPath,
@@ -1688,15 +1693,15 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
                   for (final u in list)
-                    row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(u.id))
+                    row(context, ModelIcon.unit(u.type), widget.unitName?.call(u.type, [u]) ?? u.type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(u.id))
                 else if (list.length == 1)
-                  row(context, ModelIcon.unit(type), type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(list.single.id))
+                  row(context, ModelIcon.unit(type), widget.unitName?.call(type, list) ?? type.nameIn(context), context.t('tapDispatcher:unit'), () => widget.onUnitTap(list.single.id))
                 else
-                  row(context, ModelIcon.unit(type), '${list.length} ${type.nameIn(context, count: list.length)}', context.t('tapDispatcher:troop'),
+                  row(context, ModelIcon.unit(type), '${list.length} ${widget.unitName?.call(type, list) ?? type.nameIn(context, count: list.length)}', context.t('tapDispatcher:troop'),
                       () => onTroop(position, type),
                       note: context.t('tapDispatcher:ready', args: {'ready': list.where((u) => u.canAct).length, 'total': list.length})),
               for (final u in aboard)
-                row(context, ModelIcon.unit(u.type), u.type.nameIn(context), context.t('tapDispatcher:onBoard'), () => widget.onUnitTap(u.id)),
+                row(context, ModelIcon.unit(u.type), widget.unitName?.call(u.type, [u]) ?? u.type.nameIn(context), context.t('tapDispatcher:onBoard'), () => widget.onUnitTap(u.id)),
             ],
           ),
         ),

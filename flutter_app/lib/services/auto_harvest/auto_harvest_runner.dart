@@ -488,7 +488,7 @@ class AutoHarvestRunner extends ChangeNotifier {
     for (final id in unitIds) {
       final unit = GameState.unitById(state.units, id);
       if (unit == null || !(orderOf(id)?.assault ?? false)) continue;
-      final name = unit.type.nameIn(null);
+      final name = unitNameIn(null, read(), unit);
       if (travelRisky(state, unit)) return tr('autoTravel:tooRisky', args: {'name': name});
       if (travelWaitsFor(state, unit) != null) return tr('autoTravel:waitsInReach', args: {'name': name});
     }
@@ -812,7 +812,8 @@ class AutoHarvestRunner extends ChangeNotifier {
       for (final id in ids) {
         final was = GameState.unitById(before.units, id);
         final now = GameState.unitById(next.units, id);
-        final name = (was ?? now)?.type.nameIn(null) ?? tr('autoHarvestNotes:unitFallback');
+        final unit = was ?? now;
+        final name = unit == null ? tr('autoHarvestNotes:unitFallback') : unitNameIn(null, read(), unit);
         final group = _orders[id]?.group;
         void leave(int why) => (left[group!] ??= [0, 0, 0])[why]++;
         if (now == null) {
@@ -1064,7 +1065,8 @@ class AutoHarvestRunner extends ChangeNotifier {
               _orders.remove(id);
               _stuck.remove(id);
               changed = true;
-              final name = GameState.unitById(read().units, id)?.type.nameIn(null) ?? tr('autoHarvestNotes:unitFallback');
+              final unit = GameState.unitById(read().units, id);
+              final name = unit == null ? tr('autoHarvestNotes:unitFallback') : unitNameIn(null, read(), unit);
               notices.add(AutoNotice(id, AutoNoticeKind.removed, tr('autoHarvestNotes:stuckTravel', args: {'name': name})));
             }
           } else {
@@ -1280,7 +1282,7 @@ class AutoHarvestRunner extends ChangeNotifier {
           final name = armyName([
             for (final id in ids)
               ?GameState.unitById(now.units, id),
-          ]);
+          ], now);
           _orders.removeWhere((_, o) => o.group == group);
           notices.add(AutoNotice(ids.first, AutoNoticeKind.removed, tr('autoHarvestNotes:marchStuck', args: {'name': name})));
           changed = true;

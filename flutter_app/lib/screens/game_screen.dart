@@ -2217,7 +2217,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         icon: Icons.touch_app,
         text: site != null
             ? context.t('gameScreen:tapCityTile', args: {'name': site.nameIn(context)})
-            : context.t('travelButton:tapDestination', args: {'name': unit.type.nameIn(context)}),
+            : context.t('travelButton:tapDestination', args: {'name': unitNameIn(context, state, unit)}),
         onCancel: () {
           ref.read(travelPickProvider.notifier).state = null;
           ref.read(buildSitePickProvider.notifier).state = null;
@@ -2341,6 +2341,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       rallyFlags: _rallyFlags(gameState),
       arrivals: Coming.of(gameState),
       goalAreas: PartNews.goalAreas(gameState),
+      unitName: (type, units) => nameOfUnits(context, gameState, type, units, count: units.length),
       named: WaitingUnit.named(gameState,
           (mission, tag, count) => context.t('campaign:$mission.unit.$tag', count: count, fallback: '')),
       waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
@@ -2942,6 +2943,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       return TroopMoveCard(
         key: ValueKey('troop-move-${move.to}'),
         type: troop.type,
+        kind: nameOfUnits(context, state, troop.type, troop.units, count: troop.size),
         movers: move.movers,
         chosen: move.chosen,
         there: [for (final t in move.there) (t.type, t.size)],
@@ -3123,10 +3125,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return true;
   }
 
-  /// "Architect 2" for one of the player's architects (null: not one).
+  /// The name a mission gives [unit], or its kind's.
   String? _missionName(GameState state, Unit? unit) =>
       unit == null ? null : nameOfUnits(context, state, unit.type, [unit]);
 
+  /// "Architect 2" for one of the player's architects (null: not one).
   String? _architectName(GameState state, Unit? unit, BlueprintRunner blueprints) =>
       unit != null && unit.type == UnitType.architect && unit.ownerID == state.currentPlayerId
           ? context.t('blueprint:architectName', args: {'n': blueprints.numberOf(unit)})
@@ -3234,7 +3237,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final refused = AutoTravelService.check(state, unit, position);
       if (refused != null) {
         // The destination is still waited for (and an open "what to build" sheet stays).
-        _say(TravelButton.refusalText(unit.type.nameIn(context), refused));
+        _say(TravelButton.refusalText(unitNameIn(context, ref.read(gameStateProvider), unit), refused));
         return true;
       }
       ref.read(buildSitePickProvider.notifier).state = null;
@@ -3248,7 +3251,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final refused = AutoTravelService.check(state, unit, position);
       if (refused != null) {
         if (draft != null && position == draft.destination) return true;
-        _say(TravelButton.refusalText(unit.type.nameIn(context), refused));
+        _say(TravelButton.refusalText(unitNameIn(context, ref.read(gameStateProvider), unit), refused));
         // A wrong first tap keeps waiting for the destination.
         return true;
       }

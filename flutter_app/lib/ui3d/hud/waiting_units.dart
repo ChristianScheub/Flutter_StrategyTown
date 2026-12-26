@@ -41,11 +41,13 @@ class WaitingUnit {
     if (progress == null || progress.verdict != null) return const [];
     final mission = scenario!.id;
     final result = <WaitingUnit>[];
-    final taken = <Position>{};
+    final taken = <Position, int>{};
     for (final tag in ObjectiveLibrary.of(mission).named) {
       final ids = {...?progress.tags[tag]};
       for (final unit in state.units) {
-        if (ids.contains(unit.id) && unit.ownerID == progress.side && !state.isEmbarked(unit.id) && taken.add(unit.position)) {
+        if (ids.contains(unit.id) && unit.ownerID == progress.side && !state.isEmbarked(unit.id)) {
+          final there = taken[unit.position] = (taken[unit.position] ?? 0) + 1;
+          if (there > 1) continue;
           result.add(WaitingUnit(trigger: tag, type: unit.type, place: unit.position, name: nameOf(mission, tag, 1)));
         }
       }
@@ -55,9 +57,11 @@ class WaitingUnit {
     return [
       for (final group in groups(result))
         for (final entry in group)
-          group.length == 1
-              ? entry
-              : WaitingUnit(trigger: entry.trigger, type: entry.type, place: entry.place, name: nameOf(mission, entry.trigger, group.length)),
+          WaitingUnit(
+              trigger: entry.trigger,
+              type: entry.type,
+              place: entry.place,
+              name: nameOf(mission, entry.trigger, group.fold(0, (n, e) => n + taken[e.place]!))),
     ];
   }
 
