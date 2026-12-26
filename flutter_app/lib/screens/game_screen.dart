@@ -677,7 +677,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _explored.clear();
     // Another game: there is no give-up of this one to take back.
     ref.read(giveUpUndoProvider.notifier).state = null;
-    SaveGameService.enterGame();
+    SaveGameService.enterGame(game);
     final saved = SaveGameService.pendingExplored;
     SaveGameService.pendingExplored = null;
     if (saved != null) _explored.restore(saved);

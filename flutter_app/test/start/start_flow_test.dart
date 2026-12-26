@@ -75,10 +75,10 @@ void main() {
       Future<List<String>> keys() async => [for (final s in await SaveGameService.getSaveList()) s['key'] as String];
       late String running, ended;
       await tester.runAsync(() async {
-        SaveGameService.enterGame();
+        SaveGameService.enterGame(game.copyWith());
         await SaveGameService.autoSave(game);
         running = (await keys()).last;
-        SaveGameService.enterGame(); // another game, won or lost later
+        SaveGameService.enterGame(game.copyWith()); // another game, won or lost later
         await SaveGameService.autoSave(game);
         ended = (await keys()).last;
       });
@@ -90,10 +90,14 @@ void main() {
       expect(await tester.runAsync(keys), [running, ended]);
       expect((await tester.runAsync(SaveGameService.latestAutoOrQuickSave))!['key'], ended);
 
+      // The end taken back (a give-up undone): the game's saves are offered again, those made from now on too.
+      await tester.runAsync(SaveGameService.markRunning);
+      expect(await tester.runAsync(offered), ended);
+      await tester.runAsync(SaveGameService.markEnded);
+
       // Loaded and played on, what is saved from then on is a game like any other.
       await tester.runAsync(() async {
-        await SaveGameService.loadGame(ended);
-        SaveGameService.enterGame();
+        SaveGameService.enterGame((await SaveGameService.loadGame(ended))!);
         await SaveGameService.saveGame(game, name: 'Quick Save');
       });
       expect(await tester.runAsync(offered), (await tester.runAsync(keys))!.last);
@@ -101,8 +105,7 @@ void main() {
       // The older save of the running game, loaded and finished: now nothing is left to continue.
       await tester.runAsync(() async {
         await SaveGameService.markEnded();
-        await SaveGameService.loadGame(running);
-        SaveGameService.enterGame();
+        SaveGameService.enterGame((await SaveGameService.loadGame(running))!);
         await SaveGameService.markEnded();
       });
       await tester.pumpWidget(app(const StartScreen()));

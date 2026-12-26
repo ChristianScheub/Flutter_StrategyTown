@@ -76,50 +76,65 @@ class SaveGameService {
   static String Function()? levelSummary;
   
   /// Which game is on the screen: noted with every save of it, so that "Continue" can leave out the saves of a
-  /// game that has ended since (they stay in the list of saves).
+  /// game that has ended since (they stay in the list of saves). In the list, `over`: saved after the end; `ended`:
+  /// the game ended after it was saved (which undoing a give-up takes back).
   static String? _gameId;
-  static String? _loadedId;
   static final Set<String> _ended = {};
+
+  /// The game a loaded state belongs to; only that state enters as it.
+  static final Expando<String> _gameOfState = Expando<String>();
 
   static String _newId() => '${DateTime.now().microsecondsSinceEpoch}';
 
   /// Another game is on the screen: a loaded one stays the game it was, unless its save was made after its end.
-  static void enterGame() {
-    _gameId = _loadedId ?? _newId();
-    _loadedId = null;
+  static void enterGame(GameState game) {
+    _gameId = _gameOfState[game] ?? _newId();
     _ended.remove(_gameId);
   }
 
   /// The game on the screen has ended: none of the saves made of it so far is one to continue with.
-  static Future<void> markEnded() async {
+  static Future<void> markEnded() => _mark(true);
+
+  /// The end of the game on the screen was taken back.
+  static Future<void> markRunning() => _mark(false);
+
+  static Future<void> _mark(bool ended) async {
     final id = _gameId;
     if (id == null) return;
-    _ended.add(id);
+    ended ? _ended.add(id) : _ended.remove(id);
     try {
       await _changeSaveList(await SaveStore.instance(), (list) => [
             for (final item in list)
               if (jsonDecode(item) case final Map<String, dynamic> save when save['game'] == id)
-                jsonEncode({...save, 'over': true})
+                jsonEncode(ended ? {...save, 'ended': true} : ({...save}..remove('ended')))
               else
                 item,
           ]);
     } catch (e) {
-      debugPrint('Error marking the ended game: $e');
+      debugPrint('Error marking the game: $e');
     }
   }
 
-  /// The game of the save [saveKey] as it is entered next: one saved before games were told apart gets its number now.
+  /// The game of the save [saveKey], null if it was saved after its end. One saved before games were told apart gets
+  /// its number now (kept if the list can be written).
   static Future<String?> _gameOf(String saveKey) async {
-    String? id;
-    await _changeSaveList(await SaveStore.instance(), (list) => [
-          for (final item in list)
-            if (jsonDecode(item) case final Map<String, dynamic> save when save['key'] == saveKey)
-              jsonEncode({...save, 'game': id = save['over'] == true ? null : (save['game'] as String? ?? _newId())}
-                ..removeWhere((_, v) => v == null))
-            else
-              item,
-        ]);
-    return id;
+    try {
+      final save = (await getSaveList()).where((s) => s['key'] == saveKey).firstOrNull;
+      if (save == null || save['over'] == true) return null;
+      if (save['game'] case final String id) return id;
+      final id = _newId();
+      await _changeSaveList(await SaveStore.instance(), (list) => [
+            for (final item in list)
+              if (jsonDecode(item) case final Map<String, dynamic> s when s['key'] == saveKey)
+                jsonEncode({...s, 'game': id})
+              else
+                item,
+          ]);
+      return id;
+    } catch (e) {
+      debugPrint('Error reading the game of a save: $e');
+      return null;
+    }
   }
 
   /// Returns a list of all saved games with their metadata
@@ -235,7 +250,7 @@ class SaveGameService {
 
       // Update save list
       // (the game may have ended while this was written)
-      await _changeSaveList(store, (list) => [...list, jsonEncode({...saveMetadata, if (_ended.contains(game)) 'over': true})]);
+      await _changeSaveList(store, (list) => [...list, jsonEncode({...saveMetadata, if (_ended.contains(game)) 'ended': true})]);
 
       return true;
     } catch (e) {
@@ -277,7 +292,7 @@ class SaveGameService {
       // Only a save that was read whole hands its explored area over (a damaged one must not leak into the next game).
       pendingExplored = explored;
       pendingViewed = viewed;
-      _loadedId = await _gameOf(saveKey);
+      if (await _gameOf(saveKey) case final id?) _gameOfState[loaded] = id;
       return loaded;
     } catch (e) {
       if (e is UnsupportedWorldException) lastLoadProblem = LoadProblem.removedWorld;
@@ -378,7 +393,7 @@ class SaveGameService {
   /// ended, as "Continue" offers it.
   static Future<Map<String, dynamic>?> latestAutoOrQuickSave({bool running = false}) async {
     final saves = (await getSaveList())
-        .where((s) => (_isAutoSave(s) || s['name'] == 'Quick Save') && !(running && s['over'] == true))
+        .where((s) => (_isAutoSave(s) || s['name'] == 'Quick Save') && !(running && (s['over'] == true || s['ended'] == true)))
         .toList()
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
     return saves.isEmpty ? null : saves.last;
