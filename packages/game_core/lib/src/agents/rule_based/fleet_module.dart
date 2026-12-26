@@ -379,7 +379,7 @@ class FleetModule {
     final spots = [
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
         Position(x: boat.x + d.$1, y: boat.y + d.$2),
-    ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandOn(s.state, s.playerId, p)).toList();
+    ].where((p) => s.state.map.getTile(p).isWalkable && NavalRules.canLandAlone(s.state, s.playerId, p)).toList();
     spots.sortSame((a, b) => a.manhattanDistance(target).compareTo(b.manhattanDistance(target)));
     return spots;
   }

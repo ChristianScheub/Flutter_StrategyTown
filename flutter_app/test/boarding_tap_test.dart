@@ -151,6 +151,68 @@ void main() {
     expect(_notice(tester), 'Farmer is aboard.');
   });
 
+  List<Position> lit(WidgetTester tester) => tester.widget<GameMap3D>(find.byType(GameMap3D)).validMovePositions;
+
+  testWidgets('"Send to" lights the ship the unit can board this turn, and only then', (tester) async {
+    for (final (x, green) in [(11, true), (10, true), (9, false)]) {
+      final c = await openGame(tester, _scene(1, x: x), size: const Size(390, 844), select: false, zoom: 0.6);
+      c.read(gameControllerProvider).selectUnit('s0');
+      await settle(tester, frames: 8);
+      if (x < 11) expect(lit(tester), isNot(contains(_sea)), reason: 'not asked where to yet, x = $x');
+      await tester.tap(find.byKey(const ValueKey('travel')));
+      await settle(tester, frames: 4);
+      expect(lit(tester).contains(_sea), green, reason: 'x = $x');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  /// A galley with two passengers; beside it only (11, 12), with own soldiers on it.
+  Future<ProviderContainer> passenger(WidgetTester tester, {VideoScene? scene}) async {
+    final c = await openGame(tester, scene ?? _scene(1, archers: 2), size: const Size(390, 844), select: false, zoom: 0.6);
+    c.read(gameControllerProvider).selectUnit('archer0');
+    await settle(tester, frames: 8);
+    return c;
+  }
+
+  testWidgets('a passenger steps off onto the tile own soldiers stand on', (tester) async {
+    final c = await passenger(tester);
+    expect(lit(tester), [const Position(x: 11, y: 12)]);
+    await _tap(tester, const Position(x: 11, y: 12));
+    expect(_aboard(c), ['archer1']);
+  });
+
+  testWidgets('a passenger taps a tile it cannot step off to: why, and it stays selected', (tester) async {
+    final c = await passenger(tester);
+    for (final (at, why) in [
+      (const Position(x: 8, y: 12), 'It must be on a neighbouring tile'),
+      (const Position(x: 12, y: 13), 'No unit can walk there'),
+    ]) {
+      await _tap(tester, at);
+      expect(_notice(tester), why, reason: '$at');
+      expect(c.read(resolvedSelectionProvider).selectedUnit?.id, 'archer0');
+      expect(_aboard(c), hasLength(2));
+    }
+  });
+
+  testWidgets('a passenger taps the stranger on the only land beside the boat: the tile is taken', (tester) async {
+    final c = await passenger(tester,
+        scene: _scene(0, archers: 2, others: [unitAt(UnitType.archer, 11, 12, id: 'them', owner: 'ai_player')]));
+    expect(lit(tester), isEmpty);
+    await _tap(tester, const Position(x: 11, y: 12));
+    expect(_notice(tester), 'The tile is taken');
+    expect(_aboard(c), hasLength(2));
+  });
+
+  testWidgets('a passenger taps an own building it cannot step off to: that is selected, without a word', (tester) async {
+    final scene = _scene(1, archers: 2);
+    final house = Building.create(BuildingType.barracks, const Position(x: 9, y: 12), ownerID: 'player');
+    final c = await passenger(tester,
+        scene: VideoScene(scene.state.copyWith(buildings: [...scene.state.buildings, house]), scene.unit, scene.enemy, scene.goal));
+    await _tap(tester, house.position);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(c.read(resolvedSelectionProvider).selectedBuilding?.id, house.id);
+  });
+
   test('an army march onto the ship\'s tile takes the ships, not the land units', () {
     final base = _scene(1, x: 9, others: [unitAt(UnitType.galley, 16, 12, id: 'other')]).state;
     // The land unit has no action left, so the ship sets the pace.

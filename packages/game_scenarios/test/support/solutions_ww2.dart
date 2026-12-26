@@ -40,7 +40,8 @@ void ferry(Bot bot, List<String> passengers, {required int load, required int la
     if (carried.isNotEmpty && boat.position.x >= land - 1) {
       for (final id in carried) {
         for (final (dx, dy) in const [(1, 0), (1, 1), (1, -1), (0, 1), (0, -1)]) {
-          if (bot.run(Disembark(bot.me, id, Position(x: boat.position.x + dx, y: boat.position.y + dy)))) break;
+          final shore = Position(x: boat.position.x + dx, y: boat.position.y + dy);
+          if (NavalRules.canLandAlone(bot.state, bot.me, shore) && bot.run(Disembark(bot.me, id, shore))) break;
         }
       }
     }
@@ -246,7 +247,7 @@ void Function(Bot bot) nightDropPlayer() {
             for (final id in [...?bot.state.cargo[plane]]) {
               squad[id] = i ~/ 2;
               for (final (x, y) in landing[i ~/ 2]) {
-                if (bot.run(Disembark(bot.me, id, at(x, y)))) break;
+                if (NavalRules.canLandAlone(bot.state, bot.me, at(x, y)) && bot.run(Disembark(bot.me, id, at(x, y)))) break;
               }
             }
           }

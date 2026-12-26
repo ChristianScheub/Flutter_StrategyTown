@@ -317,7 +317,8 @@ class MovementRules {
     if (unit.spec.expendable) return const [];
     if (state.isEmbarked(unit.id)) {
       final boat = state.units.where((b) => (state.cargo[b.id] ?? const []).contains(unit.id)).firstOrNull;
-      if (boat == null) return [];
+      // Nobody but a paratrooper leaves a plane that is not on its runway.
+      if (boat == null || (unit.spec.dropRange <= 1 && NavalRules.runwayMissing(state, boat))) return [];
       return [
         for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
           if (NavalRules.canLandOn(state, unit.ownerID, Position(x: boat.position.x + d.$1, y: boat.position.y + d.$2)))
