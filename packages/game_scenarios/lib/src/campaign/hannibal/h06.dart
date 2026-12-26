@@ -36,16 +36,12 @@ final hannibalTicinus = mission(
       Stage('horse', [Goal('horse', GroupBeaten('horse'))]),
       Stage('ford', [Goal('ford', Units(min: 4, area: Area(24, 8, 28, 11)))]),
     ],
-    // The Numidians come in from the side once the riders are at it.
+    // The Numidians ride in from the side once the riders are at it, by round 5 at the latest.
     triggers: const [
-      Trigger('numidians', AnyOf([RoundReached(5), GroupBroken({'horse'}, fewerThan: 6)]), [
-        Spawn(you, [(UnitType.rider, 18, 16), (UnitType.rider, 19, 16), (UnitType.rider, 18, 17), (UnitType.rider, 19, 17)],
+      Trigger('numidians', AnyOf([RoundReached(2), GroupBroken({'horse'}, fewerThan: 6)]), [
+        Spawn(you, [(UnitType.rider, 18, 17), (UnitType.rider, 19, 17), (UnitType.rider, 18, 18), (UnitType.rider, 19, 18)],
             tag: 'numidians'),
-      ]),
-    ],
-    waiting: const [
-      Waiting('numidians', UnitType.rider, 18, 16, byRound: 5), Waiting('numidians', UnitType.rider, 19, 16, byRound: 5),
-      Waiting('numidians', UnitType.rider, 18, 17, byRound: 5), Waiting('numidians', UnitType.rider, 19, 17, byRound: 5),
+      ], warning: 2),
     ],
     orders: const [
       Order('rome', Assault(), groups: {'horse'}),

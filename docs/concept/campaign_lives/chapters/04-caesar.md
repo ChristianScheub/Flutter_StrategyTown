@@ -79,7 +79,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
   wide sea with two rock bars; the pirates' island at the right with one flat beach and a tower above it.
 - **Troops**: you 1 commander, 4 soldier troops, 2 archers, 2 galleys; each harbour adds 1 galley (spawn when a unit
   arrives). Pirates: 3 galleys, 6 soldier troops, 2 archers, 1 tower; later 2 galleys.
-- **Tech**: Roman plus `sawmilling`, `seafaring`. **Limit**: 60. **Food**: town with 2 farms.
+- **Tech**: Roman plus `sawmilling`, `seafaring`. **Limit**: 75. **Food**: town with 2 farms.
 - **Stars**: see Texts.
 - **Briefing** en: "The pirates asked twenty talents for you; you told them to ask fifty. Now you are free. Fetch ships from two harbours and find their island. If your town falls, it is over." / de: „Die Piraten wollten zwanzig Talente; du sagtest, sie sollten fünfzig verlangen. Nun bist du frei. Hol Schiffe aus zwei Häfen und finde ihre Insel. Fällt deine Stadt, ist alles verloren.“
 - **Hint** en: "A galley carries three. Sink their ships before you land." / de: „Eine Galeere trägt drei. Versenke ihre Schiffe, bevor du landest.“

@@ -28,27 +28,21 @@ final caesarBibracte = mission(
       house(36, 9), house(36, 11), wall(34, 8), wall(34, 9), wall(34, 10), wall(34, 12), wall(34, 13),
       ...block(UnitType.soldierTroop, 35, 7, 3, tag: 'carts'), ...block(UnitType.soldierTroop, 37, 11, 3, tag: 'carts'),
       ...block(UnitType.archer, 37, 7, 2, tag: 'carts'),
-      // The flank waits in the wood beside the hill.
-      for (var x = 24; x <= 28; x++) troop(x, 17, 'flank'),
-      for (var x = 24; x <= 26; x++) troop(x, 16, 'flank'),
-      troop(24, 18, 'flank'), troop(25, 18, 'flank'),
-      for (var x = 27; x <= 29; x++) unit(UnitType.rider, x, 16, 'flank'),
     ]),
   ],
   wars: warWith(['helvetii']),
   objectives: Objectives(
     stages: const [
       Stage('hold', [Goal('column', GroupBroken({'column'}, fewerThan: 6))]),
-      // (a game saved before the flank stood in the wood from the start has none: it passes)
-      Stage('flank', [Goal('flank', AnyOf([GroupBroken({'flank'}, fewerThan: 3), Not(GroupBroken({'flank'}, fewerThan: 99))]))]),
+      Stage('flank', [Goal('flank', GroupBroken({'flank'}, fewerThan: 3))], triggers: [
+        Trigger('flank', StageAge(0), [
+          Spawn('helvetii', [(UnitType.soldierTroop, 37, 14), (UnitType.soldierTroop, 38, 14), (UnitType.soldierTroop, 39, 14), (UnitType.soldierTroop, 37, 15), (UnitType.soldierTroop, 38, 15), (UnitType.soldierTroop, 39, 15), (UnitType.soldierTroop, 37, 16), (UnitType.soldierTroop, 38, 16), (UnitType.soldierTroop, 39, 16), (UnitType.soldierTroop, 37, 17), (UnitType.rider, 38, 17), (UnitType.rider, 39, 17), (UnitType.rider, 38, 18)], tag: 'flank'),
+        ], warning: 2),
+      ]),
       Stage('camp', [Goal('camp', Not(HeldPlace(36, 9, side: 'helvetii')))]),
     ],
     orders: const [
-      Order('helvetii', Advance(Area(15, 9, 19, 12)), groups: {'column'}, when: RoundReached(3)),
-      Order('helvetii', Advance(Area(15, 9, 19, 12)),
-          groups: {'flank'},
-          // It comes down when its turn has come, or as soon as it is struck.
-          when: AnyOf([AllOf([RoundReached(3), AnyOf([InStage('flank'), InStage('camp')])]), GroupBroken({'flank'}, fewerThan: 13)])),
+      Order('helvetii', Advance(Area(15, 9, 19, 12)), groups: {'column', 'flank'}, when: RoundReached(3)),
     ],
     defeat: const [Not(HeldPlace(16, 10)), commanderLost, Not(Units(min: 8))],
     roundLimit: 60,
