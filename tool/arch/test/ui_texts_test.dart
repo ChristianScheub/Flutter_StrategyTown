@@ -90,6 +90,8 @@ const _saved = {
   'screens/start/load_game_screen.dart': ['Mixed', 'Quick Save'],
   'services/autopilot/architect_runner.dart': ['Research buildings'],
   'services/save_game_service.dart': ['Autosave', 'Quick Save', 'Quick Save', 'Save'],
+  // The name the free small world is saved under; the load screen translates it.
+  'services/store/access.dart': ['Small world'],
   'ui3d/hud/more_pages.dart': ['Quick Save'],
   'ui3d/hud/save_load_3d.dart': ['Quick Save'],
 };
