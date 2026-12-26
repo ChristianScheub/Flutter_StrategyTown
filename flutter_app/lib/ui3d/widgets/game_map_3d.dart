@@ -13,6 +13,7 @@ import 'package:game_core/game_core.dart';
 
 import 'free_view.dart';
 import 'reveal_queue.dart';
+import '../hud/arrival_news.dart';
 import '../../widgets/map_controller.dart';
 import '../../widgets/map_description.dart';
 import '../../services/auto_harvest/auto_travel_service.dart' show TravelRoute;
@@ -81,6 +82,11 @@ class GameMap3D extends StatefulWidget {
   /// tile with several of my units asks for one of them.
   final void Function(Position at, UnitType type)? onTroopTap;
 
+  /// "Send to…" waits for its destination (see [TapResolver.picksTile]).
+  final bool picksTile;
+  final bool Function(Position at)? boards;
+  final void Function(Position at)? onTapAt;
+
   /// My and others' units on board a ship: the ship stands for them on the
   /// map, and they are no troop (each is chosen on its own to go ashore).
   final Set<String> concealed;
@@ -106,6 +112,7 @@ class GameMap3D extends StatefulWidget {
   /// The sites of the autopilot's settlers.
   final List<SettlerSite> settlerSites;
   final List<RallyFlag> rallyFlags;
+  final List<Coming> arrivals;
   final List<Position> rallyPath;
 
   /// While a settler is selected in a game with a city gap: the zones round
@@ -203,6 +210,9 @@ class GameMap3D extends StatefulWidget {
     required this.onUnitTap,
     required this.onBuildingTap,
     this.onTroopTap,
+    this.picksTile = false,
+    this.boards,
+    this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
     this.enemyUnits,
@@ -214,6 +224,7 @@ class GameMap3D extends StatefulWidget {
     this.exploreMarks = const [],
     this.settlerSites = const [],
     this.rallyFlags = const [],
+    this.arrivals = const [],
     this.rallyPath = const [],
     this.founding,
     this.onOverview,
@@ -280,6 +291,9 @@ class GameMap3D extends StatefulWidget {
         buildings: map.buildings,
         cameraPosition: map.cameraPosition,
         selectedUnitId: map.selectedUnitId,
+        picksTile: map.picksTile,
+        boards: map.boards,
+        onTapAt: map.onTapAt,
         selectedBuildingId: map.selectedBuildingId,
         selectedTilePosition: map.selectedTilePosition,
         validMovePositions: map.validMovePositions,
@@ -299,6 +313,7 @@ class GameMap3D extends StatefulWidget {
         exploreMarks: map.exploreMarks,
         settlerSites: map.settlerSites,
         rallyFlags: map.rallyFlags,
+        arrivals: map.arrivals,
         rallyPath: map.rallyPath,
         founding: map.founding,
         onOverview: map.onOverview,
@@ -1247,6 +1262,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         enemyBuildings: widget.enemyBuildings ?? const [],
         selectedUnitId: widget.selectedUnitId,
         validMoves: widget.validMovePositions,
+        picksTile: widget.picksTile,
+        boards: widget.boards,
       );
 
   /// What a tap at [screen] (local pixels) asks for.
@@ -1462,6 +1479,12 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       _motion.tap(position, _now);
       _syncMotion(TickerMode.valuesOf(context).enabled);
     }
+    final at = switch (tap) {
+      TapTile(:final position) || ChooseAt(:final position) => position,
+      TapUnit(:final id) => widget.units.where((u) => u.id == id).firstOrNull?.position,
+      TapBuilding() => null,
+    };
+    if (at != null) widget.onTapAt?.call(at);
     switch (tap) {
       case TapTile(:final position):
         _foundingNoteFor(position);
@@ -1802,6 +1825,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           founding: widget.founding,
           settlerSites: widget.settlerSites,
           rallyFlags: widget.rallyFlags,
+          arrivals: widget.arrivals,
           rallyPath: widget.rallyPath,
           zones: widget.cityZones,
           // (far out the land of the owners is in the ground itself, see [TerrainCoarse])
@@ -2016,6 +2040,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           myUnits: widget.units,
           enemyBuildings: widget.enemyBuildings ?? const [],
           view: MiniMapView.iso(_camera),
+          arrivals: widget.arrivals,
           size: size,
           onJump: (p) {
             _queue.playerMoved();

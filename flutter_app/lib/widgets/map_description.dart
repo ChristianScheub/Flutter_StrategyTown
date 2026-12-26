@@ -1,3 +1,4 @@
+import '../ui3d/hud/arrival_news.dart';
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:game_core/game_core.dart';
 
@@ -17,6 +18,15 @@ class MapDescription {
   final List<Building> buildings;
   final Position cameraPosition;
   final String? selectedUnitId;
+
+  /// "Send to…" waits for its destination: every tap means its tile.
+  final bool picksTile;
+
+  /// Whether the selected troop can be sent to board an own ship there (see [TapResolver.boards]).
+  final bool Function(Position at)? boards;
+
+  /// Every tap on a thing or tile of the map, before what it does.
+  final void Function(Position at)? onTapAt;
   final String? selectedBuildingId;
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
@@ -52,6 +62,9 @@ class MapDescription {
   /// The player's rally points (a flag and the building's name on each tile).
   final List<RallyFlag> rallyFlags;
 
+  /// Units of a mission on their way (see the HUD's arrival card).
+  final List<Coming> arrivals;
+
   /// The way from the selected building to its rally point (empty: none).
   final List<Position> rallyPath;
 
@@ -80,6 +93,9 @@ class MapDescription {
     required this.buildings,
     required this.cameraPosition,
     this.selectedUnitId,
+    this.picksTile = false,
+    this.boards,
+    this.onTapAt,
     this.selectedBuildingId,
     this.selectedTilePosition,
     this.validMovePositions = const [],
@@ -96,6 +112,7 @@ class MapDescription {
     this.exploreMarks = const [],
     this.settlerSites = const [],
     this.rallyFlags = const [],
+    this.arrivals = const [],
     this.rallyPath = const [],
     this.founding,
     this.onOverview,

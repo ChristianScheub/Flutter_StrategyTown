@@ -137,6 +137,8 @@ class RallyRunner extends ChangeNotifier {
     final probe = probeFor(state, building);
     if (probe == null) return RallyRefusal.noWay;
     if (probe.position == goal) return null;
+    // A rally point is no boarding order: a tile the unit cannot stand on stays refused, a ship there or not.
+    if (!AutoTravelService.canStandOn(state, probe, goal)) return isNaval(building) ? RallyRefusal.needsWater : RallyRefusal.needsLand;
     switch (AutoTravelService.check(state, probe, goal)) {
       case TravelRefusal.cannotEnter:
         return isNaval(building) ? RallyRefusal.needsWater : RallyRefusal.needsLand;
@@ -148,6 +150,8 @@ class RallyRunner extends ChangeNotifier {
       case TravelRefusal.notSupported:
         return RallyRefusal.noWay;
       case TravelRefusal.alreadyThere:
+      case TravelRefusal.shipFull:
+      case TravelRefusal.shipOutOfReach:
       case null:
         break;
     }
