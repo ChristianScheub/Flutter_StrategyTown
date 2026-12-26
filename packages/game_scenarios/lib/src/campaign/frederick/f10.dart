@@ -101,6 +101,7 @@ final frederickLeuthen = mission(
       army: _sections,
       general: _general,
       generalFrom: 'village',
+      generalBelow: _shaken,
       fleesBelow: _fleesBelow,
       breaks: 'break',
       places: {
