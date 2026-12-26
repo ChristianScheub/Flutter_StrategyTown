@@ -149,7 +149,7 @@ class AutoTravelService {
   static bool supports(GameState state, Unit unit) => !unit.isAir && !state.isEmbarked(unit.id);
 
   /// Why [unit] cannot be sent to [destination] now, or null if it can.
-  static TravelRefusal? check(GameState state, Unit unit, Position destination) {
+  static TravelRefusal? check(GameState state, Unit unit, Position destination, {bool attack = true}) {
     if (unit.ownerID != state.currentPlayerId || !state.isHumanPlayer(unit.ownerID)) {
       return TravelRefusal.notYours;
     }
@@ -157,6 +157,14 @@ class AutoTravelService {
     if (unit.position == destination) return TravelRefusal.alreadyThere;
     if (unit.position.manhattanDistance(destination) > maxDistance) return TravelRefusal.tooFar;
     if (!canStandOn(state, unit, destination)) {
+      final foe = CombatRules.hostileBuildingAt(state, unit.ownerID, destination);
+      // ([attack] false: a trip that is no order to attack, as to a rally point.)
+      if (foe != null) return attack && canAssault(unit, foe) ? null : TravelRefusal.cannotEnter;
+      final other = state.getBuildingAt(destination);
+      // A building behind the closed border of a player at peace: the war question (nothing without a yes).
+      if (attack && other != null && canAssault(unit, other) && TerritoryRules.isClosedAt(state, unit.ownerID, destination)) {
+        return TravelRefusal.closedLand;
+      }
       final ship = shipAt(state, unit, destination);
       if (ship == null) return TravelRefusal.cannotEnter;
       if (!hasRoom(state, ship)) return TravelRefusal.shipFull;
@@ -198,9 +206,90 @@ class AutoTravelService {
   /// turn when no action is left there to step on with. Null: no way there.
   static int? boardingTurns(GameState state, Unit unit, Unit ship) {
     final beside = boardingTile(state, unit, ship);
-    if (beside == null) return null;
-    if (beside == unit.position) return unit.canAct ? 0 : 1;
-    final route = routeFor(state, unit, beside);
+    return beside == null ? null : turnsToAct(state, unit, beside);
+  }
+
+  /// Where the way of [unit] to [goal] ends on land: [goal] itself, or the tile next to the own ship lying there.
+  static Position landGoal(GameState state, Unit unit, Position goal) {
+    if (canStandOn(state, unit, goal)) return goal;
+    final foe = CombatRules.hostileBuildingAt(state, unit.ownerID, goal);
+    if (foe != null && canAssault(unit, foe)) return assaultTile(state, unit, foe) ?? goal;
+    final ship = shipAt(state, unit, goal);
+    return ship == null ? goal : boardingTile(state, unit, ship) ?? goal;
+  }
+
+  /// Whether [unit] can be sent against [building]: a land fighter that takes it by walking in, or whose attack hurts or takes it. Never a
+  /// nuclear weapon or a unit that is used up by striking.
+  static bool canAssault(Unit unit, Building building) {
+    final spec = unit.spec;
+    if (unit.combatCapability == null || unit.isAir || unit.isNaval || spec.nuclearBlast || spec.expendable || spec.role == CombatRole.gas) {
+      return false;
+    }
+    return CombatRules.fallsByDamage(building) || building is Wall || unit.isSiege || unit.canCapture;
+  }
+
+  /// The tile [unit] goes to against [building]: onto it where walking in takes it, else the nearest tile it can strike it from and has
+  /// a way to. Null: none.
+  static Position? assaultTile(GameState state, Unit unit, Building building) {
+    // The screens ask at every rebuild: one search per game state.
+    final asked = _spots[state] ??= {};
+    final key = (unit.id, unit.position, building.position);
+    if (asked.containsKey(key)) return asked[key];
+    return asked[key] = _assaultTile(state, unit, building);
+  }
+
+  static final Expando<Map<(String, Position, Position), Position?>> _spots = Expando();
+
+  static Position? _assaultTile(GameState state, Unit unit, Building building) {
+    final at = building.position;
+    if (unit.canCapture && !unit.isSiege && !CombatRules.fallsByDamage(building) && building is! Wall) return at;
+    final cap = unit.combatCapability!;
+    if (cap.canAttackAt(unit.position, at)) return unit.position;
+    final range = cap.attackRange;
+    final spots = [
+      for (var dx = -range; dx <= range; dx++)
+        for (var dy = -range; dy <= range; dy++)
+          Position(x: at.x + dx, y: at.y + dy),
+    ]..removeWhere((p) => p == at || !cap.canAttackAt(p, at) || !canStandOn(state, unit, p));
+    spots.sort((a, b) => unit.position.manhattanDistance(a).compareTo(unit.position.manhattanDistance(b)));
+    for (final p in spots.take(8)) {
+      if (routeFor(state, unit, p) != null) return p;
+    }
+    return null;
+  }
+
+  /// Whether an attack order waits because [unit] standing on [at] would be destroyed by the enemy's fire at the end of this round
+  /// or of the next: waiting within reach does not save a unit, so it is told while a turn is left to take it away. Fired
+  /// as the round's end fires it (towers, fortresses, flak towers, with their shots and researched range), with every shot that can
+  /// reach going to this unit: its comrades may have moved by then.
+  static bool tooRisky(GameState state, Unit unit, Position at) {
+    final moved = unit.copyWith(position: at);
+    var world = state.copyWith(units: [
+      for (final u in state.units)
+        if (u.id == unit.id) moved else if (u.ownerID != unit.ownerID) u,
+    ]);
+    // Two rounds' fire.
+    for (final b in [...state.buildings, ...state.buildings]) {
+      if (!DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) continue;
+      final DefensiveTower? tower = b.type == BuildingType.fortress
+          // (made directly, not with create: a check draws no id from the game's random numbers)
+          ? DefensiveTower(id: '', position: b.position, level: b.level, baseAttackValue: TowerBalance.baseAttack, ownerID: b.ownerID)
+          : (b is DefensiveTower ? b : null);
+      final bonus = ResearchRules.towerRangeBonus(world, b.ownerID);
+      if (b is FlakTower) {
+        world = b.performAutoAttack(world, rangeBonus: bonus);
+      } else if (tower != null) {
+        world = tower.performAutoAttack(world, rangeBonus: bonus);
+      }
+      if (GameState.unitById(world.units, unit.id) == null) return true;
+    }
+    return false;
+  }
+
+  /// The turns, after what the unit can still do now, until it can act from [at] (step on a ship, attack). Null: no way there.
+  static int? turnsToAct(GameState state, Unit unit, Position at) {
+    if (at == unit.position) return unit.canAct ? 0 : 1;
+    final route = routeFor(state, unit, at);
     if (route == null) return null;
     final stride = MovementRules.strideOf(state, unit);
     final costs = stepCosts(state, unit, route);
@@ -215,15 +304,18 @@ class AutoTravelService {
       }
       left -= cost;
     }
-    // Stepping on board takes a whole point.
+    // Acting takes a whole point.
     return left < 2 * stride ? turns + 1 : turns;
   }
 
-  /// Where the way of [unit] to [goal] ends on land: [goal] itself, or the tile next to the own ship lying there.
-  static Position landGoal(GameState state, Unit unit, Position goal) {
-    if (canStandOn(state, unit, goal)) return goal;
-    final ship = shipAt(state, unit, goal);
-    return ship == null ? goal : boardingTile(state, unit, ship) ?? goal;
+  /// The turns until [unit] attacks (or takes) the building on [goal].
+  static int? assaultTurns(GameState state, Unit unit, Position goal) {
+    final building = state.getBuildingAt(goal);
+    final tile = building == null ? null : assaultTile(state, unit, building);
+    if (tile == null) return null;
+    if (tile != goal) return turnsToAct(state, unit, tile);
+    final route = routeFor(state, unit, goal);
+    return route == null ? null : estimateFor(unit, route.length, stride: MovementRules.strideOf(state, unit), costs: stepCosts(state, unit, route)).turns;
   }
 
   /// The owners at peace whose land the way of [units] to [goal] leads over once war is declared on them: what the war question of a
@@ -390,6 +482,21 @@ class AutoTravelService {
     return route;
   }
 
+  /// Whether [unit] waits for one of [enemies]. A fighter is not walked into a fight: with an enemy in reach (it stands in the unit's
+  /// own, or could strike it next turn) the player decides. Anyone else keeps its distance.
+  static bool enemyHolds(GameState state, Unit unit, List<Unit> enemies) {
+    if (!unit.isCombatUnit) {
+      return enemies.any((e) => e.position.manhattanDistance(unit.position) <= AutoHarvestService.dangerRadius);
+    }
+    final own = MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit);
+    final range = unit.combatCapability?.attackRange ?? 1;
+    final visible = enemies.isEmpty ? const <String>{} : EraRules.visibleRivals(state, unit.ownerID);
+    return enemies.any((e) =>
+        MarchService.canCover(state, e, unit.position, tiles: own, range: range) ||
+        MarchService.canHit(e, unit.position,
+            stride: MovementRules.observedStride(state, unit.ownerID, e, visibleRivals: visible), state: state));
+  }
+
   /// The commands for [unitId] this turn on its way to the order's
   /// destination, and the state they lead to. [dropped] holds the unit when
   /// it has arrived (or is gone): its order is done. [routes] keeps long
@@ -415,6 +522,17 @@ class AutoTravelService {
       if (beside == null) return _endBoarding(state, unitId, 'autoTravel:shipOutOfReach', name, steps, notices);
       goal = beside;
     }
+    Building? foe;
+    if (order.assault) {
+      final building = state.getBuildingAt(goal);
+      // Taken (by this unit or another of mine): done, without a word.
+      if (building != null && building.ownerID == playerId) return UnitPlan(steps, notices, {unitId}, state);
+      if (building == null) return _endBoarding(state, unitId, 'autoTravel:targetGone', name, steps, notices);
+      if (!DiplomacyRules.atWar(state, playerId, building.ownerID)) {
+        return _endBoarding(state, unitId, 'autoTravel:peace', name, steps, notices);
+      }
+      foe = building;
+    }
     // A changed border can invalidate construction even if passage remains
     // open. Drop the automated trip so its planner can choose another site.
     if (order.auto && order.build != null) {
@@ -425,8 +543,8 @@ class AutoTravelService {
         return UnitPlan(steps, notices, {unitId}, state);
       }
     }
-    if (unit.position == goal) return _arrive(state, playerId, unit, order, steps, notices);
-    if (!canStandOn(state, unit, goal)) {
+    if (foe == null && unit.position == goal) return _arrive(state, playerId, unit, order, steps, notices);
+    if (foe == null && !canStandOn(state, unit, goal)) {
       notices.add(AutoNotice(unitId, AutoNoticeKind.removed, tr('autoTravel:unreachable', args: {'name': name, 'x': goal.x, 'y': goal.y})));
       return UnitPlan(steps, notices, {unitId}, state);
     }
@@ -434,24 +552,13 @@ class AutoTravelService {
 
     // "Go anyway": the player takes the risk.
     final enemies = order.anyway ? const <Unit>[] : AutoHarvestService.enemiesOf(state, playerId);
-    if (unit.isCombatUnit) {
-      // A fighter is not walked into a fight: with an enemy in reach the
-      // player decides.
-      // Either it stands in the unit's own reach, or the enemy could strike it next turn.
-      final own = MovementRules.fullReach(state, unit) - MovementRules.strideOf(state, unit);
-      final range = unit.combatCapability?.attackRange ?? 1;
-      final visible = enemies.isEmpty ? const <String>{} : EraRules.visibleRivals(state, playerId);
-      if (enemies.any((e) =>
-          MarchService.canCover(state, e, unit.position, tiles: own, range: range) ||
-          MarchService.canHit(e, unit.position,
-              stride: MovementRules.observedStride(state, playerId, e, visibleRivals: visible), state: state))) {
-        notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsInReach', args: {'name': name})));
-        return UnitPlan(steps, notices, const {}, state);
-      }
-    } else if (enemies.any((e) => e.position.manhattanDistance(unit.position) <= AutoHarvestService.dangerRadius)) {
-      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr('autoTravel:waitsEnemyNear', args: {'name': name})));
+    if (enemyHolds(state, unit, enemies)) {
+      final key = unit.isCombatUnit ? 'autoTravel:waitsInReach' : 'autoTravel:waitsEnemyNear';
+      notices.add(AutoNotice(unitId, AutoNoticeKind.enemyNear, tr(key, args: {'name': name})));
       return UnitPlan(steps, notices, const {}, state);
     }
+
+    if (foe != null) return _assault(state, playerId, unit, order, foe, enemies, steps, notices, routes);
 
     // Civilians keep out of enemy reach, as the AI keeps out of danger tiles
     // (the goal itself excepted: the player chose it). Like the AI, a unit
@@ -494,6 +601,56 @@ class AutoTravelService {
     return UnitPlan(steps, notices, const {}, r.state);
   }
 
+  /// One turn of an attack order: strike when the building is in reach (walking on to it where walking in takes it), waiting where the
+  /// towers would destroy the unit.
+  static UnitPlan _assault(GameState state, String playerId, Unit unit, AutoOrder order, Building foe, List<Unit> enemies,
+      List<AutoStep> steps, List<AutoNotice> notices, TravelRoutes? routes) {
+    final goal = foe.position;
+    final name = unit.type.nameIn(null);
+    UnitPlan risky(GameState s) {
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.tooRisky, tr('autoTravel:tooRisky', args: {'name': name})));
+      return UnitPlan(steps, notices, const {}, s);
+    }
+
+    var s = state;
+    var now = unit;
+    UnitPlan? strike() {
+      if (!CombatRules.canAttack(s, now, goal)) return null;
+      final r = CombatRules.attack(s, playerId, now.id, goal);
+      if (!r.ok) return null;
+      final struck = GameState.unitById(r.state.units, now.id);
+      if (!order.anyway && struck != null && tooRisky(r.state, struck, struck.position)) return risky(s);
+      steps.add(AutoStep(unit.id, Attack(playerId, unit.id, goal)));
+      final left = r.state.getBuildingAt(goal);
+      return UnitPlan(steps, notices, left == null || left.ownerID == playerId ? {unit.id} : const {}, r.state);
+    }
+
+    if (strike() case final done?) return done;
+    final tile = assaultTile(s, now, foe);
+    if (tile == null) return _endBoarding(state, unit.id, 'autoTravel:unreachableTarget', name, steps, notices);
+    if (tile == now.position) return UnitPlan(steps, notices, const {}, s);
+    final covert = MovementRules.continuesCovertly(s, now);
+    final ahead = _ahead(s, now, tile, routes);
+    final step = stepAlong(MapScan(s), now, waypointFor(s, now, tile, routes) ?? tile, ahead, covert: covert);
+    if (step == null || step == now.position) {
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.blocked, tr('autoTravel:wayBlockedAt', args: {'name': name, 'x': goal.x, 'y': goal.y})));
+      return UnitPlan(steps, notices, const {}, s);
+    }
+    if (!order.anyway && tooRisky(s, now, step)) return risky(s);
+    final r = MovementRules.moveUnit(s, playerId, unit.id, step, covert: covert);
+    if (!r.ok) {
+      notices.add(AutoNotice(unit.id, AutoNoticeKind.blocked, tr('autoTravel:wayBlockedAt', args: {'name': name, 'x': goal.x, 'y': goal.y})));
+      return UnitPlan(steps, notices, const {}, s);
+    }
+    steps.add(AutoStep(unit.id, MoveUnit(playerId, unit.id, step, covert: covert)));
+    s = r.state;
+    final after = s.getBuildingAt(goal);
+    // Walked in: it is taken.
+    if (after == null || after.ownerID == playerId) return UnitPlan(steps, notices, {unit.id}, s);
+    now = GameState.unitById(s.units, unit.id) ?? now;
+    return strike() ?? UnitPlan(steps, notices, const {}, s);
+  }
+
   /// [unit] stands next to [ship]: it boards, or waits for its next turn (no action left, no runway).
   static UnitPlan _board(
       GameState state, String playerId, Unit unit, Unit ship, List<AutoStep> steps, List<AutoNotice> notices) {
@@ -530,6 +687,15 @@ class AutoTravelService {
   /// closest to it. Null when it walks (or has nothing to wait for).
   static Unit? waitsFor(GameState state, Unit unit, AutoOrder order, {TravelRoutes? routes}) {
     if (order.anyway || order.isMarch || !order.isTravel || unit.position == order.destination) return null;
+    // An attack order waits for an enemy by the same rule, asked without planning it (no path search at a rebuild).
+    if (order.assault) {
+      final rested = SendBuild.rested(state, unit);
+      final near = AutoHarvestService.enemiesOf(state, unit.ownerID);
+      if (!enemyHolds(rested, GameState.unitById(rested.units, unit.id)!, near)) return null;
+      near.sortSame((a, b) =>
+          a.position.manhattanDistance(unit.position).compareTo(b.position.manhattanDistance(unit.position)));
+      return near.firstOrNull;
+    }
     final plan = planUnit(SendBuild.rested(state, unit), unit.ownerID, unit.id, order, routes: routes);
     if (plan.steps.isNotEmpty || !plan.notices.any((n) => n.kind == AutoNoticeKind.enemyNear)) return null;
     final enemies = AutoHarvestService.enemiesOf(state, unit.ownerID);
