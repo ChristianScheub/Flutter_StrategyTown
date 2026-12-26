@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
+import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -69,6 +70,41 @@ void main() {
     await settle(tester);
     expect(find.byType(GameScreen), findsNothing);
     expect(find.byKey(const ValueKey('continue')), findsOneWidget, reason: 'it was saved first');
+  });
+
+  testWidgets('loading the last autosave asks first, keeps the running game and loads the one asked for', (tester) async {
+    final c = await start(tester);
+    c.read(gameControllerProvider).clearSelection();
+    await tester.runAsync(() => SaveGameService.saveGame(c.read(gameStateProvider), name: 'Quick Save'));
+    Future<void> round() async {
+      c.read(gameControllerProvider).endTurn();
+      await settle(tester);
+    }
+
+    await round();
+    final running = c.read(gameStateProvider).turn;
+    Future<void> load() async {
+      await tester.tap(find.byKey(const ValueKey('barMore')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('quick-autosave')));
+      await settle(tester);
+    }
+
+    await load();
+    expect(find.text('Load the last autosave?'), findsOneWidget);
+    await back(tester);
+    expect(find.text('Load the last autosave?'), findsNothing);
+    expect(c.read(gameStateProvider).turn, running, reason: 'stayed');
+
+    await load();
+    await tester.tap(find.widgetWithText(FilledButton, 'Load'));
+    await settle(tester);
+    expect(c.read(gameStateProvider).turn, running - 1, reason: 'the save asked for, not the one just made');
+    final saves = await tester.runAsync(SaveGameService.getSaveList);
+    final kept = saves!.where((s) => s['name'] == SaveGameService.autoSaveName).toList();
+    expect(kept, hasLength(1), reason: 'the game that was running is kept');
+    final state = await tester.runAsync(() => SaveGameService.loadGame(kept.single['key'] as String));
+    expect(state!.turn, running);
   });
 
   testWidgets('back closes a window, then what is being chosen, then the selection, and only then asks', (tester) async {

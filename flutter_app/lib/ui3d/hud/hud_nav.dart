@@ -517,8 +517,11 @@ class _Entry {
   /// Set apart from the rows above by a line.
   final bool apart;
 
+  /// Its window opens over the More window, which stays as it was for when that one is closed.
+  final bool over;
+
   const _Entry(this.key, this.icon, this.title, this.status, this.onTap,
-      {this.badge, this.danger = false, this.page, this.body, this.words = '', this.apart = false});
+      {this.badge, this.danger = false, this.page, this.body, this.words = '', this.apart = false, this.over = false});
 }
 
 /// The pages of the More window. Each knows the page "‹" leads back to (null: the start).
@@ -526,7 +529,6 @@ enum _Page {
   saveLoad(Icons.save_outlined, 'hudNav:saveLoad'),
   players(Icons.group_outlined, 'hudNav:players'),
   settings(Icons.settings_outlined, 'hudNav:settings'),
-  help(Icons.explore_outlined, 'hudNav:help'),
   save(Icons.save_outlined, 'hudNav:saveGame', saveLoad),
   load(Icons.folder_open_outlined, 'hudNav:loadGame', saveLoad),
   managePlayers(Icons.manage_accounts_outlined, 'hudNav:managePlayers', players),
@@ -658,7 +660,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   }
 
   /// A tile or a row: opens its page here, or closes the window and runs.
-  void _tap(_Entry e) => e.page != null ? _go(e.page) : _run(e.onTap);
+  void _tap(_Entry e) => e.page != null ? _go(e.page) : (e.over ? e.onTap() : _run(e.onTap));
 
   MoreMenuData get d => widget.data;
 
@@ -677,9 +679,12 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-autosave'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
         _Entry(const ValueKey('more-load_autosave'), Icons.restore, context.t('hudNav:loadLastAutosave'), '', () => d.onAction('load_autosave')),
         _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
-        _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
+        // A new game is begun from the main menu; only where there is none it is offered here.
         if (d.canLeaveToMenu)
-          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('main_menu'), danger: true),
+          _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('main_menu'),
+              danger: true, words: context.t('hudNav:mainMenuSearchWords'))
+        else
+          _Entry(const ValueKey('more-new_game'), Icons.add_circle_outline, context.t('hudNav:newGame'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('new_game'), danger: true),
         if (d.onGiveUp != null)
           _Entry(const ValueKey('more-give_up'), Icons.flag, context.t('giveUp:menu'), context.t('giveUp:menuStatus'), d.onGiveUp!,
               danger: true, apart: true, words: context.t('giveUp:searchWords')),
@@ -703,10 +708,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     ];
   }
 
-  List<_Entry> get _helpRows => [
-        _Entry(const ValueKey('more-how_to_play'), Icons.menu_book_outlined, context.t('hudNav:howToPlay'), '', () => d.onAction('how_to_play')),
-      ];
-
   List<_Entry> _tiles() {
     return [
       _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, context.t('hudNav:autopilot'), _autopilot, () => d.onAction('autopilot')),
@@ -722,7 +723,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
           context.t(d.onGiveUp == null ? 'hudNav:saveLoadStatus' : 'hudNav:saveLoadStatusGiveUp'), () {}, page: _Page.saveLoad),
       _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),
       _Entry(const ValueKey('more-settings'), Icons.settings_outlined, context.t('hudNav:settings'), context.t('hudNav:settingsStatus'), () {}, page: _Page.settings),
-      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus'), () {}, page: _Page.help),
+      _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus'), () => d.onAction('how_to_play'), over: true),
     ];
   }
 
@@ -761,7 +762,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     // With a search the group pages are searched too: their entries show as tiles.
     final deep = _query.isEmpty
         ? const <_Entry>[]
-        : [for (final r in [..._saveRows, ..._playerRows, ..._settingsRows, ..._helpRows]) if (_match(r.title) || (r.words.isNotEmpty && _match(r.words))) r];
+        : [for (final r in [..._saveRows, ..._playerRows, ..._settingsRows]) if (_match(r.title) || (r.words.isNotEmpty && _match(r.words))) r];
     final quick = [for (final q in _quick()) if (_match(q.title)) q];
     Widget tile(_Entry e) => InkWell(
           key: e.key,
@@ -900,7 +901,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Page.saveLoad => _rows(_saveRows),
         _Page.players => _rows(_playerRows),
         _Page.settings => _rows(_settingsRows),
-        _Page.help => _rows(_helpRows),
         _Page.save => SaveLoad3D(saving: true, onDone: _close),
         _Page.load => SaveLoad3D(saving: false, onDone: _close),
         _Page.managePlayers => ManagePlayersPage(onDone: _close),

@@ -791,6 +791,65 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.dispose();
   }
 
+  /// Loads the last autosave (or Quick Save) in place of the game on the screen; a running one is asked about and kept.
+  Future<void> _loadLastAutosave() async {
+    // The newest save the game made by itself or the Quick Save.
+    final latest = await SaveGameService.latestAutoOrQuickSave();
+    if (latest != null) {
+      if (!mounted || !await _keepRunningGame() || !mounted) return;
+      final gameState = await FullVersionWindow.loadSave(_dialogContext, latest['key']);
+      if (gameState != null) {
+        // Update the game state - use prefixed provider
+        ref.read(gameStateProvider.notifier).loadGameState(gameState);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
+          );
+        }
+      } else if (mounted && SaveGameService.lastLoadProblem != LoadProblem.needsFullVersion) {
+        if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
+          await RemovedMissionDialog.showInGame(_dialogContext, ref);
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(SaveGameService.loadMessage(context.t('gameScreen:loadFailed')))),
+        );
+      }
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.t('gameScreen:noAutosave'))),
+      );
+    }
+  }
+
+  /// Before another game takes the place of a running one: asks, then saves it as an autosave. False: stay with it (the
+  /// player said so, or it could not be saved). A finished game is let go without a question.
+  Future<bool> _keepRunningGame() async {
+    if (ref.read(gameStateProvider).isGameOver) return true;
+    if (!await _askToGo(context.t('gameScreen:loadAutosaveTitle'), context.t('gameScreen:loadAutosaveText'), context.t('gameScreen:load'))) {
+      return false;
+    }
+    // (the save to be loaded is the newest there is: one more autosave leaves it in place)
+    final saved = await _autoSaver.tick(force: true);
+    if (!saved && mounted) _say(SaveGameService.saveMessage(false, ''));
+    return saved && mounted;
+  }
+
+  /// The question before the running game is left or replaced: [go] does it, "Stay" (the default) does not.
+  Future<bool> _askToGo(String title, String text, String go) async =>
+      await showDialog<bool>(
+        context: _dialogContext,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: Text(text),
+          actions: [
+            OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: Text(dialogContext.t('gameScreen:stay'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(go)),
+          ],
+        ),
+      ) ??
+      false;
+
   /// What Back does before it closes things as Esc does: nothing while rounds are running (no way past them), and a
   /// blueprint being drawn is left as by its "X" (Esc would start building).
   bool _backFirst() {
@@ -821,18 +880,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       Navigator.of(context).popUntil((route) => route.isFirst);
       return;
     }
-    final leave = await showDialog<bool>(
-      context: _dialogContext,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.t('gameScreen:leaveTitle')),
-        content: Text(dialogContext.t('gameScreen:leaveText')),
-        actions: [
-          OutlinedButton(autofocus: true, onPressed: () => Navigator.pop(dialogContext, false), child: Text(dialogContext.t('gameScreen:stay'))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(dialogContext.t('gameScreen:mainMenu'))),
-        ],
-      ),
-    );
-    if (leave != true || !mounted) return;
+    final leave = await _askToGo(context.t('gameScreen:leaveTitle'), context.t('gameScreen:leaveText'), context.t('gameScreen:mainMenu'));
+    if (!leave || !mounted) return;
     await _autoSaver.tick(force: true);
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
   }
@@ -2056,33 +2105,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             }
             break;
           case 'load_autosave':
-            // The newest save the game made by itself or the Quick Save.
-            final latest = await SaveGameService.latestAutoOrQuickSave();
-            if (latest != null) {
-              if (!mounted) return;
-              final gameState = await FullVersionWindow.loadSave(_dialogContext, latest['key']);
-              if (gameState != null) {
-                // Update the game state - use prefixed provider
-                ref.read(gameStateProvider.notifier).loadGameState(gameState);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.t('gameScreen:loaded', args: {'name': latest['name']}))),
-                  );
-                }
-              } else if (mounted && SaveGameService.lastLoadProblem != LoadProblem.needsFullVersion) {
-                if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
-                  await RemovedMissionDialog.showInGame(_dialogContext, ref);
-                  return;
-                }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(SaveGameService.loadMessage(context.t('gameScreen:loadFailed')))),
-                );
-              }
-            } else if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.t('gameScreen:noAutosave'))),
-              );
-            }
+            await _loadLastAutosave();
             break;
           case 'switch_player':
             _switchToNextPlayer();
