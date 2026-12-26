@@ -153,9 +153,9 @@ void main() {
   test('a waiting group is hit once one of its units is damaged or gone', () {
     final state = _start(_objectives());
     ObjectiveView view(GameState s) => ObjectiveView(s, s.scenario!.objectives!, s.turn);
-    const hit = GroupHit({'left', 'right'});
+    const hit = GroupStruck({'left', 'right'});
     expect(hit.holds(view(state)), isFalse);
-    expect(const GroupHit({'reserve'}).holds(view(state)), isFalse);
+    expect(const GroupStruck({'reserve'}).holds(view(state)), isFalse);
     final left = _of(state, 'left');
     expect(hit.holds(view(state.copyWith(units: [for (final u in state.units) u.id == left.id ? EventRules.withHealth(u, u.maxHealth - 1) : u]))), isTrue);
     expect(hit.holds(view(state.copyWith(units: [for (final u in state.units) if (u.id != left.id) u]))), isTrue);
