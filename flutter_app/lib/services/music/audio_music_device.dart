@@ -6,16 +6,24 @@ import 'music_device.dart';
 
 /// The real device: the audioplayers package, and the app's own channel for what that does not tell.
 class AudioMusicDevice implements MusicDevice {
-  AudioMusicDevice();
+  AudioMusicDevice() {
+    // One folder for every start of the app, so the copies of the songs do not pile up.
+    AudioCache.instance = AudioCache(cacheId: 'music');
+  }
 
   static const _channel = MethodChannel('rivalburg/music');
 
-  bool _set = false;
+  Future<void>? _ready;
 
   /// Music beside everything else: it takes no audio focus from the player's apps, and on iOS the mute switch silences it.
-  Future<void> _setUp() async {
-    if (_set || kIsWeb) return;
-    _set = true;
+  /// Set before the first player; tried again if it fails.
+  Future<void> _setUp() => _ready ??= _setContext().catchError((Object e) {
+        _ready = null;
+        throw e;
+      });
+
+  Future<void> _setContext() async {
+    if (kIsWeb) return;
     await AudioPlayer.global.setAudioContext(AudioContext(
       android: const AudioContextAndroid(
           contentType: AndroidContentType.music, usageType: AndroidUsageType.game, audioFocus: AndroidAudioFocus.none),
@@ -25,6 +33,9 @@ class AudioMusicDevice implements MusicDevice {
 
   @override
   MusicVoice voice() => _AudioVoice(_setUp());
+
+  @override
+  Future<void> preload(String asset) => AudioCache.instance.load(asset);
 
   @override
   Future<bool> mustStaySilent({required bool playing}) async {
@@ -38,7 +49,11 @@ class AudioMusicDevice implements MusicDevice {
 }
 
 class _AudioVoice implements MusicVoice {
-  _AudioVoice(this._ready);
+  _AudioVoice(this._ready) {
+    // Nothing shows the position: without this the player asks for a new frame all the time while it plays.
+    _player.positionUpdater = null;
+    _ready.ignore();
+  }
 
   final Future<void> _ready;
   final AudioPlayer _player = AudioPlayer();

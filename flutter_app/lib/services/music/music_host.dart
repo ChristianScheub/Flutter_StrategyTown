@@ -45,5 +45,5 @@ class _MusicHostState extends ConsumerState<MusicHost> with WidgetsBindingObserv
   }
 
   @override
-  Widget build(BuildContext context) => Listener(onPointerDown: (_) => _music.unlock(), child: widget.child);
+  Widget build(BuildContext context) => Listener(onPointerUp: (_) => _music.unlock(), child: widget.child);
 }

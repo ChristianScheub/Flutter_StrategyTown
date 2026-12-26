@@ -14,6 +14,9 @@ abstract interface class MusicVoice {
 abstract interface class MusicDevice {
   MusicVoice voice();
 
+  /// Fetches a song that is wanted soon.
+  Future<void> preload(String asset);
+
   /// The phone is on silent, or (asked while the game plays nothing) the player's own music or podcast is running.
   Future<bool> mustStaySilent({required bool playing});
 }
@@ -24,6 +27,9 @@ class SilentMusicDevice implements MusicDevice {
 
   @override
   MusicVoice voice() => const _SilentVoice();
+
+  @override
+  Future<void> preload(String asset) async {}
 
   @override
   Future<bool> mustStaySilent({required bool playing}) async => true;

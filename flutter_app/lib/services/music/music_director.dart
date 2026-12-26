@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -37,6 +39,14 @@ class MusicDirector extends ChangeNotifier {
   /// How often the phone is asked whether the music must stay silent.
   static const _askEvery = Duration(seconds: 2);
 
+  /// How often a song is asked how much of it is left, and how early the next one is fetched.
+  static const _lookEvery = Duration(seconds: 1);
+  static const _fetchAhead = Duration(seconds: 20);
+
+  /// A song that does not start within this has failed; after a failure the device gets a rest.
+  static const _loadLimit = Duration(seconds: 30);
+  static const _rest = Duration(seconds: 5);
+
   static const defaultVolume = 0.6;
 
   bool _enabled = true;
@@ -48,8 +58,15 @@ class MusicDirector extends ChangeNotifier {
   bool _unlocked = !kIsWeb;
   bool _foreground = true;
   bool _silent = false;
-  bool _paused = false;
   Duration _sinceAsked = _askEvery;
+  Duration _sinceLooked = Duration.zero;
+  Duration _resting = Duration.zero;
+
+  /// The songs are held, from going to the background until the phone has been asked again.
+  bool _paused = false;
+
+  /// Counts what makes an answer or a loading song out of date: switched off, gone to the background or back.
+  int _generation = 0;
 
   final List<_Playing> _playing = [];
   int _calm = 0;
@@ -77,9 +94,11 @@ class MusicDirector extends ChangeNotifier {
     notifyListeners();
     // Switching off is heard at once; switching on asks the phone anew.
     if (!value) {
+      _generation++;
       await _stopAll();
     } else {
       _sinceAsked = _askEvery;
+      _resting = Duration.zero;
     }
     await SettingsService.saveMusicEnabled(value);
   }
@@ -87,9 +106,7 @@ class MusicDirector extends ChangeNotifier {
   Future<void> setVolume(double value) async {
     _volume = value.clamp(0.0, 1.0);
     notifyListeners();
-    for (final p in _playing) {
-      await p.voice.setVolume(p.level * _volume);
-    }
+    await _all((p) => p.voice.setVolume(p.level * _volume));
   }
 
   Future<void> saveVolume() => SettingsService.saveMusicVolume(_volume);
@@ -108,17 +125,12 @@ class MusicDirector extends ChangeNotifier {
   Future<void> setForeground(bool value) async {
     if (_foreground == value) return;
     _foreground = value;
+    _generation++;
     if (!value) {
       _paused = true;
-      for (final p in _playing) {
-        await p.voice.pause();
-      }
-    } else {
-      // Back from elsewhere, the player's own music may run now.
-      _paused = false;
-      await _stopAll();
-      _sinceAsked = _askEvery;
+      await _all((p) => p.voice.pause());
     }
+    // Back again, the next tick asks the phone before anything sounds: the player's own music may run now.
   }
 
   bool _busy = false;
@@ -130,8 +142,9 @@ class MusicDirector extends ChangeNotifier {
     try {
       await _tick(step);
     } catch (e) {
-      // A device that cannot play must not break the game; the next tick tries again.
+      // A device that cannot play must not break the game; after a rest it is tried again.
       debugPrint('music: $e');
+      _resting = _rest;
       await _stopAll();
     } finally {
       _busy = false;
@@ -139,25 +152,48 @@ class MusicDirector extends ChangeNotifier {
   }
 
   Future<void> _tick(Duration step) async {
-    if (!_enabled || !_unlocked || !_foreground || _paused) return;
-    _sinceAsked += step;
-    if (_sinceAsked >= _askEvery) {
-      _sinceAsked = Duration.zero;
-      _silent = await device.mustStaySilent(playing: _playing.isNotEmpty);
-      if (_silent) await _stopAll();
+    if (!_enabled || !_unlocked || !_foreground) return;
+    if (_resting > Duration.zero) {
+      _resting -= step;
+      return;
     }
-    if (_silent) return;
+    final generation = _generation;
+    _sinceAsked += step;
+    if (_paused || _sinceAsked >= _askEvery) {
+      _sinceAsked = Duration.zero;
+      // Held songs are not the game playing: then the phone also tells of other music.
+      final silent = await device.mustStaySilent(playing: !_paused && _playing.isNotEmpty);
+      if (generation != _generation) return;
+      _silent = silent;
+      if (silent) {
+        _paused = false;
+        await _stopAll();
+      } else if (_paused) {
+        _paused = false;
+        await _all((p) => p.voice.resume());
+      }
+    }
+    if (_silent || generation != _generation) return;
 
     final current = _playing.where((p) => !p.leaving).firstOrNull;
     if (current == null || current.scene != scene) {
       current?.leaving = true;
-      await _start();
+      await _start(generation);
     } else {
-      final left = await current.voice.remaining();
-      if (left != null && left <= lead) {
-        current.leaving = true;
-        if (current.scene == MusicScene.calm) _calm = (_calm + 1) % calmSongs.length;
-        await _start();
+      _sinceLooked += step;
+      if (_sinceLooked >= _lookEvery) {
+        _sinceLooked = Duration.zero;
+        final left = await current.voice.remaining();
+        if (generation != _generation) return;
+        if (left != null && left <= lead) {
+          current.leaving = true;
+          if (current.scene == MusicScene.calm) _calm = (_calm + 1) % calmSongs.length;
+          await _start(generation);
+        } else if (left != null && left <= _fetchAhead && current.scene == MusicScene.calm) {
+          unawaited(device.preload(calmSongs[(_calm + 1) % calmSongs.length]).catchError((Object e) {
+            debugPrint('music: $e');
+          }));
+        }
       }
     }
 
@@ -174,22 +210,38 @@ class MusicDirector extends ChangeNotifier {
     }
   }
 
-  Future<void> _start() async {
+  Future<void> _start(int generation) async {
     final song = switch (scene) {
       MusicScene.menu => menuSong,
       MusicScene.calm => calmSongs[_calm],
       MusicScene.battle => battleSong,
     };
     final next = _Playing(device.voice(), scene, song);
-    await next.voice.play(song, 0);
+    try {
+      await next.voice.play(song, 0).timeout(_loadLimit);
+    } catch (_) {
+      await _quiet(next.voice.stop());
+      rethrow;
+    }
+    // Switched off or left while the song was loading: it must not sound.
+    if (generation != _generation) {
+      await _quiet(next.voice.stop());
+      return;
+    }
+    _sinceLooked = Duration.zero;
     _playing.add(next);
   }
 
-  Future<void> _stopAll() async {
-    final all = [..._playing];
+  /// Does [act] to every song at once, so that later calls cannot overtake earlier ones.
+  Future<void> _all(Future<void> Function(_Playing) act) => Future.wait([for (final p in [..._playing]) _quiet(act(p))]);
+
+  Future<void> _quiet(Future<void> call) => call.catchError((Object e) {
+        debugPrint('music: $e');
+      });
+
+  Future<void> _stopAll() {
+    final stopped = _all((p) => p.voice.stop());
     _playing.clear();
-    for (final p in all) {
-      await p.voice.stop();
-    }
+    return stopped;
   }
 }

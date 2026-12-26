@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_city_frontend/services/music/music_device.dart';
@@ -12,8 +13,14 @@ class _Voice implements MusicVoice {
   bool paused = false, stopped = false;
   Duration left = const Duration(minutes: 2);
 
+  /// Set to hold back [play] until it completes, or to make it fail.
+  Completer<void>? loading;
+  bool broken = false;
+
   @override
   Future<void> play(String asset, double v) async {
+    if (broken) throw StateError('cannot play');
+    await loading?.future;
     song = asset;
     volume = v;
   }
@@ -33,15 +40,23 @@ class _Voice implements MusicVoice {
 class _Device implements MusicDevice {
   final voices = <_Voice>[];
   bool silent = false;
+  bool broken = false;
+  Completer<void>? loading;
+  final preloaded = <String>[];
 
   List<_Voice> get heard => [for (final v in voices) if (!v.stopped) v];
 
   @override
   MusicVoice voice() {
-    final v = _Voice();
+    final v = _Voice()
+      ..broken = broken
+      ..loading = loading;
     voices.add(v);
     return v;
   }
+
+  @override
+  Future<void> preload(String asset) async => preloaded.add(asset);
 
   @override
   Future<bool> mustStaySilent({required bool playing}) async => silent;
@@ -82,7 +97,7 @@ void main() {
     final heard = <String?>[];
     for (var i = 0; i < calmSongs.length; i++) {
       device.heard.single.left = const Duration(seconds: 4);
-      await run(const Duration(milliseconds: 500));
+      await run(const Duration(seconds: 1));
       device.heard.last.left = const Duration(minutes: 2);
       await run(const Duration(seconds: 3));
       heard.add(device.heard.single.song);
@@ -143,6 +158,51 @@ void main() {
     await music.setForeground(true);
     await run(const Duration(seconds: 3));
     expect(device.heard, isEmpty);
+  });
+
+  for (final (what, interrupt) in [
+    ('switched off', (MusicDirector m) => m.setEnabled(false)),
+    ('sent to the background', (MusicDirector m) => m.setForeground(false)),
+  ]) {
+    test('$what while a song loads: it never sounds', () async {
+      device.loading = Completer();
+      final tick = music.tick(const Duration(milliseconds: 500));
+      await pumpEventQueue();
+      await interrupt(music);
+      device.loading!.complete();
+      await tick;
+      expect(device.heard, isEmpty);
+      expect(music.sounding, isEmpty);
+    });
+  }
+
+  test('back from a short look elsewhere the same song goes on', () async {
+    await run(const Duration(seconds: 3));
+    final voice = device.heard.single;
+    await music.setForeground(false);
+    await music.setForeground(true);
+    await run(const Duration(seconds: 1));
+    expect(device.heard.single, same(voice));
+    expect(voice.paused, isFalse);
+    expect(device.voices, hasLength(1));
+  });
+
+  test('a device that cannot play is left in peace and no player is kept', () async {
+    device.broken = true;
+    await run(const Duration(seconds: 20));
+    expect(device.heard, isEmpty);
+    expect(device.voices.length, lessThanOrEqualTo(4));
+    device.broken = false;
+    await run(const Duration(seconds: 8));
+    expect(songs(), [menuSong]);
+  });
+
+  test('the next calm song is fetched before it is needed', () async {
+    music.enterGame(#game, battle: false);
+    await run(const Duration(seconds: 3));
+    device.heard.single.left = const Duration(seconds: 15);
+    await run(const Duration(seconds: 1));
+    expect(device.preloaded, [calmSongs[1]]);
   });
 
   test('every song is a file of the app', () {
