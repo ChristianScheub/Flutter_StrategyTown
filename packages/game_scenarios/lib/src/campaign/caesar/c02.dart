@@ -34,16 +34,14 @@ final caesarBibracte = mission(
   objectives: Objectives(
     stages: const [
       Stage('hold', [Goal('column', GroupBroken({'column'}, fewerThan: 6))]),
-      Stage('flank', [Goal('flank', GroupBroken({'flank'}, fewerThan: 3))], triggers: [
-        Trigger('flank', StageAge(0), [
-          Spawn('helvetii', [
-            (UnitType.soldierTroop, 24, 16), (UnitType.soldierTroop, 25, 16), (UnitType.soldierTroop, 26, 16), (UnitType.soldierTroop, 24, 17),
-            (UnitType.soldierTroop, 25, 17), (UnitType.soldierTroop, 26, 17), (UnitType.soldierTroop, 27, 17), (UnitType.soldierTroop, 28, 17),
-            (UnitType.soldierTroop, 24, 18), (UnitType.soldierTroop, 25, 18), (UnitType.rider, 27, 16), (UnitType.rider, 28, 16), (UnitType.rider, 29, 16),
-          ], tag: 'flank'),
-        ]),
-      ]),
+      Stage('flank', [Goal('flank', GroupBroken({'flank'}, fewerThan: 3))]),
       Stage('camp', [Goal('camp', Not(HeldPlace(36, 9, side: 'helvetii')))]),
+    ],
+    // The second force is seen while the column still fights: it is meant to be there as the column gives way.
+    triggers: const [
+      Trigger('flank', GroupBroken({'column'}, fewerThan: 15), [
+        Spawn('helvetii', [(UnitType.soldierTroop, 37, 14), (UnitType.soldierTroop, 38, 14), (UnitType.soldierTroop, 39, 14), (UnitType.soldierTroop, 37, 15), (UnitType.soldierTroop, 38, 15), (UnitType.soldierTroop, 39, 15), (UnitType.soldierTroop, 37, 16), (UnitType.soldierTroop, 38, 16), (UnitType.soldierTroop, 39, 16), (UnitType.soldierTroop, 37, 17), (UnitType.rider, 38, 17), (UnitType.rider, 39, 17), (UnitType.rider, 38, 18)], tag: 'flank'),
+      ], warning: 2),
     ],
     orders: const [
       Order('helvetii', Advance(Area(15, 9, 19, 12)), groups: {'column', 'flank'}, when: RoundReached(3)),

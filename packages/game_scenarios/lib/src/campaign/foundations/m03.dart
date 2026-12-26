@@ -31,15 +31,15 @@ final smokeInTheEast = mission(
   objectives: const Objectives(
     stages: [
       Stage('hold', [Goal('hold', RoundReached(18))], triggers: [
-        Trigger('wave1', RoundReached(5), [
-          Spawn('raiders', [(UnitType.soldierTroop, 18, 6), (UnitType.soldierTroop, 18, 7), (UnitType.soldierTroop, 19, 6)], tag: 'wave1')
-        ]),
-        Trigger('wave2', RoundReached(9), [
+        Trigger('wave1', RoundReached(3), [
+          Spawn('raiders', [(UnitType.soldierTroop, 21, 6), (UnitType.soldierTroop, 21, 7), (UnitType.soldierTroop, 22, 6)], tag: 'wave1')
+        ], warning: 2),
+        Trigger('wave2', RoundReached(7), [
           Spawn('raiders', [
             (UnitType.soldierTroop, 13, 11), (UnitType.soldierTroop, 13, 12), (UnitType.soldierTroop, 14, 11),
             (UnitType.soldierTroop, 14, 12), (UnitType.archer, 15, 11), (UnitType.archer, 15, 12),
           ], tag: 'wave2')
-        ]),
+        ], warning: 2),
       ]),
     ],
     defeat: [Not(Buildings(BuildingType.cityCenter))],

@@ -128,7 +128,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 
 - **Goal**: (1) "Reach the pass" (2) "Get down into Italy with 10 fighters" (area: a town below, visible).
 - **Defeat**: your commander falls, or fewer than 10 fighters are left; the round limit passes.
-- **Twist**: three ambushes (spawn on arrival); snow is told in the briefing, not as a game event.
+- **Twist**: four ambushes (in place from the start; they move once the march reaches them or they are hit); snow is told in the briefing, not as a game event.
 - **Map**: a long winding path between mountains, two forks (short and dangerous, long and safe), a village at the pass,
   the plain below.
 - **Troops**: you 12 soldier troops, 4 riders, 3 archers, 4 elephants, 1 commander, 2 farmers (26). Tribes 3 x 6 (18).
@@ -198,11 +198,11 @@ See section 5.
 - **Troops**: you centre 16 soldier troops (Gauls and Spaniards), wings 14 legionaries (Africans), 12
   riders left, 10 riders right, 6 archers, 1 commander (59); allies Numidian riders 8. Rome 70 legionaries, 8 riders, 10
   archers (88).
-- **Limit**: 90. **Food**: 14500. **Stars**: "Lose at most 6 riders"; "Keep 12 soldier troops alive".
+- **Limit**: 90. **Food**: 14500. **Stars**: "Close the ring before Rome flees"; "Keep 10 soldier troops alive".
 - **Briefing** en: "They have brought more men than you have ever seen, and they press straight ahead. Let your centre step back and keep your wings still: then your riders can close the ring behind them." / de: „Sie haben mehr Männer gebracht, als du je gesehen hast, und sie drängen geradeaus. Lass deine Mitte zurückweichen und halte die Flügel still: dann schließen deine Reiter den Ring hinter ihnen.“
 - **Hint** en: "Do not attack with the wings early. The ring closes from behind." / de: "Greif nicht zu früh mit den
   Flügeln an. Der Ring schließt sich von hinten."
-- **Texts**: Ziele de: (1) „Schließ den Ring mit der Reiterei, solange mindestens 8 Kriegertrupps leben“ (2) „Vernichte das römische Heer“. Sterne de: „Verliere höchstens 6 Reiter“; „Halte 12 Kriegertrupps am Leben“.
+- **Texts**: Ziele de: (1) „Schließ den Ring mit der Reiterei, solange mindestens 8 Kriegertrupps leben“ (2) „Vernichte das römische Heer“. Sterne de: „Schließ den Ring, ehe Rom flieht“; „Halte 10 Soldatentrupps am Leben“.
 
 ## 5. The great battle in three acts (Cannae)
 

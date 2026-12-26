@@ -73,6 +73,35 @@ void main() {
     });
   }
 
+  // Waiting for the Romans to walk up and then charging them may win, but the ring is never closed: no star for it,
+  // and so never all three.
+  for (final wait in const [0, 3, 5, 6, 7, 10]) {
+    for (final shootFirst in const [false, true]) {
+      for (final recruit in const [null, UnitType.archer, UnitType.soldierTroop]) {
+        test('gives no ring star for standing $wait rounds and then marching at the nearest'
+            '${shootFirst ? ', shooting first' : ''}${recruit == null ? '' : ', training ${recruit.name}'}', () {
+          final bot = Bot(id);
+          final verdict = bot.play((b) {
+            if (recruit != null) b.train(recruit);
+            final army = men(b);
+            if (b.state.turn <= wait || army.isEmpty) return b.strike();
+            final middle = Position(
+                x: army.map((u) => u.position.x).reduce((a, c) => a + c) ~/ army.length,
+                y: army.map((u) => u.position.y).reduce((a, c) => a + c) ~/ army.length);
+            final foes = [
+              for (final u in b.state.units)
+                if (u.ownerID != b.me && DiplomacyRules.atWar(b.state, b.me, u.ownerID)) u.position,
+            ]..sort((a, c) => Bot.distance(a, middle).compareTo(Bot.distance(c, middle)));
+            if (shootFirst) b.strike();
+            marchAll(b, (_) => foes.firstOrNull ?? rome);
+          }, rounds: 100);
+          expect(bot.state.scenario!.objectives!.fired, isNot(contains('closed')));
+          expect((verdict?.won ?? false) && verdict!.stars == 3, isFalse);
+        });
+      }
+    }
+  }
+
   // No cheap way to the consul: round either flank or straight ahead, with the riders or everybody, at once or later.
   for (final MapEntry(key: way, value: points) in ways.entries) {
     for (final start in const [1, 6, 10, 16]) {

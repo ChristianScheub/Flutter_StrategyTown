@@ -57,10 +57,10 @@ final caesarMunda = mission(
       Stage('camp', [Goal('camp', Not(HeldPlace(40, 15, side: 'pompeians')))]),
     ],
     triggers: const [
-      Trigger('bogud', AnyOf([RoundReached(10), Units(min: 6, area: Area(24, 1, 33, 28))]), [
-        Spawn('bogud', [(UnitType.rider, 43, 22), (UnitType.rider, 43, 23), (UnitType.rider, 43, 24), (UnitType.rider, 43, 25),
-          (UnitType.rider, 42, 22), (UnitType.rider, 42, 23), (UnitType.rider, 42, 24), (UnitType.rider, 42, 25)], tag: 'bogud'),
-      ]),
+      Trigger('bogud', AnyOf([RoundReached(8), Units(min: 6, area: Area(24, 1, 33, 28))]), [
+        Spawn('bogud', [(UnitType.rider, 44, 22), (UnitType.rider, 44, 23), (UnitType.rider, 44, 24), (UnitType.rider, 44, 25),
+          (UnitType.rider, 43, 22), (UnitType.rider, 43, 23), (UnitType.rider, 43, 24), (UnitType.rider, 43, 25)], tag: 'bogud'),
+      ], warning: 2),
       Trigger('rush', AllOf([Not(RoundReached(10)), Units(min: 6, area: Area(26, 1, 33, 28))]), []),
       // Nobody sits in the camp unchallenged.
       Trigger('camp', Units(min: 4, area: Area(40, 8, 44, 22)), []),

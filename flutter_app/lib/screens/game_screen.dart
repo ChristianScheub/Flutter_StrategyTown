@@ -1397,7 +1397,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (triggers.isEmpty || !_toldArrivals.any(triggers.contains)) return false;
     // (a building or tile chosen before makes way for the card, as for any other tap)
     ref.read(gameControllerProvider).clearSelection();
-    setState(() => _toldArrivals.removeAll(triggers));
+    // (an open card of a waiting unit would stand in front of this one)
+    setState(() {
+      _askedWaiting = null;
+      _toldArrivals.removeAll(triggers);
+    });
     return true;
   }
 

@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../hud/waiting_units.dart';
+
 const Color _grey = Color(0xFFC9CCD1);
 
 /// The grey figure of a unit that is not yet the player's, standing at [at] (the ground of its tile), [size] high: a
@@ -60,6 +62,48 @@ void _cart(Canvas canvas, Offset at, double size) {
     canvas.drawCircle(hub, 5 * u, line);
     canvas.drawCircle(hub, 1.4 * u, fill);
   }
+}
+
+/// How high a name sign is drawn: its line of text and the room round it.
+const double waitingSignHeight = 19.2;
+
+/// How wide the name sign for [name] is, as the map writes it.
+double waitingSignWidth(String name) {
+  final text = TextPainter(
+    text: TextSpan(text: name, style: const TextStyle(fontFamily: 'Roboto', fontSize: 12, fontWeight: FontWeight.w700, height: 1.1)),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final width = text.width + 14;
+  text.dispose();
+  return width;
+}
+
+/// Where the name signs stand, one for each of [groups]: under the middle of its figures, in screen pixels. [ground]
+/// is where a tile's ground lies on the screen at [zoom], [width] how wide a sign is. A sign of several moves further
+/// down while it would cover a figure of another group or another sign.
+List<(List<WaitingUnit>, Rect)> waitingSigns(
+    List<List<WaitingUnit>> groups, Offset Function(Position) ground, double Function(String name) width, double zoom) {
+  final signs = <(List<WaitingUnit>, Rect)>[];
+  // (a figure grows with the map, a sign does not)
+  Rect figure(Offset at) => Rect.fromLTRB(at.dx - 16 * zoom, at.dy - 27 * zoom, at.dx + 16 * zoom, at.dy + 4 * zoom);
+  // Single ones first: theirs stands where it always did.
+  final ordered = [...groups]..sort((a, b) => a.length.compareTo(b.length));
+  for (final group in ordered) {
+    if (group.first.name.isEmpty) continue;
+    final grounds = [for (final u in group) ground(u.place)];
+    final middle = grounds.map((g) => g.dx).reduce((a, b) => a + b) / grounds.length;
+    final low = grounds.map((g) => g.dy).reduce((a, b) => a > b ? a : b);
+    var rect = Rect.fromCenter(center: Offset(middle, low + 30), width: width(group.first.name), height: waitingSignHeight);
+    if (group.length > 1) {
+      final others = [for (final g in groups) if (g != group) for (final u in g) figure(ground(u.place))];
+      bool covers(Rect r) => signs.any((s) => s.$2.overlaps(r)) || others.any((f) => f.overlaps(r));
+      for (var step = 0; step < 12 && covers(rect); step++) {
+        rect = rect.translate(0, 22);
+      }
+    }
+    signs.add((group, rect));
+  }
+  return signs;
 }
 
 /// The broken line round the tile of [corners].
