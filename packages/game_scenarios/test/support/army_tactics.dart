@@ -8,7 +8,11 @@ import 'solutions.dart';
 /// How near the enemy must be to the army's middle before it turns on it. A test player may set it to play bolder or warier.
 int engageRadius = 7;
 
-List<String> fighters(Bot bot) => [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander) u.id];
+List<String> fighters(Bot bot) =>
+    [for (final u in bot.mine()) if (u.isCombatUnit && u.type != UnitType.commander && !detached.contains(u.id)) u.id];
+
+/// Units a test player has sent away from the army: [fighters] leaves them out.
+final Set<String> detached = {};
 
 /// Where the living units of the group [tag] stand.
 List<Position> group(Bot bot, String tag) {
