@@ -335,6 +335,14 @@ class MovementRules {
         .keys
         .where((p) => p != unit.position)
         .toList();
+    // A tap on an own transport means boarding it, never swimming under it (the boats in reach are added below).
+    if (SwimRules.canSwim(state, unit)) {
+      final transports = {
+        for (final b in state.units)
+          if (b.ownerID == unit.ownerID && b.isNaval && NavalRules.capacity(b.type) > 0) b.position,
+      };
+      moves.removeWhere((p) => transports.contains(p) && SwimRules.isOpenWater(state, p));
+    }
     if (!unit.isNaval && !unit.isAir) {
       for (final d in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final p = Position(x: unit.position.x + d.$1, y: unit.position.y + d.$2);

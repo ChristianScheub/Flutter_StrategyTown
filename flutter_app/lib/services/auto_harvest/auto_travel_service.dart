@@ -244,13 +244,13 @@ class AutoTravelService {
     final at = building.position;
     if (unit.canCapture && !unit.isSiege && !CombatRules.fallsByDamage(building) && building is! Wall) return at;
     final cap = unit.combatCapability!;
-    if (cap.canAttackAt(unit.position, at)) return unit.position;
+    if (!SwimRules.isSwimming(state, unit) && cap.canAttackAt(unit.position, at)) return unit.position;
     final range = cap.attackRange;
     final spots = [
       for (var dx = -range; dx <= range; dx++)
         for (var dy = -range; dy <= range; dy++)
           Position(x: at.x + dx, y: at.y + dy),
-    ]..removeWhere((p) => p == at || !cap.canAttackAt(p, at) || !canStandOn(state, unit, p));
+    ]..removeWhere((p) => p == at || !cap.canAttackAt(p, at) || !canStandOn(state, unit, p) || SwimRules.swimsOnto(state, unit, p));
     spots.sort((a, b) => unit.position.manhattanDistance(a).compareTo(unit.position.manhattanDistance(b)));
     for (final p in spots.take(8)) {
       if (routeFor(state, unit, p) != null) return p;
@@ -298,19 +298,12 @@ class AutoTravelService {
     // A turn that begins with the walk is one still to come when nothing is left now.
     var turns = unit.canMove ? 0 : 1;
     for (final cost in costs) {
-      if (cost == swimStep) {
-        if (left < 2) {
-          turns++;
-          left = per;
-        }
-        left = 0;
-        continue;
-      }
-      if (cost > left) {
+      if (cost.abs() > left) {
         turns++;
         left = per;
       }
-      left -= cost;
+      // (a negative cost is a step into the water: it uses up the turn)
+      left = cost < 0 ? 0 : left - cost;
     }
     // Acting takes a whole point.
     return left < 2 * stride ? turns + 1 : turns;
@@ -412,12 +405,11 @@ class AutoTravelService {
     return estimateFor(unit, route.length, stride: MovementRules.strideOf(state, unit), costs: stepCosts(state, unit, route));
   }
 
-  /// The cost [stepCosts] gives a step into the water: it uses up the turn, whatever is left of it.
-  static const int swimStep = 0;
-
-  /// What each step of [route] costs in half tiles (own land 1, else 2; [swimStep] into the water).
-  static List<int> stepCosts(GameState state, Unit unit, List<Position> route) =>
-      [for (final p in route) SwimRules.swimsOnto(state, unit, p) ? swimStep : MovementRules.routeCost(state, unit, [p])];
+  /// What each step of [route] costs in half tiles (own land 1, else 2). A step into the water is given as a negative
+  /// cost: it takes that much to start and uses up the turn.
+  static List<int> stepCosts(GameState state, Unit unit, List<Position> route) => [
+        for (final p in route) MovementRules.routeCost(state, unit, [p]) * (SwimRules.swimsOnto(state, unit, p) ? -1 : 1)
+      ];
 
   /// The turns for [steps] steps of [unit] (the first turn with the movement
   /// it has left). [costs] are the half tiles each step takes; without them
@@ -436,13 +428,13 @@ class AutoTravelService {
     var left = unit.canMove ? unit.moveHalves * stride : per;
     for (var i = 0; i < steps; i++) {
       final cost = costs?[i] ?? 2;
-      // A step into the water needs a tile's worth of movement left.
-      if (cost == swimStep ? left < 2 : cost > left) {
+      if (cost.abs() > left) {
         // What is left of a turn is lost: the step is the next turn's.
         if (i > 0) ends.add(i - 1);
         left = per;
       }
-      left = cost == swimStep ? 0 : left - cost;
+      // (a negative cost is a step into the water: it uses up the turn)
+      left = cost < 0 ? 0 : left - cost;
     }
     if (steps > 0) ends.add(steps - 1);
     return ends;

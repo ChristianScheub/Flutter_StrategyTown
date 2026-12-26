@@ -57,4 +57,20 @@ void main() {
     expect(path, [pos(1, 0), pos(2, 0), pos(3, 0), pos(4, 0)]);
     expect(MovementRules.legEnd(s, m, path!), pos(1, 0));
   });
+
+  test('the way to a hostile city by sea ends on land', () {
+    final m = unit(UnitType.marines, 3, 0);
+    final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: 'ai_player');
+    final s = coast(units: [m], buildings: [city]);
+    final path = PathFinder.path(s, m, city.position)!;
+    expect(path.last, city.position);
+    expect(SwimRules.isOpenWater(s, path[path.length - 2]), isFalse);
+  });
+
+  test('a tap on an own transport farther off is no swim', () {
+    final m = unit(UnitType.marines, -1, 0);
+    final boat = unit(UnitType.galley, 1, 0);
+    final s = coast(units: [m, boat]);
+    expect(MovementRules.validMoves(s, m), isNot(contains(boat.position)));
+  });
 }

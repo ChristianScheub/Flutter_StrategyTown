@@ -15,6 +15,17 @@ class SwimRules {
   static bool canSwim(GameState state, Unit unit) =>
       enabled && unit.spec.amphibious && state.isHumanPlayer(unit.ownerID) && !state.isEmbarked(unit.id);
 
+  /// [run] with everyone walking as before: for searches that must not take to the water (a march of mixed units).
+  static T ashore<T>(T Function() run) {
+    final was = enabled;
+    enabled = false;
+    try {
+      return run();
+    } finally {
+      enabled = was;
+    }
+  }
+
   /// Water a unit would have to swim in (a dam is walked over).
   static bool isOpenWater(GameState state, Position p) =>
       state.map.getTileAt(p.x, p.y).type == TileType.water && !state.hasDamAt(p);
@@ -23,5 +34,8 @@ class SwimRules {
 
   /// Whether [unit] is in the water now: it cannot attack from there.
   static bool isSwimming(GameState state, Unit unit) =>
-      unit.spec.amphibious && !state.isEmbarked(unit.id) && isOpenWater(state, unit.position);
+      unit.spec.amphibious &&
+      state.isHumanPlayer(unit.ownerID) &&
+      !state.isEmbarked(unit.id) &&
+      isOpenWater(state, unit.position);
 }

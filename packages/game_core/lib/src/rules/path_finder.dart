@@ -403,7 +403,11 @@ class PathFinder {
     final ctx = _Context.of(state, unit, covert: _covertOf(unit, covert));
     for (var i = 0; i < route.length; i++) {
       final enter = ctx.enterAt(route[i].x, route[i].y);
-      if (enter == _Enter.no && SwimRules.swimsOnto(state, unit, route[i]) && !ctx.hostileUnits.contains(_key(route[i].x, route[i].y))) continue;
+      if (enter == _Enter.no &&
+          SwimRules.canSwim(state, unit) &&
+          _SwimSearch(state, unit)._water(route[i].x, route[i].y, _key(route[i].x, route[i].y))) {
+        continue;
+      }
       if (enter == _Enter.no || (enter != _Enter.yes && i != route.length - 1)) return false;
     }
     return true;

@@ -80,7 +80,8 @@ class _SwimSearch {
       final key = open.removeFirst();
       if (!done.add(key)) continue;
       final at = _position(key);
-      if (key == targetKey || !enterable && at.manhattanDistance(target) == 1) {
+      // (the city is attacked from the shore, not from the water)
+      if (key == targetKey || !enterable && at.manhattanDistance(target) == 1 && ctx.enterAt(at.x, at.y) != _Enter.no) {
         final route = <Position>[];
         for (var k = key; k != startKey; k = from[k]!) {
           route.add(_position(k));

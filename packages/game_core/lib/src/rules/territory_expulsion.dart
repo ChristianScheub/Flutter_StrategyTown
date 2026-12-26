@@ -1,3 +1,4 @@
+import 'swim_rules.dart';
 import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
 import '../models/list_changes.dart';
@@ -166,7 +167,8 @@ abstract final class TerritoryExpulsion {
       if (u.isAir) return !needsFuel || (AirRules.fuelSlack(state, u, at) ?? -1) >= 0;
       final tile = map.getTileAt(x, y);
       if (u.isNaval) return tile.type == TileType.water && !state.hasDamAt(at);
-      return tile.isWalkable || (tile.type == TileType.water && state.hasDamAt(at));
+      // (a swimmer may stay in the water)
+      return tile.isWalkable || (tile.type == TileType.water && state.hasDamAt(at)) || SwimRules.isSwimming(state, u) && SwimRules.isOpenWater(state, at);
     }
 
     for (var pass = 0; pass < 2; pass++) {
