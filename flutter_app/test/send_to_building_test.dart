@@ -270,4 +270,33 @@ void main() {
       expect(g.runner.hasOrder(id), isFalse);
     }
   });
+
+  GameState watchtowers(GameState s) =>
+      s.copyWith(research: {...s.research, 'ai_player': s.researchOf('ai_player').copyWith(completed: {'watchtowers'})});
+
+  for (final (name, type, level, unit, health, research) in const [
+    ('a fortress', BuildingType.fortress, 1, UnitType.archer, 80, false),
+    ('a fortress against a weak knight', BuildingType.fortress, 1, UnitType.knight, 5, false),
+    ('a tower with watchtowers', BuildingType.defensiveTower, 1, UnitType.archer, 5, true),
+    ('a tower that fires twice', BuildingType.defensiveTower, 8, UnitType.knight, 60, false),
+  ]) {
+    test('$name: the attacker waits instead of being shot down', () {
+      var s = scene(type, unit: unit);
+      s = s.copyWith(
+          units: [for (final u in s.units) u.id == 'u' ? u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: health)) : u],
+          buildings: [
+            for (final b in s.buildings)
+              if (b.id == 'target') b is DefensiveTower ? b.copyWith(level: level) : b else b
+          ]);
+      final g = Game(research ? watchtowers(s) : s);
+      expect(g.runner.setTravel('u', at), isNull);
+      for (var i = 0; i < 20 && !g.told.any((t) => t.contains('too risky')); i++) {
+        g.endTurns(1);
+      }
+      expect(g.told.where((t) => t.contains('too risky')), isNotEmpty, reason: '${g.told}');
+      // It still stands, with a turn to take it away.
+      g.endTurns(1);
+      expect(GameState.unitById(g.state.units, 'u'), isNotNull, reason: '${g.told}');
+    });
+  }
 }

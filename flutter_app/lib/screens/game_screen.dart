@@ -2875,7 +2875,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final card = TroopPanel3D(
       key: ValueKey('troop-${focus.at}-${focus.type}'),
       status: _attackStatus(state, troop),
-      onStop: _attackStop(troop),
+      onStop: _attackStop(state, troop),
       targets: targets.length,
       onTargets: targets.isEmpty ? null : () => _orderTroop(targets.first),
       troop: troop,
@@ -2899,22 +2899,28 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return [for (final u in troop.units) if (runner.orderOf(u.id)?.assault ?? false) u];
   }
 
+  /// The attacker the troop's status shows: one that waits, if any. "Stop" goes for its attack.
+  Unit _shownAttacker(GameState state, List<Unit> attackers) {
+    final runner = ref.read(autoHarvestProvider);
+    return attackers.where((u) => runner.travelRisky(state, u) || runner.travelWaitsFor(state, u) != null).firstOrNull ??
+        attackers.first;
+  }
+
   /// The attack order of the troop: the chip of one of its attackers (one that waits, if any). "Go anyway" goes for all who
   /// attack that building. Null: none attacks.
   Widget? _attackStatus(GameState state, Troop troop) {
-    final runner = ref.watch(autoHarvestProvider);
     final attackers = _attackersOf(troop);
     if (attackers.isEmpty) return null;
-    final shown = attackers.where((u) => runner.travelRisky(state, u) || runner.travelWaitsFor(state, u) != null).firstOrNull ??
-        attackers.first;
+    final shown = _shownAttacker(state, attackers);
     return TravelButton(key: ValueKey('travel-${shown.id}'), gameState: state, unit: shown);
   }
 
   /// "Stop" of the troop's attack: for all who attack that building. Null: none attacks.
-  VoidCallback? _attackStop(Troop troop) {
+  VoidCallback? _attackStop(GameState state, Troop troop) {
     final attackers = _attackersOf(troop);
     if (attackers.isEmpty) return null;
-    return () => ref.read(autoHarvestProvider).stopTravel(attackers.first.id);
+    final shown = _shownAttacker(state, attackers);
+    return () => ref.read(autoHarvestProvider).stopTravel(shown.id);
   }
 
   /// What the chosen units of the troop can attack now, the nearest first.

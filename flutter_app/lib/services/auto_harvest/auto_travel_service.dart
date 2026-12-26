@@ -258,21 +258,32 @@ class AutoTravelService {
     return null;
   }
 
-  /// The damage the enemy's towers would do at the end of the round to [unit] standing on [at].
-  static int towerDamage(GameState state, Unit unit, Position at) {
+  /// Whether an attack order waits because [unit] standing on [at] would be destroyed by the enemy's fire at the end of this round
+  /// or of the next: waiting within reach does not save a unit, so it is told while a turn is left to take it away. Fired
+  /// as the round's end fires it (towers, fortresses, flak towers, with their shots and researched range), with every shot that can
+  /// reach going to this unit: its comrades may have moved by then.
+  static bool tooRisky(GameState state, Unit unit, Position at) {
     final moved = unit.copyWith(position: at);
-    final there = state.copyWith(units: [for (final u in state.units) u.id == unit.id ? moved : u]);
-    var sum = 0;
-    for (final b in state.buildings) {
-      if (b is DefensiveTower && b.position.manhattanDistance(at) <= b.attackRange + 1 && DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) {
-        sum += b.damageTo(there, moved);
+    var world = state.copyWith(units: [
+      for (final u in state.units)
+        if (u.id == unit.id) moved else if (u.ownerID != unit.ownerID) u,
+    ]);
+    // Two rounds' fire.
+    for (final b in [...state.buildings, ...state.buildings]) {
+      if (!DiplomacyRules.atWar(state, unit.ownerID, b.ownerID)) continue;
+      final DefensiveTower? tower = b.type == BuildingType.fortress
+          ? DefensiveTower.create(b.position, ownerID: b.ownerID).copyWith(level: b.level)
+          : (b is DefensiveTower ? b : null);
+      final bonus = ResearchRules.towerRangeBonus(world, b.ownerID);
+      if (b is FlakTower) {
+        world = b.performAutoAttack(world, rangeBonus: bonus);
+      } else if (tower != null) {
+        world = tower.performAutoAttack(world, rangeBonus: bonus);
       }
+      if (GameState.unitById(world.units, unit.id) == null) return true;
     }
-    return sum;
+    return false;
   }
-
-  /// Whether an attack order waits because the towers would destroy the unit where it goes on to.
-  static bool tooRisky(GameState state, Unit unit, Position at) => towerDamage(state, unit, at) >= unit.currentHealth;
 
   /// The turns, after what the unit can still do now, until it can act from [at] (step on a ship, attack). Null: no way there.
   static int? turnsToAct(GameState state, Unit unit, Position at) {
@@ -604,9 +615,10 @@ class AutoTravelService {
     var now = unit;
     UnitPlan? strike() {
       if (!CombatRules.canAttack(s, now, goal)) return null;
-      if (!order.anyway && tooRisky(s, now, now.position)) return risky(s);
       final r = CombatRules.attack(s, playerId, now.id, goal);
       if (!r.ok) return null;
+      final struck = GameState.unitById(r.state.units, now.id);
+      if (!order.anyway && struck != null && tooRisky(r.state, struck, struck.position)) return risky(s);
       steps.add(AutoStep(unit.id, Attack(playerId, unit.id, goal)));
       final left = r.state.getBuildingAt(goal);
       return UnitPlan(steps, notices, left == null || left.ownerID == playerId ? {unit.id} : const {}, r.state);

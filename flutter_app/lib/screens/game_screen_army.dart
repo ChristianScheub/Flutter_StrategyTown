@@ -612,10 +612,14 @@ extension _ArmyCommand on _GameScreenState {
       kinds[u.type] = (kinds[u.type] ?? 0) + 1;
     }
     final type = kinds.entries.reduce((a, b) => b.value > a.value ? b : a).key;
-    // Onto an enemy building the player knows the units attack it: the card says who does.
+    // Onto a building the player knows of an enemy (or of one war is asked about first) the units attack it: the card says who does.
     var attackers = 0;
-    if (CombatRules.hostileBuildingAt(_known(state), lead.ownerID, draft.target) != null) {
-      attackers = units.where((u) => AutoTravelService.check(state, u, draft.target) == null).length;
+    final there = _known(state).getBuildingAt(draft.target);
+    if (there != null && there.ownerID != lead.ownerID) {
+      attackers = units.where((u) {
+        final refused = AutoTravelService.check(state, u, draft.target);
+        return refused == null || refused == TravelRefusal.closedLand && AutoTravelService.canAssault(u, there);
+      }).length;
     }
     return MarchCard(
       attackers: attackers == 0 ? null : attackers,
