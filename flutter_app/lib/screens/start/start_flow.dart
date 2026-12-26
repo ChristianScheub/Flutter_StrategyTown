@@ -114,7 +114,7 @@ class StartFlow {
   }
 
   static Future<void> continueGame(BuildContext context, WidgetRef ref) async {
-    final latest = await SaveGameService.latestAutoOrQuickSave();
+    final latest = await SaveGameService.latestAutoOrQuickSave(running: true);
     if (latest == null || !context.mounted) return;
     final ok = await open(context, ref, latest['key'] as String);
     if (!ok && context.mounted) await _notLoaded(context, ref);

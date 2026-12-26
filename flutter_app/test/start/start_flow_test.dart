@@ -70,6 +70,49 @@ void main() {
       });
     }
 
+    testWidgets('a game that has ended is not offered to continue: an older running one is, else there is no button', (tester) async {
+      useSize(tester, phone);
+      Future<List<String>> keys() async => [for (final s in await SaveGameService.getSaveList()) s['key'] as String];
+      late String running, ended;
+      await tester.runAsync(() async {
+        SaveGameService.enterGame();
+        await SaveGameService.autoSave(game);
+        running = (await keys()).last;
+        SaveGameService.enterGame(); // another game, won or lost later
+        await SaveGameService.autoSave(game);
+        ended = (await keys()).last;
+      });
+      Future<String?> offered() async => (await SaveGameService.latestAutoOrQuickSave(running: true))?['key'] as String?;
+      expect(await tester.runAsync(offered), ended);
+      await tester.runAsync(SaveGameService.markEnded);
+      expect(await tester.runAsync(offered), running);
+      // Nothing is deleted, and "Load last autosave" in the game still finds the newest.
+      expect(await tester.runAsync(keys), [running, ended]);
+      expect((await tester.runAsync(SaveGameService.latestAutoOrQuickSave))!['key'], ended);
+
+      // Loaded and played on, what is saved from then on is a game like any other.
+      await tester.runAsync(() async {
+        await SaveGameService.loadGame(ended);
+        SaveGameService.enterGame();
+        await SaveGameService.saveGame(game, name: 'Quick Save');
+      });
+      expect(await tester.runAsync(offered), (await tester.runAsync(keys))!.last);
+
+      // The older save of the running game, loaded and finished: now nothing is left to continue.
+      await tester.runAsync(() async {
+        await SaveGameService.markEnded();
+        await SaveGameService.loadGame(running);
+        SaveGameService.enterGame();
+        await SaveGameService.markEnded();
+      });
+      await tester.pumpWidget(app(const StartScreen()));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('continue')), findsNothing);
+      expect(find.byKey(const ValueKey('new-here')), findsNothing);
+      expect(find.byKey(const ValueKey('load-game')), findsOneWidget);
+    });
+
     testWidgets('how to play opens the encyclopedia', (tester) async {
       useSize(tester, wide);
       await tester.pumpWidget(app(const StartScreen()));
