@@ -74,7 +74,7 @@ final nightDrop = mission(
       ], warning: 2),
     ],
     orders: const [
-      Order('panzer', Hold(Area(28, 8, 34, 15)), when: Not(Fired('panzer'))),
+      Order('panzer', Hold(Area(28, 8, 34, 15)), when: Not(AnyOf([Fired('panzer'), GroupHit({'reserve'})]))),
       Order('sea', Advance(_atTowers)),
     ],
     defeat: [

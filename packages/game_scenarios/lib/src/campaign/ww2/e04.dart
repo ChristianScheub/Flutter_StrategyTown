@@ -56,7 +56,7 @@ final tunisPocket = mission(
       ], warning: 2),
     ],
     orders: const [
-      Order('reserve', Hold(Area(33, 1, 34, 21)), when: Not(Fired('breakout'))),
+      Order('reserve', Hold(Area(33, 1, 34, 21)), when: Not(AnyOf([Fired('breakout'), GroupHit({'reserve'})]))),
       Order('ships', Flee(Area(36, 1, 38, 24))),
     ],
     defeat: const [
