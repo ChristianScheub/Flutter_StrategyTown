@@ -150,6 +150,17 @@ void main() {
     expect(state.scenario!.objectives!.lost['ai_player_1'] ?? const {}, isNot(contains('commander')));
   });
 
+  test('a waiting group is hit once one of its units is damaged or gone', () {
+    final state = _start(_objectives());
+    ObjectiveView view(GameState s) => ObjectiveView(s, s.scenario!.objectives!, s.turn);
+    const hit = GroupHit({'left', 'right'});
+    expect(hit.holds(view(state)), isFalse);
+    expect(const GroupHit({'reserve'}).holds(view(state)), isFalse);
+    final left = _of(state, 'left');
+    expect(hit.holds(view(state.copyWith(units: [for (final u in state.units) u.id == left.id ? EventRules.withHealth(u, u.maxHealth - 1) : u]))), isTrue);
+    expect(hit.holds(view(state.copyWith(units: [for (final u in state.units) if (u.id != left.id) u]))), isTrue);
+  });
+
   test('a group that was never placed is not broken', () {
     final state = _start(_objectives());
     final view = ObjectiveView(state, state.scenario!.objectives!, state.turn);
