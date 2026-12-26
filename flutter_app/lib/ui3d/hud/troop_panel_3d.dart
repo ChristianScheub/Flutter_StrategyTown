@@ -44,6 +44,10 @@ class TroopPanel3D extends StatefulWidget with ScrollsItself {
   final int targets;
   final VoidCallback? onTargets;
 
+  /// What the troop is under way for (an attack order), over its bar, and "Stop" for it in the bar.
+  final Widget? status;
+  final VoidCallback? onStop;
+
   const TroopPanel3D({
     super.key,
     required this.troop,
@@ -56,6 +60,8 @@ class TroopPanel3D extends StatefulWidget with ScrollsItself {
     this.lacksBoth = false,
     this.targets = 0,
     this.onTargets,
+    this.status,
+    this.onStop,
   });
 
   @override
@@ -170,9 +176,12 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.status != null) Flexible(child: ScrollHint(child: widget.status!)),
         if (_info) Flexible(child: ScrollHint(child: infoPanel)),
-        // How many of the ready ones go.
-        if (ready > 1)
+        // How many of the ready ones go (on a low screen or with large text an order under way takes its place).
+        if (ready > 1 &&
+            (widget.status == null ||
+                MediaQuery.sizeOf(context).height >= 560 && MediaQuery.textScalerOf(context).scale(10) < 15))
           Container(
             key: const ValueKey('troopStepper'),
             decoration: HudStyle.box(color: HudStyle.panelSolid),
@@ -198,7 +207,8 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
                   : context.t('troopPanel:readyShort', args: {'ready': ready, 'percent': health_}),
               style: TextStyle(color: ready > 0 ? HudStyle.gold : HudStyle.muted, fontSize: 12)),
           buttonsWidth: (narrow) =>
-              (widget.targets > 0 ? BarChip.widthOf(context, narrow) : 0) + BarButton.widthOf(context) * (ready > 0 ? 2 : 1),
+              (widget.targets > 0 ? BarChip.widthOf(context, narrow) : 0) +
+              BarButton.widthOf(context) * ((ready > 0 ? 2 : 1) + (widget.onStop == null ? 0 : 1)),
           buttons: (narrow) => [
             if (widget.targets > 0 && widget.onTargets != null)
               BarChip(
@@ -208,6 +218,13 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
                 color: HudStyle.bad,
                 narrow: narrow,
                 onTap: widget.onTargets!,
+              ),
+            if (widget.onStop != null)
+              BarButton(
+                key: const ValueKey('troop-stop'),
+                icon: Icons.stop_rounded,
+                label: context.t('travelButton:stop'),
+                onTap: widget.onStop!,
               ),
             // What a single unit can do besides (build, harvest, ...).
             if (ready > 0)

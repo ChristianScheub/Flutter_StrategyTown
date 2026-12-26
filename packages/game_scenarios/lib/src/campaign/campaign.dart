@@ -70,6 +70,7 @@ import 'napoleon/n07.dart';
 import 'napoleon/n08.dart';
 import 'napoleon/n09.dart';
 import 'napoleon/n10.dart';
+import 'ww1/ww1.dart';
 
 /// Missions that are played one after the other.
 final class Chapter {
@@ -109,6 +110,7 @@ abstract final class Campaign {
       napoleonToulon, napoleonLodi, napoleonPyramids, napoleonMarengo, napoleonAusterlitz, napoleonJena,
       napoleonBorodino, napoleonBerezina, napoleonLeipzig, napoleonWaterloo,
     ]),
+    Chapter('ww1', ww1Missions),
   ];
 
   /// A rebuilt mission takes over the stars of the one it replaces (new id to old id); the app shows the better of
