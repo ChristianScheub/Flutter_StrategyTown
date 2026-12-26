@@ -15,6 +15,7 @@ import 'load_game_screen.dart';
 import 'removed_mission_dialog.dart';
 import 'game_setup_screen.dart';
 import 'scenario_menu_screen.dart';
+import '../store/full_version_window.dart';
 
 /// What the buttons of the start screen do: pick a setup and start, continue the newest save,
 /// or load one. Each ends in the game screen, pushed on top of the start screen.
@@ -37,6 +38,7 @@ class StartFlow {
   /// The scenario menu, then the set-up of the scenario, then the game. Back
   /// from the set-up returns to the menu, Back from the menu to the start screen.
   static Future<void> scenarioGame(BuildContext context, WidgetRef ref) async {
+    if (!await FullVersionWindow.require(context, (a) => a.scenarios)) return;
     while (true) {
       if (!context.mounted) return;
       final scenario = await Navigator.of(context).push<Scenario>(MaterialPageRoute(builder: (_) => const ScenarioMenuScreen()));
@@ -81,6 +83,7 @@ class StartFlow {
 
   /// Puts the game of [mission] in place; false (and a message) when it cannot.
   static Future<bool> startMission(BuildContext context, WidgetRef ref, Scenario mission) async {
+    if (!await FullVersionWindow.require(context, (a) => a.mission(mission.id)) || !context.mounted) return false;
     final outcome = await ref.read(gameStarterProvider).start(mission, mission.setup.preset);
     if (outcome is GameStarted) {
       // Also a mission begun from the end of the one before: the campaign opens on its chapter.
@@ -97,7 +100,7 @@ class StartFlow {
 
   /// Loads the save with [key] and opens the game; false if it could not be loaded.
   static Future<bool> open(BuildContext context, WidgetRef ref, String key) async {
-    final state = await SaveGameService.loadGame(key);
+    final state = await FullVersionWindow.loadSave(context, key);
     if (state == null || !context.mounted) return false;
     ref.read(gameStateProvider.notifier).loadGameState(state);
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GameScreen()));
@@ -106,6 +109,8 @@ class StartFlow {
 
   /// Says why a save was not loaded; for a rebuilt mission in a dialog that leads to the campaign.
   static Future<void> _notLoaded(BuildContext context, WidgetRef ref) async {
+    // The window of the full version has said it.
+    if (SaveGameService.lastLoadProblem == LoadProblem.needsFullVersion) return;
     if (SaveGameService.lastLoadProblem == LoadProblem.removedMission) {
       if (await RemovedMissionDialog.ask(context) && context.mounted) await campaign(context, ref);
       return;
