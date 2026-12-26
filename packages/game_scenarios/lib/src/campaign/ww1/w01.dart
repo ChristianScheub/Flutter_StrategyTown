@@ -51,7 +51,7 @@ final lorraine = mission(
       ]),
       const Stage('out', [Goal('out', GroupIn({'army'}, _home, min: 12))]),
     ],
-    orders: const [Order('flank', Hold(_wood), groups: {'corps'}, when: Not(Fired('flank')))],
+    orders: const [Order('flank', Hold(_wood), groups: {'corps'}, when: Not(AnyOf([Fired('flank'), GroupHit({'corps'})])))],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 45,
     stars: const [Goal('army', GroupLeft({'army'}, min: 18)), Goal('fast', ByRound(36))],
