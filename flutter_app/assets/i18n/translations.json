@@ -2914,6 +2914,7 @@
       "perRound": " /round"
     },
     "travelButton": {
+      "attacking": "Attack{{when}}",
       "when": " · ~{{count}} turn",
       "when_plural": " · ~{{count}} turns",
       "onTheWay": "On the way{{when}}",
@@ -4264,6 +4265,10 @@
       "builds": "The {{name}} builds the {{what}} as soon as it arrives."
     },
     "marchCards": {
+      "attack": "Attack: {{name}}",
+      "attackThere": "An enemy building stands there: they walk up and attack it.",
+      "everyRound": "They attack every round until it falls or you stop them. In danger they wait.",
+      "attackUnits": "Attack ({{units}})",
       "march": "March {{name}}",
       "toTile": "To {{tile}} · ",
       "noRoute": "no known route, heading that way",
@@ -5253,6 +5258,10 @@
       "placeFood": "field"
     },
     "autoTravel": {
+      "peace": "{{name}}: no longer at war, order ended.",
+      "targetGone": "{{name}}: the target is gone, order ended.",
+      "unreachableTarget": "{{name}}: no way to the target, order ended.",
+      "tooRisky": "{{name}}: attack too risky, waiting.",
       "aboard": "{{name}} is aboard.",
       "shipFull": "{{name}}: ship full, order ended.",
       "shipGone": "{{name}}: the ship is gone, order ended.",
@@ -5666,6 +5675,9 @@
       "alliance": "Alliance"
     },
     "travelOrders": {
+      "attackNow": "{{name}}: attacking {{building}}.",
+      "attackIn": "{{name}}: attacking {{building}} in ~{{count}} round.",
+      "attackIn_plural": "{{name}}: attacking {{building}} in ~{{count}} rounds.",
       "refusalShipFull": "Ship full: nobody boards.",
       "aboard": "{{name}} is aboard.",
       "toShip": "{{name}} is on the way to the ship: {{count}} round.",
@@ -7583,7 +7595,7 @@
       },
       "napoleon_01": {
         "title": "Toulon",
-        "brief": "The British fleet lies in the harbour. Take the fort on the hill, drag your guns up, and the ships must leave.",
+        "brief": "The British hold the harbour of Toulon. Take the fort on the hill and drag your guns up: from there they command the harbour.",
         "goal": {
           "fort": "Take the fort on the hill",
           "guns": "Place 2 cannons on the hill",
@@ -11760,6 +11772,7 @@
       "perRound": " /Runde"
     },
     "travelButton": {
+      "attacking": "Angriff{{when}}",
       "when": " · ~{{count}} Runde",
       "when_plural": " · ~{{count}} Runden",
       "onTheWay": "Unterwegs{{when}}",
@@ -13110,6 +13123,10 @@
       "builds": "{{name}} baut gleich nach der Ankunft: {{what}}."
     },
     "marchCards": {
+      "attack": "Angriff: {{name}}",
+      "attackThere": "Dort steht ein feindliches Gebäude: Sie gehen hin und greifen es an.",
+      "everyRound": "Sie greifen jede Runde an, bis es fällt oder du stoppst. Bei Gefahr warten sie.",
+      "attackUnits": "Angreifen ({{units}})",
       "march": "Marsch: {{name}}",
       "toTile": "Nach {{tile}} · ",
       "noRoute": "keine bekannte Route, grob in die Richtung",
@@ -14099,6 +14116,10 @@
       "placeFood": "Feld"
     },
     "autoTravel": {
+      "peace": "{{name}}: kein Krieg mehr, Auftrag beendet.",
+      "targetGone": "{{name}}: Ziel gibt es nicht mehr, Auftrag beendet.",
+      "unreachableTarget": "{{name}}: kein Weg zum Ziel, Auftrag beendet.",
+      "tooRisky": "{{name}}: Angriff zu riskant, wartet.",
       "aboard": "{{name}} ist an Bord.",
       "shipFull": "{{name}}: Schiff voll, Auftrag beendet.",
       "shipGone": "{{name}}: Schiff nicht mehr da, Auftrag beendet.",
@@ -14512,6 +14533,9 @@
       "alliance": "Bündnis"
     },
     "travelOrders": {
+      "attackNow": "{{name}}: Angriff auf {{building}}.",
+      "attackIn": "{{name}}: Angriff auf {{building}} in ~{{count}} Runde.",
+      "attackIn_plural": "{{name}}: Angriff auf {{building}} in ~{{count}} Runden.",
       "refusalShipFull": "Schiff voll: niemand steigt ein.",
       "aboard": "{{name}} ist an Bord.",
       "toShip": "{{name}} ist unterwegs zum Schiff: {{count}} Runde.",
@@ -16429,7 +16453,7 @@
       },
       "napoleon_01": {
         "title": "Toulon",
-        "brief": "Die britische Flotte liegt im Hafen. Nimm das Fort auf dem Hügel, schaff deine Geschütze hinauf, und die Schiffe müssen fort.",
+        "brief": "Die Briten halten den Hafen von Toulon. Nimm das Fort auf dem Hügel und schaff deine Geschütze hinauf: Von dort beherrschen sie den Hafen.",
         "goal": {
           "fort": "Nimm das Fort auf dem Hügel ein",
           "guns": "Stell 2 Geschütze auf den Hügel",
