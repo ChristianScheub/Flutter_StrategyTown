@@ -34,7 +34,9 @@ class DemolishConfirm {
     }
     if (b.type == BuildingType.library &&
         state.buildings.where((x) => x.ownerID == b.ownerID && x.type == BuildingType.library).length == 1) {
-      return tr('buildingDemolish:lastLibrary');
+      // A mission forgets nothing but the research that runs.
+      if (state.scenario?.objectives == null) return tr('buildingDemolish:lastLibrary');
+      return state.researchOf(b.ownerID).active.isEmpty ? null : tr('buildingDemolish:researchLost');
     }
     if (b.type == BuildingType.university && state.researchOf(b.ownerID).busy(b.id)) {
       return tr('buildingDemolish:researchLost');
