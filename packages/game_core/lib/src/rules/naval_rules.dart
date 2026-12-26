@@ -182,7 +182,7 @@ class NavalRules {
     ));
   }
 
-  /// A passenger steps off the boat onto a free land tile right next to it.
+  /// A passenger steps off the boat onto land right next to it, where [canLandOn] lets it.
   static ActionResult disembark(
       GameState state, String playerId, String unitId, Position target) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);

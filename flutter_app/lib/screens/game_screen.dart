@@ -2299,9 +2299,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   List<Position> _shipsToBoard(GameState state, Unit unit) {
     if (ref.watch(travelPickProvider) != unit.id || _sitePick(state) != null || !unit.canAct) return const [];
     final known = _known(state);
+    // Only ships near enough to be boarded this turn are asked for a way: the screen asks at every rebuild, and a search
+    // for a ship across the sea floods the map.
+    final near = MovementRules.maxReach(state, unit) + 1;
     return [
       for (final ship in state.units)
         if (ship.isNaval &&
+            unit.position.manhattanDistance(ship.position) <= near &&
             ship.ownerID == unit.ownerID &&
             NavalRules.capacity(ship.type) > 0 &&
             AutoTravelService.hasRoom(state, ship) &&

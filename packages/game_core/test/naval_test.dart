@@ -445,5 +445,12 @@ void main() {
           diplomacy: s.diplomacy.withRelation('player', 'ai_player_1', const Relation(DiplomaticStatus.alliance, since: 0)));
       expect(NavalRules.disembark(there, 'player', a.id, pos(0, 0)).error, ActionError.occupied);
     });
+
+    test('a plane off its runway lights no tile for a soldier', () {
+      final plane = unit(UnitType.transportPlane, 0, 0), soldier = unit(UnitType.soldierTroop, 0, 0);
+      final s = coast(units: [plane, soldier]).copyWith(cargo: {plane.id: [soldier.id]});
+      expect(MovementRules.validMoves(s, soldier), isEmpty);
+      expect(NavalRules.disembark(s, 'player', soldier.id, pos(-1, 0)).error, ActionError.noRunway);
+    });
   });
 }
