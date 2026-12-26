@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -243,13 +242,13 @@ class GameEndScreen extends StatefulWidget {
 
   /// Show the world: called once when the flight starts; [animate] false: be there at once.
   final void Function(bool animate) onFlight;
-  /// Where to go from here; while one of them runs (a question, a save) no button answers.
-  final FutureOr<void> Function(BuildContext context) onPrimary;
-  final FutureOr<void> Function(BuildContext context) onStats;
-  final FutureOr<void> Function(BuildContext context) onMenu;
+  /// Where to go from here.
+  final void Function(BuildContext context) onPrimary;
+  final void Function(BuildContext context) onStats;
+  final void Function(BuildContext context) onMenu;
 
   /// Takes back the giving up that ended the game; null: there is nothing to take back.
-  final FutureOr<void> Function(BuildContext context)? onUndo;
+  final void Function(BuildContext context)? onUndo;
 
   const GameEndScreen({
     super.key,
@@ -297,19 +296,7 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
   /// The sheet rises; its buttons answer only after it has settled.
   late final AnimationController _rise;
   _Phase _phase = _Phase.word;
-  bool _flown = false, _started = false, _busy = false;
-
-  Future<void> _go(FutureOr<void> Function(BuildContext context) action) async {
-    if (_busy) return;
-    final result = action(context);
-    if (result is! Future<void>) return;
-    setState(() => _busy = true);
-    try {
-      await result;
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  bool _flown = false, _started = false;
 
   @override
   void initState() {
@@ -635,12 +622,12 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
 
   /// Where to go from here.
   Widget _buttons(BuildContext context) {
-    final ready = _rise.isCompleted && !_busy;
+    final ready = _rise.isCompleted;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (widget.primaryLabel != null) FilledButton(
           key: const ValueKey('gameEndPrimary'),
           autofocus: true,
-          onPressed: ready ? () => _go(widget.onPrimary) : null,
+          onPressed: ready ? () => widget.onPrimary(context) : null,
           style: FilledButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
           child: Text(widget.primaryLabel!),
         ),
@@ -649,13 +636,13 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
         LayoutBuilder(builder: (context, box) {
           final stats = OutlinedButton(
               key: const ValueKey('gameOverStats'),
-              onPressed: ready ? () => _go(widget.onStats) : null,
+              onPressed: ready ? () => widget.onStats(context) : null,
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
               child: Text(context.t('gameOver3d:statistics')),
             );
           final menu = OutlinedButton(
               key: const ValueKey('gameEndMenu'),
-              onPressed: ready ? () => _go(widget.onMenu) : null,
+              onPressed: ready ? () => widget.onMenu(context) : null,
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
               child: Text(context.t('gameScreen:mainMenu')),
             );
@@ -673,7 +660,7 @@ class _GameEndScreenState extends State<GameEndScreen> with TickerProviderStateM
           if (widget.onUndo != null)
             TextButton.icon(
               key: const ValueKey('gameEndUndo'),
-              onPressed: ready ? () => _go(widget.onUndo!) : null,
+              onPressed: ready ? () => widget.onUndo!(context) : null,
               style: TextButton.styleFrom(foregroundColor: HudStyle.text, minimumSize: const Size(0, HudStyle.touch)),
               icon: const Icon(Icons.undo, size: 18, color: HudStyle.gold),
               label: Text(context.t('giveUp:undo')),

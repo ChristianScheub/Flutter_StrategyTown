@@ -760,8 +760,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-  /// Back to the start screen. The game is saved first (an autosave) so nothing is lost, and the
-  /// player is asked before leaving a game that is running.
+  /// Back to the start screen. A running game asks first and is then saved (an autosave) so nothing is lost; a
+  /// finished one is just left.
   Future<void> _leaveToMenu() async {
     // A finished game is left without a question: there is nothing left to play.
     if (ref.read(gameStateProvider).isGameOver) {
