@@ -1,9 +1,9 @@
 # App Bundle zu Google Play hochladen
 
 `release-android.yml` baut das signierte App Bundle (AAB) für Google Play, wenn der Lauf **von Hand gestartet** wird
-oder ein Tag `v*` entsteht. Mit dem Secret `PLAY_SERVICE_ACCOUNT_JSON` lädt er es als **Entwurf** in die Testspur
-**Interner Test** hoch; ohne das Secret hängt das AAB nur als Artefakt am Lauf, und der Lauf ist trotzdem grün.
-Veröffentlicht wird nie automatisch.
+oder ein Tag `v*` entsteht. Mit dem Secret `PLAY_SERVICE_ACCOUNT_JSON` gibt er es in der Testspur **Interner Test**
+frei: Die dort eingetragenen Tester bekommen es **ohne weiteren Klick**. Ohne das Secret hängt das AAB nur als
+Artefakt am Lauf, und der Lauf ist trotzdem grün. In die Produktion geht nie etwas automatisch.
 
 | | |
 |---|---|
@@ -33,8 +33,8 @@ GitHub → Repository → **Settings → Secrets and variables → Actions → N
 | `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels | |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Schritte 2 bis 4 | nur der Upload |
 
-**Stand 26.12.2026:** Die vier Keystore-Secrets sind gesetzt (ein Lauf von Hand hat ein signiertes AAB gebaut), dann
-ist hier nichts zu tun. `PLAY_SERVICE_ACCOUNT_JSON` fehlt noch. (Die iOS-Secrets fehlen ebenfalls; welche das sind,
+**Stand 26.12.2026:** Die vier Keystore-Secrets (ein Lauf von Hand hat ein signiertes AAB gebaut) und
+`PLAY_SERVICE_ACCOUNT_JSON` sind gesetzt, dann ist hier nichts zu tun. (Die iOS-Secrets fehlen ebenfalls; welche das sind,
 steht oben in `.github/workflows/release-ios.yml`.)
 
 Fehlen die Keystore-Secrets (in einer Kopie des Repositories, oder weil sie gelöscht wurden):
@@ -111,8 +111,9 @@ Name `PLAY_SERVICE_ACCOUNT_JSON`, Wert: der ganze Inhalt der JSON-Datei. Danach 
 - Von Hand: **Actions → Android APK → Run workflow** (Branch wählen), oder
 - per Tag: `git tag v1.2.0 && git push origin v1.2.0`.
 
-Im Lauf unter **Summary** stehen Dateiname, versionCode und der Fingerabdruck des Zertifikats. Danach in der Play
-Console unter **Interner Test** den Entwurf öffnen, prüfen und dort selbst veröffentlichen.
+Im Lauf unter **Summary** stehen Dateiname, versionCode und der Fingerabdruck des Zertifikats. Der Stand liegt danach
+bei den internen Testern (bis das Handy ihn anbietet, kann es dauern). Jeder Start von Hand und jeder Tag erreicht sie
+direkt: nur starten, was getestet werden soll.
 
 ## Wenn der Upload scheitert
 
@@ -120,6 +121,7 @@ Console unter **Interner Test** den Entwurf öffnen, prüfen und dort selbst ver
 |---|---|
 | `Package not found: de.scheub.rivalburg` | App noch nicht angelegt oder noch nie ein AAB von Hand hochgeladen (Schritt 1) |
 | `The caller does not have permission` | Einladung oder Berechtigung fehlt (Schritt 3); neue Rechte können eine Weile brauchen |
+| `Only releases with status draft may be created on draft app` | Google hat die App noch nie geprüft: bis dahin im Workflow `status: draft` setzen und den Entwurf in der Console selbst freigeben |
 | `Version code … has already been used` | Denselben Lauf nicht noch einmal ausführen, sondern einen neuen starten |
 | `Google Play Android Developer API has not been used …` | API im Projekt nicht aktiviert (Schritt 2) |
 

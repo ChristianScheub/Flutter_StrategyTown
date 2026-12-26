@@ -5,8 +5,8 @@ name: Android APK
 # do not build it (start it by hand with "Run workflow" when a branch needs an APK).
 #
 # Started by hand or by a tag, it also builds the signed app bundle (AAB) for Google Play and, with
-# the secret PLAY_SERVICE_ACCOUNT_JSON, uploads it to the internal testing track as a draft
-# (docs/store/play-upload.md). The bundle is only ever signed with the release key.
+# the secret PLAY_SERVICE_ACCOUNT_JSON, releases it on the internal testing track: the testers entered there get it.
+# Nothing goes to production (docs/store/play-upload.md). The bundle is only ever signed with the release key.
 #
 # Signing: with the secrets below the APK is signed with your release key (the AAB needs them). Without
 # them it is signed with a debug key, so it installs and runs all the same, but a
@@ -271,7 +271,7 @@ jobs:
             echo "Not uploaded to Google Play (no PLAY_SERVICE_ACCOUNT_JSON secret)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Upload to Google Play (internal testing, draft)
+      - name: Upload to Google Play (internal testing)
         if: env.PLAY_UPLOAD == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -279,7 +279,7 @@ jobs:
           packageName: de.scheub.rivalburg
           releaseFiles: StrategyTown-*.aab
           tracks: internal
-          status: draft
+          status: completed
 
   # The only job that may write to the repository: it publishes the APK of a tag.
   release:
