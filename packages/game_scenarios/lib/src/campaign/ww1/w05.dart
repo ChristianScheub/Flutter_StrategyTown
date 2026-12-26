@@ -51,14 +51,14 @@ final vimy = mission(
       const Stage('rail', [Goal('rail', GroupBeaten('rail'))]),
     ],
     triggers: [
-      // The second pillbox brings the reserves in by rail.
+      // The second pillbox brings the reserves in by rail, to this side of the ridge: into the flank and the back.
       Trigger('train', const AllOf([Not(Buildings(BuildingType.defensiveTower, min: 2, side: 'line'))]), warning: 2, [
-        Spawn('reserve', [...wave(UnitType.soldierTroop, 37, 1, 8, wide: 4), ...wave(UnitType.dragoon, 41, 1, 2, wide: 2)], tag: 'rail'),
+        Spawn('reserve', [...wave(UnitType.soldierTroop, 16, 1, 12, wide: 6), ...wave(UnitType.dragoon, 16, 3, 2, wide: 2)], tag: 'rail'),
       ]),
       // The reserves do not all come by rail: horse slips round through the southern woods.
-      Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', wave(UnitType.dragoon, 1, 26, 4, wide: 4), tag: 'raid')]),
+      Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', wave(UnitType.dragoon, 1, 26, 4, wide: 6), tag: 'raid')]),
     ],
-    orders: [Order('line', const Assault(), when: gunsAlone('line', const Area(14, 1, 42, 26)))],
+    orders: [Order('line', const Assault(), when: gunsAlone('line', const Area(18, 1, 42, 26)))],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [

@@ -97,15 +97,6 @@ void errand(Bot bot) {
   blunt(bot);
 }
 
-/// Never minding the order of the acts: everybody for the last goal of the mission while anybody holds it, then as
-/// [rush].
-void lastGoalFirst(Bot bot) {
-  final last = [for (final (x, y) in _goals[bot.state.scenario!.id]!.values.last) Position(x: x, y: y)];
-  final held = [for (final p in _foePlaces(bot)) if (last.any((l) => Bot.distance(l, p) <= 3)) p];
-  if (held.isEmpty) return rush(bot);
-  _runTo(bot, held);
-}
-
 void _runTo(Bot bot, List<Position> places, {bool workers = false}) {
   bot.strike();
   for (final u in bot.mine()) {
@@ -124,10 +115,4 @@ void Function(Bot bot) trailing(void Function(Bot bot) play) => (bot) {
       if (commander == null || army.isEmpty) return;
       final middle = _middle(army);
       if (Bot.distance(commander.position, middle) > 3) bot.march(commander.id, middle);
-    };
-
-/// [play], and every round another soldier is trained where the mission allows it.
-void Function(Bot bot) training(void Function(Bot bot) play) => (bot) {
-      bot.train(UnitType.soldierTroop);
-      play(bot);
     };

@@ -33,9 +33,9 @@ final saintGond = mission(
       ...army(UnitType.dragoon, 9, 14, 3, wide: 3),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
     scripted('second', 'Second Army', SeatRole.assault, [
-      ...block(UnitType.soldierTroop, 27, 4, 4, wide: 2, tag: 'columns'),
-      ...block(UnitType.soldierTroop, 27, 11, 4, wide: 2, tag: 'columns'),
-      ...block(UnitType.soldierTroop, 27, 18, 4, wide: 2, tag: 'columns'),
+      ...block(UnitType.soldierTroop, 26, 4, 4, wide: 2, tag: 'columns'),
+      ...block(UnitType.soldierTroop, 26, 11, 4, wide: 2, tag: 'columns'),
+      ...block(UnitType.soldierTroop, 26, 18, 4, wide: 2, tag: 'columns'),
     ], ww1Techs, enemyFood),
     scripted('guard', 'Guard division', SeatRole.assault, const [], ww1Techs, enemyFood),
     scripted('village', 'Village garrison', SeatRole.guard, [

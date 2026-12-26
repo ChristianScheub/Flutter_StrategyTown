@@ -59,7 +59,7 @@ final forest = mission(
       Stage('cut', const [Goal('cut', GroupIn({'army'}, _crossing, min: 6))], triggers: [
         Trigger('relief', const InStage('cut'), warning: 2, [
           Spawn('relief', [
-            ...wave(UnitType.soldierTroop, 39, 16, 16, wide: 2), ...wave(UnitType.dragoon, 37, 26, 4),
+            ...wave(UnitType.soldierTroop, 39, 16, 22, wide: 2), ...wave(UnitType.dragoon, 37, 26, 4),
             ...wave(UnitType.cannon, 39, 24, 2, wide: 2),
           ], tag: 'relief'),
         ]),

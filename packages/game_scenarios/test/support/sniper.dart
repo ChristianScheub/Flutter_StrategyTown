@@ -3,7 +3,7 @@ import 'package:game_core/game_core.dart';
 import 'bot.dart';
 
 /// Shooting from safety: only the long-range guns act. Each one goes where it can shoot without standing in the reach
-/// of any enemy, and never nearer; everybody else stands still. With [of], only the group of that tag is shot at.
+/// of any enemy, and never nearer; everybody else stands still. With [of], only that group (a tag) or side is shot at.
 void Function(Bot bot) sniper([String? of]) => (bot) {
   for (final gun in [...bot.mine()]) {
     if ((gun.combatCapability?.attackRange ?? 0) < _longRange) continue;
@@ -33,8 +33,9 @@ bool _shoot(Bot bot, Unit gun, String? of) {
     for (final b in state.buildings)
       if (enemy(b.ownerID) && CombatRules.fallsByDamage(b) && b.type != BuildingType.cityCenter) (b.position, _towerRange),
   ];
-  final ids = of == null ? null : {...?state.scenario!.objectives!.tags[of]};
-  final targets = [for (final u in state.units) if (enemy(u.ownerID) && (ids?.contains(u.id) ?? true)) u.position]
+  final ids = state.scenario!.objectives!.tags[of];
+  bool aimedAt(Unit u) => of == null || (ids?.contains(u.id) ?? state.scenario!.factionOf[u.ownerID] == of);
+  final targets = [for (final u in state.units) if (enemy(u.ownerID) && aimedAt(u)) u.position]
     ..sort((a, b) => Bot.distance(a, gun.position).compareTo(Bot.distance(b, gun.position)));
   if (targets.isEmpty) return false;
   final range = gun.combatCapability!.attackRange;

@@ -37,8 +37,8 @@ final nancy = mission(
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 2500)),
     scripted('column', 'Siege column', SeatRole.guard, [
       for (final y in const [10, 12, 13, 15]) Piece.unit(UnitType.howitzer, 34, y, tag: 'guns'),
-      ...block(UnitType.soldierTroop, 32, 9, 8, wide: 1),
-      Piece.unit(UnitType.machineGunTeam, 33, 11), Piece.unit(UnitType.machineGunTeam, 33, 14),
+      ...block(UnitType.soldierTroop, 32, 9, 8, wide: 1, tag: 'column'),
+      Piece.unit(UnitType.machineGunTeam, 33, 11, tag: 'column'), Piece.unit(UnitType.machineGunTeam, 33, 14, tag: 'column'),
     ], ww1Techs, enemyFood),
     scripted('sixth', 'Sixth Army', SeatRole.assault, const [], ww1Techs, enemyFood),
   ],
@@ -62,10 +62,12 @@ final nancy = mission(
         ]),
       ]),
     ],
-    orders: const [
-      Order('column', Advance(_beforeNancy)),
+    orders: [
+      // Shot at by guns that nobody covers, the escort of the howitzers goes for them.
+      Order('column', const Assault(), groups: {'column'}, when: gunsAlone('column', const Area(14, 1, 38, 24))),
+      const Order('column', Advance(_beforeNancy)),
       // The storm does not look for the army: it makes for the city.
-      Order('sixth', Advance(_nancy)),
+      const Order('sixth', Advance(_nancy)),
     ],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 45,
