@@ -12,6 +12,7 @@ import '../../widgets/explored_area.dart' show ExploredArea;
 import '../render/scene_painter.dart' show OwnerColors;
 import '../render/territory_view.dart';
 import '../render/world_picture.dart';
+import '../widgets/mini_map_3d.dart' show MiniMapView, nearestMark;
 import 'hud_style.dart';
 import 'faction_view.dart';
 import '../../l10n/engine_texts.dart';
@@ -78,6 +79,9 @@ class WorldOverviewData {
   final List<OverviewCity> mine;
   final List<OverviewCity> rivals;
 
+  /// Where the player's units stand (marked in an endless world).
+  final List<Position> units;
+
   /// One per known rival city, nearest first.
   final List<OverviewLink> links;
 
@@ -99,6 +103,7 @@ class WorldOverviewData {
     required this.cityGap,
     this.factions,
     this.land,
+    this.units = const [],
   });
 
   /// [real] is the game, [known] the game as the current player knows it
@@ -155,7 +160,8 @@ class WorldOverviewData {
         links: links,
         cityGap: real.cityGap,
         factions: factions,
-        land: land);
+        land: land,
+        units: [for (final u in known.units) if (u.ownerID == me) u.position]);
   }
 
   /// With very many rival cities (a game without fog of war shows all of them, and a
@@ -186,6 +192,11 @@ class WorldOverviewData {
     if (explored.count > 0) {
       add(explored.frameMinX.toDouble(), explored.frameMinY.toDouble(), explored.frameMaxX + 1.0, explored.frameMaxY + 1.0);
     }
+    if (explored.limit != null) {
+      for (final p in units) {
+        add(p.x.toDouble(), p.y.toDouble(), p.x + 1.0, p.y + 1.0);
+      }
+    }
     for (final c in [...mine, ...rivals]) {
       add(c.position.x - c.reach.toDouble(), c.position.y - c.reach.toDouble(), c.position.x + c.reach + 1.0,
           c.position.y + c.reach + 1.0);
@@ -203,11 +214,14 @@ class WorldOverviewData {
 class WorldOverview extends StatelessWidget {
   final WorldOverviewData data;
 
-  const WorldOverview({super.key, required this.data});
+  /// A tap near one of the player's own marks goes there (null: the overview only shows).
+  final void Function(Position at)? onJump;
+
+  const WorldOverview({super.key, required this.data, this.onJump});
 
   /// Opens the overview over the map. [factions] is the view of the scenario's factions (null: a game without one).
   static Future<void> show(BuildContext context, GameState real, GameState known, ExploredArea explored,
-      {FactionView? factions}) {
+      {FactionView? factions, void Function(Position at)? onJump}) {
     final theme = HudStyle.theme(Theme.of(context));
     final data = WorldOverviewData.of(real, known, explored, factions: factions);
     return Navigator.of(context).push(PageRouteBuilder<void>(
@@ -215,7 +229,7 @@ class WorldOverview extends StatelessWidget {
       barrierColor: const Color(0xCC000000),
       transitionDuration: const Duration(milliseconds: 200),
       reverseTransitionDuration: const Duration(milliseconds: 150),
-      pageBuilder: (_, _, _) => Theme(data: theme, child: WorldOverview(data: data)),
+      pageBuilder: (_, _, _) => Theme(data: theme, child: WorldOverview(data: data, onJump: onJump)),
       transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
     ));
   }
@@ -240,7 +254,15 @@ class WorldOverview extends StatelessWidget {
           backgroundColor: _sea,
           body: SafeArea(
             child: Stack(children: [
-              Positioned.fill(child: _MapView(data: data)),
+              Positioned.fill(
+                  child: _MapView(
+                      data: data,
+                      onJump: onJump == null
+                          ? null
+                          : (p) {
+                              Navigator.of(context).pop();
+                              onJump!(p);
+                            })),
               if (compact) ...[
                 Positioned(
                   top: 8,
@@ -364,7 +386,8 @@ class WorldOverview extends StatelessWidget {
 /// there is, so more names fit. A name that would lie over another is left out.
 class _MapView extends StatefulWidget {
   final WorldOverviewData data;
-  const _MapView({required this.data});
+  final void Function(Position at)? onJump;
+  const _MapView({required this.data, this.onJump});
 
   /// How many of the links carry a label (the nearest ones); with very many rival cities fewer.
   static const int labelled = 8, labelledCrowded = 3;
@@ -428,7 +451,7 @@ class _MapViewState extends State<_MapView> {
       final dx = (size.width - world.width * scale) / 2, dy = (size.height - world.height * scale) / 2;
       Offset at(num x, num y) => Offset(dx + (x - world.left) * scale, dy + (y - world.top) * scale);
 
-      return InteractiveViewer(
+      final viewer = InteractiveViewer(
         key: const ValueKey('world-viewer'),
         transformationController: _viewer,
         minScale: 0.5,
@@ -454,6 +477,18 @@ class _MapViewState extends State<_MapView> {
             ),
           ]),
         ),
+      );
+      final jump = widget.onJump;
+      if (jump == null || data.explored.limit == null) return viewer;
+      return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTapUp: (d) {
+          // Where the mark is on the screen: in the picture, then as the viewer shows it.
+          final own = nearestMark([for (final c in data.mine) c.position, ...data.units], d.localPosition,
+              (p) => MatrixUtils.transformPoint(_viewer.value, at(p.x + 0.5, p.y + 0.5)), 24);
+          if (own != null) jump(own);
+        },
+        child: viewer,
       );
     });
   }
@@ -676,6 +711,27 @@ class _OverviewPainter extends CustomPainter {
             ..color = outline ? Colors.white : const Color(0xCC000000));
     }
 
+    // In an endless world the player's troops are marked too, and what the map showed last.
+    if (data.explored.limit != null) {
+      for (final p in data.units) {
+        final o = at(p.x + 0.5, p.y + 0.5);
+        canvas.drawCircle(o, 3.5 * px, Paint()..color = const Color(0xCC000000));
+        canvas.drawCircle(o, 2.5 * px, Paint()..color = const Color(0xFFF4F1E8));
+      }
+      // Cut to the shown world: far out the view reaches round all of it.
+      final view = [
+        for (final c in MiniMapView.cut([for (final (x, y) in data.explored.view) Offset(x, y)], data.bounds)) (c.dx, c.dy)
+      ];
+      if (view.isNotEmpty) {
+        final shape = Path()..addPolygon([for (final (x, y) in view) at(x, y)], true);
+        final box = shape.getBounds();
+        final gold = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6 * px
+          ..color = WorldOverview._line;
+        box.longestSide < 6 * px ? canvas.drawRect(Rect.fromCenter(center: box.center, width: 6 * px, height: 6 * px), gold) : canvas.drawPath(shape, gold);
+      }
+    }
     final crowded = data.isCrowded;
     for (final c in data.rivals) {
       marker(c, Allies.mark(c.ownerId, WorldOverview._rivalColor), crowded ? 2.2 : 4.5, outline: !crowded);

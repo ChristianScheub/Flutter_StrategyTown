@@ -28,22 +28,27 @@ final genghisBride = mission(
       house(26, 3), house(27, 4),
       ...block(UnitType.soldierTroop, 24, 3, 4, width: 2, tag: 'camp'), ...block(UnitType.archer, 25, 5, 2, width: 2, tag: 'camp'),
     ]),
-    scripted('hunt', 'Merkit riders', SeatRole.assault),
+    // Out hunting: they stand in sight from the start and ride only once the camp has fallen.
+    scripted('hunt', 'Merkit riders', SeatRole.guard, [...block(UnitType.rider, 1, 7, 4, width: 2, tag: 'hunt')]),
   ],
-  wars: const [War([you, 'merkit']), War([you, 'hunt']), War(['toghrul', 'merkit']), War(['toghrul', 'hunt'])],
+  wars: const [War([you, 'merkit']), War([you, 'hunt']), War(['toghrul', 'merkit'])],
   alliances: const [Alliance([you, 'toghrul']), Alliance(['merkit', 'hunt'])],
   objectives: Objectives(
     stages: const [
       Stage('camp', [Goal('camp', GroupBeaten('camp'))]),
       Stage('home', [Goal('cart', GroupIn({'borte'}, Area(1, 13, 7, 20)))], triggers: [
         Trigger('pursuit', StageAge(0), [
-          Spawn('you', [(UnitType.farmer, 26, 5)], tag: 'borte'),
-          Spawn('hunt', [(UnitType.rider, 1, 7), (UnitType.rider, 2, 7), (UnitType.rider, 1, 8), (UnitType.rider, 2, 8)], tag: 'hunt'),
+          Spawn('you', [(UnitType.farmer, 27, 5)], tag: 'borte'),
         ]),
       ]),
     ],
+    // Shot at before the camp falls, they do not stand and take it.
+    triggers: const [Trigger('huntStruck', GroupStruck({'hunt'}), [])],
+    orders: const [Order('hunt', Assault(), when: AnyOf([InStage('home'), Fired('huntStruck')]))],
     defeat: const [GroupBroken({'borte'}, fewerThan: 1), Not(Units())],
     roundLimit: 40,
+    // Börte's cart stands in the camp from the first round; the pursuit's trigger hands it over.
+    waiting: const [Waiting('pursuit', UnitType.farmer, 27, 5, goal: 'cart')],
     stars: const [
       Goal('few', LostAtMost(3, units: {UnitType.rider, UnitType.archer, UnitType.commander})),
       Goal('fast', ByRound(30)),

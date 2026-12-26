@@ -6887,6 +6887,9 @@
       "roundsLeft": "{{count}} round left",
       "roundsLeft_plural": "{{count}} rounds left",
       "genghis_01": {
+        "waiting": {
+          "pursuit": "Börte's cart"
+        },
         "title": "The Stolen Bride",
         "brief": "The Merkits have taken Börte. Toghrul lends you riders. Break their camp and bring her home. Börte's cart must not be destroyed.",
         "when": "About 1180 · Mongolian steppe",
@@ -14433,6 +14436,9 @@
       "roundsLeft": "Noch {{count}} Runde",
       "roundsLeft_plural": "Noch {{count}} Runden",
       "genghis_01": {
+        "waiting": {
+          "pursuit": "Börtes Wagen"
+        },
         "title": "Die geraubte Braut",
         "brief": "Die Merkiten haben Börte verschleppt. Toghrul leiht dir Reiter. Zerschlag ihr Lager und hol sie heim. Börtes Wagen darf nicht zerstört werden.",
         "when": "Um 1180 · Mongolische Steppe",
