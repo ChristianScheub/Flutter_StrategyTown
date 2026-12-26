@@ -31,14 +31,16 @@ final alexanderSpitamenes = mission(
   objectives: Objectives(
     stages: [
       Stage('hold', const [
-        Goal('villages', Lasting('villages', 8, AllOf([HeldPlace(14, 4), HeldPlace(14, 12), HeldPlace(14, 21)]))),
+        Goal('villages', Lasting('villages', 8, AllOf([HeldPlace(14, 4), HeldPlace(14, 12), HeldPlace(14, 21)]),
+            // The count starts when the first raid is there.
+            paused: Not(Fired('raid1')))),
       ]),
       const Stage('catch', [Goal('catch', GroupBeaten('spit'))]),
     ],
     triggers: const [
-      Trigger('raid1', RoundReached(1), [Spawn('raiders', [(UnitType.rider, 24, 3), (UnitType.rider, 24, 4), (UnitType.rider, 25, 3), (UnitType.rider, 25, 4), (UnitType.rider, 26, 3), (UnitType.rider, 26, 4)], tag: 'raid1')]),
-      Trigger('raid2', RoundReached(3), [Spawn('raiders', [(UnitType.rider, 24, 21), (UnitType.rider, 24, 22), (UnitType.rider, 25, 21), (UnitType.rider, 25, 22), (UnitType.rider, 26, 21), (UnitType.rider, 26, 22)], tag: 'raid2')]),
-      Trigger('raid3', RoundReached(5), [Spawn('raiders', [(UnitType.rider, 24, 11), (UnitType.rider, 24, 12), (UnitType.rider, 25, 11), (UnitType.rider, 25, 12), (UnitType.rider, 26, 11), (UnitType.rider, 26, 12)], tag: 'raid3')]),
+      Trigger('raid1', RoundReached(1), [Spawn('raiders', [(UnitType.rider, 20, 1), (UnitType.rider, 20, 2), (UnitType.rider, 21, 1), (UnitType.rider, 21, 2), (UnitType.rider, 22, 1), (UnitType.rider, 22, 2)], tag: 'raid1')], warning: 2),
+      Trigger('raid2', RoundReached(3), [Spawn('raiders', [(UnitType.rider, 20, 23), (UnitType.rider, 20, 24), (UnitType.rider, 21, 23), (UnitType.rider, 21, 24), (UnitType.rider, 22, 23), (UnitType.rider, 22, 24)], tag: 'raid2')], warning: 2),
+      Trigger('raid3', RoundReached(5), [Spawn('raiders', [(UnitType.rider, 25, 1), (UnitType.rider, 25, 2), (UnitType.rider, 26, 1), (UnitType.rider, 26, 2), (UnitType.rider, 27, 1), (UnitType.rider, 27, 2)], tag: 'raid3')], warning: 2),
     ],
     defeat: const [Not(HeldPlace(5, 12)), commanderLost, Not(Units(min: 6))],
     roundLimit: 60,

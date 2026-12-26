@@ -37,11 +37,11 @@ final caesarCliffs = mission(
     stages: const [
       Stage('land', [Goal('land', Units(min: 6, area: Area(1, 1, 19, 12)))]),
       Stage('beach', [Goal('hold', Lasting('beach', 6, Units(min: 3, area: Area(6, 5, 18, 12))))], triggers: [
-        Trigger('chariots', StageAge(2), [
+        Trigger('chariots', StageAge(0), [
           Spawn('chariots', [
-            (UnitType.rider, 2, 5), (UnitType.rider, 2, 6), (UnitType.rider, 2, 7), (UnitType.rider, 3, 5), (UnitType.rider, 3, 6), (UnitType.rider, 3, 7),
+            (UnitType.rider, 1, 5), (UnitType.rider, 1, 6), (UnitType.rider, 1, 7), (UnitType.rider, 2, 5), (UnitType.rider, 2, 6), (UnitType.rider, 2, 7),
           ], tag: 'chariots'),
-        ]),
+        ], warning: 2),
       ]),
       Stage('fort', [Goal('fort', Not(HeldPlace(24, 3, side: 'britons')))]),
     ],

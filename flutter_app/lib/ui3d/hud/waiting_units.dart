@@ -33,6 +33,23 @@ class WaitingUnit {
     return result.isEmpty ? const [] : result;
   }
 
+  /// Those that share a name sign: of one trigger and one name, on tiles that touch. Parts that do not touch each get
+  /// their own.
+  static List<List<WaitingUnit>> groups(List<WaitingUnit> units) {
+    bool touch(WaitingUnit a, WaitingUnit b) =>
+        a.trigger == b.trigger &&
+        a.name == b.name &&
+        (a.place.x - b.place.x).abs() <= 1 &&
+        (a.place.y - b.place.y).abs() <= 1;
+    final groups = <List<WaitingUnit>>[];
+    for (final unit in units) {
+      final near = [for (final g in groups) if (g.any((u) => touch(u, unit))) g];
+      groups.removeWhere(near.contains);
+      groups.add([for (final g in near) ...g, unit]);
+    }
+    return groups;
+  }
+
   @override
   bool operator ==(Object other) =>
       other is WaitingUnit && other.trigger == trigger && other.type == type && other.place == place && other.name == name;

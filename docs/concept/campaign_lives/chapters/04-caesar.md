@@ -79,7 +79,7 @@ of land. Every goal area has a visible building or piece of terrain that the tex
   wide sea with two rock bars; the pirates' island at the right with one flat beach and a tower above it.
 - **Troops**: you 1 commander, 4 soldier troops, 2 archers, 2 galleys; each harbour adds 1 galley (spawn when a unit
   arrives). Pirates: 3 galleys, 6 soldier troops, 2 archers, 1 tower; later 2 galleys.
-- **Tech**: Roman plus `sawmilling`, `seafaring`. **Limit**: 60. **Food**: town with 2 farms.
+- **Tech**: Roman plus `sawmilling`, `seafaring`. **Limit**: 75. **Food**: town with 2 farms.
 - **Stars**: see Texts.
 - **Briefing** en: "The pirates asked twenty talents for you; you told them to ask fifty. Now you are free. Fetch ships from two harbours and find their island. If your town falls, it is over." / de: „Die Piraten wollten zwanzig Talente; du sagtest, sie sollten fünfzig verlangen. Nun bist du frei. Hol Schiffe aus zwei Häfen und finde ihre Insel. Fällt deine Stadt, ist alles verloren.“
 - **Hint** en: "A galley carries three. Sink their ships before you land." / de: „Eine Galeere trägt drei. Versenke ihre Schiffe, bevor du landest.“
@@ -92,14 +92,14 @@ of land. Every goal area has a visible building or piece of terrain that the tex
 - **Goal**: (1) "Hold the hill until the first attack breaks" (2) "Throw back the flank attack" (3) "Take the cart camp".
 - **Defeat**: the hill camp is lost, your commander falls, or fewer than 8 fighters are left; the round limit passes.
 - **Twist**: Boii and Tulingi strike the side of the hill while the player follows the beaten Helvetii.
-- **Map**: a broad hill with a camp (fortress) on top, a road below from left to right, a wood on one side from which the
-  flank attack comes, the Helvetian cart camp (walls, open at one side) at the far end of the road.
+- **Map**: a broad hill with a camp (fortress) on top, a road below from left to right, a wood on one side; the flank attack
+  comes from the east edge, announced while the column still fights, the Helvetian cart camp (walls, open at one side) at the far end of the road.
 - **Troops**: you 12 legionaries, 4 soldier troops, 3 archers, 3 riders, 1 commander (23). Helvetii column 1: 18 soldier
   troops, 4 archers; flank: 10 soldier troops, 3 riders; cart camp: 6 soldier troops, 2 archers (43).
 - **Tech**: Roman. **Limit**: 60. **Food**: 4000 (no city).
 - **Stars**: see Texts.
 - **Briefing** en: "A whole people is on the road with its carts. In Rome Pompey, your ally and son-in-law, watches. Hold the hill camp; Labienus stands with you. If the camp falls, it is over." / de: „Ein ganzes Volk zieht mit seinen Karren. In Rom sieht Pompeius zu, dein Verbündeter und Schwiegersohn. Halte das Lager auf dem Hügel; Labienus steht bei dir. Fällt das Lager, ist alles verloren.“
-- **Hint** en: "Watch the wood beside the hill." / de: „Behalte den Wald neben dem Hügel im Auge.“
+- **Hint** en: "Keep a guard back for your flank: a second force is coming." / de: „Halte eine Wache für die Flanke zurück: Ein zweiter Trupp kommt.“
 - **New blocks**: attack order for a section at a set round (S4).
 - **Texts**: Ziele de: (1) „Halte den Hügel, bis der erste Angriff bricht“ (2) „Wirf den Flankenangriff zurück“ (3) „Nimm das Wagenlager“. Sterne en: "Lose at most 2 legionaries"; "Win by round 30". Sterne de: „Verliere höchstens 2 Legionäre“; „Siege bis Runde 30“.
 
