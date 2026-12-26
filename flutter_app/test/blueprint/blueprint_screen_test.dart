@@ -116,6 +116,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a tile another architect has planned is named, not drawn as one\'s own', (tester) async {
+    final c = await open(tester, cityWorld(units: [architect(13, 8, id: 'a'), architect(14, 8, id: 'b')]));
+    c.read(blueprintProvider).add('a', BuildingType.wall, walls);
+    await select(tester, c, 'b');
+    await press(tester, 'openBlueprint');
+    await press(tester, 'brush-wall');
+    tapMap(tester, walls.first);
+    await frames(tester, 3);
+    final view = tester.widget<GameMap3D>(find.byType(GameMap3D)).wallPlan!.value!;
+    expect(view.labels![walls.first], isNot('1'), reason: 'the tile is not part of the plan of b');
+  });
+
   testWidgets('a saved game brings its blueprint back and goes on with it', (tester) async {
     final c = await open(tester, start());
     await select(tester, c, 'a');
