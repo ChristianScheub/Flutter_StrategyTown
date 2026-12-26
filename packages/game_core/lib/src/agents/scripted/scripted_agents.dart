@@ -7,6 +7,7 @@ import '../../models/map/tile.dart';
 import '../../models/units/unit.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
+import '../../rules/naval_rules.dart';
 import '../../rules/objectives/conditions.dart';
 import '../../rules/objectives/objective_library.dart';
 import '../../rules/objectives/objectives.dart';
@@ -34,6 +35,7 @@ final class ScriptedAgent implements PlayerAgent {
     final orders = _orders(session);
     final fighters = _fighters(session);
     for (final id in _units(session, orders)) {
+      if (session.real.isEmbarked(id)) continue;
       final order = orders[id];
       if (order == null) {
         if (fighters.contains(id)) _byRole(session, id);
@@ -69,6 +71,8 @@ final class ScriptedAgent implements PlayerAgent {
         if (unit == null || area.contains(unit.position)) return;
         _moveInto(session, id, area);
         _attackInReach(session, id);
+      case Land(:final beach):
+        _land(session, id, beach);
       case Advance(:final area):
         if (_attackInReach(session, id)) return;
         _moveInto(session, id, area);
@@ -84,6 +88,57 @@ final class ScriptedAgent implements PlayerAgent {
         if (unit == null || unit.position.manhattanDistance(at) <= reach) return;
         _moveInto(session, id, Area(at.x - reach, at.y - reach, at.x + reach, at.y + reach), near: at);
         _attackInReach(session, id);
+    }
+  }
+
+  /// Puts the passengers of the boat [id] onto the beach, sailing towards it first where none can step off yet.
+  void _land(AgentSession session, String id, Area beach) {
+    if (_passengers(session, id).isEmpty) return;
+    _putAshore(session, id, beach);
+    final boat = _unit(session, id);
+    if (boat == null || !boat.canMove || _passengers(session, id).isEmpty) return;
+    final state = session.real;
+    // The water tiles from which the beach can be reached, nearest first.
+    final goals = <Position>{
+      for (var y = beach.top; y <= beach.bottom; y++)
+        for (var x = beach.left; x <= beach.right; x++)
+          if (NavalRules.canLandOn(state, session.playerId, Position(x: x, y: y)))
+            for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)])
+              if (_fits(state, boat, Position(x: x + dx, y: y + dy))) Position(x: x + dx, y: y + dy),
+    }.toList()
+      ..sortSame((a, b) => _nearer(boat.position, a, b));
+    for (final goal in goals.take(_tries)) {
+      if (goal == boat.position) break;
+      final path = PathFinder.path(state, boat, goal);
+      if (path == null) continue;
+      for (var i = path.length - 1; i >= 0; i--) {
+        if (session.move(id, path[i])) break;
+      }
+      break;
+    }
+    _putAshore(session, id, beach);
+  }
+
+  List<String> _passengers(AgentSession session, String boatId) => session.real.cargo[boatId] ?? const [];
+
+  void _putAshore(AgentSession session, String id, Area beach) {
+    for (final passenger in [..._passengers(session, id)]) {
+      final boat = _unit(session, id);
+      final unit = _unit(session, passenger);
+      if (boat == null || unit == null) return;
+      final reach = unit.spec.dropRange;
+      final at = boat.position;
+      final shores = [
+        for (var y = at.y - reach; y <= at.y + reach; y++)
+          for (var x = at.x - reach; x <= at.x + reach; x++)
+            if (beach.contains(Position(x: x, y: y)) &&
+                at.manhattanDistance(Position(x: x, y: y)) >= 1 &&
+                at.manhattanDistance(Position(x: x, y: y)) <= reach)
+              Position(x: x, y: y),
+      ]..sortSame((a, b) => _nearer(at, a, b));
+      for (final shore in shores) {
+        if (NavalRules.canLandOn(session.real, session.playerId, shore) && session.disembark(passenger, shore)) break;
+      }
     }
   }
 

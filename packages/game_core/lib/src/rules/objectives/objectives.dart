@@ -74,7 +74,7 @@ final class Arrival {
   const Arrival(this.trigger, this.round, this.spawns);
   final String trigger;
   final int round;
-  final List<Spawn> spawns;
+  final List<Brings> spawns;
 }
 
 /// All [goals] must hold, then the next stage begins.
@@ -174,7 +174,7 @@ final class Objectives {
   /// What has been given notice of and is still to come, the soonest first. Nothing comes after the end.
   List<Arrival> arrivals(ObjectiveState progress) => [
         for (final t in progress.verdict == null ? allTriggers : const <Trigger>[])
-          if (progress.due[t.id] case final round?) Arrival(t.id, round, [...t.then.whereType<Spawn>()]),
+          if (progress.due[t.id] case final round?) Arrival(t.id, round, [...t.then.whereType<Brings>()]),
       ]..sortSame((a, b) => a.round != b.round ? a.round.compareTo(b.round) : a.trigger.compareTo(b.trigger));
 
   /// What still waits to be given to the player.

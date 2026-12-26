@@ -13,6 +13,13 @@ final class Hold extends Behaviour {
   final Area area;
 }
 
+/// For boats with passengers: sail to where they can step onto a free tile of [beach] and put them ashore there. An
+/// empty boat stays where it is.
+final class Land extends Behaviour {
+  const Land(this.beach);
+  final Area beach;
+}
+
 /// Attack what is in reach, else move towards [area]; for unarmed units (carts) too.
 final class Advance extends Behaviour {
   const Advance(this.area);
