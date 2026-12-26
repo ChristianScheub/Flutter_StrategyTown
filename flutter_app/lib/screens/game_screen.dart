@@ -94,6 +94,7 @@ import '../services/autopilot/mode_provider.dart';
 import '../services/autopilot/hub_settings.dart' show ControlMode;
 import '../services/autopilot/architect_sites.dart';
 import '../services/auto_harvest/auto_harvest_save.dart';
+import '../l10n/engine_labels.dart';
 import '../services/auto_harvest/auto_travel_service.dart';
 import '../services/auto_harvest/send_build.dart';
 import '../services/wall_chain.dart';
@@ -2319,11 +2320,52 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return [...places, ...PlaceSigns.cities(state, _known(state).buildings, state.currentPlayerId, places: places)];
   }
 
+  /// While "Send to…" asks where to: the own ships [unit] can walk to and board in this turn, lit like the land it reaches.
+  List<Position> _shipsToBoard(GameState state, Unit unit) {
+    if (ref.watch(travelPickProvider) != unit.id || _sitePick(state) != null || !unit.canAct) return const [];
+    final known = _known(state);
+    // Only ships near enough to be boarded this turn are asked for a way: the screen asks at every rebuild, and a search
+    // for a ship across the sea floods the map.
+    final near = MovementRules.maxReach(state, unit) + 1;
+    return [
+      for (final ship in state.units)
+        if (ship.isNaval &&
+            unit.position.manhattanDistance(ship.position) <= near &&
+            ship.ownerID == unit.ownerID &&
+            NavalRules.capacity(ship.type) > 0 &&
+            AutoTravelService.hasRoom(state, ship) &&
+            AutoTravelService.check(state, unit, ship.position) == null &&
+            AutoTravelService.boardingTurns(known, unit, ship) == 0)
+          ship.position,
+    ];
+  }
+
+  /// A tap, with a passenger selected, on a tile it cannot step off to: the player hears why. A tap on an own unit or
+  /// building stays what it was.
+  bool _noteLanding(Position position) {
+    final state = ref.read(gameStateProvider);
+    final unit = ref.read(resolvedSelectionProvider).selectedUnit;
+    if (unit == null || unit.ownerID != state.currentPlayerId || !state.isEmbarked(unit.id)) return false;
+    if (MovementRules.validMoves(state, unit).contains(position)) return false;
+    if (state.units.any((u) => u.position == position && u.ownerID == unit.ownerID) ||
+        state.buildings.any((b) => b.position == position && b.ownerID == unit.ownerID)) {
+      return false;
+    }
+    var error = NavalRules.disembark(state, unit.ownerID, unit.id, position).error;
+    // For a unit that drops farther than the next tile, "not next to it" would be wrong: it is out of range.
+    if (unit.spec.dropRange > 1 && (error == null || error == ActionError.notAdjacent)) error = ActionError.outOfRange;
+    if (error == null) return false;
+    _say(actionErrorText(error));
+    return true;
+  }
+
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
     final moves = water ??
-        (selection.selectedUnit != null ? MovementRules.validMoves(gameState, selection.selectedUnit!) : <Position>[]);
+        (selection.selectedUnit != null
+            ? [...MovementRules.validMoves(gameState, selection.selectedUnit!), ..._shipsToBoard(gameState, selection.selectedUnit!)]
+            : <Position>[]);
     return MapDescription(
       eras: BuildingEras.current = BuildingEras.of(gameState),
       controller: _gameMapController,
@@ -2400,6 +2442,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         // With something selected the tap is for it (a move, a strike).
         if (selection.selectedUnit == null && _troop == null && _arrivalTapped(position)) return;
         if (selection.selectedUnit == null && _troop == null && _waitingTapped(near ?? position)) return;
+        if (_noteLanding(position)) return;
         ref.read(gameControllerProvider).selectTile(position);
       },
       onUnitTap: (unitId) {

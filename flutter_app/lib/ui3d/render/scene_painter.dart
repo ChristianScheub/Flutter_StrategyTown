@@ -7,7 +7,7 @@ import '../hud/hud_style.dart';
 import '../../widgets/map_description.dart' show RallyFlag, SettlerSite;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable, ValueNotifier, visibleForTesting;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:flutter/rendering.dart';
@@ -446,6 +446,8 @@ class ScenePainter extends CustomPainter {
       final now = motionTime?.call() ?? 0;
       final badges = <(SceneObject, bool)>[];
       final buildingBadges = <Rect>[];
+      // Where the action dots and health bars of the units lie: the name signs keep clear of them.
+      final unitMarks = <Rect>[];
       for (final placed in scene) {
         final o = m == null ? placed : m.place(placed, now, field);
         final grow = m == null || o.kind == SceneKind.mine ? 1.0 : m.grow(o.id, now);
@@ -460,12 +462,20 @@ class ScenePainter extends CustomPainter {
         final dim = !o.own && o.kind != SceneKind.mine && (unseen?.call(o.position) ?? false);
         final hidden = o.own && o.kind == SceneKind.unit && concealed.contains(o.id);
         if (here && (dim || hidden)) {
-          canvas.saveLayer(o.hitBox.inflate(14).translate(0, -o.lift), Paint()..color = const Color(0x8C000000));
+          // (my own hidden ones stay easier to see than those of others out of sight)
+          canvas.saveLayer(fadeBounds(o), Paint()..color = hidden ? const Color(0xC0000000) : const Color(0x8C000000));
         }
         if (here) _object(canvas, o, t, still: identical(o, placed), sprites: grow >= 1);
         if (here && (dim || hidden)) canvas.restore();
         if (grow < 1) canvas.restore();
         if (o.kind == SceneKind.unit && o.stackCount > 1 && grow >= 1) badges.add((o, dim));
+        if (o.unit case final u? when overlay.signs.isNotEmpty) {
+          final below = u.isAir && o.lift > 0 ? o.ground.translate(0, 13 - o.lift) : o.ground.translate(0, 5);
+          unitMarks.add(Rect.fromCenter(center: below.translate(0, 1.6), width: 18, height: 6));
+          if (u.currentHealth < u.maxHealth) {
+            unitMarks.add(Rect.fromCenter(center: Offset(o.ground.dx, o.hitBox.top + 2), width: 18, height: 5));
+          }
+        }
         if (o.building case final b? when b.level > 1 || b.currentHealth < b.maxHealth) {
           // About where its level and health are drawn, for the counts to keep clear of.
           buildingBadges.add(Rect.fromCenter(center: Offset(o.ground.dx, o.hitBox.top + 2), width: 20, height: 11));
@@ -483,7 +493,7 @@ class ScenePainter extends CustomPainter {
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.named.isNotEmpty) _named(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
-      if (overlay.signs.isNotEmpty) _nameSigns(canvas, buildingBadges);
+      if (overlay.signs.isNotEmpty) _nameSigns(canvas, [...buildingBadges, ...unitMarks]);
       if (overlay.targets.isNotEmpty) _targetMarkers(canvas, m, now, t);
       m?.paintEffects(canvas, now, field, models, (id, own) => colors.of(id, own: own), view: cam.visibleBase);
       _ghost(canvas, t);
@@ -501,6 +511,12 @@ class ScenePainter extends CustomPainter {
       }
     }
   }
+
+  /// The area of a unit drawn faded: its model, which [SceneObject.hitBox] already holds at its height, and the ground
+  /// below, where its shadow lies.
+  @visibleForTesting
+  static Rect fadeBounds(SceneObject o) =>
+      o.hitBox.expandToInclude(Rect.fromCircle(center: o.ground, radius: 8)).inflate(14);
 
   // Highlights on the ground ---------------------------------------------------
 
@@ -1390,11 +1406,11 @@ class ScenePainter extends CustomPainter {
   void _take(Rect base, double zoom) => _taken.add(Rect.fromPoints(base.topLeft * zoom, base.bottomRight * zoom));
 
   /// The names of the cities and places, over everything that is written on the map.
-  void _nameSigns(Canvas canvas, List<Rect> buildingBadges) {
+  void _nameSigns(Canvas canvas, List<Rect> marks) {
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
     final shown = [for (final p in overlay.signs) if (_shows(p.at.x, p.at.y)) p];
-    for (final badge in buildingBadges) {
-      _take(badge, zoom);
+    for (final mark in marks) {
+      _take(mark, zoom);
     }
     canvas.save();
     canvas.scale(1 / zoom);

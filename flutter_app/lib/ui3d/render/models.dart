@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/painting.dart';
 import 'package:game_core/game_core.dart';
 
@@ -81,6 +82,18 @@ class ModelPainter {
   // Basic shapes ---------------------------------------------------------------
 
   static Color _shade(Color c, double f) => Color(ColorMath.shade(c.toARGB32(), f));
+
+  /// The colour of the owner's lines on a dark model: a dark colour is lightened with white until it stands out from the sea
+  /// (about 3:1), a clear one stays as it is.
+  @visibleForTesting
+  static Color edgeColor(Color owner) {
+    if (owner.computeLuminance() >= 0.12) return owner;
+    var c = owner;
+    for (var white = 0.05; c.computeLuminance() < 0.27; white += 0.05) {
+      c = Color.lerp(owner, const Color(0xFFFFFFFF), white)!;
+    }
+    return c;
+  }
 
 
   void _fill(Canvas canvas, List<Offset> pts, Color c) {
@@ -397,14 +410,26 @@ class ModelPainter {
       _bar(canvas, Offset(ground.dx, y), 16, u.currentHealth / u.maxHealth);
       y -= 4;
     }
-    // remaining actions as small dots
-    if (u.maxActions > 0 && u.maxActions <= 6) {
-      final w = (u.maxActions - 1) * 3.2;
-      for (var i = 0; i < u.maxActions; i++) {
-        _p.color = i < u.actionsLeft ? const Color(0xFF7CFC9A) : const Color(0x88000000);
-        canvas.drawCircle(Offset(ground.dx - w / 2 + i * 3.2, ground.dy + 5), 1.1, _p);
-      }
+    // remaining actions as small dots: below a flying unit's body, else at its feet
+    final below = u.isAir && lift > 0 ? Offset(ground.dx, ground.dy - lift + 13) : ground.translate(0, 5);
+    final dots = actionDots(u.maxActions);
+    for (var i = 0; i < dots.length; i++) {
+      _p.color = i < u.actionsLeft ? const Color(0xFF7CFC9A) : const Color(0x88000000);
+      canvas.drawCircle(below + dots[i], 1.1, _p);
     }
+  }
+
+  /// Where the dots of a unit with [actions] actions lie round the middle of their first row: up to six in one row, seven to
+  /// ten in two rows of at most five, none beyond that.
+  @visibleForTesting
+  static List<Offset> actionDots(int actions) {
+    if (actions <= 0 || actions > 10) return const [];
+    final first = actions <= 6 ? actions : 5;
+    Offset at(int i, int inRow, double y) => Offset((i - (inRow - 1) / 2) * 3.2, y);
+    return [
+      for (var i = 0; i < first; i++) at(i, first, 0),
+      for (var i = 0; i < actions - first; i++) at(i, actions - first, 3.2),
+    ];
   }
 
   void _unitShadow(Canvas canvas, Offset g, double w) {

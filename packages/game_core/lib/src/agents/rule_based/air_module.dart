@@ -559,7 +559,7 @@ class AirModule {
         if (d < 1 || d > range) continue;
         final l = Position(x: from.x + dx, y: from.y + dy);
         if (s.state.map.getTile(l).type == TileType.water && !s.state.hasDamAt(l)) continue;
-        if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
+        if (NavalRules.canLandAlone(s.state, s.playerId, l)) spots.add(l);
       }
     }
     final v = AiView(s.state, s.playerId);
@@ -611,7 +611,7 @@ class AirModule {
       for (final l in scan.ring(target, d)) {
         if (s.state.map.getTile(l).type == TileType.water && !s.state.hasDamAt(l)) continue;
         if (v.inTowerRange(l)) continue;
-        if (NavalRules.canLandOn(s.state, s.playerId, l)) spots.add(l);
+        if (NavalRules.canLandAlone(s.state, s.playerId, l)) spots.add(l);
       }
     }
     return spots;
