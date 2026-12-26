@@ -15,7 +15,7 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../packages/game_scenarios/test/support/bot.dart';
-import '../../../packages/game_scenarios/test/support/solutions_napoleon.dart';
+import '../../../packages/game_scenarios/test/support/solutions_hannibal.dart';
 import 'scenario.dart';
 
 const me = 'ai_player_1';
@@ -129,20 +129,21 @@ Future<void> write(GameState state, String file) async {
 void main() {
   test('export', () async {
     const out = String.fromEnvironment('OUT');
-    // Chapter 7 done up to its finale, as the chapter card shows it; and the finale in its fourth round.
+    // Chapter 7 done up to its finale, as the chapter card shows it.
     Campaign.install();
     final stars = {
       for (final c in Campaign.chapters)
         for (final m in c.missions)
           if (c.id != 'ww1' && c.id != 'ww2' && c.id != 'modern' && m.id != 'napoleon_10') m.id: 2
     };
-    // The finale is played by its test player, and saved in the round in which the most troops stand face to face.
+    // The great battle of chapter 3 (Cannae) is played by its test player, and saved in the round in which the most troops
+    // stand face to face, the camera in the thick of it.
     GameRng.seed(5);
     TurnOrchestrator.verbose = false;
-    final bot = Bot('napoleon_10');
-    final player = napoleonSolutions['napoleon_10']!();
-    var waterloo = bot.state;
-    var middle = const Position(x: 26, y: 12);
+    final bot = Bot('hannibal_10');
+    final player = hannibalSolutions['hannibal_10']!();
+    var cannae = bot.state;
+    var middle = const Position(x: 0, y: 0);
     var most = 0;
     bot.play((b) {
       final s = b.state;
@@ -151,15 +152,16 @@ void main() {
       for (final at in ours) {
         final close = ours.where((p) => gap(p, at) <= 3).length;
         final against = foes.where((p) => gap(p, at) <= 3).length;
-        final score = min(close, against);
-        if (score > most) (waterloo, middle, most) = (s, at, score);
+        final touching = ours.where((p) => gap(p, at) <= 3 && foes.any((f) => gap(f, p) <= 1)).length;
+        final score = min(close, against) * 2 + touching * 3;
+        if (score > most) (cannae, middle, most) = (s, at, score);
       }
       player(b);
-    }, rounds: 60);
+    }, rounds: 90);
     // ignore: avoid_print
-    print('waterloo: round ${waterloo.turn}, camera ${middle.x},${middle.y}, $most against $most');
+    print('cannae: round ${cannae.turn}, camera ${middle.x},${middle.y}, score $most');
     for (final lang in ['de', 'en']) {
-      await write(waterloo.copyWith(cameraPosition: middle), '$out/waterloo_$lang.json');
+      await write(cannae.copyWith(cameraPosition: middle), '$out/cannae_$lang.json');
       File('$out/campaign_$lang.json').writeAsStringSync(jsonEncode({
         'flutter.setting_campaign_stars': jsonEncode(jsonEncode(stars)),
         'flutter.setting_campaign_chapter': jsonEncode('napoleon'),

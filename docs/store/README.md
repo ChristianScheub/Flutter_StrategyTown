@@ -25,8 +25,8 @@ Texturen stammen aus den eigenen Skripten in `tools/models/`.
 ## Screenshots
 
 Echte Bilder aus dem Web-Build mit Bildzeile, als JPEG ohne Transparenz, je Ordner `de/` und `en/` mit der
-Oberfläche in dieser Sprache. Sieben Motive: Reich, Angriff, Europa um 1300, Diplomatie, Karteneditor, Kampagne (Kapitelkarte), Schlacht (Waterloo, klassische Karte).
-Reich und Europa zeigen die realistische 3D-Karte (im Spiel „Beta“). Das Schlacht-Bild gibt es vorerst nur in den Telefongrößen: auf dem Tablet verdeckt im Spiel noch das Ziel-Band die Minikarte.
+Oberfläche in dieser Sprache. Sieben Motive: Reich, Angriff, Europa um 1300, Diplomatie, Karteneditor, Kampagne (Kapitelkarte), Schlacht (Cannae). Jedes Bild zeigt etwas aus der Vollversion und trägt darum die zweite Zeile „Vollversion“.
+Reich, Europa und Schlacht zeigen die realistische 3D-Karte (im Spiel „Beta“).
 
 | Ordner | Größe | wofür |
 |---|---|---|

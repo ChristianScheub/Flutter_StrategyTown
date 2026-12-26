@@ -4,6 +4,10 @@
     "de": "Städte gründen. Zeitalter erforschen.",
     "en": "Found cities. Research the ages."
   },
+  "full": {
+    "de": "Vollversion",
+    "en": "Full version"
+  },
   "shots": [
     {
       "file": "1-realm",
@@ -37,8 +41,8 @@
     },
     {
       "file": "7-battle",
-      "de": "Schlag berühmte Schlachten",
-      "en": "Fight famous battles"
+      "de": "Cannae: Hannibals große Schlacht",
+      "en": "Cannae: Hannibal’s great battle"
     }
   ]
 }
