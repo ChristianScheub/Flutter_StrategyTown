@@ -58,6 +58,8 @@ void autopilotAreasOnGameChanged(WidgetRef ref, GameState? before, GameState nex
       }
     }
     conductor.clear();
+    // The digests of the rounds played are of the game before (they are not saved).
+    mode.clearAll();
     return;
   }
   if (before == null ||

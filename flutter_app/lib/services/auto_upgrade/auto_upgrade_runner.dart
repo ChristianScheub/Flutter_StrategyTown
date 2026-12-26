@@ -98,6 +98,7 @@ class AutoUpgradeRunner extends ChangeNotifier {
   /// Back to the default (off): a new game.
   void clearAll() {
     _done.clear();
+    last = null;
     if (_settings == AutoUpgradeSettings.off) return;
     _settings = AutoUpgradeSettings.off;
     notifyListeners();
@@ -106,6 +107,7 @@ class AutoUpgradeRunner extends ChangeNotifier {
   /// Takes over [settings] (a loaded game) without doing anything now.
   void restore(AutoUpgradeSettings settings) {
     _done.clear();
+    last = null;
     _settings = settings;
     notifyListeners();
   }
