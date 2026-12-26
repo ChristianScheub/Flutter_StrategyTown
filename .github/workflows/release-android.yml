@@ -6,7 +6,7 @@ name: Android APK
 #
 # Only a tag vX.Y.Z also builds the signed app bundle (AAB) for Google Play and, with the secret
 # PLAY_SERVICE_ACCOUNT_JSON, releases it on the internal testing track: the testers entered there get it. The same
-# tag sends the iOS build to TestFlight (release-ios.yml). Merges and runs by hand send nothing to Google Play, and
+# tag sends the iOS build to TestFlight (release-ios.yml, once its secrets are set). Merges and runs by hand send nothing to Google Play, and
 # nothing ever goes to production (docs/store/play-upload.md). The bundle is only ever signed with the release key.
 #
 # Signing: with the secrets below the APK is signed with your release key (the AAB needs them). Without
