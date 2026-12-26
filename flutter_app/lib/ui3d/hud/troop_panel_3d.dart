@@ -24,6 +24,9 @@ import '../../l10n/engine_labels.dart';
 class TroopPanel3D extends StatefulWidget with ScrollsItself {
   final Troop troop;
 
+  /// What its units are called where that is not their kind's name (a unit of a mission).
+  final String? kind;
+
   /// How many units the next order goes to (null: all ready ones).
   final int? count;
   final ValueChanged<int?> onCount;
@@ -51,6 +54,7 @@ class TroopPanel3D extends StatefulWidget with ScrollsItself {
   const TroopPanel3D({
     super.key,
     required this.troop,
+    this.kind,
     required this.count,
     required this.onCount,
     required this.onSingle,
@@ -200,7 +204,7 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
           ),
         SelectionBar(
           portrait: SizedBox.square(dimension: 38, child: ModelIcon.unit(troop.type, size: 38)),
-          name: '${troop.size} ${troop.type.nameIn(context, count: troop.size)}',
+          name: '${troop.size} ${widget.kind ?? troop.type.nameIn(context, count: troop.size)}',
           under: Text(
               ready == 0
                   ? context.t('troopPanel:noneReady')

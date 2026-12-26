@@ -1,4 +1,5 @@
 import 'capital_rules.dart';
+import 'objectives/objective_library.dart';
 import 'strike_rules.dart';
 import '../models/list_changes.dart';
 import '../models/buildings/barracks.dart';
@@ -378,6 +379,7 @@ class BuildRules {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (ObjectiveLibrary.namedTagOf(state, unit.id) != null) return ActionResult.fail(state, ActionError.missionLocked);
     if (unit is! SettlerCapable || !(unit as SettlerCapable).canFoundCity()) {
       return ActionResult.fail(state, ActionError.cannotFoundCity);
     }
@@ -404,6 +406,7 @@ class BuildRules {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (ObjectiveLibrary.namedTagOf(state, unit.id) != null) return ActionResult.fail(state, ActionError.missionLocked);
     if (!spec.unitMatches(unit)) return ActionResult.fail(state, ActionError.wrongUnitType);
 
     if (_onlyOnce(state, playerId, type)) {

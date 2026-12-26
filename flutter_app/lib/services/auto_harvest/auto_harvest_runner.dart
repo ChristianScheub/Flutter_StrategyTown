@@ -413,7 +413,8 @@ class AutoHarvestRunner extends ChangeNotifier {
     if (unit == null ||
         unit.ownerID != state.currentPlayerId ||
         !state.isHumanPlayer(unit.ownerID) ||
-        !AutoHarvestService.resourcesOf(unit).contains(resource)) {
+        !AutoHarvestService.resourcesOf(unit).contains(resource) ||
+        ObjectiveLibrary.namedTagOf(state, unitId) != null) {
       return false;
     }
     _replace(unitId, AutoOrder(resource));
@@ -1189,7 +1190,7 @@ class AutoHarvestRunner extends ChangeNotifier {
       final mode = _autopilot.modeOf(unit.type);
       final resource = WorkerAutopilot.resourceFor(unit.type);
       if (mode == WorkerMode.off || resource == null) continue;
-      if (_handsOff.contains(id) || state.isEmbarked(id)) continue;
+      if (_handsOff.contains(id) || state.isEmbarked(id) || ObjectiveLibrary.namedTagOf(state, id) != null) continue;
       if (_orders.containsKey(id)) continue; // an order of its own
       if (mode == WorkerMode.build) {
         final type = WorkerAutopilot.buildingFor(unit.type)!;

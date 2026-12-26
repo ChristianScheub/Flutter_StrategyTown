@@ -2,6 +2,7 @@ import '../models/game/game_state.dart';
 import '../models/list_changes.dart';
 import '../models/units/unit_abilities.dart';
 import 'action_result.dart';
+import 'objectives/objective_library.dart';
 import 'rule_helpers.dart';
 
 class HarvestRules {
@@ -12,6 +13,7 @@ class HarvestRules {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (!unit.canAct) return ActionResult.fail(state, ActionError.cannotAct);
+    if (ObjectiveLibrary.namedTagOf(state, unit.id) != null) return ActionResult.fail(state, ActionError.missionLocked);
     if (unit is! HarvesterUnit) {
       return ActionResult.fail(state, ActionError.wrongUnitType);
     }

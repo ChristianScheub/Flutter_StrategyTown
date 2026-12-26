@@ -68,6 +68,9 @@ class MapDescription {
 
   /// The ground the current goals of a mission are about, outlined on the map.
   final List<Area> goalAreas;
+
+  /// The player's own units a mission names.
+  final List<WaitingUnit> named;
   final List<WaitingUnit> waiting;
   final void Function(Position?)? onNearWaiting;
 
@@ -120,6 +123,7 @@ class MapDescription {
     this.rallyFlags = const [],
     this.arrivals = const [],
     this.goalAreas = const [],
+    this.named = const [],
     this.waiting = const [],
     this.onNearWaiting,
     this.rallyPath = const [],

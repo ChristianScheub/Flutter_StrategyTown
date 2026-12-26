@@ -33,6 +33,34 @@ class WaitingUnit {
     return result.isEmpty ? const [] : result;
   }
 
+  /// The player's own units the mission of [state] needs under a name (see [Objectives.named]), one for each tile, as
+  /// entries of a name sign: the tag stands for the trigger. [nameOf] writes the name for [count] of them.
+  static List<WaitingUnit> named(GameState state, String Function(String mission, String tag, int count) nameOf) {
+    final scenario = state.scenario;
+    final progress = scenario?.objectives;
+    if (progress == null || progress.verdict != null) return const [];
+    final mission = scenario!.id;
+    final result = <WaitingUnit>[];
+    final taken = <Position>{};
+    for (final tag in ObjectiveLibrary.of(mission).named) {
+      final ids = {...?progress.tags[tag]};
+      for (final unit in state.units) {
+        if (ids.contains(unit.id) && unit.ownerID == progress.side && !state.isEmbarked(unit.id) && taken.add(unit.position)) {
+          result.add(WaitingUnit(trigger: tag, type: unit.type, place: unit.position, name: nameOf(mission, tag, 1)));
+        }
+      }
+    }
+    if (result.isEmpty) return const [];
+    // Those under one sign are named as several.
+    return [
+      for (final group in groups(result))
+        for (final entry in group)
+          group.length == 1
+              ? entry
+              : WaitingUnit(trigger: entry.trigger, type: entry.type, place: entry.place, name: nameOf(mission, entry.trigger, group.length)),
+    ];
+  }
+
   /// Those that share a name sign: of one trigger and one name, on tiles that touch. Parts that do not touch each get
   /// their own.
   static List<List<WaitingUnit>> groups(List<WaitingUnit> units) {

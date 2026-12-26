@@ -529,7 +529,9 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
         onPressed: () => upgrade(unit.id),
       ));
     }
-    if (unit is SettlerCapable) {
+    // (a unit the mission needs takes no worker's order)
+    final bound = ObjectiveLibrary.namedTagOf(real, unit.id) != null;
+    if (unit is SettlerCapable && !bound) {
       final r = BuildRules.foundCity(state, me, unit.id);
       out.add(PanelAction(
           id: 'city',
@@ -547,7 +549,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
           onPressed: cb.onFoundCity));
     }
     final tile = state.map.getTile(unit.position);
-    if (unit is HarvesterUnit && tile.resourceType != null && tile.resourceAmount > 0) {
+    if (!bound && unit is HarvesterUnit && tile.resourceType != null && tile.resourceAmount > 0) {
       final type = tile.resourceType!;
       final r = HarvestRules.harvest(state, me, unit.id);
       // What the harvest brings: the difference in the player's stock.
@@ -567,12 +569,12 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     }
     // Dams and sea barriers go on the water beside the unit: first in the row
     // when they can be built, else at its end with the reason.
-    final water = _waterBuild(real, unit, cb, context);
+    final water = bound ? null : _waterBuild(real, unit, cb, context);
     if (water != null && water.enabled) out.add(water);
     // Landmarks only once a city is big enough for one.
     final bigCity = real.buildings.any((b) => b is CityCenter && b.ownerID == me && CityArea.landmarkSlotsFor(b.level) > 0);
     final pick = cb.onPickSpot;
-    for (final type in BuildRules.unitBuildableTypes) {
+    for (final type in bound ? const <BuildingType>[] : BuildRules.unitBuildableTypes) {
       final r = BuildRules.buildWithUnit(state, me, unit.id, type);
       if (r.error == ActionError.wrongUnitType) continue;
       // At the limit of its kind (libraries, the workshops): shown with the

@@ -6,7 +6,7 @@ Language: Dart / Flutter (Android, iOS, web)<br>
 [![tests](https://github.com/ChristianScheub/Flutter_StrategyTown/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ChristianScheub/Flutter_StrategyTown/actions/workflows/tests.yml)
 
 A turn-based strategy game for the phone. Found cities, feed your people, research your way through six eras from
-Antiquity to the Digital Age and hold your own against computer rivals: in a campaign with 20 missions, in two Europe
+Antiquity to the Digital Age and hold your own against computer rivals: in a campaign with 100 missions in ten chapters, in two Europe
 scenarios (today and around 1300), on your own maps or on random maps with up to eight computer players. No ads, no account, playable
 without an internet connection.
 

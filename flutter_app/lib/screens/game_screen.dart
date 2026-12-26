@@ -1828,7 +1828,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               buildNote: _settlerNote(gameState, selection.selectedUnit),
               foundNote: _settlerFoundNote(selection.selectedUnit),
               quietTiles: selection.selectedUnitId != null && plans.has(selection.selectedUnitId!),
-              unitTitle: _architectName(gameState, selection.selectedUnit, plans),
+              unitTitle: _architectName(gameState, selection.selectedUnit, plans) ?? _missionName(gameState, selection.selectedUnit),
               topBanner: _rallyBanner(gameState, selection.selectedUnit),
               buildingExtra: _rallyRow(gameState, selection.selectedBuilding),
               // (the running blueprint; "Blueprint" itself is a button of the bar, see [_blueprintButtons])
@@ -2341,6 +2341,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       rallyFlags: _rallyFlags(gameState),
       arrivals: Coming.of(gameState),
       goalAreas: PartNews.goalAreas(gameState),
+      named: WaitingUnit.named(gameState,
+          (mission, tag, count) => context.t('campaign:$mission.unit.$tag', count: count, fallback: '')),
       waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
       rallyPath: _rallyPath(gameState, selection),
       travelDestinations: [
@@ -2749,16 +2751,16 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (carrier != null && moved > 0 && ref.read(gameStateProvider).isEmbarked(movers.first.id)) {
       final stay = chosen.length - moved;
       _troopNotice([
-        context.t('gameScreen:boarded', count: moved, args: {'troops': focus.type.nameIn(context, count: moved)}),
+        context.t('gameScreen:boarded', count: moved, args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: moved)}),
         if (stay > 0) context.t(carrier.isNaval ? 'gameScreen:stayAshore' : 'gameScreen:stayBehind', count: stay, args: {'carrier': carrier.type.nameIn(context)}),
       ].join(' '));
     } else if (moved == 0) {
-      _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': focus.type.nameIn(context, count: chosen.length)}));
+      _troopNotice(context.t('gameScreen:outOfReach', args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: chosen.length)}));
     } else if (taken != null) {
       _troopNotice(context.t('gameScreen:troopsCaptured', args: {
-        'moved': moved, 'troops': focus.type.nameIn(context, count: moved), 'place': taken}), good: true);
+        'moved': moved, 'troops': nameOfUnits(context, state, focus.type, chosen, count: moved), 'place': taken}), good: true);
     } else {
-      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': focus.type.nameIn(context, count: moved)}));
+      _troopNotice(context.t('gameScreen:troopsMoved', args: {'moved': moved, 'troops': nameOfUnits(context, state, focus.type, chosen, count: moved)}));
     }
     return moved;
   }
@@ -2788,10 +2790,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     _troopNotice([
       if (boarded > 0)
-        context.t('gameScreen:boarded', count: boarded, args: {'troops': focus.type.nameIn(context, count: boarded)}),
+        context.t('gameScreen:boarded', count: boarded, args: {'troops': nameOfUnits(context, state, focus.type, chosen, count: boarded)}),
       if (heading > 0)
         context.t('gameScreen:headingAboard', count: heading, args: {
-          'troops': focus.type.nameIn(context, count: heading),
+          'troops': nameOfUnits(context, state, focus.type, chosen, count: heading),
           'turns': context.t('gameScreen:turns', count: turns < 1 ? 1 : turns),
         }),
       if (sent == 0) context.t('gameScreen:shipOutOfReach'),
@@ -2963,6 +2965,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       targets: targets.length,
       onTargets: targets.isEmpty ? null : () => _orderTroop(targets.first),
       troop: troop,
+      kind: nameOfUnits(context, state, troop.type, troop.units, count: troop.size),
       count: focus.count,
       onCount: (count) => setState(() => _troop = focus.withCount(count)),
       onSingle: () => setState(() => _troop = null),
@@ -3121,6 +3124,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   /// "Architect 2" for one of the player's architects (null: not one).
+  String? _missionName(GameState state, Unit? unit) =>
+      unit == null ? null : nameOfUnits(context, state, unit.type, [unit]);
+
   String? _architectName(GameState state, Unit? unit, BlueprintRunner blueprints) =>
       unit != null && unit.type == UnitType.architect && unit.ownerID == state.currentPlayerId
           ? context.t('blueprint:architectName', args: {'n': blueprints.numberOf(unit)})

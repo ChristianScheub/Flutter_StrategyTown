@@ -8,6 +8,7 @@ import 'hud_style.dart';
 import 'selection_bar.dart';
 import 'model_icon.dart';
 import '../../l10n/engine_texts.dart';
+import '../../utils/unit_names.dart';
 
 /// The chips for my other things on the tile of the selection: my building
 /// there, each kind of my units there (the selected kind with "1 / 2 ›" to
@@ -60,7 +61,7 @@ List<TileStripItem> tileStripItems(
       items.add(TileStripItem(
         key: ValueKey('strip-${type.name}'),
         icon: ModelIcon.unit(type, size: 30),
-        label: unit.type.nameIn(context),
+        label: nameOfUnits(context, state, type, [unit]),
         count: ids.length > 1 ? '${i + 1} / ${ids.length}' : null,
         selected: true,
         onTap: ids.length > 1 ? () => onUnit(ids[(i + 1) % ids.length]) : null,
@@ -69,7 +70,9 @@ List<TileStripItem> tileStripItems(
       items.add(TileStripItem(
         key: ValueKey('strip-${type.name}'),
         icon: ModelIcon.unit(type, size: 30),
-        label: list.length == 1 ? type.nameIn(context) : '${list.length} ${type.nameIn(context, count: list.length)}',
+        label: list.length == 1
+            ? nameOfUnits(context, state, type, list)
+            : '${list.length} ${nameOfUnits(context, state, type, list, count: list.length)}',
         onTap: () => onKind(at, type),
       ));
     }

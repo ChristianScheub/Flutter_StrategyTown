@@ -126,6 +126,7 @@ class AutoExploreService {
       state.isHumanPlayer(unit.ownerID) &&
       offerFor(unit) != ExploreOffer.no &&
       !state.isEmbarked(unit.id) &&
+      ObjectiveLibrary.namedTagOf(state, unit.id) == null &&
       (!unit.isAir || unit.spec.fuel == 0 || _hasBase(state, unit.ownerID));
 
   // ---- the plan ------------------------------------------------------------------
