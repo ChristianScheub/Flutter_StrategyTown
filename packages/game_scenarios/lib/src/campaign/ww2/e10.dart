@@ -100,7 +100,7 @@ final normandy = mission(
     orders: const [
       Order('british', Hold(_thirdBeach), when: Not(RoundReached(3))),
       Order('british', Advance(Area(24, 20, 30, 26))),
-      Order('seventh', Hold(Area(30, 10, 33, 29)), groups: {'armour'}, when: Not(AnyOf([Fired('reserve'), GroupHit({'armour'})]))),
+      Order('seventh', Hold(Area(30, 10, 33, 29)), groups: {'armour'}, when: Not(AnyOf([Fired('reserve'), GroupStruck({'armour'})]))),
       Order('seventh', Assault(), groups: {'armour'}),
       Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
       Order('french', Advance(_gap)),

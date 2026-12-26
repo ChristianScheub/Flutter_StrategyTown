@@ -58,7 +58,7 @@ final chemin = mission(
     ],
     orders: const [
       Order('americans', Advance(Area(28, 9, 36, 17))),
-      Order('gas', Advance(Area(20, 8, 26, 18)), when: AnyOf([InStage('gas'), GroupHit({'gas'})])),
+      Order('gas', Advance(Area(20, 8, 26, 18)), when: AnyOf([InStage('gas'), GroupStruck({'gas'})])),
     ],
     defeat: const [
       AllOf([InStage('back'), Not(GroupLeft({'army'}, min: 14))]),
