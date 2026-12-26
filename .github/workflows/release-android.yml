@@ -4,9 +4,10 @@ name: Android APK
 # the run. A tag vX.Y.Z also publishes it as a GitHub release. Pull requests and other branches
 # do not build it (start it by hand with "Run workflow" when a branch needs an APK).
 #
-# Started by hand or by a tag, it also builds the signed app bundle (AAB) for Google Play and, with
-# the secret PLAY_SERVICE_ACCOUNT_JSON, uploads it to the internal testing track as a draft
-# (docs/store/play-upload.md). The bundle is only ever signed with the release key.
+# Only a tag vX.Y.Z also builds the signed app bundle (AAB) for Google Play and, with the secret
+# PLAY_SERVICE_ACCOUNT_JSON, releases it on the internal testing track: the testers entered there get it. The same
+# tag sends the iOS build to TestFlight (release-ios.yml, once its secrets are set). Merges and runs by hand send nothing to Google Play, and
+# nothing ever goes to production (docs/store/play-upload.md). The bundle is only ever signed with the release key.
 #
 # Signing: with the secrets below the APK is signed with your release key (the AAB needs them). Without
 # them it is signed with a debug key, so it installs and runs all the same, but a
@@ -39,7 +40,7 @@ permissions:
   contents: read
 
 concurrency:
-  # (a push to main must not cancel a run started by hand, which may be uploading)
+  # (a push to main must not cancel a run started by hand)
   group: android-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref_type != 'tag' }}
 
@@ -145,7 +146,7 @@ jobs:
 
   # The store build. In this workflow so that it counts with the same run number as the APK: the versionCode only goes up.
   aab:
-    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -271,8 +272,22 @@ jobs:
             echo "Not uploaded to Google Play (no PLAY_SERVICE_ACCOUNT_JSON secret)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Upload to Google Play (internal testing, draft)
+      - name: Upload to Google Play (internal testing)
+        id: play
         if: env.PLAY_UPLOAD == 'true'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: de.scheub.rivalburg
+          releaseFiles: StrategyTown-*.aab
+          tracks: internal
+          status: completed
+
+      # Google takes only drafts for an app it has not reviewed yet. Then the build is not lost: it waits in the Console.
+      # A failed attempt is not committed, so the versionCode is normally still free.
+      - name: Upload to Google Play as a draft instead
+        if: steps.play.outcome == 'failure'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -280,6 +295,13 @@ jobs:
           releaseFiles: StrategyTown-*.aab
           tracks: internal
           status: draft
+
+      - name: Say that the testers do not have the build yet
+        if: steps.play.outcome == 'failure'
+        run: |
+          message="Uploaded to the internal testing track as a DRAFT only: release it in the Play Console. The reason is in the log of the first upload step."
+          echo "::warning::${message}"
+          echo "${message}" >> "$GITHUB_STEP_SUMMARY"
 
   # The only job that may write to the repository: it publishes the APK of a tag.
   release:
