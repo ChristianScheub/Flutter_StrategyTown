@@ -64,7 +64,7 @@ void main() {
         final state = ScenarioStart.build(mission.resolve(const GameSetup()), worldSeed: 1).state;
         final battle = mission.objectives!.battle!;
         final tags = state.scenario!.objectives!.tags;
-        expect([for (final g in battle.army) ...tags[g]!].length, battle.fleesBelow * 2);
+        expect([for (final g in battle.army) ...tags[g]!].length, battle.fleesBelow! * 2);
       });
 
       // Plain attacking costs the army: with or without shooting first, at the camp or at whoever is nearest.
