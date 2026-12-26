@@ -1517,15 +1517,20 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         widget.buildings.any((b) => b.position == p) ||
         (widget.enemyUnits?.any((u) => u.position == p) ?? false) ||
         (widget.enemyBuildings?.any((b) => b.position == p) ?? false);
-    if (taken(tile)) return null;
+    // A tap on a waiting unit's own tile means that one, whatever figure of a neighbour reaches over it.
+    if (taken(tile) || widget.waiting.any((u) => u.place == tile)) return null;
+    Position? nearest;
+    var best = double.infinity;
     for (final unit in widget.waiting) {
       final p = unit.place;
       final ground = _camera.worldToScreen(p.x + 0.5, p.y + 0.5, TerrainField(_tileAt).standHeight(p.x, p.y));
       final figure = Rect.fromCenter(center: ground.translate(0, -10), width: 48, height: 48);
       final sign = Rect.fromCenter(center: ground.translate(0, 30), width: 96, height: 24);
-      if (figure.contains(at) || (_camera.zoom >= .6 && unit.name.isNotEmpty && sign.contains(at))) return taken(p) ? null : p;
+      if (taken(p) || !(figure.contains(at) || (_camera.zoom >= .6 && unit.name.isNotEmpty && sign.contains(at)))) continue;
+      final distance = (at - figure.center).distanceSquared;
+      if (distance < best) (nearest, best) = (p, distance);
     }
-    return null;
+    return nearest;
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a
