@@ -273,7 +273,9 @@ jobs:
           fi
 
       - name: Upload to Google Play (internal testing)
+        id: play
         if: env.PLAY_UPLOAD == 'true'
+        continue-on-error: true
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -281,6 +283,25 @@ jobs:
           releaseFiles: StrategyTown-*.aab
           tracks: internal
           status: completed
+
+      # Google takes only drafts for an app it has not reviewed yet. Then the build is not lost: it waits in the Console.
+      # A failed attempt is not committed, so the versionCode is still free.
+      - name: Upload to Google Play as a draft instead
+        if: steps.play.outcome == 'failure'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: de.scheub.rivalburg
+          releaseFiles: StrategyTown-*.aab
+          tracks: internal
+          status: draft
+
+      - name: Say that the testers do not have the build yet
+        if: steps.play.outcome == 'failure'
+        run: |
+          message="Uploaded to the internal testing track as a DRAFT only: release it in the Play Console. The reason is in the log of the first upload step."
+          echo "::warning::${message}"
+          echo "${message}" >> "$GITHUB_STEP_SUMMARY"
 
   # The only job that may write to the repository: it publishes the APK of a tag.
   release:
