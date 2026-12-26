@@ -6705,7 +6705,7 @@
         "brief": "Your cousin ruled. Now clean up.",
         "goal": {
           "drought": "Hold all three cities through the drought (round 21)",
-          "time": "Hold until round 25",
+          "last": "Beat the raiders' last attack",
           "clear": "No enemy unit on your land",
           "fed": "Nobody starves",
           "fast": "Win by round 35"
@@ -8551,6 +8551,7 @@
       "notThere": "{{name}} cannot go there.",
       "tileTaken": "A building stands there.",
       "tilePlanned": "Another step is planned there.",
+      "tilePlannedBy": "Architect {{n}} has already planned this tile.",
       "limit": "You cannot have more of these: {{name}}.",
       "notYetThere": "{{name}} planned. It cannot be built there yet.",
       "clearTitle": "Clear this blueprint?",
@@ -15664,7 +15665,7 @@
         "brief": "Dein Vetter hat regiert. Jetzt räum auf.",
         "goal": {
           "drought": "Halte alle drei Städte durch die Dürre (Runde 21)",
-          "time": "Halte durch bis Runde 25",
+          "last": "Schlage den letzten Angriff der Plünderer zurück",
           "clear": "Keine feindliche Einheit auf deinem Land",
           "fed": "Niemand verhungert",
           "fast": "Siege bis Runde 35"
@@ -17510,6 +17511,7 @@
       "notThere": "{{name}}: dort nicht möglich.",
       "tileTaken": "Dort steht ein Gebäude.",
       "tilePlanned": "Dort ist ein anderer Schritt geplant.",
+      "tilePlannedBy": "Dieses Feld hat Architekt {{n}} schon verplant.",
       "limit": "Mehr davon geht nicht: {{name}}.",
       "notYetThere": "{{name}} geplant. Dort noch nicht baubar.",
       "clearTitle": "Diesen Bauplan leeren?",

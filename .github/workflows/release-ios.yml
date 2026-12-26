@@ -79,7 +79,8 @@ jobs:
         run: |
           if [ -n "$P12" ] && [ -n "$PROFILE" ] && [ -n "$TEAM" ]; then
             echo "IOS_SIGNED=true" >> "$GITHUB_ENV"
-            [ -n "$ASC_KEY" ] && echo "IOS_UPLOAD=true" >> "$GITHUB_ENV"
+            # (an "&&" here would end the step with an error when only the upload key is missing)
+            if [ -n "$ASC_KEY" ]; then echo "IOS_UPLOAD=true" >> "$GITHUB_ENV"; fi
           else
             echo "::notice::No iOS signing secrets: building an unsigned IPA."
             echo "IOS_SIGNED=false" >> "$GITHUB_ENV"
