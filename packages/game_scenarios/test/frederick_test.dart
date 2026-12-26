@@ -17,7 +17,7 @@ import 'support/ride_past.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_frederick.dart';
 
-/// Frederick's life before it takes its place in the campaign list.
+/// The ten missions of Frederick's life.
 final missions = [
   frederickMollwitz, frederickChotusitz, frederickHohenfriedberg, frederickSoor, frederickLobositz, frederickPrague, frederickKolin, frederickRossbach, frederickNeumarkt, frederickLeuthen,
 ];
