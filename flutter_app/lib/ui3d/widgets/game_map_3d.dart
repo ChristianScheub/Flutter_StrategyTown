@@ -1572,7 +1572,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     Position? signed(bool Function(List<WaitingUnit>) which) {
       for (final (group, rect) in signs) {
         final free = group.map((u) => u.place).where((p) => !taken(p)).firstOrNull;
-        if (which(group) && free != null && rect.inflate(1).contains(at)) return free;
+        // (several: only what is drawn; one alone, which comes last, a little more)
+        if (which(group) && free != null && rect.inflate(group.length > 1 ? 0 : 2.4).contains(at)) return free;
       }
       return null;
     }

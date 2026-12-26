@@ -184,9 +184,19 @@ void main() {
     await wait();
     final camera = tester.state<GameMap3DState>(find.byType(GameMap3D)).camera;
     final first = camera.worldToScreen(8.5, 18.5, 0), second = camera.worldToScreen(9.5, 18.5, 0);
-    await tester.tapAt(tester.getTopLeft(find.byType(GameMap3D)) + Offset((first.dx + second.dx) / 2, second.dy + 30));
+    final sign = tester.getTopLeft(find.byType(GameMap3D)) + Offset((first.dx + second.dx) / 2, second.dy + 30);
+    await tester.tapAt(sign);
     await wait();
     expect(find.textContaining('Waiting here.'), findsOneWidget);
+
+    // While a unit is told where to go, the tile under the sign wins.
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('noticeBanner')), matching: find.byTooltip('Close')));
+    final other = c.read(gameStateProvider).units.firstWhere((u) => u.id != commander.id && u.type == UnitType.rider);
+    c.read(gameControllerProvider).selectUnit(other.id);
+    await wait();
+    await tester.tapAt(sign);
+    await wait();
+    expect(find.textContaining('Waiting here.'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 2));
   });

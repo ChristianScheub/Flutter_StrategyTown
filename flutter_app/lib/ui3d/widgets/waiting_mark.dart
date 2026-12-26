@@ -64,6 +64,9 @@ void _cart(Canvas canvas, Offset at, double size) {
   }
 }
 
+/// How high a name sign is drawn: its line of text and the room round it.
+const double waitingSignHeight = 19.2;
+
 /// How wide the name sign for [name] is, as the map writes it.
 double waitingSignWidth(String name) {
   final text = TextPainter(
@@ -90,7 +93,7 @@ List<(List<WaitingUnit>, Rect)> waitingSigns(
     final grounds = [for (final u in group) ground(u.place)];
     final middle = grounds.map((g) => g.dx).reduce((a, b) => a + b) / grounds.length;
     final low = grounds.map((g) => g.dy).reduce((a, b) => a > b ? a : b);
-    var rect = Rect.fromCenter(center: Offset(middle, low + 30), width: width(group.first.name), height: 22);
+    var rect = Rect.fromCenter(center: Offset(middle, low + 30), width: width(group.first.name), height: waitingSignHeight);
     if (group.length > 1) {
       final others = [for (final g in groups) if (g != group) for (final u in g) figure(ground(u.place))];
       bool covers(Rect r) => signs.any((s) => s.$2.overlaps(r)) || others.any((f) => f.overlaps(r));
