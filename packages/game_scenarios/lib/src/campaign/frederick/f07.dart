@@ -46,9 +46,9 @@ final frederickKolin = mission(
     ],
     orders: [
       const Order('cavalry', Assault(), when: InStage('home')),
-      ...sally('cavalry', 'horse', 'horseStruck', const Area(30, 4, 34, 18)),
-      ...sally('heights', 'battery', 'batteryStruck', const Area(21, 9, 22, 14)),
-      ...sally('heights', 'ridge', 'ridgeStruck', const Area(27, 5, 30, 17)),
+      ...sally('cavalry', 'horse', 'horseStruck', post: const Area(30, 4, 34, 18)),
+      ...sally('heights', 'battery', 'batteryStruck', post: const Area(21, 9, 22, 14)),
+      ...sally('heights', 'ridge', 'ridgeStruck', post: const Area(27, 5, 30, 17)),
     ],
     defeat: const [Not(Units(min: 12))],
     roundLimit: 45,

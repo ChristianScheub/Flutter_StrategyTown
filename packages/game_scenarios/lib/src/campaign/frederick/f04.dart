@@ -50,8 +50,8 @@ final frederickSoor = mission(
     ],
     orders: [
       const Order('austria', Assault(), when: RoundReached(12)),
-      ...sally('austria', 'field', 'fieldStruck', const Area(24, 12, 28, 15)),
-      ...sally('battery', 'battery', 'batteryStruck', const Area(18, 5, 21, 8)),
+      ...sally('austria', 'field', 'fieldStruck', post: const Area(24, 12, 28, 15)),
+      ...sally('battery', 'battery', 'batteryStruck', post: const Area(18, 5, 21, 8)),
     ],
     defeat: const [Not(Units(min: 6))],
     roundLimit: 45,
