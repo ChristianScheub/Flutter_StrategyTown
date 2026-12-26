@@ -37,7 +37,12 @@ void main() {
     addTearDown(c.dispose);
     c.read(gameStateProvider.notifier).loadGameState(state);
     await tester.pumpWidget(UncontrolledProviderScope(
-        container: c, child: const MaterialApp(home: GameScreen(), debugShowCheckedModeBanner: false)));
+        container: c,
+        // (over a first page, as in the app: there is somewhere to go back to)
+        child: MaterialApp(
+            initialRoute: '/game',
+            routes: {'/': (_) => const SizedBox(), '/game': (_) => const GameScreen()},
+            debugShowCheckedModeBanner: false)));
     await frames(tester);
     // The game's first hint of the eras lies over the panel with large text: read it away, as a player does.
     if (find.text('Understood').evaluate().isNotEmpty) {
@@ -346,6 +351,50 @@ void main() {
     await press(tester, 'blueprintUndo');
     expect(c.read(blueprintProvider).stepsOf('a'), isEmpty);
     expect(city.jobsOf(cityId), hasLength(1));
+  });
+
+  Future<void> back(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await frames(tester);
+  }
+
+  testWidgets('Back in the blueprint mode builds nothing: it leaves as the "X" does', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    final buildings = c.read(gameStateProvider).buildings.length;
+
+    // Nothing drawn: the mode just closes.
+    await press(tester, 'openBlueprint');
+    expect(c.read(blueprintProvider).editing, 'a');
+    await back(tester);
+    expect(c.read(blueprintProvider).editing, isNull);
+    expect(find.text('Back to the main menu?'), findsNothing);
+
+    await draw(tester);
+    await back(tester);
+    expect(find.byKey(const ValueKey('blueprintConfirm')), findsOneWidget, reason: 'asks before the drawing is thrown away');
+    await back(tester);
+    expect(c.read(blueprintProvider).editing, 'a', reason: 'back in the question keeps drawing');
+    expect(c.read(blueprintProvider).stepsOf('a'), hasLength(2));
+
+    await back(tester);
+    await tester.tap(find.text('Discard changes').last);
+    await frames(tester);
+    expect(c.read(blueprintProvider).editing, isNull);
+    expect(c.read(blueprintProvider).stepsOf('a'), isEmpty);
+    expect(c.read(gameStateProvider).buildings.length, buildings, reason: 'nothing was built');
+    expect(find.byType(GameScreen), findsOneWidget);
+  });
+
+  testWidgets('Back while a round is running does nothing', (tester) async {
+    final c = await open(tester, start());
+    await select(tester, c, 'a');
+    c.read(turnRunningProvider.notifier).state = true;
+    await back(tester);
+    expect(c.read(selectionProvider).unitId, 'a');
+    expect(find.text('Back to the main menu?'), findsNothing);
+    c.read(turnRunningProvider.notifier).state = false;
+    await frames(tester);
   });
 
   testWidgets('a lost architect asks for a decision', (tester) async {
