@@ -55,7 +55,7 @@ SPIELEN, WIE DU WILLST
 • Eingebaute Enzyklopädie erklärt Einheiten, Gebäude, Forschung und Regeln.
 
 FAIR
-• Keine Werbung. Keine In-App-Käufe. Kein Konto.
+• Kostenlos starten, einmal kaufen für alles. Keine Werbung. Kein Konto.
 • Spielbar ohne Internet.
 • Deine Spielstände bleiben auf deinem Gerät; das Spiel speichert regelmäßig von selbst.
 ```
