@@ -190,7 +190,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   UnlitMaterial? _waveMaterial;
 
   /// How deep a swimming figure sinks into the water (tiles).
-  static const double swimSink = 0.14;
+  static const double swimSink = 0.07;
   List<RingGeometry>? _rimGeometry;
   UnlitMaterial? _rimMaterial;
 
