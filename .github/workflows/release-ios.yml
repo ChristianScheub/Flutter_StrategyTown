@@ -95,6 +95,7 @@ jobs:
         working-directory: flutter_app
         run: |
           flutter build ios --release --no-codesign \
+            --dart-define=STORE_BUILD=true \
             --build-name "$VERSION_NAME" \
             --build-number "$BUILD_NUMBER"
           rm -rf Payload && mkdir Payload
@@ -201,6 +202,7 @@ jobs:
         working-directory: flutter_app
         run: |
           flutter build ipa --release \
+            --dart-define=STORE_BUILD=true \
             --build-name "$VERSION_NAME" \
             --build-number "$BUILD_NUMBER" \
             --export-options-plist "$RUNNER_TEMP/ExportOptions.plist"
