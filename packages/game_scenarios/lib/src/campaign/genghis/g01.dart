@@ -40,12 +40,15 @@ final genghisBride = mission(
         Trigger('pursuit', StageAge(0), [
           Spawn('you', [(UnitType.farmer, 27, 5)], tag: 'borte'),
         ]),
-        Trigger('riders', StageAge(0), [
+        // (a game saved before has them on the map from the start: then none come)
+        Trigger('riders', AllOf([StageAge(0), Not(GroupBroken({'hunt'}, fewerThan: 99))]), [
           Spawn('hunt', [(UnitType.rider, 1, 7), (UnitType.rider, 2, 7), (UnitType.rider, 1, 8), (UnitType.rider, 2, 8)], tag: 'hunt'),
         ], warning: 2),
       ]),
     ],
-    orders: const [Order('hunt', Assault())],
+    // Shot at before the camp falls, the riders of a game saved before do not stand and take it.
+    triggers: const [Trigger('huntStruck', GroupStruck({'hunt'}), [])],
+    orders: const [Order('hunt', Assault(), when: AnyOf([InStage('home'), Fired('huntStruck')]))],
     defeat: const [GroupBroken({'borte'}, fewerThan: 1), Not(Units())],
     roundLimit: 40,
     // Börte's cart stands in the camp from the first round; the pursuit's trigger hands it over.

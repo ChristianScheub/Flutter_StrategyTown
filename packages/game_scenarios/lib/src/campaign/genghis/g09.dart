@@ -42,7 +42,8 @@ final genghisSamarkand = mission(
     stages: const [
       Stage('sally', [Goal('elephants', GroupBeaten('elephants'))]),
       Stage('city', [Goal('city', Not(HeldPlace(35, 11, side: 'samarkand')))], triggers: [
-        Trigger('riders', StageAge(0), [
+        // (a game saved before has them on the map from the start: then none come)
+        Trigger('riders', AllOf([StageAge(0), Not(GroupBroken({'gate'}, fewerThan: 99))]), [
           Spawn('gate', [
             (UnitType.rider, 26, 1), (UnitType.rider, 27, 1), (UnitType.rider, 28, 1), (UnitType.rider, 29, 1),
             (UnitType.rider, 26, 2), (UnitType.rider, 27, 2), (UnitType.rider, 28, 2), (UnitType.rider, 29, 2),
@@ -52,10 +53,12 @@ final genghisSamarkand = mission(
     ],
     triggers: const [
       Trigger('lure', Units(area: Area(22, 7, 29, 16)), []),
+      // Only for a game saved before, where the riders wait outside the gate.
+      Trigger('gateStruck', GroupStruck({'gate'}), []),
     ],
     orders: const [
       Order('samarkand', Assault(), groups: {'elephants', 'sally'}, when: Fired('lure')),
-      Order('gate', Assault()),
+      Order('gate', Assault(), when: AnyOf([InStage('city'), Fired('gateStruck')])),
     ],
     defeat: const [commanderLost],
     roundLimit: 70,
