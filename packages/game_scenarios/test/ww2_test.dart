@@ -91,4 +91,12 @@ void main() {
       }
     }
   });
+
+  test('an army that waits for its reinforcement names the trigger that brings it', () {
+    for (final m in ww2Missions) {
+      if (m.objectives!.battle?.waitsFor case final wait?) {
+        expect([for (final t in m.objectives!.allTriggers) t.id], contains(wait), reason: m.id);
+      }
+    }
+  });
 }

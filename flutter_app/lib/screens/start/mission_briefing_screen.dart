@@ -81,7 +81,7 @@ List<({String text, bool heading})> howToWin(BuildContext context, Scenario miss
         else
           line(context.t('campaign:fleeRuleFog')),
         // Under fog of war the strength of the enemy is not told.
-        if (!(mission.start as PlacedStart).fogOfWar) line(context.t('campaignScreens:fleeFew', args: {'count': fleesBelow})),
+        if (!(mission.start as PlacedStart).fogOfWar) line(context.t(battle.waitsFor == null ? 'campaignScreens:fleeFew' : 'campaignScreens:fleeFewReserve', args: {'count': fleesBelow})),
       ],
     ],
     if (o.defeat.isNotEmpty || o.roundLimit != null) ...[
