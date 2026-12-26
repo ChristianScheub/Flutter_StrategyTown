@@ -136,6 +136,7 @@ class UnitPage extends StatelessWidget {
       UnitAbility.carries => (context.t('codexUnits:ability.carries', args: args), Icons.inventory_2_outlined, null),
       UnitAbility.dropsFar => (context.t('codexUnits:ability.dropsFar', args: args), Icons.paragliding, null),
       UnitAbility.landsReady => (context.t('codexUnits:ability.landsReady'), Icons.sailing_outlined, null),
+      UnitAbility.swims => (context.t('codexUnits:ability.swims'), Icons.pool_outlined, null),
       UnitAbility.needsRunway => (context.t('codexUnits:ability.needsRunway'), Icons.flight_land, null),
       UnitAbility.airbase => (context.t('codexUnits:ability.airbase', args: args), Icons.flight_land, null),
     };

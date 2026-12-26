@@ -493,6 +493,44 @@ class ScenePainter extends CustomPainter {
     }
   }
 
+  /// The water around a swimming figure: a ring in the owner's colour under
+  /// it, and in front of its feet the water with a line of foam.
+  static void paintWater(Canvas canvas, Offset at, Color owner, double t, {required bool front}) {
+    final swell = math.sin(t * 2.2 + at.dx) * 0.6;
+    final rim = Rect.fromCenter(center: at, width: 19 + swell, height: 9.5 + swell / 2);
+    if (!front) {
+      canvas.drawOval(rim, Paint()..color = const Color(0xB33A86B8));
+      canvas.drawOval(
+          rim.inflate(1.5),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = owner);
+      return;
+    }
+    final water = Path()
+      ..moveTo(rim.left, at.dy - 3.5)
+      ..lineTo(rim.right, at.dy - 3.5)
+      ..arcTo(rim, 0, math.pi, false)
+      ..close();
+    canvas.drawPath(water, Paint()..color = const Color(0xD93A86B8));
+    canvas.drawLine(
+        Offset(rim.left + 2, at.dy - 3.5),
+        Offset(rim.right - 2, at.dy - 3.5),
+        Paint()
+          ..strokeWidth = 1.2
+          ..color = const Color(0xE6FFFFFF));
+    canvas.drawArc(
+        rim.inflate(1.5),
+        0,
+        math.pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = owner);
+  }
+
   // Highlights on the ground ---------------------------------------------------
 
   Path _outline(Position p, {double inset = 0.06}) => Path()..addPolygon(_outlineLoop(p, inset), true);
@@ -1518,11 +1556,13 @@ class ScenePainter extends CustomPainter {
         final u = o.unit!;
         final selected = o.own && u.id == overlay.selectedUnitId;
         if (selected) _ring(canvas, o.ground, u.isNaval ? 15 : 10, t);
+        if (o.swimming) paintWater(canvas, o.ground, colors.of(u.ownerID, own: o.own), t, front: false);
         if (still) {
           models.cachedObject(canvas, o, colors.of(u.ownerID, own: o.own), t, sprites: sprites);
         } else {
           models.unit(canvas, u, o.ground, o.lift, colors.of(u.ownerID, own: o.own), t);
         }
+        if (o.swimming) paintWater(canvas, o.ground, colors.of(u.ownerID, own: o.own), t, front: true);
         if (selected) _arrow(canvas, o.anchor.translate(0, -SceneLayout.unitHeight - 6), t);
     }
   }

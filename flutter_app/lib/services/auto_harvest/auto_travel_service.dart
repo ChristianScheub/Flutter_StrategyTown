@@ -298,6 +298,14 @@ class AutoTravelService {
     // A turn that begins with the walk is one still to come when nothing is left now.
     var turns = unit.canMove ? 0 : 1;
     for (final cost in costs) {
+      if (cost == swimStep) {
+        if (left < 2) {
+          turns++;
+          left = per;
+        }
+        left = 0;
+        continue;
+      }
       if (cost > left) {
         turns++;
         left = per;
@@ -344,7 +352,8 @@ class AutoTravelService {
     if (unit.isNaval) {
       if (tile.type != TileType.water || state.hasDamAt(p)) return false;
     } else if (!tile.isWalkable && !state.hasDamAt(p)) {
-      return false;
+      // A swimmer may be sent into the water; a tap on a ship still means boarding it.
+      if (!SwimRules.swimsOnto(state, unit, p) || shipAt(state, unit, p) != null) return false;
     }
     final building = state.getBuildingAt(p);
     return building == null || building.ownerID == unit.ownerID;
@@ -403,9 +412,12 @@ class AutoTravelService {
     return estimateFor(unit, route.length, stride: MovementRules.strideOf(state, unit), costs: stepCosts(state, unit, route));
   }
 
-  /// What each step of [route] costs in half tiles (own land 1, else 2).
+  /// The cost [stepCosts] gives a step into the water: it uses up the turn, whatever is left of it.
+  static const int swimStep = 0;
+
+  /// What each step of [route] costs in half tiles (own land 1, else 2; [swimStep] into the water).
   static List<int> stepCosts(GameState state, Unit unit, List<Position> route) =>
-      [for (final p in route) MovementRules.routeCost(state, unit, [p])];
+      [for (final p in route) SwimRules.swimsOnto(state, unit, p) ? swimStep : MovementRules.routeCost(state, unit, [p])];
 
   /// The turns for [steps] steps of [unit] (the first turn with the movement
   /// it has left). [costs] are the half tiles each step takes; without them
@@ -424,12 +436,13 @@ class AutoTravelService {
     var left = unit.canMove ? unit.moveHalves * stride : per;
     for (var i = 0; i < steps; i++) {
       final cost = costs?[i] ?? 2;
-      if (cost > left) {
+      // A step into the water needs a tile's worth of movement left.
+      if (cost == swimStep ? left < 2 : cost > left) {
         // What is left of a turn is lost: the step is the next turn's.
         if (i > 0) ends.add(i - 1);
         left = per;
       }
-      left -= cost;
+      left = cost == swimStep ? 0 : left - cost;
     }
     if (steps > 0) ends.add(steps - 1);
     return ends;
