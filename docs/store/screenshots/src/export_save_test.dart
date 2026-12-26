@@ -129,7 +129,7 @@ Future<void> write(GameState state, String file) async {
 void main() {
   test('export', () async {
     const out = String.fromEnvironment('OUT');
-    // Chapter 6 done up to its finale, as the chapter card shows it; and the finale at its start.
+    // Chapter 7 done up to its finale, as the chapter card shows it; and the finale in its fourth round.
     Campaign.install();
     final stars = {
       for (final c in Campaign.chapters)

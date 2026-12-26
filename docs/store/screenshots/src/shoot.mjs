@@ -52,14 +52,18 @@ const scenes = {
   '5-editor': ['realm', async () => { await press(starts('start:newFreeGame'), 3); await press(t('editor:worldMine'), 3); await press(t('editor:newMap'), 4); }],
   // The card of a chapter with its commander.
   '6-campaign': ['campaign', async () => { await press(starts('start:campaign'), 6); }],
-  // The last battle of that chapter as it begins, the goals folded away.
+  // The last battle of that chapter in its fourth round, the armies face to face, on the classic map where the figures read better.
   '7-battle': ['waterloo', async () => {
     await resume();
     // On a tablet the goals are open from the start: a tap on their head folds them away.
     await maybe(/^(Akt|Act) 1:/, 2);
-    for (let i = 0; i < 1; i++) await press(starts('sceneMapControls:zoomOut'), 3);
-    await wait(60);
-  }, realistic],
+    // The name signs would lie over the figures: switched off in the window of the flag button.
+    await press(starts('territoryLayer:bordersAndLegend'), 3);
+    await page.getByText(t('territoryLayer:showNames')).first().tap({ force: true });
+    await wait(2);
+    await press(starts('common:close'), 2);
+    await wait(5);
+  }],
 };
 
 for (const [device, size] of Object.entries(devices)) {
