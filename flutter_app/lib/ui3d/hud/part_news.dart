@@ -113,16 +113,30 @@ class PartNews {
         _ => const [],
       };
 
-  /// The ground of the goals that are still to do in the part being played; a great battle marks its own.
+  /// The ground of the goals that are still to do in the part being played; a great battle marks its own, unless its
+  /// mission names places.
   static List<Area> goalAreas(GameState state) {
     final progress = state.scenario?.objectives;
     if (progress == null || progress.verdict != null) return const [];
     final mission = ObjectiveLibrary.of(state.scenario!.id);
-    if (mission.battle != null) return const [];
+    if (mission.battle != null && mission.places.isEmpty) return const [];
     final view = ObjectiveView(state, progress, state.turn);
-    return [
+    final areas = mission.places.isEmpty ? areasOf : _standingAreasOf;
+    final open = [
       for (final goal in mission.stages.firstWhere((s) => s.id == progress.stage).goals)
-        if (!goal.when.holds(view)) ...areasOf(goal.when, view),
+        if (!goal.when.holds(view)) ...areas(goal.when, view),
     ];
+    // (the same ground once, however many conditions speak of it)
+    return {for (final a in open) (a.left, a.top, a.right, a.bottom): a}.values.toList();
   }
+
+  /// Like [areasOf], but the ground where units have to stand stays until the whole goal holds: who has walked there
+  /// must still see where to stay.
+  static List<Area> _standingAreasOf(Condition condition, ObjectiveView view) => switch (condition) {
+        AllOf(:final of) => [
+            for (final c in of)
+              if (c is GroupIn || c is Units) ...areasOf(c, view) else if (!c.holds(view)) ..._standingAreasOf(c, view),
+          ],
+        _ => areasOf(condition, view),
+      };
 }
