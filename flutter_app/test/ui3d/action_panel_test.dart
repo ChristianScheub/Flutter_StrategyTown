@@ -134,7 +134,7 @@ void main() {
     const pos = Position(x: 1, y: 1);
     final port = Harbour(id: 'port', position: pos, ownerID: 'player');
     final s = stateWith([], map: grass(), buildings: [port]).copyWith(research: {
-      'player': const PlayerResearch(completed: {'sailing', 'seafaring'}),
+      'player': const PlayerResearch(completed: {'seafaring', 'shipbuilding', 'fishing', 'minesweeping'}),
     });
     final shown = [
       for (final a in ActionPanel3D.actionsFor(s, ResolvedSelection(Selection(buildingId: port.id), s), panel(s, Selection.none)))
