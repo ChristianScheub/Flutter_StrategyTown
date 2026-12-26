@@ -53,7 +53,7 @@ final raceForTunis = mission(
     triggers: const [
       Trigger('pass', Units(area: Area(22, 1, 44, 26), side: 'you'), []),
     ],
-    orders: const [Order('corps', Assault(), when: AnyOf([Fired('pass'), GroupHit({'corps'})]))],
+    orders: const [Order('corps', Assault(), when: AnyOf([Fired('pass'), GroupStruck({'corps'})]))],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
     stars: const [Goal('city', LostAtMost(0, buildings: {BuildingType.farm, BuildingType.cityCenter, BuildingType.barracks})), Goal('fast', ByRound(42))],

@@ -46,7 +46,7 @@ final sicily = mission(
       // The counter-attack rolls in when the first troops stand on the far shore, at the latest in round 6.
       Trigger('landed', const AnyOf([GroupIn({'army'}, Area(11, 1, 23, 22)), RoundReached(6)]), const []),
     ],
-    orders: const [Order('axis', Hold(Area(20, 2, 21, 21)), groups: {'counter'}, when: Not(AnyOf([Fired('landed'), GroupHit({'counter'})])))],
+    orders: const [Order('axis', Hold(Area(20, 2, 21, 21)), groups: {'counter'}, when: Not(AnyOf([Fired('landed'), GroupStruck({'counter'})])))],
     defeat: const [Not(Units(min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
     stars: const [Goal('marines', LostAtMost(6, units: [UnitType.marines])), Goal('fast', ByRound(28))],
