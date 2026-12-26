@@ -35,6 +35,7 @@ import '../ui3d/hud/action_panel_3d.dart';
 import '../ui3d/hud/border_prompt.dart';
 import '../services/blueprint/blueprint_runner.dart';
 import '../ui3d/blueprint/blueprint_card.dart';
+import '../ui3d/blueprint/blueprint_dock.dart';
 import '../ui3d/blueprint/blueprint_ui.dart';
 import '../ui3d/hud/combat_3d.dart' show Clash, CombatPreview;
 import '../ui3d/hud/nuclear_launch_dialog.dart';
@@ -790,9 +791,31 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     super.dispose();
   }
 
+  /// What Back does before it closes things as Esc does: nothing while rounds are running (no way past them), and a
+  /// blueprint being drawn is left as by its "X" (Esc would start building).
+  bool _backFirst() {
+    if (ref.read(turnRunningProvider) || ref.read(modeRunnerProvider).running) return true;
+    if (!_blueprint.planning) return false;
+    unawaited(leaveBlueprint(_dialogContext, _blueprint));
+    return true;
+  }
+
+  /// The question or the save of [_leaveToMenu] is under way.
+  bool _leaving = false;
+
+  Future<void> _leaveToMenu() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      await _askAndLeave();
+    } finally {
+      _leaving = false;
+    }
+  }
+
   /// Back to the start screen. A running game asks first and is then saved (an autosave) so nothing is lost; a
   /// finished one is just left.
-  Future<void> _leaveToMenu() async {
+  Future<void> _askAndLeave() async {
     // A finished game is left without a question: there is nothing left to play.
     if (ref.read(gameStateProvider).isGameOver) {
       Navigator.of(context).popUntil((route) => route.isFirst);
@@ -1885,6 +1908,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onClearSelection: controller.clearSelection,
             onCancelPick: () => _cancelPick(troop != null),
             onCloseOverlay: _closeOverlay,
+            onBack: _backFirst,
+            onLeave: Navigator.of(context).canPop() ? _leaveToMenu : null,
             onFoundCity: _foundCityByKey,
             onWorldMap: _openWorldMap,
             onArmy: _openArmyOverview,

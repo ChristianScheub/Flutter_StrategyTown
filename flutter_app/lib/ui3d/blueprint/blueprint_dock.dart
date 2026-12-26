@@ -22,6 +22,16 @@ import 'step_strip.dart';
 /// The panel of the blueprint mode, in place of the action panel: the steps,
 /// what can be done with the chosen one or with the brush, the brushes, and
 /// Undo and Done within the thumb's reach. The map stays free above it.
+/// Out of the blueprint mode without building (the "X", and Back): asks first if something was changed.
+Future<void> leaveBlueprint(BuildContext context, BlueprintUi ui) async {
+  if (!ui.changed ||
+      await confirmBlueprint(context, context.t('blueprint:discardChangesTitle'),
+          context.t('blueprint:discardChangesText'), context.t('blueprint:discardChanges'),
+          no: context.t('blueprint:keepEditing'))) {
+    ui.abort();
+  }
+}
+
 class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
   final BlueprintUi ui;
   const BlueprintDock({super.key, required this.ui});
@@ -415,14 +425,7 @@ class BlueprintDock extends StatelessWidget with ScrollsItself, TallPanel {
         constraints: const BoxConstraints(minWidth: HudStyle.touch, minHeight: HudStyle.touch),
         padding: EdgeInsets.zero,
         icon: const Icon(Icons.close, size: 20),
-        onPressed: () async {
-          if (!ui.changed ||
-              await confirmBlueprint(context, context.t('blueprint:discardChangesTitle'),
-                  context.t('blueprint:discardChangesText'), context.t('blueprint:discardChanges'),
-                  no: context.t('blueprint:keepEditing'))) {
-            ui.abort();
-          }
-        },
+        onPressed: () => leaveBlueprint(context, ui),
       );
 
   /// Says that building starts with this button (a held blueprint does not).
