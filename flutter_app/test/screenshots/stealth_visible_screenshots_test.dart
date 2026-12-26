@@ -65,7 +65,7 @@ void main() {
   // The owners' colours on the colour of the sea: mine, a red enemy and the darkest colours a country can get.
   testWidgets('stealth owner colours over sea', (tester) async {
     await loadFonts();
-    useSize(tester, const Size(720, 520));
+    useSize(tester, const Size(920, 520));
     await tester.pumpWidget(shootable(MaterialApp(
       debugShowCheckedModeBanner: false,
       home: ColoredBox(
@@ -74,7 +74,7 @@ void main() {
           for (final owner in [Ui3dTheme.ownColor, const Color(0xFFE53935), const Color(0xFF8B0000),
               const Color(0xFF4A148C), const Color(0xFF3A2A35)])
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              for (final t in const [UnitType.stealthFighter, UnitType.stealthBomber, UnitType.submarine]) ...[
+              for (final t in const [UnitType.stealthFighter, UnitType.stealthBomber, UnitType.combatDrone, UnitType.submarine]) ...[
                 ModelIcon.unit(t, owner: owner, size: 100),
                 ModelIcon.unit(t, owner: owner, size: 44),
                 const SizedBox(width: 24),

@@ -83,6 +83,18 @@ class ModelPainter {
 
   static Color _shade(Color c, double f) => Color(ColorMath.shade(c.toARGB32(), f));
 
+  /// The colour of the owner's lines on a dark model: a dark colour is lightened with white until it stands out from the sea
+  /// (about 3:1), a clear one stays as it is.
+  @visibleForTesting
+  static Color edgeColor(Color owner) {
+    if (owner.computeLuminance() >= 0.12) return owner;
+    var c = owner;
+    for (var white = 0.05; c.computeLuminance() < 0.27; white += 0.05) {
+      c = Color.lerp(owner, const Color(0xFFFFFFFF), white)!;
+    }
+    return c;
+  }
+
 
   void _fill(Canvas canvas, List<Offset> pts, Color c) {
     _p
