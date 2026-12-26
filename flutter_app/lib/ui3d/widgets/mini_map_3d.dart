@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
+import '../hud/arrival_news.dart';
+import '../hud/waiting_units.dart';
+import 'arrival_mark.dart';
 import '../../widgets/explored_area.dart' show ExploredArea;
 import '../camera/iso_camera.dart';
 import '../render/profile.dart';
@@ -74,6 +77,8 @@ class MiniMap3D extends StatefulWidget {
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
   final MiniMapView view;
+  final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
   final Size size;
   final void Function(Position p) onJump;
 
@@ -89,6 +94,8 @@ class MiniMap3D extends StatefulWidget {
     required this.enemyBuildings,
     required this.view,
     required this.onJump,
+    this.arrivals = const [],
+    this.waiting = const [],
     this.size = const Size(184, 112),
     this.land,
   });
@@ -229,6 +236,8 @@ class _MiniMap3DState extends State<MiniMap3D> {
               myBuildings: widget.myBuildings,
               myUnits: widget.myUnits,
               enemyBuildings: widget.enemyBuildings,
+              arrivals: widget.arrivals,
+              waiting: widget.waiting,
               explored: widget.explored,
               dots: _dots,
               devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
@@ -251,6 +260,8 @@ class _MiniMap3DPainter extends CustomPainter {
   final List<Building> myBuildings;
   final List<Unit> myUnits;
   final List<Building> enemyBuildings;
+  final List<Coming> arrivals;
+  final List<WaitingUnit> waiting;
   final ExploredArea explored;
   final _MiniMapDots dots;
   final double devicePixelRatio;
@@ -266,6 +277,8 @@ class _MiniMap3DPainter extends CustomPainter {
     required this.myBuildings,
     required this.myUnits,
     required this.enemyBuildings,
+    required this.arrivals,
+    required this.waiting,
     required this.explored,
     required this.devicePixelRatio,
   }) : super(repaint: dots);
@@ -287,6 +300,20 @@ class _MiniMap3DPainter extends CustomPainter {
     // The dots change with the game only, not with the camera: drawn again
     // only when one of them moved.
     dots.paint(canvas, size, devicePixelRatio, _dotList(), fit);
+    // What waits: a hollow grey ring.
+    for (final unit in waiting) {
+      canvas.drawCircle(
+          fit.toBox(unit.place.x + 0.5, unit.place.y + 0.5),
+          4,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..color = const Color(0xFFC9CCD1));
+    }
+    // What is on its way, in the same forms as on the map.
+    for (final coming in arrivals) {
+      paintArrivalMark(canvas, fit.toBox(coming.place.x + 0.5, coming.place.y + 0.5), coming.kind, coming.rounds, 14, number: false);
+    }
     // What the main view shows.
     var outline = view.corners;
     if (view.bounded && (explored.count > 0 || explored.showAll)) {
@@ -346,6 +373,8 @@ class _MiniMap3DPainter extends CustomPainter {
       old.myUnits != myUnits ||
       old.myBuildings != myBuildings ||
       old.enemyBuildings != enemyBuildings ||
+      !listEquals(old.arrivals, arrivals) ||
+      !listEquals(old.waiting, waiting) ||
       old.fit.scale != fit.scale;
 }
 

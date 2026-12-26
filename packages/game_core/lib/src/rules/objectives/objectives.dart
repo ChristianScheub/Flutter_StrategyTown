@@ -53,13 +53,20 @@ final class Trigger {
 }
 
 /// Something the player will be given, shown where it waits from the first round: a unit of [type] that becomes real
-/// when the trigger [trigger] acts (which spawns it on the same tile). Only for the screens: no rule reads it, nobody
+/// when the trigger [trigger] acts (whose [Spawn] names this type and tile; it appears there or, if that is taken, on
+/// the nearest free one). Only for the screens: no rule reads it, nobody
 /// can attack it and it is in nobody's way.
 final class Waiting {
-  const Waiting(this.trigger, this.type, this.x, this.y);
+  const Waiting(this.trigger, this.type, this.x, this.y, {this.goal, this.byRound});
   final String trigger;
   final UnitType type;
   final int x, y;
+
+  /// The id of the goal this unit is needed for, told when the player asks about it.
+  final String? goal;
+
+  /// For a unit no goal names: the round by which it has joined at the latest. Give it the value the trigger uses.
+  final int? byRound;
 }
 
 /// What a trigger that gave notice will bring: at the start of round [round].
