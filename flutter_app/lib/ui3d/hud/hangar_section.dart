@@ -85,10 +85,13 @@ class _HangarSectionState extends State<HangarSection> {
     // On a small phone upright every row counts: "Build" stands beside the order, as its icon.
     final tight = !low && MediaQuery.sizeOf(context).height < 700 && all.isNotEmpty;
     final terse = short || tight;
+    // (very low and large: the chosen one comes first, so that it is whole)
+    final List<MapEntry<UnitType, List<Unit>>> entries = [
+      ...kinds.entries.where((e) => !short || e.key == type),
+      if (short) ...kinds.entries.where((e) => e.key != type),
+    ];
     final chips = [
-      // (there the chosen one comes first, so that it is whole)
-      for (final MapEntry(key: kind, value: list)
-          in short ? [...kinds.entries.where((e) => e.key == type), ...kinds.entries.where((e) => e.key != type)] : kinds.entries)
+      for (final MapEntry(key: kind, value: list) in entries)
         Padding(
           padding: const EdgeInsets.only(right: 6),
           // A second tap on the chosen type opens the card of one of them.
