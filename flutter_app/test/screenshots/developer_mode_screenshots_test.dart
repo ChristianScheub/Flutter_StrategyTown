@@ -43,7 +43,7 @@ void main() {
   for (final (size, textScale) in const [(Size(390, 844), 1.0), (Size(844, 390), 1.0), (Size(360, 640), 2.0)]) {
     final at = '${size.width.toInt()}x${size.height.toInt()}';
     for (final developer in const [false, true]) {
-      for (final screen in const ['start', 'more', 'saveload', 'imprint']) {
+      for (final screen in const ['start', 'map', 'more', 'saveload', 'imprint']) {
         testWidgets('$screen $at $developer', skip: !enabled, (tester) async {
           SharedPreferences.setMockInitialValues({});
           await SettingsService.saveEraCoachSeen(true);
@@ -61,7 +61,7 @@ void main() {
           };
           final container = ProviderContainer();
           addTearDown(container.dispose);
-          final inGame = screen == 'more' || screen == 'saveload';
+          final inGame = screen == 'map' || screen == 'more' || screen == 'saveload';
           if (inGame) {
             container.read(gameStateProvider.notifier).loadGameState(
                 ScenarioStart.build(Campaign.byId('napoleon_03')!.resolve(const GameSetup()), worldSeed: 1).state);
@@ -87,7 +87,7 @@ void main() {
             await settle(tester, frames: 8, realMs: 5);
           }
 
-          if (inGame) await tap('barMore');
+          if (screen == 'more' || screen == 'saveload') await tap('barMore');
           if (screen == 'saveload') await tap('more-saveload');
           if (screen == 'imprint') {
             AboutWindow.open(tester.element(find.byType(StartScreen)));

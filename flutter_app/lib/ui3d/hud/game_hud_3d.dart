@@ -23,6 +23,7 @@ import 'low_rate_spinner.dart';
 import 'stats_3d.dart';
 import 'model_icon.dart';
 import '../widgets/free_view.dart';
+import '../../services/developer_mode.dart';
 import '../../utils/amounts.dart';
 import '../input/map_keys.dart';
 import 'keys_window.dart';
@@ -943,14 +944,17 @@ class _GameHud3DState extends State<GameHud3D> {
       ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child)
       : SingleChildScrollView(scrollDirection: Axis.horizontal, child: child);
 
+  /// Who plays. A tap switches to the next player in the developer mode only; without it the chip is a plain display.
   Widget _playerChip(bool compact) {
     final me = _state.currentPlayerId;
     final human = _state.isCurrentPlayerHuman;
+    final switches = DeveloperMode.instance.value;
     return _chip(
-      tooltip: _state.playerManager.playerCount > 1
+      tooltip: switches && _state.playerManager.playerCount > 1
           ? context.t('gameHud:playingSwitch', args: {'name': playerNameIn(_state, me)})
           : context.t('gameHud:playing', args: {'name': playerNameIn(_state, me)}),
-      onTap: widget.onSwitchPlayer,
+      onTap: switches ? widget.onSwitchPlayer : null,
+      plain: !switches,
       leading: human ? Icons.person : Icons.computer,
       child: compact
           ? const SizedBox.shrink()
@@ -969,6 +973,7 @@ class _GameHud3DState extends State<GameHud3D> {
     VoidCallback? onTap,
     bool highlight = false,
     bool alarm = false,
+    bool plain = false,
   }) {
     final chip = Tooltip(
       message: tooltip,
@@ -983,8 +988,9 @@ class _GameHud3DState extends State<GameHud3D> {
             decoration: BoxDecoration(
               color: HudStyle.panel,
               borderRadius: BorderRadius.circular(20),
+              // [plain]: no rim, so that it does not look like a button (the line keeps its size).
               border: Border.all(
-                  color: alarm ? HudStyle.bad : (highlight ? HudStyle.gold : HudStyle.rim),
+                  color: plain ? Colors.transparent : alarm ? HudStyle.bad : (highlight ? HudStyle.gold : HudStyle.rim),
                   width: alarm ? 2 : (highlight ? 1.5 : 1)),
             ),
             child: Row(

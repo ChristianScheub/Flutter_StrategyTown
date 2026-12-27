@@ -30,7 +30,7 @@ void main() {
   tearDown(() => DeveloperMode.instance = DeveloperMode());
 
   Future<void> open(WidgetTester tester,
-      {bool canLeave = true, Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false}) async {
+      {bool canLeave = true, Size size = const Size(390, 844), bool rival = true, bool hasCity = true, bool limited = false, bool realistic = false, VoidCallback? onSwitchPlayer}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -51,7 +51,7 @@ void main() {
               onJumpToFirstCity: () => calls.add('city'),
               onJumpToSettler: () => calls.add('settler'),
               onResearch: () => calls.add('research'),
-              onSwitchPlayer: () {},
+              onSwitchPlayer: onSwitchPlayer ?? () {},
               onClearSelection: () {},
               onDiplomacy: () => calls.add('diplomacy'),
               onStats: () => calls.add('stats'),
@@ -412,6 +412,23 @@ void main() {
       await tapKey(tester, 'more-saveload');
       expect(find.byKey(const ValueKey('more-recording')), shown);
       expect(find.byKey(const ValueKey('more-save')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('the player chip switches in the developer mode only, else it shows who plays', (tester) async {
+    for (final developer in [false, true]) {
+      DeveloperMode.instance.value = developer;
+      var switched = 0;
+      await open(tester, size: const Size(1280, 800), onSwitchPlayer: () => switched++);
+      final chip = find.byWidgetPredicate((w) => w is Tooltip && (w.message?.startsWith('Playing: ') ?? false));
+      expect(chip, findsOneWidget);
+      expect(tester.widget<Tooltip>(chip).message!.contains('tap to switch'), developer);
+      final ink = tester.widget<InkWell>(find.descendant(of: chip, matching: find.byType(InkWell)));
+      expect(ink.onTap != null, developer);
+      await tester.tap(chip);
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      expect(switched, developer ? 1 : 0);
       await tester.pumpWidget(const SizedBox());
     }
   });
