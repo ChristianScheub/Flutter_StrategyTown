@@ -6121,6 +6121,7 @@
       "cannotCaptureAtRange": "A ranged unit cannot take over a building",
       "swimming": "You can't attack from the water. Go ashore first.",
       "airfieldFull": "Airfield is full",
+      "aircraftAboard": "There are still aircraft here. Relocate them first.",
       "carrierFull": "Carrier is full",
       "alreadyFlown": "Already flown",
       "noOverflight": "Peaceful land: no overflight",
@@ -8313,7 +8314,7 @@
           "trapped": "Destroy the trapped spearhead",
           "relief": "Beat the relief force",
           "tanks": "Lose no more than 2 tanks",
-          "fast": "Win by round 44"
+          "fast": "Win by round 56"
         },
         "hint": {
           "tanks": "Tanks first, infantry close behind them."
@@ -8395,7 +8396,7 @@
           "airfield": "Take their airfield",
           "rear": "Destroy the paratroopers behind you",
           "city": "Lose no farm, barracks or city",
-          "fast": "Win by round 42"
+          "fast": "Win by round 46"
         },
         "hint": {
           "home": "Leave a guard at home; anti-tank guns belong in the pass."
@@ -8512,7 +8513,7 @@
         "goal": {
           "fields": "Destroy their two airfields",
           "battery": "Destroy the coastal battery",
-          "air": "Lose at most 5 aircraft",
+          "air": "Lose at most 8 aircraft",
           "harbour": "Lose at most 2 ships"
         },
         "hint": {
@@ -15500,6 +15501,7 @@
       "cannotCaptureAtRange": "Fernkämpfer können keine Gebäude übernehmen",
       "swimming": "Im Wasser kannst du nicht angreifen. Geh erst an Land.",
       "airfieldFull": "Flugplatz ist voll",
+      "aircraftAboard": "Hier stehen noch Flieger. Verlege sie erst.",
       "carrierFull": "Träger ist voll",
       "alreadyFlown": "Schon geflogen",
       "noOverflight": "Friedliches Land: kein Überflug",
@@ -17692,7 +17694,7 @@
           "trapped": "Vernichte den eingeschlossenen Stoßkeil",
           "relief": "Schlage den Entsatz",
           "tanks": "Verliere höchstens 2 Panzer",
-          "fast": "Siege bis Runde 44"
+          "fast": "Siege bis Runde 56"
         },
         "hint": {
           "tanks": "Die Panzer voran, die Infanterie dicht dahinter."
@@ -17774,7 +17776,7 @@
           "airfield": "Nimm ihren Flugplatz ein",
           "rear": "Vernichte die Fallschirmjäger hinter dir",
           "city": "Verliere weder Farm noch Kaserne noch Stadt",
-          "fast": "Siege bis Runde 42"
+          "fast": "Siege bis Runde 46"
         },
         "hint": {
           "home": "Lass eine Wache daheim; die Panzerabwehr gehört in den Pass."
@@ -17891,7 +17893,7 @@
         "goal": {
           "fields": "Zerstöre ihre beiden Flugplätze",
           "battery": "Zerstöre die Küstenbatterie",
-          "air": "Verliere höchstens 5 Flugzeuge",
+          "air": "Verliere höchstens 8 Flugzeuge",
           "harbour": "Verliere höchstens 2 Schiffe"
         },
         "hint": {

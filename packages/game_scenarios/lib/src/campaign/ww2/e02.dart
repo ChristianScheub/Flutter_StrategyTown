@@ -67,7 +67,7 @@ final raceForTunis = mission(
     ],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
-    stars: const [Goal('city', LostAtMost(0, buildings: {BuildingType.farm, BuildingType.cityCenter, BuildingType.barracks})), Goal('fast', ByRound(42))],
+    stars: const [Goal('city', LostAtMost(0, buildings: {BuildingType.farm, BuildingType.cityCenter, BuildingType.barracks})), Goal('fast', ByRound(46))],
     locks: ww2Locks,
     hints: const [Hint('home', InStage('airfield'))],
   ),

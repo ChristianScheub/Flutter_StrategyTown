@@ -39,6 +39,7 @@ import '../models/units/unit.dart';
 import '../models/units/unit_abilities.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'air/air_bases.dart';
 import 'city_area.dart';
 import 'city_names.dart';
 import 'research_rules.dart';
@@ -661,6 +662,10 @@ class BuildRules {
     if (building.ownerID != playerId) return ActionResult.fail(state, ActionError.notOwner);
     final forbidden = CapitalRules.demolishError(state, playerId, building);
     if (forbidden != null) return ActionResult.fail(state, forbidden);
+    // An airfield with aircraft on it stays until they are moved.
+    if (building.type == BuildingType.airfield && AirBases.aircraftAt(state, playerId, building.position).isNotEmpty) {
+      return ActionResult.fail(state, ActionError.aircraftAboard);
+    }
     final gone = StrikeRules.onBuildingLost(state.withoutBuilding(building), building);
     final units = gone.units.map((u) => u.id == unit.id ? u.spent() : u).toList();
     return ActionResult.ok(gone.copyWith(units: units));

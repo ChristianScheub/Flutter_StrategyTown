@@ -208,7 +208,8 @@ void main() {
       final s = world([field]).copyWith(units: [hurt]);
       expect(AirRules.endOfRound(s).units.single.currentHealth, hurt.currentHealth);
       final on = world([field]).copyWith(units: [hurt.copyWith(position: pos(0, 0))]);
-      expect(AirRules.endOfRound(on).units.single.currentHealth, plane.maxHealth);
+      expect(AirRules.endOfRound(on).units.single.currentHealth,
+          hurt.currentHealth + (plane.maxHealth * AirRules.airfieldRepair).round());
     });
   });
 

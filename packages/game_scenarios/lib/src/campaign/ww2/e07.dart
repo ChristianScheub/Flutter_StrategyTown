@@ -74,7 +74,7 @@ final airWar = mission(
     defeat: const [Not(HeldPlace(9, 16)), Not(HeldPlace(7, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 70,
     stars: const [
-      Goal('air', LostAtMost(5, units: [UnitType.fighter, UnitType.bomber])),
+      Goal('air', LostAtMost(8, units: [UnitType.fighter, UnitType.bomber])),
       Goal('harbour', LostAtMost(2, units: [UnitType.warship, UnitType.destroyer])),
     ],
     locks: ww2Locks,

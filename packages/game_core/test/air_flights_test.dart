@@ -224,5 +224,18 @@ void main() {
       expect(back.airFlights, next.events.airFlights);
       expect(back.airFlights, hasLength(1));
     });
+
+    test('the only unit that saw a strike still tells of it when it falls, without saying who saw', () {
+      final strip = building(BuildingType.airfield, 30, 0, 'ai');
+      final bomber = unit(UnitType.bomber, 30, 0, 'ai');
+      var victim = unit(UnitType.legionary, 22, 0);
+      victim = victim.copyWith(combatCapability: victim.combatCapability!.copyWith(currentHealth: 1));
+      final s = world(units: [bomber, victim], buildings: [strip]).copyWith(fogOfWar: true, currentPlayerId: 'ai');
+      final next = run(s, AirAttack('ai', [bomber.id], pos(22, 0)));
+      expect(find(next, victim), isNull);
+      final seen = Perception.of(next, 'player').events.airFlights.single;
+      expect(seen.to, pos(22, 0));
+      expect([...seen.sawFrom, ...seen.sawTo, for (final h in seen.hits) ...h.witnesses], isEmpty);
+    });
   });
 }

@@ -63,7 +63,7 @@ final vimy = mission(
         Spawn('reserve', [...wave(UnitType.soldierTroop, 16, 1, 12, wide: 6), ...wave(UnitType.dragoon, 16, 3, 2, wide: 2)], tag: 'rail'),
       ]),
       // The reserves do not all come by rail: horse slips round through the southern woods.
-      Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', wave(UnitType.dragoon, 1, 26, 4, wide: 6), tag: 'raid')]),
+      Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', [...wave(UnitType.dragoon, 1, 26, 6, wide: 6), ...wave(UnitType.dragoon, 1, 25, 2, wide: 2)], tag: 'raid')]),
     ],
     orders: [Order('line', const Assault(), when: gunsAlone('line', const Area(18, 1, 42, 26)))],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],

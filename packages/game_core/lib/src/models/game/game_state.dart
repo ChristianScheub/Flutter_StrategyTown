@@ -1156,6 +1156,8 @@ class GameState extends Equatable {
     // action points back.
     final raining = s.events.effects.any((e) => e.kind == EventKind.plague);
     final zones = HealZones.of(s);
+    // Asked before the orders are given back: who flew is not repaired.
+    final flown = AirRules.flown(s);
     final newUnits = HealingRules.heal(s._resetUnitActions(), zones.zoneOf,
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
         healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner),
@@ -1165,7 +1167,7 @@ class GameState extends Equatable {
 
     // Buildings set to repair themselves take their tenth of health as the
     // new round begins: that is the round's repair (no second one by hand).
-    return BuildRules.autoRepairAll(AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1, shotsUsed: const {})))
+    return BuildRules.autoRepairAll(AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1, shotsUsed: const {}), flown: flown))
         .cleanedCargo()
         .withHomelessTracked()
         .withDiplomacyAged()

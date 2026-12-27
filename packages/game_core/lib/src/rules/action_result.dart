@@ -30,6 +30,9 @@ enum ActionError {
 
   /// No free seat on the airfield or carrier.
   airfieldFull,
+
+  /// An airfield with aircraft on it cannot be demolished.
+  aircraftAboard,
   carrierFull,
 
   /// The aircraft has had its order of this round.

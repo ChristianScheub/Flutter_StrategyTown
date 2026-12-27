@@ -35,6 +35,13 @@ class AirBases {
   static bool hasBaseAt(GameState state, String ownerId, Position position) =>
       airfieldAt(state, ownerId, position) != null || carrierAt(state, ownerId, position) != null;
 
+  /// Where [ownerId] has bases: its airfields, then its carriers.
+  static List<Position> positionsOf(GameState state, String ownerId) => [
+        for (final b in state.buildings)
+          if (b.type == BuildingType.airfield && b.ownerID == ownerId) b.position,
+        for (final c in AirRules.carriersOf(state, ownerId)) c.position,
+      ];
+
   /// The seats of the base of [ownerId] on [position] (0: there is none).
   static int seatsAt(GameState state, String ownerId, Position position) {
     final field = airfieldAt(state, ownerId, position);

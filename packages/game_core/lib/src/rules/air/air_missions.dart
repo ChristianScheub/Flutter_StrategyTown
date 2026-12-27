@@ -66,15 +66,17 @@ class AirMissions {
   static bool sees(GameState state, String player, Position target) =>
       !state.fogOfWar || Vision.of(state, player).sees(target);
 
-  /// The people who see [at] now: a flight record is told by what was seen when it flew. Empty without fog of war.
-  static List<String> _witnesses(GameState state, Position at) => [
-        if (state.fogOfWar)
-          for (final p in state.playerManager.allPlayers)
-            if (!p.isAI && Vision.of(state, p.id).sees(at)) p.id,
+  /// The people who saw [at] as the flight set out or see it once it is over: a strike that takes the only observer
+  /// does not take what it saw.
+  static List<String> _witnesses(GameState before, GameState after, Position at) => [
+        if (before.fogOfWar)
+          for (final p in before.playerManager.allPlayers)
+            if (!p.isAI && (Vision.of(before, p.id).sees(at) || Vision.of(after, p.id).sees(at))) p.id,
       ];
 
-  /// [state] with the flight noted for the round report.
-  static GameState _noted(GameState state, AirOrder order, Unit unit, int count, Position to, AirReport report) =>
+  /// [state] with the flight noted for the round report. [before] is the state it set out from.
+  static GameState _noted(
+          GameState before, GameState state, AirOrder order, Unit unit, int count, Position to, AirReport report) =>
       state.copyWith(
           events: state.events.withAirFlight(AirFlightRecord(
               round: state.turn,
@@ -84,9 +86,9 @@ class AirMissions {
               count: count,
               from: unit.position,
               to: to,
-              sawFrom: _witnesses(state, unit.position),
-              sawTo: _witnesses(state, to),
-              hits: [for (final h in report.hits) h.seenBy(_witnesses(state, h.at))])));
+              sawFrom: _witnesses(before, state, unit.position),
+              sawTo: _witnesses(before, state, to),
+              hits: [for (final h in report.hits) h.seenBy(_witnesses(before, state, h.at))])));
 
   /// The aircraft [ids] after their order: spent and at home.
   static GameState _flown(GameState state, Iterable<String> ids, Map<String, Position> bases) {
@@ -134,7 +136,7 @@ class AirMissions {
       final struck = _strike(next, playerId, id, over, target, hidden);
       if (struck.ok) next = AirPatrols.recalled(struck.state, next);
     }
-    next = _noted(next, AirOrder.attack, squad.first, squad.length + escorts.length, target, report);
+    next = _noted(state, next, AirOrder.attack, squad.first, squad.length + escorts.length, target, report);
     return (ActionResult.ok(_flown(next, bases.keys, bases)), report);
   }
 
@@ -163,7 +165,7 @@ class AirMissions {
     if (radius > 0) {
       next = next.copyWith(reveals: [...next.reveals, Reveal(playerId: playerId, centre: target, radius: radius)]);
     }
-    next = _noted(next, AirOrder.scout, squad.first, squad.length, target, report);
+    next = _noted(state, next, AirOrder.scout, squad.first, squad.length, target, report);
     return (ActionResult.ok(_flown(next, ids, bases)), report);
   }
 
@@ -179,7 +181,7 @@ class AirMissions {
       for (final id in ids)
         if (GameState.unitById(next.units, id) != null) Patrol(unitId: id, ownerId: playerId, centre: centre),
     ]);
-    next = _noted(next, AirOrder.patrol, squad.first, squad.length, centre, report);
+    next = _noted(state, next, AirOrder.patrol, squad.first, squad.length, centre, report);
     return (ActionResult.ok(_flown(next, ids, bases)), report);
   }
 
@@ -228,7 +230,7 @@ class AirMissions {
         },
       );
     }
-    next = _noted(next, AirOrder.jump, plane, 1, target, report);
+    next = _noted(state, next, AirOrder.jump, plane, 1, target, report);
     return (ActionResult.ok(_flown(next, [planeId], bases)), report);
   }
 
@@ -274,7 +276,7 @@ class AirMissions {
         next = next.copyWith(units: [for (final u in next.units) if (!ids.contains(u.id)) u]);
       }
     }
-    next = _noted(next, AirOrder.airlift, helicopter, 1, drop, report);
+    next = _noted(state, next, AirOrder.airlift, helicopter, 1, drop, report);
     return (ActionResult.ok(_flown(next, [helicopterId], bases)), report);
   }
 }
