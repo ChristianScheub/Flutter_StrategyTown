@@ -7,6 +7,12 @@ import '../../models/game/game_state.dart';
 import '../../models/game/objective_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile.dart';
+import '../../commands/game_command.dart';
+import '../../models/units/air_order.dart';
+import '../../rules/air/air_approach.dart';
+import '../../rules/air/air_bases.dart';
+import '../../rules/air/air_flight.dart';
+import '../../rules/air/air_missions.dart';
 import '../../models/units/unit.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
@@ -40,12 +46,50 @@ final class ScriptedAgent implements PlayerAgent {
     for (final id in _units(session, orders)) {
       if (session.real.isEmbarked(id)) continue;
       final order = orders[id];
-      if (order == null) {
+      final unit = _unit(session, id);
+      if (unit != null && unit.isAir && unit.combatCapability != null) {
+        _fly(session, unit, strike: order is Assault || order == null && role == SeatRole.assault);
+      } else if (order == null) {
         if (fighters.contains(id)) _byRole(session, id);
       } else {
         _byOrder(session, id, order);
       }
     }
+  }
+
+  /// An aircraft does not move: it takes an order from its base. It strikes where it is sent to storm and can see
+  /// something in its radius; else a fighter patrols over its base. A badly damaged one rests to be repaired.
+  void _fly(AgentSession session, Unit unit, {required bool strike}) {
+    if (!unit.canAct || !AirBases.hasBaseAt(session.real, session.playerId, unit.position)) return;
+    if (unit.currentHealth < unit.maxHealth / 2) return;
+    if (strike && _strikeByAir(session, unit)) return;
+    if (AirApproach.intercepts(unit) && _patrolsAt(session, unit.position) < _standingPatrol) {
+      session.issue(AirPatrol(session.playerId, [unit.id], unit.position));
+    }
+  }
+
+  /// A side keeps one fighter up over each of its bases; the others wait parked until they are sent to storm.
+  static const int _standingPatrol = 1;
+
+  int _patrolsAt(AgentSession session, Position base) =>
+      session.real.patrols.where((p) => p.ownerId == session.playerId && p.centre == base).length;
+
+  /// Attacks the nearest enemy in sight that the flight of [unit] gets to.
+  bool _strikeByAir(AgentSession session, Unit unit) {
+    final state = session.state;
+    final me = session.playerId;
+    if (!unit.spec.airOrders.contains(AirOrder.attack)) return false;
+    final radius = AirFlight.radiusOf(state, unit);
+    final targets = [
+      for (final p in _enemyPositions(state, me, hunter: unit))
+        if (unit.position.manhattanDistance(p) <= radius && AirMissions.sees(state, me, p)) p,
+    ]..sortSame((a, b) => _nearer(unit.position, a, b));
+    for (final target in targets.toSet().take(_tries)) {
+      final (result, report) = AirMissions.attack(state, me, [unit.id], target);
+      if (!result.ok || report!.shotDown.contains(unit.id)) continue;
+      if (session.issue(AirAttack(me, [unit.id], target)).ok) return true;
+    }
+    return false;
   }
 
   void _byRole(AgentSession session, String id) {
@@ -231,7 +275,7 @@ final class ScriptedAgent implements PlayerAgent {
     if (unit == null || !unit.canAct) return;
     final state = session.real;
     // Nobody marches after what it cannot hit: troops under a parked plane would stand there for good.
-    final targets = _enemyPositions(session, hunter: unit).toList()
+    final targets = _enemyPositions(state, session.playerId, hunter: unit).toList()
       ..sortSame((a, b) => _nearer(unit.position, a, b));
     // The nearest target that can be reached; past a plugged ford the next one is taken.
     List<Position>? path;
@@ -342,9 +386,8 @@ Unit? _unit(AgentSession session, String id) {
 
 /// Where the enemies' units and buildings stand (walls are no target of their own); with a [hunter], only the units it
 /// can hit.
-Iterable<Position> _enemyPositions(AgentSession session, {Unit? hunter}) sync* {
-  final state = session.real;
-  bool enemy(String owner) => owner != session.playerId && DiplomacyRules.atWar(state, session.playerId, owner);
+Iterable<Position> _enemyPositions(GameState state, String me, {Unit? hunter}) sync* {
+  bool enemy(String owner) => owner != me && DiplomacyRules.atWar(state, me, owner);
   for (final Building b in state.buildings) {
     if (b is! Wall && enemy(b.ownerID)) yield b.position;
   }
@@ -359,7 +402,7 @@ bool _attackInReach(AgentSession session, String id) {
   if (unit == null || !unit.canAct || unit.combatCapability == null) return false;
   final state = session.real;
   final targets = [
-    ..._enemyPositions(session),
+    ..._enemyPositions(state, session.playerId),
     for (final b in state.buildings)
       if (b is Wall && DiplomacyRules.atWar(state, session.playerId, b.ownerID)) b.position,
   ];
