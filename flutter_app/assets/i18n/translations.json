@@ -2642,7 +2642,7 @@
         "seventh": "Seventh Army",
         "columns": "Retreating columns"
       },
-      "varga_01": {
+      "varga_01b": {
         "league": "Drone boats"
       },
       "varga_02": {
@@ -8694,7 +8694,7 @@
           "pocket": "Cherbourg is taken. Their columns are trying to get out."
         }
       },
-      "varga_01": {
+      "varga_01b": {
         "title": "Night Raid",
         "place": {
           "radar_tower": "Radar tower"
@@ -8706,7 +8706,7 @@
           "boats": "Destroy the drone boats",
           "sub": "Sink the submarine",
           "raid": "Beat the raiding party",
-          "marines": "Lose at most 2 marines",
+          "marines": "Lose at most 2 of your marines",
           "fast": "Win by round 24"
         },
         "hint": {
@@ -12111,7 +12111,7 @@
         "seventh": "7. Armee",
         "columns": "Rückzugskolonnen"
       },
-      "varga_01": {
+      "varga_01b": {
         "league": "Drohnenboote"
       },
       "varga_02": {
@@ -18163,7 +18163,7 @@
           "pocket": "Cherbourg ist genommen. Ihre Kolonnen versuchen zu entkommen."
         }
       },
-      "varga_01": {
+      "varga_01b": {
         "title": "Nächtlicher Überfall",
         "place": {
           "radar_tower": "Radarturm"
@@ -18175,7 +18175,7 @@
           "boats": "Vernichte die Drohnenboote",
           "sub": "Versenke das U-Boot",
           "raid": "Schlage den Überfalltrupp",
-          "marines": "Verliere höchstens 2 Marineinfanteristen",
+          "marines": "Verliere höchstens 2 eigene Marineinfanteristen",
           "fast": "Siege bis Runde 24"
         },
         "hint": {

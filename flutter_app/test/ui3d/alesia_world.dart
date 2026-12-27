@@ -38,8 +38,8 @@ void play(ProviderContainer container, GameState next) {
   container.read(gameStateProvider.notifier).state = next;
 }
 
-/// Saves [s] as the newest save of a mission the campaign no longer has (the old Alesia); returns its key.
-Future<String> saveOfARemovedMission(GameState s, {String name = 'Quick Save'}) async {
+/// Saves [s] as the newest save of a mission the campaign no longer has (by default the old Alesia); returns its key.
+Future<String> saveOfARemovedMission(GameState s, {String name = 'Quick Save', String mission = 'caesar_20'}) async {
   // What a game screen of an earlier test asked to have saved with a game reads its container, which is gone.
   AutoHarvestSave.areaToSave.clear();
   SaveGameService.exploredToSave = null;
@@ -47,9 +47,9 @@ Future<String> saveOfARemovedMission(GameState s, {String name = 'Quick Save'}) 
   final key = (await SaveGameService.getSaveList()).last['key'] as String;
   final store = await SaveStore.instance();
   final json = jsonDecode(SaveCodec.unpack((await store.read(key))!)) as Map<String, dynamic>;
-  (json['scenario'] as Map<String, dynamic>)['id'] = 'caesar_20';
+  (json['scenario'] as Map<String, dynamic>)['id'] = mission;
   // Its map is not one of the app any more either.
-  (json['map'] as Map<String, dynamic>)['mapId'] = 'caesar_20';
+  (json['map'] as Map<String, dynamic>)['mapId'] = mission;
   await store.write(key, SaveCodec.pack(jsonEncode(json)));
   return key;
 }
