@@ -1,5 +1,4 @@
 import '../models/game/game_state.dart';
-import '../rules/air/air_losses.dart';
 import '../rules/objectives/objective_rules.dart';
 import '../rules/rules.dart';
 import 'game_command.dart';
