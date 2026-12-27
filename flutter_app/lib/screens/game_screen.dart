@@ -515,6 +515,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _flightsToShow = const [];
       WidgetsBinding.instance.addPostFrameCallback((_) => _fly(waiting));
     }
+    // The colours as on the map: from what the player knows, and once per owner, not in every frame of a flight.
+    final colors = {
+      for (final owner in {for (final f in _flying) f.owner}) owner: ForeignCard3D.colorOf(_known(gameState), owner),
+    };
     return Stack(fit: StackFit.expand, children: [
       _mapWhileRounds(gameState, selection),
       if (_flying.isNotEmpty)
@@ -523,7 +527,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           flights: _flying,
           me: gameState.currentPlayerId,
           friendly: (owner) => AirBaseView.friendly(gameState, gameState.currentPlayerId, owner),
-          colorOf: (owner) => ForeignCard3D.colorOf(gameState, owner),
+          colorOf: (owner) => colors[owner]!,
           pointOf: _gameMapController.pointOf,
           onDone: () => setState(() => _flying = const []),
         ),
