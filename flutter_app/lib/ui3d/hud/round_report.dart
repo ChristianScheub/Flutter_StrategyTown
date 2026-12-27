@@ -225,15 +225,15 @@ class RoundReport {
     return RoundReport(after.turn, me, out);
   }
 
-  /// Aircraft of mine that did not come in the round because no base could take them.
+  /// Reinforcements of mine that are cancelled in the round: aircraft, and no base to take them.
   static List<ReportEntry> noBaseNews(GameState before, GameState after, String me) {
     final old = {...before.events.airNoBase};
     return [
       for (final lost in after.events.airNoBase)
         if (lost.owner == me && lost.round >= before.turn && !old.contains(lost))
-          ReportEntry(ReportSection.underAttack, Icons.flight_land, HudStyle.bad,
+          ReportEntry(ReportSection.needsYou, Icons.flight_land, HudStyle.bad,
               tr('airReport:noBase', args: {'name': lost.unitType.nameIn(null, count: lost.count), 'count': lost.count}),
-              lost: true),
+              needs: true),
     ];
   }
 

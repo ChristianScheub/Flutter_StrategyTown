@@ -19,7 +19,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(AppTexts.load);
 
-  test('aircraft that found no base are told once, one\'s own only', () {
+  test('cancelled air reinforcements are told once, one\'s own only', () {
     final state = GameState(
         map: TileMap(),
         buildings: const [],
@@ -37,7 +37,7 @@ void main() {
       AirNoBase(round: 4, owner: 'ai_player', unitType: UnitType.bomber, count: 1),
     ]));
     expect([for (final l in RoundReport.noBaseNews(before, after, 'player')) l.text],
-        ['Lost, no base in reach: Propeller Bombers ×2.']);
+        ['Reinforcements cancelled, no base: Propeller Bombers ×2.']);
   });
 
   test('the report says whose aircraft was hit, and by a patrol or by air defence; old flights are not told again', () {

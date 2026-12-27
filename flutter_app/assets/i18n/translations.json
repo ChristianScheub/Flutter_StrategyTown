@@ -9,7 +9,7 @@
       "foePatrolDown": "Enemy patrol: your {{name}} shot down",
       "ownFlakDown": "Your flak: {{name}} shot down",
       "foeFlakDown": "Enemy flak: your {{name}} shot down",
-      "noBase": "Lost, no base in reach: {{name}} ×{{count}}."
+      "noBase": "Reinforcements cancelled, no base: {{name}} ×{{count}}."
     },
     "air": {
       "build": "Build",
@@ -9463,7 +9463,7 @@
       "foePatrolDown": "Feindpatrouille: dein {{name}} abgeschossen",
       "ownFlakDown": "Deine Flak: {{name}} abgeschossen",
       "foeFlakDown": "Feindflak: dein {{name}} abgeschossen",
-      "noBase": "Verloren, keine Basis erreicht: {{name}} ×{{count}}."
+      "noBase": "Verstärkung entfällt, keine Basis: {{name}} ×{{count}}."
     },
     "air": {
       "build": "Bauen",
