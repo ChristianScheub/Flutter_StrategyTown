@@ -32,6 +32,7 @@ final airWar = mission(
     scripted('coast', 'Coast fighters', SeatRole.guard, [
       for (final (x, y) in _fields) ...[
         Piece.building(BuildingType.airfield, x, y),
+        Piece.building(BuildingType.flakTower, x + 2, y, level: 6),
         ...block(UnitType.fighter, x, y - 1, 1, tag: 'coast$y'), ...block(UnitType.fighter, x, y + 1, 1, tag: 'coast$y'),
         ...block(UnitType.fighter, x + 1, y < 12 ? y - 1 : y + 1, 2, wide: 2, tag: 'coast$y'),
         // The flak stays by its field.
@@ -39,7 +40,7 @@ final airWar = mission(
       ],
     ], ww2Techs, enemyFood),
     scripted('battery', 'Coastal battery', SeatRole.guard, [
-      ...block(UnitType.howitzer, 17, 11, 4, wide: 2, tag: 'battery'),
+      ...block(UnitType.howitzer, 17, 11, 6, wide: 2, tag: 'battery'),
       for (final (x, y) in const [(15, 12), (16, 12), (19, 11), (19, 12)]) Piece.unit(UnitType.machineGunTeam, x, y),
     ], ww2Techs, enemyFood),
     scripted('boats', 'Fast boats', SeatRole.assault, const [], ww2Techs, enemyFood),

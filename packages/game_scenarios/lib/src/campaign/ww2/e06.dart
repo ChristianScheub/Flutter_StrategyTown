@@ -70,7 +70,7 @@ final salerno = mission(
       // The column behind the army makes for the library.
       Order('panzer', Advance(Area(6, 13, 8, 15)), groups: {'raid'}),
       // The second thrust waits inland until it is shot at or its hour has come.
-      Order('panzer', Hold(Area(30, 14, 42, 24)), groups: {'thrust2'}, when: Not(AnyOf([RoundReached(22), GroupStruck({'thrust2'})]))),
+      Order('panzer', Hold(Area(30, 14, 42, 24)), groups: {'thrust2'}, when: Not(AnyOf([RoundReached(20), GroupStruck({'thrust2'})]))),
       Order('italians', Assault(), when: AllOf([Not(Fired('armistice')), GroupStruck({'hill'})])),
     ],
     defeat: const [Not(HeldPlace(7, 14)), Not(Units(types: {UnitType.commander}))],

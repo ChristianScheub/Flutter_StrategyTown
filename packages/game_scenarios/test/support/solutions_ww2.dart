@@ -4,11 +4,12 @@ import 'bot.dart';
 import 'solutions_ww1.dart';
 
 /// Aircraft of the player fly from their base against the nearest of [targets] within their radius, else whatever they
-/// reach. One with nothing in reach moves up to a base of its own that is nearer to the targets, [base] when hurt.
-void sortie(Bot bot, Iterable<Position> targets, Position base) {
+/// reach (with [only], nothing else). One with nothing in reach moves up to a base of its own that is nearer to the
+/// targets, [base] when hurt.
+void sortie(Bot bot, Iterable<Position> targets, Position base, {bool only = false}) {
   for (final plane in [for (final u in bot.mine()) if (u.isAir && u.isCombatUnit) u]) {
     int near(Position from) => targets.fold(1 << 20, (best, t) => Bot.distance(t, from) < best ? Bot.distance(t, from) : best);
-    bot.fly(plane.id, first: targets.toList()..sort((a, b) => Bot.distance(a, plane.position).compareTo(Bot.distance(b, plane.position))));
+    bot.fly(plane.id, first: targets.toList()..sort((a, b) => Bot.distance(a, plane.position).compareTo(Bot.distance(b, plane.position))), only: only);
     final u = bot.unit(plane.id);
     if (u == null || u.actionsLeft <= 0) continue;
     final hurt = u.currentHealth <= u.maxHealth ~/ 2;
@@ -323,11 +324,19 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
       },
   'ike_06': () => (bot) {
         final enemies = foes(bot, {'panzer'});
-        sortie(bot, enemies, at(9, 17));
+        // The planes leave the hill guard be: struck, it would come down on the beach.
+        sortie(bot, enemies, at(9, 17), only: true);
         // Back to the beach while they come; then out after the thrust that waits inland.
         final near = enemies.where((p) => p.x <= 22).toList();
-        final fresh = stageOf(bot) == 'first' ? [at(12, 8), at(12, 19)] : enemies;
-        hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : fresh);
+        // Until the armistice the army goes at the hill guard: struck, it would come down on the beach and the planes.
+        final hill = bot.state.scenario!.objectives!.fired.contains('armistice') ? <Position>[] : foes(bot, {'italians'});
+        final fresh = stageOf(bot) == 'first' ? (hill.isNotEmpty ? hill : [at(12, 8), at(12, 19)]) : enemies;
+        // Against the columns they fight as one; the stragglers are run down.
+        if (near.length > 12) {
+          together(bot, [...ground(bot), ...ships(bot)], {'panzer', 'italians'}, at(12, 13), bold: true);
+        } else {
+          hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : fresh);
+        }
       },
   'ike_07': () => (bot) {
         final raid = foes(bot, {'boats'});
@@ -342,7 +351,15 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         }
         final fields = buildingsAt(bot, [(15, 10), (15, 14)]);
         final targets = stageOf(bot) == 'fields' ? fields : foes(bot, {'battery'});
-        sortie(bot, targets.isEmpty ? foes(bot, {'coast'}) : targets, at(7, 12));
+        // The flak towers come down first: they cost aircraft every round they stand.
+        final towers = [for (final b in bot.state.buildings) if (b.ownerID != bot.me && b.type == BuildingType.flakTower && (stageOf(bot) != 'fields' || b.position.x < 20)) b.position];
+        // Nothing else is worth flying into the flak for.
+        final aim = towers.isNotEmpty ? towers : targets;
+        // The flak fires at the first that come: the soundest lead, so that the hits are shared and nobody falls.
+        final wing = [for (final u in bot.mine()) if (u.isAir) u]..sort((a, b) => b.currentHealth.compareTo(a.currentHealth));
+        for (final plane in wing) {
+          bot.fly(plane.id, first: aim, only: true);
+        }
         for (final id in ships(bot)) {
           hunt(bot, [id], [at(11, 12)]);
         }
