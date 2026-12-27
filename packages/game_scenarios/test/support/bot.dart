@@ -15,6 +15,9 @@ class Bot {
   }
 
   GameState state;
+
+  /// Whether [strike] leaves the aircraft at home: a player who gives them their orders one by one.
+  bool holdAir = false;
   final orchestrator = TurnOrchestrator();
   String get me => ScenarioStart.humanId;
   Verdict? get verdict => state.scenario!.objectives!.verdict;
@@ -50,7 +53,7 @@ class Bot {
     for (final id in group ?? [for (final u in mine()) if (u.isCombatUnit) u.id]) {
       final flyer = unit(id);
       if (flyer != null && AirBases.isBased(flyer)) {
-        fly(id);
+        if (!holdAir) fly(id);
         continue;
       }
       for (var shot = 0; shot < 4; shot++) {
