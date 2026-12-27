@@ -14,12 +14,12 @@ UnitRow row(UnitType t) => unitRows(only: {t.name}).single;
 
 void main() {
   group('the attack helicopter', () {
-    test('has the numbers of 6.3: 16 / 5 / 90, range 2, 6 actions, fuel 8, vision 6, an aircraft that takes no building', () {
+    test('has the numbers of 6.3: 16 / 5 / 90, range 2, 6 actions, radius 12, vision 6, an aircraft that takes no building', () {
       final u = make(UnitType.attackHelicopter);
       final cap = u.combatCapability!;
       expect((cap.attackValue, cap.defenseValue, cap.maxHealth, cap.attackRange, u.maxActions), (16, 5, 90, 2, 6));
       final spec = UnitSpecs.of(UnitType.attackHelicopter);
-      expect((spec.fuel, spec.vision, spec.domain, spec.role), (8, 6, UnitDomain.air, CombatRole.helicopter));
+      expect((spec.radius, spec.vision, spec.domain, spec.role), (12, 6, UnitDomain.air, CombatRole.helicopter));
       expect(spec.captures, isFalse);
       expect(spec.hitsAir, isFalse, reason: 'it shoots at the ground; the fighters and the flak answer it');
       expect(u.isAir, isTrue);

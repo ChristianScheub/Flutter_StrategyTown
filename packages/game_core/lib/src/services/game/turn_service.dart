@@ -100,7 +100,7 @@ class TurnService extends BaseGameService {
   /// always gives the same result, which a replay relies on.
   static GameState finishRound(GameState state, {bool recordRound = false}) {
     if (recordRound) GameRecorder.active?.endRound(state);
-    // A base that falls to the towers is settled at once: the fuel rules of the new round must not see it without one.
+    // A base that falls to the towers is settled at once: the air rules of the new round must not see it without one.
     var next = AirLosses.settle(state, _processTowerAttacks(state).cleanedCargo());
     final afterTowers = next;
     // For the event log only: the units that desert for want of food are told

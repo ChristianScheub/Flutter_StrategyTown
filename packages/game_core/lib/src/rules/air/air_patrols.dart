@@ -1,11 +1,16 @@
 import '../../models/game/air_state.dart';
 import '../../models/game/game_state.dart';
 import '../../models/units/unit.dart';
+import 'air_bases.dart';
 
 /// Where patrolling aircraft are. A patrolling aircraft keeps the position of its base; for sight, detection, being aimed
 /// at and being shot at it is at the centre of its patrol.
 class AirPatrols {
   AirPatrols._();
+
+  /// Whether [unit] is an aircraft that is not on patrol: it sees and finds only as far as its base does, with no sight
+  /// or detection range of its own.
+  static bool grounded(GameState state, Unit unit) => AirBases.isBased(unit) && of(state, unit) == null;
 
   /// [state] as those rules see it: its patrolling aircraft at their centres. The same state when nothing patrols.
   static GameState deployed(GameState state) {

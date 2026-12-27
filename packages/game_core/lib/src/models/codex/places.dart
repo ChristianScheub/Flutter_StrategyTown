@@ -3,7 +3,6 @@
 /// Small values, read from the rules: no number is typed in here again.
 library;
 
-import '../../rules/air_rules.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
 import '../../rules/era_rules.dart';
@@ -42,7 +41,6 @@ enum LevelStat {
   /// Percent more yield of the buildings it serves.
   yieldBonus,
   people,
-  fuelRange,
   cityRadius,
   peopleNeeded,
   claimRadius,
@@ -206,8 +204,6 @@ abstract final class CodexBuildings {
         stats[LevelStat.trainingDiscount] = ((b as Barracks).trainingDiscount * 100).round();
       case BuildingType.harbour:
         stats[LevelStat.trainingDiscount] = ((b as Harbour).boatDiscount * 100).round();
-      case BuildingType.airfield:
-        stats[LevelStat.fuelRange] = AirRules.fuelBonus(b);
       case BuildingType.defensiveTower || BuildingType.fortress:
         // A fortress fires like a tower of its level.
         final tower = _at(BuildingType.defensiveTower, level) as DefensiveTower;

@@ -1,3 +1,4 @@
+import 'air/air_bases.dart';
 import '../models/same_entry.dart';
 import 'dart:typed_data';
 import '../models/list_changes.dart';
@@ -399,8 +400,10 @@ class CombatRules {
     return out;
   }
 
-  /// Whether [attacker] could attack [target] right now.
+  /// Whether [attacker] could attack [target] right now with the command `Attack` (never an aircraft with a base: it flies
+  /// an air order).
   static bool canAttack(GameState state, Unit attacker, Position target) {
+    if (AirBases.isBased(attacker)) return false;
     // Patrolling aircraft are where their patrol is, as in [attack].
     state = AirPatrols.deployed(state);
     final cap = attacker.combatCapability;

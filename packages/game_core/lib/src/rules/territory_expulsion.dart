@@ -6,7 +6,6 @@ import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'air/air_bases.dart';
-import 'air_rules.dart';
 import '../models/game/diplomacy.dart' show Diplomacy, DiplomaticStatus;
 import 'nearest_tile.dart';
 import 'territory.dart';
@@ -58,8 +57,8 @@ abstract final class TerritoryExpulsion {
       }
       if (!shut) continue;
       if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
-      // A parked aircraft is never expelled by itself: it moves with its carrier.
-      if (_parked(state, u)) continue;
+      // An aircraft on a base is never expelled by itself: it moves with its carrier.
+      if (AirBases.isBased(u)) continue;
       if (u.spec.stealth != null && !passageEnded.contains(Diplomacy.key(u.ownerID, land.ownerIdAt(u.position.x, u.position.y)!))) continue;
       stranded.add(i);
     }
@@ -79,13 +78,10 @@ abstract final class TerritoryExpulsion {
     final stranded = <int>[];
     for (var i = 0; i < state.units.length; i++) {
       final u = state.units[i];
-      if (wanted.contains(u.id) && !aboard.contains(u.id) && !_parked(state, u) && closed(u.ownerID).closedAt(u.position.x, u.position.y)) stranded.add(i);
+      if (wanted.contains(u.id) && !aboard.contains(u.id) && !AirBases.isBased(u) && closed(u.ownerID).closedAt(u.position.x, u.position.y)) stranded.add(i);
     }
     return _move(state, land, closed, stranded);
   }
-
-  /// Whether [u] is an aircraft on a base of its owner.
-  static bool _parked(GameState state, Unit u) => AirBases.isBased(u) && AirBases.hasBaseAt(state, u.ownerID, u.position);
 
   static (GameState, List<Expulsion>) _move(GameState state, Territory land, ClosedLand Function(String) closed, List<int> stranded) {
     if (stranded.isEmpty) return (state, const []);
@@ -178,13 +174,11 @@ abstract final class TerritoryExpulsion {
 
   static bool _fights(Unit u) => u.isCombatUnit && u.type != UnitType.commander;
 
-  /// The nearest tile [u] may stand on: open to its owner, of the right kind for the unit (an aircraft within fuel range of an
-  /// airfield), with no building of another player and no unit of another player on it (a second try accepts units of players it
+  /// The nearest tile [u] may stand on: open to its owner, of the right kind for the unit, with no building of another player and no unit of another player on it (a second try accepts units of players it
   /// is not at war with). Null: none within the limit.
   static Position? _where(GameState state, Territory land, ClosedLand closed, Unit u, Map<int, List<String>> standing,
       Map<int, String> buildingAt, Set<String> carriers) {
     final map = state.map;
-    final needsFuel = u.isAir && u.spec.fuel > 0;
     bool fits(int x, int y) {
       if (closed.closedAt(x, y)) return false;
       final at = Position(x: x, y: y);
@@ -192,7 +186,7 @@ abstract final class TerritoryExpulsion {
       if (u.spec.hangar > 0 && carriers.contains(_carrierKey(u.ownerID, at))) return false;
       final built = buildingAt[Position.hashKey(x, y)];
       if (built != null && built != u.ownerID) return false;
-      if (u.isAir) return !needsFuel || (AirRules.fuelSlack(state, u, at) ?? -1) >= 0;
+      if (u.isAir) return true;
       final tile = map.getTileAt(x, y);
       if (u.isNaval) return tile.type == TileType.water && !state.hasDamAt(at);
       // (a swimmer may stay in the water)
