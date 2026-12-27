@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../ui3d/render/place_signs.dart';
+import '../ui3d/hud/foreign_card_3d.dart';
 import '../ui3d/hud/air_lift_bar.dart';
 import '../ui3d/hud/air_preview_card.dart';
 import '../ui3d/hud/hangar_section.dart';
@@ -522,6 +523,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           flights: _flying,
           me: gameState.currentPlayerId,
           friendly: (owner) => AirBaseView.friendly(gameState, gameState.currentPlayerId, owner),
+          colorOf: (owner) => ForeignCard3D.colorOf(gameState, owner),
           pointOf: _gameMapController.pointOf,
           onDone: () => setState(() => _flying = const []),
         ),
