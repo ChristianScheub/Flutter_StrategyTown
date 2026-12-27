@@ -101,10 +101,9 @@ void main() {
     }, rounds: 45);
     expect(landed, hasLength(6));
     expect([for (final u in landed!) u.type], everyElement(UnitType.marines));
-    // They may have marched once when they are first seen.
-    for (final u in landed!) {
-      expect(library.x - u.position.x, greaterThanOrEqualTo(2), reason: '${u.position}');
-    }
+    // All of them step ashore on the western shore, five fields from the library.
+    expect([for (final u in landed!) u.position.x], everyElement(1));
+    expect(library.x - 1, 5);
     // A mission that was rebuilt keeps the stars of before.
     expect(Campaign.formerIds['varga_01b'], 'varga_01');
     expect(Campaign.byId('varga_01'), isNull);

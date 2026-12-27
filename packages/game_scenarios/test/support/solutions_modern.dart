@@ -39,7 +39,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         } else {
           hunt(bot, ground(bot), [at(11, 11)]);
         }
-        boats.sort((a, b) => Bot.distance(a, at(12, 10)).compareTo(Bot.distance(b, at(16, 10))));
+        boats.sort((a, b) => Bot.distance(a, at(16, 10)).compareTo(Bot.distance(b, at(16, 10))));
         // The last boats are left to a part of the ships, the destroyers go out to meet the submarine.
         final sub = [for (final id in group(bot, 'sub')) bot.unit(id)!.position];
         final out = [for (final id in escorts(bot)) if (bot.unit(id)!.type == UnitType.destroyer && boats.length <= 4 && sub.isNotEmpty) id];
