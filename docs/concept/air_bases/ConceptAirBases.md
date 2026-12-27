@@ -185,7 +185,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 |---|---|---|
 | Attack | Armed aircraft | Tap a target, "Angreifen" (attack) in the combat preview: the hits land at once, the flight returns in the same turn |
 | Scout | Scout plane, recon drone, AWACS, airship, helicopters, combat drone | Reveals the area around the target until the owner's next turn (today's vision value: scout plane 8, AWACS 14) |
-| Patrol | Fighters, AWACS, maritime patrol bomber, ASW helicopter | Guards an area of radius 3 (proposal) until the owner's next turn: fighters intercept, AWACS finds stealth aircraft, ASW aircraft find submarines. Only a patrolling fighter intercepts |
+| Patrol | Fighters, AWACS, maritime patrol bomber, ASW helicopter | Until the owner's next turn. Fighters intercept in an area of radius 3 (proposal); only a patrolling fighter intercepts. AWACS finds stealth aircraft and ASW aircraft find submarines with their own detection reach (AWACS: 9 against stealth bombers), measured from the centre of the patrol, not from the base (proposal) |
 | Relocate | Every aircraft | Another own base up to twice the radius (proposal); it becomes the new home |
 | Jump | Transport plane | Paratroopers land on visible free tiles within the radius and act in the next round |
 | Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius |
@@ -846,6 +846,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Radius bonus moved from the airfield level to the air mastery (D-41). |
 | 2026-12-27 | Mastery bonus capped at +5; radar reaches corrected (mobile radar and flak tower need the radar technology); Q-13 opened. |
 | 2026-12-27 | The mobile radar reaches farther (D-42). |
+| 2026-12-27 | A patrolling AWACS or ASW aircraft measures its detection reach from the patrol centre (proposal). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
