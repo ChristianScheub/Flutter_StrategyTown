@@ -1,6 +1,7 @@
 import '../models/same_entry.dart';
 import 'dart:typed_data';
 import '../models/list_changes.dart';
+import '../models/buildings/airfield.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/flak_tower.dart';
@@ -14,6 +15,7 @@ import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
 import 'air/air_defence.dart';
+import 'air/air_ground.dart';
 import 'air/air_patrols.dart';
 import 'city_fall.dart';
 import 'diplomacy_rules.dart';
@@ -47,7 +49,7 @@ class CombatRules {
     // The first aircraft standing there, else the first unit: what the sort
     // below gives as long as it sorts by insertion (up to 32 entries, where
     // equal entries keep their order). More hits on one tile take the sort.
-    Unit? first, firstAir;
+    Unit? first, firstAir, parked;
     var count = 0;
     final units = state.units;
     // The units on the tile, in list order.
@@ -79,7 +81,12 @@ class CombatRules {
       if (lastWar &&
           !state.isEmbarked(u.id) &&
           (concealed.isEmpty || !concealed.contains(u.id)) &&
-          CombatSystem.canHit(attacker, u)) {
+          CombatSystem.canHitIn(state, attacker, u)) {
+        if (u.isAir && AirGround.isParked(state, u)) {
+          // Troops on an airfield are hit before the aircraft parked there; of those the weakest first.
+          if (parked == null || u.currentHealth < parked.currentHealth) parked = u;
+          continue;
+        }
         first ??= u;
         if (u.isAir) firstAir ??= u;
         if (count < hits.length) {
@@ -90,6 +97,7 @@ class CombatRules {
         count++;
       }
     }
+    if (count == 0) return parked;
     if (count <= 32) return firstAir ?? first;
     final candidates = hits.sublist(0, count);
     candidates.sortSame((a, b) =>
@@ -424,6 +432,7 @@ class CombatRules {
       t == BuildingType.defensiveTower ||
       t == BuildingType.fortress ||
       t == BuildingType.flakTower ||
+      t == BuildingType.airfield ||
       t == BuildingType.cityCenter;
 
   /// Whether [b] is in breach: its health is below a quarter of its maximum
@@ -666,6 +675,7 @@ class CombatRules {
       DefensiveTower() => DefensiveTower(
           id: building.id, position: building.position, baseAttackValue: building.baseAttackValue, ownerID: newOwner),
       FlakTower() => FlakTower(id: building.id, position: building.position, ownerID: newOwner),
+      Airfield() => Airfield(id: building.id, position: building.position, ownerID: newOwner),
       _ => Fortress(id: building.id, position: building.position, ownerID: newOwner),
     };
     fresh = ResearchRules.shapeNewBuilding(state, newOwner, fresh);
@@ -679,6 +689,20 @@ class CombatRules {
   static int _levelAfterCapture(Building b) {
     final l = b.effectiveLevel ~/ TowerBalance.captureLevelDivisor;
     return l < 1 ? 1 : l;
+  }
+
+  /// [state] after the share [share] of an attack of [unit] hit the airfield [field] (what an attack had left after the
+  /// aircraft parked on it). A melee unit does not demolish.
+  static GameState airfieldHit(GameState state, Unit unit, Building field, double share) {
+    final full = unit.type == UnitType.virtualTower
+        ? ResearchRules.towerDamage(state, unit.ownerID, unit.combatCapability!.attackValue)
+        : damageToBuilding(state, unit, field);
+    var health = field.currentHealth - (full * share).round();
+    if (health <= 0) {
+      if (!isMeleeCapturer(unit)) return StrikeRules.onBuildingLost(state.withoutBuilding(field), field);
+      health = 1;
+    }
+    return state.copyWith(buildings: buildingsReplaced(state.buildings, field.id, (b) => b.copyWith(currentHealth: health)));
   }
 
   static GameState _damageWall(GameState state, Unit attacker, Wall wall) {

@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'air/air_bases.dart';
 import '../models/buildings/building.dart';
 import '../models/combat/combat_system.dart';
 import '../models/game/game_state.dart';
@@ -87,10 +90,19 @@ class AirRules {
     return slack != null && slack >= 0;
   }
 
-  /// End of round: aircraft out of fuel range are damaged (and fall when
-  /// nothing is left), aircraft on an airfield are fully repaired. A carrier
-  /// heals nothing: only an airfield does.
-  static GameState endOfRound(GameState state) {
+  /// The share of its maximum health an aircraft that did not fly gets back in a round.
+  static const double airfieldRepair = 0.35;
+  static const double carrierRepair = 0.15;
+
+  /// The ids of the aircraft of [state] that used their order this round.
+  static Set<String> flown(GameState state) => {
+        for (final u in state.units)
+          if (AirBases.isBased(u) && u.actionsLeft < u.maxActions) u.id,
+      };
+
+  /// End of round: aircraft out of fuel range are damaged (and fall when nothing is left), and those on a base that did
+  /// not fly ([flown]) are repaired in part.
+  static GameState endOfRound(GameState state, {Set<String> flown = const {}}) {
     var s = state;
     for (final unit in state.units.where((u) => u.isAir)) {
       if (!inFuelRange(s, unit)) {
@@ -98,14 +110,18 @@ class AirRules {
         s = CombatSystem.damageUnit(s, unit, damage, unit.ownerID, isTower: true);
         continue;
       }
-      final d = distanceToAirfield(s, unit);
-      if (d == 0 && unit.currentHealth < unit.maxHealth) {
-        final healed = unit.combatCapability != null
-            ? unit.copyWith(
-                combatCapability: unit.combatCapability!.copyWith(currentHealth: unit.maxHealth))
-            : (unit as CivilianUnit).copyWithBase(currentHealth: unit.maxHealth);
-        s = s.copyWith(units: s.units.map((u) => u.id == unit.id ? healed : u).toList());
-      }
+      if (!AirBases.isBased(unit) || flown.contains(unit.id) || unit.currentHealth >= unit.maxHealth) continue;
+      final share = AirBases.airfieldAt(s, unit.ownerID, unit.position) != null
+          ? airfieldRepair
+          : AirBases.carrierAt(s, unit.ownerID, unit.position) != null
+              ? carrierRepair
+              : 0.0;
+      if (share == 0) continue;
+      final health = math.min(unit.maxHealth, unit.currentHealth + (unit.maxHealth * share).round());
+      final healed = unit.combatCapability != null
+          ? unit.copyWith(combatCapability: unit.combatCapability!.copyWith(currentHealth: health))
+          : (unit as CivilianUnit).copyWithBase(currentHealth: health);
+      s = s.copyWith(units: s.units.map((u) => u.id == unit.id ? healed : u).toList());
     }
     return s;
   }

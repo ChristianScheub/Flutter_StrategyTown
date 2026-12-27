@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../models/buildings/building.dart';
 import '../../models/buildings/flak_tower.dart';
 import '../../models/combat/combat_system.dart';
+import '../../models/combat/counter_table.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
@@ -10,6 +11,7 @@ import '../diplomacy_rules.dart';
 import '../fog_of_war.dart';
 import '../research_rules.dart';
 import '../stealth_rules.dart';
+import 'air_ground.dart';
 import 'air_patrols.dart';
 
 /// Something that fires at passing aircraft: a flak tower, the flak of an airfield, or a unit built for it.
@@ -28,8 +30,8 @@ class AirEmplacement {
   /// How hard it hits, before the target counts: the order of two emplacements that are reached at the same time.
   final int attack;
 
-  /// What one shot does to [target].
-  final int Function(GameState state, Unit target) damage;
+  /// What one shot does to [target], met in flight ([airborne]) or where it stands.
+  final int Function(GameState state, Unit target, bool airborne) damage;
 
   const AirEmplacement({
     required this.id,
@@ -89,7 +91,10 @@ class AirDefence {
       range: range + ResearchRules.towerRangeBonus(state, owner),
       shots: math.max(0, shots - (state.shotsUsed[building.id] ?? 0)),
       attack: attack,
-      damage: (s, _) => ResearchRules.towerDamage(s, owner, attack),
+      damage: (s, target, airborne) {
+        final shot = ResearchRules.towerDamage(s, owner, attack);
+        return !airborne && AirGround.isParked(s, target) ? (shot * CounterTable.maxMatchup).round() : shot;
+      },
     );
   }
 
@@ -104,7 +109,7 @@ class AirDefence {
       range: unit.combatCapability?.attackRange ?? 0,
       shots: math.max(0, 1 - (state.shotsUsed[unit.id] ?? 0)),
       attack: unit.combatCapability?.attackValue ?? 0,
-      damage: (s, target) => CombatSystem.attackDamage(s, unit, target),
+      damage: (s, target, airborne) => CombatSystem.attackDamage(s, unit, target, airborne: airborne),
     );
   }
 
@@ -145,7 +150,7 @@ class AirDefence {
         }
         if (target == null) break;
         final unit = GameState.unitById(s.units, target.id)!;
-        s = CombatSystem.damageUnit(s, unit, e.damage(here, target), e.ownerId);
+        s = CombatSystem.damageUnit(s, unit, e.damage(here, target, false), e.ownerId);
       }
     }
     return s;

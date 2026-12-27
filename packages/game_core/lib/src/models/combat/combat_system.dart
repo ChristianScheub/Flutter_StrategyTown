@@ -1,9 +1,13 @@
 import '../../rules/laser_defence_rules.dart';
 import '../list_changes.dart';
+import '../buildings/building.dart';
+import '../map/position.dart';
 import '../resource/resource.dart';
 import '../units/civilian/unit_base_classes.dart';
 import '../units/unit.dart';
 import '../game/game_state.dart';
+import '../../rules/air/air_ground.dart';
+import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/era_rules.dart';
 import '../../rules/event_rules.dart';
@@ -37,9 +41,14 @@ class CombatSystem {
     if (!_canAttack(state, attacker, defender)) return state;
 
     final isTower = attacker.type == UnitType.virtualTower;
-    final damage = attackDamage(state, attacker, defender);
-    final after = damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
-    final hit = VeteranRules.afterHit(after, attacker, defender, killed: damage >= defender.currentHealth, own: true);
+    final GameState hit;
+    if (AirGround.isParked(state, defender)) {
+      hit = _strikeParked(state, attacker, defender, spentId: spentId);
+    } else {
+      final damage = attackDamage(state, attacker, defender);
+      final after = damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
+      hit = VeteranRules.afterHit(after, attacker, defender, killed: damage >= defender.currentHealth, own: true);
+    }
     return attacker.spec.splash > 0 ? _splash(hit, attacker, splashHits(state, attacker, defender)) : hit;
   }
 
@@ -60,7 +69,7 @@ class CombatSystem {
     final out = <Unit>[];
     for (final u in state.units) {
       if (u.id == target.id || u.position.manhattanDistance(at) > radius) continue;
-      if (!DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) || !canHit(attacker, u) || state.isEmbarked(u.id)) continue;
+      if (!DiplomacyRules.atWar(state, attacker.ownerID, u.ownerID) || !canHitIn(state, attacker, u) || state.isEmbarked(u.id)) continue;
       out.add(u);
     }
     return out;
@@ -92,13 +101,15 @@ class CombatSystem {
 
   /// What one attack of [attacker] does to [defender]: at least 1, with no
   /// upper limit (only [Resource.maxAmount], against integer overflow).
-  static int attackDamage(GameState state, Unit attacker, Unit defender) {
-    final raw = rawDamage(state, attacker, defender);
+  /// [airborne] says the defender is met in flight, wherever it stands in [state].
+  static int attackDamage(GameState state, Unit attacker, Unit defender, {bool airborne = false}) {
+    final parked = !airborne && AirGround.isParked(state, defender);
+    final raw = parked ? attacker.combatCapability!.attackValue : rawDamage(state, attacker, defender);
     // Research: attackers hit harder, defenders take less. The table says
     // which kinds of target a unit is especially good (or bad) against.
     final attack = 1 + ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final defence = 1 + ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
-    final kind = CounterTable.matchup(attacker.spec, defender.spec);
+    final kind = parked ? CounterTable.maxMatchup : CounterTable.matchup(attacker.spec, defender.spec);
     // A stealth unit that is not exposed strikes harder (x1.25, 6.2.2 rule 9): flat, whether or not the target's side sees it, so the
     // preview leaks no detector. 1.0 for every other attacker (the product is then what it was).
     final stealth = StealthRules.strikeFactor(state, attacker);
@@ -131,15 +142,30 @@ class CombatSystem {
 
   /// What one shot of [attacker] does to the units of a tile ([stack], in
   /// any order, all within its reach). The damage goes through them one after
-  /// the other in [stackOrder]: each unit takes the attack by its own
-  /// defence; one that falls passes on the rest of the shot (the share of the
-  /// attack left, by what the unit needed against what the shot would have
-  /// done to it). The result lists the units hit, in that order.
-  static List<StackHit> stackHits(GameState state, Unit attacker, List<Unit> stack) {
+  /// the other in [stackOrder], aircraft parked there after everything else:
+  /// each unit takes the attack by its own defence; one that falls passes on
+  /// the rest of the shot (the share of the attack left, by what the unit
+  /// needed against what the shot would have done to it). The result lists the
+  /// units hit, in that order.
+  static List<StackHit> stackHits(GameState state, Unit attacker, List<Unit> stack) =>
+      _through(state, attacker, _groundOrder(state, stack)).$1;
+
+  static List<Unit> _groundOrder(GameState state, List<Unit> stack) {
+    final parked = [for (final u in stack) if (u.isAir && AirGround.isParked(state, u)) u];
+    if (parked.isEmpty) return stackOrder(stack);
+    return [...stackOrder([for (final u in stack) if (!parked.contains(u)) u]), ...stackOrder(parked)];
+  }
+
+  /// The hits of one shot on [order], and the share of it left when every unit of [order] fell (else 0).
+  static (List<StackHit>, double) _through(GameState state, Unit attacker, List<Unit> order) {
     final hits = <StackHit>[];
     var left = 1.0; // the share of the shot not used up yet
-    for (final unit in stackOrder(stack)) {
-      if (!_canAttack(state, attacker, unit)) continue;
+    var fallen = 0;
+    for (final unit in order) {
+      if (!_canAttack(state, attacker, unit)) {
+        fallen++; // nothing this shot can stop at
+        continue;
+      }
       final full = attackDamage(state, attacker, unit);
       var dealt = hits.isEmpty ? full : (full * left).round();
       if (dealt < 1) break;
@@ -147,21 +173,54 @@ class CombatSystem {
       final kills = dealt >= unit.currentHealth;
       hits.add(StackHit(unit, dealt, kills));
       if (!kills) break;
+      fallen++;
       left -= unit.currentHealth / full;
       if (left <= 0) break;
     }
-    return hits;
+    return (hits, fallen == order.length && left > 0 ? left : 0);
   }
 
-  /// [attacker] fires one shot at the tile of [stack] ([stackHits]).
+  /// [attacker] fires one shot at the tile of [stack] ([stackHits]). What is left of a shot after the aircraft parked on an
+  /// airfield hits the airfield.
   static GameState performStackAttack(GameState state, Unit attacker, List<Unit> stack) {
+    if (stack.isEmpty) return state;
+    final order = _groundOrder(state, stack);
+    final (hits, left) = _through(state, attacker, order);
     var s = state;
     final isTower = attacker.type == UnitType.virtualTower;
-    for (final hit in stackHits(state, attacker, stack)) {
+    for (final hit in hits) {
       s = damageUnit(s, hit.unit, hit.damage, attacker.ownerID, isTower: isTower);
       s = VeteranRules.afterHit(s, attacker, hit.unit, killed: hit.killed, own: true);
     }
-    return s;
+    return AirGround.isParked(state, order.last) ? _overflow(s, attacker, order.last.position, left) : s;
+  }
+
+  /// One attack on the parked aircraft [aimed]: what is left when it falls goes on through the others parked there and
+  /// then into the airfield.
+  static GameState _strikeParked(GameState state, Unit attacker, Unit aimed, {String? spentId}) {
+    final others = [
+      for (final u in state.units)
+        if (u.id != aimed.id && u.position == aimed.position && u.ownerID == aimed.ownerID && AirGround.isParked(state, u)) u,
+    ];
+    final (hits, left) = _through(state, attacker, [aimed, ...stackOrder(others)]);
+    var s = state;
+    for (final hit in hits) {
+      s = damageUnit(s, hit.unit, hit.damage, attacker.ownerID, isTower: false, spentId: spentId);
+      s = VeteranRules.afterHit(s, attacker, hit.unit, killed: hit.killed, own: true);
+    }
+    return _overflow(s, attacker, aimed.position, left);
+  }
+
+  /// [state] after the share [left] of an attack of [attacker] reached the airfield at [at]. A melee unit and no share
+  /// bring it below 1 health.
+  static GameState _overflow(GameState state, Unit attacker, Position at, double left) {
+    if (left <= 0) return state;
+    for (final b in state.buildings) {
+      if (b.type != BuildingType.airfield || b.position != at) continue;
+      if (!DiplomacyRules.atWar(state, attacker.ownerID, b.ownerID)) continue;
+      return CombatRules.airfieldHit(state, attacker, b, left);
+    }
+    return state;
   }
 
   /// Every contribution to one attack of [attacker] on [defender], in the
@@ -254,10 +313,14 @@ class CombatSystem {
   static bool canHit(Unit attacker, Unit defender) =>
       !defender.spec.expendable && (!defender.isAir || attacker.spec.hitsAir);
 
+  /// [canHit] as things stand: an aircraft parked on an airfield is a target for every attacker.
+  static bool canHitIn(GameState state, Unit attacker, Unit defender) =>
+      canHit(attacker, defender) || defender.isAir && AirGround.isParked(state, defender);
+
   static bool _canAttack(GameState state, Unit attacker, Unit defender) {
     if (attacker.combatCapability == null) return false;
     if (!DiplomacyRules.atWar(state, attacker.ownerID, defender.ownerID)) return false;
-    if (!canHit(attacker, defender)) return false;
+    if (!canHitIn(state, attacker, defender)) return false;
     if (!attacker.combatCapability!.canAttackAt(attacker.position, defender.position)) {
       return false;
     }

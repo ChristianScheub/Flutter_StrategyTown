@@ -1,3 +1,4 @@
+import 'air/air_bases.dart';
 import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'heal_zones.dart';
@@ -25,7 +26,8 @@ class HealingRules {
     final anywhere = <String, bool>{};
     return [
       for (final u in units)
-        u.currentHealth >= u.maxHealth || (blocked != null && blocked(u))
+        // Aircraft are repaired on their base and only there ([AirRules.endOfRound]).
+        u.currentHealth >= u.maxHealth || AirBases.isBased(u) || (blocked != null && blocked(u))
             ? u
             : _healed(
                 u,

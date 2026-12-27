@@ -1,3 +1,4 @@
+import '../../rules/air/air_losses.dart';
 import '../../rules/objectives/objective_rules.dart';
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
@@ -110,12 +111,13 @@ class TurnService extends BaseGameService {
       // Countdowns that are over hand their realm on before the players who
       // are out are removed (see [CapitalRules]).
       next = CapitalRules.endOfRound(next, next.nextTurn()).withoutEliminatedAssets();
+      next = AirLosses.settle(state, next);
       next = AirOrders.prunePatrols(next);
     } finally {
       UpkeepRules.deserterLog = null;
     }
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)', starved: deserters);
-    if (mission) next = ObjectiveRules.endOfRound(state, next, starved: deserters!);
+    if (mission) next = AirLosses.settle(state, ObjectiveRules.endOfRound(state, next, starved: deserters!));
     // With fog of war every player remembers what it sees at the round's end.
     var seen = FogRules.endOfRound(next, round: state.turn);
     // The next turn of a person begins with the new round, after what its scouts saw was remembered; a computer
