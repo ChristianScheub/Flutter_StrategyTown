@@ -144,7 +144,7 @@ is approved.
 | R-16 | An airfield holds 8 aircraft at level 1 and one more per level | MUST | D-29 |
 | R-17 | An airfield with aircraft on it cannot be demolished, and the game says why | MUST | D-27 |
 | R-18 | The computer players build air defence to match the enemy aircraft they see | MUST | D-36 |
-| R-19 | The map shows how far air defence shoots and how far radar sees, as a tower's reach today | MUST | D-40 |
+| R-19 | The defence view shows how far all own air defence shoots and how far radar sees, and a selected one shows its own | MUST | D-40 |
 | R-20 | The radius grows with the air mastery, not with the level of the airfield | MUST | D-41 |
 
 Non-functional requirements:
@@ -185,7 +185,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 |---|---|---|
 | Attack | Armed aircraft | Tap a target, "Angreifen" (attack) in the combat preview: the hits land at once, the flight returns in the same turn |
 | Scout | Scout plane, recon drone, AWACS, airship, helicopters, combat drone | Reveals the area around the target until the owner's next turn (today's vision value: scout plane 8, AWACS 14) |
-| Patrol | Fighters, AWACS, maritime patrol bomber, ASW helicopter | Guards an area of radius 3 (proposal) until the owner's next turn: fighters intercept, AWACS finds stealth aircraft, ASW aircraft find submarines. Only a patrolling fighter intercepts |
+| Patrol | Fighters, AWACS, maritime patrol bomber, ASW helicopter | Until the owner's next turn. Fighters intercept in an area of radius 3 (proposal); only a patrolling fighter intercepts. AWACS finds stealth aircraft and ASW aircraft find submarines with their own detection reach (AWACS: 9 against stealth bombers), measured from the centre of the patrol, not from the base (proposal) |
 | Relocate | Every aircraft | Another own base up to twice the radius (proposal); it becomes the new home |
 | Jump | Transport plane | Paratroopers land on visible free tiles within the radius and act in the next round |
 | Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius |
@@ -257,9 +257,9 @@ an emplacement has used come back when the round ends.
 - The path is the one the radius counts (the shortest one around closed land, with a fixed tie-break); the player does
   not pick it (proposal). The preview shows all air defence on it that the player knows of.
 - **A stealth aircraft is shot at only where the defender's side sees it and the air defence reaches it** (D-39): radar
-  and air defence have to overlap. Detection works as today. A stealth bomber or fighter is found by a flak tower,
-  an airfield or a mobile radar from 2 tiles, from 3 with the radar technology and from 6 with AESA radar; by an AWACS
-  from 5, 6 and 9; SAM launchers, mobile
+  and air defence have to overlap. Detection works as today. A stealth bomber or fighter is found by a flak tower or
+  an airfield from 3 tiles with the radar technology (which flak towers and mobile radar need anyway) and from 6 with
+  AESA radar; by a mobile radar from 5 and 8 (D-42); by an AWACS, which needs AESA radar, from 9; SAM launchers, mobile
   flak and flak cruisers find nothing themselves and need one of these. A stealth drone is found from farther (4 tiles
   by a flak tower).
 - The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
@@ -299,7 +299,7 @@ an emplacement has used come back when the round ends.
 | Value | Today | With this concept |
 |---|---|---|
 | Radius | the fuel value of the type | generous (D-15). Start value per type: today's fuel value or twice today's actions, whichever is larger (proposal), see [21.1](#211-todays-aircraft): for example fighter 14, bomber 12, jet fighter 18, stealth bomber 18 |
-| Radius bonus | `level ~/ 2` of the airfield added to the fuel range | none from the airfield level; +1 per 2 levels of air mastery, at most +5 (proposal), for every aircraft, from airfields and carriers (D-41) |
+| Radius bonus | `level ~/ 2` of the airfield added to the fuel range | none from the airfield level; +1 per 2 levels of air mastery, at most +5, for every aircraft, from airfields and carriers (D-41) |
 | Patrol radius | none | 3 (proposal) |
 | Relocation range | movement | twice the radius (proposal) |
 | Emergency flight (patrolling aircraft only) | none | up to twice the radius, half health |
@@ -307,6 +307,7 @@ an emplacement has used come back when the round ends.
 | Flak tower shots per round | 1 | 1 at levels 1 to 7, 2 from level 8, 3 from level 15, as a tower's (D-16) |
 | Flak tower range | 6, plus research | 6, plus research, +1 from level 8, +1 from level 15 (proposal) |
 | Flak tower attack | 18 × (1 + 0.3 × (level − 1)) | unchanged |
+| Mobile radar detection, base value | 5 (3 tiles against stealth fighters and bombers with radar, 6 with AESA radar) | 7: 5 tiles, 8 with AESA radar (D-42) |
 | Airfield seats | no limit | 8 at level 1, +1 per level (D-29) |
 | Airfield flak | none | from airfield level 8, like a flak tower of level 1; one flak level more for level 9 and 10 (proposal) |
 | Carrier seats | 5 + navy mastery | unchanged |
@@ -322,11 +323,20 @@ not grow with its level today (5, plus research); the range steps of the flak ar
 - **Map.** Parked aircraft have no figure; their base carries a badge with the number of aircraft. A filled dot means at least one is ready, an empty ring
   means none is. Figures appear only in flight (6.2). The badges do not overlap city names or unit counters; enemy badges are shown only where the player
   sees. The form `3/8` is used only when relocating and in the airfield or carrier card, the map always shows the plain count.
-- **Reach of air defence and radar** (D-40). A selected own flak tower, airfield with flak, mobile flak, SAM
-  launcher, flak cruiser or radar shows on the map how far it shoots or sees, the way a selected tower does today
-  (reuse the reach rings of `flutter_app/lib/ui3d/render/defense_view.dart`); the defence view shows all own ones.
-  Radar reach is drawn in its own style and means where it finds a stealth bomber or fighter (proposal). Known enemy
-  air defence shows in the preview of a flight.
+- **Reach of air defence and radar** (D-40). The defence view (the "Abwehr" button; today towers, fortresses and flak
+  towers only) shows both for everything of one's own:
+  - **how far it shoots**: towers, fortresses and flak towers as today, and new the airfield flak, mobile flak, SAM
+    launchers and flak cruisers;
+  - **how far radar sees**, in its own style: flak towers, airfields (also without flak), mobile radar and a patrolling
+    AWACS, as far as they find a stealth bomber or fighter (proposal). Where this overlaps a shooting reach, a stealth
+    aircraft can be hit.
+  Selecting one of them shows its own reaches, as a tower does today. The message of the view counts all of them, not
+  only towers. Reuse `flutter_app/lib/ui3d/render/defense_view.dart`; it draws rings for buildings today and has to take
+  units too. The codex says the radar reach against stealth, not only the base value, from which the stealth of the
+  target is subtracted (proposal). Known enemy air defence shows in the preview of a flight.
+  A small legend names the two styles while they show (proposal). Drawn in [`images/09`](images/09-defence-view.png)
+  and [`images/10`](images/10-flak-tower.png). To settle with the UX expert: today's reach of a tower looks almost the
+  same as the area of one's own land (Q-14).
 - **Reach, patrol and targets** are dashed lines, never drawn like country borders; targets carry a crosshair.
   Running patrols stay visible.
 - **Selecting.** A tap on the badge opens the hangar (48 dp hit area). If other things are on the tile, the tile
@@ -358,6 +368,8 @@ New and changed texts (German as proposed; English as a first draft, to be revie
 | Report | Luftangriff: Panzer −38 LP / Patrouille: Bomber abgefangen (−24 LP) | Air strike: Tank −38 HP / Patrol: bomber intercepted (−24 HP) |
 | Orders | Tippe ein Feld an. / Tippe ein freies Feld an (bis 16 Felder). | Tap a tile. / Tap a free tile (up to 16 tiles). |
 | Demolish warning | Hier stehen noch Flieger. Verlege sie erst. | There are still aircraft here. Relocate them first. |
+| Legend of the defence view | Flugabwehr schießt / Radar findet Tarnkappe | Air defence fires / Radar finds stealth |
+| Card of air defence | Schießt {n} Felder weit (nur auf Flugzeuge). / Findet Tarnkappenflugzeuge: {n} Felder. | Fires {n} tiles (aircraft only). / Finds stealth aircraft: {n} tiles. |
 
 The report texts avoid declension, and a number and "LP" never break apart.
 
@@ -447,6 +459,8 @@ left and landscape (844×390) on the right, in German.
 | 6 | [`images/06-carrier.png`](images/06-carrier.png) | Carrier hangar with a heavy bomber | mock-up |
 | 7 | [`images/07-paradrop.png`](images/07-paradrop.png) | Paratrooper jump: the chosen landing tile | mock-up |
 | 8 | [`images/08-round-report.png`](images/08-round-report.png) | Round report with air fights and jumps | mock-up, on the real report |
+| 9 | [`images/09-defence-view.png`](images/09-defence-view.png) | Defence view on: air defence (flak tower, airfield of level 8, mobile flak) solid, radar (flak tower, airfield, mobile radar) dashed, a legend | mock-up, reach style of today's tower |
+| 10 | [`images/10-flak-tower.png`](images/10-flak-tower.png) | A flak tower tapped: both of its reaches and two lines of text | mock-up |
 
 ![Aircraft selected: squad size and orders](images/02-aircraft-selected.png)
 
@@ -461,6 +475,14 @@ left and landscape (844×390) on the right, in German.
 ![Paratrooper jump](images/07-paradrop.png)
 
 ![Round report](images/08-round-report.png)
+
+![Defence view with air defence and radar](images/09-defence-view.png)
+
+![A selected flak tower](images/10-flak-tower.png)
+
+In the pictures 9 and 10 the radar technology is researched: flak tower and airfield flak shoot 8 tiles, mobile flak 3;
+against a stealth bomber or fighter, tower and airfield see 3 tiles and the mobile radar 5. The small blue area around
+the city is the player's land, not a reach.
 
 The spread of several paratroopers over neighbouring tiles (6.6) is
 **not** drawn yet. The airlift of the transport helicopter works like the jump and is not drawn either. The images
@@ -526,7 +548,8 @@ confirmed; the alternative of each is in section 10.
 | D-38 | 2026-12-27 | Air defence can shoot at an aircraft during the whole flight, not only at the target | Owner | Decided |
 | D-39 | 2026-12-27 | A stealth aircraft can only be shot at where radar sees it and air defence reaches it | Owner | Decided |
 | D-40 | 2026-12-27 | The reach of air defence and radar is shown in the game, simply, like a tower's, reusing what exists | Owner | Decided |
-| D-41 | 2026-12-27 | The airfield level no longer adds radius; the air mastery does, and it may get more expensive if needed | Owner: a high airfield would make carriers almost superfluous | Decided |
+| D-41 | 2026-12-27 | The airfield level no longer adds radius; the air mastery does, +1 per 2 levels and at most +5, and it may get more expensive if needed | Owner: a high airfield would make carriers almost superfluous | Decided |
+| D-42 | 2026-12-27 | The mobile radar finds stealth aircraft from farther: base 7 instead of 5, so 5 tiles with radar and 8 with AESA radar against a stealth bomber | Owner | Decided |
 
 ## 10. Alternatives considered
 
@@ -752,6 +775,8 @@ flowchart TD
 | Q-10 | Demolishing an own airfield with aircraft on it would lose them. | refuse, or allow with a warning | | | Closed: refused, with a warning (D-27) |
 | Q-11 | How is an airfield captured? | (a) as today, a unit walks onto it; (b) like a flak tower | | | Closed: like a flak tower (D-25, D-26) |
 | Q-12 | Does air defence fire only when it reaches the target, or also at aircraft that pass it on the way? | (a) only at the target; (b) along the whole flight path | | | Closed: (b) (D-38) |
+| Q-13 | Is the reach of the mobile radar against stealth aircraft too short? | (a) as today; (b) base 7 | | | Closed: (b) (D-42) |
+| Q-14 | A tower's reach looks almost like the area of one's own land. Does the reach of air defence need its own look? | (a) as a tower today; (b) its own colour for shooting reach | (b), to ask the UX expert | Before stage 3 | Open |
 
 ## 16. Implementation plan
 
@@ -839,6 +864,11 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Stealth may fly over everything and is shot at when detected (D-37); air defence during the turn made explicit; Q-12 opened. |
 | 2026-12-27 | Air defence along the whole flight, stealth only where radar and air defence overlap, both reaches shown on the map (D-38 to D-40). |
 | 2026-12-27 | Radius bonus moved from the airfield level to the air mastery (D-41). |
+| 2026-12-27 | Mastery bonus capped at +5; radar reaches corrected (mobile radar and flak tower need the radar technology); Q-13 opened. |
+| 2026-12-27 | The mobile radar reaches farther (D-42). |
+| 2026-12-27 | A patrolling AWACS or ASW aircraft measures its detection reach from the patrol centre (proposal). |
+| 2026-12-27 | Spelled out what the defence view shows of air defence and radar (D-40). |
+| 2026-12-27 | Mock-ups of the defence view and a selected flak tower (images 9 and 10); Q-14 opened. |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
