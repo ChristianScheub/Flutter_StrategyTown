@@ -5,6 +5,7 @@ import '../../l10n/app_texts.dart';
 import 'era_moment.dart';
 import 'feel.dart';
 import 'hud_style.dart';
+import 'mission_lose.dart';
 import 'part_news.dart';
 import 'scroll_hint.dart';
 
@@ -89,6 +90,9 @@ class PartStamp extends StatelessWidget {
                         gap,
                         Text(context.t('campaign:newGoal', count: goals.length, args: {'goals': goals.join(context.t('common:listAnd'))}),
                             textAlign: TextAlign.center, style: text.copyWith(fontWeight: FontWeight.w700)),
+                        gap,
+                        // The goals that begin come with what loses them.
+                        LoseBlock(news.mission, size: 14, align: TextAlign.center),
                         if (news.newEnemies) ...[
                           gap,
                           Text(context.t('campaign:newEnemies'), textAlign: TextAlign.center, style: text),

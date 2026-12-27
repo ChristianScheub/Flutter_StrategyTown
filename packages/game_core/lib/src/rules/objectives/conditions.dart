@@ -182,6 +182,18 @@ final class Fired implements Condition {
   bool holds(ObjectiveView view) => view.progress.fired.contains(trigger);
 }
 
+/// The trigger [trigger] has given notice and not fired yet; with [within], at most so many rounds before it fires.
+final class Announced implements Condition {
+  const Announced(this.trigger, {this.within});
+  final String trigger;
+  final int? within;
+  @override
+  bool holds(ObjectiveView view) {
+    final due = view.progress.due[trigger];
+    return due != null && (within == null || due - view.state.turn <= within!);
+  }
+}
+
 /// The stage [stage] is the current one.
 final class InStage implements Condition {
   const InStage(this.stage);

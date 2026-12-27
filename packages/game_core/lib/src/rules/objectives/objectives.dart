@@ -101,6 +101,16 @@ final class Hint {
   final Condition? done;
 }
 
+/// Something the player is told with a card the moment [when] begins to hold (`campaign:<mission>.notice.<id>`), once
+/// at a time; [at] is the place it shows on the map. Only for the screens: nothing in the rules reads it.
+final class Notice {
+  const Notice(this.id, this.when, {this.at});
+
+  final String id;
+  final Condition when;
+  final Position? at;
+}
+
 /// What the app shows of a great battle, a mission played in acts (its stages) against an army that breaks.
 /// Only for the screens: nothing in the rules reads it.
 final class Battle {
@@ -177,6 +187,7 @@ final class Objectives {
     this.stars = const [],
     this.locks = const Locks(),
     this.hints = const [],
+    this.notices = const [],
     this.triggers = const [],
     this.orders = const [],
     this.battle,
@@ -199,6 +210,7 @@ final class Objectives {
   final List<Goal> stars;
   final Locks locks;
   final List<Hint> hints;
+  final List<Notice> notices;
 
   /// Triggers of the whole mission, checked in every stage after the stage's own (an army that breaks).
   final List<Trigger> triggers;
