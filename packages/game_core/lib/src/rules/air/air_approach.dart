@@ -57,17 +57,18 @@ class AirApproach {
       return -1;
     }
 
-    /// Whether [defender], at peace, fires at [flyer] over its own closed land (a detected stealth aircraft).
-    bool overOwnLand(String defender, Unit flyer, bool Function(Position) reaches) {
-      if (flyer.spec.stealth == null || defender == flyerOwner) return false;
+    /// Where [defender], at peace, may fire: at a detected stealth aircraft over the defender's own closed land.
+    int peaceEntry(String defender, bool Function(Position) reaches, Unit flyer) {
+      if (flyer.spec.stealth == null || defender == flyerOwner) return -1;
+      if (!TerritoryRules.isClosed(s, flyerOwner, defender)) return -1;
       final land = Territory.of(s);
-      if (!TerritoryRules.isClosed(s, flyerOwner, defender)) return false;
-      return path.any((p) => land.ownerAt(p) == defender && reaches(p) && AirDefence.sees(s, defender, flyer, p));
+      return entry(defender, (p) => land.ownerAt(p) == defender && reaches(p), flyer);
     }
 
     void hit(Unit target, int damage, String shooterId, String shooterOwner, String shooterType, Position at,
         {bool byTower = true}) {
-      s = CombatSystem.damageUnit(s, target, damage, shooterOwner, isTower: byTower);
+      // The unit as the list has it: its position stays that of its base.
+      s = CombatSystem.damageUnit(s, GameState.unitById(s.units, target.id)!, damage, shooterOwner, isTower: byTower);
       final killed = GameState.unitById(s.units, target.id) == null;
       if (killed) shotDown.add(target.id);
       hits.add(AirHit(
@@ -87,16 +88,11 @@ class AirApproach {
     for (final e in AirDefence.ready(s)) {
       final war = AirDefence.hostile(s, e.ownerId, flyerOwner);
       int? first;
-      var peaceful = false;
       for (final flyer in alive()) {
-        if (!war) {
-          if (!overOwnLand(e.ownerId, flyer, e.reaches)) continue;
-          peaceful = true;
-        }
-        final i = entry(e.ownerId, e.reaches, flyer);
+        final i = war ? entry(e.ownerId, e.reaches, flyer) : peaceEntry(e.ownerId, e.reaches, flyer);
         if (i >= 0 && (first == null || i < first)) first = i;
       }
-      if (first != null) entered.add((first, e, peaceful));
+      if (first != null) entered.add((first, e, !war));
     }
     entered.sortSame((a, b) {
       if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
@@ -105,8 +101,9 @@ class AirApproach {
     });
     for (final (_, e, peaceful) in entered) {
       final already = <String>{};
+      int at(Unit f) => peaceful ? peaceEntry(e.ownerId, e.reaches, f) : entry(e.ownerId, e.reaches, f);
       for (var shot = 0; shot < e.shots; shot++) {
-        final reachable = [for (final f in alive()) if (entry(e.ownerId, e.reaches, f) >= 0) f];
+        final reachable = [for (final f in alive()) if (at(f) >= 0) f];
         if (reachable.isEmpty) break;
         var target = reachable.where((f) => !already.contains(f.id)).firstOrNull;
         if (target == null) {
@@ -116,7 +113,9 @@ class AirApproach {
         already.add(target.id);
         shotsUsed[e.id] = (shotsUsed[e.id] ?? 0) + 1;
         if (peaceful) incidents.add((flyerOwner, e.ownerId));
-        hit(target, e.damage(s, target), e.id, e.ownerId, e.type, path[entry(e.ownerId, e.reaches, target)]);
+        final where = path[at(target)];
+        // (worked out where it is met, not where its base is)
+        hit(target, e.damage(s, target.copyWith(position: where)), e.id, e.ownerId, e.type, where);
       }
     }
 
@@ -142,21 +141,23 @@ class AirApproach {
       if (target == null) continue;
       shotsUsed[fighter.id] = 1;
       fought.add(fighter.id);
-      hit(target, CombatSystem.attackDamage(s, fighter, target), fighter.id, fighter.ownerID, fighter.type.name,
-          path[entry(fighter.ownerID, reaches, target)], byTower: false);
+      final where = path[entry(fighter.ownerID, reaches, target)];
+      hit(target, CombatSystem.attackDamage(s, fighter, target.copyWith(position: where)), fighter.id, fighter.ownerID,
+          fighter.type.name, where, byTower: false);
     }
 
-    // Each surviving escort hits one interceptor once.
+    // Each surviving escort hits one interceptor once: each another one while there are enough.
+    var turn = 0;
     for (final escort in alive().where((f) => escortIds.contains(f.id))) {
-      final target = fought
-          .map((id) => GameState.unitById(s.units, id))
-          .whereType<Unit>()
-          .firstOrNull;
-      if (target == null) break;
-      fought.remove(target.id);
+      final left = [
+        for (final id in fought)
+          if (GameState.unitById(s.units, id) case final u?) u,
+      ];
+      if (left.isEmpty) break;
+      final target = left[turn++ % left.length];
       final centre = AirPatrols.of(state, target)!.centre;
-      hit(target, CombatSystem.attackDamage(s, escort, target), escort.id, escort.ownerID, escort.type.name, centre,
-          byTower: false);
+      hit(target, CombatSystem.attackDamage(s, escort, target.copyWith(position: centre)), escort.id, escort.ownerID,
+          escort.type.name, centre, byTower: false);
     }
 
     s = s.copyWith(shotsUsed: shotsUsed);

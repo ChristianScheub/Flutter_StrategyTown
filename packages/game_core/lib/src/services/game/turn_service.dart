@@ -110,11 +110,6 @@ class TurnService extends BaseGameService {
       // Countdowns that are over hand their realm on before the players who
       // are out are removed (see [CapitalRules]).
       next = CapitalRules.endOfRound(next, next.nextTurn()).withoutEliminatedAssets();
-      // The next turn of a person begins with the new round; a computer player's begins as it is moved (its
-      // patrols have to last through the turn of the people).
-      for (final player in next.playerManager.allPlayers) {
-        if (!player.isAI) next = AirOrders.beginTurn(next, player.id);
-      }
       next = AirOrders.prunePatrols(next);
     } finally {
       UpkeepRules.deserterLog = null;
@@ -122,7 +117,13 @@ class TurnService extends BaseGameService {
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)', starved: deserters);
     if (mission) next = ObjectiveRules.endOfRound(state, next, starved: deserters!);
     // With fog of war every player remembers what it sees at the round's end.
-    return withRoundStats(FogRules.endOfRound(next, round: state.turn), state.turn);
+    var seen = FogRules.endOfRound(next, round: state.turn);
+    // The next turn of a person begins with the new round, after what its scouts saw was remembered; a computer
+    // player's begins as it is moved (its patrols have to last through the turn of the people).
+    for (final player in seen.playerManager.allPlayers) {
+      if (!player.isAI) seen = AirOrders.beginTurn(seen, player.id);
+    }
+    return withRoundStats(seen, state.turn);
   }
 
   /// [state] with the statistics of the round [round] that just ended added

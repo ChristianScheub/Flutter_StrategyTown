@@ -153,4 +153,67 @@ void main() {
       expect(find(next, heli)!.position, pos(0, 0));
     });
   });
+
+  group('what is known and what counts', () {
+    test('a patrolling AWACS detects from its patrol, not from its base', () {
+      final base = building(BuildingType.airfield, -20, 8, 'ai');
+      final awacs = unit(UnitType.awacs, -20, 8, 'ai');
+      final sam = unit(UnitType.samLauncher, 6, 3, 'ai');
+      final bomber = unit(UnitType.stealthBomber, 0, 0);
+      final target = unit(UnitType.legionary, 12, 0, 'ai');
+      final s = world(units: [awacs, sam, bomber, target], buildings: [home, base]);
+      expect(AirMissions.attack(s, 'player', [bomber.id], pos(12, 0)).$2!.hits, isEmpty);
+      final watching = s.copyWith(patrols: [Patrol(unitId: awacs.id, ownerId: 'ai', centre: pos(6, 1))]);
+      expect(AirMissions.attack(watching, 'player', [bomber.id], pos(12, 0)).$2!.hits, isNotEmpty);
+    });
+
+    test('what a scout uncovered is remembered after the round', () {
+      final scout = unit(UnitType.scoutPlane, 0, 0);
+      final barracks = building(BuildingType.barracks, 24, 0, 'ai');
+      // A city, so that the player is not out at the round's end.
+      final city = building(BuildingType.cityCenter, -10, 0);
+      final s = world(units: [scout], buildings: [home, city, barracks]).copyWith(fogOfWar: true);
+      final next = TurnService.finishRound(run(s, AirScout('player', [scout.id], pos(16, 0))));
+      expect(next.reveals, isEmpty);
+      expect(Perception.remembered(next, 'player').map((m) => m.building.id), contains(barracks.id));
+    });
+
+    test('an attack that can do nothing is refused and nothing flies', () {
+      final fighter = unit(UnitType.fighter, 0, 0);
+      final farm = building(BuildingType.farm, 8, 0, 'ai');
+      final s = world(units: [fighter], buildings: [home, farm]);
+      expect(executeCommand(s, AirAttack('player', [fighter.id], pos(8, 0))).ok, isFalse);
+    });
+
+    test('each surviving escort hits one interceptor', () {
+      final bomber = unit(UnitType.bomber, 0, 0);
+      final escorts = [unit(UnitType.fighter, 0, 0), unit(UnitType.fighter, 0, 0)];
+      final target = unit(UnitType.legionary, 12, 0, 'ai');
+      final guard = unit(UnitType.fighter, 6, 6, 'ai');
+      final enemyHome = building(BuildingType.airfield, 6, 6, 'ai');
+      var s = world(units: [bomber, ...escorts, target, guard], buildings: [home, enemyHome]);
+      s = s.copyWith(patrols: [Patrol(unitId: guard.id, ownerId: 'ai', centre: pos(6, 1))]);
+      final report = AirMissions.attack(s, 'player', [bomber.id], pos(12, 0), escortIds: [for (final e in escorts) e.id]).$2!;
+      expect(report.hits.where((h) => h.targetId == guard.id), hasLength(2));
+    });
+
+    test('an enemy seen over its patrol does not give its base away', () {
+      final base = building(BuildingType.airfield, 30, 10, 'ai');
+      final guard = unit(UnitType.fighter, 30, 10, 'ai');
+      final own = unit(UnitType.legionary, 0, 0);
+      final s = world(units: [own, guard], buildings: [base])
+          .copyWith(fogOfWar: true, patrols: [Patrol(unitId: guard.id, ownerId: 'ai', centre: pos(8, 0))]);
+      final view = Perception.of(s, 'player');
+      expect(find(view, guard)!.position, pos(8, 0));
+    });
+
+    test('flights are saved and compare equal', () {
+      final bomber = unit(UnitType.bomber, 0, 0);
+      final target = unit(UnitType.legionary, 8, 0, 'ai');
+      final next = run(world(units: [bomber, target], buildings: [home]), AirAttack('player', [bomber.id], pos(8, 0)));
+      final back = GameEvents.fromJson(next.events.toJson());
+      expect(back.airFlights, next.events.airFlights);
+      expect(back.airFlights, hasLength(1));
+    });
+  });
 }

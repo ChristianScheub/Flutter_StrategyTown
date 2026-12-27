@@ -391,13 +391,18 @@ class CombatRules {
 
   /// Whether [attacker] could attack [target] right now.
   static bool canAttack(GameState state, Unit attacker, Position target) {
+    // Patrolling aircraft are where their patrol is, as in [attack].
+    state = AirPatrols.deployed(state);
     final cap = attacker.combatCapability;
     if (cap == null || !attacker.canAct || SwimRules.isSwimming(state, attacker) || !StrikeRules.canLaunch(state, attacker)) {
       return false;
     }
     if (!cap.canAttackAt(attacker.position, target)) return false;
     if (attacker.spec.nuclearBlast) return state.map.isValidPosition(target);
-    if (targetAt(state, attacker, target) != null) return true;
+    if (targetAt(state, attacker, target) case final defender?) {
+      // A unit that fired at passing aircraft has no shot left for them.
+      return !(defender.isAir && AirDefence.units.contains(attacker.type) && (state.shotsUsed[attacker.id] ?? 0) > 0);
+    }
     if (attacker.spec.role == CombatRole.gas) return false;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
     return building != null &&

@@ -188,7 +188,7 @@ class StealthRules {
   /// the units stand.
   static bool detectedAt(GameState state, Set<String> side, Position at, Stealth stealth, {String? owner}) {
     if (Vision.sideHasAgi(state, side)) return true;
-    final units = state.units;
+    final units = AirPatrols.deployed(state).units;
     final medium = stealth.medium, signature = stealth.signature;
     var bonus = 0;
     for (final p in side) {

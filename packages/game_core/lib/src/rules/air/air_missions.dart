@@ -58,11 +58,12 @@ class AirMissions {
   }
 
   /// Whether [player] may aim at [target]: what it sees, or a building it remembers.
-  static bool knows(GameState state, String player, Position target) {
-    if (!state.fogOfWar) return true;
-    if (Vision.of(AirPatrols.deployed(state), player).sees(target)) return true;
-    return state.fogMemory[player]?.buildings.values.any((b) => b.building.position == target) ?? false;
-  }
+  static bool knows(GameState state, String player, Position target) =>
+      sees(state, player, target) || Perception.remembered(state, player).any((m) => m.building.position == target);
+
+  /// Whether [player] sees [target] now.
+  static bool sees(GameState state, String player, Position target) =>
+      !state.fogOfWar || Vision.of(state, player).sees(target);
 
   /// [state] with the flight noted for the round report.
   static GameState _noted(GameState state, AirOrder order, Unit unit, int count, Position to, AirReport report) =>
@@ -99,34 +100,35 @@ class AirMissions {
       }
       escorts.addAll(found);
     }
-    final (path, pathError) = pathTo(state, squad.first, target);
+    // One way for the whole flight: that of an aircraft that has to keep out of closed land, when there is one.
+    final slowest = [...squad, ...escorts].where((u) => u.spec.stealth == null).firstOrNull ?? squad.first;
+    final (path, pathError) = pathTo(state, slowest, target);
     if (path == null) return _no(state, pathError!);
-    for (final escort in escorts) {
-      final (_, tooFar) = pathTo(state, escort, target);
-      if (tooFar != null) return _no(state, tooFar);
+    for (final flyer in [squad.first, ...escorts]) {
+      if (path.length - 1 > AirFlight.radiusOf(state, flyer)) return _no(state, ActionError.outOfRange);
     }
-    if (!knows(state, playerId, target) || !_hasTarget(state, squad.first, target)) {
-      return _no(state, ActionError.nothingToAttack);
-    }
+    if (!knows(state, playerId, target)) return _no(state, ActionError.nothingToAttack);
+    // Refused before anything flies when the strike could not do anything.
+    final over = path.length > 1 ? path[path.length - 2] : path.first;
+    final tried = _strike(state, playerId, ids.first, over, target);
+    if (!tried.ok) return _no(state, tried.error!);
     final bases = {for (final u in [...squad, ...escorts]) u.id: u.position};
     var (next, report) = AirApproach.fly(state, [...escortIds, ...ids], path, escortIds: escortIds.toSet());
     // The squad strikes one after another; when the target is gone the rest hits what is still there.
-    final over = path.length > 1 ? path[path.length - 2] : path.first;
     for (final id in ids) {
       if (GameState.unitById(next.units, id) == null) continue;
-      final at = AirPatrols.deployed(next);
-      final there = at.copyWith(units: [for (final u in at.units) u.id == id ? u.copyWith(position: over) : u]);
-      final struck = CombatRules.attack(there, playerId, id, target);
+      final struck = _strike(next, playerId, id, over, target);
       if (struck.ok) next = AirPatrols.recalled(struck.state, next);
     }
     next = _noted(next, AirOrder.attack, squad.first, squad.length + escorts.length, target, report);
     return (ActionResult.ok(_flown(next, bases.keys, bases)), report);
   }
 
-  static bool _hasTarget(GameState state, Unit attacker, Position target) {
-    final here = AirPatrols.deployed(state);
-    return CombatRules.targetAt(here, attacker, target) != null ||
-        CombatRules.hostileBuildingAt(here, attacker.ownerID, target) != null;
+  /// The attack of the aircraft [id] from the tile [over] on [target], on the state as deployed.
+  static ActionResult _strike(GameState state, String playerId, String id, Position over, Position target) {
+    final at = AirPatrols.deployed(state);
+    final there = at.copyWith(units: [for (final u in at.units) u.id == id ? u.copyWith(position: over) : u]);
+    return CombatRules.attack(there, playerId, id, target);
   }
 
   static AirOutcome scout(GameState state, String playerId, List<String> ids, Position target) {
@@ -177,7 +179,7 @@ class AirMissions {
       final p = Position(x: target.x + dx, y: target.y + dy);
       final tile = state.map.getTile(p);
       if (tile.type == TileType.water || !tile.isWalkable || taken.contains(p) || built.contains(p)) continue;
-      if (TerritoryRules.isClosedAt(state, playerId, p) || !knows(state, playerId, p)) continue;
+      if (TerritoryRules.isClosedAt(state, playerId, p) || !sees(state, playerId, p)) continue;
       out.add(p);
     }
     return out;
@@ -235,6 +237,9 @@ class AirMissions {
     final from = passengers.first.position;
     final (there, thereError) = pathTo(state, helicopter, from);
     if (there == null) return _no(state, thereError!);
+    // Pick-up and drop each within the radius of the base, counted around closed land.
+    final (_, dropError) = pathTo(state, helicopter, drop);
+    if (dropError != null) return _no(state, dropError);
     final (on, onError) = pathTo(state, helicopter, drop, from: from);
     if (on == null) return _no(state, onError!);
     if (landing(state, playerId, drop, 1).firstOrNull != drop) return _no(state, ActionError.notEnoughFreeTiles);

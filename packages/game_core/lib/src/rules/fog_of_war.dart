@@ -1,4 +1,6 @@
+import '../models/units/unit_spec.dart';
 import 'air/air_patrols.dart';
+import 'air/air_report.dart';
 import '../models/same_entry.dart';
 import 'dart:typed_data';
 
@@ -338,15 +340,60 @@ class Perception {
   static GameState conceal(GameState real, String player, GameState base) =>
       _airView(real, player, _conceal(real, player, base));
 
-  /// [view] without what [player]'s side cannot know of the air war: the patrols of aircraft it does not see, and the
-  /// scouting of the others.
+  /// [view] without what [player]'s side cannot know of the air war: the patrols of aircraft it does not see (and the
+  /// base of one seen over its patrol only), the scouting of the others, the shots of what it does not know, and the
+  /// flights it had no part in and saw nothing of.
   static GameState _airView(GameState real, String player, GameState view) {
-    if (view.patrols.isEmpty && view.reveals.isEmpty) return view;
+    final flights = view.events.airFlights;
+    if (view.patrols.isEmpty && view.reveals.isEmpty && view.shotsUsed.isEmpty && flights.isEmpty) return view;
     final side = Vision.sideOf(real, player);
+    final vision = real.fogOfWar ? Vision.of(real, player) : null;
+    bool sees(Position p) => vision == null || vision.sees(p);
     final shown = {for (final u in view.units) u.id};
+    final known = {...shown, for (final b in view.buildings) b.id};
+    final patrols = [for (final p in view.patrols) if (side.contains(p.ownerId) || shown.contains(p.unitId)) p];
+    // An enemy seen over its patrol, from a base out of sight, is handed over where it is seen.
+    final moved = <String, Position>{
+      for (final p in patrols)
+        if (!side.contains(p.ownerId))
+          if (GameState.unitById(view.units, p.unitId) case final u? when !sees(u.position)) u.id: p.centre,
+    };
     return view.copyWith(
-      patrols: [for (final p in view.patrols) if (side.contains(p.ownerId) || shown.contains(p.unitId)) p],
+      units: moved.isEmpty
+          ? null
+          : [for (final u in view.units) if (moved[u.id] case final at?) u.copyWith(position: at) else u],
+      patrols: patrols,
       reveals: [for (final r in view.reveals) if (side.contains(r.playerId)) r],
+      shotsUsed: {for (final e in view.shotsUsed.entries) if (known.contains(e.key)) e.key: e.value},
+      events: flights.isEmpty
+          ? null
+          : view.events.copyWith(airFlights: [
+              for (final f in flights)
+                if (_knownFlight(f, side, sees) case final seen?) seen,
+            ]),
+    );
+  }
+
+  /// [flight] as [side] knows it: its own in full; one that shot at or was shot at by the side; else one of aircraft
+  /// without a stealth whose base or target the side sees. A base out of sight is not told: the flight then starts where
+  /// it was bound.
+  static AirFlightRecord? _knownFlight(AirFlightRecord flight, Set<String> side, bool Function(Position) sees) {
+    if (side.contains(flight.owner)) return flight;
+    final met = flight.hits.any((h) => side.contains(h.shooterOwner) || side.contains(h.targetOwner));
+    final open = UnitSpecs.of(flight.unitType).stealth == null && (sees(flight.from) || sees(flight.to));
+    if (!met && !open) return null;
+    return AirFlightRecord(
+      round: flight.round,
+      owner: flight.owner,
+      order: flight.order,
+      unitType: flight.unitType,
+      count: flight.count,
+      from: sees(flight.from) ? flight.from : flight.to,
+      to: flight.to,
+      hits: [
+        for (final h in flight.hits)
+          if (side.contains(h.shooterOwner) || side.contains(h.targetOwner) || sees(h.at)) h,
+      ],
     );
   }
 
@@ -1258,7 +1305,6 @@ class FogRules {
       BuildAt c => c.position,
       TrainUnit c => _positionOfBuilding(after.buildings, c.buildingId),
       AirRelocate c => c.base,
-      AirAttack c => c.target,
       _ => null,
     };
   }

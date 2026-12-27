@@ -1,9 +1,11 @@
+import 'package:equatable/equatable.dart';
+
 import '../../models/map/position.dart';
 import '../../models/units/air_order.dart';
 import '../../models/units/unit.dart';
 
 /// One hit on an aircraft on its way, or by an escort on an interceptor.
-class AirHit {
+class AirHit extends Equatable {
   /// The building or unit that shot, and who owns it.
   final String shooterId;
   final String shooterOwner;
@@ -20,6 +22,10 @@ class AirHit {
 
   final int damage;
   final bool killed;
+
+  @override
+  List<Object?> get props =>
+      [shooterId, shooterOwner, shooterType, targetId, targetOwner, targetType, at, damage, killed];
 
   Map<String, dynamic> toJson() => {
         'by': shooterId,
@@ -75,7 +81,7 @@ class AirReport {
 }
 
 /// A flight that was flown, for the round report and the animation of the flights of others: not part of the checksum.
-class AirFlightRecord {
+class AirFlightRecord extends Equatable {
   final int round;
   final String owner;
   final AirOrder order;
@@ -95,6 +101,9 @@ class AirFlightRecord {
     required this.to,
     this.hits = const [],
   });
+
+  @override
+  List<Object?> get props => [round, owner, order, unitType, count, from, to, hits];
 
   Map<String, dynamic> toJson() => {
         'round': round,
