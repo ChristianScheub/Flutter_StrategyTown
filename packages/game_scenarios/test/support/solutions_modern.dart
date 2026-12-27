@@ -60,11 +60,9 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
       },
   'varga_03': () => (bot) {
         final enemies = foes(bot, {'ridge', 'ford', 'third'});
-        sortie(bot, enemies, at(7, 14));
-        final near = [for (final p in enemies) if (p.x <= 26 && p.x > 4) p];
-        hunt(bot, [for (final id in ground(bot)) if (stageOf(bot) != 'breakout' || bot.unit(id)!.type != UnitType.motorizedInfantry) id],
-            near.isNotEmpty ? near : [at(16, 6), at(16, 17)]);
-        // The infantry holds the city, whose raiders would come from the west; the commander stays with it.
+        // The flak comes first: without it the drones strike at their ease.
+        final flak = [for (final u in bot.state.units) if (u.ownerID != bot.me && u.type == UnitType.mobileFlak && u.position.x <= 26) u.position];
+        sortie(bot, flak.isNotEmpty ? flak : enemies, at(7, 14));
         final raid = [for (final id in group(bot, 'raid')) bot.unit(id)!.position];
         final home = [
           if (stageOf(bot) == 'breakout')
@@ -77,7 +75,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
             bot.march(id, at(3 + i % 3, 9 + i));
           }
         }
-        guardHome(bot, [for (final id in ground(bot)) if (!home.contains(id)) id]);
+        together(bot, [for (final id in ground(bot)) if (!home.contains(id)) id], {'ridge', 'ford', 'third'}, at(14, 12), bold: true);
       },
   'varga_04': () => (bot) {
         // The ships stay between the supply ships and whatever comes; the missile submarine is hunted once it is in.

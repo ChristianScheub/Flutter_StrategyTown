@@ -52,11 +52,11 @@ final swarms = mission(
     triggers: [
       // Both columns drive in over the eastern edge.
       Trigger('ridge', const RoundReached(1), [
-        Spawn('ridge', [...wave(UnitType.mainBattleTank, 34, 3, 2, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 5, 4, wide: 1)], tag: 'ridgeColumn'),
+        Spawn('ridge', [...wave(UnitType.mainBattleTank, 34, 3, 5, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 5, 4, wide: 1)], tag: 'ridgeColumn'),
       ], warning: 2),
       Trigger('ford', const RoundReached(4), [
         Spawn('ford', [
-          ...wave(UnitType.mainBattleTank, 34, 17, 2, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 19, 4, wide: 1),
+          ...wave(UnitType.mainBattleTank, 33, 17, 5, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 19, 4, wide: 1),
           ...wave(UnitType.mobileFlak, 34, 15, 2, wide: 1),
         ], tag: 'fordColumn'),
       ], warning: 2),
