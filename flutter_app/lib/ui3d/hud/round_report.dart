@@ -233,12 +233,21 @@ class RoundReport {
         if (mine && flight.owner != me) continue;
         final shooter = UnitType.values.asNameMap()[hit.shooterType];
         final patrol = shooter != null && UnitSpecs.of(shooter).role == CombatRole.fighter;
-        final key = '${mine ? 'foe' : 'own'}${patrol ? 'Patrol' : 'Flak'}${hit.killed ? 'Down' : ''}';
+        final key = switch ((mine, patrol, hit.killed)) {
+          (true, true, false) => 'airReport:foePatrol',
+          (true, true, true) => 'airReport:foePatrolDown',
+          (true, false, false) => 'airReport:foeFlak',
+          (true, false, true) => 'airReport:foeFlakDown',
+          (false, true, false) => 'airReport:ownPatrol',
+          (false, true, true) => 'airReport:ownPatrolDown',
+          (false, false, false) => 'airReport:ownFlak',
+          (false, false, true) => 'airReport:ownFlakDown',
+        };
         out.add(ReportEntry(
             mine ? ReportSection.underAttack : ReportSection.done,
             Icons.flight,
             mine ? HudStyle.bad : HudStyle.good,
-            tr('airReport:$key', args: {'name': hit.targetType.nameIn(null), 'damage': hit.damage}),
+            tr(key, args: {'name': hit.targetType.nameIn(null), 'damage': hit.damage}),
             at: hit.at,
             place: placeOf(hit.at),
             hit: mine && !hit.killed,
