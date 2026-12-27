@@ -220,7 +220,7 @@ void Function(Bot bot) nightDropPlayer() {
     if (!dropped) {
       if (aboard().length < paras.length) {
         for (final plane in planes) {
-          bot.march(plane, at(7, 12));
+          bot.marchAircraft(plane, at(7, 12));
         }
       }
       for (final (i, id) in paras.indexed) {
@@ -237,7 +237,7 @@ void Function(Bot bot) nightDropPlayer() {
       }
       if (paras.every(aboard().contains)) {
         for (final (i, plane) in planes.indexed) {
-          bot.march(plane, at(16, i < 2 ? 10 : 14));
+          bot.marchAircraft(plane, at(16, i < 2 ? 10 : 14));
         }
         if (planes.every((p) => bot.unit(p)!.position.x >= 16)) {
           dropped = true;
@@ -253,7 +253,7 @@ void Function(Bot bot) nightDropPlayer() {
       }
     } else {
       for (final plane in planes) {
-        bot.march(plane, at(7, 12));
+        bot.marchAircraft(plane, at(7, 12));
       }
     }
     for (final (i, (x, y)) in towers.indexed) {

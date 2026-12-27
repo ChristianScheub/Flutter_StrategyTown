@@ -34,10 +34,23 @@ class Bot {
 
   static int distance(Position a, Position b) => (a.x - b.x).abs() + (a.y - b.y).abs();
 
-  /// Moves [id] as far towards [target] (or a tile beside it) as this turn reaches.
+  /// Moves [id] as far towards [target] (or a tile beside it) as this turn reaches. An aircraft that lives on a base
+  /// does not march: it takes an order ([fly], AirRelocate).
   void march(String id, Position target) {
     final u = unit(id);
-    if (u == null || u.position == target) return;
+    if (u != null && !AirBases.isBased(u)) _move(u, target);
+  }
+
+  /// The old movement of aircraft, for the two things no order does yet: the drop of mission ike_09 (its drop zones are
+  /// out of a transport plane's radius and unseen) and the drone that has to reach the town of mission varga_05.
+  void marchAircraft(String id, Position target) {
+    final u = unit(id);
+    if (u != null) _move(u, target);
+  }
+
+  void _move(Unit u, Position target) {
+    if (u.position == target) return;
+    final id = u.id;
     var path = PathFinder.path(state, u, target);
     for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]) {
       path ??= PathFinder.path(state, u, Position(x: target.x + dx, y: target.y + dy));
