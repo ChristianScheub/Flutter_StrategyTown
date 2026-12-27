@@ -114,7 +114,6 @@ is approved.
 | C-03 | No screen change before the UX reviewer agreed, and no code before that | `CLAUDE.md` |
 | C-04 | New player texts go into `translations.json` | `CLAUDE.md` |
 | C-05 | The rules stay deterministic (replays, AI comparison) | determinism check in CI |
-| C-06 | Old saves do not become harder | `docs/design/UX_GUIDE.md` P21 |
 
 **Guiding principles**
 
@@ -150,7 +149,6 @@ Non-functional requirements:
 | ID | Requirement | Priority |
 |---|---|---|
 | N-01 | Same input, same result: fixed order of emplacements, interceptors and hit targets | MUST |
-| N-02 | Saves of the current version load; no aircraft loses health by the change | MUST |
 | N-03 | Phone screens in portrait and landscape, 360×640 to 844×390, font scale up to 2.0 | MUST |
 | N-04 | Targets of 48 dp, text of at least 12 sp, no information by color alone | MUST |
 
@@ -201,8 +199,8 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
   flights and for enemy flights the player can see, and a patrolling aircraft stays visible over its patrol area
   (the last part is the author's reading of D-20). Undetected stealth aircraft are not shown.
 - An airfield has 8 seats at level 1 and one more per level, 17 at level 10 (D-29). Training, relocating to it and an
-  emergency flight need a free seat, and a full airfield says so. Only an old save or a mission (at its start or with an
-  announced arrival) may put more on it; nothing new joins until it is below the limit (proposal).
+  emergency flight need a free seat, and a full airfield says so. Only an announced arrival of a
+  mission may put more on it; nothing new joins until it is below the limit (proposal).
 - A parked aircraft on a **carrier** can only be hit by units and towers that can hit aircraft; others hit the carrier.
   A parked aircraft on an **airfield** is a ground target (see below).
 - A parked aircraft sees only as far as its base; seeing farther needs an order.
@@ -376,7 +374,6 @@ force and needs no rule change, but its training data describes the old game.
 | Stealth aircraft | Flak and fighters only fight them when detected |
 | Combat drone, drone swarm | Like aircraft; the laser defence works as today |
 | Missiles | Unchanged: they start from a silo and have no base |
-| No base at all (old save) | The aircraft waits where it is, unharmed, until a base is available |
 | Airfield attacked with aircraft on it | They are hit first and have to be destroyed (D-26); patrolling aircraft of that base fly the emergency flight if it falls |
 | Carrier sunk | The same as for an airfield |
 | Reinforcements from the map edge | Announced two rounds before as today, they fly in and land on an own base (D-28) |
@@ -494,6 +491,7 @@ confirmed; the alternative of each is in section 10.
 | D-28 | 2026-12-27 | Reinforcements from the map edge fly in and land on an own base | Owner; nothing appears out of nowhere | Decided |
 | D-29 | 2026-12-27 | An airfield holds 8 aircraft at level 1 and one more per level | Owner; limits stacking in the rear and the shield of D-26 | Decided |
 | D-30 | 2026-12-27 | Missions with more aircraft than seats get a higher airfield level | Owner: the simple solution | Decided |
+| D-31 | 2026-12-27 | Old save games need no consideration | Owner: the game is not live yet | Decided |
 
 ## 10. Alternatives considered
 
@@ -536,9 +534,7 @@ fields, empty by default:
 - patrols (aircraft, centre) and reveals (player, centre, radius) until the owner's next turn,
 - the shots an emplacement has used this round (in place of the fired mark).
 
-Old saves: every aircraft not on a base is moved to the nearest own base with a free seat at load, without losing
-health; without one it waits where it is, unharmed. Loaded transports keep their cargo. Not stored: seats, ranges,
-previews.
+Old saves get no handling: the game is not live yet (D-31). Not stored: seats, ranges, previews.
 
 ### 11.3 Interfaces and commands
 
@@ -655,8 +651,6 @@ stateDiagram-v2
     Ready --> Patrolling: patrol
     Patrolling --> Ready: next round
     Flown --> Ready: next round
-    Ready --> Homeless: old save without a base
-    Homeless --> Ready: a base appears
     Patrolling --> Flown: emergency flight
     Ready --> [*]: shot down or base lost
     Flown --> [*]: shot down or base lost
@@ -685,7 +679,7 @@ flowchart TD
 |---|---|---|
 | Game rules (`packages/game_core`) | Air movement and fuel go, orders and approach fire come; airfields join the buildings that fall by damage (`fallsByDamageType`) | Rewrite `air_rules.dart`, change movement, combat, turn service, save model |
 | Computer players / AI | Air force behaves differently | Rewrite `air_module.dart` (737 lines), adapt covert, fleet and explore modules |
-| Saves and migration | Aircraft away from a base | Move at load without damage; new optional fields |
+| Saves | New optional fields | No migration, the game is not live yet (D-31) |
 | Replays, commands, determinism | New commands; AI games run differently | Codec, recorder, executor; label `game-change` on the implementing pull request |
 | Backend / multiplayer | Sends the same commands | Rebuild against the new engine; not analysed further |
 | UI and rendering | Badges, hangar sheet, preview, report, hint; figures only in flight, with a flight animation | Screens in [7](#7-visuals-mockups-and-screenshots); the improved faded stealth figures of [pull request 836](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/836) lose their meaning for aircraft |
@@ -704,7 +698,6 @@ flowchart TD
 | K-04 | The computer players are weak or odd with the new air force | medium | high | AI in its own stage with AI games against itself |
 | K-05 | The preview reveals hidden units | medium | medium | It reads only what the viewer knows; tests for fog and stealth |
 | K-06 | Players miss what enemy aircraft did | medium | medium | Round report entries with jump |
-| K-07 | Old saves lose aircraft | low | high | Migration without damage, tests with saved games |
 | K-08 | A full airfield is very hard to destroy, because every parked aircraft has to be shot down first | medium | medium | Strong damage bonus and overflow to the next aircraft; the limit of D-29 bounds it; check in balance runs |
 | K-09 | Large radii make air power dominant | medium | high | Balance runs tune the start values |
 
@@ -731,34 +724,34 @@ players or the campaign broken.
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
-| 1 | Engine rules with tests: bases, orders, approach fire, loss of a base, old saves | Engine tests green; old saves load without damage | Land and sea rules | Go |
+| 1 | Engine rules with tests: bases, orders, approach fire, loss of a base | Engine tests green | Land and sea rules | Go |
 | 2 | Screens and texts, with the flight animation | UX request with real screenshots agreed, including flight figures and airfield flak | Other screens | 1 |
 | 3 | Air force of the computer players | AI games run through; strength checked | Land and sea AI | 1 |
 | 4 | Campaign missions and test bots | All missions winnable by the test bots | Missions without aircraft, except where airfields are captured | 1, 3 |
 | 5 | Balance runs | Radii, flak levels, airfield flak and capacity tuned | | 2 to 4 |
 
-**Approval gate.** `Not approved yet`. The owner answered the design questions on 2026-12-26 (D-15 to D-21) but has
+**Approval gate.** `Not approved yet`. The owner answered the design questions on 2026-12-26 and 2026-12-27 but has
 not given a Go. Nothing is built before an explicit "Go" of the owner.
 
 **Slicing into pull requests** (against the feature branch):
 
-1. Data model, migration and commands.
+1. Data model and commands.
 2. Orders and approach fire with tests.
 3. Loss of a base and repair.
 4. App screens and texts.
 5. Computer players.
 6. Campaign and test bots.
 
-Feature flags and compatibility: none; old saves are migrated at load.
+Feature flags and compatibility: none; old saves are not migrated (D-31).
 
-Rollback: revert the merge of the feature branch. Saves written by the new version keep their aircraft on bases.
+Rollback: revert the merge of the feature branch.
 
 ## 17. Test and validation plan
 
-- Unit tests: seats per airfield level (training, relocation, emergency flight, old saves over the limit), no demolition
+- Unit tests: seats per airfield level (training, relocation, emergency flight), no demolition
   with aircraft, capture of an airfield as a tower, damage to parked aircraft with overflow, radius and closed land (with stealth overflight), approach fire order, shots by flak level, airfield
   flak, interception by patrols only, escorts, every way to lose a base with parked and patrolling aircraft, repair,
-  migration of saves, preview with fog and stealth.
+  preview with fog and stealth.
 - Determinism and replay checks: command round trip; the AI comparison is expected to differ (label `game-change`).
 - Balance and AI tournaments: AI games with and without air forces, per era.
 - UI checks: screenshots at 390×844, 844×390, 360×640 and 800×330, font scale 1.0, 1.3 and 2.0, classic and realistic
@@ -777,7 +770,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-26 | UX | Layout | Portrait ≤45 %; landscape one row, scrolling chips of at least 48 dp; extend the existing preview | Accepted (6.4) |
 | 2026-12-26 | UX | Missing | Squad size, one-time hint, confirm for relocate, no undo, air fights in the round report | Accepted (6.2, 6.4) |
 | 2026-12-26 | UX | A to D | Dashed reach and crosshairs; uniform badges; honest preview; no silent taps | Accepted (6.4) |
-| 2026-12-26 | UX | E | Old saves not harder | Accepted (11.2) |
+| 2026-12-26 | UX | E | Old saves not harder | Accepted; later dropped (D-31) |
 | 2026-12-26 | UX | F | Du-form, "Transportflugzeug" everywhere, send the fuel replacement texts | Accepted (6.4) |
 | 2026-12-26 | UX | G | Later images: 360×640 at font 1.3, base with 6 types, troops on airfield, report, realistic style | Deferred to stage 2 (17) |
 | 2026-12-26 | UX | Note to the owner | The visibility of stealth figures just improved (pull request 836) loses its meaning for aircraft; 19 missions are the biggest chunk | Recorded (13) |
@@ -804,7 +797,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 
 | Date | Change |
 |---|---|
-| 2026-12-27 | No demolition of an occupied airfield, reinforcements land on a base, 8 seats plus one per level, higher airfield levels in full missions (D-27 to D-30). |
+| 2026-12-27 | No demolition of an occupied airfield, reinforcements land on a base, 8 seats plus one per level, higher airfield levels in full missions, old saves dropped (D-27 to D-31). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
