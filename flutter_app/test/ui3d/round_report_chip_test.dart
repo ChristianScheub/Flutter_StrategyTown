@@ -208,6 +208,45 @@ void main() {
     });
   }
 
+  for (final defence in const [false, true]) {
+    testWidgets('a countdown that would end behind the bar lies over the chip (defence view $defence)', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final world = eraWorld();
+      final capital = world.buildings.firstWhere((b) => b.ownerID == 'h' && b.type == BuildingType.cityCenter);
+      final container = await _game(tester, const Size(360, 640), start: world, locale: const Locale('de'));
+      final state = container.read(gameStateProvider);
+      final own = state.units.where((u) => u.ownerID == 'h').toList();
+      // A round with a loss, a hit and something that waits, and the own capital in a rival's hands.
+      tester.widget<GameHud3D>(find.byType(GameHud3D)).onEndTurn();
+      container.read(gameStateProvider.notifier).updateState(state.copyWith(turn: state.turn + 1, units: [
+        for (final u in state.units)
+          if (u.id == own[1].id)
+            u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: 1))
+          else if (u.id != own[2].id)
+            u,
+      ]));
+      await _settle(tester, frames: 30);
+      container.read(autoHarvestProvider).onNotices!([AutoNotice(own[0].id, AutoNoticeKind.waiting, 'Wartet', at: own[0].position)]);
+      await _settle(tester, frames: 3);
+      if (find.byType(RoundReportView).evaluate().isNotEmpty) {
+        _more(tester)();
+        await _settle(tester, frames: 2);
+      }
+      container.read(gameStateProvider.notifier).updateState(container.read(gameStateProvider).copyWith(
+          capitalClaims: [CapitalClaim(loser: 'h', cityId: capital.id, holder: 'a', lastRound: 40)]));
+      await _settle(tester, frames: 4);
+      if (defence) {
+        await tester.tap(find.byKey(const ValueKey('defenseView')));
+        await _settle(tester, frames: 30);
+      }
+      // (the open report is taller than the screen in large text: not what is looked at here)
+      tester.takeException();
+      expect(find.byKey(const ValueKey('capital-options')).hitTestable(), findsOneWidget);
+      await _leave(tester);
+    });
+  }
+
   testWidgets('urgent news open the report also after its X', (tester) async {
     final container = await _game(tester, const Size(390, 844));
     await _showChip(tester);

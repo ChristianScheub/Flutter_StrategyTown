@@ -609,8 +609,14 @@ class _GameHud3DState extends State<GameHud3D> {
   /// Where the folded report chip ends (0: none): the mission goals and the legend keep clear of it.
   double _chipBottom = 0;
 
+  /// How high the mission goals or the capital's countdown are.
+  double _spotHeight = 0;
+
   void _measureChip() {
     if (!mounted) return;
+    final spot = _overKeys['mission']!.currentContext?.findRenderObject();
+    final height = spot is RenderBox && spot.attached && spot.hasSize ? spot.size.height : 0.0;
+    if (height != _spotHeight) setState(() => _spotHeight = height);
     final box = _overKeys['report']!.currentContext?.findRenderObject();
     final bottom = !widget.reportOpen && box is RenderBox && box.attached && box.hasSize && !box.size.isEmpty
         ? box.localToGlobal(Offset(0, box.size.height)).dy
@@ -1169,7 +1175,14 @@ class _GameHud3DState extends State<GameHud3D> {
         setState(() => _goalsOpen = n.open);
         return true;
       },
-      child: _over('mission', widget.missionPanel!),
+      // (folded and opened by itself, the countdown does not rebuild the HUD)
+      child: NotificationListener<SizeChangedLayoutNotification>(
+        onNotification: (_) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _measureChip());
+          return true;
+        },
+        child: _over('mission', SizeChangedLayoutNotifier(child: widget.missionPanel!)),
+      ),
     );
     final size = MediaQuery.sizeOf(context);
     final safe = MediaQuery.paddingOf(context);
@@ -1183,14 +1196,14 @@ class _GameHud3DState extends State<GameHud3D> {
     const key = ValueKey('missionSpot');
     var top = beside ? drop + safe.top + 64 : under;
     final left = _goalsLeft(size, rail: rail);
-    // On a phone the goals (or the countdown) start under the report chip. Only opened mission goals, which can lose
-    // height there, stay where they are when room is short, and lie over it.
+    // On a phone the goals (or the countdown) start under the report chip. Where room is short they stay where they
+    // are and lie over it: opened mission goals would lose height, a countdown would end behind the bar.
     if (compact && !beside && _chipBottom > 0) {
       final below = math.max(under, _chipBottom + 6);
       final open = mission && (_goalsOpen || ObjectiveLibrary.of(_state.scenario!.id).battle != null);
       final crowded = (_hasSelection || widget.pinned) && size.height < 700;
       final fits = size.height - below - bar - safe.bottom - 8 >= size.height * (sideways ? 0.45 : 0.25);
-      if (!open || (!crowded && fits)) top = below;
+      if (open ? !crowded && fits : below + _spotHeight <= size.height - bar - safe.bottom) top = below;
     }
     if (!mission) return Positioned(key: key, top: top, left: left, child: panel);
     final room = size.height - top - bar - safe.bottom - 8;

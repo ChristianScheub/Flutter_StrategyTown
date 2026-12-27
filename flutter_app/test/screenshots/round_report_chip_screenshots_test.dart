@@ -18,6 +18,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ui3d/era_world.dart';
 import 'shot_tools.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
@@ -158,4 +159,53 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   }
+
+  // The own capital lost on a small phone in very large text: the countdown, which would end behind the bar below the
+  // chip, lies over it.
+  testWidgets('bericht-kachel-countdown', skip: !enabled, (tester) async {
+    SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'setting_coach_victory': true});
+    useSize(tester, const Size(360, 640));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final world = eraWorld();
+    final capital = world.buildings.firstWhere((b) => b.ownerID == 'h' && b.type == BuildingType.cityCenter);
+    container.read(gameStateProvider.notifier).loadGameState(world);
+    await tester.pumpWidget(shootable(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.darkTheme,
+            locale: const Locale('de'),
+            localizationsDelegates: AppTexts.delegates,
+            supportedLocales: AppTexts.locales,
+            home: const GameScreen()))));
+    await settle(tester);
+    final state = container.read(gameStateProvider);
+    final own = state.units.where((u) => u.ownerID == 'h').toList();
+    tester.widget<GameHud3D>(find.byType(GameHud3D)).onEndTurn();
+    container.read(gameStateProvider.notifier).updateState(state.copyWith(turn: state.turn + 1, units: [
+      for (final u in state.units)
+        if (u.id == own[1].id)
+          u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: 1))
+        else if (u.id != own[2].id)
+          u,
+    ]));
+    await settle(tester, frames: 50);
+    container.read(autoHarvestProvider).onNotices!(
+        [AutoNotice(own[0].id, AutoNoticeKind.waiting, 'Wartet', at: own[0].position)]);
+    await settle(tester, frames: 6);
+    if (find.byType(RoundReportView).evaluate().isNotEmpty) {
+      tester.widget<GameHud3D>(find.byType(GameHud3D)).moreMenu!.onReport!();
+      await settle(tester, frames: 6);
+    }
+    tester.takeException();
+    container.read(gameStateProvider.notifier).updateState(container.read(gameStateProvider).copyWith(
+        capitalClaims: [CapitalClaim(loser: 'h', cityId: capital.id, holder: 'a', lastRound: 40)]));
+    await settle(tester, frames: 30);
+    await shoot(tester, 'bericht-kachel-countdown');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 2));
+  });
 }
