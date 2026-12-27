@@ -29,8 +29,7 @@ class TapDispatcher {
   /// What a tap at [screen] asks for; null if it hit nothing (the sky).
   MapTap? resolve(Offset screen) => _airBaseTap(screen) ?? _resolve(screen);
 
-  /// A tap on the number of aircraft of a base (48 dp) means the base, which shows them. Null: not on one, or a chosen
-  /// unit can walk there.
+  /// A tap on the number of aircraft of a base (48 dp), see [AirBaseView.tap]. Null: it is not on one.
   MapTap? _airBaseTap(Offset screen) {
     final m = input.map;
     final ground = camera.heightAt;
@@ -42,15 +41,21 @@ class TapDispatcher {
             case final home?)
           (home - screen, base),
     ]);
-    if (hit == null || m.validMovePositions.contains(hit.at)) return null;
+    if (hit == null) return null;
     final owner = hit.lead.ownerID;
-    for (final b in [...m.buildings, ...?m.enemyBuildings]) {
-      if (b.type == BuildingType.airfield && b.position == hit.at && b.ownerID == owner) return TapBuilding(b.id);
-    }
-    for (final u in [...m.units, ...?m.enemyUnits]) {
-      if (u.spec.hangar > 0 && u.position == hit.at && u.ownerID == owner) return TapUnit(u.id);
-    }
-    return null;
+    return AirBaseView.tap(hit,
+        under: camera.tileAt(screen),
+        picksTile: m.picksTile,
+        moves: m.validMovePositions,
+        targets: input.attackTargets,
+        buildingId: [...m.buildings, ...?m.enemyBuildings]
+            .where((b) => b.type == BuildingType.airfield && b.position == hit.at && b.ownerID == owner)
+            .firstOrNull
+            ?.id,
+        carrierId: [...m.units, ...?m.enemyUnits]
+            .where((u) => u.spec.hangar > 0 && u.position == hit.at && u.ownerID == owner)
+            .firstOrNull
+            ?.id);
   }
 
   MapTap? _resolve(Offset screen) {

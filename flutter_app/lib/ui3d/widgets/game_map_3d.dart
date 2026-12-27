@@ -1580,15 +1580,21 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
   }
 
-  /// A tap on the number of aircraft of a base (48 dp) means the base, which shows them. Null: not on one, or a chosen
-  /// unit can walk there.
+  /// A tap on the number of aircraft of a base (48 dp), see [AirBaseView.tap]. Null: it is not on one.
   MapTap? _airBaseTap(Offset screen) {
     final anchors = SceneLayout.airBadgeAnchors(_scene, widget.airBases);
     if (anchors.isEmpty) return null;
     final base = _camera.screenToBase(screen);
-    final hit = AirBaseView.hit([for (final (_, o, home) in anchors) ((home - base) * _camera.zoom, o)]);
-    if (hit == null || widget.validMovePositions.contains(hit.position)) return null;
-    return hit.building != null ? TapBuilding(hit.id) : TapUnit(hit.id);
+    final hit = AirBaseView.hit([for (final (badge, o, home) in anchors) ((home - base) * _camera.zoom, (badge, o))]);
+    if (hit == null) return null;
+    final (badge, o) = hit;
+    return AirBaseView.tap(badge,
+        under: TilePicker.pick(base, TerrainField(_tileAt)),
+        picksTile: widget.picksTile,
+        moves: widget.validMovePositions,
+        targets: _targets().toSet(),
+        buildingId: o.building?.id,
+        carrierId: o.unit?.id);
   }
 
   /// A waiting unit is small on a map seen from far: a tap within 48 dp of its figure, or on its name, is near it. Null

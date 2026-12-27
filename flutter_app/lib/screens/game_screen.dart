@@ -697,6 +697,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.read(buildSitePickProvider.notifier).state = null;
     ref.read(sendBuildDraftProvider.notifier).state = null;
     ref.read(planSitePickProvider.notifier).state = null;
+    ref.read(airDraftProvider.notifier).state = null;
     _marchPick = null;
     _waterPick = null;
   }
@@ -2033,6 +2034,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       ref.read(rallyPickProvider.notifier).state = null;
       return true;
     }
+    if (ref.read(airDraftProvider) != null) {
+      ref.read(airDraftProvider.notifier).state = null;
+      return true;
+    }
     if (ref.read(sendBuildDraftProvider) != null || ref.read(travelPickProvider) != null) {
       ref.read(sendBuildDraftProvider.notifier).state = null;
       ref.read(travelPickProvider.notifier).state = null;
@@ -2519,7 +2524,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
-    final air = ref.watch(airDraftProvider)?.targets(gameState);
+    // (an order whose aircraft are gone, or of another player, lights nothing)
+    final draft = ref.watch(airDraftProvider);
+    final order = draft?.flyers(gameState) == null ? null : draft;
+    final air = order?.targets(gameState);
     final moves = air ??
         water ??
         (selection.selectedUnit != null
@@ -2569,13 +2577,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       selectedUnitId: selection.selectedUnitId,
       picksTile: ref.watch(travelPickProvider) != null ||
           ref.watch(sendBuildDraftProvider) != null ||
-          ref.watch(airDraftProvider) != null,
+          order != null,
       boards: _boards,
       onTapAt: _noteBlockedShip,
       selectedBuildingId: selection.selectedBuildingId,
       // A selected troop's tile is outlined: the whole troop, not one figure.
       // (an order of aircraft outlines the base it aims at)
-      selectedTilePosition: ref.watch(airDraftProvider)?.target ?? _troop?.at ?? selection.selectedTilePosition,
+      selectedTilePosition: order?.target ?? _troop?.at ?? selection.selectedTilePosition,
       // Wenn eine Einheit ausgewählt ist, übergebe die gültigen Bewegungspositionen
       validMovePositions: moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
@@ -2752,7 +2760,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     );
     final at = selection.selectedUnit?.position ?? selection.selectedBuilding?.position;
     // Sideways on a phone the aircraft of a base need the height the chips would take.
-    final low = MediaQuery.sizeOf(context).height < 500 && _hangar(state, selection) != null;
+    // (only where it is this tight: elsewhere the chips stay, they are the way to the others on the tile)
+    final low = MediaQuery.sizeOf(context).height < 360 &&
+        MediaQuery.textScalerOf(context).scale(10) > 15 &&
+        _hangar(state, selection) != null;
     final all = low ? <TileStripItem>[] : [...items, if (at != null) ..._rallyChips(state, at)];
     if (all.isNotEmpty) return PanelWithStrip(strip: TileStrip3D(items: all), panel: panel);
     return PanelWithStrip(strip: firstCityHint(state, selection), panel: panel);
@@ -3681,6 +3692,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.listen(planSitePickProvider, (_, _) => _mapRevision++);
     ref.listen(buildSitePickProvider, (_, _) => _mapRevision++);
     ref.listen(sendBuildDraftProvider, (_, _) => _mapRevision++);
+    ref.listen(airDraftProvider, (_, _) => _mapRevision++);
     ref.listen(autoHarvestProvider, (_, _) => _mapRevision++);
     ref.listen(blueprintProvider, (_, _) => _mapRevision++);
 
@@ -3714,6 +3726,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _automationOnGameChanged(previous, next);
       if (previous == null || previous.turn != next.turn || previous.currentPlayerId != next.currentPlayerId) {
         ref.read(rallyPickProvider.notifier).state = null;
+        ref.read(airDraftProvider.notifier).state = null;
       }
       // Another player is at the screen: an "Undo" of the one before is not theirs.
       if (previous != null && previous.currentPlayerId != next.currentPlayerId) {

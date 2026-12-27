@@ -60,12 +60,9 @@ class BuildingLevelText {
 
   static int _seats(Building airfield) => AirBases.airfieldSeats + airfield.effectiveLevel - 1;
 
-  /// The level from which an airfield has a flak of its own.
-  static const int _flakLevel = 8;
-
   static String _seatStep(Building b, Building up) {
-    final args = {'from': _seats(b), 'to': _seats(up), 'level': _flakLevel};
-    return tr(b.effectiveLevel < _flakLevel ? 'buildingLevelText:seatsFlak' : 'buildingLevelText:seatsNext', args: args);
+    final args = {'from': _seats(b), 'to': _seats(up), 'level': AirDefence.airfieldFlakLevel};
+    return tr(b.effectiveLevel < AirDefence.airfieldFlakLevel ? 'buildingLevelText:seatsFlak' : 'buildingLevelText:seatsNext', args: args);
   }
 
   static String? _bonusKind(BuildingType t) => switch (t) {

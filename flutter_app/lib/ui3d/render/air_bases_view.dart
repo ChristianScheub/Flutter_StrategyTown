@@ -2,16 +2,26 @@ import 'dart:ui' show Offset;
 
 import 'package:game_core/game_core.dart';
 
+import '../input/tap_resolver.dart';
+
 /// The aircraft standing on their bases, as the maps show them: no figures, the base carries their number (concept air
 /// force 6.4).
 class AirBaseView {
   AirBaseView._();
 
   /// The ids of the aircraft that stand on an own base of their owner: they are not drawn and not counted as units.
-  static Set<String> parked(GameState state) => {
-        for (final u in state.units)
-          if (AirBases.isBased(u) && AirBases.hasBaseAt(state, u.ownerID, u.position)) u.id,
-      };
+  static Set<String> parked(GameState state) {
+    if (identical(state, _state)) return _parked;
+    _state = state;
+    return _parked = {
+      for (final u in state.units)
+        if (AirBases.isBased(u) && AirBases.hasBaseAt(state, u.ownerID, u.position)) u.id,
+    };
+  }
+
+  // (asked for my units and the others' on every build of the map)
+  static GameState? _state;
+  static Set<String> _parked = const {};
 
   /// Of [shown] (units of [state] a map may draw): those drawn as figures, and the badges of the others' bases.
   static (List<Unit>, List<AirBaseBadge>) split(GameState state, List<Unit> shown, {required bool own}) {
@@ -21,6 +31,24 @@ class AirBaseView {
       [for (final u in shown) if (!away.contains(u.id)) u],
       badges(own ? shown : const [], own ? const [] : shown, away),
     );
+  }
+
+  /// What a tap on the number of [badge] asks for, or null when the tap is left to the map. With a target being picked
+  /// ([picksTile]) it means the base's tile. A chosen unit that can go to or attack the tile [under] the finger keeps
+  /// the tap. Otherwise an own base is selected ([buildingId] of its airfield, else [carrierId]), another's is tapped as
+  /// its tile is.
+  static MapTap? tap(AirBaseBadge badge,
+      {required Position? under,
+      required bool picksTile,
+      required List<Position> moves,
+      Set<Position>? targets,
+      String? buildingId,
+      String? carrierId}) {
+    if (picksTile) return TapTile(badge.at);
+    if (under != null && (moves.contains(under) || (targets?.contains(under) ?? false))) return null;
+    if (!badge.own || moves.contains(badge.at)) return TapTile(badge.at);
+    if (buildingId != null) return TapBuilding(buildingId);
+    return carrierId == null ? TapTile(badge.at) : TapUnit(carrierId);
   }
 
   /// The target whose badge is nearest to the tap, within 48 dp: each entry is (the badge's place seen from the tap,

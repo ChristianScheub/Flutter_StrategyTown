@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/services/air/air_draft.dart';
+import 'package:flutter_city_frontend/ui3d/input/tap_resolver.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hangar_section.dart';
 import 'package:flutter_city_frontend/ui3d/render/air_bases_view.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,19 @@ void main() {
     expect(aimed.command, isA<AirRelocate>());
     expect(AirDraft(playerId: 'ai_player', order: draft.order, unitIds: draft.unitIds, base: draft.base).targets(s), isEmpty,
         reason: 'another player\'s turn ends the order');
+  });
+
+  test('a tap on a number: the base, its tile for another\'s or while a target is picked, the unit\'s tile first', () {
+    final s = world();
+    final mine = AirBaseView.split(s, [for (final u in s.units) if (u.ownerID == 'player') u], own: true).$2.single;
+    final foe = AirBaseView.split(s, [s.units.last], own: false).$2.single;
+    MapTap? tap(AirBaseBadge b, {bool picks = false, List<Position> moves = const [], String? building = 'f'}) =>
+        AirBaseView.tap(b, under: p(9, 9), picksTile: picks, moves: moves, buildingId: building, carrierId: 'c');
+    expect(tap(mine), const TapBuilding('f'));
+    expect(tap(mine, building: null), const TapUnit('c'));
+    expect(tap(mine, picks: true), TapTile(p(0, 0)));
+    expect(tap(mine, moves: [p(9, 9)]), isNull);
+    expect(tap(foe), TapTile(p(40, 0)));
   });
 
   testWidgets('the hangar sends the chosen number of one type', (tester) async {
