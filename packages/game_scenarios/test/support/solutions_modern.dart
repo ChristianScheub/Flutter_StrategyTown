@@ -90,9 +90,10 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
       },
   'varga_05': () => (bot) {
         if (stageOf(bot) == 'check') {
-          for (final id in group(bot, 'eyes')) {
-            bot.march(id, at(16, 9));
-          }
+          // One recon drone looks, the others stay on the field, ready for their orders. The goal still asks for a drone
+          // in the town itself, so this one flies there the old way.
+          final nearest = group(bot, 'eyes').reduce((a, b) => bot.unit(a)!.position.x >= bot.unit(b)!.position.x ? a : b);
+          bot.march(nearest, at(14, 9));
           return;
         }
         final launchers = [for (final id in group(bot, 'launchers')) bot.unit(id)!.position];

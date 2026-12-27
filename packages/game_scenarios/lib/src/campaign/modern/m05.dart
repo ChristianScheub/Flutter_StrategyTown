@@ -32,7 +32,7 @@ final wrongStrike = mission(
       house(16, 11), Piece.unit(UnitType.farmer, 15, 10), Piece.unit(UnitType.farmer, 17, 12),
     ], modernTechs, enemyFood),
     scripted('launchers', 'Launcher group', SeatRole.guard, [
-      for (final (x, y) in [(18, 3), (18, 20), (20, 6), (20, 17)]) Piece.unit(UnitType.rocketLauncher, x, y, tag: 'launchers'),
+      for (final (x, y) in [(18, 4), (18, 19), (19, 7), (19, 16)]) Piece.unit(UnitType.rocketLauncher, x, y, tag: 'launchers'),
       Piece.unit(UnitType.samLauncher, 19, 4, tag: 'airdefence'), Piece.unit(UnitType.samLauncher, 19, 19, tag: 'airdefence'),
       Piece.unit(UnitType.mobileFlak, 20, 11, tag: 'airdefence'),
     ], modernTechs, enemyFood),
