@@ -193,6 +193,7 @@
       "listAnd": " and "
     },
     "start": {
+      "devMode": "Dev Mode",
       "title": "RIVALBURG",
       "tagline": "Found cities. Shape a world.",
       "continue": "Continue",
@@ -2173,7 +2174,7 @@
       "savedGame": "Saved game",
       "mixedLevels": "Mixed",
       "deleteTitle": "Delete “{{name}}”?",
-      "deleteText": "The save and its recording are deleted. This cannot be undone.",
+      "deleteText": "The saved game will be deleted. This cannot be undone.",
       "noSaves": "No saved games yet",
       "noSavesText": "Start a game and it saves itself every 15 minutes.",
       "startNewGame": "Start a new game",
@@ -2758,7 +2759,6 @@
       "mapDetail": "Map detail",
       "autoDetail": "Auto ({{level}})",
       "autopilot": "Autopilot",
-      "defenceView": "Defence view",
       "army": "Army",
       "needYou": "{{count}} needs you",
       "needYou_plural": "{{count}} need you",
@@ -9132,6 +9132,8 @@
       "goneHeir": "{{name}} gave up. The realm passed to {{holder}}."
     },
     "about": {
+      "developerOn": "Developer settings enabled",
+      "developerOff": "Developer settings disabled",
       "tooltip": "About & legal",
       "title": "About",
       "version": "Version {{version}}",
@@ -9660,6 +9662,7 @@
       "listAnd": " und "
     },
     "start": {
+      "devMode": "Dev Mode",
       "title": "RIVALBURG",
       "tagline": "Gründe Städte. Forme eine Welt.",
       "continue": "Weiterspielen",
@@ -11640,7 +11643,7 @@
       "savedGame": "Spielstand",
       "mixedLevels": "Gemischt",
       "deleteTitle": "„{{name}}“ löschen?",
-      "deleteText": "Spielstand und Aufzeichnung werden gelöscht. Das lässt sich nicht rückgängig machen.",
+      "deleteText": "Der Spielstand wird gelöscht. Das lässt sich nicht rückgängig machen.",
       "noSaves": "Noch keine Spielstände",
       "noSavesText": "Starte ein Spiel, es speichert sich alle 15 Minuten selbst.",
       "startNewGame": "Neues Spiel starten",
@@ -12225,7 +12228,6 @@
       "mapDetail": "Kartendetails",
       "autoDetail": "Auto ({{level}})",
       "autopilot": "Autopilot",
-      "defenceView": "Abwehrsicht",
       "army": "Armee",
       "needYou": "{{count}} braucht dich",
       "needYou_plural": "{{count}} brauchen dich",
@@ -18599,6 +18601,8 @@
       "goneHeir": "{{name}} hat aufgegeben. {{holder}} erhält das Reich."
     },
     "about": {
+      "developerOn": "Entwicklereinstellungen aktiviert",
+      "developerOff": "Entwicklereinstellungen deaktiviert",
       "tooltip": "Info & Rechtliches",
       "title": "Info",
       "version": "Version {{version}}",

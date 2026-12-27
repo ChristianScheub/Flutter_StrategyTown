@@ -40,6 +40,7 @@ import 'dart:convert';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/services/developer_mode.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_save.dart';
 import 'package:flutter_city_frontend/services/recording/recording_save.dart';
@@ -218,6 +219,9 @@ List<String> recordedPlayers(Map<String, dynamic> start) {
 int recordedRounds() => RecordingSession.current!.lines.where((l) => l.contains('"e":"round"')).length;
 
 void main() {
+  // The recording runs in the developer mode only.
+  setUp(() => DeveloperMode.instance = DeveloperMode(true));
+  tearDown(() => DeveloperMode.instance = DeveloperMode());
   setUp(() {
     resetGlobals();
     SharedPreferences.setMockInitialValues({});

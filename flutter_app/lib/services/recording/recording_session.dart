@@ -128,6 +128,14 @@ class RecordingSession {
     unawaited(_writeStart(recorder, state));
   }
 
+  /// Ends the recording and forgets its parts: without the developer mode no game is recorded.
+  static void stop() {
+    current?.stop();
+    current = null;
+    closed = [];
+    _done.clear();
+  }
+
   /// Writes the start line of [recorder] in slices: in one go the whole state of a late game held up the first picture
   /// of the game. (Who asks for the lines before it is through gets them at once, see [GameRecorder.completeStart].)
   static Future<void> _writeStart(GameRecorder recorder, GameState state) async {
