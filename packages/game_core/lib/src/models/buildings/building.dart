@@ -301,8 +301,9 @@ abstract class Building extends Equatable {
 
   /// Keys of [toJson] the round checksum does not see: they say how the
   /// building was made (a mine on iron) or what it is called, which follows
-  /// from the game so far and changes no rule, and leaving them out keeps the checksum of every game, and of every
-  /// recording made before the key existed, as it was.
+  /// from the game so far and changes no rule, and leaving them out keeps
+  /// the checksum of every game, and of every recording made before the
+  /// key existed, as it was.
   static const saveOnlyKeys = ['ironMine', 'cityName'];
 
   /// What the round checksum hashes for this building: its JSON text without

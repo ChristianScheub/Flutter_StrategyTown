@@ -50,7 +50,7 @@ void main() {
   test('a save without names gets the names its cities show today, and keeps them', () {
     final json = jsonDecode(jsonEncode(twins().toJson())) as Map<String, dynamic>;
     for (final b in json['buildings'] as List<dynamic>) {
-      (b as Map<String, dynamic>).remove('name');
+      (b as Map<String, dynamic>).remove('cityName');
     }
     final loaded = GameState.fromJson(json);
     expect(nameAt(loaded, 0, 0), 'Riverford');
@@ -79,11 +79,11 @@ void main() {
     final s = twins();
     final json = jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>;
     for (final b in json['buildings'] as List<dynamic>) {
-      (b as Map<String, dynamic>).remove('name');
+      (b as Map<String, dynamic>).remove('cityName');
     }
     json['fogOfWar'] = true;
     json['fogMemory'] = {
-      'ai_player': {idAt(s, 10, 10): {'round': 1, 'building': cityAt(s, 10, 10).toJson()..remove('name')}},
+      'ai_player': {idAt(s, 10, 10): {'round': 1, 'building': cityAt(s, 10, 10).toJson()..remove('cityName')}},
     };
     final loaded = GameState.fromJson(json);
     final seen = loaded.fogMemory['ai_player']!.buildings.values.single.building as CityCenter;
@@ -94,7 +94,7 @@ void main() {
     final named = twins();
     final json = jsonDecode(jsonEncode(named.toJson())) as Map<String, dynamic>;
     final unnamed = named.copyWith(buildings: [
-      for (final b in json['buildings'] as List<dynamic>) GameState.buildingFromJson((b as Map<String, dynamic>)..remove('name')),
+      for (final b in json['buildings'] as List<dynamic>) GameState.buildingFromJson((b as Map<String, dynamic>)..remove('cityName')),
     ]);
     expect(GameRecorder.checksum(named), GameRecorder.checksum(unnamed));
     expect(GameRecorder.checksumOfText(named), GameRecorder.checksumOfText(unnamed));
