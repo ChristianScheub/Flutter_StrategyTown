@@ -2230,6 +2230,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       beforeLoad: () => _keepRunningGame(context.t('gameScreen:loadSaveTitle')),
       over: gameState.isGameOver,
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
+      // (the units "Find settler" picks from; never an AI's on its turn)
+      hasSettler: gameState.isCurrentPlayerHuman && gameState.currentPlayerUnits.any((u) => u.type == UnitType.settler),
       onWorldMap: () {
         final now = ref.read(gameStateProvider);
         WorldOverview.show(_dialogContext, now, _known(now), _explored,

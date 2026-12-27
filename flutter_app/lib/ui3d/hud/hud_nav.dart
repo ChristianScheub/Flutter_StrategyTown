@@ -464,6 +464,9 @@ class MoreMenuData {
   /// Whether the player has a city to jump to.
   final bool hasCity;
 
+  /// Whether the player at the screen has a settler for [onJumpToSettler] to go to.
+  final bool hasSettler;
+
   /// Only "New game" works here (the small 3D entry point): the window shows just that.
   final bool limited;
   final VoidCallback onWorldMap;
@@ -484,6 +487,7 @@ class MoreMenuData {
     this.beforeLoad,
     this.over = false,
     this.hasCity = true,
+    this.hasSettler = true,
     this.limited = false,
     required this.onWorldMap,
     required this.onJumpToFirstCity,
@@ -730,7 +734,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   List<_Entry> _quick() => [
         _Entry(const ValueKey('quick-save'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
         if (d.hasCity) _Entry(const ValueKey('quick-city'), Icons.my_location, context.t('hudNav:goToCity'), '', d.onJumpToFirstCity),
-        _Entry(const ValueKey('quick-settler'), Icons.explore, context.t('hudNav:findSettler'), '', d.onJumpToSettler),
+        if (d.hasSettler) _Entry(const ValueKey('quick-settler'), Icons.explore, context.t('hudNav:findSettler'), '', d.onJumpToSettler),
         if (d.onJumpToEnemyHQ != null) _Entry(const ValueKey('quick-rival'), Icons.flag, context.t('hudNav:goToRival'), '', d.onJumpToEnemyHQ!),
         _Entry(const ValueKey('quick-autosave'), Icons.restore, context.t('hudNav:lastAutosave'), '', () => d.onAction('load_autosave')),
       ];
