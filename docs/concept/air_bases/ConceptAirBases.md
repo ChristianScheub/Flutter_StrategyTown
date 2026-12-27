@@ -1,14 +1,14 @@
 # Air force with home bases
 
-> **APPROVED**: the owner gave the Go on 2026-12-27. Stages 1 to 4 are built and reach `main` together; stage 5 (the
-> balance runs) follows.
+> **APPROVED**: the owner gave the Go on 2026-12-27. Stages 1 to 4 are built and reached `main` together; stage 5 (the
+> balance runs) is done and changed no number.
 
 | | |
 |---|---|
 | **Status** | Accepted |
 | **Created** | 2026-12-26 |
 | **Last updated** | 2026-12-27 |
-| **Implementation** | stages 1 to 4 built (#866 to #879); stage 5 (balance runs) follows |
+| **Implementation** | stages 1 to 4 built (#866 to #879); stage 5 (balance runs) done, no number changed |
 | **Scope** | Free game, campaign, computer players, rules engine, UI |
 | **Related** | [`docs/air-plan.md`](../../air-plan.md) (the air war as built today), [`docs/design/UX_GUIDE.md`](../../design/UX_GUIDE.md) |
 
@@ -994,6 +994,12 @@ Feature flags and compatibility: none; old saves are not migrated (D-31).
 
 Rollback: revert the merge of the feature branch.
 
+**Result of stage 5 (2026-12-27).** D-35 is met, so no number changed. In a test setup, four bombers (bomber, jet
+bomber and stealth bomber, without and with two escort fighters, eight rounds each) lost every bomber against a mixed
+defence of patrolling fighters and flak towers of about the same cost, though the city could drop low in the first wave;
+without air defence the attacker kept them all. AI games of eras IV to VI ran without errors, and in six of them the
+computer players' air forces were practically as large as before the change.
+
 ## 17. Test and validation plan
 
 - Unit tests: seats per airfield level (training, relocation, emergency flight), no demolition
@@ -1086,6 +1092,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | The owner confirmed that counter: factor 2.5 and no own defence, only against the parked target (D-46). |
 | 2026-12-27 | The owner gave the Go: enemy reaches only for war enemies (Q-15), the proposals of 9.2 apply (Q-16) (D-47 to D-49). |
 | 2026-12-27 | Stages 1 to 4 built; the old movement and fuel of aircraft are removed, an attack helicopter no longer detects submarines. |
+| 2026-12-27 | Stage 5: the balance runs meet D-35, no number changed. |
 
 ## 20. References
 
