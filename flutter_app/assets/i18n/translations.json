@@ -8531,7 +8531,7 @@
           "harbour": "Lose at most 2 ships"
         },
         "hint": {
-          "fighters": "Fighters first, then bombers on the fields."
+          "fighters": "All your aircraft against the flak towers first, then against enemy fighters, then bombers on the fields."
         },
         "lose": {
           "1": "Your harbour is destroyed",
@@ -8610,7 +8610,7 @@
           "fast": "Win by round 60"
         },
         "hint": {
-          "ships": "Bombers and howitzers break the bunkers: they outrange your ships."
+          "ships": "Howitzers break the bunkers, bombers those near your airfield. Both outrange your ships."
         },
         "lose": {
           "1": "Fewer than 20 units are left",
@@ -17925,7 +17925,7 @@
           "harbour": "Verliere höchstens 2 Schiffe"
         },
         "hint": {
-          "fighters": "Erst die Jäger, dann die Bomber auf die Plätze."
+          "fighters": "Erst alle Flugzeuge gegen die Flaktürme, dann gegen die feindlichen Jäger, dann die Bomber auf die Plätze."
         },
         "lose": {
           "1": "Dein Hafen zerstört wird",
@@ -18004,7 +18004,7 @@
           "fast": "Siege bis Runde 60"
         },
         "hint": {
-          "ships": "Bomber und Haubitzen brechen die Bunker: Sie reichen weiter als deine Schiffe."
+          "ships": "Haubitzen brechen die Bunker, Bomber die nahe an deinem Flugplatz. Beide reichen weiter als deine Schiffe."
         },
         "lose": {
           "1": "Weniger als 20 Einheiten übrig sind",
