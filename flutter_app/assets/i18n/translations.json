@@ -4590,7 +4590,7 @@
       "youLost": "You lost",
       "missionWon": "Mission won",
       "missionFailed": "Mission failed",
-      "failedBecause": "This happened:",
+      "failedBecause": "You lost because:",
       "roundLimitReached": "The round limit is reached.",
       "tapToSkip": "Tap to skip",
       "realm": "Your realm · 1 city",
@@ -13948,7 +13948,7 @@
       "youLost": "Du hast verloren",
       "missionWon": "Mission erfüllt",
       "missionFailed": "Mission gescheitert",
-      "failedBecause": "Das ist eingetreten:",
+      "failedBecause": "Du hast verloren, weil:",
       "roundLimitReached": "Die Rundengrenze ist erreicht.",
       "tapToSkip": "Tippen zum Überspringen",
       "realm": "Dein Reich · 1 Stadt",
@@ -15697,7 +15697,7 @@
         "lose": {
           "1": "Dein Feldherr fällt",
           "2": "Deine Stadt fällt",
-          "3": "Der Silberkarren ist verloren"
+          "3": "Der Silberkarren verloren ist"
         },
         "waiting": {
           "cart": "Silberkarren"
@@ -15724,7 +15724,7 @@
         "lose": {
           "1": "Dein Feldherr fällt",
           "2": "Deine Lagerstadt fällt",
-          "3": "Weniger als 8 Kämpfer übrig"
+          "3": "Weniger als 8 Kämpfer übrig sind"
         }
       },
       "hannibal_03": {
@@ -15748,7 +15748,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 10 Kämpfer übrig"
+          "2": "Weniger als 10 Kämpfer übrig sind"
         }
       },
       "hannibal_04": {
@@ -15771,7 +15771,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Kein Elefant ist mehr übrig"
+          "2": "Kein Elefant mehr übrig ist"
         }
       },
       "hannibal_05": {
@@ -15795,7 +15795,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 10 Kämpfer übrig"
+          "2": "Weniger als 10 Kämpfer übrig sind"
         }
       },
       "hannibal_06": {
@@ -15819,7 +15819,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 6 Kämpfer übrig"
+          "2": "Weniger als 6 Kämpfer übrig sind"
         }
       },
       "hannibal_07": {
@@ -15839,7 +15839,7 @@
         "lose": {
           "1": "Dein Feldherr fällt",
           "2": "Dein Lager fällt",
-          "3": "Weniger als 10 Kämpfer übrig"
+          "3": "Weniger als 10 Kämpfer übrig sind"
         },
         "waiting": {
           "mago": "Magos Trupp"
@@ -15868,7 +15868,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 12 Kämpfer übrig"
+          "2": "Weniger als 12 Kämpfer übrig sind"
         }
       },
       "hannibal_09": {
@@ -15895,7 +15895,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 16 Kämpfer übrig"
+          "2": "Weniger als 16 Kämpfer übrig sind"
         }
       },
       "hannibal_10": {
@@ -15920,8 +15920,8 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Unter 8 Soldatentrupps, ehe der Ring schließt",
-          "3": "Weniger als 15 Kämpfer übrig"
+          "2": "Vor dem Ring weniger als 8 Soldatentrupps übrig sind",
+          "3": "Weniger als 15 Kämpfer übrig sind"
         },
         "act": {
           "ring": "Die Legionen stecken tief in deiner Mitte. Dünne sie aus, dann schließ den Ring.",
@@ -16031,7 +16031,7 @@
           "south": "Späher fanden einen weiteren schmalen Pfad durchs Gebirge. Dort kommt die zweite Welle."
         },
         "lose": {
-          "1": "Du hast keine Stadt mehr"
+          "1": "Du keine Stadt mehr hast"
         }
       },
       "foundations_04": {
@@ -16053,7 +16053,7 @@
           "counter": "Sieh dir den Feind an, bevor du wählst."
         },
         "lose": {
-          "1": "Du hast keine Kämpfer mehr"
+          "1": "Du keine Kämpfer mehr hast"
         }
       },
       "foundations_05": {
@@ -16073,7 +16073,7 @@
           "north": "Die nächsten Plünderer kommen über den anderen Pass, nicht durch den Taleingang."
         },
         "lose": {
-          "1": "Du hast keine Bibliothek mehr"
+          "1": "Du keine Bibliothek mehr hast"
         }
       },
       "foundations_06": {
@@ -16091,7 +16091,7 @@
           "ram": "Nur ein Rammbock oder eine lange Belagerung öffnet eine Mauer schnell."
         },
         "lose": {
-          "1": "Du hast keine Stadt mehr"
+          "1": "Du keine Stadt mehr hast"
         }
       },
       "foundations_07": {
@@ -16108,7 +16108,7 @@
           "talk": "Öffne die Diplomatie: Biete den Müllern oder den Händlern ein Bündnis an und den Wölfen Frieden, und sieh dir ihre Angebote an. Ein Angebot wartet eine Runde."
         },
         "lose": {
-          "1": "Du hast keine Stadt mehr"
+          "1": "Du keine Stadt mehr hast"
         }
       },
       "foundations_08": {
@@ -16128,7 +16128,7 @@
           "boat": "Bilde in deinem Hafen eine Galeere aus; eine Einheit daneben kann sich einschiffen."
         },
         "lose": {
-          "1": "Du hast weder Siedler noch Stadt"
+          "1": "Du weder Siedler noch Stadt hast"
         }
       },
       "foundations_09": {
@@ -16146,8 +16146,8 @@
           "autopilot": "Drei Städte machen viel Arbeit. Der Autopilot kann die Ernte und andere Routine übernehmen."
         },
         "lose": {
-          "1": "Du hast weniger als 3 Städte",
-          "2": "Ab Runde 11 geht dir die Nahrung aus"
+          "1": "Du weniger als 3 Städte hast",
+          "2": "Dir ab Runde 11 die Nahrung ausgeht"
         }
       },
       "foundations_10": {
@@ -16185,7 +16185,7 @@
         },
         "lose": {
           "1": "Deine Stadt fällt",
-          "2": "Weniger als 6 Kämpfer sind übrig"
+          "2": "Weniger als 6 Kämpfer übrig sind"
         }
       },
       "caesar_06": {
@@ -16209,7 +16209,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 6 Kämpfer sind übrig"
+          "2": "Weniger als 6 Kämpfer übrig sind"
         }
       },
       "caesar_07": {
@@ -16237,7 +16237,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 15 Kämpfer sind übrig"
+          "2": "Weniger als 15 Kämpfer übrig sind"
         }
       },
       "caesar_08": {
@@ -16286,7 +16286,7 @@
         "lose": {
           "1": "Eine deiner Festungen fällt",
           "2": "Dein Feldherr fällt",
-          "3": "Weniger als 10 Kämpfer sind übrig"
+          "3": "Weniger als 10 Kämpfer übrig sind"
         }
       },
       "caesar_10": {
@@ -16315,7 +16315,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 15 Kämpfer sind übrig"
+          "2": "Weniger als 15 Kämpfer übrig sind"
         }
       },
       "alexander_01": {
@@ -16337,7 +16337,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 6 Kämpfer sind übrig"
+          "2": "Weniger als 6 Kämpfer übrig sind"
         }
       },
       "alexander_02": {
@@ -16364,7 +16364,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 8 Kämpfer sind übrig"
+          "2": "Weniger als 8 Kämpfer übrig sind"
         }
       },
       "alexander_03": {
@@ -16387,7 +16387,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 10 Kämpfer sind übrig"
+          "2": "Weniger als 10 Kämpfer übrig sind"
         }
       },
       "alexander_04": {
@@ -16434,7 +16434,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Weniger als 6 Kämpfer sind übrig"
+          "2": "Weniger als 6 Kämpfer übrig sind"
         }
       },
       "alexander_06": {
@@ -16458,7 +16458,7 @@
         "lose": {
           "1": "Dein Feldherr fällt",
           "2": "Parmenions Flügel fällt, bevor die Lücke aufgeht",
-          "3": "Weniger als 15 Kämpfer sind übrig"
+          "3": "Weniger als 15 Kämpfer übrig sind"
         }
       },
       "alexander_07": {
@@ -16482,8 +16482,8 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Unter 3 Katapulte, bevor sie am Ufer stehen",
-          "3": "Weniger als 8 Kämpfer sind übrig"
+          "2": "Vor dem Ufer weniger als 3 Katapulte übrig sind",
+          "3": "Weniger als 8 Kämpfer übrig sind"
         }
       },
       "alexander_08": {
@@ -16509,7 +16509,7 @@
         "lose": {
           "1": "Deine Stadt fällt",
           "2": "Dein Feldherr fällt",
-          "3": "Weniger als 6 Kämpfer sind übrig"
+          "3": "Weniger als 6 Kämpfer übrig sind"
         }
       },
       "alexander_09": {
@@ -16537,8 +16537,8 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Beide Karren sind verloren",
-          "3": "Weniger als 8 Kämpfer sind übrig"
+          "2": "Beide Karren verloren sind",
+          "3": "Weniger als 8 Kämpfer übrig sind"
         }
       },
       "alexander_10": {
@@ -16566,7 +16566,7 @@
         "lose": {
           "1": "Deine Stadt fällt",
           "2": "Dein Feldherr fällt",
-          "3": "Weniger als 10 Kämpfer sind übrig"
+          "3": "Weniger als 10 Kämpfer übrig sind"
         }
       },
       "caesar_01": {
@@ -16592,7 +16592,7 @@
         "lose": {
           "1": "Deine Stadt fällt",
           "2": "Dein Feldherr fällt",
-          "3": "Weniger als 3 Kämpfer sind übrig"
+          "3": "Weniger als 3 Kämpfer übrig sind"
         },
         "waiting": {
           "first": "Befreundete Galeere",
@@ -16621,7 +16621,7 @@
         "lose": {
           "1": "Das Lager auf dem Hügel fällt",
           "2": "Dein Feldherr fällt",
-          "3": "Weniger als 8 Kämpfer sind übrig"
+          "3": "Weniger als 8 Kämpfer übrig sind"
         }
       },
       "caesar_03": {
@@ -16646,7 +16646,7 @@
         "lose": {
           "1": "Deine Stadt fällt",
           "2": "Dein Feldherr fällt",
-          "3": "Weniger als 3 Kämpfer sind übrig"
+          "3": "Weniger als 3 Kämpfer übrig sind"
         }
       },
       "caesar_05": {

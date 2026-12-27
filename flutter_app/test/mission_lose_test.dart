@@ -26,10 +26,10 @@ void main() {
     final s = start();
     final commander = commanderOf(s);
     final noCommander = GameEndData.of(lost(s.copyWith(units: [for (final u in s.units) if (u.id != commander.id) u])));
-    expect(noCommander.why, contains('This happened:\nYour commander falls'));
+    expect(noCommander.why, contains('You lost because:\nYour commander falls'));
 
     final small = s.copyWith(units: [for (final u in s.units) if (u.ownerID != s.currentPlayerId || u.id == commander.id) u]);
-    expect(GameEndData.of(lost(small)).why, contains('This happened:\nFewer than 12 units are left'));
+    expect(GameEndData.of(lost(small)).why, contains('You lost because:\nFewer than 12 units are left'));
   });
 
   test('the texts of the crossing name the units and rounds the rules ask for', () {
