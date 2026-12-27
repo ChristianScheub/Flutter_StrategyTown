@@ -90,6 +90,19 @@ Widget _actPanel({int? turn}) => Scaffold(
             padding: const EdgeInsets.only(left: 60, top: 60),
             child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 200), child: MissionPanel(state: alesiaStart().copyWith(turn: turn))))));
 
+GameState _boats() {
+  final s = ScenarioStart.build(Campaign.byId('varga_10')!.resolve(const GameSetup()), worldSeed: 1).state;
+  return s.copyWith(scenario: s.scenario!.withObjectives(s.scenario!.objectives!.copyWith(stage: 'corridor')));
+}
+
+/// A great battle that counts a named group.
+Widget _boatPanel() => Scaffold(
+    body: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+            padding: const EdgeInsets.only(left: 60, top: 60),
+            child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 200), child: MissionPanel(state: _boats(), onLookAt: (_) {})))));
+
 /// Screens that fill the window.
 final _pages = <String, Widget Function()>{
   'start': () => const StartScreen(),
@@ -143,6 +156,8 @@ final _pages = <String, Widget Function()>{
   'great battle with its goals': () => _actPanel(),
   'great battle near its round limit': () => _actPanel(turn: 88),
   'great battle near its round limit with its goals': () => _actPanel(turn: 88),
+  'great battle with a count': _boatPanel,
+  'great battle with a count and with its goals': _boatPanel,
   'mastery': () => const Scaffold(body: MasteryPanel()),
   // A store build that has not bought the full version: its locks.
   'free start': () => const StartScreen(),

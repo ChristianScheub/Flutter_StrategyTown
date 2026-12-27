@@ -6683,6 +6683,9 @@
       "next": "Next mission",
       "again": "Play again",
       "goals": "Goals",
+      "quotaLast": "{{name}}: {{n}} left. Lose one more and the mission is lost.",
+      "quotaAt": "At the goal: {{have}}/{{need}}",
+      "quotaLeft": "{{name}}: {{left}} (min. {{min}})",
       "bonus": "Bonus stars",
       "starsOf": "{{won}} of {{all}} stars",
       "roundLimit": "Round {{round}} of {{limit}}",
@@ -8776,6 +8779,10 @@
         "lose": {
           "1": "Fewer than 2 supply ships are left",
           "2": "Your commander falls"
+        },
+        "unit": {
+          "supply": "Supply ship",
+          "supply_plural": "Supply ships"
         }
       },
       "varga_05": {
@@ -8847,6 +8854,10 @@
           "1": "Fewer than 3 supply ships are left",
           "2": "Your carrier is lost",
           "3": "Your commander falls"
+        },
+        "unit": {
+          "supply": "Supply ship",
+          "supply_plural": "Supply ships"
         }
       },
       "varga_08": {
@@ -8914,17 +8925,18 @@
         },
         "when": "Late winter · Port Ambry",
         "story": "Korr has held Port Ambry in his grip all winter, true to his belief that the master of the sea may let a city starve. You have struck back at his own harbour, and your force can now reach the city. Its people have waited a long time for this.",
-        "brief": "Port Ambry is starving behind Korr's lines. Blind his radar, hold the fleet while the townspeople leave, then land and stop the rocket launchers.",
+        "brief": "Port Ambry is starving behind Korr's lines. Blind his radar, hold the fleet while the townspeople boats leave, then land and stop the rocket launchers.",
         "goal": {
           "blind": "Destroy the 3 radar stations",
-          "corridor": "Sink the fleet, bring 6 boats to safety",
+          "corridor": "Sink the fleet, bring 6 townspeople boats to safety",
           "port": "Destroy the launchers; bring 3 units to the allies",
           "siege": "Put the siege army to flight",
-          "people": "Keep all 8 boats of townspeople",
+          "people": "Keep all 8 townspeople boats",
           "spare": "Let the retreating column go"
         },
         "hint": {
-          "stealth": "Stealth goes first; keep the carrier out of harm."
+          "stealth": "Stealth goes first; keep the carrier out of harm.",
+          "boats": "Move the townspeople boats to the “Safety” sign. They do not sail on their own."
         },
         "lose": {
           "1": "Fewer than 6 townspeople boats are left",
@@ -8932,8 +8944,15 @@
           "3": "Your commander falls"
         },
         "act": {
-          "corridor": "The radar is dark. Korr's fleet comes for the townspeople.",
+          "corridor": "The radar is dark, Korr's fleet is coming. Bring the townspeople boats to the “Safety” sign.",
           "port": "They are out. Now the siege: the rocket launchers are getting ready. Korr's general holds the fortress behind his army."
+        },
+        "unit": {
+          "people": "Townspeople boat",
+          "people_plural": "Townspeople boats"
+        },
+        "hintDone": {
+          "boats": "The townspeople boats are safe."
         }
       }
     },
@@ -16150,6 +16169,9 @@
       "next": "Nächste Mission",
       "again": "Nochmal spielen",
       "goals": "Ziele",
+      "quotaLast": "{{name}}: noch {{n}}. Geht noch eine Einheit verloren, ist die Mission verloren.",
+      "quotaAt": "Am Ziel: {{have}}/{{need}}",
+      "quotaLeft": "{{name}}: {{left}} (mind. {{min}})",
       "bonus": "Bonussterne",
       "starsOf": "{{won}} von {{all}} Sternen",
       "roundLimit": "Runde {{round}} von {{limit}}",
@@ -18229,12 +18251,12 @@
         "title": "Stille Tiefen",
         "when": "Frühsommer · Laternenmeer",
         "story": "Deine Stadt hat standgehalten, und Korr wendet sich wieder der See zu. Die Menschen an deiner Küste leben von dem, was Schiffe bringen: Essen, Arznei und Treibstoff. Du führst jetzt einen Geleitverband, und die Versorgungsschiffe fahren nur, wenn die Besatzungen dir vertrauen.",
-        "brief": "Korrs U-Boote jagen deine Versorgungsschiffe. Finde sie mit dem Sonar, versenke sie und sei schnell, wenn ein Raketen-U-Boot auftaucht.",
+        "brief": "Korrs U-Boote jagen deine Versorger. Finde sie mit dem Sonar, versenke sie und sei schnell, wenn ein Raketen-U-Boot auftaucht.",
         "goal": {
           "hunt": "Vernichte das U-Boot-Rudel",
           "missile": "Versenke das Raketen-U-Boot",
           "drones": "Vernichte die Drohnenboote",
-          "supply": "Alle 4 Versorgungsschiffe überleben",
+          "supply": "Alle 4 Versorger überleben",
           "escorts": "Verliere höchstens 5 Geleitschiffe"
         },
         "hint": {
@@ -18243,6 +18265,10 @@
         "lose": {
           "1": "Weniger als 2 Versorger übrig sind",
           "2": "Dein Feldherr fällt"
+        },
+        "unit": {
+          "supply": "Versorger",
+          "supply_plural": "Versorger"
         }
       },
       "varga_05": {
@@ -18314,6 +18340,10 @@
           "1": "Weniger als 3 Versorger übrig sind",
           "2": "Dein Träger fällt",
           "3": "Dein Feldherr fällt"
+        },
+        "unit": {
+          "supply": "Versorger",
+          "supply_plural": "Versorger"
         }
       },
       "varga_08": {
@@ -18381,26 +18411,34 @@
         },
         "when": "Spätwinter · Port Ambry",
         "story": "Den ganzen Winter hielt Korr Port Ambry im Griff, getreu seinem Glauben, der Herr der See dürfe eine Stadt hungern lassen. Du hast seinen eigenen Hafen getroffen, und dein Verband kann die Stadt nun erreichen. Die Menschen dort warten schon lange darauf.",
-        "brief": "Port Ambry hungert hinter Korrs Linien. Blende sein Radar, halte die Flotte, während die Einwohner gehen, dann lande und stoppe die Raketenwerfer.",
+        "brief": "Port Ambry hungert hinter Korrs Linien. Blende sein Radar, halte die Flotte, während die Einwohnerboote gehen, dann lande und stoppe die Raketenwerfer.",
         "goal": {
           "blind": "Zerstöre die 3 Radarstationen",
-          "corridor": "Versenke die Flotte, rette 6 Boote",
+          "corridor": "Versenke die Flotte, rette 6 Einwohnerboote",
           "port": "Zerstöre die Werfer; 3 Einheiten zu den Verbündeten",
           "siege": "Schlage das Belagerungsheer in die Flucht",
-          "people": "Behalte alle 8 Boote mit Einwohnern",
+          "people": "Behalte alle 8 Einwohnerboote",
           "spare": "Lass die abziehende Kolonne ziehen"
         },
         "hint": {
-          "stealth": "Die Tarnkappenflugzeuge zuerst; halte den Träger heraus."
+          "stealth": "Die Tarnkappenflugzeuge zuerst; halte den Träger heraus.",
+          "boats": "Zieh die Einwohnerboote zum Schild „Sicherheit“. Von selbst fahren sie nicht."
         },
         "lose": {
-          "1": "Weniger als 6 Boote übrig sind",
+          "1": "Weniger als 6 Einwohnerboote übrig sind",
           "2": "Dein Träger fällt",
           "3": "Dein Feldherr fällt"
         },
         "act": {
-          "corridor": "Das Radar ist dunkel. Korrs Flotte hält auf die Einwohner zu.",
+          "corridor": "Das Radar ist dunkel, Korrs Flotte kommt. Bring die Einwohnerboote zum Schild „Sicherheit“.",
           "port": "Sie sind raus. Jetzt die Belagerung: Die Werfer machen sich feuerbereit. Korrs Feldherr sitzt in der Festung hinter seinem Heer."
+        },
+        "unit": {
+          "people": "Einwohnerboot",
+          "people_plural": "Einwohnerboote"
+        },
+        "hintDone": {
+          "boats": "Die Einwohnerboote sind in Sicherheit."
         }
       }
     },
