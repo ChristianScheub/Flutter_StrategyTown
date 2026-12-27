@@ -337,7 +337,7 @@
       "attackHelicopter": {
         "name": "Attack Helicopter",
         "name_plural": "Attack Helicopters",
-        "description": "Hunts armour from the air and can spot submarines."
+        "description": "Hunts armour from the air."
       },
       "submarine": {
         "name": "Submarine",
@@ -9729,7 +9729,7 @@
       "attackHelicopter": {
         "name": "Kampfhubschrauber",
         "name_plural": "Kampfhubschrauber",
-        "description": "Jagt Panzerfahrzeuge aus der Luft und kann U-Boote aufspüren."
+        "description": "Jagt Panzerfahrzeuge aus der Luft."
       },
       "submarine": {
         "name": "U-Boot",
