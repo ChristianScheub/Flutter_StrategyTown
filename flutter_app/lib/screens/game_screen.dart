@@ -1150,12 +1150,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // With fog of war: only what the player saw before and sees now.
     final me = next.currentPlayerId;
     final seen = Perception.of(next, me);
-    final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains);
+    final flown = AirFlightsOverlay.news(base, next, me);
+    final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains, flights: flown);
     // The research screen marks what is new because of what was just finished.
     ref.read(researchNewsProvider.notifier).record(base, next, me);
-    // (both as the player knows them: a flight seen in part is told differently from how it was flown)
     _flightsToShow = [
-      for (final f in AirFlightsOverlay.since(Perception.of(base, me).events.airFlights, seen.events.airFlights, base.turn))
+      for (final f in flown)
         if (f.owner != me) f,
     ];
     final report = RoundReport(raw.turn, raw.player, [

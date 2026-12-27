@@ -1,4 +1,5 @@
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
+import 'package:flutter_city_frontend/ui3d/hud/air_flights_overlay.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -49,7 +50,8 @@ void main() {
               hit('player', UnitType.mobileFlak, 'ai_player', killed: true),
             ]))
             .withAirFlight(flight(3, [hit('ai_player', UnitType.fighter, 'player')], owner: 'player')));
-    final lines = RoundReport.airNews(before, after, 'player', (_) => 'there');
+    final lines = RoundReport.airNews(
+        AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn), 'player', (_) => 'there');
     expect([for (final l in lines) l.text], [
       'Your patrol: Propeller Bomber intercepted (−24 HP)',
       'Your flak: Propeller Bomber shot down',

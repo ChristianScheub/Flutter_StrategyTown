@@ -79,7 +79,10 @@ class RoundReport {
   /// The report of [me] for the round [after] begins, compared with
   /// [before] (the game at the end of [me]'s last turn). [visible] says which
   /// tiles [me] sees (enemy losses are told only there).
-  static RoundReport between(GameState before, GameState after, String me, {bool Function(Position)? visible}) {
+  static RoundReport between(GameState before, GameState after, String me,
+      {bool Function(Position)? visible, List<AirFlightRecord>? flights}) {
+    // (which flights are new: told by the caller, who knows what was really flown)
+    final flown = flights ?? AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn);
     final out = <ReportEntry>[];
     final area = CityArea.of(after);
     String placeOf(Position p) {
@@ -118,9 +121,9 @@ class RoundReport {
     final hurt = <(Position, UnitType, String?), (List<Unit>, int)>{};
     final gone = <(Position, UnitType, String?), List<Unit>>{};
     // (those hit in the air have their line of the air war)
-    final air = airNews(before, after, me, placeOf);
+    final air = airNews(flown, me, placeOf);
     final inAir = {
-      for (final flight in AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn))
+      for (final flight in flown)
         if (flight.owner == me)
           for (final hit in flight.hits)
             if (hit.targetOwner == me) hit.targetId,
@@ -223,9 +226,9 @@ class RoundReport {
 
   /// The fire on the way of the flights of the round: on my aircraft, and by my patrols and air defence on others'.
   /// Only a display: reads the record of the flights, which is already what the player may know.
-  static List<ReportEntry> airNews(GameState before, GameState after, String me, String Function(Position) placeOf) {
+  static List<ReportEntry> airNews(List<AirFlightRecord> flown, String me, String Function(Position) placeOf) {
     final out = <ReportEntry>[];
-    for (final flight in AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn)) {
+    for (final flight in flown) {
       for (final hit in flight.hits) {
         final mine = hit.targetOwner == me;
         if (!mine && hit.shooterOwner != me) continue;

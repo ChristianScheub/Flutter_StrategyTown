@@ -4,6 +4,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
 void main() {
+  test('a flight of the finished turn stays old when the player comes to see everything', () {
+    const flight = AirFlightRecord(
+        round: 3,
+        owner: 'player',
+        order: AirOrder.attack,
+        unitType: UnitType.fighter,
+        count: 1,
+        from: Position(x: 0, y: 0),
+        to: Position(x: 5, y: 0),
+        sawFrom: ['player'],
+        sawTo: ['player']);
+    final state = GameState(
+        map: TileMap(),
+        buildings: const [],
+        units: const [],
+        resources: ResourcesCollection.initial(),
+        cameraPosition: const Position(x: 0, y: 0),
+        turn: 3,
+        playerManager: PlayerManager.withDefaultPlayersAndAI(),
+        currentPlayerId: 'player',
+        fogOfWar: true);
+    final before = state.copyWith(events: state.events.withAirFlight(flight));
+    expect(AirFlightsOverlay.news(before, before.copyWith(turn: 4), 'player'), isEmpty);
+  });
+
   test('new flights are those not flown before; two alike are two', () {
     const flight = AirFlightRecord(
         round: 1,

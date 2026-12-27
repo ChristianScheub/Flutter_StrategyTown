@@ -42,6 +42,14 @@ class AirFlightsOverlay extends StatefulWidget {
     return fresh;
   }
 
+  /// The flights flown between [before] and [after], as [me] knows them now. Which are new is told from what was really
+  /// flown, not from what the player knew then.
+  static List<AirFlightRecord> news(GameState before, GameState after, String me) {
+    final fresh = since(before.events.airFlights, after.events.airFlights, before.turn);
+    if (fresh.isEmpty) return const [];
+    return Perception.of(after.copyWith(events: after.events.copyWith(airFlights: fresh)), me).events.airFlights;
+  }
+
   /// Whether the flight of [owner] is drawn as one of [me]'s side.
   final bool Function(String owner)? friendly;
 
