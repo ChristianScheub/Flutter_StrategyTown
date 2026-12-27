@@ -157,3 +157,24 @@ class AirFlightRecord extends Equatable {
         sawTo: [...(json['sawTo'] as List<dynamic>? ?? const []).cast<String>()],
       );
 }
+
+/// Aircraft that were to arrive but did not, because their owner had no base for them (kept for the round report).
+class AirNoBase extends Equatable {
+  final int round;
+  final String owner;
+  final UnitType unitType;
+  final int count;
+  const AirNoBase({required this.round, required this.owner, required this.unitType, required this.count});
+
+  @override
+  List<Object?> get props => [round, owner, unitType, count];
+
+  Map<String, dynamic> toJson() => {'round': round, 'owner': owner, 'type': unitType.name, 'count': count};
+
+  factory AirNoBase.fromJson(Map<String, dynamic> json) => AirNoBase(
+        round: json['round'] as int,
+        owner: json['owner'] as String,
+        unitType: UnitType.values.byName(json['type'] as String),
+        count: json['count'] as int,
+      );
+}

@@ -88,4 +88,16 @@ void main() {
     final progress = round(start()).scenario!.objectives!;
     expect(_mission.arrivals(progress.copyWith(verdict: const Verdict(won: false, round: 2))), isEmpty);
   });
+
+  test('aircraft without a base to fly to do not arrive, and only their own side is told', () {
+    const planes = Spawn('them', [(UnitType.fighter, 0, 0), (UnitType.fighter, 1, 0)], tag: 'planes');
+    final state = start();
+    final next = planes.apply(ObjectiveView(state, state.scenario!.objectives!, state.turn));
+    expect(next.units, isEmpty);
+    final record = next.events.airNoBase.single;
+    expect((record.owner, record.unitType, record.count), (_side, UnitType.fighter, 2));
+    expect(Perception.of(next, _side).events.airNoBase, [record]);
+    expect(Perception.of(next, 'ai_player').events.airNoBase, isEmpty);
+    expect(GameEvents.fromJson(next.events.toJson()).airNoBase, [record]);
+  });
 }
