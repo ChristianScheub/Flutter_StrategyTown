@@ -1078,7 +1078,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (unit != null && widget.topBanner != null) widget.topBanner!,
       // How far it reaches, with the patterns of the map: not behind "Info".
       // (an airfield's own, beside its hangar, where the sheet is tall enough for both)
-      if (!_info && mine && (widget.hangar == null || (building != null && size.height >= 500)) && _reachesOf(unit, building).isNotEmpty)
+      if (!_info && mine && (widget.hangar == null || (building != null && size.height >= 700)) && _reachesOf(unit, building).isNotEmpty)
         line(ReachLines(_reachesOf(unit, building), color: HudStyle.text)),
       // Standing in reach of an enemy tower: what its shot does tonight.
       if (!_info && threat > 0)

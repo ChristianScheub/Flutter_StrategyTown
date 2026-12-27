@@ -47,6 +47,6 @@ void main() {
     final flying = parked.copyWith(patrols: [Patrol(unitId: plane.id, ownerId: 'player', centre: centre)]);
     final radar = DefenseView.reachesOfUnit(flying, plane).single;
     expect((radar.kind, radar.at), (ReachKind.radar, centre));
-    expect(AirBaseView.patrolAreas(flying, 'player'), [(centre, true, plane.spec.vision)]);
+    expect(AirBaseView.patrolAreas(flying, 'player'), [(centre, true, plane.spec.detects[StealthMedium.lowObservable]!)]);
   });
 }

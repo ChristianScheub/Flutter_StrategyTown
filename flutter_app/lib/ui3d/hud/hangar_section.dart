@@ -170,26 +170,25 @@ class _HangarSectionState extends State<HangarSection> {
     Widget sideways(List<Widget> children) => EdgeFadeRow(
         builder: (controller) => SingleChildScrollView(
             controller: controller, scrollDirection: Axis.horizontal, child: Row(children: children)));
-    // Sideways on a phone: one row, so that types and orders are seen together.
+    // Sideways on a phone: the types with how many fly, and the orders under them, over the whole width. With very
+    // large text there is height for one row only.
     if (low) {
-      return Row(key: const ValueKey('hangar'), children: [
-        Expanded(
-            child: sideways([
-          if (!short) Padding(padding: const EdgeInsets.only(right: 8), child: title),
-          if (all.isEmpty) empty else ...chips,
-          // (with the chips, so that the orders beside them never have to be scrolled to)
-          ..._spaced(squad),
-        ])),
-        if (actions.length > squad.length) ...[
-          const SizedBox(width: 6),
-          Flexible(
-              child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [...orders, ?move, ?build])),
-        ],
+      final types = sideways([
+        if (!short) Padding(padding: const EdgeInsets.only(right: 8), child: title),
+        if (all.isEmpty) empty else ...chips,
+      ]);
+      final commands = _spaced([...orders, ?move, ?build]);
+      // (how many fly is never scrolled away: else all of them are sent unnoticed)
+      if (short) {
+        return Row(key: const ValueKey('hangar'), children: [
+          Expanded(child: types),
+          ...squad,
+          if (commands.isNotEmpty) ...[const SizedBox(width: 6), Flexible(child: sideways(commands))],
+        ]);
+      }
+      return Column(key: const ValueKey('hangar'), mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [Expanded(child: types), ...squad]),
+        if (commands.isNotEmpty) ...[const SizedBox(height: 4), Align(alignment: Alignment.centerRight, child: sideways(commands))],
       ]);
     }
     return Column(

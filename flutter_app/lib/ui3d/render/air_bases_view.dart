@@ -127,14 +127,14 @@ class AirBaseView {
       owner == me || state.diplomacy.status(me, owner) == DiplomaticStatus.alliance;
 
   /// The areas of the patrols [state] shows: their centres, whether they are [me]'s and how far they reach (a
-  /// fighter as far as it intercepts, another aircraft as far as it sees).
+  /// fighter as far as it intercepts, another aircraft as far as it detects).
   static List<(Position, bool, int)> patrolAreas(GameState state, String me) => {
         for (final p in state.patrols)
           if (GameState.unitById(state.units, p.unitId) case final u?)
             (
               p.centre,
               friendly(state, me, p.ownerId),
-              AirApproach.intercepts(u) ? AirApproach.interceptRadius : math.max(1, u.spec.vision),
+              AirApproach.intercepts(u) ? AirApproach.interceptRadius : u.spec.detects.values.fold(1, math.max),
             ),
       }.toList();
 

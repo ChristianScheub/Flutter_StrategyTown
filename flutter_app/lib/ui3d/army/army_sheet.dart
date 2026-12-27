@@ -349,11 +349,14 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
                 detail: armyName(p.units, widget.overview.state),
                 count: p.units.length,
                 onTap: () => widget.onPlace(p),
-                action: TextButton(
-                  key: ValueKey('send-${p.center}'),
-                  onPressed: p.units.any((u) => !u.isAir) ? () => widget.onSendPlace(p) : null,
-                  child: Text(context.t('armySheet:sendTo')),
-                ),
+                // (aircraft are not sent from here: no button that does nothing)
+                action: p.units.every((u) => u.isAir)
+                    ? null
+                    : TextButton(
+                        key: ValueKey('send-${p.center}'),
+                        onPressed: () => widget.onSendPlace(p),
+                        child: Text(context.t('armySheet:sendTo')),
+                      ),
               ),
           ]),
       ]);

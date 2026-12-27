@@ -2570,7 +2570,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             AirDraft(playerId: me, order: order, unitIds: ids, base: at);
       },
       onUnit: ref.read(gameControllerProvider).selectUnit,
-      onMove: carrier == null || !carrier.canMove
+      // (also without moves left: the way then begins next round)
+      onMove: carrier == null
           ? null
           : () {
               ref.read(gameControllerProvider).selectUnit(carrier.id);

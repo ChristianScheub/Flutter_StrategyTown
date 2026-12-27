@@ -143,7 +143,12 @@ class RoundReport {
     // Where the aircraft of an enemy struck in the round: that is the cause of what happened there.
     final struck = {
       for (final f in flown)
-        if (f.order == AirOrder.attack && f.owner != me && DiplomacyRules.atWar(after, me, f.owner)) f.to,
+        // (a flight that was shot down on its way struck nothing)
+        if (f.order == AirOrder.attack &&
+            f.owner != me &&
+            DiplomacyRules.atWar(after, me, f.owner) &&
+            f.hits.where((h) => h.killed && h.targetOwner == f.owner).length < f.count)
+          f.to,
     };
     // (one unit goes by its name, several with their number)
     String troopOf(String name, int n) => n == 1 ? name : '$n $name';
