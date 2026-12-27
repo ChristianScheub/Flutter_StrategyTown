@@ -94,7 +94,7 @@ class TrainingModule {
       trained++;
     }
     if (plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
-        v.enemyAirSeen && v.unitCount(UnitType.samLauncher) == 0 &&
+        v.enemyAirSeen && v.unitCount(UnitType.samLauncher) < v.samLaunchersWanted &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.samLauncher) &&
         _train(UnitType.samLauncher, exact: true)) {
       trained++;

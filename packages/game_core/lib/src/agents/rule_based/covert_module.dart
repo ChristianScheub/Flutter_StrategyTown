@@ -4,7 +4,6 @@ import '../../rules/espionage_rules.dart';
 import '../../rules/research_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
-import '../../rules/air_rules.dart';
 import '../../rules/combat_rules.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
@@ -226,13 +225,13 @@ class CovertModule {
 
   /// A covert unit on closed land walks out to the nearest tile that is not closed to it (the open tiles between the buildings).
   void _leave(Unit u) {
+    if (u.isAir) return; // aircraft stand on their base and fly orders
     final reach = PathFinder.reachable(s.state, u, u.actionsLeft, covert: true);
     Position? best;
     var cost = 1 << 30;
     for (final entry in reach.entries) {
       final tile = entry.key;
       if (entry.value > cost || TerritoryRules.isClosedAt(s.state, s.playerId, tile)) continue;
-      if (u.isAir && (AirRules.fuelSlack(s.state, u, tile) ?? -1) < 0) continue;
       if (entry.value < cost || best == null || _before(tile, best)) {
         best = tile;
         cost = entry.value;
@@ -265,6 +264,7 @@ class CovertModule {
   /// The reachable tile (with the covert flag) nearest to a city of the target that is not a building tile of it, when the way is not covered
   /// by a detector that the AI can see, or the attack is on.
   void _approach(Unit u) {
+    if (u.isAir) return;
     // The target may still be at peace (that is the point), so the cities come from a planning view: every player who is not allied counts.
     final cities = AiView(
       s.state,
@@ -277,9 +277,6 @@ class CovertModule {
     var bestDistance = 1 << 30;
     for (final city in cities) {
       for (final e in reach.entries) {
-        if (u.isAir && (AirRules.fuelSlack(s.state, u, e.key) ?? -1) < 0) {
-          continue;
-        }
         final d = e.key.manhattanDistance(city.position);
         if (d < bestDistance ||
             (d == bestDistance && best != null && _before(e.key, best))) {

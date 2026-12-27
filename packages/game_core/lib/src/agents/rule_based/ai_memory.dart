@@ -91,6 +91,9 @@ class AiMemory {
   int landOtherTurn = -1000;
   Position? landOtherFrom;
 
+  /// Tiles (by key) of remembered buildings an air strike found gone: not aimed at until something is seen there.
+  final Set<int> airGhosts = {};
+
   /// The airlift: the last drop (round, target city, paratroopers),
   /// the round until which a city is left alone after a drop on it failed,
   /// and how many more paratroopers it is given per failed drop (tile key).
