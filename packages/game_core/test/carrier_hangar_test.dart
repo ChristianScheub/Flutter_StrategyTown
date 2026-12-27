@@ -153,14 +153,15 @@ void main() {
       expect(AirRules.carrierSeats(moved, 'a'), isEmpty, reason: 'the carrier sailed out of the range of the aircraft: nothing is stored');
     });
 
-    test('a carrier gives no healing and no training: a hurt aircraft on a seat stays hurt, the carrier carries no land units and is no building', () {
+    test('a carrier repairs less than an airfield and trains nothing: the carrier carries no land units and is no building', () {
       final hurt = unit(UnitType.fighter, 'f1', 0, 0);
       final hurtCap = hurt.copyWith(combatCapability: hurt.combatCapability!.copyWith(currentHealth: 30));
       final s = world(units: [unit(UnitType.carrier, 'c1', 0, 0), hurtCap]);
       final after = AirRules.endOfRound(s);
-      expect(GameState.unitById(after.units, 'f1')!.currentHealth, 30, reason: 'only an airfield heals, at distance 0');
+      expect(GameState.unitById(after.units, 'f1')!.currentHealth, 30 + (hurt.maxHealth * AirRules.carrierRepair).round());
       final withField = AirRules.endOfRound(s.copyWith(buildings: [...s.buildings, Building.create(BuildingType.airfield, pos(0, 0), ownerID: 'a')]));
-      expect(GameState.unitById(withField.units, 'f1')!.currentHealth, 90 - 10, reason: 'the same aircraft on an airfield is repaired in full');
+      expect(GameState.unitById(withField.units, 'f1')!.currentHealth, 30 + (hurt.maxHealth * AirRules.airfieldRepair).round(),
+          reason: 'the same aircraft on an airfield is repaired more');
       final spec = UnitSpecs.of(UnitType.carrier);
       expect((spec.capacity, spec.hangar), (0, 5));
       expect(NavalRules.capacity(UnitType.carrier), 0, reason: 'a base, not a harbour: no land units');

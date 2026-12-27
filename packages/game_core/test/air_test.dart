@@ -276,14 +276,14 @@ void main() {
       expect(s.units, isEmpty);
     });
 
-    test('aircraft on the airfield are repaired', () {
+    test('aircraft on the airfield are repaired in part', () {
       final field = building(BuildingType.airfield, -3, 0);
       final plane = unit(UnitType.fighter, -3, 0);
       final hurt = plane.copyWith(
           combatCapability:
               plane.combatCapability!.copyWith(currentHealth: 10));
       var s = world(units: [hurt], buildings: [field]).nextTurn();
-      expect(s.units.single.currentHealth, plane.maxHealth);
+      expect(s.units.single.currentHealth, 10 + (plane.maxHealth * AirRules.airfieldRepair).round());
     });
   });
 
