@@ -19,15 +19,15 @@ void battle(Bot bot, Set<String> sides, Position base, {List<(int, int)> otherwi
 
 /// The test players of chapter 10.
 final Map<String, void Function(Bot bot) Function()> modernSolutions = {
-  'varga_01': () => (bot) {
+  'varga_01b': () => (bot) {
         // The landing behind the base is announced: the commander gets out of its way, the marines and the
         // helicopters turn on it, and the ships hold off the boats.
-        final raid = foes(bot, {'league'}).where((p) => p.x <= 9).toList();
+        final raid = foes(bot, {'league'}).where((p) => p.x <= 13).toList();
         final commander = bot.mine(UnitType.commander).firstOrNull;
-        if (commander != null && bot.state.turn >= 3 && group(bot, 'raid').isNotEmpty) bot.march(commander.id, at(8, 6));
+        if (commander != null && bot.state.turn >= 3 && group(bot, 'raid').isNotEmpty) bot.march(commander.id, at(12, 6));
         // Boats far out are not chased: the ships wait and meet them together.
-        final boats = [for (final id in group(bot, 'boats')) if (bot.unit(id)!.position.x <= 14) bot.unit(id)!.position];
-        sortie(bot, raid.isNotEmpty ? raid : (boats.isNotEmpty ? boats : foes(bot, {'league'})), at(4, 12));
+        final boats = [for (final id in group(bot, 'boats')) if (bot.unit(id)!.position.x <= 18) bot.unit(id)!.position];
+        sortie(bot, raid.isNotEmpty ? raid : (boats.isNotEmpty ? boats : foes(bot, {'league'})), at(8, 12));
         if (raid.isNotEmpty) {
           hunt(bot, ground(bot), raid);
         } else if (bot.state.turn >= 3 && bot.state.turn < 7 && stageOf(bot) == 'boats') {
@@ -37,14 +37,14 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
           }
           bot.strike();
         } else {
-          hunt(bot, ground(bot), [at(7, 11)]);
+          hunt(bot, ground(bot), [at(11, 11)]);
         }
-        boats.sort((a, b) => Bot.distance(a, at(12, 10)).compareTo(Bot.distance(b, at(12, 10))));
+        boats.sort((a, b) => Bot.distance(a, at(12, 10)).compareTo(Bot.distance(b, at(16, 10))));
         // The last boats are left to a part of the ships, the destroyers go out to meet the submarine.
         final sub = [for (final id in group(bot, 'sub')) bot.unit(id)!.position];
         final out = [for (final id in escorts(bot)) if (bot.unit(id)!.type == UnitType.destroyer && boats.length <= 4 && sub.isNotEmpty) id];
         hunt(bot, out, sub);
-        hunt(bot, [for (final id in escorts(bot)) if (!out.contains(id)) id], boats.isNotEmpty ? [boats.first] : (stageOf(bot) == 'sub' ? sub : [at(12, 10)]));
+        hunt(bot, [for (final id in escorts(bot)) if (!out.contains(id)) id], boats.isNotEmpty ? [boats.first] : (stageOf(bot) == 'sub' ? sub : [at(16, 10)]));
       },
   'varga_02': () => (bot) {
         final troops = ground(bot);

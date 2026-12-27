@@ -13,7 +13,7 @@ import 'support/solutions_ww2.dart';
 
 /// Where the aircraft of each mission are based.
 const _airfields = {
-  'varga_01': (4, 12), 'varga_02': (4, 12), 'varga_03': (7, 14), 'varga_04': (2, 8), 'varga_05': (6, 12),
+  'varga_01b': (8, 12), 'varga_02': (4, 12), 'varga_03': (7, 14), 'varga_04': (2, 8), 'varga_05': (6, 12),
   'varga_06': (4, 12), 'varga_07': (6, 12), 'varga_08': (8, 12), 'varga_09': (8, 12), 'varga_10': (6, 16),
 };
 
