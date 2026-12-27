@@ -153,5 +153,14 @@ void main() {
       await expectOffered(tester, true, 'the first player again');
       await close(tester);
     });
+
+    testWidgets('never for the computer player\'s settler ($label)', (tester) async {
+      final c = await open(tester, start());
+      final s = c.read(gameStateProvider);
+      c.read(gameStateProvider.notifier).loadGameState(s.copyWith(currentPlayerId: 'ai_player'));
+      await frames(tester);
+      await expectOffered(tester, false, "the computer player's turn");
+      await close(tester);
+    });
   }
 }
