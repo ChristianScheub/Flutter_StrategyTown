@@ -19,6 +19,27 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(AppTexts.load);
 
+  test('cancelled air reinforcements are told once, one\'s own only', () {
+    final state = GameState(
+        map: TileMap(),
+        buildings: const [],
+        units: const [],
+        resources: ResourcesCollection.initial(),
+        cameraPosition: const Position(x: 0, y: 0),
+        turn: 3,
+        playerManager: PlayerManager.withDefaultPlayersAndAI(),
+        currentPlayerId: 'player');
+    final before = state.copyWith(events: state.events.withAirNoBase(const [
+      AirNoBase(round: 3, owner: 'player', unitType: UnitType.fighter, count: 1),
+    ]));
+    final after = before.copyWith(turn: 4, events: before.events.withAirNoBase(const [
+      AirNoBase(round: 4, owner: 'player', unitType: UnitType.bomber, count: 2),
+      AirNoBase(round: 4, owner: 'ai_player', unitType: UnitType.bomber, count: 1),
+    ]));
+    expect([for (final l in RoundReport.noBaseNews(before, after, 'player')) l.text],
+        ['Reinforcements cancelled, no base: Propeller Bombers ×2.']);
+  });
+
   test('the report says whose aircraft was hit, and by a patrol or by air defence; old flights are not told again', () {
     final state = GameState(
       map: TileMap(),

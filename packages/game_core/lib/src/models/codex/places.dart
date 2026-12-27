@@ -41,6 +41,8 @@ enum LevelStat {
   /// Percent more yield of the buildings it serves.
   yieldBonus,
   people,
+  /// Further seats for aircraft of an airfield.
+  seats,
   cityRadius,
   peopleNeeded,
   claimRadius,
@@ -204,6 +206,8 @@ abstract final class CodexBuildings {
         stats[LevelStat.trainingDiscount] = ((b as Barracks).trainingDiscount * 100).round();
       case BuildingType.harbour:
         stats[LevelStat.trainingDiscount] = ((b as Harbour).boatDiscount * 100).round();
+      case BuildingType.airfield:
+        stats[LevelStat.seats] = b.effectiveLevel - 1;
       case BuildingType.defensiveTower || BuildingType.fortress:
         // A fortress fires like a tower of its level.
         final tower = _at(BuildingType.defensiveTower, level) as DefensiveTower;

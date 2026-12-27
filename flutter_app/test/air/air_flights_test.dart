@@ -26,7 +26,10 @@ void main() {
         currentPlayerId: 'player',
         fogOfWar: true);
     final before = state.copyWith(events: state.events.withAirFlight(flight));
-    expect(AirFlightsOverlay.news(before, before.copyWith(turn: 4), 'player'), isEmpty);
+    // (with AGI I the player is told the records as they are, which are not those it knew before)
+    final after = before.copyWith(turn: 4, research: {'player': const PlayerResearch(completed: {'agi_1'})});
+    expect(Vision.agiSight(after, 'player'), isTrue);
+    expect(AirFlightsOverlay.news(before, after, 'player'), isEmpty);
   });
 
   test('new flights are those not flown before; two alike are two', () {

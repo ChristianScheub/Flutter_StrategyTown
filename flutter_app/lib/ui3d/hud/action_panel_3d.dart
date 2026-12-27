@@ -1580,7 +1580,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
                   _ActionPips(left: unit.actionsLeft, half: unit.halfPoint, max: unit.maxActions),
-                  if (unit.canMove && !unit.spec.expendable)
+                  if (unit.canMove && !unit.spec.expendable && !AirBases.isBased(unit))
                     Text(context.t('actionPanel:moves',
                         count: MovementRules.reachBudget(widget.gameState, unit),
                         args: {'own': unit.moveHalves * MovementRules.strideOf(widget.gameState, unit)})),
