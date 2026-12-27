@@ -36,6 +36,15 @@ Compliance“ ([Hilfe](https://developer.apple.com/help/app-store-connect/manage
 Bei Händlern zeigt Apple auf der Produktseite in der EU Anschrift (oder Postfach), Telefonnummer und E-Mail-Adresse. Ob
 du Händler bist, entscheidest du selbst.
 
+## Review-Notizen: Entwicklermodus (Richtlinie 2.3.1)
+
+Die App hat eine versteckte Funktion. Apple erlaubt das nur, wenn sie in den Review-Notizen der Version steht (App
+Store Connect → Version → „App Review Information“ → „Notes“), sonst droht Ablehnung. Vorschlag:
+
+„Developer mode: on the start screen tap ⓘ, open ‘Legal notice’ and tap ‘English’ ten times. ‘Dev Mode’ appears on the
+start screen; in a game, ‘More’ then also shows the recording of the game and the player management. Ten more taps turn
+it off. It unlocks no paid content.“
+
 ## Offen: Namen anderer Plattformen (Richtlinie 2.3.10)
 
 Die Seite „Open-Source-Lizenzen“ zeigt die Namen aller Pakete, auch `path_provider_android` und
