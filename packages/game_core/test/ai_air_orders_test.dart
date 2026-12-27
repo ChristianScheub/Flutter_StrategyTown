@@ -158,4 +158,31 @@ void main() {
     expect(patrolOf(AiMemory()..submarineSeen = (pos(6, 0), 30)), pos(6, 0));
     expect(patrolOf(AiMemory()..submarineSeen = (pos(6, 0), 30 - 60)), isNull, reason: 'long ago');
   });
+
+  test('the patrol goes out before the strikes, so that the submarine it uncovers is attacked in the same turn', () {
+    final bombers = [unit(UnitType.patrolBomber, 0, 0), unit(UnitType.patrolBomber, 0, 0)];
+    final boat = unit(UnitType.submarine, 6, 0, enemy);
+    // (The computer player flies only with its basic economy.)
+    var state = world(units: [...bombers, boat], buildings: [
+      field(0, 0),
+      for (final (i, type) in [BuildingType.farm, BuildingType.lumberCamp, BuildingType.mine].indexed)
+        Building.create(type, pos(-20, i * 2), ownerID: me),
+    ]);
+    state = state.copyWith(map: state.map.withTiles([for (var x = 4; x <= 8; x++) for (var y = -2; y <= 2; y++) Tile(position: pos(x, y), type: TileType.water)]));
+    final memory = AiMemory()..submarineSeen = (pos(6, 0), 30);
+    GameRng.seed(1);
+    final session = AgentSession(state, me);
+    final air = AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory);
+    air.fly();
+    expect(session.real.patrols, hasLength(1), reason: 'one aircraft is enough to look');
+    expect(GameState.unitById(session.real.units, boat.id)?.currentHealth ?? 0, lessThan(boat.currentHealth));
+  });
+
+  test('a place where the patrol finds nothing is forgotten', () {
+    final memory = AiMemory()..submarineSeen = (pos(6, 0), 30);
+    GameRng.seed(1);
+    final session = AgentSession(world(units: [unit(UnitType.patrolBomber, 0, 0)], buildings: [field(0, 0)]), me);
+    AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).huntSubmarines();
+    expect(memory.submarineSeen, isNull);
+  });
 }
