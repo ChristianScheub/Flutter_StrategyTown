@@ -11,6 +11,9 @@ class ReachStyle {
   static const int ownArgb = 0xFF9EF2FF;
   static const int ownRadarArgb = 0xFFFF7AE0;
 
+  /// The same as the realistic map has to be given it: its light lifts a colour towards white.
+  static const int ownRadarLitArgb = 0xFFFF3CD2;
+
   /// The amber of enemy fire.
   static const int enemyArgb = 0xFFFFB020;
   static const int darkArgb = 0xFF10202A;

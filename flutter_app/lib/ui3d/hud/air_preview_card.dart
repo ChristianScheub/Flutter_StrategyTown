@@ -46,10 +46,14 @@ class AirPreviewCard extends StatelessWidget {
         }),
     };
     final escorts = draft.escortChoice(known);
+    final struck = result.ok && draft.order == AirOrder.attack ? _struck(context, result.state, at) : const <Widget>[];
+    final fire = report == null ? const <Widget>[] : _fire(context, report);
     final lines = <Widget>[
       if (!result.ok && result.error != null) _line(actionErrorText(result.error!), bad: true),
       if (draft.order == AirOrder.jump || draft.order == AirOrder.airlift) _line(context.t('air:actNextRound')),
-      if (result.ok && draft.order == AirOrder.attack) ..._struck(context, result.state, at),
+      // (on a flat screen what it costs comes first: the rest may need scrolling)
+      if (low) ...fire,
+      ...struck,
       if (draft.order == AirOrder.scout && result.ok)
         for (final r in result.state.reveals.skip(known.reveals.length))
           _line(context.t('air:reveals', args: {'radius': r.radius})),
@@ -60,7 +64,7 @@ class AirPreviewCard extends StatelessWidget {
         ] else
           _line(context.t('air:watches')),
       ],
-      if (report != null) ..._fire(context, report),
+      if (!low) ...fire,
       if (known.fogOfWar) _line(context.t('air:unknown'), muted: true),
     ];
     final confirm = FilledButton(
@@ -84,7 +88,9 @@ class AirPreviewCard extends StatelessWidget {
           ]);
     final body = ScrollHint(
         child: Column(
-            mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [...lines, ?stepper]));
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [...lines, if (!low) ?stepper]));
     return HudPanel(
       key: const ValueKey('airPreview'),
       color: HudStyle.panelSolid,
@@ -110,7 +116,14 @@ class AirPreviewCard extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(child: body),
               const SizedBox(width: 8),
-              confirm,
+              // (flat: the escorts stand over the button, so both are in view whatever the lines do)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 240),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  ?stepper,
+                  confirm,
+                ]),
+              ),
               const SizedBox(width: 4),
             ]))
           else ...[

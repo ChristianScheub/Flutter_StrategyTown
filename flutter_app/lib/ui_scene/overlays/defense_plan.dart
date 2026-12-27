@@ -49,7 +49,8 @@ class DefensePlan extends OverlayPlan {
   Iterable<void> build(ShapeBuffer out, HeightFn h) sync* {
     var n = 0;
     for (final a in areas) {
-      final argb = ReachStyle.argb(a.kind, a.enemy);
+      var argb = ReachStyle.argb(a.kind, a.enemy);
+      if (argb == ReachStyle.ownRadarArgb) argb = ReachStyle.ownRadarLitArgb;
       final lift = 0.02 + 0.004 * a.kind.index + (a.enemy ? 0.012 : 0);
       if (a.kind != ReachKind.radar && !(a.enemy && enemyOutlineOnly)) {
         for (final p in capTiles(a.tiles)) {

@@ -532,6 +532,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// or the realistic one. Both are made from the same description, and
   /// the realistic one shows the classic map if it cannot start.
   Widget _mapOf(MapDescription map, GameState gameState, ResolvedSelection selection) {
+    final aiming = ref.watch(airDraftProvider)?.flyers(gameState) != null;
     final input = MapRenderInput(
         map: map,
         ghost: _ghost,
@@ -541,11 +542,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         covered: _mapCover,
         blocked: _mapBlocked,
         holdView: _holdView,
+        // (while an order of aircraft waits for its target only its reach is drawn, not that of the selection; the
+        // defence view stays as the player set it)
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
-            selected: selection.selectedBuilding,
+            selected: aiming ? null : selection.selectedBuilding,
             all: _defenseView,
-            unit: selection.selectedUnit,
-            tile: selection.selectedTilePosition,
+            unit: aiming ? null : selection.selectedUnit,
+            tile: aiming ? null : selection.selectedTilePosition,
             moves: map.validMovePositions),
         cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
             unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
@@ -1152,7 +1155,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     ref.read(researchNewsProvider.notifier).record(base, next, me);
     // (both as the player knows them: a flight seen in part is told differently from how it was flown)
     _flightsToShow = [
-      for (final f in AirFlightsOverlay.since(Perception.of(base, me).events.airFlights, seen.events.airFlights))
+      for (final f in AirFlightsOverlay.since(Perception.of(base, me).events.airFlights, seen.events.airFlights, base.turn))
         if (f.owner != me) f,
     ];
     final report = RoundReport(raw.turn, raw.player, [
@@ -2431,7 +2434,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final flown = ref.read(gameStateProvider).events.airFlights;
       final r = ref.read(gameControllerProvider).dispatch(command);
       if (!r.ok && r.error != null) _say(actionErrorText(r.error!));
-      _fly(AirFlightsOverlay.since(flown, ref.read(gameStateProvider).events.airFlights));
+      _fly(AirFlightsOverlay.since(flown, ref.read(gameStateProvider).events.airFlights, ref.read(gameStateProvider).turn));
     }
 
     if (draft.picking) return _airLiftBar(_known(state), draft, close);

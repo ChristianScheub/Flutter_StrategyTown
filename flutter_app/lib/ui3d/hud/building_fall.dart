@@ -55,6 +55,9 @@ abstract final class BuildingFall {
       ];
     }
     final after = CombatRules.takenOver(state, b, taker);
+    // (aircraft parked there are lost with their base; patrolling ones fly to another)
+    final parked = after is Airfield &&
+        AirBases.aircraftAt(state, b.ownerID, b.position).any((u) => AirPatrols.of(state, u) == null);
     return [
       // (an airfield never has a garrison to lose)
       tr(after is Airfield ? 'buildingFallText:levelHealth' : 'buildingFallText:levelHealthGarrison', args: {
@@ -63,6 +66,7 @@ abstract final class BuildingFall {
         'hp': shortAmount(after.currentHealth),
         'max': shortAmount(after.maxHealth),
       }),
+      if (parked) tr('buildingFallText:parkedLost'),
     ];
   }
 

@@ -13,8 +13,10 @@ void main() {
         count: 1,
         from: Position(x: 0, y: 0),
         to: Position(x: 5, y: 0));
-    expect(AirFlightsOverlay.since([flight], [flight, flight]), [flight]);
-    expect(AirFlightsOverlay.since([flight], [flight]), isEmpty);
+    expect(AirFlightsOverlay.since([flight], [flight, flight], 1), [flight]);
+    expect(AirFlightsOverlay.since([flight], [flight], 1), isEmpty);
+    // (told differently now than then, but flown rounds ago: not new)
+    expect(AirFlightsOverlay.since(const [], [flight], 2), isEmpty);
   });
 
   testWidgets('a flight ends by itself in under a second and a half, or at once by a tap', (tester) async {

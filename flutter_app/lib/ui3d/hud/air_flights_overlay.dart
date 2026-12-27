@@ -22,14 +22,16 @@ class AirFlightsOverlay extends StatefulWidget {
   const AirFlightsOverlay(
       {super.key, required this.flights, required this.me, required this.pointOf, required this.onDone, this.friendly});
 
-  /// The flights of [after] that were not flown in [before]; two alike are two flights.
-  static List<AirFlightRecord> since(List<AirFlightRecord> before, List<AirFlightRecord> after) {
+  /// The flights of [after] that were not flown in [before]; two alike are two flights. None from before [round]: what a
+  /// player knows of an old flight can change (an alliance, sight of everything), which does not make it a new one.
+  static List<AirFlightRecord> since(List<AirFlightRecord> before, List<AirFlightRecord> after, int round) {
     final old = <AirFlightRecord, int>{};
     for (final f in before) {
       old[f] = (old[f] ?? 0) + 1;
     }
     final fresh = <AirFlightRecord>[];
     for (final f in after) {
+      if (f.round < round) continue;
       final left = old[f] ?? 0;
       if (left == 0) {
         fresh.add(f);

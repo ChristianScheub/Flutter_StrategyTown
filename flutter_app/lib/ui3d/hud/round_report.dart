@@ -120,7 +120,7 @@ class RoundReport {
     // (those hit in the air have their line of the air war)
     final air = airNews(before, after, me, placeOf);
     final inAir = {
-      for (final flight in AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights))
+      for (final flight in AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn))
         if (flight.owner == me)
           for (final hit in flight.hits)
             if (hit.targetOwner == me) hit.targetId,
@@ -225,7 +225,7 @@ class RoundReport {
   /// Only a display: reads the record of the flights, which is already what the player may know.
   static List<ReportEntry> airNews(GameState before, GameState after, String me, String Function(Position) placeOf) {
     final out = <ReportEntry>[];
-    for (final flight in AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights)) {
+    for (final flight in AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn)) {
       for (final hit in flight.hits) {
         final mine = hit.targetOwner == me;
         if (!mine && hit.shooterOwner != me) continue;
