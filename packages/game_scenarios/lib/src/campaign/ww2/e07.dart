@@ -19,7 +19,7 @@ final airWar = mission(
       .rows,
   sides: [
     player([
-      city(5, 12, level: 3), library(4, 12), barracks(5, 10), Piece.building(BuildingType.airfield, 7, 12, level: 4),
+      city(5, 12, level: 3), library(4, 12), barracks(5, 10), Piece.building(BuildingType.airfield, 7, 12, level: 7),
       Piece.building(BuildingType.harbour, 9, 16), farm(2, 9), farm(2, 12), farm(2, 15),
       unit(UnitType.commander, 6, 12, 'army'),
       ...block(UnitType.fighter, 8, 6, 8, wide: 2, tag: 'air'),

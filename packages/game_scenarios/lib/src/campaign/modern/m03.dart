@@ -18,7 +18,7 @@ final swarms = mission(
       .rows,
   sides: [
     player([
-      city(5, 12, level: 4), library(4, 12), barracks(5, 10), airbase(7, 14), farm(2, 10), farm(2, 12), farm(2, 13),
+      city(5, 12, level: 4), library(4, 12), barracks(5, 10), airbase(7, 14), airbase(4, 16), farm(2, 10), farm(2, 12), farm(2, 13),
       unit(UnitType.commander, 8, 12, 'commander'),
       ...block(UnitType.reconDrone, 7, 3, 4, wide: 4),
       ...block(UnitType.combatDrone, 7, 17, 8, wide: 4),

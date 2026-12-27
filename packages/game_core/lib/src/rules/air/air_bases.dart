@@ -54,6 +54,25 @@ class AirBases {
   static List<Unit> aircraftAt(GameState state, String ownerId, Position position) =>
       [for (final u in state.units) if (u.ownerID == ownerId && u.position == position && isBased(u)) u];
 
+  /// [state] with the aircraft [ids] that are on no base of their own moved to one: the nearest with a free seat, else the
+  /// nearest (a mission may put more on a base than it has seats). Without any base they stay where they are.
+  static GameState station(GameState state, Iterable<String> ids) {
+    var s = state;
+    for (final id in ids) {
+      final unit = GameState.unitById(s.units, id);
+      if (unit == null || !isBased(unit) || hasBaseAt(s, unit.ownerID, unit.position)) continue;
+      final bases = positionsOf(s, unit.ownerID);
+      if (bases.isEmpty) continue;
+      final free = [for (final at in bases) if (freeSeatsAt(s, unit.ownerID, at) > 0) at];
+      var best = (free.isEmpty ? bases : free).first;
+      for (final at in free.isEmpty ? bases : free) {
+        if (at.manhattanDistance(unit.position) < best.manhattanDistance(unit.position)) best = at;
+      }
+      s = s.copyWith(units: [for (final u in s.units) u.id == id ? u.copyWith(position: best) : u]);
+    }
+    return s;
+  }
+
   /// The free seats of the base of [ownerId] on [position] (0: full, or no base). A base may hold more than its seats (an
   /// announced arrival); it then has no free one.
   static int freeSeatsAt(GameState state, String ownerId, Position position) {

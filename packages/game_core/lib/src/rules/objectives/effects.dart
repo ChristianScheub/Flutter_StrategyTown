@@ -7,6 +7,7 @@ import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
+import '../air/air_bases.dart';
 import '../event_rules.dart';
 import '../research_rules.dart';
 import 'conditions.dart';
@@ -35,19 +36,23 @@ final class Spawn implements Brings {
     final made = <Unit>[];
     for (final (type, x, y) in units) {
       var unit = UnitFactory.createUnit(type, Position(x: x, y: y), ownerID: owner, currentTurn: state.turn);
+      // Aircraft fly in to a base; without one they do not arrive.
+      if (AirBases.isBased(unit) && AirBases.positionsOf(state, owner).isEmpty) continue;
       final place = _freePlace(state, unit, taken);
       if (place != unit.position) unit = UnitFactory.createUnit(type, place, ownerID: owner, currentTurn: state.turn);
       taken.add(place);
       made.add(ResearchRules.shapeNewUnit(state, owner, unit));
     }
     final progress = view.progress;
-    return state.copyWith(
-      units: [...state.units, ...made],
-      scenario: state.scenario!.withObjectives(progress.copyWith(tags: {
-        ...progress.tags,
-        tag: [...?progress.tags[tag], for (final u in made) u.id],
-      })),
-    );
+    return AirBases.station(
+        state.copyWith(
+          units: [...state.units, ...made],
+          scenario: state.scenario!.withObjectives(progress.copyWith(tags: {
+            ...progress.tags,
+            tag: [...?progress.tags[tag], for (final u in made) u.id],
+          })),
+        ),
+        [for (final u in made) u.id]);
   }
 }
 
