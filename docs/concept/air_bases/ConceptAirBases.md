@@ -143,6 +143,7 @@ is approved.
 | R-15 | An airfield is taken like a tower, and its parked aircraft are destroyed by their health, with a strong damage bonus | MUST | D-25, D-26 |
 | R-16 | An airfield holds 8 aircraft at level 1 and one more per level | MUST | D-29 |
 | R-17 | An airfield with aircraft on it cannot be demolished, and the game says why | MUST | D-27 |
+| R-18 | The computer players build air defence to match the enemy aircraft they see | MUST | D-36 |
 
 Non-functional requirements:
 
@@ -219,6 +220,8 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 - Upgrading gives it more health, as today: 20 % per level (100 at level 1, 120 at level 2, 360 at level 8, 518 at
   level 10).
 - From level 8 it has its own air defence, the airfield flak (6.3).
+- Where it may be built stays as today (D-33): by an architect outside city tiles, on own or unclaimed land, as many
+  as wanted.
 
 **Carrier**
 
@@ -296,7 +299,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 | Damage to a parked aircraft on an airfield | only units that can hit aircraft, normal damage | every attacker, three times the normal damage (proposal) |
 | Capture of an airfield | walk onto it, level and health kept | as a flak tower: below 25 % health, a melee unit, half the level (D-25) |
 
-None of these numbers has been simulated. They are tuned in the balance runs of stage 5. A normal tower's range does
+None of these numbers has been simulated. They are checked in a few balance runs after the merge (stage 5, D-34). A normal tower's range does
 not grow with its level today (5, plus research); the range steps of the flak are new.
 
 ### 6.4 User interface and interaction
@@ -360,7 +363,8 @@ The keys these replace in `translations.json`: `building:airfield:details`, `tec
 
 The rule-based air force is rewritten: choose targets by the same preview the player sees, keep fighters on patrol over
 what matters and rest them to repair, move parked aircraft off threatened airfields, relocate towards the front, bring
-carriers up. The parts that move aircraft today in the covert, fleet and
+carriers up. They also build air defence to match the enemy aircraft they see (D-36); today they stop at one
+flak tower per city, at most three, and make sure of one SAM launcher. The parts that move aircraft today in the covert, fleet and
 explore modules change with it. Positioning and flying home disappear. The neural AI only counts airfields and air
 force and needs no rule change, but its training data describes the old game.
 
@@ -493,6 +497,10 @@ confirmed; the alternative of each is in section 10.
 | D-30 | 2026-12-27 | Missions with more aircraft than seats get a higher airfield level | Owner: the simple solution | Decided |
 | D-31 | 2026-12-27 | Old save games need no consideration | Owner: the game is not live yet | Decided |
 | D-32 | 2026-12-27 | Modern mission 3 gets a second airfield, because level 10 holds only 17 of its 20 aircraft | Owner | Decided |
+| D-33 | 2026-12-27 | Where airfields may be built stays as today: outside city tiles, on own or unclaimed land, any number | Owner | Decided |
+| D-34 | 2026-12-27 | Only a few balance runs, and only after the air force is built cleanly and merged, while the owner tests it | Owner | Decided |
+| D-35 | 2026-12-27 | Numbers change only if a defender with fitting air defence and a similar investment has no chance; a side without air defence may well lose | Owner and author | Decided |
+| D-36 | 2026-12-27 | The computer players build air defence to match the enemy aircraft they see | Owner | Decided |
 
 ## 10. Alternatives considered
 
@@ -720,16 +728,16 @@ flowchart TD
 
 ## 16. Implementation plan
 
-The stages are built on one feature branch and reach `main` together: shipping only a part would leave the computer
-players or the campaign broken.
+Stages 1 to 4 are built on one feature branch and reach `main` together: shipping only a part would leave the computer
+players or the campaign broken. Stage 5 follows after that merge, while the owner tests the game (D-34).
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
 | 1 | Engine rules with tests: bases, orders, approach fire, loss of a base | Engine tests green | Land and sea rules | Go |
 | 2 | Screens and texts, with the flight animation | UX request with real screenshots agreed, including flight figures and airfield flak | Other screens | 1 |
-| 3 | Air force of the computer players | AI games run through; strength checked | Land and sea AI | 1 |
+| 3 | Air force and air defence of the computer players | AI games run through | Land and sea AI | 1 |
 | 4 | Campaign missions and test bots | All missions winnable by the test bots | Missions without aircraft, except where airfields are captured | 1, 3 |
-| 5 | Balance runs | Radii, flak levels, airfield flak and capacity tuned | | 2 to 4 |
+| 5 | A few balance runs, after the merge | A defender with fitting air defence can hold (D-35) | The rules; only numbers change | 1 to 4 merged |
 
 **Approval gate.** `Not approved yet`. The owner answered the design questions on 2026-12-26 and 2026-12-27 but has
 not given a Go. Nothing is built before an explicit "Go" of the owner.
@@ -754,7 +762,8 @@ Rollback: revert the merge of the feature branch.
   flak, interception by patrols only, escorts, every way to lose a base with parked and patrolling aircraft, repair,
   preview with fog and stealth.
 - Determinism and replay checks: command round trip; the AI comparison is expected to differ (label `game-change`).
-- Balance and AI tournaments: AI games with and without air forces, per era.
+- Balance, after the merge and not a condition for it: one round of AI games with and without air forces, per era
+  (D-34, D-35).
 - UI checks: screenshots at 390×844, 844×390, 360×640 and 800×330, font scale 1.0, 1.3 and 2.0, classic and realistic
   map style; a base with 6 aircraft types; troops on an airfield; the round report.
 - Acceptance criteria: a player can tell before the order which targets are in reach and what it will cost; no
@@ -799,6 +808,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | Date | Change |
 |---|---|
 | 2026-12-27 | No demolition of an occupied airfield, reinforcements land on a base, 8 seats plus one per level, higher airfield levels in full missions, old saves dropped, a second airfield in modern mission 3 (D-27 to D-32). |
+| 2026-12-27 | Building airfields stays as today, few balance runs after the merge, the computer matches the air defence (D-33 to D-36). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
