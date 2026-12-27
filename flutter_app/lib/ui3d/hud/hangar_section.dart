@@ -32,6 +32,9 @@ class HangarSection extends StatefulWidget {
   /// The type chosen first (the player came to it by one of its aircraft).
   final UnitType? initialType;
 
+  /// The aircraft that explore by themselves.
+  final Set<String> exploring;
+
   /// An order for the aircraft [ids]: the screen asks for the target.
   final void Function(AirOrder order, List<String> ids) onOrder;
 
@@ -39,13 +42,20 @@ class HangarSection extends StatefulWidget {
   final void Function(String unitId) onUnit;
 
   const HangarSection(
-      {super.key, required this.state, required this.base, this.initialType, required this.onOrder, required this.onUnit, this.onBuild});
+      {super.key, required this.state, required this.base, this.initialType, this.exploring = const {}, required this.onOrder, required this.onUnit, this.onBuild});
 
   /// The orders the screens offer so far.
   /// Shows what the base can train (none: it cannot, or has no free seat).
   final VoidCallback? onBuild;
 
-  static const offered = [AirOrder.relocate];
+  static const offered = [
+    AirOrder.attack,
+    AirOrder.jump,
+    AirOrder.airlift,
+    AirOrder.scout,
+    AirOrder.patrol,
+    AirOrder.relocate,
+  ];
 
   @override
   State<HangarSection> createState() => _HangarSectionState();
@@ -96,6 +106,7 @@ class _HangarSectionState extends State<HangarSection> {
           padding: const EdgeInsets.only(right: 6),
           // A second tap on the chosen type opens the card of one of them.
           child: _chip(context, kind, list.where((u) => _ready(state, u)).length, list.length, kind == type,
+              exploring: list.where((u) => widget.exploring.contains(u.id)).length,
               onDetails: () => widget.onUnit((list.where((u) => _ready(state, u)).firstOrNull ?? list.first).id)),
         ),
     ];
@@ -117,30 +128,30 @@ class _HangarSectionState extends State<HangarSection> {
                 onPressed: widget.onBuild,
                 icon: const Icon(Icons.add_rounded),
                 label: Text(context.t('air:build')));
-    final actions = type == null
-        ? <Widget>[?build]
-        : [
-            if (ready.length > 1)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                _step(context, Icons.remove, count > 1 ? () => setState(() => _count = count - 1) : null, 'air:fewer'),
-                Text(terse ? '$count' : context.t('air:squad', args: {'count': count}),
-                    key: const ValueKey('squad'), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
-                _step(context, Icons.add, count < ready.length ? () => setState(() => _count = count + 1) : null,
-                    'air:more'),
-              ]),
-            if (ready.isEmpty)
-              Text(context.t('air:flown'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5))
-            else
-              for (final order in HangarSection.offered)
-                if (kinds[type]!.first.spec.airOrders.contains(order))
-                  FilledButton(
-                    key: ValueKey('air-${order.name}'),
-                    style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-                    onPressed: () => widget.onOrder(order, [for (final u in ready.take(count)) u.id]),
-                    child: Text(context.t('air:order.${order.name}')),
-                  ),
-            ?build,
-          ];
+    final squad = <Widget>[
+      if (type != null && ready.length > 1)
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          _step(context, Icons.remove, count > 1 ? () => setState(() => _count = count - 1) : null, 'air:fewer'),
+          Text(terse ? '$count' : context.t('air:squad', args: {'count': count}),
+              key: const ValueKey('squad'), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+          _step(context, Icons.add, count < ready.length ? () => setState(() => _count = count + 1) : null, 'air:more'),
+        ]),
+    ];
+    final orders = <Widget>[
+      if (type != null && ready.isEmpty)
+        Text(context.t('air:flown'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5))
+      else if (type != null)
+        for (final order in HangarSection.offered)
+          if (kinds[type]!.first.spec.airOrders.contains(order) &&
+              (order != AirOrder.jump || _aboard(state, ready.take(count))))
+            FilledButton(
+              key: ValueKey('air-${order.name}'),
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+              onPressed: () => widget.onOrder(order, [for (final u in ready.take(count)) u.id]),
+              child: Text(context.t('air:order.${order.name}')),
+            ),
+    ];
+    final actions = [...squad, ...orders, ?build];
     final empty = Text(context.t('air:empty'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5));
     Widget sideways(List<Widget> children) => EdgeFadeRow(
         builder: (controller) => SingleChildScrollView(
@@ -169,11 +180,28 @@ class _HangarSectionState extends State<HangarSection> {
         if (all.isEmpty) empty else sideways(chips),
         if (actions.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: actions),
+          if (tight)
+            sideways(_spaced(actions))
+          else ...[
+            ...squad,
+            Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [...orders, ?build]),
+          ],
         ],
       ],
     );
   }
+
+  static List<Widget> _spaced(List<Widget> widgets) =>
+      [for (final (i, w) in widgets.indexed) Padding(padding: EdgeInsets.only(left: i == 0 ? 0 : 6), child: w)];
+
+  /// Whether one of [planes] has paratroopers aboard.
+  static bool _aboard(GameState state, Iterable<Unit> planes) => planes.any((p) =>
+      (state.cargo[p.id] ?? const <String>[])
+          .any((id) => (GameState.unitById(state.units, id)?.spec.dropRange ?? 0) > 1));
 
   static bool _ready(GameState state, Unit u) => u.actionsLeft > 0 && !state.patrols.any((p) => p.unitId == u.id);
 
@@ -184,7 +212,7 @@ class _HangarSectionState extends State<HangarSection> {
       icon: Icon(icon, color: onTap == null ? HudStyle.muted : HudStyle.gold));
 
   Widget _chip(BuildContext context, UnitType kind, int ready, int total, bool chosen,
-          {required VoidCallback onDetails}) =>
+          {required VoidCallback onDetails, int exploring = 0}) =>
       Semantics(
         button: true,
         selected: chosen,
@@ -212,6 +240,9 @@ class _HangarSectionState extends State<HangarSection> {
                 Text(kind.nameIn(context), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
                 Text(context.t('air:ready', args: {'ready': ready, 'total': total}),
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+                if (exploring > 0)
+                  Text(context.t('air:exploring', args: {'count': exploring}),
+                      style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
               ]),
               if (chosen && !(MediaQuery.sizeOf(context).height < 500 && MediaQuery.textScalerOf(context).scale(10) > 15)) ...[
                 const SizedBox(width: 6),

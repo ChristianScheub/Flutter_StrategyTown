@@ -50,9 +50,9 @@ void main() {
     final draft = AirDraft(
         playerId: 'player', order: AirOrder.relocate, unitIds: [for (final u in squad) u.id], base: p(0, 0));
     expect(draft.targets(s), [p(6, 0)]);
-    expect(draft.command, isNull);
+    expect(draft.command(s), isNull);
     final aimed = draft.aimedAt(p(6, 0));
-    expect(aimed.command, isA<AirRelocate>());
+    expect(aimed.command(s), isA<AirRelocate>());
     expect(AirDraft(playerId: 'ai_player', order: draft.order, unitIds: draft.unitIds, base: draft.base).targets(s), isEmpty,
         reason: 'another player\'s turn ends the order');
   });

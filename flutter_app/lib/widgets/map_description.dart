@@ -22,6 +22,12 @@ class MapDescription {
 
   /// The aircraft on their bases: not among [units] and [enemyUnits], the base carries their number.
   final List<AirBaseBadge> airBases;
+
+  /// The reach of the flight whose target is being picked: its base and radius (null: none).
+  final (Position, int)? flight;
+
+  /// The areas patrolling fighters intercept in: their centre, and whether the patrol is one's own.
+  final List<(Position, bool)> patrolAreas;
   final Position cameraPosition;
   final String? selectedUnitId;
 
@@ -112,6 +118,8 @@ class MapDescription {
     required this.units,
     required this.buildings,
     this.airBases = const [],
+    this.flight,
+    this.patrolAreas = const [],
     required this.cameraPosition,
     this.selectedUnitId,
     this.picksTile = false,

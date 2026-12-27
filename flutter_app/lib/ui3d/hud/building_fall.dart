@@ -56,7 +56,8 @@ abstract final class BuildingFall {
     }
     final after = CombatRules.takenOver(state, b, taker);
     return [
-      tr('buildingFallText:levelHealthGarrison', args: {
+      // (an airfield never has a garrison to lose)
+      tr(after is Airfield ? 'buildingFallText:levelHealth' : 'buildingFallText:levelHealthGarrison', args: {
         'level': b.effectiveLevel,
         'after': after.level,
         'hp': shortAmount(after.currentHealth),

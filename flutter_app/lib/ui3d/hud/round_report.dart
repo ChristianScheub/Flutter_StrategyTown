@@ -208,7 +208,35 @@ class RoundReport {
     out.addAll(borderNews(before, after, me, visible: visible));
     out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
+    out.addAll(airNews(before, after, me, placeOf));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// The fire on the way of the flights of the round: on my aircraft, and by my patrols and air defence on others'.
+  /// Only a display: reads the record of the flights, which is already what the player may know.
+  static List<ReportEntry> airNews(GameState before, GameState after, String me, String Function(Position) placeOf) {
+    final old = before.events.airFlights.toSet();
+    final out = <ReportEntry>[];
+    for (final flight in after.events.airFlights) {
+      if (old.contains(flight)) continue;
+      for (final hit in flight.hits) {
+        final mine = hit.targetOwner == me;
+        if (!mine && hit.shooterOwner != me) continue;
+        final shooter = UnitType.values.asNameMap()[hit.shooterType];
+        final patrol = shooter != null && UnitSpecs.of(shooter).role == CombatRole.fighter;
+        final key = '${mine ? 'foe' : 'own'}${patrol ? 'Patrol' : 'Flak'}${hit.killed ? 'Down' : ''}';
+        out.add(ReportEntry(
+            mine ? ReportSection.underAttack : ReportSection.done,
+            Icons.flight,
+            mine ? HudStyle.bad : HudStyle.good,
+            tr('airReport:$key', args: {'name': hit.targetType.nameIn(null), 'damage': hit.damage}),
+            at: hit.at,
+            place: placeOf(hit.at),
+            hit: mine && !hit.killed,
+            lost: mine && hit.killed));
+      }
+    }
+    return out;
   }
 
   /// The land the player won and lost in the round, from the difference between the territory of the two states (a city that

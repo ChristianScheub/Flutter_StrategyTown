@@ -1,4 +1,4 @@
-import 'dart:ui' show Offset;
+import 'dart:ui' show Color, Offset;
 
 import 'package:game_core/game_core.dart';
 
@@ -7,6 +7,9 @@ import '../input/tap_resolver.dart';
 /// The aircraft standing on their bases, as the maps show them: no figures, the base carries their number (concept air
 /// force 6.4).
 class AirBaseView {
+  /// The line round one's own patrol and round another's.
+  static const Color ownPatrol = Color(0xFF9EF2FF), enemyPatrol = Color(0xFFFFB300);
+
   AirBaseView._();
 
   /// The ids of the aircraft that stand on an own base of their owner: they are not drawn and not counted as units.
@@ -15,7 +18,8 @@ class AirBaseView {
     _state = state;
     return _parked = {
       for (final u in state.units)
-        if (AirBases.isBased(u) && AirBases.hasBaseAt(state, u.ownerID, u.position)) u.id,
+        if (AirBases.isBased(u) && AirBases.hasBaseAt(state, u.ownerID, u.position) && AirPatrols.of(state, u) == null)
+          u.id,
     };
   }
 
@@ -26,9 +30,15 @@ class AirBaseView {
   /// Of [shown] (units of [state] a map may draw): those drawn as figures, and the badges of the others' bases.
   static (List<Unit>, List<AirBaseBadge>) split(GameState state, List<Unit> shown, {required bool own}) {
     final away = parked(state);
-    if (away.isEmpty) return (shown, const []);
+    // A patrolling aircraft is not parked: it is drawn over the centre of its patrol.
+    final centres = {for (final p in state.patrols) p.unitId: p.centre};
+    if (away.isEmpty && centres.isEmpty) return (shown, const []);
     return (
-      [for (final u in shown) if (!away.contains(u.id)) u],
+      [
+        for (final u in shown)
+          if (!away.contains(u.id))
+            if (centres[u.id] case final at?) u.copyWith(position: at) else u,
+      ],
       badges(own ? shown : const [], own ? const [] : shown, away),
     );
   }
@@ -109,6 +119,26 @@ class AirBaseView {
       }
     }
     return out;
+  }
+
+  /// The areas the fighters of the patrols [state] shows intercept in: their centres, and whether they are [me]'s.
+  static List<(Position, bool)> patrolAreas(GameState state, String me) => {
+        for (final p in state.patrols)
+          if (GameState.unitById(state.units, p.unitId) case final u? when AirApproach.intercepts(u))
+            (p.centre, p.ownerId == me),
+      }.toList();
+
+  /// The sides round the tiles within [radius] of [centre] (the flight radius on both maps): the tile and the way out of
+  /// it, as (x, y, dx, dy).
+  static Iterable<(int, int, int, int)> rim(Position centre, int radius) sync* {
+    for (var dx = -radius; dx <= radius; dx++) {
+      final rest = radius - dx.abs();
+      for (final dy in rest == 0 ? const [0] : [-rest, rest]) {
+        for (final (sx, sy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          if ((dx + sx).abs() + (dy + sy).abs() > radius) yield (centre.x + dx, centre.y + dy, sx, sy);
+        }
+      }
+    }
   }
 }
 
