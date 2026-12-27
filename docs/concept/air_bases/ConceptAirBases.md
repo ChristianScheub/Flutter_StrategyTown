@@ -342,8 +342,10 @@ not grow with its level today (5, plus research); the range steps of the flak ar
   - the colours belong to no player and are neither gold nor amber (proposal: `#9EF2FF` and `#FF7AE0`);
   - a legend names only the looks that are on the map, at least 12 sp: bottom left above the bar in portrait, bottom
     right in landscape. With a card open there is no legend; the lines of the card carry the same small patterns.
+  The line of a patrol gets a dark rim like the radar dots, or it pales over the hatching.
   Both map styles need it (`ui3d/render/scene_painter.dart` and `ui_scene/overlays/defense_plan.dart`). Images 9 to 12
-  draw the classic style; the realistic one cannot be rendered without a graphics card and is checked on a device.
+  draw the classic style only. Realistic screenshots can be made in the cloud
+  (`docs/pr-screenshots/map/city_names_realistic.png`), by a way the repository has no script for.
 - **Reach, patrol and targets** are dashed lines, never drawn like country borders; targets carry a crosshair.
   Running patrols stay visible.
 - **Selecting.** A tap on the badge opens the hangar (48 dp hit area). If other things are on the tile, the tile
@@ -832,6 +834,8 @@ Rollback: revert the merge of the feature branch.
   (D-34, D-35).
 - UI checks: screenshots at 390×844, 844×390, 360×640 and 800×330, font scale 1.0, 1.3 and 2.0, classic and realistic
   map style; a base with 6 aircraft types; troops on an airfield; the round report.
+- Before the stage that draws the reaches is merged, the UX reviewer gets real screenshots of both map styles, with a
+  reach against ground troops on one's own land and with hatching over water.
 - Acceptance criteria: a player can tell before the order which targets are in reach and what it will cost; no
   aircraft is ever in an unexplained place; air defence visibly works.
 
@@ -873,7 +877,11 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | UX | A2 | Ground fire and air defence must differ | Accepted (6.4) |
 | 2026-12-27 | UX | A3 | Radar as a dotted line, not like the mission goal frame | Accepted (6.4) |
 | 2026-12-27 | UX | A4 | Legend only for what is visible; in the card when one is open | Accepted (6.4); the radar line of the card shortened to "Findet Tarnkappe" |
-| 2026-12-27 | UX | Images | Both map styles, small screens, lands, goal frame and patrol | Classic style drawn (images 9 to 12), realistic style on a device |
+| 2026-12-27 | UX | Images | Both map styles, small screens, lands, goal frame and patrol | Classic style drawn (images 9 to 12); realistic style with the implementation |
+| 2026-12-27 | UX, fourth pass ([report](reviews/2026-12-27-ux-4.md)) | Images 9 to 12 | Agreed with conditions for the implementation; real screenshots to the reviewer | See below |
+| 2026-12-27 | UX | 1 | The realistic style belongs before the merge | Accepted (17) |
+| 2026-12-27 | UX | 2 | The reach against ground troops must show on own land; also hatching over water | Accepted (17) |
+| 2026-12-27 | UX | 3 | The patrol line pales over the hatching: dark rim | Accepted (6.4) |
 
 ## 19. History
 
@@ -890,6 +898,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Spelled out what the defence view shows of air defence and radar (D-40). |
 | 2026-12-27 | Mock-ups of the defence view and a selected flak tower (images 9 and 10); Q-14 opened. |
 | 2026-12-27 | Reaches get their own look, clearly told from the land (D-43, Q-14 closed); images 9 to 12 drawn after the third UX review. |
+| 2026-12-27 | Conditions of the fourth UX review recorded for the implementation. |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
