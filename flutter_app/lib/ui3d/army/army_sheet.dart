@@ -344,7 +344,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
           _indent([
             for (final p in o.ready)
               _row(
-                key: ValueKey('place-${p.center}'),
+                key: ValueKey('place-${p.center}-${p.label}'),
                 title: p.label,
                 detail: armyName(p.units, widget.overview.state),
                 count: p.units.length,

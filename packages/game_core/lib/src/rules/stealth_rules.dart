@@ -132,6 +132,10 @@ class StealthRules {
   /// How far a detector finds a stealth unit: `max(1, base + bonus - signature)` tiles (6.2.2 rule 3).
   static int rangeOf(int base, int bonus, int signature) => math.max(1, base + bonus - signature);
 
+  /// The tiles within which a detector with the base range [base] finds a stealth bomber, without research.
+  static int stealthAircraftRange(int base) =>
+      rangeOf(base, 0, UnitSpecs.of(UnitType.stealthBomber).stealth!.signature);
+
   /// The technology bonus of [player] for [medium] (the sum of `Technology.detectionBonus` of its completed technologies).
   static int bonusOf(GameState state, String player, StealthMedium medium) => ResearchRules.detectionBonus(state, player, medium);
 

@@ -27,7 +27,10 @@ class MapDescription {
   final (Position, int)? flight;
 
   /// The areas patrolling fighters intercept in: their centre, and whether the patrol is one's own.
-  final List<(Position, bool)> patrolAreas;
+  final List<(Position, bool, int)> patrolAreas;
+
+  /// The chosen target of an order of aircraft that is no attack: a light crosshair (an attack has the red one).
+  final Position? airAim;
   final Position cameraPosition;
   final String? selectedUnitId;
 
@@ -120,6 +123,7 @@ class MapDescription {
     this.airBases = const [],
     this.flight,
     this.patrolAreas = const [],
+    this.airAim,
     required this.cameraPosition,
     this.selectedUnitId,
     this.picksTile = false,

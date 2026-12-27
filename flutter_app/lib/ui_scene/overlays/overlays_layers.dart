@@ -60,8 +60,8 @@ List<SceneLayer> overlayLayers() {
       PlanLayer<FlightPlan>(
         name: 'flight-reach',
         renderOrder: 1.35,
-        watch: (f) => [f.input.map.flight, f.input.map.patrolAreas],
-        planOf: (f) => FlightPlan.of(f.input.map.flight, f.input.map.patrolAreas),
+        watch: (f) => [f.input.map.flight, f.input.map.patrolAreas, f.input.map.airAim],
+        planOf: (f) => FlightPlan.of(f.input.map.flight, f.input.map.patrolAreas, f.input.map.airAim),
       ),
       PlanLayer<EventPlan>(
         name: 'event-marks',

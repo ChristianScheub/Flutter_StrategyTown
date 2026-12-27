@@ -2,6 +2,7 @@
 /// small view-models, read from the game's own tables and objects.
 library;
 
+import '../../rules/stealth_rules.dart';
 import '../../rules/espionage_rules.dart';
 import '../../rules/fog_of_war.dart';
 import '../../rules/unit_upgrade_rules.dart';
@@ -53,6 +54,8 @@ class UnitMatchup {
 /// What a unit can do besides fighting with its numbers. [UnitNote.value] is
 /// the number of the ones that have one.
 enum UnitAbility {
+  /// The tiles within which it finds a stealth aircraft (less than its detection range: the target hides).
+  findsStealth,
   foundsCity,
   laysMines,
   clearsMines,
@@ -303,6 +306,8 @@ class UnitProfile {
       if (spec.missileClass == MissileClass.cruise) const UnitNote(UnitAbility.cruiseMissile),
       if (spec.missileClass == MissileClass.ballistic) const UnitNote(UnitAbility.ballisticMissile),
       if (spec.stealth != null) ...const [UnitNote(UnitAbility.hidden), UnitNote(UnitAbility.crossesBorders)],
+      if (spec.detects[StealthMedium.lowObservable] case final base? when base > 0)
+        UnitNote(UnitAbility.findsStealth, StealthRules.stealthAircraftRange(base)),
       for (final e in spec.detects.entries)
         UnitNote(
             switch (e.key) {

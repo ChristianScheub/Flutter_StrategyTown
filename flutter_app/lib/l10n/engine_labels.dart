@@ -70,7 +70,12 @@ String masteryLineName(MasteryLine line) => tr('engineMasteryLine:${line.name}',
 /// [MasteryRules.effectText]: what [level] of [line] adds.
 String masteryEffectText(MasteryLine line, int level) {
   final share = level > MasteryRules.mainLevels ? MasteryRules.perTailLevel : MasteryRules.perLevel;
-  final id = line == MasteryLine.navy && level.isEven ? 'navyHangar' : line.name;
+  final id = switch (line) {
+    MasteryLine.navy when level.isEven => 'navyHangar',
+    // Every second level up to the cap also carries the aircraft a tile further.
+    MasteryLine.air when level.isEven && level ~/ 2 <= AirFlight.maxMasteryBonus => 'airRadius',
+    _ => line.name,
+  };
   return tr('engineMasteryEffect:$id', args: {'pc': '+${(share * 100).round()}%'}, fallback: MasteryRules.effectText(line, level));
 }
 

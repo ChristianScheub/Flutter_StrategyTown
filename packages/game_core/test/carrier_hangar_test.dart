@@ -96,7 +96,9 @@ void main() {
         expect(MasteryRules.effectText(MasteryLine.navy, level), isNot(contains('hangar')), reason: 'level $level');
       }
       expect(MasteryRules.effectText(MasteryLine.navy, 2), '+8% attack and health of navy units, +1 hangar seat per carrier');
-      expect(MasteryRules.effectText(MasteryLine.air, 2), '+8% attack and health of air units');
+      expect(MasteryRules.effectText(MasteryLine.air, 2), '+8% attack and health of air units, radius +1');
+      expect(MasteryRules.effectText(MasteryLine.air, 3), '+8% attack and health of air units');
+      expect(MasteryRules.effectText(MasteryLine.air, 2 * AirFlight.maxMasteryBonus + 2), isNot(contains('radius')), reason: 'capped');
     });
 
     test('two carriers share the load: an aircraft with a single carrier in range is seated first, then the others by id, each at the nearest carrier with a seat', () {

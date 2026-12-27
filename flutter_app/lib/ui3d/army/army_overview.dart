@@ -309,7 +309,7 @@ class ArmyOverview {
             tr('armyOverview:trainedThisRound', args: {'units': armyName(fresh, state)})),
       for (final group in _upgradeGroups(upgradeable)) _upgradeable(group, state),
     ];
-    final ready = _places(field);
+    final ready = _places(state, field);
     final free = [for (final u in field) if (ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
     if (reminders.readyField && free.isNotEmpty) {
       needs.add(_group(ArmyNeedKind.readyField, free, tr('armyOverview:readyInField', args: {'count': free.length}),
@@ -531,15 +531,24 @@ class ArmyOverview {
   }
 
   /// Ready units by place: land units near each other, then ships and
-  /// aircraft together.
-  static List<ArmyPlace> _places(List<Unit> field) {
+  /// aircraft away from a base together, then the aircraft of each base.
+  static List<ArmyPlace> _places(GameState state, List<Unit> field) {
+    final me = state.currentPlayerId;
+    final bases = <Position, List<Unit>>{};
+    final based = <String>{};
+    for (final u in field) {
+      if (AirBases.isBased(u) && AirBases.hasBaseAt(state, me, u.position)) {
+        (bases[u.position] ??= []).add(u);
+        based.add(u.id);
+      }
+    }
     final land = [
       for (final u in field)
         if (!u.isNaval && !u.isAir) u
     ];
     final other = [
       for (final u in field)
-        if (u.isNaval || u.isAir) u
+        if ((u.isNaval || u.isAir) && !based.contains(u.id)) u
     ];
     final out = <ArmyPlace>[];
     for (final c in _cluster(land, placeRange)) {
@@ -549,6 +558,20 @@ class ArmyOverview {
     if (other.isNotEmpty) {
       final (focus, _) = _focus(other);
       out.add(ArmyPlace(tr('armyOverview:seaAir'), focus, other));
+    }
+    final names = {
+      for (final at in bases.keys)
+        at: AirBases.airfieldAt(state, me, at) != null
+            ? tr('armyOverview:airfieldNear', args: {'city': nearestCityName(state, me, at)})
+            : tr('armyOverview:onCarrier'),
+    };
+    // (two bases of one name are told apart by a number)
+    final seen = <String, int>{};
+    for (final e in bases.entries) {
+      final name = names[e.key]!;
+      final same = names.values.where((n) => n == name).length;
+      final number = seen[name] = (seen[name] ?? 0) + 1;
+      out.add(ArmyPlace(same > 1 ? '$name $number' : name, e.key, e.value));
     }
     return out;
   }

@@ -2470,7 +2470,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         text: text,
         confirm: chosen ? context.t('air:confirm.${draft.order.name}') : null,
         onConfirm: chosen ? send : null,
-        onCancel: close);
+        onCancel: close,
+        cross: true);
   }
 
   /// The first step of an airlift: whom to take. The units of the tapped tile stand in the bar to be chosen.
@@ -2553,6 +2554,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final trains = building != null &&
         unit == null &&
         AirBases.freeSeatsAt(state, me, at) > 0;
+    final carrier = AirBases.carrierAt(state, me, at);
     return (showTiles) => HangarSection(
       key: ValueKey('hangar-$at'),
       state: state,
@@ -2568,6 +2570,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             AirDraft(playerId: me, order: order, unitIds: ids, base: at);
       },
       onUnit: ref.read(gameControllerProvider).selectUnit,
+      onMove: carrier == null || !carrier.canMove
+          ? null
+          : () {
+              ref.read(gameControllerProvider).selectUnit(carrier.id);
+              ref.read(travelPickProvider.notifier).state = carrier.id;
+            },
     );
   }
 
@@ -2766,9 +2774,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           (mission, tag, count) => context.t('campaign:$mission.unit.$tag', count: count, fallback: '')),
       waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
       rallyPath: _rallyPath(gameState, selection),
+      airAim: order?.order == AirOrder.attack ? null : order?.target,
       travelDestinations: [
-        // (the base an order of aircraft aims at carries a flag, unlike the ring of the selection)
-        ?order?.target,
+        // (the target of an air strike carries a flag besides the red crosshair; others have the light crosshair)
+        if (order?.order == AirOrder.attack) ?order?.target,
         for (final e in ref.read(autoHarvestProvider).orders.entries)
           // (a way to a rally point ends at the rally flag)
           if (e.value.isTravel && !e.value.rally && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
