@@ -540,6 +540,8 @@ class AirModule {
       if (p == null || !p.canAct || !AirBases.hasBaseAt(s.state, s.playerId, p.position)) continue;
       if (p.currentHealth < p.maxHealth * 0.5) continue;
       final at = seen.$1;
+      // "AI defends": only near home, the reach of [AiView.homeThreats].
+      if (plan.defendOnly && !v.myBuildings.any((b) => b.position.manhattanDistance(at) <= 7)) continue;
       if (p.position.manhattanDistance(at) > AirFlight.radiusOf(s.state, p)) continue;
       final (result, report) = AirMissions.patrol(v.state, s.playerId, [p.id], at);
       if (!result.ok || report!.shotDown.contains(p.id)) continue;

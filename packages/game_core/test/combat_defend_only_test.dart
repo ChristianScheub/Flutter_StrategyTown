@@ -12,7 +12,7 @@ Unit unit(UnitType t, int x, int y, String owner, String id) =>
 
 Building built(BuildingType t, int x, int y, String owner) => Building.create(t, pos(x, y), ownerID: owner);
 
-GameState world({List<Unit> units = const [], List<Building> buildings = const [], Set<(int, int)> sea = const {}}) {
+GameState world({List<Unit> units = const [], List<Building> buildings = const [], Set<(int, int)> sea = const {}, bool war = true}) {
   var map = TileMap(seed: 1);
   for (var x = -12; x <= 30; x++) {
     for (var y = -10; y <= 10; y++) {
@@ -31,7 +31,8 @@ GameState world({List<Unit> units = const [], List<Building> buildings = const [
   for (final t in ResourceType.values) {
     res = res.add(t, 5000);
   }
-  return s.updatePlayerResources(me, res).withEveryoneAtWar();
+  s = s.updatePlayerResources(me, res);
+  return war ? s.withEveryoneAtWar() : s;
 }
 
 /// One turn of the Combat AI on [start]; the state after it and the orders that went through.
@@ -116,6 +117,25 @@ void main() {
         expect(session(s, sent, reserved: {'f'}).issue(o).error, ActionError.cannotAct);
       }
       expect(sent, isEmpty);
+    });
+
+    test('a carrier with a kept aircraft stays', () {
+      final s = world(
+          sea: {for (var x = 2; x <= 6; x++) (x, 3)},
+          units: [unit(UnitType.carrier, 2, 3, me, 'c'), unit(UnitType.fighter, 2, 3, me, 'f')]);
+      const sail = MoveUnit(me, 'c', Position(x: 3, y: 3));
+      final sent = <GameCommand>[];
+      expect(session(s, sent, reserved: {'f'}).issue(sail).error, ActionError.cannotAct);
+      session(s, sent).issue(sail);
+      expect(sent, [sail]);
+    });
+
+    test('a stealth aircraft is not flown across closed land', () {
+      final s = world(war: false, buildings: base(), units: [plane(UnitType.stealthBomber, 'b')]);
+      final sent = <GameCommand>[];
+      expect(session(s, sent).issue(const AirScout(me, ['b'], Position(x: 22, y: 0))).error, ActionError.cannotAct);
+      session(s, sent).issue(const AirScout(me, ['b'], Position(x: 6, y: 0)));
+      expect(sent, hasLength(1));
     });
 
     test('"AI defends" does not strike or drop troops abroad', () {

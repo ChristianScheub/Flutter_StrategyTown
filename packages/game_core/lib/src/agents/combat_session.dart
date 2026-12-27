@@ -3,6 +3,9 @@ import '../commands/commands.dart';
 import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../rules/action_result.dart';
+import '../rules/air/air_bases.dart';
+import '../rules/air/air_flight.dart';
+import '../rules/territory_rules.dart';
 import '../rules/combat_rules.dart';
 import '../rules/territory.dart';
 import 'agent_session.dart';
@@ -48,6 +51,25 @@ class CombatSession extends AgentSession {
     return true;
   }
 
+  /// A carrier takes the aircraft based on it along: it stays while one of them is under manual control.
+  bool _freeToSail(String id) {
+    final unit = GameState.unitById(real.units, id);
+    if (unit == null || !unit.isNaval) return true;
+    return AirBases.aircraftAt(real, playerId, unit.position).every((a) => _freeGroup(a.id));
+  }
+
+  /// Whether a stealth aircraft among [unitIds] would cross land closed to the player on the way to [target]. That is the
+  /// air form of the covert border exception, which is never used on the player's behalf.
+  bool _sneaks(Iterable<String> unitIds, Position target) {
+    for (final id in unitIds) {
+      final unit = GameState.unitById(real.units, id);
+      if (unit == null || unit.spec.stealth == null) continue;
+      final path = AirFlight.path(real, unit, unit.position, target, 2 * AirFlight.radiusOf(real, unit));
+      if (path != null && path.any((p) => TerritoryRules.isClosedAt(real, playerId, p))) return true;
+    }
+    return false;
+  }
+
   bool _defensive(String unitId, Position target) {
     final attacker = GameState.unitById(real.units, unitId);
     if (attacker == null) return false;
@@ -81,17 +103,21 @@ class CombatSession extends AgentSession {
   @override
   ActionResult issue(GameCommand command) {
     final allowed = switch (command) {
-      MoveUnit c => _freeGroup(c.unitId) && (!defendOnly || !_takesAbroad(c)),
+      MoveUnit c => _freeGroup(c.unitId) && _freeToSail(c.unitId) && (!defendOnly || !_takesAbroad(c)),
       Attack c => _freeGroup(c.unitId) && (!defendOnly || _defensive(c.unitId, c.target)),
       Embark c => _freeGroup(c.unitId) && _freeGroup(c.boatId),
       Disembark c => _freeGroup(c.unitId),
       AirAttack c => [...c.unitIds, ...c.escortIds].every(_freeGroup) &&
-          (!defendOnly || c.unitIds.every((id) => _defensive(id, c.target))),
-      AirScout c => c.unitIds.every(_freeGroup),
-      AirPatrol c => c.unitIds.every(_freeGroup),
-      AirRelocate c => c.unitIds.every(_freeGroup),
-      AirJump c => _freeGroup(c.unitId) && (!defendOnly || _home(c.target)),
-      AirLift c => _freeGroup(c.unitId) && c.passengerIds.every(_freeGroup) && (!defendOnly || _home(c.drop)),
+          (!defendOnly || c.unitIds.every((id) => _defensive(id, c.target))) &&
+          !_sneaks([...c.unitIds, ...c.escortIds], c.target),
+      AirScout c => c.unitIds.every(_freeGroup) && !_sneaks(c.unitIds, c.target),
+      AirPatrol c => c.unitIds.every(_freeGroup) && !_sneaks(c.unitIds, c.centre),
+      AirRelocate c => c.unitIds.every(_freeGroup) && !_sneaks(c.unitIds, c.base),
+      AirJump c => _freeGroup(c.unitId) && (!defendOnly || _home(c.target)) && !_sneaks([c.unitId], c.target),
+      AirLift c => _freeGroup(c.unitId) &&
+          c.passengerIds.every(_freeGroup) &&
+          (!defendOnly || _home(c.drop)) &&
+          !_sneaks([c.unitId], c.drop),
       _ => false,
     };
     if (!allowed ||
