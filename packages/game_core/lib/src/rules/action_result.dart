@@ -41,6 +41,9 @@ enum ActionError {
   /// The aircraft, or the place it should fly to, is no airfield or carrier of its owner.
   noAirBase,
 
+  /// The paratroopers or passengers find no free tile to land on.
+  notEnoughFreeTiles,
+
   /// The player already has as many of this building as allowed (libraries: 3).
   alreadyBuilt,
 

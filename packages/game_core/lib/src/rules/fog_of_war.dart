@@ -1,3 +1,4 @@
+import 'air/air_patrols.dart';
 import '../models/same_entry.dart';
 import 'dart:typed_data';
 
@@ -135,8 +136,16 @@ class Vision {
       if (!identical(b.ownerID, owner)) ours = side.contains(owner = b.ownerID);
       if (ours) vision._add(b.position);
     }
-    vision._addUnits(state.units, side);
+    vision._addUnits(AirPatrols.deployed(state).units, side);
+    vision._addReveals(state, side);
     return vision;
+  }
+
+  /// What the scouting flights of [side] uncovered.
+  void _addReveals(GameState state, Set<String> side) {
+    for (final r in state.reveals) {
+      if (side.contains(r.playerId)) _far.add((r.centre, r.radius));
+    }
   }
 
   /// The eyes of the units of [side] (units of one owner mostly follow each
@@ -168,7 +177,8 @@ class Vision {
         vision._add(places[i]);
       }
     }
-    vision._addUnits(state.units, side);
+    vision._addUnits(AirPatrols.deployed(state).units, side);
+    vision._addReveals(state, side);
     return vision;
   }
 
@@ -325,7 +335,22 @@ class Perception {
   /// unit list per new list). With fog off the filtered state also carries who is still in (`playersIn`, as the fog path does): elimination
   /// is public, and a rival whose only unit is a concealed submarine and who has no base must not read as eliminated on the perception.
   /// Everybody reads this one state: the UI, every agent through `AgentSession.state`, and the tracker.
-  static GameState conceal(GameState real, String player, GameState base) {
+  static GameState conceal(GameState real, String player, GameState base) =>
+      _airView(real, player, _conceal(real, player, base));
+
+  /// [view] without what [player]'s side cannot know of the air war: the patrols of aircraft it does not see, and the
+  /// scouting of the others.
+  static GameState _airView(GameState real, String player, GameState view) {
+    if (view.patrols.isEmpty && view.reveals.isEmpty) return view;
+    final side = Vision.sideOf(real, player);
+    final shown = {for (final u in view.units) u.id};
+    return view.copyWith(
+      patrols: [for (final p in view.patrols) if (side.contains(p.ownerId) || shown.contains(p.unitId)) p],
+      reveals: [for (final r in view.reveals) if (side.contains(r.playerId)) r],
+    );
+  }
+
+  static GameState _conceal(GameState real, String player, GameState base) {
     if (!StealthRules.anyStealth(real.units)) return base;
     final concealed = StealthRules.concealedFrom(real, Vision.sideOf(real, player));
     if (concealed.isEmpty) return base;
@@ -430,10 +455,12 @@ class Perception {
     }
 
     final allUnits = state.units;
+    // Where they are for being seen: patrolling aircraft at their centres.
+    final there = AirPatrols.deployed(state).units;
     final units = <Unit>[];
     for (var i = 0; i < allUnits.length; i++) {
       final u = allUnits[i];
-      if (onSide(u.ownerID) || _seesAt(vision, u.position)) {
+      if (onSide(u.ownerID) || _seesAt(vision, there[i].position)) {
         unitPlaces?[i] = units.length;
         units.add(u);
       }
@@ -756,6 +783,8 @@ class PerceptionTracker {
     final before = _real, known = _known, vision = _vision;
     if (vision?._reveal == true || Vision.spaceReveal(real, player)) return null;
     if (before == null || known == null || vision == null) return null;
+    // Patrols and reveals move the eyes without moving a unit: with any of them the view is made anew.
+    if (real.patrols.isNotEmpty || !identical(before.patrols, real.patrols) || !identical(before.reveals, real.reveals)) return null;
     // The memories change in a turn only on tiles in sight (which show what
     // is there now), and resources do not count here: the round must be the
     // same, and so must those who share their sight. (Of diplomacy nothing else
@@ -1216,6 +1245,7 @@ class FogRules {
       LayMine c => c.unitId,
       Demolish c => c.unitId,
       BuildOnWater c => c.unitId,
+      AirJump c => c.unitId,
       Embark c => c.unitId,
       Disembark c => c.unitId,
       UpgradeUnit c => c.unitId,
@@ -1228,6 +1258,7 @@ class FogRules {
       BuildAt c => c.position,
       TrainUnit c => _positionOfBuilding(after.buildings, c.buildingId),
       AirRelocate c => c.base,
+      AirAttack c => c.target,
       _ => null,
     };
   }

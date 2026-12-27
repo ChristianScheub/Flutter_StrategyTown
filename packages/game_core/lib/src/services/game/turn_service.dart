@@ -2,6 +2,7 @@ import '../../rules/objectives/objective_rules.dart';
 import 'package:game_core/src/agents/agents.dart';
 import 'package:game_core/src/commands/game_event_log.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
+import 'package:game_core/src/rules/air/air_defence.dart';
 import 'package:game_core/src/rules/air/air_orders.dart';
 import 'package:game_core/src/rules/capital_rules.dart';
 import 'package:game_core/src/rules/research_rules.dart';
@@ -9,7 +10,6 @@ import 'package:game_core/src/rules/fog_of_war.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/buildings/defensive_tower.dart';
-import 'package:game_core/src/models/buildings/flak_tower.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/round_stats.dart';
 import 'package:game_core/src/services/stats_service.dart';
@@ -153,11 +153,6 @@ class TurnService extends BaseGameService {
         updated = tower.performAutoAttack(updated,
             rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
         GameEventLog.recordChanges(before, updated, 'fortress ${building.ownerID} L${building.level}');
-      } else if (building is FlakTower) {
-        final before = updated;
-        updated = building.performAutoAttack(updated,
-            rangeBonus: ResearchRules.towerRangeBonus(updated, building.ownerID));
-        GameEventLog.recordChanges(before, updated, 'flak tower ${building.ownerID} L${building.level}');
       } else if (building.type == BuildingType.defensiveTower) {
         final before = updated;
         updated = (building as DefensiveTower).performAutoAttack(updated,
@@ -165,6 +160,10 @@ class TurnService extends BaseGameService {
         GameEventLog.recordChanges(before, updated, 'tower ${building.ownerID} L${building.level}');
       }
     }
+    // Flak, airfield flak and the units built for it fire the shots they have left.
+    final before = updated;
+    updated = AirDefence.endOfRound(updated);
+    GameEventLog.recordChanges(before, updated, 'air defence');
     return updated;
   }
 }

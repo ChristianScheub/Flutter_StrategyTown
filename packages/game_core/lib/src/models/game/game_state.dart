@@ -1165,7 +1165,7 @@ class GameState extends Equatable {
 
     // Buildings set to repair themselves take their tenth of health as the
     // new round begins: that is the round's repair (no second one by hand).
-    return BuildRules.autoRepairAll(AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)))
+    return BuildRules.autoRepairAll(AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1, shotsUsed: const {})))
         .cleanedCargo()
         .withHomelessTracked()
         .withDiplomacyAged()
@@ -1467,7 +1467,7 @@ class GameState extends Equatable {
       if (!researchVictory) 'researchVictory': false,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
-      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty || events.capitalNews.isNotEmpty))) 'events': events.toJson(withLog: withView),
+      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty || events.capitalNews.isNotEmpty || events.airFlights.isNotEmpty))) 'events': events.toJson(withLog: withView),
       if (scenario != null) 'scenario': scenario!.toJson(),
       if (aiStyles.isNotEmpty) 'aiStyles': {for (final k in (aiStyles.keys.toList()..sort())) k: aiStyles[k]},
       if (withFogMemory && fogOfWar && fogMemory.values.any((m) => !m.isEmpty))

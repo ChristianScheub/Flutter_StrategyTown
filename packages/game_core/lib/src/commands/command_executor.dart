@@ -135,7 +135,10 @@ ActionResult _apply(GameState state, GameCommand command) {
     GiveUp c => SurrenderRules.giveUp(state, c.playerId),
     AirRelocate c => AirOrders.relocate(state, c.playerId, c.unitIds, c.base),
     BeginTurn c => ActionResult.ok(AirOrders.beginTurn(state, c.playerId)),
-    AirAttack() || AirScout() || AirPatrol() || AirJump() || AirLift() =>
-      ActionResult.fail(state, ActionError.notAvailableYet),
+    AirAttack c => AirMissions.attack(state, c.playerId, c.unitIds, c.target, escortIds: c.escortIds).$1,
+    AirScout c => AirMissions.scout(state, c.playerId, c.unitIds, c.target).$1,
+    AirPatrol c => AirMissions.patrol(state, c.playerId, c.unitIds, c.centre).$1,
+    AirJump c => AirMissions.jump(state, c.playerId, c.unitId, c.target).$1,
+    AirLift c => AirMissions.lift(state, c.playerId, c.unitId, c.passengerIds, c.drop).$1,
   };
 }

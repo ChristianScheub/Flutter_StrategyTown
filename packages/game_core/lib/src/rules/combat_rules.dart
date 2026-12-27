@@ -13,6 +13,8 @@ import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'air/air_defence.dart';
+import 'air/air_patrols.dart';
 import 'city_fall.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
@@ -435,6 +437,15 @@ class CombatRules {
   /// An attack uses up all remaining action points.
   static ActionResult attack(
       GameState state, String playerId, String unitId, Position target) {
+    // Patrolling aircraft are where their patrol is.
+    final there = AirPatrols.deployed(state);
+    final result = _attack(there, playerId, unitId, target);
+    if (identical(there, state)) return result;
+    return result.ok ? ActionResult.ok(AirPatrols.recalled(result.state, state)) : ActionResult.fail(state, result.error!);
+  }
+
+  static ActionResult _attack(
+      GameState state, String playerId, String unitId, Position target) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (unit.combatCapability == null) {
@@ -454,6 +465,9 @@ class CombatRules {
 
     GameState next;
     final defender = targetAt(state, unit, target);
+    // A unit that fires at passing aircraft has one shot a round, whether it takes it on the way or with this attack.
+    final flak = defender != null && defender.isAir && AirDefence.units.contains(unit.type);
+    if (flak && (state.shotsUsed[unitId] ?? 0) > 0) return ActionResult.fail(state, ActionError.cannotAct);
     if (defender != null) {
       next = CombatSystem.performAttack(state, unit, defender, spentId: unit.spec.expendable ? null : unit.id);
       if (unit.spec.expendable) return ActionResult.ok(_consume(next, unit));
@@ -461,7 +475,10 @@ class CombatRules {
         next = DiplomacyRules.recordChemicalAttack(next, playerId, defender.ownerID);
       }
       // The attacker is spent in the same copy (unless nothing happened).
-      if (!identical(next, state)) return ActionResult.ok(_exposedBy(next, unit));
+      if (!identical(next, state)) {
+        if (flak) next = next.copyWith(shotsUsed: {...next.shotsUsed, unitId: 1});
+        return ActionResult.ok(_exposedBy(next, unit));
+      }
     } else {
       if (unit.spec.role == CombatRole.gas) return ActionResult.fail(state, ActionError.nothingToAttack);
       final building = hostileBuildingAt(state, playerId, target);
