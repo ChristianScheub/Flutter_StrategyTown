@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
 
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
@@ -113,6 +114,7 @@ final _pages = <String, Widget Function()>{
   'game': () => const GameScreen(),
   'game with a unit': () => const GameScreen(),
   'game with a city': () => const GameScreen(),
+  'game with the defence view': () => const GameScreen(),
   // The act panel by itself, in a quarter of the height as on the map (the HUD around it is the one of 'game').
   'units on their way': () => Builder(
       builder: (context) => Center(
@@ -284,6 +286,19 @@ Iterable<String> _unmarkedWords(String text, GameState state) {
 
 void _nothing() {}
 
+/// [state] with a tower of one's own and an enemy's, at war and under fog: the legend of the defence view then has
+/// both columns and its line about what is not known.
+GameState _defended(GameState state) {
+  final me = state.currentPlayerId;
+  final mine = state.units.firstWhere((u) => u.ownerID == me).position;
+  final other = state.playerManager.players.keys.firstWhere((id) => id != me);
+  return state.copyWith(buildings: [
+    ...state.buildings,
+    Building.create(BuildingType.flakTower, Position(x: mine.x + 1, y: mine.y), ownerID: me),
+    Building.create(BuildingType.defensiveTower, Position(x: mine.x + 2, y: mine.y), ownerID: other),
+  ], fogOfWar: true).withEveryoneAtWar();
+}
+
 void main() {
   setUpAll(() async {
     AppTexts.use(pseudoTranslations(File(AppTexts.asset).readAsStringSync()));
@@ -322,7 +337,8 @@ void main() {
         addTearDown(tester.view.reset);
         final container = ProviderContainer();
         addTearDown(container.dispose);
-        final state = eraWorld();
+        var state = eraWorld();
+        if (name.endsWith('with the defence view')) state = _defended(state);
         container.read(gameStateProvider.notifier).loadGameState(state);
         // What the game screens of earlier tests asked to have saved with a game reads their containers, which are gone.
         AutoHarvestSave.areaToSave.clear();
@@ -356,6 +372,12 @@ void main() {
           }
           _selections[name]?.call(container);
           await _settle(tester);
+          if (name.endsWith('with the defence view')) {
+            // Switched as the button does it: in an upright phone a hint lies over the button at the start.
+            tester.widget<GameHud3D>(find.byType(GameHud3D)).onDefenseView!();
+            await _settle(tester);
+            expect(find.byKey(const ValueKey('reachLegend')), findsOneWidget);
+          }
           if (name.endsWith('with its goals')) {
             await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
             await _settle(tester);

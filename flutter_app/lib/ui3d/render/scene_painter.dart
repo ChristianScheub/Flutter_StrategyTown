@@ -29,6 +29,7 @@ import 'live_layer.dart';
 import 'status_look.dart';
 import 'territory_view.dart';
 import 'defense_view.dart';
+import 'reach_paint.dart';
 import 'event_marks.dart';
 import 'motion.dart';
 import 'profile.dart';
@@ -976,32 +977,14 @@ class ScenePainter extends CustomPainter {
     }
   }
 
-  /// The reach of towers: a light fill and a solid edge in the owner's
-  /// colour around all the tiles they reach.
-  void _towerRings(Canvas canvas, DefenseView d) {
-    final byOwner = <String, Set<Position>>{};
-    for (final r in d.rings) {
-      (byOwner[r.owner] ??= {}).addAll(r.tiles);
-    }
-    final fill = Paint()..style = PaintingStyle.fill;
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    for (final e in byOwner.entries) {
-      final c = colors.of(e.key, own: true);
-      fill.color = c.withValues(alpha: 0.2);
-      for (final p in e.value) {
-        if (_shows(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
+  /// The reaches of air defence, towers and radar (see [paintReach]).
+  void _reaches(Canvas canvas, DefenseView d) {
+    for (final a in d.areas) {
+      final area = Path();
+      for (final p in a.tiles) {
+        if (_shows(p.x, p.y)) area.addPath(_outline(p, inset: 0), Offset.zero);
       }
-      final rim = _rim(e.value);
-      line
-        ..color = const Color(0x80000000)
-        ..strokeWidth = 4;
-      canvas.drawPath(rim, line);
-      line
-        ..color = c
-        ..strokeWidth = 2.2;
-      canvas.drawPath(rim, line);
+      paintReach(canvas, a.kind, a.enemy, area, _rim(a.tiles), outlineOnly: a.enemy && d.enemyOutlineOnly);
     }
   }
 
@@ -1064,7 +1047,7 @@ class ScenePainter extends CustomPainter {
         ..color = Ui3dTheme.selection);
     }
     final defense = overlay.defense;
-    if (_drawsStill && defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
+    if (_drawsStill && defense != null && defense.rings.isNotEmpty) _reaches(canvas, defense);
     if (!_drawsMoving) return;
     if (zones != null) _buildSpots(canvas, zones, pulse);
     final events = overlay.events;

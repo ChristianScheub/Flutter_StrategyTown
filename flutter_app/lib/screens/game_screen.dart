@@ -57,6 +57,7 @@ import '../ui3d/hud/troop_panel_3d.dart';
 import '../ui3d/hud/round_report.dart';
 import '../ui3d/hud/weather_report.dart';
 import '../ui3d/render/city_zones.dart';
+import '../ui3d/hud/reach_legend.dart';
 import '../ui3d/render/defense_view.dart';
 import '../ui3d/render/event_marks.dart';
 import '../ui3d/render/land_signs.dart';
@@ -506,6 +507,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             selected: selection.selectedBuilding,
             all: _defenseView,
             unit: selection.selectedUnit,
+            tile: selection.selectedTilePosition,
             moves: map.validMovePositions),
         cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
             unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
@@ -1943,6 +1945,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onJumpToFirstCity: controller.jumpToFirstCity,
             onDefenseView: _toggleDefenseView,
             defenseView: _defenseView,
+            // Not beside a card (the blueprint's stands without a selection), and not over the strip of a run.
+            legend: orphanPanel != null || ref.watch(modeRunnerProvider).running ? null : _reachLegend(gameState, selection),
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
@@ -2053,12 +2057,23 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return false;
   }
 
+  /// What the looks of the defence view mean, while nothing is chosen (a card
+  /// says it for what is).
+  Widget? _reachLegend(GameState gameState, ResolvedSelection selection) {
+    if (!_defenseView ||
+        selection.selectedUnit != null ||
+        selection.selectedBuilding != null ||
+        selection.selectedTilePosition != null) {
+      return null;
+    }
+    final areas = DefenseView.allAreas(_known(gameState), gameState.currentPlayerId);
+    return areas.isEmpty ? null : ReachLegend(areas: areas, fog: gameState.fogOfWar);
+  }
+
   void _toggleDefenseView() {
     final gameState = ref.read(gameStateProvider);
     setState(() => _defenseView = !_defenseView);
-    final n = gameState.buildings
-        .where((b) => b.ownerID == gameState.currentPlayerId && DefenseView.reachOf(gameState, b) != null)
-        .length;
+    final n = DefenseView.ownSources(gameState, gameState.currentPlayerId);
     _say(_defenseView
         ? (n == 0 ? context.t('gameScreen:defenceNoTowers') : context.t('gameScreen:defenceReach', count: n))
         : context.t('gameScreen:defenceOff'));
