@@ -119,7 +119,7 @@ abstract final class Campaign {
 
   /// A rebuilt mission takes over the stars of the one it replaces (new id to old id); the app shows the better of
   /// the two.
-  static const Map<String, String> formerIds = {'caesar_05': 'caesar_20'};
+  static const Map<String, String> formerIds = {'caesar_05': 'caesar_20', 'varga_01b': 'varga_01'};
 
   /// The mission played after [id] in its chapter, or the first of the next chapter.
   static Scenario? after(String id) {

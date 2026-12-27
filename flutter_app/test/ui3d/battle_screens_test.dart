@@ -380,6 +380,15 @@ void main() {
       expect(SaveGameService.lastLoadProblem, LoadProblem.removedMission);
     });
 
+    // The island of Night Raid grew by four columns: the places of its old saves do not fit the new map, so such a save
+    // must neither load as lost nor on the new map.
+    testWidgets('holds for Night Raid from before its island grew', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final key = (await tester.runAsync(() => saveOfARemovedMission(alesiaStart(), mission: 'varga_01')))!;
+      expect(await tester.runAsync(() => SaveGameService.loadGame(key)), isNull);
+      expect(SaveGameService.lastLoadProblem, LoadProblem.removedMission);
+    });
+
     testWidgets('leads from the start screen back to the list of missions', (tester) async {
       await open(tester, home: const SizedBox());
       await tester.runAsync(() => saveOfARemovedMission(alesiaStart()));

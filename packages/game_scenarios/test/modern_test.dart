@@ -71,7 +71,7 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   // The wave a goal names comes to fight: a player who stops when it appears is hurt by it, and is not given the win.
-  for (final (id, tag) in const [('varga_01', 'raid'), ('varga_04', 'drones'), ('varga_05', 'column')]) {
+  for (final (id, tag) in const [('varga_01b', 'raid'), ('varga_04', 'drones'), ('varga_05', 'column')]) {
     test('$id: the announced wave attacks, and only beating it wins', () {
       final bot = Bot.of(named(id));
       final smart = modernSolutions[id]!();
@@ -89,6 +89,38 @@ void main() {
       expect(losses(), greaterThan(before!));
     });
   }
+
+  test('varga_01b: marines land on the western shore, five fields behind the library', () {
+    final bot = Bot.of(named('varga_01b'));
+    final library = bot.state.buildings.firstWhere((b) => b.ownerID == bot.me && b.type == BuildingType.library).position;
+    final smart = modernSolutions['varga_01b']!();
+    List<Unit>? landed;
+    bot.play((b) {
+      landed ??= group(b, 'raid').isEmpty ? null : [for (final id in group(b, 'raid')) b.unit(id)!];
+      smart(b);
+    }, rounds: 45);
+    expect(landed, hasLength(6));
+    expect([for (final u in landed!) u.type], everyElement(UnitType.marines));
+    // All of them step ashore on the western shore, five fields from the library.
+    expect([for (final u in landed!) u.position.x], everyElement(1));
+    expect(library.x - 1, 5);
+    // A mission that was rebuilt keeps the stars of before.
+    expect(Campaign.formerIds['varga_01b'], 'varga_01');
+    expect(Campaign.byId('varga_01'), isNull);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('varga_01b: the marines star counts only the player\'s own marines', () {
+    final bot = Bot.of(named('varga_01b'));
+    final star = named('varga_01b').objectives!.stars.firstWhere((g) => g.id == 'marines');
+    final league = bot.state.scenario!.factionOf.entries.firstWhere((e) => e.value == 'league').key;
+    bool holdsWith(Map<String, Map<String, int>> lost) {
+      final progress = bot.state.scenario!.objectives!.copyWith(lost: lost);
+      return star.when.holds(ObjectiveView(bot.state, progress, bot.state.turn));
+    }
+
+    expect(holdsWith({league: {'marines': 6}, bot.me: {'marines': 2}}), isTrue);
+    expect(holdsWith({bot.me: {'marines': 3}}), isFalse);
+  });
 
   test('varga_05: a scouting flight over the town is the look, and without a drone left a fighter on foot may go', () {
     final bot = Bot.of(named('varga_05'));

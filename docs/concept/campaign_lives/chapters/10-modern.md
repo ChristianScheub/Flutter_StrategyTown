@@ -39,7 +39,7 @@ emblem of the red cross is used.
 | chapter card | Present day, on the Lantern Sea. The first wave of drone boats comes at night, and a young lieutenant is the only officer awake. Her name is Elin Varga. | Heute, am Laternenmeer. Die erste Welle der Drohnenboote kommt in der Nacht, und nur eine junge Leutnantin ist wach. Sie heißt Elin Varga. |
 | epilogue | The port is open and the guns are quiet. Years later Elin Varga teaches young officers. She begins with the night she called off a strike. | Der Hafen ist offen, und die Waffen schweigen. Jahre später unterrichtet Elin Varga junge Offiziere. Sie beginnt mit der Nacht, in der sie einen Angriff abbrach. |
 
-Faction names stay English. Mission ids: `varga_01` to `varga_10`, texts under `campaign:<id>`.
+Faction names stay English. Mission ids: `varga_01b` (rebuilt, formerly `varga_01`) and `varga_02` to `varga_10`, texts under `campaign:<id>`.
 
 ## Era, research and rules for all ten missions
 
@@ -81,14 +81,14 @@ Sizes are fighting units (allies counted on their side).
 
 **The turn:** When the drone boats are gone the submarine that lay out at sea comes in, and two rounds later a raiding party lands behind the base (`Spawn` with warning) and storms it. Both have to be beaten.
 
-**Map:** An outpost with a tower on the western shore, open sea to the east.
+**Map:** An outpost with a tower, land behind it to the western shore where the raiding party lands, open sea to the east.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (17) | — | 1 commander, 3 destroyers, 1 warship, 2 attack helicopters, 8 marines, 2 SAM launchers; library, airfield, tower, harbour |
 | Drone boats (9) | assault: 5 from round 1, 4 by `Spawn` (notice in round 2) | 9 sea drones |
 | Submarine (1) | placed at sea: `Hold`, then assault when the boats are gone | 1 submarine |
-| Raiding party (3) | assault: `Spawn` at the western edge | 3 motorised infantry |
+| Raiding party (6) | assault: `Spawn` at the western edge | 6 marines |
 
 **Round limit:** 45 · **Food:** 5000 · **Fog of war:** on
 
@@ -96,7 +96,7 @@ Sizes are fighting units (allies counted on their side).
 
 | English | German |
 |---|---|
-| Lose at most 2 marines | Verliere höchstens 2 Marineinfanteristen |
+| Lose at most 2 of your marines | Verliere höchstens 2 eigene Marineinfanteristen |
 | Win by round 24 | Siege bis Runde 24 |
 
 **Hint**: EN: Helicopters strike the boats; destroyers hunt submarines. / DE: Hubschrauber jagen die Boote; Zerstörer jagen U-Boote.
