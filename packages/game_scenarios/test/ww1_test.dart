@@ -107,26 +107,74 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
 
-  test('foch_01: the crossing is judged when the flank corps is there, not while it is only announced', () {
+  test('foch_01: the crossing is closed some rounds after the flank corps is there, not while it is only announced', () {
     GameRng.seed(5);
     final bot = Bot.of(ww1Missions.first);
-    var announced = 0;
-    var arrived = false;
+    int? arrived, closed;
+    final told = <String, int>{};
     // The ridge is stormed with everything, nobody stays behind.
     bot.play((b) {
       final objectives = b.state.scenario!.objectives!;
-      if (objectives.due.containsKey('flank')) {
-        announced++;
-        expect(objectives.fired, isNot(contains('cut')));
-      }
-      if (objectives.fired.contains('flank') && !arrived) {
-        arrived = true;
-        expect(objectives.fired, contains('cut'));
+      if (objectives.due.containsKey('flank')) expect(objectives.due.containsKey('cut'), isFalse);
+      if (objectives.fired.contains('flank')) arrived ??= b.state.turn;
+      if (objectives.fired.contains('cut')) closed ??= b.state.turn;
+      final view = ObjectiveView(b.state, objectives, b.state.turn);
+      for (final notice in ww1Missions.first.objectives!.notices) {
+        if (notice.when.holds(view)) told.putIfAbsent(notice.id, () => b.state.turn);
       }
       headlong(b);
     }, rounds: 45);
-    expect(announced, isPositive);
-    expect(arrived, isTrue);
+    expect(arrived, isNotNull);
+    expect(closed! - arrived!, 4, reason: 'the rounds to get across, as the arrival says them');
+    expect((told['closing'], told['lastRound']), (arrived, closed! - 1), reason: 'the cards come when the corps is there and in the last round');
+    expect(told['sortie'], lessThanOrEqualTo(12));
+  });
+
+  // The way of the player who reported it: the ridge is shot at, then everybody is sent straight home, the commander
+  // too, and nobody is left before the crossing.
+  test('foch_01: going home at once when the second part begins brings the army and the commander back', () {
+    final bot = Bot.of(ww1Missions.first);
+    var struckBack = false;
+    final verdict = bot.play((b) {
+      final objectives = b.state.scenario!.objectives!;
+      struckBack |= objectives.fired.contains('sortie');
+      final commander = b.mine(UnitType.commander).firstOrNull;
+      b.strike();
+      if (objectives.stage == 'guns') {
+        hunt(b, fighters(b), [for (final id in objectives.tags['mg']!) if (b.unit(id) != null) b.unit(id)!.position]);
+        if (commander != null) b.march(commander.id, at(26, 11));
+      } else {
+        for (final u in [...b.mine()]) {
+          b.march(u.id, at(3 + (u.position.y % 3), 8 + u.position.y % 8));
+        }
+      }
+      b.strike();
+    }, rounds: 45);
+    expect(struckBack, isTrue, reason: 'the ridge guard does not sit still while it is shot at');
+    expect(verdict?.won, isTrue, reason: 'round ${verdict?.round}, ${bot.mine().length} units');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('foch_01: a rearguard that stands before the crossing when the time is up keeps it open for good', () {
+    final bot = Bot.of(ww1Missions.first);
+    var held = false, closed = false;
+    bot.play((b) {
+      final objectives = b.state.scenario!.objectives!;
+      held |= objectives.fired.contains('held');
+      closed |= objectives.fired.contains('cut');
+      b.strike();
+      final army = fighters(b);
+      // Four wait short of the crossing and step before it only when the time runs; the others go for the machine guns.
+      final late = objectives.due.containsKey('closing') || held;
+      for (var i = 0; i < 4; i++) {
+        b.march(army[army.length - 1 - i], late ? at(11 + i % 2, 11 + i ~/ 2) : at(17 + i % 2, 11 + i ~/ 2));
+      }
+      final rest = army.sublist(0, army.length - 4);
+      if (objectives.stage == 'guns') {
+        hunt(b, rest, [for (final id in objectives.tags['mg']!) if (b.unit(id) != null) b.unit(id)!.position]);
+      }
+      b.strike();
+    }, rounds: 30);
+    expect((held, closed), (true, false));
   });
 
   // Nobody appears out of nowhere: who comes later is announced and enters over the edge, or was shown waiting.

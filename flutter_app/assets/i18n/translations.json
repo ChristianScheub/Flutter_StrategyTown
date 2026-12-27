@@ -4590,6 +4590,8 @@
       "youLost": "You lost",
       "missionWon": "Mission won",
       "missionFailed": "Mission failed",
+      "failedBecause": "This happened:",
+      "roundLimitReached": "The round limit is reached.",
       "tapToSkip": "Tap to skip",
       "realm": "Your realm · 1 city",
       "realm_plural": "Your realm · {{count}} cities",
@@ -8081,19 +8083,28 @@
         "title": "Lorraine",
         "place": {
           "mg_wall": "MG position",
-          "over_crossing": "Over the crossing"
+          "over_crossing": "Over the ford"
         },
         "when": "August 1914 · Lorraine",
         "story": "You are Ferdinand Foch, a French general. Germany and France are at war, and France wants to win back land lost in 1871. You lead the XX Corps, a large body of troops, from Nancy into Lorraine. Crown Prince Rupprecht of Bavaria commands the German armies there.",
-        "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops are coming through the wood on your flank. Silence the machine guns, then lead your army back over the river.",
+        "brief": "The order is to attack. Machine-gun teams behind the wall will not let you pass, and more troops are coming through the wood on your flank. Silence the machine guns and lead your army back before the troops from the wood close the ford.",
         "goal": {
           "guns": "Destroy the 4 machine-gun teams behind the wall",
-          "out": "Bring 12 units back over the crossing",
+          "out": "Bring 12 units back over the ford",
           "army": "Keep at least 18 units",
           "fast": "Win by round 36"
         },
         "hint": {
+          "rearguard": "Put 3 units just before the ford as a rearguard, or the flank corps will close it.",
           "flank": "Keep the guns back and the cavalry ready for the flank."
+        },
+        "notice": {
+          "sortie": "The heights fight back: infantry is attacking.",
+          "closing": "The troops from the wood are here. Put 3 units before the ford within 4 rounds, or they close it.",
+          "lastRound": "Next round they close the ford unless 3 units stand there."
+        },
+        "arrival": {
+          "flank": "Put 3 units just before the ford as a rearguard, or the flank corps will close it."
         },
         "lose": {
           "1": "Fewer than 12 units are left",
@@ -13937,6 +13948,8 @@
       "youLost": "Du hast verloren",
       "missionWon": "Mission erfüllt",
       "missionFailed": "Mission gescheitert",
+      "failedBecause": "Das ist eingetreten:",
+      "roundLimitReached": "Die Rundengrenze ist erreicht.",
       "tapToSkip": "Tippen zum Überspringen",
       "realm": "Dein Reich · 1 Stadt",
       "realm_plural": "Dein Reich · {{count}} Städte",
@@ -17432,7 +17445,7 @@
         },
         "when": "August 1914 · Lothringen",
         "story": "Du bist Ferdinand Foch, ein französischer General. Frankreich ist im Krieg mit Deutschland und will 1871 verlorenes Land zurück. Du führst das XX. Korps, einen großen Truppenverband, von Nancy nach Lothringen. Die deutschen Armeen dort führt Kronprinz Rupprecht von Bayern.",
-        "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und durch den Wald rücken weitere Truppen auf deine Flanke vor. Bring die MG-Trupps zum Schweigen und führ dein Heer dann über den Fluss zurück.",
+        "brief": "Der Befehl lautet Angriff. MG-Trupps hinter der Mauer lassen dich nicht vorbei, und durch den Wald rücken weitere Truppen auf deine Flanke vor. Bring die MG-Trupps zum Schweigen und führ dein Heer zurück, ehe die Truppen aus dem Wald die Furt sperren.",
         "goal": {
           "guns": "Vernichte die 4 MG-Trupps hinter der Mauer",
           "out": "Bring 12 Einheiten über die Furt zurück",
@@ -17440,7 +17453,16 @@
           "fast": "Siege bis Runde 36"
         },
         "hint": {
+          "rearguard": "Stell 3 Einheiten als Nachhut kurz vor die Furt, sonst sperrt das Flankenkorps sie.",
           "flank": "Halte die Geschütze hinten und die Reiter für die Flanke bereit."
+        },
+        "notice": {
+          "sortie": "Die Höhe wehrt sich: Infanterie greift an.",
+          "closing": "Die Truppen aus dem Wald sind da. Stell in 4 Runden 3 Einheiten vor die Furt, sonst sperren sie sie.",
+          "lastRound": "Nächste Runde sperren sie die Furt, wenn dort keine 3 Einheiten stehen."
+        },
+        "arrival": {
+          "flank": "Stell 3 Einheiten als Nachhut kurz vor die Furt, sonst sperrt das Flankenkorps sie."
         },
         "lose": {
           "1": "Weniger als 12 Einheiten übrig sind",

@@ -174,7 +174,7 @@ class GameEndData {
           ? tr('giveUp:ended', args: {'turn': state.turn})
           : !alive && !mission && winners.isEmpty
               ? GameOverText.realmFell(state, me) ?? tr('gameEnd:outInRound', args: {'turn': state.turn})
-              : result.text,
+              : [result.text, if (mission && !result.victory) ..._whyFailed(state)].join('\n'),
       realm: realm,
       stars: verdict != null && verdict.won ? verdict.stars : null,
       goals: _goalsOf(state),
@@ -206,6 +206,23 @@ class GameEndData {
     final key = 'campaign:chapters.${chapter.id}.epilogue';
     final text = lookup == null ? tr(key, fallback: '') : lookup(key);
     return text.isEmpty ? null : text;
+  }
+
+  /// What made a mission fail, under the line that it did: the defeat condition that holds, in the words of the briefing
+  /// (`campaign:<mission>.lose.n`), or the round limit. Nothing where neither says it.
+  static List<String> _whyFailed(GameState state) {
+    final progress = state.scenario?.objectives;
+    final id = state.scenario?.id;
+    if (progress == null || id == null) return const [];
+    final definition = ObjectiveLibrary.of(id);
+    final view = ObjectiveView(state, progress, progress.verdict?.round ?? state.turn);
+    for (var i = 0; i < definition.defeat.length; i++) {
+      if (!definition.defeat[i].holds(view)) continue;
+      final line = tr('campaign:$id.lose.${i + 1}', fallback: '');
+      return line.isEmpty ? const [] : [tr('gameEnd:failedBecause'), line];
+    }
+    final limit = definition.roundLimit;
+    return limit != null && view.round >= limit ? [tr('gameEnd:roundLimitReached')] : const [];
   }
 
   static List<EndGoal> _goalsOf(GameState state) {
