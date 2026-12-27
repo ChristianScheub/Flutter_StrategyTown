@@ -4,7 +4,7 @@
 /// held here once; `codex_rules_test.dart` proves each against the rule.
 library;
 
-import '../../rules/air_rules.dart';
+import '../../rules/air/air_bases.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/capital_rules.dart';
 import '../../rules/surrender_rules.dart';
@@ -514,7 +514,7 @@ abstract final class RuleCodex {
             'exposed': StealthRules.exposeRounds,
           },
         RuleArticle.seaair => {
-            'fuelLoss': _percent(AirRules.outOfFuelDamage),
+            'seats': AirBases.airfieldSeats,
             'hangar': UnitSpecs.of(UnitType.carrier).hangar,
             'mine': EngineeringRules.mineDamage,
           },

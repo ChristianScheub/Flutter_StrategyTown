@@ -11,7 +11,12 @@ class MapPickBar extends StatelessWidget {
   final String text;
   final VoidCallback onCancel;
 
-  const MapPickBar({super.key, required this.icon, required this.text, required this.onCancel});
+  /// The button that carries out what was picked (none while nothing is).
+  final String? confirm;
+  final VoidCallback? onConfirm;
+
+  const MapPickBar(
+      {super.key, required this.icon, required this.text, required this.onCancel, this.confirm, this.onConfirm});
 
   @override
   Widget build(BuildContext context) => HudPanel(
@@ -23,6 +28,12 @@ class MapPickBar extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(child: Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
           const SizedBox(width: 4),
+          if (confirm != null)
+            FilledButton(
+                key: const ValueKey('mapPickConfirm'),
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+                onPressed: onConfirm,
+                child: Text(confirm!)),
           TextButton(key: const ValueKey('mapPickCancel'), onPressed: onCancel, child: Text(context.t('common:cancel'))),
         ]),
       );

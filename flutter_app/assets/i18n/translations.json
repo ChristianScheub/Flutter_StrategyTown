@@ -1,5 +1,34 @@
 {
   "en": {
+    "air": {
+      "build": "Build",
+      "full": "Full",
+      "relocateToAirfield": "Relocate {{count}} aircraft to the airfield.",
+      "relocateToAirfield_plural": "Relocate {{count}} aircraft to the airfield.",
+      "relocateToCarrier": "Relocate {{count}} aircraft to the carrier.",
+      "relocateToCarrier_plural": "Relocate {{count}} aircraft to the carrier.",
+      "hintTitle": "Aircraft",
+      "hint": "Aircraft stand on their base. Tap the number with the plane.",
+      "hangar": "Aircraft {{used}}/{{seats}}",
+      "empty": "No aircraft here yet.",
+      "ready": "{{ready}} of {{total}} ready",
+      "squad": "Send {{count}}",
+      "fewer": "One fewer",
+      "more": "One more",
+      "flown": "Already flown",
+      "details": "Details",
+      "pickBase": "Tap a lit base.",
+      "noBase": "No other base in range.",
+      "confirm": {
+        "relocate": "Relocate"
+      },
+      "order": {
+        "relocate": "Relocate"
+      },
+      "inHangar": "Aircraft ({{count}})",
+      "base": "Base: {{base}} · radius {{range}}",
+      "noBaseBuild": "No base: build an airfield."
+    },
     "reach": {
       "hitsGround": "Hits ground troops",
       "hitsAir": "Hits aircraft",
@@ -642,8 +671,8 @@
       "airfield": {
         "name": "Airfield",
         "name_plural": "Airfields",
-        "description": "Builds and refuels aircraft",
-        "details": "Aircraft are built, refuel and heal here, and must end their round within fuel range of one. Higher levels widen that range."
+        "description": "Builds and houses aircraft",
+        "details": "Home of your aircraft. They are built and repaired here and start from here. Higher levels add seats and health, from level 8 its own flak."
       },
       "flakTower": {
         "name": "Flak Tower",
@@ -899,7 +928,7 @@
       },
       "flight": {
         "name": "Flight",
-        "description": "Unlocks the airfield (trains aircraft, refuels them) and the scout plane. Aircraft must end a round within fuel range of an airfield."
+        "description": "Unlocks the airfield and the scout plane. Aircraft start from the airfield and return to it after each order."
       },
       "fighters": {
         "name": "Fighters",
@@ -1444,7 +1473,7 @@
         "actions": "Actions",
         "upkeep": "Food / round",
         "sight": "Sight",
-        "fuel": "Fuel range"
+        "radius": "Radius"
       },
       "ability": {
         "foundsCity": "Founds cities",
@@ -1474,7 +1503,7 @@
         "swims": "Swims: one water tile a round",
         "needsRunway": "Loads and unloads on own airfields only",
         "airbase": "Airbase for {{value}} aircraft",
-        "fuelLimit": "Must end rounds within {{value}} tiles of an airfield or carrier",
+        "airBase": "Starts from an airfield or carrier, radius {{value}} tiles",
         "gathers": "Gathers {{amount}} {{resource}} per action"
       },
       "domain": {
@@ -1852,7 +1881,7 @@
       },
       "seaair": {
         "title": "Sea and air",
-        "subtitle": "Ships, transports, fuel, airfields",
+        "subtitle": "Ships, transports, aircraft and their bases",
         "intro": "Ships stay on water. Aircraft fly over everything but need a base.",
         "seaTitle": "At sea",
         "sea1": "A harbour builds your ships. It stands on or next to your city, by open water.",
@@ -1861,8 +1890,8 @@
         "carriersTitle": "Transports",
         "places": "{{count}} land units",
         "airTitle": "In the air",
-        "air1": "A plane has to end the round within its fuel range of your airfield or a carrier. Otherwise it loses {{fuelLoss}} % of its health.",
-        "air2": "An airfield adds one tile of range for every two of its levels and repairs the planes on it.",
+        "air1": "Every aircraft belongs to an airfield or a carrier. Each round it carries out one order within its radius and returns. Only aircraft that did not fly this round are repaired.",
+        "air2": "An airfield holds {{seats}} planes and one more for every further level.",
         "air3": "A carrier holds {{hangar}} planes, more with navy mastery.",
         "air4": "Paratroopers jump farther than others step. A transport plane loads and unloads on an airfield."
       },
@@ -2635,8 +2664,6 @@
       "helicopterLoads": "Can load and unload without a runway.",
       "areaAttack": "Area attack: half damage to eligible enemies within {{range}} of the target.",
       "amphibious": "Amphibious: swims one water tile a round; stepping into water ends the turn. Landing from a boat costs one action.",
-      "hangar": "Hangar {{used}}/{{total}}",
-      "airbase": "Airbase: {{base}}",
       "less": "Less",
       "details": "Details",
       "actionsLeft": "{{left}} of {{max}} actions left",
@@ -2832,12 +2859,6 @@
       "hpValue": "HP: {{current}}/{{max}}",
       "atkValue": "ATK: {{value}}",
       "defValue": "DEF: {{value}}",
-      "fuelAirbase": "⛽ Airbase: {{base}}. Fuel range {{range}}, {{slack}} remaining.",
-      "fuelNoAirfield": "⛽ No airfield: it loses half its health every round. Build an airfield.",
-      "fuelRange": "⛽ Fuel range {{range}} (more around upgraded airfields). Airfield {{away}} tiles away",
-      "fuelMore": ", {{count}} more tile possible.",
-      "fuelMore_plural": ", {{count}} more tiles possible.",
-      "fuelOut": ": out of range, it loses half its health at the end of the round.",
       "needsAirfield": "Needs an airfield. Only paratroopers can jump here.",
       "runwayNeeded": "Runway needed for boarding and ordinary unloading.",
       "cargo": "Cargo: {{have}}/{{max}}",
@@ -3057,7 +3078,6 @@
       "onlyOf": "Only {{movers}} of {{chosen}} can get there this turn; {{stay}} stay.",
       "alreadyThere": "Your {{names}} already stand there.",
       "buildingThere": "Your {{building}} is there.",
-      "seat": "This move takes the seat of {{name}} at ({{x}}, {{y}}).",
       "nextToEnemy": "Next to the enemy: they can be attacked there in their turn.",
       "selectThem": "Select them",
       "moveButton": "Move ({{movers}})",
@@ -3406,7 +3426,7 @@
       "roleUniversity": "Researches technology",
       "roleMarket": "Trades resources",
       "roleHarbour": "Builds boats",
-      "roleAirfield": "Builds and refuels aircraft",
+      "roleAirfield": "Builds and houses aircraft",
       "roleDam": "Holds back water",
       "roleWarehouse": "Stores goods",
       "roleSawmill": "More wood",
@@ -4818,7 +4838,7 @@
       "roleUniversity": "Researches one technology at a time",
       "roleMarket": "Trades one resource for another",
       "roleHarbour": "Builds boats",
-      "roleAirfield": "Builds and refuels aircraft",
+      "roleAirfield": "Builds and houses aircraft",
       "roleDam": "Lets land units cross the water",
       "roleWarehouse": "Stores goods",
       "roleSawmill": "Raises the wood your lumber camps bring",
@@ -5639,13 +5659,13 @@
       "maxLevelOf": "Max level ({{level}})",
       "harbourNow": "Boats trained here {{discount}} cheaper",
       "barracksNow": "Training {{discount}} cheaper",
-      "airfieldNow": "Aircraft fuel range +{{range}} around this airfield",
       "bonusNow": "{{kind}} +{{share}} (the best 3 count)",
-      "fuelNext": "Aircraft fuel range +{{from}} → +{{to}}",
-      "fuelNowStep": "Aircraft fuel range +{{now}} (+{{next}} at level {{level}})",
       "bonusFood": "Food",
       "bonusWood": "Wood",
-      "bonusStoneIron": "Stone and iron"
+      "bonusStoneIron": "Stone and iron",
+      "airfieldNow": "{{seats}} seats for aircraft",
+      "seatsNext": "Seats {{from}} → {{to}}",
+      "seatsFlak": "Seats {{from}} → {{to}} · own flak from level {{level}}"
     },
     "claimPreview": {
       "gain": "+{{count}} tiles",
@@ -6243,12 +6263,6 @@
       "submerged": "submerged units within {{range}} tiles",
       "lowObservable": "low observable units within {{range}} tiles",
       "infiltrator": "infiltrator units within {{range}} tiles"
-    },
-    "engineAirBase": {
-      "airfield": "airfield, {{count}} tile",
-      "airfield_plural": "airfield, {{count}} tiles",
-      "carrier": "carrier, seat {{seat}}/{{seats}}, {{count}} tile",
-      "carrier_plural": "carrier, seat {{seat}}/{{seats}}, {{count}} tiles"
     },
     "engineCityRank": {
       "village": "Village",
@@ -9380,6 +9394,35 @@
     }
   },
   "de": {
+    "air": {
+      "build": "Bauen",
+      "full": "voll",
+      "relocateToAirfield": "{{count}} Flieger auf den Flugplatz verlegen.",
+      "relocateToAirfield_plural": "{{count}} Flieger auf den Flugplatz verlegen.",
+      "relocateToCarrier": "{{count}} Flieger auf den Träger verlegen.",
+      "relocateToCarrier_plural": "{{count}} Flieger auf den Träger verlegen.",
+      "hintTitle": "Flieger",
+      "hint": "Flieger stehen auf ihrer Basis. Tippe auf die Zahl mit dem Flugzeug.",
+      "hangar": "Flieger {{used}}/{{seats}}",
+      "empty": "Noch keine Flieger hier.",
+      "ready": "{{ready}} von {{total}} bereit",
+      "squad": "{{count}} fliegen",
+      "fewer": "Einen weniger",
+      "more": "Einen mehr",
+      "flown": "Schon geflogen",
+      "details": "Details",
+      "pickBase": "Tippe eine markierte Basis an.",
+      "noBase": "Keine andere Basis in Reichweite.",
+      "confirm": {
+        "relocate": "Verlegen"
+      },
+      "order": {
+        "relocate": "Verlegen"
+      },
+      "inHangar": "Flieger ({{count}})",
+      "base": "Basis: {{base}} · Radius {{range}}",
+      "noBaseBuild": "Keine Basis: Baue einen Flugplatz."
+    },
     "reach": {
       "hitsGround": "Trifft Bodentruppen",
       "hitsAir": "Trifft Flugzeuge",
@@ -10022,8 +10065,8 @@
       "airfield": {
         "name": "Flugplatz",
         "name_plural": "Flugplätze",
-        "description": "Baut und betankt Flugzeuge",
-        "details": "Flugzeuge werden hier gebaut, betankt und repariert und müssen ihre Runde in Treibstoffreichweite eines Flugplatzes beenden. Höhere Stufen vergrößern diese Reichweite."
+        "description": "Baut und beherbergt Flieger",
+        "details": "Heimat deiner Flieger. Hier werden sie gebaut und repariert, und von hier starten sie. Höhere Stufen bringen mehr Plätze und Leben, ab Stufe 8 eigene Flak."
       },
       "flakTower": {
         "name": "Flakturm",
@@ -10279,7 +10322,7 @@
       },
       "flight": {
         "name": "Luftfahrt",
-        "description": "Schaltet den Flugplatz (baut und betankt Flugzeuge) und den Aufklärer frei. Flugzeuge müssen ihre Runde in Treibstoffreichweite eines Flugplatzes beenden."
+        "description": "Schaltet den Flugplatz und den Aufklärer frei. Flieger starten vom Flugplatz und kehren nach jedem Auftrag dorthin zurück."
       },
       "fighters": {
         "name": "Jagdflieger",
@@ -10824,7 +10867,7 @@
         "actions": "Aktionen",
         "upkeep": "Nahrung / Runde",
         "sight": "Sicht",
-        "fuel": "Treibstoff"
+        "radius": "Radius"
       },
       "ability": {
         "foundsCity": "Gründet Städte",
@@ -10854,7 +10897,7 @@
         "swims": "Schwimmt: ein Wasserfeld je Runde",
         "needsRunway": "Lädt und entlädt nur auf eigenen Flugplätzen",
         "airbase": "Stützpunkt für {{value}} Flugzeuge",
-        "fuelLimit": "Muss Runden im Umkreis von {{value}} Feldern um Flugplatz oder Träger beenden",
+        "airBase": "Startet von Flugplatz oder Träger, Radius {{value}} Felder",
         "gathers": "Sammelt {{amount}} {{resource}} pro Aktion"
       },
       "domain": {
@@ -11232,7 +11275,7 @@
       },
       "seaair": {
         "title": "See und Luft",
-        "subtitle": "Schiffe, Transporte, Treibstoff, Flugplätze",
+        "subtitle": "Schiffe, Transporte, Flieger und ihre Basen",
         "intro": "Schiffe bleiben auf dem Wasser. Flugzeuge fliegen über alles, brauchen aber eine Basis.",
         "seaTitle": "Auf See",
         "sea1": "Ein Hafen baut deine Schiffe. Er steht an oder neben deiner Stadt am offenen Wasser.",
@@ -11241,8 +11284,8 @@
         "carriersTitle": "Transporter",
         "places": "{{count}} Landeinheiten",
         "airTitle": "In der Luft",
-        "air1": "Ein Flugzeug muss die Runde in Treibstoffreichweite deines Flugplatzes oder eines Trägers beenden. Sonst verliert es {{fuelLoss}} % seiner LP.",
-        "air2": "Ein Flugplatz bringt je zwei Stufen ein Feld Reichweite mehr und repariert die Flugzeuge darauf.",
+        "air1": "Jeder Flieger gehört zu einem Flugplatz oder Träger. Pro Runde erledigt er einen Auftrag im Radius und kehrt zurück. Repariert wird nur, wer in dieser Runde nicht geflogen ist.",
+        "air2": "Ein Flugplatz hat {{seats}} Plätze und für jede weitere Stufe einen mehr.",
         "air3": "Ein Träger fasst {{hangar}} Flugzeuge, mit Marine-Meisterschaft mehr.",
         "air4": "Fallschirmjäger springen weiter, als andere gehen. Ein Transportflugzeug lädt und entlädt auf einem Flugplatz."
       },
@@ -12015,8 +12058,6 @@
       "helicopterLoads": "Kann ohne Landebahn ein- und ausladen.",
       "areaAttack": "Flächenangriff: halber Schaden an passenden Feinden im Umkreis von {{range}} um das Ziel.",
       "amphibious": "Amphibisch: schwimmt ein Wasserfeld je Runde; der Schritt ins Wasser beendet den Zug. Anlanden vom Boot kostet eine Aktion.",
-      "hangar": "Hangar {{used}}/{{total}}",
-      "airbase": "Basis: {{base}}",
       "less": "Weniger",
       "details": "Details",
       "actionsLeft": "{{left}} von {{max}} Aktionen übrig",
@@ -12212,12 +12253,6 @@
       "hpValue": "LP: {{current}}/{{max}}",
       "atkValue": "ANG: {{value}}",
       "defValue": "VTD: {{value}}",
-      "fuelAirbase": "⛽ Basis: {{base}}. Treibstoffreichweite {{range}}, Rest {{slack}}.",
-      "fuelNoAirfield": "⛽ Kein Flugplatz: Verliert jede Runde die halben LP. Baue einen Flugplatz.",
-      "fuelRange": "⛽ Treibstoffreichweite {{range}} (mehr bei ausgebauten Flugplätzen). Flugplatz: {{away}} Felder entfernt",
-      "fuelMore": ", noch {{count}} Feld möglich.",
-      "fuelMore_plural": ", noch {{count}} Felder möglich.",
-      "fuelOut": ": außer Reichweite, verliert am Rundenende die halben LP.",
       "needsAirfield": "Braucht einen Flugplatz. Nur Fallschirmjäger können hier abspringen.",
       "runwayNeeded": "Landebahn nötig zum Einschiffen und normalen Ausladen.",
       "cargo": "Fracht: {{have}}/{{max}}",
@@ -12437,7 +12472,6 @@
       "onlyOf": "Diese Runde schaffen es nur {{movers}} von {{chosen}}; zurück bleiben: {{stay}}.",
       "alreadyThere": "Schon dort: {{names}}.",
       "buildingThere": "Dort steht: {{building}}.",
-      "seat": "Dieser Zug nimmt den Platz ein: {{name}} bei ({{x}}, {{y}}).",
       "nextToEnemy": "Neben dem Feind: Er kann sie in seinem Zug angreifen.",
       "selectThem": "Auswählen",
       "moveButton": "Ziehen ({{movers}})",
@@ -12786,7 +12820,7 @@
       "roleUniversity": "Erforscht Technologien",
       "roleMarket": "Handelt Rohstoffe",
       "roleHarbour": "Baut Boote",
-      "roleAirfield": "Baut und betankt Flugzeuge",
+      "roleAirfield": "Baut und beherbergt Flieger",
       "roleDam": "Hält Wasser zurück",
       "roleWarehouse": "Lagert Güter",
       "roleSawmill": "Mehr Holz",
@@ -14198,7 +14232,7 @@
       "roleUniversity": "Erforscht eine Technologie zur Zeit",
       "roleMarket": "Tauscht einen Rohstoff gegen einen anderen",
       "roleHarbour": "Baut Boote",
-      "roleAirfield": "Baut und betankt Flugzeuge",
+      "roleAirfield": "Baut und beherbergt Flieger",
       "roleDam": "Lässt Landeinheiten das Wasser überqueren",
       "roleWarehouse": "Lagert Waren",
       "roleSawmill": "Erhöht das Holz aus deinen Holzfällerlagern",
@@ -15019,13 +15053,13 @@
       "maxLevelOf": "Höchste Stufe ({{level}})",
       "harbourNow": "Hier gebaute Boote {{discount}} günstiger",
       "barracksNow": "Ausbildung {{discount}} günstiger",
-      "airfieldNow": "Treibstoffreichweite +{{range}} rund um diesen Flugplatz",
       "bonusNow": "{{kind}} +{{share}} (die besten 3 zählen)",
-      "fuelNext": "Treibstoffreichweite +{{from}} → +{{to}}",
-      "fuelNowStep": "Treibstoffreichweite +{{now}} (+{{next}} auf Stufe {{level}})",
       "bonusFood": "Nahrung",
       "bonusWood": "Holz",
-      "bonusStoneIron": "Stein und Eisen"
+      "bonusStoneIron": "Stein und Eisen",
+      "airfieldNow": "{{seats}} Plätze für Flieger",
+      "seatsNext": "Plätze {{from}} → {{to}}",
+      "seatsFlak": "Plätze {{from}} → {{to}} · ab Stufe {{level}} eigene Flak"
     },
     "claimPreview": {
       "gain": "+{{count}} Felder",
@@ -15623,12 +15657,6 @@
       "submerged": "getauchte Einheiten (Reichweite {{range}})",
       "lowObservable": "schwer ortbare Einheiten (Reichweite {{range}})",
       "infiltrator": "eingeschleuste Einheiten (Reichweite {{range}})"
-    },
-    "engineAirBase": {
-      "airfield": "Flugplatz, {{count}} Feld",
-      "airfield_plural": "Flugplatz, {{count}} Felder",
-      "carrier": "Flugzeugträger, Platz {{seat}}/{{seats}}, {{count}} Feld",
-      "carrier_plural": "Flugzeugträger, Platz {{seat}}/{{seats}}, {{count}} Felder"
     },
     "engineCityRank": {
       "village": "Dorf",

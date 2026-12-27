@@ -29,6 +29,7 @@ void main() {
         testWidgets('${mission.id} on ${size.width.toInt()}x${size.height.toInt()} at $scale', (tester) async {
           SharedPreferences.setMockInitialValues({});
           await SettingsService.saveEraCoachSeen(true);
+          await SettingsService.saveCoachSeen('air');
           AutoHarvestSave.areaToSave.clear();
           SaveGameService.exploredToSave = null;
           tester.view.physicalSize = size;

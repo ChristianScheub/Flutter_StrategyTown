@@ -466,7 +466,6 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
 
   /// The troop would stand next to the enemy.
   final bool exposed;
-  final List<Unit> displaced;
 
   /// The ship or transport plane the units board there (null: an ordinary move).
   final Unit? carrier;
@@ -486,7 +485,6 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
     required this.there,
     this.building,
     this.exposed = false,
-    this.displaced = const [],
     this.carrier,
     this.rounds,
     required this.onMove,
@@ -555,9 +553,6 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
         Text(context.t('troopPanel:alreadyThere', args: {'names': names}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
       if (building != null)
         Text(context.t('troopPanel:buildingThere', args: {'building': building ?? ''}), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-      for (final u in displaced)
-        Text(context.t('troopPanel:seat', args: {'name': u.type.nameIn(context), 'x': u.position.x, 'y': u.position.y}),
-            style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
       if (exposed)
         Text(context.t('troopPanel:nextToEnemy'),
             style: TextStyle(color: HudStyle.bad, fontSize: 12.5)),

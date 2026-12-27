@@ -42,7 +42,7 @@ class UnitBadgesPainter extends CustomPainter {
     for (final b in badges.value) {
       final p = ViewGeometry.project(vm.Vector3(b.x, b.y, b.z), size, aim.dx, aim.dy, zoom);
       if (p == null || !onScreen.contains(p)) continue;
-      final badge = TroopBadge(count: b.count, ready: b.ready, own: b.own);
+      final badge = TroopBadge(count: b.count, ready: b.ready, own: b.own, air: b.air, label: b.label);
       final s = badge.size * k;
       shown.add((b, badge, (p.translate(0, -s.height / 2), s)));
     }
@@ -56,13 +56,13 @@ class UnitBadgesPainter extends CustomPainter {
       canvas.translate(at[i].dx, at[i].dy);
       canvas.scale(k);
       badge.paint(canvas, b.color, faded: b.faded);
-      badge.paintRank(canvas, b.unit);
+      if (!b.air) badge.paintRank(canvas, b.unit);
       canvas.restore();
     }
     // The crowns over all badges.
     for (var i = 0; i < shown.length; i++) {
       final (b, _, (_, s)) = shown[i];
-      if (b.own || b.unit.position != general) continue;
+      if (b.air || b.own || b.unit.position != general) continue;
       canvas.save();
       canvas.translate(at[i].dx, at[i].dy - s.height / 2 - GeneralBadge.radius - 2);
       GeneralBadge.paint(canvas);
