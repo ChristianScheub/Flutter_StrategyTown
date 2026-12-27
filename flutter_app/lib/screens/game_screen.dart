@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../ui3d/render/place_signs.dart';
+import '../ui3d/hud/group_quota.dart';
 import '../ui3d/hud/foreign_card_3d.dart';
 import '../ui3d/hud/air_lift_bar.dart';
 import '../ui3d/hud/air_preview_card.dart';
@@ -752,7 +753,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _missionNotices.clear();
     if (game.scenario?.objectives case final progress? when progress.verdict == null) {
       final view = ObjectiveView(game, progress, game.turn);
-      _missionNotices.addAll([for (final n in ObjectiveLibrary.of(game.scenario!.id).notices) if (n.when.holds(view)) n.id]);
+      _missionNotices.addAll([for (final n in missionNotices(game.scenario!.id)) if (n.when.holds(view)) n.id]);
     }
     _askedWaiting = null;
     // The report of the game before is gone with it.
@@ -1509,7 +1510,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       return;
     }
     final was = ObjectiveView(previous, before, previous.turn), now = ObjectiveView(next, progress, next.turn);
-    for (final notice in ObjectiveLibrary.of(next.scenario!.id).notices) {
+    for (final notice in missionNotices(next.scenario!.id)) {
       if (_missionNotices.contains(notice.id) || notice.when.holds(was) || !notice.when.holds(now)) continue;
       _missionNotices.add(notice.id);
       if (ref.read(modeRunnerProvider).running) ref.read(modeRunnerProvider).stopAfterRound();
@@ -1523,25 +1524,30 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final id = state.scenario!.id;
     // What a card tells must still be so; the newest one stands in front.
     final view = ObjectiveView(state, progress, state.turn);
-    final notices = ObjectiveLibrary.of(id).notices;
+    final notices = missionNotices(id);
     final notice = [
       for (final queued in _missionNotices.reversed)
         ...notices.where((n) => n.id == queued && n.when.holds(view)),
     ].firstOrNull;
     if (notice == null) return null;
     void told() => setState(() => _missionNotices.remove(notice.id));
+    // A card about a group none of which may be lost: the app words it, and shows one of them where it stands now.
+    final quota = GroupQuota.of(view).where((q) => q.tag == quotaOfNotice(notice)).firstOrNull;
+    final at = quota?.units.firstOrNull?.position ?? notice.at;
     return NoticeBanner(
       key: ValueKey('notice-${notice.id}'),
       leading: const Icon(Icons.warning_amber, color: HudStyle.gold, size: 32),
       title: context.t('campaign:$id.title'),
-      text: context.t('campaign:$id.notice.${notice.id}'),
+      text: quota == null
+          ? context.t('campaign:$id.notice.${notice.id}')
+          : context.t('campaign:quotaLast', args: {'name': quota.nameIn(context, id), 'n': quota.left}),
       stay: const Duration(days: 1),
       onClose: told,
       showLabel: context.t('campaign:showOnMap'),
-      onShow: notice.at == null
+      onShow: at == null
           ? null
           : () {
-              _showGoal(notice.at!);
+              _showGoal(at);
               told();
             },
     );

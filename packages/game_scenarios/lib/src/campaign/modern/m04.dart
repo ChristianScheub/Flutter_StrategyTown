@@ -52,6 +52,7 @@ final depths = mission(
       Order('boomer', Assault(), when: GroupStruck({'boomer'})),
       Order('boomer', Hold(Area(16, 3, 16, 3))),
     ],
+    named: {'supply'},
     defeat: const [Not(GroupLeft({'supply'}, min: 2)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
     stars: const [Goal('supply', GroupLeft({'supply'}, min: 4)), Goal('escorts', LostAtMost(5, units: [UnitType.destroyer, UnitType.unmannedSubmarine]))],
