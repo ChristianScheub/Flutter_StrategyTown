@@ -259,4 +259,35 @@ void main() {
       }
     }
   });
+
+  test('a new aircraft that is on patrol at the next look sees from the centre of its patrol', () {
+    PerceptionTracker.check = true;
+    addTearDown(() => PerceptionTracker.check = false);
+    var real = world(units: [unit(UnitType.legionary, 0, 0), unit(UnitType.legionary, 24, 0, foe), unit(UnitType.legionary, 12, 0, foe)], buildings: [building(BuildingType.airfield, 0, 0)]);
+    final tracker = PerceptionTracker(me)..of(real);
+    final fighter = unit(UnitType.fighter, 0, 0);
+    real = real.copyWith(units: [...real.units, fighter]);
+    final sent = executeCommand(real, AirPatrol(me, [fighter.id], pos(14, 0)));
+    expect(sent.ok, isTrue);
+    expect(tracker.of(sent.state).units.length, Perception.of(sent.state, me).units.length);
+  });
+
+  test('an ally refreshing the round of a remembered building changes whose memory is shown', () {
+    final theirs = building(BuildingType.barracks, 20, 0, foe);
+    final mine = theirs.copyWith(level: 3);
+    final awacs = unit(UnitType.awacs, 0, 0, 'pal'), rider = unit(UnitType.rider, 1, 0, 'pal');
+    var real = world(units: [awacs, rider, unit(UnitType.rider, -8, 0)], buildings: [building(BuildingType.airfield, 0, 0, 'pal'), theirs]);
+    real = real.copyWith(
+        currentPlayerId: 'pal',
+        turn: 5,
+        playerManager: real.playerManager.addPlayer(Player.ai(id: 'pal', name: 'Pal', resources: ResourcesCollection.initial())),
+        diplomacy: real.diplomacy.withRelation(me, 'pal', const Relation(DiplomaticStatus.alliance, since: 1)),
+        fogMemory: {me: FogMemory({mine.id: RememberedBuilding(mine, 4)}), 'pal': FogMemory({theirs.id: RememberedBuilding(theirs, 4)})});
+    real = executeCommand(real, AirPatrol('pal', [awacs.id], pos(-12, 0))).state;
+    final tracker = PerceptionTracker(me)..of(real);
+    final moved = executeCommand(real, MoveUnit('pal', rider.id, pos(0, 0)));
+    expect(moved.ok, isTrue);
+    int level(GameState s) => s.buildings.firstWhere((b) => b.id == theirs.id).level;
+    expect(level(tracker.of(moved.state)), level(Perception.of(moved.state, me)));
+  });
 }

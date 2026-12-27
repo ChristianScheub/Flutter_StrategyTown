@@ -950,7 +950,7 @@ class PerceptionTracker {
       if (!closed(from, farWas)) return null;
       opened(to, far);
     }
-    if (added != null) opened(added.position, Vision.farSight(real, added));
+    if (added != null) opened(centres[added.id] ?? added.position, Vision.farSight(real, added));
     // The unit gone: one of the side's eyes closed, or it leaves its cell; the
     // places after it come down by one.
     if (gone >= 0) {
@@ -991,7 +991,8 @@ class PerceptionTracker {
         if (touched == null) return null;
         for (final key in touched) {
           final a = was.buildings[key]?.building, b = now.buildings[key]?.building;
-          if (identical(a, b)) continue;
+          // (With allies the newer round decides whose memory is shown.)
+          if (identical(a, b) && (side.length == 1 || was.buildings[key]?.round == now.buildings[key]?.round)) continue;
           if ((a != null && !vision.sees(a.position)) || (b != null && !vision.sees(b.position))) return _restart();
         }
       }
