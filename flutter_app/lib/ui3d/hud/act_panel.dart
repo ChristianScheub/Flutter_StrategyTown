@@ -7,6 +7,7 @@ import 'battle_view.dart';
 import 'hud_style.dart';
 import 'mission_panel.dart';
 import 'scroll_hint.dart';
+import 'mission_lose.dart';
 
 /// The goals panel of a great battle. Closed: one line with the act, the goal that is open and the enemy's strength.
 /// Open: the goals (a tap shows the goal's place on the map), the enemy army and when it flees, the round limit, the
@@ -183,6 +184,7 @@ class _ActPanelState extends State<ActPanel> {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(_fleeRule(context, battle), style: small),
                 ),
+              Padding(padding: const EdgeInsets.only(top: 8), child: LoseBlock(battle.id)),
               if (objectives.roundLimit != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
