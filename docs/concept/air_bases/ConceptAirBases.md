@@ -334,6 +334,9 @@ not grow with its level today (5, plus research); the range steps of the flak ar
   only towers. Reuse `flutter_app/lib/ui3d/render/defense_view.dart`; it draws rings for buildings today and has to take
   units too. The codex says the radar reach against stealth, not only the base value, from which the stealth of the
   target is subtracted (proposal). Known enemy air defence shows in the preview of a flight.
+  A small legend names the two styles while they show (proposal). Drawn in [`images/09`](images/09-defence-view.png)
+  and [`images/10`](images/10-flak-tower.png). To settle with the UX expert: today's reach of a tower looks almost the
+  same as the area of one's own land (Q-14).
 - **Reach, patrol and targets** are dashed lines, never drawn like country borders; targets carry a crosshair.
   Running patrols stay visible.
 - **Selecting.** A tap on the badge opens the hangar (48 dp hit area). If other things are on the tile, the tile
@@ -365,6 +368,8 @@ New and changed texts (German as proposed; English as a first draft, to be revie
 | Report | Luftangriff: Panzer −38 LP / Patrouille: Bomber abgefangen (−24 LP) | Air strike: Tank −38 HP / Patrol: bomber intercepted (−24 HP) |
 | Orders | Tippe ein Feld an. / Tippe ein freies Feld an (bis 16 Felder). | Tap a tile. / Tap a free tile (up to 16 tiles). |
 | Demolish warning | Hier stehen noch Flieger. Verlege sie erst. | There are still aircraft here. Relocate them first. |
+| Legend of the defence view | Flugabwehr schießt / Radar findet Tarnkappe | Air defence fires / Radar finds stealth |
+| Card of air defence | Schießt {n} Felder weit (nur auf Flugzeuge). / Findet Tarnkappenflugzeuge: {n} Felder. | Fires {n} tiles (aircraft only). / Finds stealth aircraft: {n} tiles. |
 
 The report texts avoid declension, and a number and "LP" never break apart.
 
@@ -454,6 +459,8 @@ left and landscape (844×390) on the right, in German.
 | 6 | [`images/06-carrier.png`](images/06-carrier.png) | Carrier hangar with a heavy bomber | mock-up |
 | 7 | [`images/07-paradrop.png`](images/07-paradrop.png) | Paratrooper jump: the chosen landing tile | mock-up |
 | 8 | [`images/08-round-report.png`](images/08-round-report.png) | Round report with air fights and jumps | mock-up, on the real report |
+| 9 | [`images/09-defence-view.png`](images/09-defence-view.png) | Defence view on: air defence (flak tower, airfield of level 8, mobile flak) solid, radar (flak tower, airfield, mobile radar) dashed, a legend | mock-up, reach style of today's tower |
+| 10 | [`images/10-flak-tower.png`](images/10-flak-tower.png) | A flak tower tapped: both of its reaches and two lines of text | mock-up |
 
 ![Aircraft selected: squad size and orders](images/02-aircraft-selected.png)
 
@@ -468,6 +475,14 @@ left and landscape (844×390) on the right, in German.
 ![Paratrooper jump](images/07-paradrop.png)
 
 ![Round report](images/08-round-report.png)
+
+![Defence view with air defence and radar](images/09-defence-view.png)
+
+![A selected flak tower](images/10-flak-tower.png)
+
+In the pictures 9 and 10 the radar technology is researched: flak tower and airfield flak shoot 8 tiles, mobile flak 3;
+against a stealth bomber or fighter, tower and airfield see 3 tiles and the mobile radar 5. The small blue area around
+the city is the player's land, not a reach.
 
 The spread of several paratroopers over neighbouring tiles (6.6) is
 **not** drawn yet. The airlift of the transport helicopter works like the jump and is not drawn either. The images
@@ -761,6 +776,7 @@ flowchart TD
 | Q-11 | How is an airfield captured? | (a) as today, a unit walks onto it; (b) like a flak tower | | | Closed: like a flak tower (D-25, D-26) |
 | Q-12 | Does air defence fire only when it reaches the target, or also at aircraft that pass it on the way? | (a) only at the target; (b) along the whole flight path | | | Closed: (b) (D-38) |
 | Q-13 | Is the reach of the mobile radar against stealth aircraft too short? | (a) as today; (b) base 7 | | | Closed: (b) (D-42) |
+| Q-14 | A tower's reach looks almost like the area of one's own land. Does the reach of air defence need its own look? | (a) as a tower today; (b) its own colour for shooting reach | (b), to ask the UX expert | Before stage 3 | Open |
 
 ## 16. Implementation plan
 
@@ -852,6 +868,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | The mobile radar reaches farther (D-42). |
 | 2026-12-27 | A patrolling AWACS or ASW aircraft measures its detection reach from the patrol centre (proposal). |
 | 2026-12-27 | Spelled out what the defence view shows of air defence and radar (D-40). |
+| 2026-12-27 | Mock-ups of the defence view and a selected flak tower (images 9 and 10); Q-14 opened. |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
