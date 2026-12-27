@@ -144,7 +144,7 @@ is approved.
 | R-16 | An airfield holds 8 aircraft at level 1 and one more per level | MUST | D-29 |
 | R-17 | An airfield with aircraft on it cannot be demolished, and the game says why | MUST | D-27 |
 | R-18 | The computer players build air defence to match the enemy aircraft they see | MUST | D-36 |
-| R-19 | The map shows how far air defence shoots and how far radar sees, as a tower's reach today | MUST | D-40 |
+| R-19 | The defence view shows how far all own air defence shoots and how far radar sees, and a selected one shows its own | MUST | D-40 |
 | R-20 | The radius grows with the air mastery, not with the level of the airfield | MUST | D-41 |
 
 Non-functional requirements:
@@ -323,13 +323,17 @@ not grow with its level today (5, plus research); the range steps of the flak ar
 - **Map.** Parked aircraft have no figure; their base carries a badge with the number of aircraft. A filled dot means at least one is ready, an empty ring
   means none is. Figures appear only in flight (6.2). The badges do not overlap city names or unit counters; enemy badges are shown only where the player
   sees. The form `3/8` is used only when relocating and in the airfield or carrier card, the map always shows the plain count.
-- **Reach of air defence and radar** (D-40). A selected own flak tower, airfield with flak, mobile flak, SAM
-  launcher, flak cruiser or radar shows on the map how far it shoots or sees, the way a selected tower does today
-  (reuse the reach rings of `flutter_app/lib/ui3d/render/defense_view.dart`); the defence view shows all own ones.
-  Radar reach is drawn in its own style and means where it finds a stealth bomber or fighter (proposal). The codex
-  says this reach too, not only the base value of the radar, which the stealth of the target is subtracted from
-  (proposal). Known enemy
-  air defence shows in the preview of a flight.
+- **Reach of air defence and radar** (D-40). The defence view (the "Abwehr" button; today towers, fortresses and flak
+  towers only) shows both for everything of one's own:
+  - **how far it shoots**: towers, fortresses and flak towers as today, and new the airfield flak, mobile flak, SAM
+    launchers and flak cruisers;
+  - **how far radar sees**, in its own style: flak towers, airfields (also without flak), mobile radar and a patrolling
+    AWACS, as far as they find a stealth bomber or fighter (proposal). Where this overlaps a shooting reach, a stealth
+    aircraft can be hit.
+  Selecting one of them shows its own reaches, as a tower does today. The message of the view counts all of them, not
+  only towers. Reuse `flutter_app/lib/ui3d/render/defense_view.dart`; it draws rings for buildings today and has to take
+  units too. The codex says the radar reach against stealth, not only the base value, from which the stealth of the
+  target is subtracted (proposal). Known enemy air defence shows in the preview of a flight.
 - **Reach, patrol and targets** are dashed lines, never drawn like country borders; targets carry a crosshair.
   Running patrols stay visible.
 - **Selecting.** A tap on the badge opens the hangar (48 dp hit area). If other things are on the tile, the tile
@@ -847,6 +851,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Mastery bonus capped at +5; radar reaches corrected (mobile radar and flak tower need the radar technology); Q-13 opened. |
 | 2026-12-27 | The mobile radar reaches farther (D-42). |
 | 2026-12-27 | A patrolling AWACS or ASW aircraft measures its detection reach from the patrol centre (proposal). |
+| 2026-12-27 | Spelled out what the defence view shows of air defence and radar (D-40). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
