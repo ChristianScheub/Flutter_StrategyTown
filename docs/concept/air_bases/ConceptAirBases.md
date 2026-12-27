@@ -345,7 +345,10 @@ not grow with its level today (5, plus research); the range steps of the flak ar
     same amber, stay clear on top.
   - **Legend:** a column for one's own and one for the enemy, the enemy's only when something of his is on the map. With
     fog of war it adds "Nur Bekanntes, mehr ist möglich", so that no amber area is not read as "safe".
-  Drawn in [images 13 to 16](#7-visuals-mockups-and-screenshots).
+  - **Folding the legend** (UX review): a tap folds it into a button "Legende" (at least 48 dp) at the same place, a tap
+    on that opens it. It is open the first time, afterwards as the player left it. At font scale 2.0 on 800×330 nothing
+    is cut off; if need be it scrolls, with a visible mark.
+  Drawn in [images 13 to 16](#7-visuals-mockups-and-screenshots), the folded legend is not drawn.
 - **Look of the reaches** (D-43; the look itself as agreed with conditions by the UX review; today's towers get it with
   the implementation of this concept, not before, D-45). A reach must never be taken
   for a land, so today's tower reach (the owner's colour, like a border) changes too:
@@ -392,6 +395,7 @@ New and changed texts (German as proposed; English as a first draft, to be revie
 | Demolish warning | Hier stehen noch Flieger. Verlege sie erst. | There are still aircraft here. Relocate them first. |
 | Legend of the defence view | Trifft Bodentruppen / Trifft Flugzeuge / Findet Tarnkappe; Spalten „Du“ und „Gegner“ | Hits ground troops / Hits aircraft / Finds stealth; columns "You" and "Enemy" |
 | Legend with fog of war | Nur Bekanntes, mehr ist möglich. | Known only, there may be more. |
+| Folded legend | Legende | Legend |
 | Card of a tower or air defence | Reichweite gegen Flugzeuge: {n} Felder. / Reichweite gegen Bodentruppen: {n} Felder. / Findet Tarnkappe: {n} Felder. | Range against aircraft: {n} tiles. / Range against ground troops: {n} tiles. / Finds stealth: {n} tiles. |
 
 The report texts avoid declension, and a number and "LP" never break apart.
@@ -863,7 +867,7 @@ Rollback: revert the merge of the feature branch.
 - UI checks: screenshots at 390×844, 844×390, 360×640 and 800×330, font scale 1.0, 1.3 and 2.0, classic and realistic
   map style; a base with 6 aircraft types; troops on an airfield; the round report.
 - Before the stage that draws the reaches is merged, the UX reviewer gets real screenshots of both map styles, with a
-  reach against ground troops on one's own land and with hatching over water.
+  reach against ground troops on one's own land and with hatching over water, the radar colours checked in them.
 - Acceptance criteria: a player can tell before the order which targets are in reach and what it will cost; no
   aircraft is ever in an unexplained place; air defence visibly works.
 
@@ -917,6 +921,9 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | UX | 4 | Own radar dots white in images 11 and 13 instead of magenta | Fixed: the colour was lost when the files were shrunk |
 | 2026-12-27 | UX | 5 | The two columns on small screens; enemy column only when needed | Drawn (image 16) |
 | 2026-12-27 | UX | 6 | "Neither gold nor amber" holds for one's own colours only | Fixed (6.4) |
+| 2026-12-27 | UX, sixth pass ([report](reviews/2026-12-27-ux-6.md)) | Images 13 to 16, 6.4 | Agreed with conditions for the implementation only; nothing essential missing in the concept | See below |
+| 2026-12-27 | UX | Legend | It takes too much room on small screens: foldable | Accepted (6.4) |
+| 2026-12-27 | UX | Implementation | Real screenshots come to the reviewer again, the radar colours checked | Accepted (17) |
 
 ## 19. History
 
@@ -936,6 +943,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Conditions of the fourth UX review recorded for the implementation. |
 | 2026-12-27 | The defence view shows the enemy's reaches too (D-44, image 13); today's towers change with the implementation (D-45). |
 | 2026-12-27 | The enemy's reaches told apart by form as well, after the fifth UX review; images 14 to 16. |
+| 2026-12-27 | The legend folds away (sixth UX review). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
