@@ -8,8 +8,8 @@ import 'support/bot.dart';
 import 'support/solutions_ww1.dart';
 import 'support/solutions_ww2.dart';
 
-/// Chapter 10 against two ways of getting it cheaply: playing without a thought, and shooting defenders down from where
-/// they cannot answer.
+/// Chapter 10 against two ways of getting it cheaply: playing without a thought (but see Night Raid below), and shooting
+/// defenders down from where they cannot answer.
 
 /// Where the aircraft of each mission are based.
 const _airfields = {
@@ -74,6 +74,9 @@ void main() {
 
   for (final m in modernMissions) {
     final (x, y) = _airfields[m.id]!;
+    // Night Raid alone may be won without a thought, on purpose: the owner asked for more time before the raiding party
+    // is at the library, and with four more columns of land behind the base it is caught on its way by anybody who
+    // marches at the nearest enemy. Waiting still loses it. See the test below the loop.
     final ways = <String, void Function(Bot)>{
       'all as one': blunt,
       'each at the nearest': headlong,
@@ -82,6 +85,27 @@ void main() {
       'keeping the carrier back': (b) => _charge(b, at(x, y), buildings: true, keepCarrier: true),
       'together': (b) => _charge(b, at(x, y), buildings: true, together: true),
     };
+    if (m.id == 'varga_01b') {
+      test('${m.id} is won by marching at the enemy, and not by waiting', () {
+        final won = <String>[];
+        for (final MapEntry(key: name, value: way) in ways.entries) {
+          for (final trailing in [false, true]) {
+            GameRng.seed(5);
+            final verdict = Bot.of(m).play((b) {
+              way(b);
+              if (trailing) _trail(b);
+            }, rounds: m.objectives!.roundLimit! + 3);
+            if (verdict?.won ?? false) won.add('$name, commander ${trailing ? 'behind the army' : 'at home'}');
+          }
+        }
+        print('${m.id} is won by: $won');
+        expect(won, containsAll(['all as one, commander at home', 'each at the nearest, commander at home']));
+        GameRng.seed(5);
+        final waiting = Bot.of(m).play((_) {}, rounds: m.objectives!.roundLimit! + 3);
+        expect(waiting?.won, isFalse);
+      }, timeout: const Timeout(Duration(minutes: 10)));
+      continue;
+    }
     test('${m.id} is not won without a thought', () {
       for (final MapEntry(key: name, value: way) in ways.entries) {
         for (final trailing in [false, true]) {
