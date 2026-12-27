@@ -493,6 +493,7 @@ confirmed; the alternative of each is in section 10.
 | D-27 | 2026-12-27 | An airfield with aircraft on it cannot be demolished; the game shows a clear warning | Owner | Decided |
 | D-28 | 2026-12-27 | Reinforcements from the map edge fly in and land on an own base | Owner; nothing appears out of nowhere | Decided |
 | D-29 | 2026-12-27 | An airfield holds 8 aircraft at level 1 and one more per level | Owner; limits stacking in the rear and the shield of D-26 | Decided |
+| D-30 | 2026-12-27 | Missions with more aircraft than seats get a higher airfield level | Owner: the simple solution | Decided |
 
 ## 10. Alternatives considered
 
@@ -690,7 +691,7 @@ flowchart TD
 | UI and rendering | Badges, hangar sheet, preview, report, hint; figures only in flight, with a flight animation | Screens in [7](#7-visuals-mockups-and-screenshots); the improved faded stealth figures of [pull request 836](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/836) lose their meaning for aircraft |
 | Balance | Reach and strength of air power change | Balance runs; radii, flak levels, airfield flak, capacity, cheap drones soaking flak |
 | Performance | Small | None expected |
-| Campaign | 19 of 30 missions of the three modern eras start with 147 aircraft; 133 of them are not on an own base (17 missions), median 3 tiles away, at most 14; one is farther away than its fuel value today | With the limit of D-29, four missions start with more aircraft than room (WW2 mission 7: 14 for 11; modern missions 3: 20 for 13, 5: 17 for 13, 10: 22 for 18): raise the airfield level or add an airfield there (proposal). Move them onto bases, adjust goals (mission 5 of the modern era: scouting over the town), rework triggered reinforcements ([Q-03](#15-open-questions)), check the balance of all 19, teach the test bots (`test/support/solutions_*.dart`) |
+| Campaign | 19 of 30 missions of the three modern eras start with 147 aircraft; 133 of them are not on an own base (17 missions), median 3 tiles away, at most 14; one is farther away than its fuel value today | With the limit of D-29, four missions start with more aircraft than room (WW2 mission 7: 14 for 11; modern missions 3: 20 for 13, 5: 17 for 13, 10: 22 for 18): their airfields get a higher level (D-30): WW2 mission 7 level 7 (today 4), modern missions 5 and 10 level 10 (today 6; mission 10 with its carrier). All three are then exactly full. Modern mission 3 needs more than the 17 seats of level 10: a second airfield there (proposal). Move them onto bases, adjust goals (mission 5 of the modern era: scouting over the town), rework triggered reinforcements ([Q-03](#15-open-questions)), check the balance of all 19, teach the test bots (`test/support/solutions_*.dart`) |
 | Documentation and tests | Help texts and air tests | New texts (6.4); rewrite `air_test`, `carrier_air_test`, `carrier_hangar_test`, `transport_runway_test`, `ai_*` |
 
 ## 14. Risks and mitigations
@@ -803,7 +804,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 
 | Date | Change |
 |---|---|
-| 2026-12-27 | No demolition of an occupied airfield, reinforcements land on a base, 8 seats plus one per level (D-27 to D-29). |
+| 2026-12-27 | No demolition of an occupied airfield, reinforcements land on a base, 8 seats plus one per level, higher airfield levels in full missions (D-27 to D-30). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
