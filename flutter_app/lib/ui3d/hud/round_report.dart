@@ -666,19 +666,27 @@ class ReportChips extends StatelessWidget {
   /// Weather cards (events): coming or running; 0 without events.
   final int weather;
 
-  const ReportChips({super.key, required this.report, this.size = 12, this.weather = 0});
+  /// Icon and number only, for a narrow place; the words stay as what is read out and shown on a long press.
+  final bool short;
+
+  const ReportChips({super.key, required this.report, this.size = 12, this.weather = 0, this.short = false});
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(IconData icon, String text, Color color) => Container(
+    Widget box(IconData icon, String text, Color color) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: color)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: size + 2, color: color),
             const SizedBox(width: 4),
-            Text(text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w600)),
+            Flexible(child: Text(text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w600))),
           ]),
         );
+    Widget chip(IconData icon, String text, Color color, [int? count]) {
+      if (!short || count == null) return box(icon, text, color);
+      return Tooltip(message: text, child: Semantics(label: text, excludeSemantics: true, child: box(icon, '$count', color)));
+    }
+
     final r = report;
     if (r.hits + r.losses + r.needs == 0) {
       final quiet = chip(
@@ -688,15 +696,17 @@ class ReportChips extends StatelessWidget {
       if (weather == 0) return quiet;
       return Wrap(spacing: 6, runSpacing: 4, children: [
         quiet,
-        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
+        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold, weather),
       ]);
     }
     return Wrap(spacing: 6, runSpacing: 4, children: [
       if (weather > 0)
-        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold),
-      if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad),
-      if (r.losses > 0) chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad),
-      if (r.needs > 0) chip(Icons.pause_circle_outline, context.t('roundReport:needChip', count: r.needs), HudStyle.gold),
+        chip(Icons.cloud_outlined, context.t('roundReport:weatherChip', args: {'weather': weather}), HudStyle.gold, weather),
+      if (r.hits > 0) chip(Icons.sports_martial_arts, context.t('roundReport:hits', count: r.hits), HudStyle.bad, r.hits),
+      if (r.losses > 0)
+        chip(Icons.close, context.t('roundReport:lostChip', args: {'count': r.losses}), HudStyle.bad, r.losses),
+      if (r.needs > 0)
+        chip(Icons.pause_circle_outline, context.t('roundReport:needChip', count: r.needs), HudStyle.gold, r.needs),
     ]);
   }
 }
