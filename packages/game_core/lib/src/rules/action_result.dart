@@ -28,6 +28,19 @@ enum ActionError {
   /// An amphibious unit in the water cannot attack.
   swimming,
 
+  /// No free seat on the airfield or carrier.
+  airfieldFull,
+  carrierFull,
+
+  /// The aircraft has had its order of this round.
+  alreadyFlown,
+
+  /// The way leads over land that is closed to the player.
+  noOverflight,
+
+  /// The aircraft, or the place it should fly to, is no airfield or carrier of its owner.
+  noAirBase,
+
   /// The player already has as many of this building as allowed (libraries: 3).
   alreadyBuilt,
 
