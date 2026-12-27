@@ -1,6 +1,8 @@
 export 'air_rules.dart';
 export 'air/air_bases.dart';
 export 'air/air_flight.dart';
+export 'air/air_ground.dart';
+export 'air/air_losses.dart';
 export 'air/air_orders.dart';
 export 'air/air_approach.dart';
 export 'air/air_defence.dart';

@@ -35,12 +35,14 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   // With fog of war its player remembers what the actor sees now.
   // Ruins: a unit that stepped on one takes it (nothing happens without events).
   // A mission moves on before the borders are settled, so that a war or peace it makes settles them too.
-  final moved = ObjectiveRules.afterCommand(state, EventRules.afterCommand(applied.state.cleanedCargo()),
+  // Aircraft whose base the command took are lost, or fly to another one (before a mission looks at what is left).
+  final based = AirLosses.settle(state, applied.state.cleanedCargo());
+  final moved = ObjectiveRules.afterCommand(state, EventRules.afterCommand(based),
       actor: command.playerId,
       usedUp: command is FoundCity || command is BuildWithUnit ? actor : null,
       harvested: command is Harvest,
       declaredWar: command is DeclareWar);
-  final settled = _bordersSettled(state, moved);
+  final settled = AirLosses.settle(based, _bordersSettled(state, moved));
   final result = ActionResult.ok(FogRules.afterCommand(state, settled, command));
   GameEventLog.record(state, result.state, command);
   GameRecorder.active?.command(state, command, idsBefore);

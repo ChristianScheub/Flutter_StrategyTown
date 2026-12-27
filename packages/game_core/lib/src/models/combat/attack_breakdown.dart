@@ -1,3 +1,4 @@
+import '../../rules/air/air_ground.dart';
 import '../../rules/laser_defence_rules.dart';
 import '../buildings/building.dart';
 import '../game/game_state.dart';
@@ -117,15 +118,18 @@ class AttackBreakdown {
   int get defencePoints => defenceBase + garrison + eraGap + defenceRank;
 
   factory AttackBreakdown.of(GameState state, Unit attacker, Unit defender) {
-    final garrisonBuilding = GarrisonRules.buildingOf(state, defender);
+    // A parked aircraft has no defence, and the highest counter is against it.
+    final parked = AirGround.isParked(state, defender);
+    final garrisonBuilding = parked ? null : GarrisonRules.buildingOf(state, defender);
     final garrison = garrisonBuilding == null ? 0 : GarrisonRules.of(garrisonBuilding).$1;
-    final era = EraRules.gapDefence(state, attacker.ownerID, defender.ownerID, defender.position);
-    final rankPoints = VeteranRules.defencePoints(defender);
-    final raw = CombatSystem.rawDamage(state, attacker, defender);
-    final points = defender.defenseValue + garrison + era + rankPoints;
+    final era = parked ? 0 : EraRules.gapDefence(state, attacker.ownerID, defender.ownerID, defender.position);
+    final rankPoints = parked ? 0 : VeteranRules.defencePoints(defender);
+    final ownDefence = parked ? 0 : defender.defenseValue;
+    final raw = parked ? attacker.attackValue : CombatSystem.rawDamage(state, attacker, defender);
+    final points = ownDefence + garrison + era + rankPoints;
     final techA = ResearchRules.attackBonus(state, attacker.ownerID, attacker.type);
     final rankA = VeteranRules.attackFactor(attacker);
-    final kind = CounterTable.matchup(attacker.spec, defender.spec);
+    final kind = parked ? CounterTable.maxMatchup : CounterTable.matchup(attacker.spec, defender.spec);
     final stealth = StealthRules.strikeFactor(state, attacker);
     final techD = ResearchRules.defenceBonus(state, defender.ownerID, defender.type);
     final sword = EventRules.attackFactor(state, attacker);
@@ -137,7 +141,7 @@ class AttackBreakdown {
     final splash = CombatSystem.splashHits(state, attacker, defender);
     return AttackBreakdown(
       baseAttack: attacker.attackValue,
-      defenceBase: defender.defenseValue,
+      defenceBase: ownDefence,
       garrison: garrison,
       garrisonBuilding: garrisonBuilding?.type,
       eraGap: era,
@@ -156,7 +160,7 @@ class AttackBreakdown {
       splash: splash,
       lines: [
         BreakdownLine('base', 'Attack', value: attacker.attackValue),
-        BreakdownLine('defence', 'Defence', points: defender.defenseValue),
+        BreakdownLine('defence', 'Defence', points: ownDefence),
         if (garrison > 0) BreakdownLine('garrison', _garrisonLabel(garrisonBuilding!.type), points: garrison),
         if (era > 0) BreakdownLine('era', 'Era gap', points: era),
         if (rankPoints > 0) BreakdownLine('defender_rank', '${dRank.label} defender', points: rankPoints),

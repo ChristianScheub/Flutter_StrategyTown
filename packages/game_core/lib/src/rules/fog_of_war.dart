@@ -379,7 +379,18 @@ class Perception {
   /// without a stealth whose base or target the side saw as it flew. An end out of sight is not told: the flight then
   /// starts or ends where the side saw or met it.
   static AirFlightRecord? _knownFlight(AirFlightRecord flight, Set<String> side, {required bool fog}) {
-    if (side.contains(flight.owner)) return flight;
+    // Who else saw a flight stays with the rules: no player is told.
+    AirFlightRecord told(Position from, Position to, Iterable<AirHit> hits) => AirFlightRecord(
+          round: flight.round,
+          owner: flight.owner,
+          order: flight.order,
+          unitType: flight.unitType,
+          count: flight.count,
+          from: from,
+          to: to,
+          hits: [for (final h in hits) h.seenBy(const [])],
+        );
+    if (side.contains(flight.owner)) return told(flight.from, flight.to, flight.hits);
     bool involved(AirHit h) => side.contains(h.shooterOwner) || side.contains(h.targetOwner);
     bool saw(List<String> witnesses) => !fog || witnesses.any(side.contains);
     final sawFrom = saw(flight.sawFrom), sawTo = saw(flight.sawTo);
@@ -387,19 +398,10 @@ class Perception {
     final open = UnitSpecs.of(flight.unitType).stealth == null && (sawFrom || sawTo);
     if (met.isEmpty && !open) return null;
     final from = sawFrom ? flight.from : (sawTo ? flight.to : met.first.at);
-    return AirFlightRecord(
-      round: flight.round,
-      owner: flight.owner,
-      order: flight.order,
-      unitType: flight.unitType,
-      count: flight.count,
-      from: from,
-      to: sawTo ? flight.to : (met.isEmpty ? from : met.last.at),
-      hits: [
-        for (final h in flight.hits)
-          if (involved(h) || saw(h.witnesses)) h,
-      ],
-    );
+    return told(from, sawTo ? flight.to : (met.isEmpty ? from : met.last.at), [
+      for (final h in flight.hits)
+        if (involved(h) || saw(h.witnesses)) h,
+    ]);
   }
 
   static GameState _conceal(GameState real, String player, GameState base) {

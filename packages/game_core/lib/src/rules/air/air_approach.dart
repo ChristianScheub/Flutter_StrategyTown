@@ -115,7 +115,7 @@ class AirApproach {
         if (peaceful) incidents.add((flyerOwner, e.ownerId));
         final where = path[at(target)];
         // (worked out where it is met, not where its base is)
-        hit(target, e.damage(s, target.copyWith(position: where)), e.id, e.ownerId, e.type, where);
+        hit(target, e.damage(s, target.copyWith(position: where), true), e.id, e.ownerId, e.type, where);
       }
     }
 
@@ -142,7 +142,7 @@ class AirApproach {
       shotsUsed[fighter.id] = 1;
       fought.add(fighter.id);
       final where = path[entry(fighter.ownerID, reaches, target)];
-      hit(target, CombatSystem.attackDamage(s, fighter, target.copyWith(position: where)), fighter.id, fighter.ownerID,
+      hit(target, CombatSystem.attackDamage(s, fighter, target.copyWith(position: where), airborne: true), fighter.id, fighter.ownerID,
           fighter.type.name, where, byTower: false);
     }
 
@@ -161,7 +161,7 @@ class AirApproach {
       }
       struck[target.id] = (struck[target.id] ?? 0) + 1;
       final centre = AirPatrols.of(state, target)!.centre;
-      hit(target, CombatSystem.attackDamage(s, escort, target.copyWith(position: centre)), escort.id, escort.ownerID,
+      hit(target, CombatSystem.attackDamage(s, escort, target.copyWith(position: centre), airborne: true), escort.id, escort.ownerID,
           escort.type.name, centre, byTower: false);
     }
 
