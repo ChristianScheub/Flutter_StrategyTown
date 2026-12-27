@@ -257,10 +257,9 @@ an emplacement has used come back when the round ends.
 - The path is the one the radius counts (the shortest one around closed land, with a fixed tie-break); the player does
   not pick it (proposal). The preview shows all air defence on it that the player knows of.
 - **A stealth aircraft is shot at only where the defender's side sees it and the air defence reaches it** (D-39): radar
-  and air defence have to overlap. Detection works as today. A stealth bomber or fighter is found by a flak tower,
-  an airfield or a mobile radar from 3 tiles with the radar technology (which flak towers and mobile radar need anyway)
-  and from 6 with AESA radar; by an AWACS, which needs AESA radar, from 9 (the reach of the mobile radar:
-  [Q-13](#15-open-questions)); SAM launchers, mobile
+  and air defence have to overlap. Detection works as today. A stealth bomber or fighter is found by a flak tower or
+  an airfield from 3 tiles with the radar technology (which flak towers and mobile radar need anyway) and from 6 with
+  AESA radar; by a mobile radar from 5 and 8 (D-42); by an AWACS, which needs AESA radar, from 9; SAM launchers, mobile
   flak and flak cruisers find nothing themselves and need one of these. A stealth drone is found from farther (4 tiles
   by a flak tower).
 - The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
@@ -308,6 +307,7 @@ an emplacement has used come back when the round ends.
 | Flak tower shots per round | 1 | 1 at levels 1 to 7, 2 from level 8, 3 from level 15, as a tower's (D-16) |
 | Flak tower range | 6, plus research | 6, plus research, +1 from level 8, +1 from level 15 (proposal) |
 | Flak tower attack | 18 × (1 + 0.3 × (level − 1)) | unchanged |
+| Mobile radar detection, base value | 5 (3 tiles against stealth fighters and bombers with radar, 6 with AESA radar) | 7: 5 tiles, 8 with AESA radar (D-42) |
 | Airfield seats | no limit | 8 at level 1, +1 per level (D-29) |
 | Airfield flak | none | from airfield level 8, like a flak tower of level 1; one flak level more for level 9 and 10 (proposal) |
 | Carrier seats | 5 + navy mastery | unchanged |
@@ -326,7 +326,9 @@ not grow with its level today (5, plus research); the range steps of the flak ar
 - **Reach of air defence and radar** (D-40). A selected own flak tower, airfield with flak, mobile flak, SAM
   launcher, flak cruiser or radar shows on the map how far it shoots or sees, the way a selected tower does today
   (reuse the reach rings of `flutter_app/lib/ui3d/render/defense_view.dart`); the defence view shows all own ones.
-  Radar reach is drawn in its own style and means where it finds a stealth bomber or fighter (proposal). Known enemy
+  Radar reach is drawn in its own style and means where it finds a stealth bomber or fighter (proposal). The codex
+  says this reach too, not only the base value of the radar, which the stealth of the target is subtracted from
+  (proposal). Known enemy
   air defence shows in the preview of a flight.
 - **Reach, patrol and targets** are dashed lines, never drawn like country borders; targets carry a crosshair.
   Running patrols stay visible.
@@ -528,6 +530,7 @@ confirmed; the alternative of each is in section 10.
 | D-39 | 2026-12-27 | A stealth aircraft can only be shot at where radar sees it and air defence reaches it | Owner | Decided |
 | D-40 | 2026-12-27 | The reach of air defence and radar is shown in the game, simply, like a tower's, reusing what exists | Owner | Decided |
 | D-41 | 2026-12-27 | The airfield level no longer adds radius; the air mastery does, +1 per 2 levels and at most +5, and it may get more expensive if needed | Owner: a high airfield would make carriers almost superfluous | Decided |
+| D-42 | 2026-12-27 | The mobile radar finds stealth aircraft from farther: base 7 instead of 5, so 5 tiles with radar and 8 with AESA radar against a stealth bomber | Owner | Decided |
 
 ## 10. Alternatives considered
 
@@ -753,7 +756,7 @@ flowchart TD
 | Q-10 | Demolishing an own airfield with aircraft on it would lose them. | refuse, or allow with a warning | | | Closed: refused, with a warning (D-27) |
 | Q-11 | How is an airfield captured? | (a) as today, a unit walks onto it; (b) like a flak tower | | | Closed: like a flak tower (D-25, D-26) |
 | Q-12 | Does air defence fire only when it reaches the target, or also at aircraft that pass it on the way? | (a) only at the target; (b) along the whole flight path | | | Closed: (b) (D-38) |
-| Q-13 | Is the reach of the mobile radar against stealth aircraft too short? Its base is 5 today: 3 tiles with radar, 6 with AESA radar, while a flak tower shoots at least 7 tiles. | (a) as today; (b) base 7: 5 tiles, 8 with AESA radar, still below the AWACS (9) | (b) | Stage 1 | Open |
+| Q-13 | Is the reach of the mobile radar against stealth aircraft too short? | (a) as today; (b) base 7 | | | Closed: (b) (D-42) |
 
 ## 16. Implementation plan
 
@@ -842,6 +845,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Air defence along the whole flight, stealth only where radar and air defence overlap, both reaches shown on the map (D-38 to D-40). |
 | 2026-12-27 | Radius bonus moved from the airfield level to the air mastery (D-41). |
 | 2026-12-27 | Mastery bonus capped at +5; radar reaches corrected (mobile radar and flak tower need the radar technology); Q-13 opened. |
+| 2026-12-27 | The mobile radar reaches farther (D-42). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
