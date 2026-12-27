@@ -251,7 +251,7 @@ class AirModule {
   static const int _threatReach = 3;
 
   /// The targets one aircraft previews at most before it gives up.
-  static const int _previews = 4;
+  static const int _previews = 8;
 
   /// Flies one aircraft: off a threatened airfield, rest when damaged, guard a city, strike, or move closer to the war.
   void flyUnit(String id) {
@@ -347,7 +347,12 @@ class AirModule {
       if (plan.defendOnly || b.position.manhattanDistance(unit.position) > radius) continue;
       if (!(unit.isSiege || CombatRules.fallsByDamage(b)) || !plan.mayTarget(s.state, s.playerId, b.position)) continue;
       // A remembered building that turned out to be gone is left alone until it is seen again.
-      if (mem.airGhosts.contains(_tileKey(b.position)) && !v.visibleEnemyBuildings.any((o) => o.id == b.id)) continue;
+      // Seen again, the tile is judged afresh.
+      if (v.visible(b.position)) {
+        mem.airGhosts.remove(_tileKey(b.position));
+      } else if (mem.airGhosts.contains(_tileKey(b.position))) {
+        continue;
+      }
       // A tower the air group cannot wear down against its repair (a tenth a round) is left alone.
       if (_airPower &&
           (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress) &&
@@ -582,11 +587,7 @@ class AirModule {
       if (cargo.length < aim.$2) continue;
       final target = aim.$1;
       final radius = AirFlight.radiusOf(s.state, p);
-      if (p.position.manhattanDistance(target) > radius) {
-        // Waiting on the wrong airfield: to one the city is in reach of.
-        _relocate(p, (base) => base.manhattanDistance(target) <= radius && !_threatened(v, base), near: target);
-        continue;
-      }
+      var jumped = false;
       for (final spot in _safeSpots(v, target).where((l) => p.position.manhattanDistance(l) <= radius).take(_jumpSpots)) {
         // Nobody of the drop comes down under tower fire.
         if (AirMissions.landing(v.state, s.playerId, spot, cargo.length).any(v.inTowerRange)) continue;
@@ -594,7 +595,12 @@ class AirModule {
         if (!result.ok || report!.shotDown.contains(p.id)) continue;
         if (!s.issue(AirJump(s.playerId, p.id, spot)).ok) continue;
         mem.airDrop = (v.turn, target, [for (final u in cargo) u.id]);
+        jumped = true;
         break;
+      }
+      // A landing place may be in reach although the city is not; only without one the plane waits on the wrong airfield.
+      if (!jumped && p.position.manhattanDistance(target) > radius) {
+        _relocate(p, (base) => base.manhattanDistance(target) <= radius && !_threatened(v, base), near: target);
       }
     }
   }

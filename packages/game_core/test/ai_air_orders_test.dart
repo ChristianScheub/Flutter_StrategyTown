@@ -125,4 +125,22 @@ void main() {
     AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).scout();
     expect(session.real.patrols.map((p) => p.unitId), [awacs.id]);
   });
+
+  test('a loaded transport plane drops next to a city just beyond its radius', () {
+    final plane = unit(UnitType.transportPlane, -15, 0);
+    final paras = [for (var i = 0; i < 4; i++) unit(UnitType.paratrooper, -15, 0)];
+    final city = Building.create(BuildingType.cityCenter, pos(-1, 0), ownerID: enemy); // 14 tiles, radius 12
+    var state = world(units: [plane, ...paras, unit(UnitType.legionary, -20, 0)], buildings: [field(-15, 0), city]);
+    // A strait shuts the way by land, so that a drop is worth it.
+    state = state.copyWith(map: state.map.withTiles([for (var y = -10; y <= 10; y++) Tile(position: pos(-8, y), type: TileType.water)]));
+    state = state.copyWith(cargo: {plane.id: [for (final p in paras) p.id]}, buildings: [
+      for (final b in state.buildings)
+        if (b.ownerID != enemy || b.id == city.id) b,
+    ]);
+    final memory = AiMemory();
+    final session = AgentSession(state, me);
+    final module = AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory);
+    module.airlift();
+    expect(session.real.cargo[plane.id] ?? const <String>[], isEmpty);
+  });
 }
