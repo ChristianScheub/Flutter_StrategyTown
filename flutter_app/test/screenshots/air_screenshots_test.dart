@@ -88,6 +88,7 @@ void main() {
     ('hangar', Size(390, 844), 1.0),
     ('hangar', Size(844, 390), 1.0),
     ('hangar', Size(360, 640), 1.3),
+    ('hangar', Size(360, 640), 2.0),
     ('hangar', Size(800, 330), 2.0),
     ('pick', Size(390, 844), 1.0),
     ('pick', Size(844, 390), 1.0),
@@ -99,7 +100,7 @@ void main() {
     ('empty', Size(844, 390), 1.0),
   ];
   for (final (what, size, scale) in shots) {
-    final shot = 'air_${what}_${size.width.toInt()}x${size.height.toInt()}';
+    final shot = 'air_${what}_${size.width.toInt()}x${size.height.toInt()}${scale == 2.0 && size.width < 400 ? '_large' : ''}';
     testWidgets(shot, skip: !enabled, (tester) async {
       SharedPreferences.setMockInitialValues({});
       await SettingsService.saveEraCoachSeen(true);

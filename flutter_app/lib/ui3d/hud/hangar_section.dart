@@ -82,6 +82,9 @@ class _HangarSectionState extends State<HangarSection> {
     final low = MediaQuery.sizeOf(context).height < 500;
     // Low and with very large text the chosen type and the orders must still be read: fewer words, no title.
     final short = low && MediaQuery.textScalerOf(context).scale(10) > 15;
+    // On a small phone upright every row counts: "Build" stands beside the order, as its icon.
+    final tight = !low && MediaQuery.sizeOf(context).height < 700 && all.isNotEmpty;
+    final terse = short || tight;
     final chips = [
       // (there the chosen one comes first, so that it is whole)
       for (final MapEntry(key: kind, value: list)
@@ -95,7 +98,7 @@ class _HangarSectionState extends State<HangarSection> {
     ];
     final build = widget.onBuild == null
         ? null
-        : short
+        : terse
             ? IconButton(
                 key: const ValueKey('air-build'),
                 tooltip: context.t('air:build'),
@@ -117,7 +120,7 @@ class _HangarSectionState extends State<HangarSection> {
             if (ready.length > 1)
               Row(mainAxisSize: MainAxisSize.min, children: [
                 _step(context, Icons.remove, count > 1 ? () => setState(() => _count = count - 1) : null, 'air:fewer'),
-                Text(short ? '$count' : context.t('air:squad', args: {'count': count}),
+                Text(terse ? '$count' : context.t('air:squad', args: {'count': count}),
                     key: const ValueKey('squad'), style: const TextStyle(color: HudStyle.text, fontSize: 13)),
                 _step(context, Icons.add, count < ready.length ? () => setState(() => _count = count + 1) : null,
                     'air:more'),

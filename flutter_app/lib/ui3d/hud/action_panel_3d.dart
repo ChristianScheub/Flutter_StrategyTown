@@ -1068,6 +1068,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ]));
     // A waiting unit's question on a low screen: first, and read from the top.
     final asks = widget.statusWaits && widget.travelStatus != null && mine && unit != null && size.height < 560;
+    // Upright, its title and types come first; on a flat screen it is one row at the end.
+    final hangarAbove = !cardOpen && !_info && widget.hangar != null && _tilesAway && size.height >= 500;
     final above = cardOpen ? const <Widget>[] : <Widget>[
       if (asks) widget.travelStatus!,
       if (_info) line(_infoPanel(unit, building, big, mine, threat, breach)),
@@ -1121,10 +1123,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         // "Info" is opened); the bar keeps its place.
         if (rows.isNotEmpty)
           Flexible(
-            child: _info || asks
-                // "Info" (and a question) reads from the top and says when there is more below.
+            child: _info || asks || hangarAbove
+                // "Info" (and a question, and a hangar) reads from the top and says when there is more below.
                 ? ScrollHint(
-                    key: ValueKey(_info ? 'over-info' : 'over-asks'),
+                    key: ValueKey(_info ? 'over-info' : (asks ? 'over-asks' : 'over-hangar')),
                     child: Column(
                         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))
                 : SingleChildScrollView(
