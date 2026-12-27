@@ -174,7 +174,9 @@ class TurnOrchestrator {
       _sides[playerId] = profile;
       setPlayerProfile(playerId, profile);
     }
-    final session = AgentSession(_beginTurn(state, playerId), playerId);
+    // A person's turn began with the round: handing the side over must not end the patrols they just ordered.
+    final begun = state.playerManager.getPlayer(playerId)?.isAI ?? false ? _beginTurn(state, playerId) : state;
+    final session = AgentSession(begun, playerId);
     try {
       _agents.putIfAbsent(playerId, () => _agentFactory(playerId)).playTurn(session);
     } catch (e, st) {

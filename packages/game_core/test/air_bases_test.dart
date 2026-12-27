@@ -69,6 +69,29 @@ void main() {
     });
   });
 
+  group('a carrier on closed water', () {
+    test('is moved with its aircraft, stealth ones included, and not onto another own carrier', () {
+      final carrier = unit(UnitType.carrier, 12, 0);
+      final other = unit(UnitType.carrier, 13, 0);
+      final plane = unit(UnitType.fighter, 12, 0);
+      final stealth = unit(UnitType.stealthFighter, 12, 0);
+      final city = building(BuildingType.cityCenter, 8, 0, 'ai');
+      final s = world(units: [carrier, other, plane, stealth], buildings: [city], diplomacy: const Diplomacy());
+      final (after, _) = TerritoryExpulsion.settle(s);
+      Position at(Unit u) => GameState.unitById(after.units, u.id)!.position;
+      expect(at(carrier), isNot(pos(12, 0)));
+      expect(at(carrier), isNot(at(other)));
+      expect(at(plane), at(carrier));
+      expect(at(stealth), at(carrier));
+    });
+
+    test('is not offered the tile of another own carrier', () {
+      final carrier = unit(UnitType.carrier, 12, 0);
+      final s = world(units: [carrier, unit(UnitType.carrier, 13, 0)]);
+      expect(MovementRules.validMoves(s, carrier), isNot(contains(pos(13, 0))));
+    });
+  });
+
   group('radius and path', () {
     test('the air mastery adds one tile per two levels, at most five', () {
       final plane = unit(UnitType.fighter, 0, 0);
@@ -117,6 +140,7 @@ void main() {
       expect(r.ok, isTrue, reason: '${r.error}');
       expect(r.state.units.single.position, pos(-20, 0));
       expect(r.state.units.single.actionsLeft, 0);
+      expect(r.state.units.single.canMove, isFalse);
       expect(executeCommand(r.state, AirRelocate('player', [plane.id], pos(0, 0))).error, ActionError.alreadyFlown);
     });
 
@@ -145,18 +169,21 @@ void main() {
 
   group('the turn of a player', () {
     test('ends its patrols and reveals, and only its own', () {
-      final s = world().copyWith(patrols: [
-        Patrol(unitId: 'a', ownerId: 'player', centre: pos(1, 1)),
-        Patrol(unitId: 'b', ownerId: 'ai', centre: pos(2, 2)),
+      final mine = unit(UnitType.fighter, 1, 1);
+      final theirs = unit(UnitType.fighter, 2, 2, 'ai');
+      final s = world(units: [mine, theirs]).copyWith(patrols: [
+        Patrol(unitId: mine.id, ownerId: 'player', centre: pos(1, 1)),
+        Patrol(unitId: theirs.id, ownerId: 'ai', centre: pos(2, 2)),
+        Patrol(unitId: 'gone', ownerId: 'ai', centre: pos(2, 2)),
       ], reveals: [
         Reveal(playerId: 'player', centre: pos(3, 3), radius: 8),
       ]);
       final r = executeCommand(s, const BeginTurn('player'));
-      expect(r.state.patrols.single.ownerId, 'ai');
+      expect(r.state.patrols.map((p) => p.ownerId), ['ai', 'ai']);
       expect(r.state.reveals, isEmpty);
-      // A round that ends starts the turn of the people, not of the computer players.
+      // A round that ends starts the turn of the people, not of the computer players, and forgets fallen aircraft.
       final next = TurnService.finishRound(s);
-      expect(next.patrols.single.ownerId, 'ai');
+      expect(next.patrols.single.unitId, theirs.id);
       expect(next.reveals, isEmpty);
     });
 
@@ -167,6 +194,8 @@ void main() {
         shotsUsed: {'tower': 2},
       );
       final back = GameState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+      expect(back.patrols, s.patrols);
+      expect(back.reveals, s.reveals);
       expect(back.patrols.single.centre, pos(2, 2));
       expect(back.reveals.single.radius, 8);
       expect(back.shotsUsed, {'tower': 2});

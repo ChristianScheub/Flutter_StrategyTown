@@ -1132,6 +1132,8 @@ class GameState extends Equatable {
     return copyWith(
       units: units.where((u) => !out.contains(u.ownerID)).toList(),
       buildings: buildings.where((b) => !out.contains(b.ownerID)).toList(),
+      patrols: patrols.any((p) => out.contains(p.ownerId)) ? [for (final p in patrols) if (!out.contains(p.ownerId)) p] : null,
+      reveals: reveals.any((r) => out.contains(r.playerId)) ? [for (final r in reveals) if (!out.contains(r.playerId)) r] : null,
     );
   }
 

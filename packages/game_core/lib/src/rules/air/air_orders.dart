@@ -54,7 +54,7 @@ class AirOrders {
     return ActionResult.ok(state.copyWith(units: [
       for (final u in state.units)
         if (flyers.contains(u.id))
-          u.copyWith(position: base, actionsLeft: 0)
+          u.spent().copyWith(position: base)
         else if (aboard.contains(u.id))
           u.copyWith(position: base)
         else
@@ -70,6 +70,14 @@ class AirOrders {
       patrols: [for (final p in state.patrols) if (p.ownerId != playerId) p],
       reveals: [for (final r in state.reveals) if (r.playerId != playerId) r],
     );
+  }
+
+  /// [state] without the patrols of aircraft that are gone.
+  static GameState prunePatrols(GameState state) {
+    if (state.patrols.isEmpty) return state;
+    final alive = {for (final u in state.units) u.id};
+    if (state.patrols.every((p) => alive.contains(p.unitId))) return state;
+    return state.copyWith(patrols: [for (final p in state.patrols) if (alive.contains(p.unitId)) p]);
   }
 
   /// Whether [beginTurn] would change anything.

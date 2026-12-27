@@ -115,6 +115,7 @@ class TurnService extends BaseGameService {
       for (final player in next.playerManager.allPlayers) {
         if (!player.isAI) next = AirOrders.beginTurn(next, player.id);
       }
+      next = AirOrders.prunePatrols(next);
     } finally {
       UpkeepRules.deserterLog = null;
     }

@@ -1227,6 +1227,7 @@ class FogRules {
     return switch (command) {
       BuildAt c => c.position,
       TrainUnit c => _positionOfBuilding(after.buildings, c.buildingId),
+      AirRelocate c => c.base,
       _ => null,
     };
   }

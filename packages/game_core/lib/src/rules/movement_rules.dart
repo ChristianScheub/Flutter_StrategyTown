@@ -6,6 +6,7 @@ import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
 import 'air/air_bases.dart';
+import 'air_rules.dart';
 import 'combat_rules.dart';
 import 'covert_rules.dart';
 import 'diplomacy_rules.dart';
@@ -203,6 +204,10 @@ class MovementRules {
       }
     }
 
+    // A carrier stopped on the way does not stay on another of its owner's: it stays where it was.
+    if (unit.spec.hangar > 0 && end != target && end != unit.position && AirBases.carrierAt(state, playerId, end) != null) {
+      end = unit.position;
+    }
     var units = state.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(state.units, unit.id);
     for (final i in replaced) {
@@ -350,6 +355,11 @@ class MovementRules {
         .keys
         .where((p) => p != unit.position)
         .toList();
+    // Two own carriers may not share a tile.
+    if (unit.spec.hangar > 0) {
+      final taken = {for (final c in AirRules.carriersOf(state, unit.ownerID)) if (c.id != unit.id) c.position};
+      moves.removeWhere(taken.contains);
+    }
     // A tap on an own transport means boarding it, never swimming under it (the boats in reach are added below).
     if (SwimRules.canSwim(state, unit)) {
       final transports = {
