@@ -80,6 +80,26 @@ void main() {
     expect(_of(state, 'right').position, right);
   });
 
+  test('a ship whose nearest targets all lie inland sails for one it can shoot', () {
+    var state = _start(_objectives(), role: SeatRole.assault);
+    final foe = _of(state, 'left').ownerID, me = ScenarioStart.humanId;
+    // Four of the player's inland by the ship, a fifth further down on the shore of the western water.
+    const boat = Position(x: 0, y: 1), shore = Position(x: 1, y: 6);
+    state = state.copyWith(units: [
+      UnitFactory.createUnit(UnitType.destroyer, boat, ownerID: foe),
+      for (final y in const [1, 2, 3, 4]) UnitFactory.createUnit(UnitType.soldierTroop, Position(x: 6, y: y), ownerID: me),
+      UnitFactory.createUnit(UnitType.soldierTroop, shore, ownerID: me),
+    ], buildings: const []);
+    final guns = state.units.first.combatCapability!;
+    for (final u in state.units.skip(1).take(4)) {
+      expect(u.position.x - guns.attackRange, greaterThan(0), reason: 'out of reach of the western water');
+    }
+    state = _round(state);
+    final ship = state.units.firstWhere((u) => u.ownerID == foe);
+    expect(ship.position, isNot(boat));
+    expect(guns.canAttackAt(ship.position, shore), isTrue);
+  });
+
   test('an assault marches past a parked plane it cannot hit', () {
     var state = _start(_objectives(), role: SeatRole.assault);
     // A plane of the player between the two: nearer to the attackers than anything they can fight.

@@ -52,15 +52,15 @@ final radarIsland = mission(
         ], warning: 2),
       ]),
     ],
-    // Shot at, the garrison does not stand on the shore and take it: it cannot reach a ship, so it falls back around the
-    // station, out of the reach of guns at sea. Against troops at its doorstep it stands its ground.
+    // Troops near the station are counter-attacked. Shot at from further off, the garrison does not stand on the shore
+    // and take it: it cannot reach a ship, so it falls back around the station, out of the reach of guns at sea.
     orders: const [
-      Order('garrison', Hold(Area(26, 10, 29, 13)), groups: {'garrison'},
-          when: AllOf([GroupStruck({'garrison'}), Not(GroupIn({'army'}, _nearStation))])),
+      Order('garrison', Assault(), groups: {'garrison'}, when: GroupIn({'army'}, _nearStation)),
+      Order('garrison', Hold(Area(26, 10, 29, 13)), groups: {'garrison'}, when: GroupStruck({'garrison'})),
     ],
     defeat: const [Not(Units(min: 8)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 60,
-    stars: const [Goal('army', LostAtMost(8, units: [UnitType.marines, UnitType.mainBattleTank, UnitType.destroyer])), Goal('fast', ByRound(36))],
+    stars: const [Goal('army', LostAtMost(8, units: [UnitType.marines, UnitType.mainBattleTank, UnitType.destroyer])), Goal('fast', ByRound(40))],
     locks: modernLocks,
     hints: const [Hint('flak', InStage('radar'))],
   ),

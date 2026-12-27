@@ -287,11 +287,33 @@ final class ScriptedAgent implements PlayerAgent {
       }
       if (path != null) break;
     }
-    if (path == null) return;
+    if (path == null) {
+      // All of the nearest lie inland: a ship makes for water it can shoot one of them from, however far down the list.
+      if (unit.isNaval && unit.canMove) _sail(session, unit, _firingWater(state, unit, targets));
+      return;
+    }
     // As far along the way as this turn reaches.
     for (var i = path.length - 1; i >= 0; i--) {
       if (session.move(id, path[i])) return;
     }
+  }
+
+  /// The water tiles from which [boat] reaches one of [targets] with its guns. Buildings it cannot damage do not count.
+  Set<Position> _firingWater(GameState state, Unit boat, List<Position> targets) {
+    final guns = boat.combatCapability!;
+    final reach = guns.attackRange;
+    final spared = {
+      for (final b in state.buildings)
+        if (b is! Wall && !CombatRules.fallsByDamage(b) && !boat.isSiege) b.position,
+    }..removeAll([for (final u in state.units) u.position]);
+    return {
+      for (final t in targets)
+        if (!spared.contains(t))
+          for (var y = t.y - reach; y <= t.y + reach; y++)
+            for (var x = t.x - reach; x <= t.x + reach; x++)
+              if (guns.canAttackAt(Position(x: x, y: y), t) && _fits(state, boat, Position(x: x, y: y)))
+                Position(x: x, y: y),
+    };
   }
 
   /// Moves [id] as far as this turn reaches towards [area]: its tile nearest to [near] (to the unit when null) that has

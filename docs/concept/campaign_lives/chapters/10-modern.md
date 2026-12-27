@@ -122,12 +122,14 @@ Sizes are fighting units (allies counted on their side).
 
 **The turn:** With the station taken, Korr's fleet turns for the island (`Spawn` with warning).
 
+**The enemy:** The garrison counter-attacks troops near the station; shot at from further off, it falls back around it. A ship with no way to its nearest targets sails to water it can shoot one from.
+
 **Map:** An island with flak and the radar station, your coast in the west, the carrier in the strait.
 
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (28) | — | 1 commander, 14 marines, 3 main battle tanks, 1 carrier, 2 destroyers, 3 cruisers, 2 scout boats, 2 attack helicopters, 2 stealth fighters; library, airfield |
-| Island garrison (16) | guard: hold | 12 motorised infantry, 2 SAM launchers, 2 mobile flak |
+| Island garrison (16) | guard: `Assault` while your troops are near the station, else hold | 12 motorised infantry, 2 SAM launchers, 2 mobile flak |
 | Korr's fleet (9) | assault: `Spawn` when the station is taken | 2 warships, 1 submarine, 6 sea drones |
 
 **Round limit:** 60 · **Food:** 8000
@@ -137,7 +139,7 @@ Sizes are fighting units (allies counted on their side).
 | English | German |
 |---|---|
 | Lose at most 8 units | Verliere höchstens 8 Einheiten |
-| Win by round 36 | Siege bis Runde 36 |
+| Win by round 40 | Siege bis Runde 40 |
 
 **Hint**: EN: Silence the flak before your aircraft come in. / DE: Schalte die Flak aus, ehe deine Flugzeuge kommen.
 

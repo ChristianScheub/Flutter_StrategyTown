@@ -8729,7 +8729,7 @@
           "radar": "Take the radar station",
           "fleet": "Destroy his fleet",
           "army": "Lose at most 8 units",
-          "fast": "Win by round 36"
+          "fast": "Win by round 40"
         },
         "hint": {
           "flak": "Silence the flak before your aircraft come in."
@@ -18196,7 +18196,7 @@
           "radar": "Nimm die Radarstation ein",
           "fleet": "Vernichte seine Flotte",
           "army": "Verliere höchstens 8 Einheiten",
-          "fast": "Siege bis Runde 36"
+          "fast": "Siege bis Runde 40"
         },
         "hint": {
           "flak": "Schalte die Flak aus, ehe deine Flugzeuge kommen."

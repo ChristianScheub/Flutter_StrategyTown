@@ -146,6 +146,25 @@ void main() {
     });
   }
 
+  test('varga_02: the garrison counter-attacks troops near the station', () {
+    GameRng.seed(5);
+    final mission = modernMissions.firstWhere((m) => m.id == 'varga_02');
+    // (the time star the text names)
+    expect(mission.objectives!.stars.map((g) => g.when).whereType<ByRound>().single.round, 40);
+    final bot = Bot.of(mission);
+    final garrison = group(bot, 'garrison');
+    Map<String, Position> places() => {for (final id in garrison) if (bot.unit(id) != null) id: bot.unit(id)!.position};
+    final before = places();
+    // A marine lands within the station's surroundings, out of everybody's reach.
+    const landed = Position(x: 22, y: 7);
+    final marine = bot.mine(UnitType.marines).first.id;
+    bot.state = bot.state.copyWith(units: [
+      for (final u in bot.state.units) u.id == marine ? u.copyWith(position: landed) : u,
+    ]);
+    bot.play((_) {}, rounds: 1);
+    expect(places().entries.where((e) => Bot.distance(e.value, landed) < Bot.distance(before[e.key]!, landed)), isNotEmpty);
+  });
+
   // The siege army that has fled gets no fresh troops: nothing brings it any.
   test('varga_10: nothing reinforces the siege army', () {
     final objectives = modernMissions.firstWhere((m) => m.id == 'varga_10').objectives!;
