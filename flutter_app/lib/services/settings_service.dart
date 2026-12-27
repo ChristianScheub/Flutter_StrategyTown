@@ -22,6 +22,18 @@ class SettingsService {
     await prefs.setString(_aiDifficultyKey, name);
   }
 
+  static const _developerKey = 'setting_developer_mode';
+
+  static Future<bool> loadDeveloperMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_developerKey) ?? false;
+  }
+
+  static Future<void> saveDeveloperMode(bool on) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_developerKey, on);
+  }
+
   static const _musicOnKey = 'setting_music_on';
   static const _musicVolumeKey = 'setting_music_volume';
 

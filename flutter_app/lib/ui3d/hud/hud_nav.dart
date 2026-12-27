@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../services/developer_mode.dart';
 import '../../services/autopilot/hub_provider.dart';
 import '../../l10n/app_texts.dart';
 import '../../ui_scene/map_style.dart';
@@ -465,8 +466,6 @@ class MoreMenuData {
 
   /// Only "New game" works here (the small 3D entry point): the window shows just that.
   final bool limited;
-  final bool defenseView;
-  final VoidCallback? onDefenseView;
   final VoidCallback onWorldMap;
   final VoidCallback onJumpToFirstCity;
   final VoidCallback onJumpToSettler;
@@ -486,8 +485,6 @@ class MoreMenuData {
     this.over = false,
     this.hasCity = true,
     this.limited = false,
-    required this.defenseView,
-    required this.onDefenseView,
     required this.onWorldMap,
     required this.onJumpToFirstCity,
     required this.onJumpToSettler,
@@ -682,7 +679,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Entry(const ValueKey('more-load'), Icons.folder_open_outlined, context.t('hudNav:loadGame'), '', () {}, page: _Page.load),
         _Entry(const ValueKey('more-autosave'), Icons.bolt, context.t('hudNav:quickSave'), '', () => d.onAction('autosave')),
         _Entry(const ValueKey('more-load_autosave'), Icons.restore, context.t('hudNav:loadLastAutosave'), '', () => d.onAction('load_autosave')),
-        _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
+        if (DeveloperMode.instance.value) _Entry(const ValueKey('more-recording'), Icons.fiber_manual_record, context.t('hudNav:recording'), '', () {}, page: _Page.recording),
         // A new game is begun from the main menu; only where there is none it is offered here.
         if (d.canLeaveToMenu)
           _Entry(const ValueKey('more-main_menu'), Icons.home_outlined, context.t('hudNav:mainMenu'), d.over ? '' : context.t('hudNav:asksFirst'), () => d.onAction('main_menu'),
@@ -715,8 +712,6 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
   List<_Entry> _tiles() {
     return [
       _Entry(const ValueKey('more-autopilot'), Icons.auto_mode, context.t('hudNav:autopilot'), _autopilot, () => d.onAction('autopilot')),
-      if (d.onDefenseView != null)
-        _Entry(const ValueKey('more-defence'), Icons.shield_outlined, context.t('hudNav:defenceView'), d.defenseView ? context.t('common:on') : context.t('common:off'), d.onDefenseView!),
       _Entry(const ValueKey('more-army'), Icons.military_tech_outlined, context.t('hudNav:army'), d.needs > 0 ? context.t('hudNav:needYou', count: d.needs) : context.t('hudNav:overview'), d.onNeeds ?? () {}, badge: d.needs > 0 ? '${d.needs}' : null),
       _Entry(const ValueKey('more-eras'), Icons.account_balance_outlined, context.t('hudNav:erasMastery'), context.t('hudNav:compareEras'), widget.onEras),
       _Entry(const ValueKey('more-world'), Icons.public, context.t('hudNav:worldMap'), context.t('hudNav:overviewCities'), d.onWorldMap),
@@ -725,7 +720,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
             (d.reportCount ?? 0) > 0 ? context.t('hudNav:entries', args: {'count': d.reportCount!}) : context.t('hudNav:quiet'), d.onReport!, badge: (d.reportCount ?? 0) > 0 ? '${d.reportCount}' : null),
       _Entry(const ValueKey('more-saveload'), Icons.save_outlined, context.t('hudNav:saveLoad'),
           context.t(d.onGiveUp == null ? 'hudNav:saveLoadStatus' : 'hudNav:saveLoadStatusGiveUp'), () {}, page: _Page.saveLoad),
-      _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),
+      if (DeveloperMode.instance.value) _Entry(const ValueKey('more-players'), Icons.group_outlined, context.t('hudNav:players'), context.t('hudNav:multiplayerSwitch'), () {}, page: _Page.players),
       _Entry(const ValueKey('more-settings'), Icons.settings_outlined, context.t('hudNav:settings'), context.t('hudNav:settingsStatus'), () {}, page: _Page.settings),
       _Entry(const ValueKey('more-help'), Icons.explore_outlined, context.t('hudNav:help'), context.t('hudNav:helpStatus'), () => d.onAction('how_to_play'), over: true),
     ];
@@ -766,7 +761,7 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
     // With a search the group pages are searched too: their entries show as tiles.
     final deep = _query.isEmpty
         ? const <_Entry>[]
-        : [for (final r in [..._saveRows, ..._playerRows, ..._settingsRows]) if (_match(r.title) || (r.words.isNotEmpty && _match(r.words))) r];
+        : [for (final r in [..._saveRows, if (DeveloperMode.instance.value) ..._playerRows, ..._settingsRows]) if (_match(r.title) || (r.words.isNotEmpty && _match(r.words))) r];
     final quick = [for (final q in _quick()) if (_match(q.title)) q];
     Widget tile(_Entry e) => InkWell(
           key: e.key,
