@@ -88,10 +88,9 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
       },
   'varga_05': () => (bot) {
         if (stageOf(bot) == 'check') {
-          // One recon drone looks, the others stay on the field, ready for their orders. The goal still asks for a drone
-          // in the town itself, so this one flies there the old way.
-          final nearest = group(bot, 'eyes').reduce((a, b) => bot.unit(a)!.position.x >= bot.unit(b)!.position.x ? a : b);
-          bot.marchAircraft(nearest, at(14, 9));
+          // One recon drone looks, the others stay on the field, ready for their orders.
+          final drone = group(bot, 'eyes').firstWhere((id) => bot.unit(id)!.type == UnitType.reconDrone);
+          bot.run(AirScout(bot.me, [drone], at(16, 10)));
           return;
         }
         final launchers = [for (final id in group(bot, 'launchers')) bot.unit(id)!.position];

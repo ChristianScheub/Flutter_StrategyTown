@@ -41,13 +41,6 @@ class Bot {
     if (u != null && !AirBases.isBased(u)) _move(u, target);
   }
 
-  /// The old movement of aircraft, for the two things no order does yet: the drop of mission ike_09 (its drop zones are
-  /// out of a transport plane's radius and unseen) and the drone that has to reach the town of mission varga_05.
-  void marchAircraft(String id, Position target) {
-    final u = unit(id);
-    if (u != null) _move(u, target);
-  }
-
   void _move(Unit u, Position target) {
     if (u.position == target) return;
     final id = u.id;
