@@ -1,14 +1,14 @@
 # Air force with home bases
 
-> **APPROVED**: the owner gave the Go on 2026-12-27. It is being built on the branch `claude/air-bases`; stages 1 to 4
-> reach `main` together.
+> **APPROVED**: the owner gave the Go on 2026-12-27. Stages 1 to 4 are built and reach `main` together; stage 5 (the
+> balance runs) follows.
 
 | | |
 |---|---|
 | **Status** | Accepted |
 | **Created** | 2026-12-26 |
 | **Last updated** | 2026-12-27 |
-| **Implementation** | stages 1 to 4 built on `claude/air-bases` (#866 to #878); stage 5 (balance runs) follows the merge into `main` |
+| **Implementation** | stages 1 to 4 built (#866 to #879); stage 5 (balance runs) follows |
 | **Scope** | Free game, campaign, computer players, rules engine, UI |
 | **Related** | [`docs/air-plan.md`](../../air-plan.md) (the air war as built today), [`docs/design/UX_GUIDE.md`](../../design/UX_GUIDE.md) |
 
