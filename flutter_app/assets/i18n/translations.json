@@ -16169,7 +16169,7 @@
       "next": "Nächste Mission",
       "again": "Nochmal spielen",
       "goals": "Ziele",
-      "quotaLast": "{{name}}: noch {{n}}. Geht noch eine Einheit verloren, ist die Mission verloren.",
+      "quotaLast": "{{name}}: noch {{n}}. Geht davon noch eine Einheit verloren, ist die Mission verloren.",
       "quotaAt": "Am Ziel: {{have}}/{{need}}",
       "quotaLeft": "{{name}}: {{left}} (mind. {{min}})",
       "bonus": "Bonussterne",
