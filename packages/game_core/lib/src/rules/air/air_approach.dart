@@ -2,6 +2,7 @@ import '../../models/combat/combat_role.dart';
 import '../../models/combat/combat_system.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
+import '../../models/same_sort.dart';
 import '../../models/units/air_order.dart';
 import '../../models/units/unit.dart';
 import '../territory.dart';
@@ -39,7 +40,7 @@ class AirApproach {
         for (final id in flyerIds)
           if (GameState.unitById(s.units, id) case final u?) u,
       ];
-      out.sort((a, b) {
+      out.sortSame((a, b) {
         final escort = (escortIds.contains(b.id) ? 1 : 0) - (escortIds.contains(a.id) ? 1 : 0);
         if (escort != 0) return escort;
         final health = b.currentHealth.compareTo(a.currentHealth);
@@ -97,7 +98,7 @@ class AirApproach {
       }
       if (first != null) entered.add((first, e, peaceful));
     }
-    entered.sort((a, b) {
+    entered.sortSame((a, b) {
       if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
       if (a.$2.attack != b.$2.attack) return b.$2.attack.compareTo(a.$2.attack);
       return a.$2.id.compareTo(b.$2.id);
@@ -133,7 +134,7 @@ class AirApproach {
       }
       if (first != null) met.add((first, fighter, patrol.centre));
     }
-    met.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.id.compareTo(b.$2.id));
+    met.sortSame((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.id.compareTo(b.$2.id));
     final fought = <String>[];
     for (final (_, fighter, centre) in met) {
       bool reaches(Position p) => centre.manhattanDistance(p) <= interceptRadius;
