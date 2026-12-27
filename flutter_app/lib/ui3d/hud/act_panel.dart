@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
 
 import '../../l10n/app_texts.dart';
 import 'battle_view.dart';
+import 'group_quota.dart';
 import 'hud_style.dart';
 import 'mission_panel.dart';
 import 'scroll_hint.dart';
@@ -72,23 +75,13 @@ class _ActPanelState extends State<ActPanel> {
         ? null
         : context.t('campaign:enemyShort', args: {'left': battle.left, 'total': battle.total});
     final left = roundsLeft(battle);
-    return Container(
-      decoration: HudStyle.box(),
-      child: InkWell(
-        key: const ValueKey('mission-goals-open'),
-        borderRadius: BorderRadius.circular(HudStyle.radius),
-        onTap: () {
-          setState(() => _open = true);
-          const GoalsOpened(true).dispatch(context);
-        },
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: ActPanel.row),
-          child: ScrollHint(
-            strip: true,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: ActPanel.row - 16),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+    final quotas = GroupQuota.of(view);
+    void open() {
+      setState(() => _open = true);
+      const GoalsOpened(true).dispatch(context);
+    }
+
+    final line = Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
                 // One line where there is room; with large text it goes on below rather than losing its end.
                 Text.rich(
                   TextSpan(children: [
@@ -110,11 +103,41 @@ class _ActPanelState extends State<ActPanel> {
                   key: const ValueKey('act-line'),
                   style: const TextStyle(color: HudStyle.text, fontSize: 13),
                 ),
-              ]),
-            ),
-          ),
-        ),
+              ]);
+    const padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
+    const lineHeight = BoxConstraints(minHeight: ActPanel.row - 16);
+    final opener = InkWell(
+      key: const ValueKey('mission-goals-open'),
+      borderRadius: BorderRadius.circular(HudStyle.radius),
+      onTap: open,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: ActPanel.row),
+        child: ScrollHint(strip: true, padding: padding, child: ConstrainedBox(constraints: lineHeight, child: line)),
       ),
+    );
+    return Container(
+      decoration: HudStyle.box(),
+      child: quotas.isEmpty
+          ? opener
+          // The count stands below the goal. Where the room runs out each scrolls by itself, so that both stay in view
+          // and the goal still opens with a tap.
+          : LayoutBuilder(
+              builder: (context, room) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(child: opener),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: math.max(ActPanel.row, room.maxHeight - ActPanel.row)),
+                      child: ScrollHint(
+                        strip: true,
+                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          for (final q in quotas)
+                            QuotaLine(mission: battle.id, quota: q, onLookAt: widget.onLookAt, compact: true),
+                        ]),
+                      ),
+                    ),
+                  ])),
     );
   }
 
@@ -171,6 +194,7 @@ class _ActPanelState extends State<ActPanel> {
                           style: const TextStyle(color: HudStyle.bad, fontWeight: FontWeight.w700, fontSize: 13))),
                 ]),
               for (final g in battle.stage.goals) _goal(context, battle, g, g.when.holds(view)),
+              for (final q in GroupQuota.of(view)) QuotaLine(mission: battle.id, quota: q, onLookAt: widget.onLookAt),
               // What is asked for right now stands with the goals: it counts only for a while.
               for (final h in holding.where((h) => h.done != null)) _task(context, battle, h, h.done!.holds(view)),
               if (!state.fogOfWar)
