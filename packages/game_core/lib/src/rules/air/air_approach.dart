@@ -189,7 +189,14 @@ class AirApproach {
     // Detected over closed land, whether or not anything there could fire (D-37).
     for (final id in flyerIds) {
       final flyer = GameState.unitById(state.units, id);
-      if (flyer != null) s = overflown(s, flyer, path);
+      if (flyer == null) continue;
+      // One that was shot down got no farther than where it fell.
+      var end = path.length;
+      if (shotDown.contains(id)) {
+        final fell = path.indexOf(hits.lastWhere((h) => h.targetId == id && h.killed).at);
+        if (fell >= 0) end = fell + 1;
+      }
+      s = overflown(s, flyer, path.sublist(0, end));
     }
     return (s, AirReport(path: path, hits: hits, shotDown: shotDown.intersection(flyerIds.toSet())));
   }

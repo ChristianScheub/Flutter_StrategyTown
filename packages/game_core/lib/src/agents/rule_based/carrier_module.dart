@@ -8,14 +8,15 @@ import '../../models/units/unit_spec.dart';
 import '../../rules/air/air_bases.dart';
 import '../../rules/air/air_flight.dart';
 import '../../rules/path_finder.dart';
+import '../../rules/movement_rules.dart';
+import '../../models/map/tile.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
-import 'map_scan.dart';
 import 'unit_places.dart';
 
-/// The AI's aircraft carriers (concept "Air force with home bases", 6.5): each is brought up behind its own ships, far
-/// enough that its aircraft reach the target, out of tower fire and away from enemy ships. It does not charge with the
+/// The AI's aircraft carriers (concept "Air force with home bases", 6.5): each is brought up behind its own ships where
+/// that leaves the target within reach of its aircraft, else only as far as they need, out of tower fire and away from enemy ships. It does not charge with the
 /// fleet; what comes into the reach of its guns it shoots at.
 class CarrierModule {
   final AgentSession s;
@@ -62,6 +63,12 @@ class CarrierModule {
       return (safe(p) ? 0 : 1 << 20) + (d > radius ? 1 << 10 : 0) + (d - wanted).abs();
     }
 
+    // Out of reach: along the way by sea first, round any land. (Ranked by the straight distance alone it would step
+    // back behind a headland every other round.)
+    if (carrier.position.manhattanDistance(goal) > radius) {
+      final step = _onTheWay(carrier, goal, wanted);
+      if (step != null && step != carrier.position && safe(step) && s.move(id, step)) return;
+    }
     final reach = PathFinder.reachable(s.state, carrier, carrier.actionsLeft);
     final better = [
       for (final MapEntry(key: p, value: cost) in reach.entries)
@@ -76,11 +83,27 @@ class CarrierModule {
     for (final (_, _, p) in better) {
       if (s.move(id, p)) return;
     }
-    // Land in the way: no tile of this turn is nearer, so sail round it.
-    if (better.isEmpty && carrier.position.manhattanDistance(goal) > radius) {
-      final step = MapScan(s.state).stepToward(carrier, goal);
-      if (step != null && step != carrier.position && safe(step)) s.move(id, step);
+  }
+
+  /// This turn's leg of the way by sea to a tile [distance] from [goal] (which lies on land as a rule, so there is no
+  /// way to the goal itself): the nearest such tile there is a way to. Null if there is none.
+  Position? _onTheWay(Unit carrier, Position goal, int distance) {
+    final sea = [
+      for (var dx = -distance; dx <= distance; dx++)
+        for (final dy in {distance - dx.abs(), dx.abs() - distance})
+          if (s.state.map.getTile(Position(x: goal.x + dx, y: goal.y + dy)).type == TileType.water)
+            Position(x: goal.x + dx, y: goal.y + dy),
+    ]..sortSame((a, b) {
+        final near = a.manhattanDistance(carrier.position).compareTo(b.manhattanDistance(carrier.position));
+        if (near != 0) return near;
+        return a.x != b.x ? a.x.compareTo(b.x) : a.y.compareTo(b.y);
+      });
+    // (A few are tried: a search without a way is the dear one.)
+    for (final p in sea.take(6)) {
+      final route = PathFinder.path(s.state, carrier, p);
+      if (route != null && route.isNotEmpty) return MovementRules.legEnd(s.state, carrier, route);
     }
+    return null;
   }
 
   /// The radius of the armed aircraft aboard [carrier] that reaches least far; a bomber's while it has none.

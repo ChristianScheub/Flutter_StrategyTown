@@ -30,7 +30,7 @@ abstract final class CovertRules {
   /// right of passage ran out in this round: their stealth units are left to `TerritoryExpulsion.settle`.
   static (GameState, List<Incident>, Set<String>) settle(GameState state, Set<String> passageEnded) {
     if (!StealthRules.anyStealth(state.units)) return (state, const [], const {});
-    final overPatrols = _patrolCentres(state);
+    final overPatrols = _patrolCentres(state, passageEnded);
     final land = Territory.of(state);
     if (land.owners.isEmpty) return (state, overPatrols, const {});
     final closedFor = <String, ClosedLand>{};
@@ -61,7 +61,7 @@ abstract final class CovertRules {
 
   /// The incidents of the stealth aircraft found at the centre of their patrol over closed land. They stay: a based
   /// aircraft is not expelled.
-  static List<Incident> _patrolCentres(GameState state) {
+  static List<Incident> _patrolCentres(GameState state, Set<String> passageEnded) {
     final pairs = <(String, String)>{};
     for (final patrol in state.patrols) {
       final unit = GameState.unitById(state.units, patrol.unitId);
@@ -69,7 +69,8 @@ abstract final class CovertRules {
       final at = patrol.centre;
       if (!TerritoryRules.isClosedAt(state, unit.ownerID, at)) continue;
       final owner = Territory.of(state).ownerAt(at);
-      if (owner != null && AirDefence.sees(state, owner, unit, at)) pairs.add((unit.ownerID, owner));
+      if (owner == null || passageEnded.contains(Diplomacy.key(unit.ownerID, owner))) continue;
+      if (AirDefence.sees(state, owner, unit, at)) pairs.add((unit.ownerID, owner));
     }
     return [
       for (final (actor, victim) in pairs)

@@ -103,4 +103,15 @@ void main() {
     AirModule(session, attack(session), AiMemory()).flyUnit(bomber.id);
     expect(GameState.unitById(session.real.units, bomber.id)!.position, pos(20, 0));
   });
+
+  test('behind a headland it sails round it instead of back and forth', () {
+    final carrier = unit(UnitType.carrier, 5, 1);
+    var state = world([carrier, unit(UnitType.fighter, 5, 1)]);
+    state = state.copyWith(map: state.map.withTiles([for (var y = 0; y <= 7; y++) Tile(position: pos(8, y), type: TileType.grass)]));
+    for (var round = 0; round < 10; round++) {
+      final session = moved(state);
+      state = session.real.copyWith(units: [for (final u in session.real.units) u.resetActions()], turn: session.real.turn + 1);
+    }
+    expect(GameState.unitById(state.units, carrier.id)!.position.manhattanDistance(pos(40, -1)), lessThanOrEqualTo(UnitSpecs.of(UnitType.fighter).radius));
+  });
 }
