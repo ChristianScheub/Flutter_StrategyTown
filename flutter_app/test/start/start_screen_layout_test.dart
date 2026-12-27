@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/screens/start/start_screen.dart';
+import 'package:flutter_city_frontend/services/developer_mode.dart';
 import 'package:flutter_city_frontend/services/save_game_service.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,6 +105,31 @@ void main() {
           }
         });
       }
+    }
+  }
+
+  for (final (size, safe) in [...landscape, ...portrait, (const Size(1280, 800), EdgeInsets.zero)]) {
+    for (final textScale in [1.0, 2.0]) {
+      testWidgets('${size.width.toInt()}x${size.height.toInt()}, text $textScale: "Dev Mode" shows and moves nothing', (tester) async {
+        addTearDown(() => DeveloperMode.instance = DeveloperMode());
+        await show(tester, size, safe, saved: true, textScale: textScale);
+        expect(find.byKey(const ValueKey('dev-mode')), findsNothing);
+        const keys = ['music', 'about', 'continue', 'new-game', 'how-to-play'];
+        final title = find.text('RIVALBURG');
+        List<Rect> places() => [for (final key in keys) tester.getRect(find.byKey(ValueKey(key))), tester.getRect(title)];
+        final before = places();
+
+        DeveloperMode.instance.value = true;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(places(), before);
+        expect(find.text('Dev Mode'), findsOneWidget);
+        expectVisible(tester, 'dev-mode', size, safe);
+        final label = tester.getRect(find.byKey(const ValueKey('dev-mode')));
+        for (final (i, other) in before.indexed) {
+          expect(label.overlaps(other), isFalse, reason: i < keys.length ? keys[i] : 'the title');
+        }
+      });
     }
   }
 

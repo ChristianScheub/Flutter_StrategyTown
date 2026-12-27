@@ -78,8 +78,6 @@ void main() {
               data: MoreMenuData(
                   onAction: (_) {},
                   canLeaveToMenu: true,
-                  defenseView: false,
-                  onDefenseView: () {},
                   onWorldMap: () {},
                   onJumpToFirstCity: () {},
                   onJumpToSettler: () {},

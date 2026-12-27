@@ -225,8 +225,6 @@ class _Game3DScreenState extends ConsumerState<Game3DScreen> {
               },
               limited: true,
               canLeaveToMenu: false,
-              defenseView: false,
-              onDefenseView: null,
               onWorldMap: () {},
               onJumpToFirstCity: controller.jumpToFirstCity,
               onJumpToSettler: controller.jumpToFirstSettler,

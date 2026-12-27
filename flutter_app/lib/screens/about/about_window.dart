@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../services/developer_mode.dart';
 import '../../services/store/full_version.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/hud_window.dart';
@@ -65,6 +66,10 @@ class _AboutWindowState extends State<AboutWindow> {
   /// The language of the legal texts, kept from page to page: the device's if it is German, else English.
   late String _language = WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'de' ? 'de' : 'en';
 
+  /// Taps on "English" in the legal notice; [_developerTaps] in a row switch the developer mode.
+  int _englishTaps = 0;
+  static const _developerTaps = 10;
+
   /// Each package with the texts of its licences.
   late final Future<Map<String, List<LicenseEntry>>> _licences = _collect();
 
@@ -88,6 +93,7 @@ class _AboutWindowState extends State<AboutWindow> {
     setState(() {
       _page = page;
       _package = package;
+      _englishTaps = 0;
     });
     _focus.requestFocus();
   }
@@ -159,10 +165,24 @@ class _AboutWindowState extends State<AboutWindow> {
             selected: _language,
             label: (v) => context.t(v == 'de' ? 'about:german' : 'about:english'),
             keyOf: (v) => ValueKey('about-language-$v'),
-            onChanged: (v) => setState(() => _language = v),
+            onChanged: (v) {
+              setState(() => _language = v);
+              if (section == 'imprint') _countTap(v);
+            },
           ),
         ),
       );
+
+  void _countTap(String language) {
+    _englishTaps = language == 'en' ? _englishTaps + 1 : 0;
+    if (_englishTaps < _developerTaps) return;
+    _englishTaps = 0;
+    DeveloperMode.instance.toggle();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: Text(context.t(DeveloperMode.instance.value ? 'about:developerOn' : 'about:developerOff'))));
+  }
 
   Widget _text(List<(String, String)> parts, {Key? key, Widget? top}) => SingleChildScrollView(
         key: key,
