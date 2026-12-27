@@ -236,6 +236,10 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 
 **Air defence** (the order of one flight)
 
+All of this is resolved at once, inside the order and so inside the acting player's turn: an aircraft that is shot
+down on the way does not strike. This is new: today towers and flak towers fire only when the round ends. The shots
+an emplacement has used come back when the round ends.
+
 1. Every emplacement that reaches the target and has shots left this round fires at the incoming flight: one aircraft
    per shot, a different one for each shot as far as there are. Flak towers and airfield flak get more range and more
    shots with their level, as towers get more shots (6.3). Mobile flak, SAM launchers and flak cruisers are units
@@ -275,9 +279,10 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 **Closed land**
 
 - Peaceful land that is closed to the player cannot be overflown, as today; the radius counts the way around it.
-- Exception: aircraft with stealth (stealth fighter, stealth bomber, recon drone, combat drone) may fly over it
-  covertly, as a covert move does today: not over tiles with a building of that owner, and if the owner's side would
-  find them on the way, an incident is recorded.
+- Exception: aircraft with stealth (stealth fighter, stealth bomber, recon drone, combat drone) may fly over all of
+  it, also over that owner's buildings (D-37). Undetected, nothing happens. When the owner's side detects one on the
+  way, its air defence there fires at it, and an incident is recorded as for a covert move today (that it fires also
+  without war is the author's reading of D-37).
 
 ### 6.3 Numbers and tuning values
 
@@ -483,7 +488,7 @@ confirmed; the alternative of each is in section 10.
 | D-16 | 2026-12-26 | Air defence fires on approach, once per round, and is staggered by level like the tower: more range and more shots, more shots from every 7th level on | Owner | Decided |
 | D-17 | 2026-12-26 | Fighters intercept only on an active patrol; those that rest at the airfield heal | Owner | Decided |
 | D-18 | 2026-12-26 | Emergency flight only for aircraft that are in the air; a parked aircraft is lost with its base | Owner: as in reality | Decided; for airfields changed by D-26 |
-| D-19 | 2026-12-26 | No overflight of peaceful closed land, except for stealth aircraft, which stay undetected, as today | Owner | Decided |
+| D-19 | 2026-12-26 | No overflight of peaceful closed land, except for stealth aircraft, which stay undetected, as today | Owner | Decided; made wider by D-37 |
 | D-20 | 2026-12-26 | No figures for parked aircraft, but aircraft are seen while they fly | Owner | Decided |
 | D-21 | 2026-12-26 | An airfield at 0 health is destroyed; upgrades give it more health; from level 8 it has its own air defence | Owner | Decided |
 | D-22 | 2026-12-26 | Fighters of the same base can be sent along with an attack as escorts | Owner | Decided |
@@ -501,6 +506,7 @@ confirmed; the alternative of each is in section 10.
 | D-34 | 2026-12-27 | Only a few balance runs, and only after the air force is built cleanly and merged, while the owner tests it | Owner | Decided |
 | D-35 | 2026-12-27 | Numbers change only if a defender with fitting air defence and a similar investment has no chance; a side without air defence may well lose | Owner and author | Decided |
 | D-36 | 2026-12-27 | The computer players build air defence to match the enemy aircraft they see | Owner | Decided |
+| D-37 | 2026-12-27 | Stealth aircraft may fly over everything; one that is detected is shot at | Owner | Decided |
 
 ## 10. Alternatives considered
 
@@ -725,6 +731,7 @@ flowchart TD
 | Q-09 | Does air defence also fire at flights that do not attack, and at patrols in its range? | (a) yes, but not at relocation; (b) only at attacks | | | Closed: (a) (D-23) |
 | Q-10 | Demolishing an own airfield with aircraft on it would lose them. | refuse, or allow with a warning | | | Closed: refused, with a warning (D-27) |
 | Q-11 | How is an airfield captured? | (a) as today, a unit walks onto it; (b) like a flak tower | | | Closed: like a flak tower (D-25, D-26) |
+| Q-12 | Does air defence fire only when it reaches the target, or also at aircraft that pass it on the way? | (a) only at the target; (b) along the whole flight path | (b): a flak belt is worth building, and D-37 needs it at least over land that is only crossed | Stage 1 | Open |
 
 ## 16. Implementation plan
 
@@ -809,6 +816,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 |---|---|
 | 2026-12-27 | No demolition of an occupied airfield, reinforcements land on a base, 8 seats plus one per level, higher airfield levels in full missions, old saves dropped, a second airfield in modern mission 3 (D-27 to D-32). |
 | 2026-12-27 | Building airfields stays as today, few balance runs after the merge, the computer matches the air defence (D-33 to D-36). |
+| 2026-12-27 | Stealth may fly over everything and is shot at when detected (D-37); air defence during the turn made explicit; Q-12 opened. |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
