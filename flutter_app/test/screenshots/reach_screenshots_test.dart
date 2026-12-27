@@ -25,7 +25,10 @@ const enabled = bool.fromEnvironment('SCREENSHOTS');
 
 const home = Position(x: 14, y: 14);
 
-GameState _world() {
+/// With [amber] the enemy wears the orange of the second computer player (a
+/// player with a lower id takes the red).
+GameState _world({bool amber = false}) {
+  final foe = amber ? 'z_ai' : 'ai_player';
   var map = TileMap();
   for (var x = 0; x < 30; x++) {
     for (var y = 0; y < 30; y++) {
@@ -44,19 +47,25 @@ GameState _world() {
       b(BuildingType.flakTower, 10, 15, 'player'),
       b(BuildingType.defensiveTower, 13, 11, 'player'),
       b(BuildingType.airfield, 9, 10, 'player'),
-      b(BuildingType.cityCenter, 21, 14, 'ai_player'),
-      b(BuildingType.flakTower, 19, 12, 'ai_player'),
-      b(BuildingType.defensiveTower, 18, 16, 'ai_player'),
+      b(BuildingType.cityCenter, 21, 14, foe),
+      b(BuildingType.flakTower, 19, 12, foe),
+      b(BuildingType.defensiveTower, 18, 16, foe),
     ],
     units: [
+      if (amber) u(UnitType.soldierTroop, 1, 1, 'ai_player'),
       u(UnitType.mobileRadar, 12, 8, 'player'),
       u(UnitType.soldierTroop, 14, 14, 'player'),
-      u(UnitType.mobileFlak, 16, 9, 'ai_player'),
+      u(UnitType.mobileFlak, 16, 9, foe),
     ],
     resources: ResourcesCollection.initial(),
     cameraPosition: home,
     turn: 3,
-    playerManager: PlayerManager.withDefaultPlayersAndAI(),
+    playerManager: amber
+        ? PlayerManager(players: {
+            ...PlayerManager.withDefaultPlayersAndAI().players,
+            foe: Player.ai(id: foe, name: 'Orange', resources: ResourcesCollection.initial()),
+          })
+        : PlayerManager.withDefaultPlayersAndAI(),
     currentPlayerId: 'player',
     fogOfWar: false,
   ).withEveryoneAtWar();
@@ -79,6 +88,7 @@ void main() {
     ('tower', Size(844, 390), 1.0),
     ('tower', Size(360, 640), 1.3),
     ('enemy', Size(390, 844), 1.0),
+    ('amber', Size(390, 844), 1.0),
   ];
   for (final (what, size, scale) in shots) {
     final shot = 'reach_${what}_${size.width.toInt()}x${size.height.toInt()}';
@@ -101,7 +111,7 @@ void main() {
       addTearDown(() => FlutterError.onError = report);
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      final state = _world();
+      final state = _world(amber: what == 'amber');
       container.read(gameStateProvider.notifier).loadGameState(state);
       await tester.pumpWidget(shootable(UncontrolledProviderScope(
           container: container,
@@ -117,7 +127,7 @@ void main() {
       controller.jumpToPosition?.call(home);
       await settle(tester, frames: 20, realMs: 40);
       final game = container.read(gameControllerProvider);
-      if (what == 'all' || what == 'folded' || what == 'unit') {
+      if (what == 'all' || what == 'folded' || what == 'unit' || what == 'amber') {
         await tester.tap(find.byKey(const ValueKey('defenseView')));
         await settle(tester, frames: 10, realMs: 40);
       }

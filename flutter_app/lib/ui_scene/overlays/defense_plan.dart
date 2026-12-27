@@ -71,10 +71,13 @@ class DefensePlan extends OverlayPlan {
         for (final (x0, z0, x1, z1) in rim) {
           for (final f in const [0.25, 0.75]) {
             final x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f;
-            // Four corners make the diamond of the enemy's marks.
-            final corners = a.enemy ? 4 : 10;
-            GroundShapes.disc(out, h, x, z, a.enemy ? 0.15 : 0.11, _c(ReachStyle.darkArgb, 1), lift: lift + 0.02, segments: corners);
-            GroundShapes.disc(out, h, x, z, a.enemy ? 0.1 : 0.07, _c(argb, 1), lift: lift + 0.028, segments: corners);
+            if (a.enemy) {
+              _diamond(out, h, x, z, 0.11, _c(ReachStyle.darkArgb, 1), lift + 0.02);
+              _diamond(out, h, x, z, 0.07, _c(argb, 1), lift + 0.028);
+            } else {
+              GroundShapes.disc(out, h, x, z, 0.11, _c(ReachStyle.darkArgb, 1), lift: lift + 0.02, segments: 10);
+              GroundShapes.disc(out, h, x, z, 0.07, _c(argb, 1), lift: lift + 0.028, segments: 10);
+            }
           }
           if (++n % 25 == 0) yield null;
         }
@@ -91,12 +94,26 @@ class DefensePlan extends OverlayPlan {
     }
   }
 
-  /// Three diagonal strokes across the tile [p]; they join up with the strokes
-  /// of the next tile. One's own run one way, the enemy's the other.
+  /// Three strokes across the tile [p], along one side of it (the map looks at
+  /// the tiles corner first, so they show diagonal); they join up with the
+  /// strokes of the next tile. One's own run one way, the enemy's the other.
   static void _hatch(ShapeBuffer out, HeightFn h, Position p, bool enemy, OverlayColor color, double lift) {
-    final s = enemy ? -1.0 : 1.0;
-    for (final (u0, v0, u1, v1) in const [(-0.5, 0.0, 0.0, -0.5), (-0.5, 0.5, 0.5, -0.5), (0.0, 0.5, 0.5, 0.0)]) {
-      GroundShapes.ribbon(out, h, [(p.x + u0, p.y + s * v0), (p.x + u1, p.y + s * v1)], 0.05, color, lift: lift);
+    for (final d in const [-1 / 3, 0.0, 1 / 3]) {
+      final line = enemy
+          ? [(p.x - 0.5, p.y + d), (p.x + 0.5, p.y + d)]
+          : [(p.x + d, p.y - 0.5), (p.x + d, p.y + 0.5)];
+      GroundShapes.ribbon(out, h, line, 0.045, color, lift: lift);
     }
+  }
+
+  /// A diamond as seen on the map: a square along the sides of the tiles.
+  static void _diamond(ShapeBuffer out, HeightFn h, double x, double z, double r, OverlayColor color, double lift) {
+    final base = out.begin(4);
+    for (final (dx, dz) in const [(-1, -1), (-1, 1), (1, 1), (1, -1)]) {
+      final wx = x + dx * r, wz = z + dz * r;
+      out.vertex(wx, h(wx, wz) + lift, wz, color);
+    }
+    out.tri(base, base + 1, base + 2);
+    out.tri(base, base + 2, base + 3);
   }
 }
