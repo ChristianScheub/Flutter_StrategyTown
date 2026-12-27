@@ -110,7 +110,11 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         // A party comes in from the west for the headquarters: the commander leaves it in time and joins the army.
         final commander = bot.mine(UnitType.commander).firstOrNull;
         if (commander != null && stage == 'post') bot.march(commander.id, at(8, 4));
-        hunt(bot, ground(bot), enemies.isNotEmpty ? enemies : (stage == 'relay' ? buildingsAt(bot, [(20, 6)]) : foes(bot, {'jammer', 'brigade'})));
+        if (stage == 'post' && enemies.length > 8) {
+          together(bot, ground(bot), {'brigade', 'jammer', 'ambush'}, at(20, 12), bold: true);
+        } else {
+          hunt(bot, ground(bot), enemies.isNotEmpty ? enemies : (stage == 'relay' ? buildingsAt(bot, [(20, 6)]) : foes(bot, {'jammer', 'brigade'})));
+        }
       },
   'varga_07': () => (bot) {
         final batteries = [for (final g in ['north', 'south']) for (final id in group(bot, g)) bot.unit(id)!.position];
