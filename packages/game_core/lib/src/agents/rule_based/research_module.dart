@@ -153,8 +153,8 @@ class ResearchModule {
       return BuildingType.airfield;
     }
     if (done.contains('anti_air') &&
-        v.enemyAirSeen &&
-        v.buildingCount(BuildingType.flakTower) < v.flakTowersWanted) {
+        mem.air.airSeen(v) &&
+        v.buildingCount(BuildingType.flakTower) < mem.air.flakTowersWanted(v)) {
       return BuildingType.flakTower;
     }
     // The data centre of a level that hacks, once `cyber_warfare` is known (stage 4, `CyberModule`).
