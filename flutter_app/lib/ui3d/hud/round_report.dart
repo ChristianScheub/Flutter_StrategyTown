@@ -676,7 +676,7 @@ class ReportChips extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: size + 2, color: color),
             const SizedBox(width: 4),
-            Text(text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w600)),
+            Flexible(child: Text(text, style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w600))),
           ]),
         );
     final r = report;

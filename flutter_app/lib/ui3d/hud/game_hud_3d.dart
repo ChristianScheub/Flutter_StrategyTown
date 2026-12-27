@@ -177,6 +177,9 @@ class GameHud3D extends StatefulWidget {
   /// The round report: how many entries it has this round (shown on the More door).
   final int? reportCount;
 
+  /// [report] is the open round report; else it is its folded chip, which stands under the top right tools.
+  final bool reportOpen;
+
   /// Opens the mastery tab / the choice of the era gift from the comparison.
   final VoidCallback? onMastery;
   final VoidCallback? onGift;
@@ -252,6 +255,7 @@ class GameHud3D extends StatefulWidget {
     this.report,
     this.eraBanner,
     this.reportCount,
+    this.reportOpen = false,
     this.coach,
     this.onMastery,
     this.onGift,
@@ -601,8 +605,21 @@ class _GameHud3DState extends State<GameHud3D> {
     if (!listEquals(rects, cover.value)) cover.value = rects;
   }
 
+  /// Where the folded report chip ends (0: none): the mission goals and the legend keep clear of it.
+  double _chipBottom = 0;
+
+  void _measureChip() {
+    if (!mounted) return;
+    final box = _overKeys['report']!.currentContext?.findRenderObject();
+    final bottom = !widget.reportOpen && box is RenderBox && box.attached && box.hasSize && !box.size.isEmpty
+        ? box.localToGlobal(Offset(0, box.size.height)).dy
+        : 0.0;
+    if (bottom != _chipBottom) setState(() => _chipBottom = bottom);
+  }
+
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureChip());
     if (widget.cover != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reportCover());
     widget.blocked?.measure = _blockedRects;
     final size = MediaQuery.sizeOf(context);
@@ -696,9 +713,20 @@ class _GameHud3DState extends State<GameHud3D> {
                 ],
               ),
             ),
+            // The folded chip, under the tools of the top right corner. Before the mission goals: where there is no
+            // room under it, the opened goals lie over it.
+            if (widget.report != null && !widget.reportOpen)
+              Positioned(
+                top: 64 + HudStyle.touch + 6 + drop + MediaQuery.paddingOf(context).top,
+                right: 10 + MediaQuery.paddingOf(context).right,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: _chipWidth(size, rail: rail)),
+                  child: _over('report', widget.report!),
+                ),
+              ),
             // (under the panel of the selection; on a phone held sideways see below)
             if (!goalsOnTop) ?_missionGoals(context, compact: compact, rail: rail, drop: drop),
-            if (widget.report != null)
+            if (widget.report != null && widget.reportOpen)
               compact
                   ? Positioned(
                       top: 146 + drop + MediaQuery.paddingOf(context).top,
@@ -771,7 +799,7 @@ class _GameHud3DState extends State<GameHud3D> {
                           math.min(
                               size.height * 0.45,
                               size.height -
-                                  (116 + drop + MediaQuery.paddingOf(context).top) -
+                                  math.max(116 + drop + MediaQuery.paddingOf(context).top, _chipBottom + 6) -
                                   ((rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom)))),
                   child: _over('legend', widget.legend!),
                 ),
@@ -1105,6 +1133,29 @@ class _GameHud3DState extends State<GameHud3D> {
   /// move in with it where a notch is. In a low window the open goals stand beside the mini map, where there is room.
   /// The height of the goals is bounded (a quarter of the screen held upright, not
   /// quite half held sideways) and ends above the bar; the countdown of captured capitals is left alone.
+  /// The mission's act panel or open goals stand beside the mini map (there is no room below it in a low window).
+  bool _goalsBeside(Size size) {
+    final scenario = _state.scenario;
+    if (scenario?.objectives == null || size.width <= size.height || size.height >= 560) return false;
+    return ObjectiveLibrary.of(scenario!.id).battle != null || _goalsOpen;
+  }
+
+  double _goalsLeft(Size size, {required bool rail}) =>
+      (rail ? HudBar.railWidth : 0.0) +
+      MediaQuery.paddingOf(context).left +
+      (_goalsBeside(size) ? (size.width < MiniMap3D.largeFrom ? 134.0 : 200.0) : 60);
+
+  /// The room of the folded report chip: right of the mini map, and beside goals that stand next to it only what
+  /// they leave.
+  double _chipWidth(Size size, {required bool rail}) {
+    final safe = MediaQuery.paddingOf(context);
+    final miniMap = size.width < MiniMap3D.largeFrom ? 126.0 : 192.0;
+    final all = math.min(420.0, size.width - miniMap - 8 - 10 - safe.horizontal - (rail ? HudBar.railWidth : 0));
+    if (widget.missionPanel == null || !_goalsBeside(size)) return all;
+    final goalsRight = _goalsLeft(size, rail: rail) + 290;
+    return math.max(120.0, math.min(all, size.width - goalsRight - 8 - 10 - safe.right));
+  }
+
   Widget? _missionGoals(BuildContext context, {required bool compact, required bool rail, required double drop}) {
     if (widget.missionPanel == null) return null;
     final panel = NotificationListener<GoalsOpened>(
@@ -1116,18 +1167,22 @@ class _GameHud3DState extends State<GameHud3D> {
     );
     final size = MediaQuery.sizeOf(context);
     final safe = MediaQuery.paddingOf(context);
-    final scenario = _state.scenario;
-    final mission = scenario?.objectives != null;
-    final battle = mission && ObjectiveLibrary.of(scenario!.id).battle != null;
+    final mission = _state.scenario?.objectives != null;
     final sideways = size.width > size.height;
     final bar = rail ? 0.0 : HudBar.height;
     // As high as the mini map and its button are: it grows at its own width, not where the screen stops being narrow.
     final under = drop + safe.top + (size.width < MiniMap3D.largeFrom ? 146 : 190);
     // Below the mini map there is no room in a low window: the act panel and open goals stand beside it.
-    final beside = mission && sideways && size.height < 560 && (battle || _goalsOpen);
+    final beside = _goalsBeside(size);
     const key = ValueKey('missionSpot');
-    final top = beside ? drop + safe.top + 64 : under;
-    final left = (rail ? HudBar.railWidth : 0.0) + safe.left + (beside ? (size.width < MiniMap3D.largeFrom ? 134.0 : 200.0) : 60);
+    var top = beside ? drop + safe.top + 64 : under;
+    final left = _goalsLeft(size, rail: rail);
+    // On a phone they start under the report chip, unless that would cost them room: then they lie over it.
+    if (compact && !beside && _chipBottom > 0) {
+      final below = math.max(under, _chipBottom + 6);
+      final crowded = (_hasSelection || widget.pinned) && size.height < 700;
+      if (!crowded && size.height - below - bar - safe.bottom - 8 >= size.height * (sideways ? 0.45 : 0.25)) top = below;
+    }
     if (!mission) return Positioned(key: key, top: top, left: left, child: panel);
     final room = size.height - top - bar - safe.bottom - 8;
     return Positioned(

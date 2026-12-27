@@ -304,6 +304,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final List<RoundReport> _earlierReports = [];
   bool _reportOpen = false;
 
+  /// The report closed with its X (by round and player): its chip stays away until it is opened again.
+  (int, String)? _reportClosed;
+
   /// An era reached: the era each player had when last seen (a first sight
   /// or a loaded game is no news), the banner shown for a new one, and
   /// whether the full-screen moment was shown before (the first time only).
@@ -747,6 +750,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _askedWaiting = null;
     // The report of the game before is gone with it.
     _reportOpen = false;
+    _reportClosed = null;
     _report = null;
     _flying = _flightsToShow = const [];
     _earlierReports.clear();
@@ -1170,7 +1174,23 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (_earlierReports.length > 3) _earlierReports.removeLast();
     }
     _report = report;
+    _reportClosed = null;
     _reportOpen = report.urgent;
+  }
+
+  /// Opens the round report, also one that was closed (inside a `setState`).
+  void _openReport() {
+    _reportOpen = true;
+    _reportClosed = null;
+  }
+
+  /// The X of the round report (Esc and back count as it).
+  void _closeReport() {
+    final state = ref.read(gameStateProvider);
+    setState(() {
+      _reportOpen = false;
+      _reportClosed = (state.turn, state.currentPlayerId);
+    });
   }
 
   /// Whether the Combat AI is playing for [player] and only defends.
@@ -1395,7 +1415,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   }
 
   /// How many entries the round report of this round has (null: no report).
-  int? _reportCount(GameState state) => _withGift(state, _report)?.entries.length;
+  /// (a round with only weather news has an empty one, see [_reportWidget])
+  int? _reportCount(GameState state) =>
+      _withGift(state, _report)?.entries.length ??
+      (state.isCurrentPlayerHuman && !state.isGameOver && WeatherSection.hasNews(state, state.currentPlayerId) ? 0 : null);
 
   /// The report with the era gift that waits for a choice as a line that needs
   /// the player (the gift can be settled after the report was made).
@@ -1694,7 +1717,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         onReport: hasReport
             ? () => setState(() {
                   _promos.remove(me);
-                  _reportOpen = true;
+                  _openReport();
                 })
             : null,
       );
@@ -1710,7 +1733,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         onReport: hasReport
             ? () => setState(() {
                   _done.remove(me);
-                  _reportOpen = true;
+                  _openReport();
                 })
             : null,
       );
@@ -1730,7 +1753,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onReport: hasReport
           ? () => setState(() {
                 _eraMoment = null;
-                _reportOpen = true;
+                _openReport();
               })
           : null,
     );
@@ -1836,7 +1859,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               setState(() => _reportOpen = false);
               lookAt(p);
             },
-            onClose: () => setState(() => _reportOpen = false),
+            onClose: _closeReport,
             onResearch: () {
               setState(() => _reportOpen = false);
               _showResearchDialog();
@@ -1848,7 +1871,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         ),
       );
     }
-    void open() => setState(() => _reportOpen = true);
+    // Closed with its X: no chip for this round, "More" still opens it.
+    if (_reportClosed == (state.turn, state.currentPlayerId)) return null;
+    void open() => setState(_openReport);
+    // In large text the two icons of the chip itself give their room to the counts (no word breaks in a narrow chip).
+    final roomy = MediaQuery.textScalerOf(context).scale(10) <= 13;
 
     return Material(
       key: const ValueKey('roundReportChip'),
@@ -1859,15 +1886,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         borderRadius: BorderRadius.circular(22),
         onTap: open,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: HudStyle.touch),
+          constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.history, size: 18, color: HudStyle.gold),
-              const SizedBox(width: 6),
-              ReportChips(report: report, weather: WeatherSection.count(state, state.currentPlayerId)),
-              const SizedBox(width: 2),
-              const Icon(Icons.expand_more, size: 20, color: HudStyle.muted),
+              if (roomy) ...[
+                const Icon(Icons.history, size: 18, color: HudStyle.gold),
+                const SizedBox(width: 6),
+              ],
+              Flexible(child: ReportChips(report: report, weather: WeatherSection.count(state, state.currentPlayerId))),
+              if (roomy) ...[
+                const SizedBox(width: 2),
+                const Icon(Icons.expand_more, size: 20, color: HudStyle.muted),
+              ],
             ]),
           ),
         ),
@@ -1886,7 +1917,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (mounted) {
       setState(() {
         _report = next;
-        if (entries.any((e) => e.needs && e.color == HudStyle.bad)) _reportOpen = true;
+        if (entries.any((e) => e.needs && e.color == HudStyle.bad)) _openReport();
       });
     }
     return true;
@@ -1936,6 +1967,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             // While a blueprint is drawn or a tile is chosen nothing else lies over the map.
             banner: planSheet == null && !choosing ? _armyBanner(gameState) : null,
             report: choosing ? null : _reportWidget(gameState),
+            reportOpen: _reportOpen,
             eraBanner: choosing ? null : _eraBanner(gameState),
             onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),
             onGift: () => EraGiftDialog.show(_dialogContext),
@@ -2166,7 +2198,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// needs the player. False when none of them is open.
   bool _closeOverlay() {
     if (_reportOpen && _reportWidget(ref.read(gameStateProvider)) != null) {
-      setState(() => _reportOpen = false);
+      _closeReport();
       return true;
     }
     if (_gameMapController.closeOverlay?.call() ?? false) return true;
@@ -2228,7 +2260,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onJumpToFirstCity: ref.read(gameControllerProvider).jumpToFirstCity,
       onJumpToSettler: ref.read(gameControllerProvider).jumpToFirstSettler,
       onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,
-      onReport: reportCount == null ? null : () => setState(() => _reportOpen = !_reportOpen),
+      onReport: reportCount == null ? null : () => setState(() => _reportOpen ? _reportOpen = false : _openReport()),
       reportCount: reportCount,
       onNeeds: _openArmyOverview,
       needs: needs,
