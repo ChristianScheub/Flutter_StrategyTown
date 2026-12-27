@@ -123,9 +123,6 @@ class UnitProfile {
   /// Tiles it sees, null where it sees as far as everything does.
   final int? sight;
 
-  /// Tiles an aircraft may end a round from its base (0: no limit).
-  final int fuel;
-
   /// Where it is trained.
   final List<UnitTraining> trainers;
 
@@ -158,7 +155,6 @@ class UnitProfile {
     this.defence,
     this.range,
     this.sight,
-    this.fuel = 0,
     this.trainers = const [],
     this.strongAgainst = const [],
     this.weakAgainst = const [],
@@ -195,7 +191,6 @@ class UnitProfile {
       defence: combat != null && !spec.expendable ? combat.defenseValue : null,
       range: armed || spec.nuclearBlast ? combat!.attackRange : null,
       sight: spec.vision > 0 ? Vision.sight + spec.vision : null,
-      fuel: spec.fuel,
       trainers: trainersOf(type),
       strongAgainst: counter == null ? const [] : _matchups(counter.strongAgainst, spec, strong: true),
       weakAgainst: counter == null ? const [] : _matchups(counter.weakAgainst, spec, strong: false),

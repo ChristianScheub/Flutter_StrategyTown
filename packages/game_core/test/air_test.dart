@@ -95,41 +95,28 @@ void main() {
     });
   });
 
-  group('flying', () {
-    test('aircraft cross water, mountains and enemy buildings', () {
-      final plane = unit(UnitType.fighter, -3, 0);
-      final wall = building(BuildingType.wall, -1, 0, 'ai');
-      final s = world(units: [plane], buildings: [wall]);
-      final r = MovementRules.moveUnit(s, 'player', plane.id, pos(4, 0));
-      expect(r.ok, isTrue);
-      expect(r.state.units.single.position, pos(4, 0));
-      expect(r.state.units.single.actionsLeft, plane.actionsLeft - 7);
-      expect(MovementRules.moveUnit(s, 'player', plane.id, pos(5, 3)).error,
-          ActionError.outOfRange);
-    });
-
-    test('an aircraft shares a tile with a ground unit and a ship', () {
+  group('aircraft with a base', () {
+    test('are not moved by MoveUnit, have no moves and no path, and do not attack with the Attack command', () {
       final plane = unit(UnitType.fighter, -3, 0);
       final enemy = unit(UnitType.soldierTroop, -2, 0, 'ai');
-      final ship = unit(UnitType.warship, 3, 0, 'ai');
-      final s = world(units: [plane, enemy, ship]);
-      expect(
-          MovementRules.moveUnit(s, 'player', plane.id, pos(-2, 0)).ok, isTrue);
-      expect(
-          MovementRules.moveUnit(s, 'player', plane.id, pos(3, 0)).ok, isTrue);
+      final s = world(units: [plane, enemy], buildings: [building(BuildingType.airfield, -3, 0)]);
+      expect(executeCommand(s, MoveUnit('player', plane.id, pos(-3, 2))).error, ActionError.wrongUnitType);
+      expect(MovementRules.validMoves(s, plane), isEmpty);
+      expect(MovementRules.isValidMove(s, plane, pos(-3, 2)), isFalse);
+      expect(PathFinder.path(s, plane, pos(-3, 2)), isNull);
+      expect(PathFinder.moveCosts(s, plane), isEmpty);
+      expect(PathFinder.reachable(s, plane, 5), isEmpty);
+      expect(PathFinder.reachableSteps(s, plane, 5), isEmpty);
+      expect(PathFinder.cheapPath(s, plane, pos(-3, 2)), isNull);
+      expect(CombatRules.canAttack(s, plane, pos(-2, 0)), isFalse);
+      expect(executeCommand(s, Attack('player', plane.id, pos(-2, 0))).error, ActionError.wrongUnitType);
     });
 
-    test('a ground unit walks under an enemy aircraft; aircraft block aircraft',
-        () {
+    test('a ground unit walks under an enemy aircraft', () {
       final soldier = unit(UnitType.soldierTroop, -3, 0);
       final plane = unit(UnitType.fighter, -2, 0, 'ai');
-      final scout = unit(UnitType.scoutPlane, -5, 0);
-      final plane2 = unit(UnitType.fighter, -4, 0, 'ai');
-      final s = world(units: [soldier, plane, scout, plane2]);
-      expect(MovementRules.moveUnit(s, 'player', soldier.id, pos(-2, 0)).ok,
-          isTrue);
-      expect(MovementRules.moveUnit(s, 'player', scout.id, pos(-4, 0)).error,
-          ActionError.occupied);
+      final s = world(units: [soldier, plane]);
+      expect(MovementRules.moveUnit(s, 'player', soldier.id, pos(-2, 0)).ok, isTrue);
     });
   });
 
@@ -146,7 +133,7 @@ void main() {
       expect(CombatRules.canAttack(s, musketeer, pos(-2, 0)), isFalse);
       final own = unit(UnitType.fighter, -3, 2);
       final s2 = world(units: [own, plane.copyWith(position: pos(-3, 3))]);
-      expect(CombatRules.canAttack(s2, own, pos(-3, 3)), isTrue);
+      expect(CombatRules.attack(s2, 'player', own.id, pos(-3, 3)).ok, isTrue);
       final cruiser = unit(UnitType.flakCruiser, 2, 0);
       final s3 = world(units: [cruiser, plane.copyWith(position: pos(3, 0))]);
       expect(CombatRules.canAttack(s3, cruiser, pos(3, 0)), isTrue);
@@ -194,7 +181,7 @@ void main() {
       final hit = r.state.buildings.firstWhere((b) => b.id == barracks.id);
       expect(hit.ownerID, 'ai');
       expect(hit.currentHealth, lessThan(barracks.currentHealth));
-      expect(CombatRules.canAttack(s, fighter, pos(-2, 1)), isFalse);
+      expect(CombatRules.attack(s, 'player', fighter.id, pos(-2, 1)).ok, isFalse);
     });
 
     test('the patrol bomber is strong against ships, weak against land units',
@@ -252,30 +239,7 @@ void main() {
     });
   });
 
-  group('fuel', () {
-    test(
-        'an aircraft out of fuel range is damaged at the end of a round, then falls',
-        () {
-      final field = building(BuildingType.airfield, -10, 0);
-      final far = unit(UnitType.fighter, 0, 0); // 10 tiles away, range 8
-      final near = unit(UnitType.fighter, -4, 0);
-      var s = world(units: [far, near], buildings: [field]);
-      s = s.nextTurn();
-      final hurt = s.units.firstWhere((u) => u.id == far.id);
-      expect(hurt.currentHealth, lessThan(far.maxHealth));
-      expect(s.units.firstWhere((u) => u.id == near.id).currentHealth,
-          near.maxHealth);
-      s = s.nextTurn();
-      expect(s.units.any((u) => u.id == far.id), isFalse);
-    });
-
-    test('with no airfield at all the aircraft is lost within two rounds', () {
-      final plane = unit(UnitType.bomber, 0, 0);
-      var s = world(units: [plane]);
-      s = s.nextTurn().nextTurn();
-      expect(s.units, isEmpty);
-    });
-
+  group('repair', () {
     test('aircraft on the airfield are repaired in part', () {
       final field = building(BuildingType.airfield, -3, 0);
       final plane = unit(UnitType.fighter, -3, 0);
@@ -288,34 +252,15 @@ void main() {
   });
 
   group('air transport', () {
-    test('land units board a transport plane and ride along', () {
-      final plane = unit(UnitType.transportPlane, -3, 0);
-      final soldier = unit(UnitType.soldierTroop, -4, 0);
-      var s = world(
-          units: [plane, soldier],
-          buildings: [building(BuildingType.airfield, -3, 0)]);
-      s = executeCommand(s, Embark('player', soldier.id, plane.id)).state;
-      expect(s.isEmbarked(soldier.id), isTrue);
-      s = executeCommand(s, MoveUnit('player', plane.id, pos(-3, 5))).state;
-      expect(
-          s.units.firstWhere((u) => u.id == soldier.id).position, pos(-3, 5));
-    });
-
-    test('a paratrooper jumps four tiles, a soldier only one', () {
+    test('a plane is left on its airfield onto the tiles beside it, and takes its passengers when it relocates', () {
       final plane = unit(UnitType.transportPlane, -3, 0);
       final para = unit(UnitType.paratrooper, -4, 0);
-      final soldier = unit(UnitType.soldierTroop, -2, 0);
-      var s = world(
-          units: [plane, para, soldier],
-          buildings: [building(BuildingType.airfield, -3, 0)]);
+      var s = world(units: [plane, para], buildings: [building(BuildingType.airfield, -3, 0), building(BuildingType.airfield, -3, 5)]);
       s = executeCommand(s, Embark('player', para.id, plane.id)).state;
-      s = executeCommand(s, Embark('player', soldier.id, plane.id)).state;
-      expect(NavalRules.disembark(s, 'player', soldier.id, pos(-3, 3)).ok,
-          isFalse);
-      final jump = NavalRules.disembark(s, 'player', para.id, pos(-3, 3));
-      expect(jump.ok, isTrue);
-      expect(jump.state.units.firstWhere((u) => u.id == para.id).position,
-          pos(-3, 3));
+      expect(NavalRules.disembark(s, 'player', para.id, pos(-3, 3)).error, ActionError.notAdjacent);
+      expect(NavalRules.disembark(s, 'player', para.id, pos(-3, 1)).ok, isTrue);
+      final moved = executeCommand(s, AirRelocate('player', [plane.id], pos(-3, 5))).state;
+      expect(moved.units.firstWhere((u) => u.id == para.id).position, pos(-3, 5));
     });
 
     test('a plane shot down loses its passengers', () {
@@ -366,9 +311,10 @@ void main() {
       expect(loaded.isEmbarked(soldier.id), isTrue);
       expect(loaded.mines, s.mines);
       expect(loaded.aiLevels, {'ai_player_1': 'easy'});
-      // And it plays on: the plane flies, its passenger comes along.
-      final r =
-          executeCommand(loaded, MoveUnit('player', plane.id, pos(-3, 5)));
+      // And it plays on: the plane relocates, its passenger comes along.
+      final r = executeCommand(
+          loaded.copyWith(buildings: [...loaded.buildings, building(BuildingType.airfield, -3, 5)]),
+          AirRelocate('player', [plane.id], pos(-3, 5)));
       expect(r.ok, isTrue);
       expect(r.state.units.firstWhere((u) => u.id == soldier.id).position,
           pos(-3, 5));

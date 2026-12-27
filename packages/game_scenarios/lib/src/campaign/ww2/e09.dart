@@ -30,8 +30,11 @@ final nightDrop = mission(
       .rows,
   sides: [
     player([
-      library(2, 12), Piece.building(BuildingType.airfield, 7, 12, level: 4),
-      for (final y in const [11, 12, 13, 14]) Piece.unit(UnitType.transportPlane, 7, y, tag: 'planes'),
+      // As near the coast as it gets: from here a jump reaches the towers. Nobody jumps onto land unseen: the scout plane
+      // looks first.
+      library(2, 12), Piece.building(BuildingType.airfield, 8, 12, level: 4),
+      for (final y in const [11, 12, 13, 14]) Piece.unit(UnitType.transportPlane, 8, y, tag: 'planes'),
+      Piece.unit(UnitType.scoutPlane, 8, 15),
       ...army(UnitType.paratrooper, 6, 3, 16, wide: 2),
       Piece.unit(UnitType.bomber, 6, 14), Piece.unit(UnitType.bomber, 6, 15), Piece.unit(UnitType.bomber, 6, 16),
       Piece.unit(UnitType.fighter, 6, 17), Piece.unit(UnitType.fighter, 6, 18),

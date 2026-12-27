@@ -90,36 +90,38 @@ void Function(Bot bot) stupid(String id, {required bool asOne, required Lead lea
   };
 }
 
-/// The thoughtless drop of mission 9: everybody boards, the planes fly to the nearest enemy and put them out there.
-/// Gives the paratroopers on the ground.
+/// The thoughtless drop of mission 9: everybody boards, a scout looks toward the nearest enemy and the planes jump as
+/// near to them as they reach. Gives the paratroopers on the ground.
 List<String> _airdrop(Bot bot, Set<String> dropped, List<Position> foes) {
   final paras = group(bot, 'army');
   final planes = group(bot, 'planes');
   Set<String> aboard() => {for (final c in bot.state.cargo.values) ...c};
-  for (final plane in planes) {
-    final full = bot.state.cargo[plane]?.length ?? 0;
-    for (final id in paras) {
-      if (aboard().contains(id) || dropped.contains(id)) continue;
-      if (bot.run(Embark(bot.me, id, plane))) continue;
-      bot.march(id, at(7, 12));
-      bot.run(Embark(bot.me, id, plane));
+  for (final id in paras) {
+    if (aboard().contains(id) || dropped.contains(id)) continue;
+    for (final plane in planes) {
+      if (bot.run(Embark(bot.me, id, plane))) break;
     }
-    if ((bot.state.cargo[plane]?.length ?? 0) == 0 && full == 0) {
-      bot.marchAircraft(plane, at(7, 12));
-      continue;
+    if (aboard().contains(id)) continue;
+    bot.march(id, at(8, 12));
+    for (final plane in planes) {
+      if (bot.run(Embark(bot.me, id, plane))) break;
     }
-    if (paras.any((id) => !aboard().contains(id) && !dropped.contains(id))) continue;
-    final from = bot.unit(plane);
-    if (from == null) continue;
-    final goal = nearest(foes, from.position);
-    bot.marchAircraft(plane, at(goal.x - 2, goal.y));
-    final p = bot.unit(plane)!.position;
-    if (Bot.distance(p, goal) > 5) continue;
-    for (final id in [...?bot.state.cargo[plane]]) {
-      for (final (dx, dy) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1), (2, 0), (-2, 0), (0, 2), (0, -2)]) {
-        final to = at(bot.unit(plane)!.position.x + dx, bot.unit(plane)!.position.y + dy);
-        if (NavalRules.canLandAlone(bot.state, bot.me, to) && bot.run(Disembark(bot.me, id, to))) {
-          dropped.add(id);
+  }
+  if (paras.every((id) => aboard().contains(id) || dropped.contains(id))) {
+    for (final plane in planes) {
+      final from = bot.unit(plane);
+      final load = [...?bot.state.cargo[plane]];
+      if (from == null || load.isEmpty) continue;
+      final goal = nearest(foes, from.position);
+      final radius = AirFlight.radiusOf(bot.state, from);
+      final spots = [
+        for (var dx = -radius; dx <= radius; dx++)
+          for (var dy = -radius; dy <= radius; dy++)
+            if (dx.abs() + dy.abs() <= radius) at(from.position.x + dx, from.position.y + dy),
+      ]..sort((a, b) => Bot.distance(a, goal).compareTo(Bot.distance(b, goal)));
+      for (final spot in spots) {
+        if (bot.run(AirJump(bot.me, plane, spot))) {
+          dropped.addAll(load);
           break;
         }
       }

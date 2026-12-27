@@ -47,9 +47,10 @@ final wrongStrike = mission(
       NamedPlace('market_town', 16, 11, stages: {'check'}),
     ],
     stages: [
-      // With every drone shot down, any other fighter may go and look: the mission never gets stuck.
+      // A scouting flight over the town looks. With every drone shot down, a fighter on foot may go and look: the mission
+      // never gets stuck.
       const Stage('check', [
-        Goal('check', AnyOf([GroupIn({'eyes'}, _town), AllOf([Not(GroupLeft({'eyes'})), Units(area: _town)])])),
+        Goal('check', AnyOf([Scouted(_town), AllOf([Not(GroupLeft({'eyes'})), Units(area: _town)])])),
       ]),
       // The flank column has to be beaten too, however early the launchers were hit.
       const Stage('real', [Goal('real', GroupBeaten('launchers')), Goal('flank', GroupBeaten('column'))]),

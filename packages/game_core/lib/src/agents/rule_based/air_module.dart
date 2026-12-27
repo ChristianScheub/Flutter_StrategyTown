@@ -19,8 +19,8 @@ import '../../rules/combat_rules.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
+import '../../models/units/stealth.dart';
 import '../../rules/naval_rules.dart';
-import '../../rules/path_finder.dart';
 import '../../rules/research_rules.dart';
 import '../../rules/unit_upgrade_rules.dart';
 import '../../rules/upkeep_rules.dart';
@@ -64,6 +64,8 @@ class AirModule {
     // Before the gate below: whoever is aboard comes out, however small the empire.
     if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
+    // Before the strikes: what the patrol finds can be attacked in the same turn.
+    huntSubmarines();
     RuleBasedAgent.timed('air.fly.units', () {
       // Every aircraft on a base, the unarmed ones too: each may have to leave a threatened airfield.
       for (final id in [for (final u in AiView(s.state, s.playerId).myUnits) if (AirBases.isBased(u)) u.id]) {
@@ -257,10 +259,7 @@ class AirModule {
   void flyUnit(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct || !AirBases.isBased(unit)) return;
-    if (!AirBases.hasBaseAt(s.state, s.playerId, unit.position)) {
-      _goHome(unit);
-      return;
-    }
+    if (!AirBases.hasBaseAt(s.state, s.playerId, unit.position)) return;
     final v = AiView(s.state, s.playerId);
     if (_threatened(v, unit.position) && _relocate(unit, (base) => !_threatened(v, base))) return;
     // Scouts and transports get their orders from [scout] and [airlift].
@@ -431,36 +430,6 @@ class AirModule {
     _relocate(unit, (base) => base.manhattanDistance(goal) <= away - 4 && !_threatened(v, base), near: goal);
   }
 
-  /// An aircraft that is not on a base (as a game of before the home bases has it) makes for the nearest airfield.
-  void _goHome(Unit unit) {
-    Position? home;
-    var bestD = 1 << 30;
-    for (final b in s.state.buildings) {
-      if (b.type != BuildingType.airfield || b.ownerID != s.playerId) continue;
-      final d = b.position.manhattanDistance(unit.position);
-      if (d < bestD) {
-        bestD = d;
-        home = b.position;
-      }
-    }
-    if (home == null || unit.position == home) return;
-    if (bestD <= unit.actionsLeft) {
-      s.move(unit.id, home);
-    } else {
-      final reach = PathFinder.reachable(s.state, unit, unit.actionsLeft);
-      Position? best;
-      var d0 = bestD;
-      reach.forEach((p, _) {
-        final d = p.manhattanDistance(home!);
-        if (d < d0) {
-          d0 = d;
-          best = p;
-        }
-      });
-      if (best != null) s.move(unit.id, best!);
-    }
-  }
-
   /// The tile within [radius] of [from] on the way to [goal].
   static Position _toward(Position from, Position goal, int radius) {
     final dx = goal.x - from.x, dy = goal.y - from.y;
@@ -554,6 +523,29 @@ class AirModule {
     }
   }
 
+  /// One maritime patrol aircraft patrols where an enemy submarine was last seen: a parked one detects nothing. A
+  /// submarine in sight is left to the strikes; where the patrol finds nothing, the place is forgotten.
+  void huntSubmarines() {
+    if (!plan.profile.arsenal.wantsDetectors) return;
+    final seen = mem.submarineSeen;
+    final v = AiView(s.state, s.playerId);
+    if (seen == null || s.state.turn - seen.$2 >= CovertModule.memoryRounds) return;
+    if (v.visibleEnemyUnits.any((e) => e.spec.stealth?.medium == StealthMedium.submerged)) return;
+    for (final plane in [...v.unitsOf(UnitType.patrolBomber), ...v.unitsOf(UnitType.aswHelicopter)]) {
+      final p = _unit(plane.id);
+      if (p == null || !p.canAct || !AirBases.hasBaseAt(s.state, s.playerId, p.position)) continue;
+      if (p.currentHealth < p.maxHealth * 0.5) continue;
+      final at = seen.$1;
+      if (p.position.manhattanDistance(at) > AirFlight.radiusOf(s.state, p)) continue;
+      final (result, report) = AirMissions.patrol(v.state, s.playerId, [p.id], at);
+      if (!result.ok || report!.shotDown.contains(p.id)) continue;
+      if (!s.issue(AirPatrol(s.playerId, [p.id], at)).ok) continue;
+      mem.submarineSeen = null;
+      CovertModule(s, plan, mem).note();
+      return;
+    }
+  }
+
   /// Paratroopers next to (or at) a transport plane with room climb aboard.
   /// Paratroopers climb aboard a transport plane at or next to them.
   void load() {
@@ -610,11 +602,15 @@ class AirModule {
     for (final plane in AiView(s.state, s.playerId).unitsOf(UnitType.transportPlane)) {
       final cargo = NavalRules.cargoOf(s.state, plane.id);
       if (cargo.isEmpty || !plane.canAct) continue;
-      if (!plan.mayTarget(s.state, s.playerId, plane.position)) _goHome(plane);
+      // Passengers leave on an airfield only: a plane on a carrier moves to one.
+      bool fits(Position base) =>
+          plan.mayTarget(s.state, s.playerId, base) && !NavalRules.runwayMissing(s.state, plane.copyWith(position: base));
+      if (!fits(plane.position)) _relocate(plane, fits);
       final at = _unit(plane.id);
       if (at == null || !plan.mayTarget(s.state, s.playerId, at.position)) continue;
       for (final passenger in cargo) {
-        final spot = _landingSpots(at.position, passenger.spec.dropRange, at.position)
+        // Off the plane onto the tiles beside its airfield.
+        final spot = _landingSpots(at.position, 1, at.position)
             .where((p) => plan.mayTarget(s.state, s.playerId, p))
             .firstOrNull;
         if (spot == null) break;

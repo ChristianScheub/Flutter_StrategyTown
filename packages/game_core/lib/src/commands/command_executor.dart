@@ -89,6 +89,15 @@ GameState _bordersSettled(GameState before, GameState after) {
   return TerritoryExpulsion.settle(after).$1;
 }
 
+/// Aircraft with a base attack only by their air order ([AirAttack]); [CombatRules.attack] is what that order strikes with.
+ActionResult _attack(GameState state, Attack c) {
+  final unit = GameState.unitById(state.units, c.unitId);
+  if (unit != null && unit.ownerID == c.playerId && AirBases.isBased(unit)) {
+    return ActionResult.fail(state, ActionError.wrongUnitType);
+  }
+  return CombatRules.attack(state, c.playerId, c.unitId, c.target);
+}
+
 ActionResult _apply(GameState state, GameCommand command) {
   if (state.isGameOver) return ActionResult.fail(state, ActionError.gameOver);
   if (state.isEliminated(command.playerId)) {
@@ -106,7 +115,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     UpgradeUnit c => UnitUpgradeRules.upgrade(state, c.playerId, c.unitId),
     RepairWall c => BuildRules.repair(state, c.playerId, c.buildingId),
     SetAutoRepair c => BuildRules.setAutoRepair(state, c.playerId, c.buildingId, c.on),
-    Attack c => CombatRules.attack(state, c.playerId, c.unitId, c.target),
+    Attack c => _attack(state, c),
     LayMine c => EngineeringRules.layMine(state, c.playerId, c.unitId),
     Demolish c => BuildRules.demolish(state, c.playerId, c.unitId),
     MoveCapital c => BuildRules.moveCapital(state, c.playerId, c.cityId),

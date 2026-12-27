@@ -657,7 +657,7 @@ class TechTree {
     Technology(
       id: 'paratroopers',
       name: 'Paratroopers',
-      description: 'Unlocks the paratrooper: trained at the airfield, jumps off a transport plane up to 4 tiles away.',
+      description: 'Unlocks the paratrooper: trained at the airfield, jumps from a transport plane far behind the lines.',
       turns: 12,
       cost: {ResourceType.wood: 280, ResourceType.stone: 240, ResourceType.iron: 240},
       requires: ['air_transport', 'gunpowder'],

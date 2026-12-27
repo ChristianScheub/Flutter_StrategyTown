@@ -382,7 +382,7 @@ class ResearchModule {
   }
 
   /// A site for an airfield as near the target as my cities allow (so the
-  /// fuel range and the paratroopers' jump reach it), outside tower fire.
+  /// radius of the aircraft and the paratroopers' jump reach it), outside tower fire.
   Position? _airfieldSite(AiView v, Unit builder, MapScan scan) {
     final goal = _airGoal(v, builder.position);
     final cities = [...v.myCities.where((c) => !v.underTowerFire(c.position))];

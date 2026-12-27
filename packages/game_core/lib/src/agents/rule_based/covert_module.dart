@@ -5,6 +5,8 @@ import '../../rules/research_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/game/diplomacy.dart';
 import '../../rules/combat_rules.dart';
+import '../../rules/diplomacy_rules.dart';
+import '../../models/units/stealth.dart';
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
@@ -145,6 +147,12 @@ class CovertModule {
   /// that this player suffered (it has a detector at work, and the intruder was found).
   void note() {
     final state = s.state;
+    for (final u in StealthRules.stealthUnits(state.units)) {
+      if (u.spec.stealth?.medium == StealthMedium.submerged && DiplomacyRules.atWar(state, s.playerId, u.ownerID)) {
+        mem.submarineSeen = (u.position, state.turn);
+        break;
+      }
+    }
     for (final u in StealthRules.stealthUnits(state.units)) {
       if (u.ownerID != s.playerId &&
           !Vision.sideOf(state, s.playerId).contains(u.ownerID)) {

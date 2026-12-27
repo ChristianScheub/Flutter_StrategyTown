@@ -5,8 +5,8 @@ import '../units/unit.dart';
 import 'building.dart';
 import 'building_abilities.dart';
 
-/// An airfield: trains aircraft and paratroopers, and is where aircraft refuel
-/// and heal. Aircraft must end a round within their fuel range of one.
+/// An airfield: trains aircraft and paratroopers, and is the base of aircraft, where they are repaired and from where
+/// they fly their orders.
 class Airfield extends Building implements UnitTrainer {
   Airfield({
     required super.id,

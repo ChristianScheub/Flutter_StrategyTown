@@ -327,7 +327,7 @@
       "scoutPlane": {
         "name": "Scout Plane",
         "name_plural": "Scout Planes",
-        "description": "An unarmed plane that sees far. It has to stay within reach of a base."
+        "description": "An unarmed plane that sees far. It flies out from its base, looks and returns."
       },
       "fighter": {
         "name": "Propeller Fighter",
@@ -352,7 +352,7 @@
       "paratrooper": {
         "name": "Paratrooper",
         "name_plural": "Paratroopers",
-        "description": "Infantry that can jump several tiles from its transport."
+        "description": "Infantry that can jump from a transport plane far behind the lines."
       },
       "architect": {
         "name": "Architect",
@@ -391,7 +391,7 @@
       "attackHelicopter": {
         "name": "Attack Helicopter",
         "name_plural": "Attack Helicopters",
-        "description": "Hunts armour from the air and can spot submarines."
+        "description": "Hunts armour from the air."
       },
       "submarine": {
         "name": "Submarine",
@@ -732,7 +732,7 @@
         "name": "Flak Tower",
         "name_plural": "Flak Towers",
         "description": "Shoots down aircraft in range",
-        "details": "Fires once at the end of every round at an enemy aircraft within {{range}} tiles. It ignores ground units, and also weakens cruise missiles."
+        "details": "Fires at enemy aircraft that fly or stand within {{range}} tiles. It ignores ground units, and also weakens cruise missiles."
       },
       "housing": {
         "name": "Housing",
@@ -1002,7 +1002,7 @@
       },
       "paratroopers": {
         "name": "Paratroopers",
-        "description": "Unlocks the paratrooper: trained at the airfield, jumps off a transport plane up to 4 tiles away."
+        "description": "Unlocks the paratrooper: trained at the airfield, jumps from a transport plane far behind the lines."
       },
       "maritime_patrol": {
         "name": "Maritime patrol",
@@ -1552,7 +1552,7 @@
         "detectsStealthAircraft": "Detects stealth aircraft (range {{value}})",
         "detectsInfiltrators": "Detects infiltrators (range {{value}})",
         "carries": "Carries {{value}} land units",
-        "dropsFar": "Can jump {{value}} tiles from its transport",
+        "dropsFar": "Jumps {{value}} tiles from a boat; from a plane anywhere you can see within its radius",
         "landsReady": "Landing costs only one action",
         "swims": "Swims: one water tile a round",
         "needsRunway": "Loads and unloads on own airfields only",
@@ -1947,7 +1947,7 @@
         "air1": "Every aircraft belongs to an airfield or a carrier. Each round it carries out one order within its radius and returns. Only aircraft that did not fly this round are repaired.",
         "air2": "An airfield holds {{seats}} planes and one more for every further level.",
         "air3": "A carrier holds {{hangar}} planes, more with navy mastery.",
-        "air4": "Paratroopers jump farther than others step. A transport plane loads and unloads on an airfield."
+        "air4": "A transport plane loads and unloads on your airfield. Paratroopers can also jump from it onto free tiles you can see within its radius."
       },
       "missiles": {
         "title": "Missiles and nuclear weapons",
@@ -2713,7 +2713,7 @@
       "enemy": "Enemy",
       "moves": "Moves {{count}} tile, {{own}} on your land",
       "moves_plural": "Moves {{count}} tiles, {{own}} on your land",
-      "needsAirfield": "Needs an airfield. Only paratroopers can jump here.",
+      "needsAirfield": "Needs an airfield to load and unload.",
       "runwayReady": "Runway ready for boarding and unloading.",
       "helicopterLoads": "Can load and unload without a runway.",
       "areaAttack": "Area attack: half damage to eligible enemies within {{range}} of the target.",
@@ -2913,11 +2913,11 @@
       "hpValue": "HP: {{current}}/{{max}}",
       "atkValue": "ATK: {{value}}",
       "defValue": "DEF: {{value}}",
-      "needsAirfield": "Needs an airfield. Only paratroopers can jump here.",
+      "needsAirfield": "Needs an airfield to load and unload.",
       "runwayNeeded": "Runway needed for boarding and ordinary unloading.",
       "cargo": "Cargo: {{have}}/{{max}}",
       "boardHint": "Move a land unit next to it and tap it to board.",
-      "unloadHint": "{{units}}. Tap a passenger, then free land beside the transport to unload (paratroopers jump up to 4 tiles).",
+      "unloadHint": "{{units}}. Tap a passenger, then free land beside the transport to unload. A transport plane unloads on your airfield only.",
       "demolishTip": "Removes the building, nothing is paid back",
       "layMine": "Lay mine\n({{cost}})",
       "damBuild": "Dam {{dir}}\n({{cost}})",
@@ -8296,7 +8296,7 @@
           "fast": "Win by round 34"
         },
         "hint": {
-          "airship": "End each round with the airship near the airfield."
+          "airship": "Send the airship to scout behind the ridge: that finds their battery."
         },
         "lose": {
           "1": "Fewer than 12 units are left",
@@ -8639,7 +8639,7 @@
           "fast": "Win by round 26"
         },
         "hint": {
-          "planes": "Bombs can wreck the towers. Bring the planes home after each drop."
+          "planes": "Nobody jumps onto land you cannot see: send the scout plane over the towers first. Bombs can wreck the towers."
         },
         "lose": {
           "1": "Fewer than 6 paratroopers are left",
@@ -8774,7 +8774,7 @@
         "story": "Rockets have hit your harbours, and people who were unloading food are dead. The harbour towns are angry and afraid. Called back to your drones, you are expected to answer today.",
         "brief": "Intelligence says the launchers are in the market town. Look before you strike, then find the real ones before time runs out.",
         "goal": {
-          "check": "Reach the market town with a drone",
+          "check": "Scout the market town from the air",
           "real": "Strike called off: destroy the 4 real launchers",
           "flank": "Beat the flank column",
           "bombers": "Lose at most 2 bombers",
@@ -9781,7 +9781,7 @@
       "scoutPlane": {
         "name": "Aufklärer",
         "name_plural": "Aufklärer",
-        "description": "Ein unbewaffnetes Flugzeug mit großer Sichtweite. Muss in Reichweite einer Basis bleiben."
+        "description": "Ein unbewaffnetes Flugzeug, das weit sieht. Es startet von seiner Basis, klärt auf und kehrt zurück."
       },
       "fighter": {
         "name": "Jagdflugzeug",
@@ -9806,7 +9806,7 @@
       "paratrooper": {
         "name": "Fallschirmjäger",
         "name_plural": "Fallschirmjäger",
-        "description": "Infanterie, die mehrere Felder weit aus ihrem Transporter abspringen kann."
+        "description": "Infanterie, die weit hinter den Linien aus einem Transportflugzeug abspringen kann."
       },
       "architect": {
         "name": "Architekt",
@@ -9845,7 +9845,7 @@
       "attackHelicopter": {
         "name": "Kampfhubschrauber",
         "name_plural": "Kampfhubschrauber",
-        "description": "Jagt Panzerfahrzeuge aus der Luft und kann U-Boote aufspüren."
+        "description": "Jagt Panzerfahrzeuge aus der Luft."
       },
       "submarine": {
         "name": "U-Boot",
@@ -10186,7 +10186,7 @@
         "name": "Flakturm",
         "name_plural": "Flaktürme",
         "description": "Schießt Flugzeuge in Reichweite ab",
-        "details": "Feuert einmal am Ende jeder Runde auf ein feindliches Flugzeug innerhalb von {{range}} Feldern. Bodeneinheiten ignoriert er, Marschflugkörper schwächt er ebenfalls."
+        "details": "Feuert auf feindliche Flugzeuge, die innerhalb von {{range}} Feldern fliegen oder stehen. Bodeneinheiten ignoriert er, Marschflugkörper schwächt er ebenfalls."
       },
       "housing": {
         "name": "Wohnhaus",
@@ -10456,7 +10456,7 @@
       },
       "paratroopers": {
         "name": "Luftlandetruppen",
-        "description": "Schaltet den Fallschirmjäger frei: am Flugplatz ausgebildet, springt bis zu 4 Felder weit aus einem Transportflugzeug."
+        "description": "Schaltet den Fallschirmjäger frei: am Flugplatz ausgebildet, springt weit hinter den Linien aus einem Transportflugzeug ab."
       },
       "maritime_patrol": {
         "name": "Seeaufklärung",
@@ -11006,7 +11006,7 @@
         "detectsStealthAircraft": "Ortet Tarnkappenflugzeuge (Reichweite {{value}})",
         "detectsInfiltrators": "Entdeckt Infiltratoren (Reichweite {{value}})",
         "carries": "Trägt {{value}} Landeinheiten",
-        "dropsFar": "Kann {{value}} Felder weit aus dem Transporter abspringen",
+        "dropsFar": "Springt vom Boot {{value}} Felder weit, aus dem Flugzeug überallhin in dessen Radius, wohin du siehst",
         "landsReady": "Landen kostet nur eine Aktion",
         "swims": "Schwimmt: ein Wasserfeld je Runde",
         "needsRunway": "Lädt und entlädt nur auf eigenen Flugplätzen",
@@ -11401,7 +11401,7 @@
         "air1": "Jeder Flieger gehört zu einem Flugplatz oder Träger. Pro Runde erledigt er einen Auftrag im Radius und kehrt zurück. Repariert wird nur, wer in dieser Runde nicht geflogen ist.",
         "air2": "Ein Flugplatz hat {{seats}} Plätze und für jede weitere Stufe einen mehr.",
         "air3": "Ein Träger fasst {{hangar}} Flugzeuge, mit Marine-Meisterschaft mehr.",
-        "air4": "Fallschirmjäger springen weiter, als andere gehen. Ein Transportflugzeug lädt und entlädt auf einem Flugplatz."
+        "air4": "Ein Transportflugzeug lädt und entlädt auf deinem Flugplatz. Fallschirmjäger können auch aus ihm auf sichtbare freie Felder in seinem Radius abspringen."
       },
       "missiles": {
         "title": "Raketen und Atomwaffen",
@@ -12167,7 +12167,7 @@
       "enemy": "Feind",
       "moves": "Zieht {{count}} Feld, auf eigenem Land {{own}}",
       "moves_plural": "Zieht {{count}} Felder, auf eigenem Land {{own}}",
-      "needsAirfield": "Braucht einen Flugplatz. Nur Fallschirmjäger können hier abspringen.",
+      "needsAirfield": "Braucht einen Flugplatz zum Laden und Ausladen.",
       "runwayReady": "Landebahn bereit zum Einschiffen und Ausladen.",
       "helicopterLoads": "Kann ohne Landebahn ein- und ausladen.",
       "areaAttack": "Flächenangriff: halber Schaden an passenden Feinden im Umkreis von {{range}} um das Ziel.",
@@ -12367,11 +12367,11 @@
       "hpValue": "LP: {{current}}/{{max}}",
       "atkValue": "ANG: {{value}}",
       "defValue": "VTD: {{value}}",
-      "needsAirfield": "Braucht einen Flugplatz. Nur Fallschirmjäger können hier abspringen.",
+      "needsAirfield": "Braucht einen Flugplatz zum Laden und Ausladen.",
       "runwayNeeded": "Landebahn nötig zum Einschiffen und normalen Ausladen.",
       "cargo": "Fracht: {{have}}/{{max}}",
       "boardHint": "Zieh eine Landeinheit daneben und tippe sie zum Einschiffen an.",
-      "unloadHint": "{{units}}. Tippe einen Passagier an, dann freies Land neben dem Transporter zum Ausladen (Fallschirmjäger springen bis zu 4 Felder).",
+      "unloadHint": "{{units}}. Tippe einen Passagier an, dann freies Land neben dem Transporter zum Ausladen. Ein Transportflugzeug lädt nur auf deinem Flugplatz aus.",
       "demolishTip": "Entfernt das Gebäude, nichts wird erstattet",
       "layMine": "Mine legen\n({{cost}})",
       "damBuild": "Staudamm {{dir}}\n({{cost}})",
@@ -17750,7 +17750,7 @@
           "fast": "Siege bis Runde 34"
         },
         "hint": {
-          "airship": "Beende jede Runde mit dem Luftschiff nahe am Flugplatz."
+          "airship": "Schick das Luftschiff zur Aufklärung hinter den Höhenzug: So findest du ihre Batterie."
         },
         "lose": {
           "1": "Weniger als 12 Einheiten übrig sind",
@@ -18093,7 +18093,7 @@
           "fast": "Siege bis Runde 26"
         },
         "hint": {
-          "planes": "Bomben können die Türme zerstören. Bring die Flugzeuge nach jedem Sprung heim."
+          "planes": "Du springst nur auf Land, das du siehst: Schick erst den Aufklärer über die Türme. Bomben können sie zerstören."
         },
         "lose": {
           "1": "Weniger als 6 Fallschirmjäger übrig sind",
@@ -18228,7 +18228,7 @@
         "story": "Raketen haben eure Häfen getroffen, Menschen starben beim Entladen von Essen. Die Hafenorte sind voller Zorn und Angst. Zurück bei deinen Drohnen sollst du noch heute antworten.",
         "brief": "Die Aufklärung sagt, die Werfer stehen im Marktflecken. Sieh hin, ehe du zuschlägst, und finde dann die echten, bevor die Zeit abläuft.",
         "goal": {
-          "check": "Erreiche den Marktflecken mit einer Drohne",
+          "check": "Kläre den Marktflecken aus der Luft auf",
           "real": "Abgebrochen: Zerstöre die 4 echten Werfer",
           "flank": "Schlage die Flankenkolonne",
           "bombers": "Verliere höchstens 2 Bomber",
