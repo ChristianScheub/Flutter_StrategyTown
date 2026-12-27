@@ -8,7 +8,7 @@
 | **Status** | Accepted |
 | **Created** | 2026-12-26 |
 | **Last updated** | 2026-12-27 |
-| **Implementation** | in progress on `claude/air-bases` |
+| **Implementation** | stages 1 to 4 built on `claude/air-bases` (#866 to #878); stage 5 (balance runs) follows the merge into `main` |
 | **Scope** | Free game, campaign, computer players, rules engine, UI |
 | **Related** | [`docs/air-plan.md`](../../air-plan.md) (the air war as built today), [`docs/design/UX_GUIDE.md`](../../design/UX_GUIDE.md) |
 
@@ -1085,6 +1085,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Last check by the second opinion worked in; the bonus against parked aircraft comes through the counter types (D-46). |
 | 2026-12-27 | The owner confirmed that counter: factor 2.5 and no own defence, only against the parked target (D-46). |
 | 2026-12-27 | The owner gave the Go: enemy reaches only for war enemies (Q-15), the proposals of 9.2 apply (Q-16) (D-47 to D-49). |
+| 2026-12-27 | Stages 1 to 4 built; the old movement and fuel of aircraft are removed, an attack helicopter no longer detects submarines. |
 
 ## 20. References
 
