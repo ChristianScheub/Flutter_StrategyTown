@@ -103,5 +103,15 @@ void main() {
     expect([for (final e in report.entries) e.text], contains('Air strike: Tank −38\u00a0HP'));
     final gone = RoundReport.between(before, before.copyWith(turn: 4, units: const []), 'player', flights: [strike]);
     expect([for (final e in gone.entries) e.text], contains('Air strike: Tank lost'));
+
+    final tower = Building.create(BuildingType.flakTower, at, ownerID: 'player');
+    final built = before.copyWith(units: const [], buildings: [tower]);
+    final damaged = built.copyWith(turn: 4, buildings: [tower.copyWith(currentHealth: tower.currentHealth - 38)]);
+    String? line(GameState after, List<AirFlightRecord> flights) =>
+        RoundReport.between(built, after, 'player', flights: flights).entries.map((e) => e.text).firstOrNull;
+    expect(line(damaged, [strike]), 'Air strike: Flak Tower −38\u00a0HP');
+    expect(line(built.copyWith(turn: 4, buildings: const []), [strike]), 'Air strike: Flak Tower lost');
+    // Without a flight there the line names no cause.
+    expect(line(damaged, const []), isNot(contains('Air strike')));
   });
 }

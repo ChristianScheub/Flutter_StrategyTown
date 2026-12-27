@@ -88,6 +88,9 @@ enum ArmyNeedKind {
   /// Soldiers in the field without a task.
   readyField,
 
+  /// Aircraft on their bases that can still be given an order.
+  readyAir,
+
   /// Units that can be upgraded now, or only lack the resources.
   upgradeable,
 }
@@ -162,8 +165,20 @@ class ArmyOverview {
   final int marching;
   final int building;
 
-  /// Without a task in the field, by place; ships and aircraft last.
+  /// Without a task in the field, by place; ships and aircraft away from a base last.
   final List<ArmyPlace> ready;
+
+  /// The aircraft on own bases, one place for each base: all of them, also those a need tells of.
+  final List<ArmyPlace> airBases;
+
+  /// Of [airBases]: told in a need above (in danger or newly trained), so not counted as fine.
+  final int airTold;
+
+  /// How many of [airBases] can still be given an order.
+  final int airReady;
+
+  /// Whether [airBases] is told as a need (one can still fly and the player asked to be reminded).
+  final bool airIsNeed;
 
   /// Whether [ready] is told as a need (the player asked to be reminded).
   final bool readyIsNeed;
@@ -185,12 +200,17 @@ class ArmyOverview {
     required this.building,
     required this.ready,
     required this.readyIsNeed,
+    required this.airBases,
+    required this.airTold,
+    required this.airReady,
+    required this.airIsNeed,
     required this.total,
     required this.atWar,
   });
 
   int get busy => harvesting + marching + building;
   int get readyCount => ready.fold(0, (n, p) => n + p.units.length);
+  int get airCount => airBases.fold(0, (n, p) => n + p.units.length);
 
   /// Units this close to an own city (in tiles, both ways) count as its
   /// garrison.
@@ -246,6 +266,7 @@ class ArmyOverview {
     final fresh = <Unit>[];
     final garrison = <Unit>[];
     final field = <Unit>[];
+    final air = <Unit>[];
     final upgradeable = <Unit>[];
     var garrisonNew = 0, garrisonShips = 0;
     final hitCache = <Position, bool>{};
@@ -269,9 +290,11 @@ class ArmyOverview {
       }
       // Waits at a rally point as the player wished: nothing to remind of.
       if (waiting.contains(u.id)) continue;
+      // An aircraft on its base is told with the base, never as garrison, worker or in the field.
+      final based = AirBases.isBased(u) && AirBases.hasBaseAt(state, me, u.position);
       // (a unit the mission needs can take no work: it is never one without any)
       final bound = ObjectiveLibrary.namedTagOf(state, u.id) != null;
-      if (reminders.idleWorkers && !bound && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
+      if (!based && reminders.idleWorkers && !bound && !u.isCombatUnit && u.canAct && u.actionsLeft >= u.maxActions) {
         idle.add(u);
         continue;
       }
@@ -280,7 +303,9 @@ class ArmyOverview {
         fresh.add(u);
         continue;
       }
-      if (cities.any((c) => _near(c, u.position, garrisonRange))) {
+      if (based) {
+        air.add(u);
+      } else if (cities.any((c) => _near(c, u.position, garrisonRange))) {
         garrison.add(u);
         if (isNew) garrisonNew++;
         if (u.isNaval) garrisonShips++;
@@ -315,6 +340,17 @@ class ArmyOverview {
       needs.add(_group(ArmyNeedKind.readyField, free, tr('armyOverview:readyInField', args: {'count': free.length}),
           tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(free, state)})));
     }
+    bool canFly(Unit u) => u.actionsLeft > 0 && AirPatrols.of(state, u) == null;
+    // The row has every aircraft on a base; the reminder leaves out what a need above has told already.
+    final allAir = [for (final u in own) if (AirBases.isBased(u) && AirBases.hasBaseAt(state, me, u.position)) u];
+    final airBases = _airBases(state, allAir);
+    final freeFlyers = [for (final u in air) if (canFly(u) && ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
+    final airIsNeed = reminders.readyField && freeFlyers.isNotEmpty;
+    if (airIsNeed) {
+      // (the view goes to the base where most can still fly)
+      needs.add(_group(ArmyNeedKind.readyAir, freeFlyers, tr('armyOverview:airReady', args: {'count': freeFlyers.length}),
+          armyName(freeFlyers, state)));
+    }
     return ArmyOverview(
       state: state,
       needs: needs,
@@ -326,6 +362,10 @@ class ArmyOverview {
       building: building,
       ready: ready,
       readyIsNeed: reminders.readyField && free.isNotEmpty,
+      airBases: airBases,
+      airTold: allAir.length - air.length,
+      airReady: allAir.where(canFly).length,
+      airIsNeed: airIsNeed,
       total: own.length,
       atWar: atWar,
     );
@@ -531,24 +571,15 @@ class ArmyOverview {
   }
 
   /// Ready units by place: land units near each other, then ships and
-  /// aircraft away from a base together, then the aircraft of each base.
+  /// aircraft away from a base together.
   static List<ArmyPlace> _places(GameState state, List<Unit> field) {
-    final me = state.currentPlayerId;
-    final bases = <Position, List<Unit>>{};
-    final based = <String>{};
-    for (final u in field) {
-      if (AirBases.isBased(u) && AirBases.hasBaseAt(state, me, u.position)) {
-        (bases[u.position] ??= []).add(u);
-        based.add(u.id);
-      }
-    }
     final land = [
       for (final u in field)
         if (!u.isNaval && !u.isAir) u
     ];
     final other = [
       for (final u in field)
-        if ((u.isNaval || u.isAir) && !based.contains(u.id)) u
+        if (u.isNaval || u.isAir) u
     ];
     final out = <ArmyPlace>[];
     for (final c in _cluster(land, placeRange)) {
@@ -559,6 +590,16 @@ class ArmyOverview {
       final (focus, _) = _focus(other);
       out.add(ArmyPlace(tr('armyOverview:seaAir'), focus, other));
     }
+    return out;
+  }
+
+  /// The aircraft [air] by the base they stand on.
+  static List<ArmyPlace> _airBases(GameState state, List<Unit> air) {
+    final me = state.currentPlayerId;
+    final bases = <Position, List<Unit>>{};
+    for (final u in air) {
+      (bases[u.position] ??= []).add(u);
+    }
     final names = {
       for (final at in bases.keys)
         at: AirBases.airfieldAt(state, me, at) != null
@@ -567,6 +608,7 @@ class ArmyOverview {
     };
     // (two bases of one name are told apart by a number)
     final seen = <String, int>{};
+    final out = <ArmyPlace>[];
     for (final e in bases.entries) {
       final name = names[e.key]!;
       final same = names.values.where((n) => n == name).length;
@@ -576,4 +618,3 @@ class ArmyOverview {
     return out;
   }
 }
-

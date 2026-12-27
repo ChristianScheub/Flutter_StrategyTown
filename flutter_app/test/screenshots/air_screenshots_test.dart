@@ -17,6 +17,9 @@ import 'package:flutter_city_frontend/services/air/air_draft.dart';
 import 'package:flutter_city_frontend/services/game/game_state_notifier.dart' show gameMapControllerProvider;
 import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
+import 'package:flutter_city_frontend/ui3d/army/army_overview.dart';
+import 'package:flutter_city_frontend/ui3d/army/army_reminders.dart';
+import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -80,6 +83,31 @@ GameState _world() {
   ).withEveryoneAtWar();
 }
 
+/// A round in which an enemy's aircraft struck: a tower hurt, a second lost.
+RoundReport _struck(GameState state) {
+  const hit = Position(x: 16, y: 16), gone = Position(x: 17, y: 16);
+  final towers = [
+    Building.create(BuildingType.flakTower, hit, ownerID: 'player'),
+    Building.create(BuildingType.defensiveTower, gone, ownerID: 'player'),
+  ];
+  final before = state.copyWith(buildings: [...state.buildings, ...towers]);
+  final after = before.copyWith(turn: before.turn + 1, buildings: [
+    ...state.buildings,
+    towers.first.copyWith(currentHealth: towers.first.currentHealth - 38),
+  ]);
+  return RoundReport.between(before, after, 'player', flights: [
+    for (final at in [hit, gone])
+      AirFlightRecord(
+          round: before.turn,
+          owner: 'ai_player',
+          order: AirOrder.attack,
+          unitType: UnitType.bomber,
+          count: 2,
+          from: const Position(x: 0, y: 0),
+          to: at),
+  ]);
+}
+
 void main() {
   setUpAll(() async {
     if (!enabled) return;
@@ -140,6 +168,20 @@ void main() {
     ('carrier', Size(360, 640), 1.3),
     ('army', Size(390, 844), 1.0),
     ('army', Size(844, 390), 1.0),
+    ('army', Size(360, 640), 1.3),
+    ('army', Size(800, 330), 2.0),
+    ('armyneed', Size(390, 844), 1.0),
+    ('armyneed', Size(844, 390), 1.0),
+    ('armyneed', Size(360, 640), 1.3),
+    ('armyneed', Size(800, 330), 2.0),
+    ('watch', Size(390, 844), 1.0),
+    ('watch', Size(844, 390), 1.0),
+    ('watch', Size(360, 640), 1.3),
+    ('watch', Size(800, 330), 2.0),
+    ('report', Size(390, 844), 1.0),
+    ('report', Size(844, 390), 1.0),
+    ('report', Size(360, 640), 1.3),
+    ('report', Size(800, 330), 2.0),
   ];
   for (final (what, size, scale) in shots) {
     final shot = 'air_${what}_${size.width.toInt()}x${size.height.toInt()}${scale == 2.0 && size.width < 400 ? '_large' : ''}';
@@ -155,7 +197,31 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      final state = _world();
+      var state = _world();
+      // (no enemy near: an aircraft in danger is told as part of a front)
+      if (what.startsWith('army')) state = state.copyWith(units: [for (final u in state.units) u.ownerID == 'player' ? u : u.copyWith(position: const Position(x: 2, y: 2))]);
+      if (what == 'report') {
+        await tester.pumpWidget(shootable(UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.lightTheme,
+                localizationsDelegates: AppTexts.delegates,
+                supportedLocales: AppTexts.locales,
+                home: Builder(
+                    builder: (context) => Scaffold(
+                        backgroundColor: const Color(0xFF24303A),
+                        body: SafeArea(
+                            child: Align(
+                                alignment: Alignment.bottomCenter,
+                                child: RoundReportView(
+                                    report: _struck(state), onLookAt: (_) {}, onClose: () {})))))))));
+        await settle(tester, frames: 20, realMs: 40);
+        await shoot(tester, shot);
+        await tester.pumpWidget(const SizedBox());
+        return;
+      }
+      if (what == 'armyneed') await SettingsService.saveCoachSeen('victory');
       container.read(gameStateProvider.notifier).loadGameState(state);
       await tester.pumpWidget(shootable(UncontrolledProviderScope(
           container: container,
@@ -209,14 +275,23 @@ void main() {
         final draft = AirDraft(playerId: 'player', order: AirOrder.scout, unitIds: [awacs.id], base: awacs.position);
         container.read(airDraftProvider.notifier).state = draft.aimedAt(const Position(x: 13, y: 12));
       }
-      if (what == 'army') {
+      if (what == 'watch') {
+        final awacs = state.units.firstWhere((u) => u.type == UnitType.awacs);
+        game.dispatch(AirPatrol('player', [awacs.id], const Position(x: 14, y: 12)));
+        controller.setZoom?.call(0.55);
+        controller.jumpToPosition?.call(const Position(x: 14, y: 12));
+      }
+      if (what == 'armyneed') {
+        await container
+            .read(armyRemindersProvider.notifier)
+            .set(const ArmyReminders(idleWorkers: false, readyField: true));
+      }
+      if (what == 'army' || what == 'armyneed') {
         await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
         await settle(tester, frames: 10, realMs: 40);
-        final ready = find.byKey(const ValueKey('ready'));
-        if (ready.evaluate().isNotEmpty) {
-          await tester.ensureVisible(ready);
-          await tester.tap(ready);
-        }
+        final air = find.byKey(const ValueKey('air'));
+        await tester.ensureVisible(air);
+        await tester.tap(air);
       }
       if (const ['jump', 'troops', 'airlift'].contains(what)) {
         final plane = state.units.firstWhere(

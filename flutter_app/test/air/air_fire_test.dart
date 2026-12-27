@@ -47,6 +47,20 @@ void main() {
     final flying = parked.copyWith(patrols: [Patrol(unitId: plane.id, ownerId: 'player', centre: centre)]);
     final radar = DefenseView.reachesOfUnit(flying, plane).single;
     expect((radar.kind, radar.at), (ReachKind.radar, centre));
-    expect(AirBaseView.patrolAreas(flying, 'player'), [(centre, true, plane.spec.detects[StealthMedium.lowObservable]!)]);
+    expect(AirBaseView.patrolAreas(flying, 'player'), [(centre, true, AirBaseView.patrolReach(flying, plane))]);
+  });
+
+  test('a patrol area ends where the patrol no longer finds what it looks for', () {
+    const centre = Position(x: 30, y: 30);
+    for (final type in [UnitType.awacs, UnitType.patrolBomber, UnitType.aswHelicopter]) {
+      final plane = UnitFactory.createUnit(type, _here, ownerID: 'player', currentTurn: 1);
+      final state = _state(FlakTower(id: 'f', position: _here, ownerID: 'player')).copyWith(
+          units: [plane], patrols: [Patrol(unitId: plane.id, ownerId: 'player', centre: centre)]);
+      final sought = type == UnitType.awacs ? UnitType.stealthBomber : UnitType.submarine;
+      final reach = AirBaseView.patrolReach(state, plane);
+      bool found(int distance) => StealthRules.detectedAt(
+          state, {'player'}, Position(x: centre.x + distance, y: centre.y), UnitSpecs.of(sought).stealth!);
+      expect((found(reach), found(reach + 1)), (true, false), reason: '$type at $reach');
+    }
   });
 }

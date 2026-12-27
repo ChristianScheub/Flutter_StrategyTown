@@ -126,16 +126,25 @@ class AirBaseView {
   static bool friendly(GameState state, String me, String owner) =>
       owner == me || state.diplomacy.status(me, owner) == DiplomaticStatus.alliance;
 
-  /// The areas of the patrols [state] shows: their centres, whether they are [me]'s and how far they reach (a
-  /// fighter as far as it intercepts, another aircraft as far as it detects).
+  /// How far the patrol of [u] reaches from its centre: a fighter as far as it intercepts, another aircraft as far as
+  /// it finds what it looks for, the stealth bomber or the submarine, with its owner's research.
+  static int patrolReach(GameState state, Unit u) {
+    if (AirApproach.intercepts(u)) return AirApproach.interceptRadius;
+    var reach = 1;
+    for (final MapEntry(key: medium, value: base) in u.spec.detects.entries) {
+      final sought = medium == StealthMedium.submerged ? UnitType.submarine : UnitType.stealthBomber;
+      final bonus = StealthRules.bonusOf(state, u.ownerID, medium);
+      reach = math.max(reach, StealthRules.rangeOf(base, bonus, UnitSpecs.of(sought).stealth!.signature));
+    }
+    return reach;
+  }
+
+  /// The areas of the patrols [state] shows: their centres, whether they are [me]'s and how far they reach (see
+  /// [patrolReach]).
   static List<(Position, bool, int)> patrolAreas(GameState state, String me) => {
         for (final p in state.patrols)
           if (GameState.unitById(state.units, p.unitId) case final u?)
-            (
-              p.centre,
-              friendly(state, me, p.ownerId),
-              AirApproach.intercepts(u) ? AirApproach.interceptRadius : u.spec.detects.values.fold(1, math.max),
-            ),
+            (p.centre, friendly(state, me, p.ownerId), patrolReach(state, u)),
       }.toList();
 
   /// The sides round the tiles within [radius] of [centre] (the flight radius on both maps): the tile and the way out of
