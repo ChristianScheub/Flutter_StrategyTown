@@ -350,7 +350,8 @@ the exception is a detected stealth aircraft over closed land (P-16).
 | Damage to a parked aircraft on an airfield | only units that can hit aircraft, normal damage | every attacker, with a counter against parked aircraft (D-46): factor 2.5, the highest the counter table allows (`CounterTable.maxMatchup`), and the aircraft's own defence does not count. Both belong to the parked target; what an aircraft does to other targets is unchanged |
 | Capture of an airfield | walk onto it, level and health kept | as a flak tower: below 25 % health, a melee unit, half the level (D-25) |
 
-None of these numbers has been simulated. They are checked in a few balance runs after the merge (stage 5, D-34). A normal tower's range does
+These are start values. A few balance runs after the merge (stage 5, D-34) checked D-35 and changed none of them
+(result in [section 16](#16-implementation-plan)). A normal tower's range does
 not grow with its level today (5, plus research); the range steps of the flak are new.
 
 ### 6.4 User interface and interaction
@@ -997,8 +998,9 @@ Rollback: revert the merge of the feature branch.
 **Result of stage 5 (2026-12-27).** D-35 is met, so no number changed. In a test setup, four bombers (bomber, jet
 bomber and stealth bomber, without and with two escort fighters, eight rounds each) lost every bomber against a mixed
 defence of patrolling fighters and flak towers of about the same cost, though the city could drop low in the first wave;
-without air defence the attacker kept them all. AI games of eras IV to VI ran without errors, and in six of them the
-computer players' air forces were practically as large as before the change.
+without air defence the attacker kept them all. AI games of eras IV to VI ran without errors, and in six games of eras V
+and VI (80 rounds) the computer players' air forces were practically as large as before the change. This replaces the
+planned comparison of AI games with and without air forces per era.
 
 ## 17. Test and validation plan
 
