@@ -59,6 +59,7 @@ final strait = mission(
         Spawn('second', [...wave(UnitType.warship, 34, 5, 2, wide: 1), ...wave(UnitType.submarine, 34, 17, 1)], tag: 'second'),
       ], warning: 2),
     ],
+    named: {'supply'},
     defeat: const [Not(GroupLeft({'supply'}, min: 3)), Not(Units(types: {UnitType.carrier})), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,
     stars: const [Goal('supply', GroupLeft({'supply'}, min: 4)), Goal('destroyers', LostAtMost(3, units: [UnitType.destroyer]))],

@@ -118,6 +118,7 @@ final portAmbry = mission(
       Order('ambry', Hold(Area(37, 8, 42, 16))),
       Order('convoy', Flee(Area(28, 25, 34, 26)), when: InStage('port')),
     ],
+    named: {'people'},
     defeat: const [
       Not(GroupLeft({'people'}, min: 6)),
       Not(Units(types: {UnitType.carrier})),
@@ -126,7 +127,11 @@ final portAmbry = mission(
     roundLimit: 90,
     stars: const [Goal('people', GroupLeft({'people'}, min: 8)), Goal('spare', GroupLeft({'convoy'}, min: 4))],
     locks: modernLocks,
-    hints: const [Hint('stealth', InStage('blind'))],
+    hints: const [
+      Hint('stealth', InStage('blind')),
+      // The boats get no orders by themselves: the second act asks for them.
+      Hint('boats', InStage('corridor'), at: Position(x: 11, y: 3), done: GroupIn({'people'}, _safe, min: 6)),
+    ],
     battle: Battle(
       side: 'siege',
       army: {'ring'},
