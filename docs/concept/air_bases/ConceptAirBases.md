@@ -130,7 +130,7 @@ is approved.
 | R-02 | An aircraft gets at most one order per round; after it, it is on its base | MUST | D-01 |
 | R-03 | All aircraft types may be based on a carrier | MUST | D-02 |
 | R-04 | Each order checks the radius from the base and closed land, and names the reason when refused | MUST | D-15, D-19 |
-| R-05 | Air defence fires against incoming aircraft before they strike | MUST | D-07, D-16, D-23 |
+| R-05 | Air defence fires against aircraft along the whole flight, before they strike | MUST | D-07, D-16, D-23, D-38 |
 | R-06 | A lost base never leaves an aircraft in an undefined state | MUST | D-18 |
 | R-07 | Range, targets and known defence are shown before confirming | MUST | UX review |
 | R-08 | Air fights, interceptions and losses appear in the round report with a jump to the place | MUST | UX review |
@@ -144,6 +144,7 @@ is approved.
 | R-16 | An airfield holds 8 aircraft at level 1 and one more per level | MUST | D-29 |
 | R-17 | An airfield with aircraft on it cannot be demolished, and the game says why | MUST | D-27 |
 | R-18 | The computer players build air defence to match the enemy aircraft they see | MUST | D-36 |
+| R-19 | The map shows how far air defence shoots and how far radar sees, as a tower's reach today | MUST | D-40 |
 
 Non-functional requirements:
 
@@ -228,7 +229,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 - Every type may be based on it, including heavy bomber, AWACS, airship and transport plane.
 - 5 seats, more with navy mastery, as today. A full carrier is greyed out when relocating.
 - Aircraft move with the carrier. Moving the carrier first and flying then extends the reach, and that is intended.
-- The radius is the aircraft's own value; the bonus for building levels belongs to airfields only.
+- The radius is the aircraft's own value. The bonus of +1 radius per 2 building levels belongs to airfields only.
 - A carrier trains nothing and takes no land units. Paratroopers already aboard a transport plane can jump from it;
   boarding is only possible at an airfield.
 - A parked aircraft is not cargo: it stays attackable, and a parked transport plane keeps its passengers.
@@ -240,18 +241,25 @@ All of this is resolved at once, inside the order and so inside the acting playe
 down on the way does not strike. This is new: today towers and flak towers fire only when the round ends. The shots
 an emplacement has used come back when the round ends.
 
-1. Every emplacement that reaches the target and has shots left this round fires at the incoming flight: one aircraft
+1. The whole flight counts, not only the target (D-38). Every emplacement whose reach the flight path crosses and
+   that has shots left this round fires at the flight, in the order in which the path enters their reach: one aircraft
    per shot, a different one for each shot as far as there are. Flak towers and airfield flak get more range and more
    shots with their level, as towers get more shots (6.3). Mobile flak, SAM launchers and flak cruisers are units
    without levels and have one shot.
-2. Every patrol over the target: each patrolling fighter hits one aircraft, once per round. A fighter that is parked
-   does not defend.
+2. Every patrol whose area the path crosses, the target included (for patrols this is the author's reading of D-38):
+   each patrolling fighter hits one aircraft, once per round. A fighter that is parked does not defend.
 3. Escorts are hit first and shoot back. When attacking, fighters of the same base can be added to the flight; this is
    their order for the round.
 4. Those that survive carry out the order, and all survivors are back on their base.
 
 - Hit order is fixed: escorts first, then the attacker with the most health.
-- Stealth aircraft are only fought by who has detected them, as today.
+- The path is the one the radius counts (the shortest one around closed land, with a fixed tie-break); the player does
+  not pick it (proposal). The preview shows all air defence on it that the player knows of.
+- **A stealth aircraft is shot at only where the defender's side sees it and the air defence reaches it** (D-39): radar
+  and air defence have to overlap. Detection works as today. A stealth bomber or fighter is found by a flak tower or
+  an airfield from 2 tiles (more with research), by a mobile radar from 2, by an AWACS from 5; SAM launchers, mobile
+  flak and flak cruisers find nothing themselves and need one of these. A stealth drone is found from farther (4 tiles
+  by a flak tower).
 - The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
 - A patrol is shot at when it flies out, if its centre is in reach (the timing is the author's reading of D-23).
 - Emplacements with shots left shoot at parked and patrolling aircraft in reach at the end of the round, as towers do
@@ -312,6 +320,11 @@ not grow with its level today (5, plus research); the range steps of the flak ar
 - **Map.** Parked aircraft have no figure; their base carries a badge with the number of aircraft. A filled dot means at least one is ready, an empty ring
   means none is. Figures appear only in flight (6.2). The badges do not overlap city names or unit counters; enemy badges are shown only where the player
   sees. The form `3/8` is used only when relocating and in the airfield or carrier card, the map always shows the plain count.
+- **Reach of air defence and radar** (D-40). A selected own flak tower, airfield with flak, mobile flak, SAM
+  launcher, flak cruiser or radar shows on the map how far it shoots or sees, the way a selected tower does today
+  (reuse the reach rings of `flutter_app/lib/ui3d/render/defense_view.dart`); the defence view shows all own ones.
+  Radar reach is drawn in its own style and means where it finds a stealth bomber or fighter (proposal). Known enemy
+  air defence shows in the preview of a flight.
 - **Reach, patrol and targets** are dashed lines, never drawn like country borders; targets carry a crosshair.
   Running patrols stay visible.
 - **Selecting.** A tap on the badge opens the hangar (48 dp hit area). If other things are on the tile, the tile
@@ -330,14 +343,14 @@ not grow with its level today (5, plus research); the range steps of the flak ar
 - **Round report.** Enemy aircraft are no longer visible as figures, so the existing report lists air fights with a jump
   to the place. Own losses from own attacks do not appear under "Angriff auf dich" (attack on you). In landscape no
   line is cut without a scroll mark.
-- **First aircraft**, shown once: "Flieger stehen auf ihrer Basis. Tippe auf das Schild."
+- **First aircraft**, shown once: "Flieger stehen auf ihrer Basis. Tippe auf die Zahl mit dem Flugzeug."
 - **Refusals** say why.
 
 New and changed texts (German as proposed; English as a first draft, to be reviewed):
 
 | Where | German | English (proposal) |
 |---|---|---|
-| One-time hint | Flieger stehen auf ihrer Basis. Tippe auf das Schild. | Aircraft stand on their base. Tap the badge. |
+| One-time hint | Flieger stehen auf ihrer Basis. Tippe auf die Zahl mit dem Flugzeug. | Aircraft stand on their base. Tap the number with the plane. |
 | Refusal | Außer Reichweite / Träger ist voll / Flugplatz ist voll / Schon geflogen / Friedliches Land: kein Überflug | Out of range / Carrier is full / Airfield is full / Already flown / Peaceful land: no overflight |
 | Preview | Unbekannte Abwehr ist möglich / Flieger verloren: 0 | Unknown defence is possible / Aircraft lost: 0 |
 | Report | Luftangriff: Panzer −38 LP / Patrouille: Bomber abgefangen (−24 LP) | Air strike: Tank −38 HP / Patrol: bomber intercepted (−24 HP) |
@@ -507,6 +520,9 @@ confirmed; the alternative of each is in section 10.
 | D-35 | 2026-12-27 | Numbers change only if a defender with fitting air defence and a similar investment has no chance; a side without air defence may well lose | Owner and author | Decided |
 | D-36 | 2026-12-27 | The computer players build air defence to match the enemy aircraft they see | Owner | Decided |
 | D-37 | 2026-12-27 | Stealth aircraft may fly over everything; one that is detected is shot at | Owner | Decided |
+| D-38 | 2026-12-27 | Air defence can shoot at an aircraft during the whole flight, not only at the target | Owner | Decided |
+| D-39 | 2026-12-27 | A stealth aircraft can only be shot at where radar sees it and air defence reaches it | Owner | Decided |
+| D-40 | 2026-12-27 | The reach of air defence and radar is shown in the game, simply, like a tower's, reusing what exists | Owner | Decided |
 
 ## 10. Alternatives considered
 
@@ -697,7 +713,7 @@ flowchart TD
 | Saves | New optional fields | No migration, the game is not live yet (D-31) |
 | Replays, commands, determinism | New commands; AI games run differently | Codec, recorder, executor; label `game-change` on the implementing pull request |
 | Backend / multiplayer | Sends the same commands | Rebuild against the new engine; not analysed further |
-| UI and rendering | Badges, hangar sheet, preview, report, hint; figures only in flight, with a flight animation | Screens in [7](#7-visuals-mockups-and-screenshots); the improved faded stealth figures of [pull request 836](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/836) lose their meaning for aircraft |
+| UI and rendering | Reach rings for air defence and radar, badges, hangar sheet, preview, report, hint; figures only in flight, with a flight animation | Screens in [7](#7-visuals-mockups-and-screenshots); the improved faded stealth figures of [pull request 836](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/836) lose their meaning for aircraft |
 | Balance | Reach and strength of air power change | Balance runs; radii, flak levels, airfield flak, capacity, cheap drones soaking flak |
 | Performance | Small | None expected |
 | Campaign | 19 of 30 missions of the three modern eras start with 147 aircraft; 133 of them are not on an own base (17 missions), median 3 tiles away, at most 14; one is farther away than its fuel value today | With the limit of D-29, four missions start with more aircraft than room (WW2 mission 7: 14 for 11; modern missions 3: 20 for 13, 5: 17 for 13, 10: 22 for 18): their airfields get a higher level (D-30): WW2 mission 7 level 7 (today 4), modern missions 5 and 10 level 10 (today 6; mission 10 with its carrier). All three are then exactly full. Modern mission 3 needs more than the 17 seats of level 10: it gets a second airfield (D-32). Move them onto bases, adjust goals (mission 5 of the modern era: scouting over the town), rework triggered reinforcements ([Q-03](#15-open-questions)), check the balance of all 19, teach the test bots (`test/support/solutions_*.dart`) |
@@ -731,7 +747,7 @@ flowchart TD
 | Q-09 | Does air defence also fire at flights that do not attack, and at patrols in its range? | (a) yes, but not at relocation; (b) only at attacks | | | Closed: (a) (D-23) |
 | Q-10 | Demolishing an own airfield with aircraft on it would lose them. | refuse, or allow with a warning | | | Closed: refused, with a warning (D-27) |
 | Q-11 | How is an airfield captured? | (a) as today, a unit walks onto it; (b) like a flak tower | | | Closed: like a flak tower (D-25, D-26) |
-| Q-12 | Does air defence fire only when it reaches the target, or also at aircraft that pass it on the way? | (a) only at the target; (b) along the whole flight path | (b): a flak belt is worth building, and D-37 needs it at least over land that is only crossed | Stage 1 | Open |
+| Q-12 | Does air defence fire only when it reaches the target, or also at aircraft that pass it on the way? | (a) only at the target; (b) along the whole flight path | | | Closed: (b) (D-38) |
 
 ## 16. Implementation plan
 
@@ -765,7 +781,7 @@ Rollback: revert the merge of the feature branch.
 ## 17. Test and validation plan
 
 - Unit tests: seats per airfield level (training, relocation, emergency flight), no demolition
-  with aircraft, capture of an airfield as a tower, damage to parked aircraft with overflow, radius and closed land (with stealth overflight), approach fire order, shots by flak level, airfield
+  with aircraft, capture of an airfield as a tower, damage to parked aircraft with overflow, radius and closed land (with stealth overflight), approach fire order, shots by flak level and along the path, stealth only where detected and in reach, airfield
   flak, interception by patrols only, escorts, every way to lose a base with parked and patrolling aircraft, repair,
   preview with fog and stealth.
 - Determinism and replay checks: command round trip; the AI comparison is expected to differ (label `game-change`).
@@ -817,6 +833,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | No demolition of an occupied airfield, reinforcements land on a base, 8 seats plus one per level, higher airfield levels in full missions, old saves dropped, a second airfield in modern mission 3 (D-27 to D-32). |
 | 2026-12-27 | Building airfields stays as today, few balance runs after the merge, the computer matches the air defence (D-33 to D-36). |
 | 2026-12-27 | Stealth may fly over everything and is shot at when detected (D-37); air defence during the turn made explicit; Q-12 opened. |
+| 2026-12-27 | Air defence along the whole flight, stealth only where radar and air defence overlap, both reaches shown on the map (D-38 to D-40). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
