@@ -49,10 +49,27 @@ class AirLosses {
     return s.cleanedCargo();
   }
 
-  static Unit _arrived(Unit unit, Position at, int health) => unit.combatCapability != null
-      ? unit.copyWith(position: at, combatCapability: unit.combatCapability!.copyWith(currentHealth: health))
-      // The AWACS fights nobody and keeps its health itself.
-      : (unit as CivilianUnit).copyWithBase(position: at, currentHealth: health);
+  /// An emergency flight is a flight: the aircraft is spent.
+  static Unit _arrived(Unit unit, Position at, int health) => (unit.combatCapability != null
+          ? unit.copyWith(position: at, combatCapability: unit.combatCapability!.copyWith(currentHealth: health))
+          // The AWACS fights nobody and keeps its health itself.
+          : (unit as CivilianUnit).copyWithBase(position: at, currentHealth: health))
+      .spent();
+
+  /// [after] the round end, with the aircraft of computer players that flew an emergency flight in it still spent: their
+  /// patrols of [before] last into the new round, so a flight out of one is the order of that round.
+  static GameState spentAfterRoundEnd(GameState before, GameState after) {
+    final flown = <String>{};
+    for (final patrol in before.patrols) {
+      if (!(after.playerManager.getPlayer(patrol.ownerId)?.isAI ?? false)) continue;
+      final was = GameState.unitById(before.units, patrol.unitId);
+      final now = GameState.unitById(after.units, patrol.unitId);
+      // Nothing else moves an aircraft on patrol at the round end; one whose carrier only moved has its patrol still.
+      if (was != null && now != null && now.position != was.position) flown.add(now.id);
+    }
+    if (flown.isEmpty) return after;
+    return after.copyWith(units: [for (final u in after.units) flown.contains(u.id) ? u.spent() : u]);
+  }
 
   /// The nearest own base with a free seat within twice the radius of [unit] from [from], or null.
   static Position? _refuge(GameState state, Unit unit, Position from) {

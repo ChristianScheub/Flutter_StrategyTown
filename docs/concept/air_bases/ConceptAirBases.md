@@ -1,14 +1,14 @@
 # Air force with home bases
 
-> **APPROVED**: the owner gave the Go on 2026-12-27. It is being built on the branch `claude/air-bases`; stages 1 to 4
-> reach `main` together.
+> **APPROVED**: the owner gave the Go on 2026-12-27. Stages 1 to 4 are built and reached `main` together; stage 5 (the
+> balance runs) is done and changed no number.
 
 | | |
 |---|---|
 | **Status** | Accepted |
 | **Created** | 2026-12-26 |
 | **Last updated** | 2026-12-27 |
-| **Implementation** | in progress on `claude/air-bases` |
+| **Implementation** | stages 1 to 4 built (#866 to #879); stage 5 (balance runs) done, no number changed |
 | **Scope** | Free game, campaign, computer players, rules engine, UI |
 | **Related** | [`docs/air-plan.md`](../../air-plan.md) (the air war as built today), [`docs/design/UX_GUIDE.md`](../../design/UX_GUIDE.md) |
 
@@ -192,7 +192,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 | Patrol | Fighters, AWACS, maritime patrol bomber, ASW helicopter | Until the owner's next turn. Fighters intercept in an area of radius 3 (proposal); only a patrolling fighter intercepts. AWACS finds stealth aircraft and ASW aircraft find submarines with their own detection reach (AWACS: 9 against stealth bombers), measured from the centre of the patrol, not from the base (proposal) |
 | Relocate | Every aircraft | Another own airfield or carrier up to twice the radius (proposal); it becomes the new home |
 | Jump | Transport plane | Paratroopers land on visible free tiles within the radius and act in the next round |
-| Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius |
+| Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius, onto a visible free tile as in a jump |
 
 - An aircraft has "ready" or "flown" instead of action points.
 - Aircraft of one type on one base can fly as a squad. The player picks the number; those left at home stay parked and are repaired.
@@ -288,7 +288,8 @@ the exception is a detected stealth aircraft over closed land (P-16).
   by a flak tower with radar, 8 with AESA radar).
 - The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
 - A patrol is shot at on its way out like every other flight (D-38).
-- Airlift (proposal): pick-up and drop must each be within the radius of the base; air defence fires along base, pick-up,
+- Airlift (proposal): pick-up and drop must each be within the radius of the base; the drop needs a free tile that the
+  player sees, like the jump, else the order is refused; air defence fires along base, pick-up,
   drop; the passengers are lost only if the helicopter is shot down after the pick-up; both units stand on one tile.
 - Jump (proposal): all paratroopers aboard jump; the order is refused when there are not enough visible free tiles;
   boarding does not use the plane's order.
@@ -349,7 +350,8 @@ the exception is a detected stealth aircraft over closed land (P-16).
 | Damage to a parked aircraft on an airfield | only units that can hit aircraft, normal damage | every attacker, with a counter against parked aircraft (D-46): factor 2.5, the highest the counter table allows (`CounterTable.maxMatchup`), and the aircraft's own defence does not count. Both belong to the parked target; what an aircraft does to other targets is unchanged |
 | Capture of an airfield | walk onto it, level and health kept | as a flak tower: below 25 % health, a melee unit, half the level (D-25) |
 
-None of these numbers has been simulated. They are checked in a few balance runs after the merge (stage 5, D-34). A normal tower's range does
+These are start values. A few balance runs after the merge (stage 5, D-34) checked D-35 and changed none of them
+(result in [section 16](#16-implementation-plan)). A normal tower's range does
 not grow with its level today (5, plus research); the range steps of the flak are new.
 
 ### 6.4 User interface and interaction
@@ -993,6 +995,13 @@ Feature flags and compatibility: none; old saves are not migrated (D-31).
 
 Rollback: revert the merge of the feature branch.
 
+**Result of stage 5 (2026-12-27).** D-35 is met, so no number changed. In a test setup, four bombers (bomber, jet
+bomber and stealth bomber, without and with two escort fighters, eight rounds each) lost every bomber against a mixed
+defence of patrolling fighters and flak towers of about the same cost, though the city could drop low in the first wave;
+without air defence the attacker kept them all. AI games of eras IV to VI ran without errors, and in six games of eras V
+and VI (80 rounds) the computer players' air forces were practically as large as before the change. This replaces the
+planned comparison of AI games with and without air forces per era.
+
 ## 17. Test and validation plan
 
 - Unit tests: seats per airfield level (training, relocation, emergency flight), no demolition
@@ -1084,6 +1093,8 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Last check by the second opinion worked in; the bonus against parked aircraft comes through the counter types (D-46). |
 | 2026-12-27 | The owner confirmed that counter: factor 2.5 and no own defence, only against the parked target (D-46). |
 | 2026-12-27 | The owner gave the Go: enemy reaches only for war enemies (Q-15), the proposals of 9.2 apply (Q-16) (D-47 to D-49). |
+| 2026-12-27 | Stages 1 to 4 built; the old movement and fuel of aircraft are removed, an attack helicopter no longer detects submarines. |
+| 2026-12-27 | Stage 5: the balance runs meet D-35, no number changed. |
 
 ## 20. References
 

@@ -256,7 +256,7 @@ class UnitSpecs {
     // UnitType.awacs
     UnitSpec(textKey: 'awacs', radius: 14, airOrders: {AirOrder.scout, AirOrder.patrol, AirOrder.relocate}, name: 'AWACS', emoji: '📡', color: 0xFF37474F, foodCost: 160, upkeep: 4, captures: false, domain: UnitDomain.air, actions: 7, health: 70, vision: 14, detects: {StealthMedium.lowObservable: 8}),
     // UnitType.mobileRadar
-    UnitSpec(textKey: 'mobileRadar', name: 'Mobile Radar', emoji: '📡', color: 0xFF37474F, foodCost: 80, upkeep: 2, captures: false, actions: 3, defense: 2, health: 60, vision: 9, detects: {StealthMedium.lowObservable: 5}),
+    UnitSpec(textKey: 'mobileRadar', name: 'Mobile Radar', emoji: '📡', color: 0xFF37474F, foodCost: 80, upkeep: 2, captures: false, actions: 3, defense: 2, health: 60, vision: 9, detects: {StealthMedium.lowObservable: 7}),
     // UnitType.heavyTank (stage 12): the slow heavy tank of the world wars, about two tanks; 34/13/220, not the 34/18/260 of the first draft (D-60: at
     // a defence of 16 or more the 80 % cap makes it immune to the units of its age and it beat every land type of a cost-equal engagement)
     UnitSpec(textKey: 'heavyTank', name: 'Heavy Tank', emoji: '🦏', color: 0xFF33691E, foodCost: 400, upkeep: 7, builtFromSpec: true, successor: UnitType.mainBattleTank, actions: 2, attack: 34, defense: 13, health: 220, role: CombatRole.armour),

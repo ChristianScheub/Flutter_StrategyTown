@@ -1,5 +1,6 @@
 import '../../models/game/air_state.dart';
 import '../../models/game/game_state.dart';
+import '../../models/map/position.dart';
 import '../../models/units/unit.dart';
 import 'air_bases.dart';
 
@@ -17,7 +18,7 @@ class AirPatrols {
     if (state.patrols.isEmpty) return state;
     final kept = _deployed[state.units];
     if (kept != null && identical(kept.$1, state.patrols)) return state.copyWith(units: kept.$2);
-    final centres = {for (final p in state.patrols) p.unitId: p.centre};
+    final centres = centresOf(state.patrols);
     final units = [
       for (final u in state.units)
         if (centres[u.id] case final at?) u.copyWith(position: at) else u,
@@ -27,6 +28,12 @@ class AirPatrols {
   }
 
   static final Expando<(List<Patrol>, List<Unit>)> _deployed = Expando();
+
+  /// The centre of each patrol of [patrols] by the id of its aircraft, kept for the list (a state's list never changes).
+  static Map<String, Position> centresOf(List<Patrol> patrols) =>
+      _centres[patrols] ??= {for (final p in patrols) p.unitId: p.centre};
+
+  static final Expando<Map<String, Position>> _centres = Expando();
 
   /// The patrol of [unit], or null.
   static Patrol? of(GameState state, Unit unit) {

@@ -20,6 +20,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
+import 'carrier_module.dart';
 import 'fleet_module.dart';
 import 'cell_index.dart';
 import 'event_response.dart';
@@ -72,8 +73,11 @@ class MilitaryModule {
     final ids = [
       for (final u in view.army)
         if (u.type != UnitType.gasArtillery || (plan.profile.arsenal.usesGas && view.opponents.isNotEmpty)) u,
+      // Carriers are not sent into the fight (see [CarrierModule]).
       for (final u in view.navy)
-        if (u.type != UnitType.missileSubmarine || FleetModule.canUseMissileSubmarine(view, plan)) u,
+        if ((u.type != UnitType.missileSubmarine || FleetModule.canUseMissileSubmarine(view, plan)) &&
+            !(u.spec.hangar > 0 && CarrierModule.commands(plan)))
+          u,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
     // Paratroopers belong to the airlift (they wait at the airfield for the

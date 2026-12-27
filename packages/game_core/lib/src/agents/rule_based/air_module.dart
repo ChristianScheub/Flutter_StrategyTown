@@ -31,6 +31,7 @@ import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'covert_module.dart';
 import 'counter_picker.dart';
+import 'carrier_module.dart';
 import 'map_scan.dart';
 import 'ai_profile.dart';
 import 'unit_places.dart';
@@ -64,6 +65,8 @@ class AirModule {
     // Before the gate below: whoever is aboard comes out, however small the empire.
     if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
+    // The carriers first: their aircraft fly from where they end up.
+    CarrierModule(s, plan).run();
     // Before the strikes: what the patrol finds can be attacked in the same turn.
     huntSubmarines();
     RuleBasedAgent.timed('air.fly.units', () {
@@ -130,7 +133,7 @@ class AirModule {
       if (have < want) ...[
         // Against enemy aircraft the first fighters come first; otherwise bombers
         // (the ones that break towers) keep pace with the fighters that guard them.
-        if (!needDroneCounter && v.enemyAirSeen && fighters < 2 && fighter != null) fighter,
+        if (!needDroneCounter && mem.air.airSeen(v) && fighters < 2 && fighter != null) fighter,
         if (needsBombers && bomber != null && (_rich(v) ? 2 * bombers < fighters : bombers <= fighters * mem.knobs.bomberShare)) bomber,
         if (v.visibleEnemyShips.isNotEmpty && seaHunters < 2 && seaHunter != null) seaHunter,
         if (helicopter != null && wantsHelicopter(v, plan.profile)) helicopter,
@@ -255,17 +258,22 @@ class AirModule {
   /// The targets one aircraft previews at most before it gives up.
   static const int _previews = 8;
 
-  /// Flies one aircraft: off a threatened airfield, rest when damaged, guard a city, strike, or move closer to the war.
+  /// The share of its health below which an aircraft rests to be repaired: higher while nothing threatens.
+  static const double restBelow = 0.5, restBelowQuiet = 0.75;
+
+  /// Flies one aircraft: off a threatened airfield, rest when damaged, guard a city or base, strike, or move closer to the war.
   void flyUnit(String id) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct || !AirBases.isBased(unit)) return;
     if (!AirBases.hasBaseAt(s.state, s.playerId, unit.position)) return;
     final v = AiView(s.state, s.playerId);
+    mem.air.note(v);
     if (_threatened(v, unit.position) && _relocate(unit, (base) => !_threatened(v, base))) return;
     // Scouts and transports get their orders from [scout] and [airlift].
     if (!unit.isCombatUnit) return;
     // Only an aircraft that does not fly is repaired.
-    if (unit.currentHealth < unit.maxHealth * 0.5) return;
+    final quiet = !mem.air.any && v.homeThreats(7).isEmpty;
+    if (unit.currentHealth < unit.maxHealth * (quiet ? restBelowQuiet : restBelow)) return;
     if (_guard(unit, v)) return;
     if (_strike(unit, v)) return;
     _moveUp(unit, v);
@@ -291,34 +299,30 @@ class AirModule {
     return s.issue(AirRelocate(s.playerId, [unit.id], bases.first)).ok;
   }
 
-  /// A fighter patrols over the own city that enemy aircraft come closest to.
+  /// A fighter patrols over the own city, airfield or carrier that enemy aircraft threaten most (see
+  /// [AirIntel.threatTo]); of equals a city first.
   bool _guard(Unit unit, AiView v) {
     if (!AirApproach.intercepts(unit) || !unit.spec.airOrders.contains(AirOrder.patrol)) return false;
-    final aircraft = [for (final e in v.visibleEnemyUnits) if (e.isAir && !e.spec.expendable) e.position];
-    if (aircraft.isEmpty) return false;
     final radius = AirFlight.radiusOf(s.state, unit);
-    final cities = <(int, Position)>[];
-    for (final c in v.myCities) {
-      if (unit.position.manhattanDistance(c.position) > radius) continue;
-      if (s.state.patrols.any((p) => p.ownerId == s.playerId && p.centre.manhattanDistance(c.position) <= 3)) continue;
-      var closest = _guardReach + 1;
-      for (final a in aircraft) {
-        final d = a.manhattanDistance(c.position);
-        if (d < closest) closest = d;
-      }
-      if (closest <= _guardReach) cities.add((closest, c.position));
+    final places = <(int, Position)>[];
+    for (final place in {
+      for (final c in v.myCities) c.position,
+      ...AirBases.positionsOf(s.state, s.playerId),
+    }) {
+      if (unit.position.manhattanDistance(place) > radius) continue;
+      if (s.state.patrols.any((p) => p.ownerId == s.playerId && p.centre.manhattanDistance(place) <= 3)) continue;
+      final threat = mem.air.threatTo(v, place);
+      if (threat != null) places.add((threat, place));
     }
-    cities.sortSame((a, b) => a.$1.compareTo(b.$1));
-    for (final (_, city) in cities) {
+    places.sortSame((a, b) => a.$1.compareTo(b.$1));
+    for (final (_, place) in places) {
       // Not where it would be shot down on the way.
-      final (result, report) = AirMissions.patrol(v.state, s.playerId, [unit.id], city);
+      final (result, report) = AirMissions.patrol(v.state, s.playerId, [unit.id], place);
       if (!result.ok || report!.shotDown.contains(unit.id)) continue;
-      if (s.issue(AirPatrol(s.playerId, [unit.id], city)).ok) return true;
+      if (s.issue(AirPatrol(s.playerId, [unit.id], place)).ok) return true;
     }
     return false;
   }
-
-  static const int _guardReach = 12;
 
   /// Strikes the best target in the radius that the aircraft gets to, asking the rules what the flight would do (the same
   /// preview the player sees).
@@ -536,6 +540,8 @@ class AirModule {
       if (p == null || !p.canAct || !AirBases.hasBaseAt(s.state, s.playerId, p.position)) continue;
       if (p.currentHealth < p.maxHealth * 0.5) continue;
       final at = seen.$1;
+      // "AI defends": only near home, the reach of [AiView.homeThreats].
+      if (plan.defendOnly && !v.myBuildings.any((b) => b.position.manhattanDistance(at) <= 7)) continue;
       if (p.position.manhattanDistance(at) > AirFlight.radiusOf(s.state, p)) continue;
       final (result, report) = AirMissions.patrol(v.state, s.playerId, [p.id], at);
       if (!result.ok || report!.shotDown.contains(p.id)) continue;

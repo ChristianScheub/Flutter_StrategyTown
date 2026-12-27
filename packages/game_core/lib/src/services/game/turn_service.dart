@@ -119,6 +119,7 @@ class TurnService extends BaseGameService {
     }
     GameEventLog.recordChanges(afterTowers, next, 'end of round (eliminated players are removed)', starved: deserters);
     if (mission) next = AirLosses.settle(next, ObjectiveRules.endOfRound(state, next, starved: deserters!));
+    next = AirLosses.spentAfterRoundEnd(state, next);
     // With fog of war every player remembers what it sees at the round's end.
     var seen = FogRules.endOfRound(next, round: state.turn);
     // The next turn of a person begins with the new round, after what its scouts saw was remembered; a computer

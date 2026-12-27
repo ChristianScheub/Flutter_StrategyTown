@@ -6,6 +6,7 @@ import '../../models/units/air_order.dart';
 import '../../models/units/unit.dart';
 import '../action_result.dart';
 import '../combat_rules.dart';
+import '../diplomacy_rules.dart';
 import '../fog_of_war.dart';
 import '../stealth_rules.dart';
 import '../territory_rules.dart';
@@ -66,12 +67,15 @@ class AirMissions {
   static bool sees(GameState state, String player, Position target) =>
       !state.fogOfWar || Vision.of(state, player).sees(target);
 
-  /// The people who saw [at] as the flight set out or see it once it is over: a strike that takes the only observer
-  /// does not take what it saw.
-  static List<String> _witnesses(GameState before, GameState after, Position at) => [
+  /// The players who saw [at] as the flight of [owner] set out or see it once it is over: a strike that takes the only
+  /// observer does not take what it saw. Computer players count when they are at war with [owner]: they remember the
+  /// aircraft that struck them (6.5).
+  static List<String> _witnesses(GameState before, GameState after, String owner, Position at) => [
         if (before.fogOfWar)
           for (final p in before.playerManager.allPlayers)
-            if (!p.isAI && (Vision.of(before, p.id).sees(at) || Vision.of(after, p.id).sees(at))) p.id,
+            if ((!p.isAI || DiplomacyRules.atWar(before, p.id, owner)) &&
+                (Vision.of(before, p.id).sees(at) || Vision.of(after, p.id).sees(at)))
+              p.id,
       ];
 
   /// [state] with the flight noted for the round report. [before] is the state it set out from.
@@ -86,9 +90,9 @@ class AirMissions {
               count: count,
               from: unit.position,
               to: to,
-              sawFrom: _witnesses(before, state, unit.position),
-              sawTo: _witnesses(before, state, to),
-              hits: [for (final h in report.hits) h.seenBy(_witnesses(before, state, h.at))])));
+              sawFrom: _witnesses(before, state, unit.ownerID, unit.position),
+              sawTo: _witnesses(before, state, unit.ownerID, to),
+              hits: [for (final h in report.hits) h.seenBy(_witnesses(before, state, unit.ownerID, h.at))])));
 
   /// The aircraft [ids] after their order: spent and at home.
   static GameState _flown(GameState state, Iterable<String> ids, Map<String, Position> bases) {

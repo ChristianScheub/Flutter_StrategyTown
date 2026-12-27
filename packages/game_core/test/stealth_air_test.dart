@@ -52,12 +52,16 @@ void main() {
     for (final d in [
       Building.create(BuildingType.flakTower, pos(0, 0), ownerID: me),
       Building.create(BuildingType.airfield, pos(0, 0), ownerID: me),
-      make(UnitType.mobileRadar, 0, 0, me)
     ]) {
       boundary(d, UnitType.stealthFighter, {}, 2);
       boundary(d, UnitType.stealthFighter, {'radar'}, 3);
       boundary(d, UnitType.stealthFighter, {'radar', 'aesa_radar'}, 6);
     }
+    // The mobile radar finds them from farther (D-42: base 7).
+    final radar = make(UnitType.mobileRadar, 0, 0, me);
+    boundary(radar, UnitType.stealthFighter, {}, 4);
+    boundary(radar, UnitType.stealthFighter, {'radar'}, 5);
+    boundary(radar, UnitType.stealthFighter, {'radar', 'aesa_radar'}, 8);
     boundary(make(UnitType.awacs, 0, 0, me), UnitType.stealthBomber, {}, 5);
     boundary(make(UnitType.awacs, 0, 0, me), UnitType.stealthBomber, {'radar', 'aesa_radar'}, 9);
     final city = Building.create(BuildingType.cityCenter, pos(0, 0), ownerID: me);

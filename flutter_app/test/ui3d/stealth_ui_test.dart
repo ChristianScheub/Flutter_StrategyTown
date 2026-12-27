@@ -101,7 +101,7 @@ void main() {
 
   group('StealthLines', () {
     testWidgets('radar, AWACS and special forces show their own detection values', (tester) async {
-      for (final (kind, range) in [(UnitType.mobileRadar, 9), (UnitType.awacs, 12)]) {
+      for (final (kind, range) in [(UnitType.mobileRadar, 11), (UnitType.awacs, 12)]) {
         final detector = unit(kind, 0, 0);
         final s = world([detector], done: {'radar', 'aesa_radar'});
         await tester.pumpWidget(host(StealthLines(state: s, unit: detector)));

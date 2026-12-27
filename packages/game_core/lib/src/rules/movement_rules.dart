@@ -224,8 +224,9 @@ class MovementRules {
         ? units
         : units.map((u) => carried.contains(u.id) ? u.copyWith(position: end) : u).toList();
     var moved = state.copyWith(units: withCargo, mines: mines);
-    // The aircraft based on a carrier move with it (and what their transport planes carry).
-    if (unit.spec.hangar > 0 && end != unit.position) {
+    // The aircraft based on a carrier move with it (and what their transport planes carry). A carrier sunk on the way takes
+    // none along: they are left where it set out, without a base ([AirLosses.settle]).
+    if (unit.spec.hangar > 0 && end != unit.position && GameState.unitById(moved.units, unit.id) != null) {
       final based = {for (final a in AirBases.aircraftAt(state, unit.ownerID, unit.position)) a.id};
       if (based.isNotEmpty) {
         final along = {...based, for (final id in based) ...?state.cargo[id]};
