@@ -1,4 +1,5 @@
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/agents/rule_based/air_intel.dart';
 import 'package:game_core/src/agents/rule_based/ai_plan.dart';
 import 'package:game_core/src/agents/rule_based/air_module.dart';
 import 'package:test/test.dart';
@@ -71,8 +72,72 @@ void main() {
   test('more enemy aircraft call for more air defence', () {
     final few = AiView(world(units: [unit(UnitType.bomber, -26, 6, enemy)]), me);
     final many = AiView(world(units: [for (var i = 0; i < 15; i++) unit(UnitType.bomber, -27 + i % 3, 4 + i ~/ 3, enemy)]), me);
-    expect(many.flakTowersWanted, greaterThan(few.flakTowersWanted));
-    expect(many.samLaunchersWanted, greaterThan(few.samLaunchersWanted));
+    final little = AirIntel()..note(few), much = AirIntel()..note(many);
+    expect(much.flakTowersWanted(many), greaterThan(little.flakTowersWanted(few)));
+    expect(much.samLaunchersWanted, greaterThan(little.samLaunchersWanted));
+  });
+
+  test('a bomber that struck from out of sight is remembered for ten rounds', () {
+    final bomber = unit(UnitType.bomber, 24, 0, enemy);
+    final full = unit(UnitType.legionary, 12, 0);
+    // Its only unit there falls: nobody is left near.
+    final victim = full.copyWith(combatCapability: full.combatCapability!.copyWith(currentHealth: 1));
+    final strip = Building.create(BuildingType.airfield, pos(24, 0), ownerID: enemy);
+    final before = world(units: [bomber, victim], buildings: [strip]).copyWith(fogOfWar: true, currentPlayerId: enemy);
+    final struck = executeCommand(before, AirAttack(enemy, [bomber.id], victim.position));
+    expect(struck.ok, isTrue, reason: '${struck.error}');
+    AiView seen(int turn) => AiView(Perception.of(struck.state.copyWith(turn: turn), me), me);
+    // Its base is out of sight: the player sees neither the bomber nor the airfield, only that it was struck.
+    expect(seen(30).visibleEnemyUnits.where((u) => u.isAir), isEmpty);
+    final intel = AirIntel()..note(seen(30));
+    expect(intel.aircraft, 1);
+    expect(intel.airSeen(seen(30)), isTrue);
+    expect(intel.threatTo(seen(30), victim.position), isNotNull);
+    intel.note(seen(39));
+    expect(intel.aircraft, 1);
+    intel.note(seen(40));
+    expect(intel.aircraft, 0);
+    expect(intel.any, isFalse);
+  });
+
+  Unit flownWith(GameState state, Unit plane, AiMemory memory) {
+    GameRng.seed(1);
+    final session = AgentSession(state, me);
+    AirModule(session, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile), memory)
+        .flyUnit(plane.id);
+    return GameState.unitById(session.real.units, plane.id)!;
+  }
+
+  test('a fighter guards an airfield that a known enemy airfield can reach', () {
+    final fighter = unit(UnitType.fighter, -10, 0);
+    final theirs = Building.create(BuildingType.airfield, pos(0, 0), ownerID: enemy);
+    final state = world(units: [fighter], buildings: [field(-10, 0), theirs]);
+    GameRng.seed(1);
+    final session = AgentSession(state, me);
+    AirModule(session, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile), AiMemory())
+        .flyUnit(fighter.id);
+    expect(session.real.patrols.map((p) => p.centre), [pos(-10, 0)]);
+  });
+
+  test('a fighter guards an own carrier that enemy aircraft come close to', () {
+    final sea = [for (var x = 18; x <= 24; x++) Tile(position: pos(x, 8), type: TileType.water)];
+    final fighter = unit(UnitType.fighter, 20, 8);
+    final base = world(units: [fighter, unit(UnitType.carrier, 20, 8), unit(UnitType.bomber, 24, 0, enemy)]);
+    final next = AgentSession(base.copyWith(map: base.map.withTiles(sea)), me);
+    AirModule(next, AiPlan.decide(AiView(next.state, me), AiMemory(), AiDifficulty.medium.profile), AiMemory())
+        .flyUnit(fighter.id);
+    expect(next.real.patrols.map((p) => p.centre), [pos(20, 8)]);
+  });
+
+  test('a damaged aircraft rests below three quarters while nothing threatens', () {
+    final plane = unit(UnitType.bomber, 0, 0);
+    final worn = plane.copyWith(
+        combatCapability: plane.combatCapability!.copyWith(currentHealth: (plane.maxHealth * 0.6).round()));
+    // A target far from home is no threat: it waits. With an enemy at the door it flies.
+    final calm = world(units: [worn, unit(UnitType.legionary, 12, 0, enemy)], buildings: [field(0, 0)]);
+    expect(flownWith(calm, worn, AiMemory()).actionsLeft, worn.actionsLeft);
+    final alarm = world(units: [worn, unit(UnitType.legionary, 6, 0, enemy)], buildings: [field(0, 0)]);
+    expect(flownWith(alarm, worn, AiMemory()).actionsLeft, 0);
   });
 
   GameState hurt(GameState state, Unit u, int health) => state.copyWith(units: [
