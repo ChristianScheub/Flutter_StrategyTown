@@ -53,7 +53,7 @@ void main() {
     const pos = Position(x: 1, y: 1);
     final field = Building.create(BuildingType.airfield, pos, ownerID: 'player');
     for (final (type, atBase, text) in [
-      (UnitType.transportPlane, false, 'Only paratroopers'),
+      (UnitType.transportPlane, false, 'Needs an airfield to load'),
       (UnitType.transportPlane, true, 'Runway ready'),
       (UnitType.transportHelicopter, false, 'without a runway'),
     ]) {
@@ -61,13 +61,13 @@ void main() {
       final state = stateWith([unit], map: grass(), buildings: [if (atBase) field]);
       await tester.pumpWidget(MaterialApp(theme: HudStyle.theme(ThemeData()), home: Scaffold(
         body: Align(alignment: Alignment.bottomCenter, child: panel(state, Selection(unitId: unit.id))))));
-      if (text != 'Only paratroopers') {
+      if (text != 'Needs an airfield to load') {
         // (why it cannot fly is said at once; the rest is under "Info")
         await tester.tap(find.byKey(const ValueKey('info')));
         await tester.pumpAndSettle();
       }
       expect(find.textContaining(text), findsOneWidget);
-      if (text == 'Only paratroopers') {
+      if (text == 'Needs an airfield to load') {
         await tester.tap(find.byKey(const ValueKey('info')));
         await tester.pumpAndSettle();
       }

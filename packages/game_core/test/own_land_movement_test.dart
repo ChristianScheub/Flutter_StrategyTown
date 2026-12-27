@@ -102,14 +102,11 @@ void main() {
     expect(MovementRules.routeCost(s, u, [pos(-8, 0), pos(-8, -1)]), 4);
   });
 
-  test('ships and aircraft go twice as far over own water and land', () {
+  test('ships go twice as far over own water', () {
     final water = [for (var x = -10; x <= -6; x++) Tile(position: pos(x, -1), type: TileType.water)];
     final boat = unit(UnitType.fishingBoat, -9, -1);
     final s = at([boat], tiles: water);
     expect(PathFinder.moveCosts(s, boat)[pos(-7, -1)], 2);
-    final plane = unit(UnitType.scoutPlane, -8, 0);
-    final flying = at([plane]);
-    expect(PathFinder.moveCosts(flying, plane)[pos(-8, -2)], 2);
   });
 
   test('half a point is saved and goes with the new round', () {

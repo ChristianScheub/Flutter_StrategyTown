@@ -202,7 +202,8 @@ class NavalRules {
     final boat = state.units.where((u) => u.id == boatId).firstOrNull;
     if (boat == null) return ActionResult.fail(state, ActionError.notEmbarked);
     final reach = boat.position.manhattanDistance(target);
-    if (reach < 1 || reach > unit.spec.dropRange) {
+    // A plane is left on its runway onto the tile beside it: dropping farther is the jump order.
+    if (reach < 1 || reach > (boat.spec.runway ? 1 : unit.spec.dropRange)) {
       return ActionResult.fail(state, ActionError.notAdjacent);
     }
     if (!state.map.getTile(target).isWalkable && !state.hasDamAt(target)) {
@@ -214,7 +215,7 @@ class NavalRules {
     if (!canLandOn(state, playerId, target)) {
       return ActionResult.fail(state, ActionError.occupied);
     }
-    if (unit.spec.dropRange <= 1 && runwayMissing(state, boat)) {
+    if (runwayMissing(state, boat)) {
       return ActionResult.fail(state, ActionError.noRunway);
     }
     final remaining =

@@ -82,7 +82,7 @@ void main() {
   });
 
   group('the AI in the air', () {
-    test('a fighter strikes an enemy within fuel range and ends the turn in fuel range', () {
+    test('a fighter strikes an enemy within its radius and is back on its base', () {
       final field = building(BuildingType.airfield, -10, 0);
       final fighter = unit(UnitType.fighter, -10, 0);
       final enemy = unit(UnitType.soldierTroop, -4, 0, 'player');
@@ -90,21 +90,33 @@ void main() {
       final session = AgentSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(fighter.id);
       final after = session.state.units.firstWhere((u) => u.id == fighter.id);
-      expect(AirRules.inFuelRange(session.state, after), isTrue);
+      expect(after.position, pos(-10, 0));
       expect(session.state.units.firstWhere((u) => u.id == enemy.id).currentHealth,
           lessThan(enemy.maxHealth));
     });
 
-    test('it does not strike a target that would leave it out of fuel range', () {
-      final field = building(BuildingType.airfield, -18, 0);
-      final fighter = unit(UnitType.fighter, -18, 0);
-      final enemy = unit(UnitType.soldierTroop, -8, 0, 'player'); // 10 tiles: fuel 8
+    test('it does not strike a target out of its radius', () {
+      final field = building(BuildingType.airfield, -30, 0);
+      final fighter = unit(UnitType.fighter, -30, 0);
+      final enemy = unit(UnitType.soldierTroop, -8, 0, 'player'); // 22 tiles: radius 14
       final s = world(units: [fighter, enemy], buildings: [field]);
       final session = AgentSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(fighter.id);
       expect(session.state.units.firstWhere((u) => u.id == enemy.id).currentHealth, enemy.maxHealth);
-      final after = session.state.units.firstWhere((u) => u.id == fighter.id);
-      expect(AirRules.inFuelRange(session.state, after), isTrue);
+      expect(session.state.units.firstWhere((u) => u.id == fighter.id).position, pos(-30, 0));
+    });
+
+    test('a badly hurt aircraft rests on its base to be repaired', () {
+      final field = building(BuildingType.airfield, -10, 0);
+      final plane = unit(UnitType.fighter, -10, 0);
+      final hurt = plane.copyWith(combatCapability: plane.combatCapability!.copyWith(currentHealth: 10));
+      final enemy = unit(UnitType.soldierTroop, -4, 0, 'player');
+      final s = world(units: [hurt, enemy], buildings: [field]);
+      final session = AgentSession(s, me);
+      AirModule(session, planOf(s), AiMemory()).flyUnit(plane.id);
+      final after = session.state.units.firstWhere((u) => u.id == plane.id);
+      expect((after.position, after.actionsLeft), (pos(-10, 0), plane.actionsLeft));
+      expect(session.state.units.firstWhere((u) => u.id == enemy.id).currentHealth, enemy.maxHealth);
     });
 
     test('a bomber goes for the enemy tower', () {
@@ -119,27 +131,21 @@ void main() {
           lessThan(tower.maxHealth));
     });
 
-    test('a badly hurt aircraft flies home to repair', () {
-      final field = building(BuildingType.airfield, -10, 0);
-      final plane = unit(UnitType.fighter, -5, 0);
-      final hurt = plane.copyWith(combatCapability: plane.combatCapability!.copyWith(currentHealth: 10));
-      final enemy = unit(UnitType.soldierTroop, -4, 0, 'player');
-      final s = world(units: [hurt, enemy], buildings: [field]);
-      final session = AgentSession(s, me);
-      AirModule(session, planOf(s), AiMemory()).flyUnit(plane.id);
-      expect(session.state.units.firstWhere((u) => u.id == plane.id).position, pos(-10, 0));
-    });
-
-    test('aircraft stay out of enemy flak range', () {
+    test('aircraft do not fly into flak that would shoot them down', () {
       final field = building(BuildingType.airfield, -14, 0);
-      final bomber = unit(UnitType.bomber, -14, 0);
-      final flak = building(BuildingType.flakTower, -5, 0, 'player');
+      final full = unit(UnitType.bomber, -14, 0);
+      final bomber = full.copyWith(combatCapability: full.combatCapability!.copyWith(currentHealth: full.maxHealth ~/ 2 + 1));
+      var flak = building(BuildingType.flakTower, -5, 0, 'player');
+      while (flak.level < 15) {
+        flak = flak.upgrade();
+      }
       final barracks = building(BuildingType.barracks, -4, 0, 'player');
       final s = world(units: [bomber], buildings: [field, flak, barracks]);
       final session = AgentSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(bomber.id);
       final after = session.state.units.firstWhere((u) => u.id == bomber.id);
-      expect(after.position.manhattanDistance(pos(-5, 0)), greaterThan(6));
+      expect(after.currentHealth, bomber.currentHealth);
+      expect(after.actionsLeft, bomber.actionsLeft);
     });
   });
 
@@ -182,9 +188,8 @@ void main() {
       for (final u in landed) {
         expect(u.position.manhattanDistance(pos(-6, 0)), lessThanOrEqualTo(4), reason: '${u.position}');
       }
-      // The plane ends its turn within fuel range, and not above the enemy flak.
-      final after = session.state.units.firstWhere((u) => u.id == plane.id);
-      expect(AirRules.inFuelRange(session.state, after), isTrue);
+      // The plane is back on its airfield.
+      expect(session.state.units.firstWhere((u) => u.id == plane.id).position, pos(-12, 0));
     });
 
     test('with the way open, the paratroopers stay at home', () {

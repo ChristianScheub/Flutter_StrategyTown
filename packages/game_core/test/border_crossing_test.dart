@@ -82,14 +82,14 @@ void main() {
       expect(PathFinder.path(world(units: [walker], status: DiplomaticStatus.alliance), walker, pos(8, 0)), isNotNull);
     });
 
-    test('all helicopters respect closed borders and may enter at war', () {
+    test('all helicopters respect closed borders on their flights and may enter at war', () {
       for (final type in [UnitType.attackHelicopter, UnitType.aswHelicopter, UnitType.transportHelicopter]) {
         final helicopter = unit(type, 0, 1);
         final peace = world(units: [helicopter]);
-        expect(PathFinder.path(peace, helicopter, pos(3, 1)), isNotNull);
-        expect(PathFinder.path(peace, helicopter, pos(8, 1)), isNull);
-        final war = world(units: [helicopter], status: DiplomaticStatus.war);
-        expect(PathFinder.path(war, helicopter, pos(8, 1)), isNotNull);
+        List<Position>? way(GameState s, Position to) => AirFlight.path(s, helicopter, helicopter.position, to, 20);
+        expect(way(peace, pos(3, 1)), isNotNull);
+        expect(way(peace, pos(8, 1)), isNull);
+        expect(way(world(units: [helicopter], status: DiplomaticStatus.war), pos(8, 1)), isNotNull);
       }
     });
 
@@ -98,8 +98,8 @@ void main() {
       final plane = unit(UnitType.fighter, 0, 1);
       final s = world(units: [settler, plane]);
       expect(PathFinder.path(s, settler, pos(8, 0)), isNull);
-      expect(PathFinder.path(s, plane, pos(8, 1)), isNull);
-      expect(PathFinder.path(s, plane, pos(3, 1)), isNotNull);
+      expect(AirFlight.path(s, plane, plane.position, pos(8, 1), 20), isNull);
+      expect(AirFlight.path(s, plane, plane.position, pos(3, 1), 20), isNotNull);
       final water = {for (var x = -20; x <= 20; x++) for (var y = 3; y <= 4; y++) pos(x, y)};
       final boat = unit(UnitType.galleon, 0, 3);
       final sea = world(units: [boat], water: water);
@@ -403,13 +403,14 @@ void main() {
       expect(next.units.every((u) => !TerritoryRules.isClosedAt(next, u.ownerID, u.position)), isTrue);
     });
 
-    test('an aircraft is moved only to a tile within the fuel range of an airfield of its own', () {
+    test('an aircraft that lives on a base is never moved off it, whatever land it is on; a missile is moved like any unit', () {
       final plane = unit(UnitType.fighter, 8, 0);
-      expect(TerritoryExpulsion.settle(world(units: [plane])).$2.single.to, isNull, reason: 'no airfield: it stays');
       final field = Building.create(BuildingType.airfield, pos(-9, 0), ownerID: me);
-      final next = TerritoryExpulsion.settle(world(units: [plane], extra: [field]));
-      expect(next.$2.single.to, isNotNull);
-      expect((AirRules.fuelSlack(next.$1, next.$1.units.single) ?? -1) >= 0, isTrue);
+      for (final extra in [<Building>[], [field]]) {
+        final next = TerritoryExpulsion.settle(world(units: [plane], extra: extra));
+        expect(next.$2, isEmpty);
+        expect(next.$1.units.single.position, pos(8, 0));
+      }
     });
 
     test('a passenger cannot land on closed land (borderClosed), and a boat cannot be launched into closed water', () {

@@ -16,12 +16,18 @@ class TroopBadge {
   final int ready;
   final bool own;
 
-  const TroopBadge({required this.count, required this.ready, required this.own});
+  /// Aircraft on their base: a plane instead of the figure, and for my own a dot (one can still fly) or a ring (none can).
+  final bool air;
+
+  /// What stands in place of the number (and of the dot).
+  final String? label;
+
+  const TroopBadge({required this.count, required this.ready, required this.own, this.air = false, this.label});
 
   /// The height of a badge (and of the drawing around the origin).
   static const double height = 15;
 
-  static const double _figure = 6.0, _pad = 4.0, _gap = 2.5;
+  static const double _figure = 6.0, _pad = 4.0, _gap = 2.5, _plane = 10.0, _dot = 6.0;
   static const Color _readyGold = Color(0xFFFFD54F);
 
   /// Found for every badge in every frame, laid out once: by the two numbers.
@@ -33,21 +39,30 @@ class TroopBadge {
   static double screenHeight(double zoom) => (16 * math.pow(zoom, 0.35)).clamp(13.0, 20.0).toDouble();
 
   Size get size {
-    final showsReady = own && ready < count && ready != 0;
-    final key = count * 100003 + (showsReady ? ready : 0);
+    if (label case final text?) {
+      return Size(_pad + _plane + _gap + _label(text, const Color(0xFFFFFFFF), 10.5).width + _pad, height);
+    }
+    final showsReady = !air && own && ready < count && ready != 0;
+    final key = (count * 100003 + (showsReady ? ready : 0)) * 4 + (air ? (own ? 2 : 1) : 0);
     final known = _sizes[key];
     if (known != null) return known;
     if (_sizes.length > 300) _sizes.clear();
     final number = _label('$count', const Color(0xFFFFFFFF), 10.5);
     final gold = _readyLabel();
-    final w = _pad + _figure + _gap + number.width + (gold == null ? 0 : _gap + gold.width + 4) + _pad;
+    final w = _pad +
+        (air ? _plane : _figure) +
+        _gap +
+        number.width +
+        (gold == null ? 0 : _gap + gold.width + 4) +
+        (air && own ? _gap + _dot : 0) +
+        _pad;
     return _sizes[key] = Size(w, height);
   }
 
   /// The badge around the origin, [height] high.
   void paint(Canvas canvas, Color owner, {bool faded = false}) {
-    final spent = own && ready == 0;
-    final number = _label('$count', const Color(0xFFFFFFFF), 10.5);
+    final spent = label == null && own && ready == 0;
+    final number = _label(label ?? '$count', const Color(0xFFFFFFFF), 10.5);
     final gold = _readyLabel();
     final size = this.size;
     final r = RRect.fromRectAndRadius(
@@ -62,8 +77,28 @@ class TroopBadge {
           ..strokeWidth = 1.2
           ..color = spent ? const Color(0x99FFFFFF) : const Color(0xE6FFFFFF));
     var x = r.left + _pad;
-    // A little standing figure: head and shoulders.
     final white = Paint()..color = const Color(0xFFFFFFFF);
+    if (air) {
+      _paintPlane(canvas, x, white);
+      x += _plane + _gap;
+      number.paint(canvas, Offset(x, -number.height / 2));
+      if (own && label == null) {
+        final at = Offset(x + number.width + _gap + _dot / 2, 0);
+        if (ready > 0) {
+          canvas.drawCircle(at, _dot / 2, Paint()..color = _readyGold);
+        } else {
+          canvas.drawCircle(
+              at,
+              _dot / 2 - 0.6,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.2
+                ..color = white.color);
+        }
+      }
+      return;
+    }
+    // A little standing figure: head and shoulders.
     canvas.drawCircle(Offset(x + _figure / 2, -2.6), 1.9, white);
     canvas.drawPath(
         Path()
@@ -80,6 +115,33 @@ class TroopBadge {
           Paint()..color = const Color(0xB3000000));
       gold.paint(canvas, Offset(x + 2, -gold.height / 2));
     }
+  }
+
+  /// A small plane seen from above, its nose up, from [x] on.
+  static void _paintPlane(Canvas canvas, double x, Paint paint) {
+    final c = x + _plane / 2;
+    canvas.drawPath(
+        Path()
+          ..moveTo(c, -5.2)
+          ..lineTo(c + 1.2, -3.4)
+          ..lineTo(c + 1.2, -1.4)
+          ..lineTo(c + 5, 1)
+          ..lineTo(c + 5, 2.4)
+          ..lineTo(c + 1.2, 1.2)
+          ..lineTo(c + 1, 3.6)
+          ..lineTo(c + 2.4, 4.8)
+          ..lineTo(c + 2.4, 5.6)
+          ..lineTo(c, 4.8)
+          ..lineTo(c - 2.4, 5.6)
+          ..lineTo(c - 2.4, 4.8)
+          ..lineTo(c - 1, 3.6)
+          ..lineTo(c - 1.2, 1.2)
+          ..lineTo(c - 5, 2.4)
+          ..lineTo(c - 5, 1)
+          ..lineTo(c - 1.2, -1.4)
+          ..lineTo(c - 1.2, -3.4)
+          ..close(),
+        paint);
   }
 
   /// The sign of the front unit at the badge's corner, for veterans and elites only (recruits have none).
@@ -125,7 +187,7 @@ class TroopBadge {
           ..strokeWidth = 1.2 * k);
   }
 
-  TextPainter? _readyLabel() => !own || ready >= count || ready == 0 ? null : _label('$ready', _readyGold, 10);
+  TextPainter? _readyLabel() => air || !own || ready >= count || ready == 0 ? null : _label('$ready', _readyGold, 10);
 
   static TextPainter _label(String text, Color color, double size) {
     if (_text.length > 300) {

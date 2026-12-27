@@ -1,3 +1,4 @@
+import '../rules/air/air_bases.dart';
 import '../rules/city_names.dart';
 import 'package:game_world/game_world.dart' show Maps;
 
@@ -344,6 +345,8 @@ abstract final class ScenarioStart {
         if (owner == humanId) focus ??= at;
       }
     }
+    // Aircraft stand on their base, wherever the mission drew them.
+    state = AirBases.station(state, [for (final u in state.units) u.id]);
     state = _relate(state, scenario, playerOf);
 
     // The head start of the level, as in every game.

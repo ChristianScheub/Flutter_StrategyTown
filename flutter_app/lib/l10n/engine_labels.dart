@@ -38,11 +38,6 @@ String stealthMediumName(StealthMedium medium) =>
 String stealthDetectText(StealthMedium medium, int range) => tr('engineStealthDetect:${medium.name}',
     args: {'range': range}, fallback: '${StealthInfo.mediumLabel(medium)} units within $range tiles');
 
-/// [AirBase.text].
-String airBaseText(AirBase base) => base.isCarrier
-    ? tr('engineAirBase:carrier', count: base.distance, args: {'seat': '${base.seat}', 'seats': '${base.seats}'}, fallback: base.text)
-    : tr('engineAirBase:airfield', count: base.distance, fallback: base.text);
-
 /// A city's rank, [english] as [CityArea.rankOf] or [CityArea.rankIn] words it.
 String cityRankText(String english) {
   final id = switch (english) {
@@ -75,7 +70,12 @@ String masteryLineName(MasteryLine line) => tr('engineMasteryLine:${line.name}',
 /// [MasteryRules.effectText]: what [level] of [line] adds.
 String masteryEffectText(MasteryLine line, int level) {
   final share = level > MasteryRules.mainLevels ? MasteryRules.perTailLevel : MasteryRules.perLevel;
-  final id = line == MasteryLine.navy && level.isEven ? 'navyHangar' : line.name;
+  final id = switch (line) {
+    MasteryLine.navy when level.isEven => 'navyHangar',
+    // Every second level up to the cap also carries the aircraft a tile further.
+    MasteryLine.air when level.isEven && level ~/ 2 <= AirFlight.maxMasteryBonus => 'airRadius',
+    _ => line.name,
+  };
   return tr('engineMasteryEffect:$id', args: {'pc': '+${(share * 100).round()}%'}, fallback: MasteryRules.effectText(line, level));
 }
 

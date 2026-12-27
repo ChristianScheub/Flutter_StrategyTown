@@ -11,7 +11,21 @@ class MapPickBar extends StatelessWidget {
   final String text;
   final VoidCallback onCancel;
 
-  const MapPickBar({super.key, required this.icon, required this.text, required this.onCancel});
+  /// The button that carries out what was picked (none while nothing is).
+  final String? confirm;
+  final VoidCallback? onConfirm;
+
+  /// "Cancel" as ✕, as the preview card of a flight closes (the orders of aircraft).
+  final bool cross;
+
+  const MapPickBar(
+      {super.key,
+      required this.icon,
+      required this.text,
+      required this.onCancel,
+      this.confirm,
+      this.onConfirm,
+      this.cross = false});
 
   @override
   Widget build(BuildContext context) => HudPanel(
@@ -23,7 +37,22 @@ class MapPickBar extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(child: Text(text, style: const TextStyle(color: HudStyle.text, fontSize: 13.5))),
           const SizedBox(width: 4),
-          TextButton(key: const ValueKey('mapPickCancel'), onPressed: onCancel, child: Text(context.t('common:cancel'))),
+          if (confirm != null)
+            FilledButton(
+                key: const ValueKey('mapPickConfirm'),
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+                onPressed: onConfirm,
+                child: Text(confirm!)),
+          if (cross)
+            IconButton(
+                key: const ValueKey('mapPickCancel'),
+                tooltip: context.t('common:cancel'),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: onCancel,
+                icon: const Icon(Icons.close, color: HudStyle.text))
+          else
+            TextButton(
+                key: const ValueKey('mapPickCancel'), onPressed: onCancel, child: Text(context.t('common:cancel'))),
         ]),
       );
 }

@@ -133,6 +133,8 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         }
       },
   'foch_05': () => (bot) {
+        // The airship stays on its field: struck by it, the line would come out.
+        bot.holdAir = true;
         final army = guardHome(bot, fighters(bot).where((id) => !bot.unit(id)!.isAir).toList());
         final stage = stageOf(bot);
         final targets = stage == 'guns'
@@ -185,8 +187,13 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
           hunt(bot, army, near.isNotEmpty ? near : [for (final id in group(bot, 'gas')) bot.unit(id)!.position]);
         }
       },
-  'foch_09': () => (bot) {
-        final army = fighters(bot);
+  'foch_09': () {
+        List<String>? guard;
+        return (bot) {
+        // Infantry stays at home with the commander for whoever comes from the west.
+        guard ??= [for (final u in bot.mine(UnitType.soldierTroop)) u.id].take(10).toList();
+        final home = {...guard!, for (final c in bot.mine(UnitType.commander)) c.id};
+        final army = [for (final id in fighters(bot)) if (!home.contains(id)) id];
         final stage = stageOf(bot);
         if (stage == 'flank') {
           final near = foes(bot, {'spear'}).where((p) => p.x <= 24).toList();
@@ -203,6 +210,7 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         } else {
           hunt(bot, army, [for (final id in group(bot, 'spear')) bot.unit(id)!.position]);
         }
+      };
       },
   'foch_10': () => (bot) {
         final all = fighters(bot).where((id) => !bot.unit(id)!.isAir).toList();

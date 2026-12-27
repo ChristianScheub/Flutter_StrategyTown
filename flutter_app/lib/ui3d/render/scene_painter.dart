@@ -29,9 +29,11 @@ import 'live_layer.dart';
 import 'status_look.dart';
 import 'territory_view.dart';
 import 'defense_view.dart';
+import 'reach_paint.dart';
 import 'event_marks.dart';
 import 'motion.dart';
 import 'profile.dart';
+import 'air_bases_view.dart';
 import 'general_badge.dart';
 import 'models.dart';
 import 'sprite_cache.dart';
@@ -147,6 +149,15 @@ class SceneOverlay {
   final TextScaler textScaler;
   final List<Position> occupied;
 
+  /// See [MapDescription.flight].
+  final (Position, int)? flight;
+
+  /// See [MapDescription.patrolAreas].
+  final List<(Position, bool, int)> patrolAreas;
+
+  /// See [MapDescription.airAim].
+  final Position? airAim;
+
   /// See [GameMap3D.goalAreas].
   final List<Area> goalAreas;
 
@@ -197,6 +208,9 @@ class SceneOverlay {
     this.settlerSites = const [],
     this.rallyFlags = const [],
     this.arrivals = const [],
+    this.flight,
+    this.patrolAreas = const [],
+    this.airAim,
     this.goalAreas = const [],
     this.named = const [],
     this.signs = const [],
@@ -235,6 +249,7 @@ class _LandTint {
 class ScenePainter extends CustomPainter {
   final IsoCamera camera;
   final List<SceneObject> scene;
+  final List<AirBaseBadge> airBases;
   final TerrainField field;
   final SceneOverlay overlay;
   final OwnerColors colors;
@@ -290,6 +305,7 @@ class ScenePainter extends CustomPainter {
     this.terrain,
     required this.camera,
     required this.scene,
+    this.airBases = const [],
     required this.field,
     required this.overlay,
     required this.colors,
@@ -324,6 +340,7 @@ class ScenePainter extends CustomPainter {
         terrain: terrain,
         camera: camera,
         scene: scene,
+        airBases: airBases,
         field: field,
         overlay: overlay,
         colors: colors,
@@ -484,12 +501,21 @@ class ScenePainter extends CustomPainter {
       if (!_drawsMoving) return;
       // The counts above everything, so no model covers them.
       _taken.clear();
-      _troopBadges(canvas, badges, buildingBadges);
+      _troopBadges(canvas, badges, buildingBadges, SceneLayout.airBadgeAnchors(scene, airBases));
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
       if (overlay.events case final marks?) _battleMarks(canvas, marks);
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
       if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
       if (overlay.goalAreas.isNotEmpty) _goalAreas(canvas);
+      for (final (centre, own, radius) in overlay.patrolAreas) {
+        _airRim(canvas, centre, radius, own ? AirBaseView.ownPatrol : AirBaseView.enemyPatrol,
+            const [(0.12, 0.38), (0.62, 0.88)]);
+      }
+      // (dashes and dots, unlike a mission goal, a border or a patrol)
+      if (overlay.flight case (final centre, final radius)) {
+        _airRim(canvas, centre, radius, const Color(0xFFFFFFFF), const [(0.05, 0.55), (0.78, 0.8)]);
+      }
+      if (overlay.airAim case final aim?) _airAim(canvas, aim);
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.named.isNotEmpty) _named(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
@@ -976,32 +1002,14 @@ class ScenePainter extends CustomPainter {
     }
   }
 
-  /// The reach of towers: a light fill and a solid edge in the owner's
-  /// colour around all the tiles they reach.
-  void _towerRings(Canvas canvas, DefenseView d) {
-    final byOwner = <String, Set<Position>>{};
-    for (final r in d.rings) {
-      (byOwner[r.owner] ??= {}).addAll(r.tiles);
-    }
-    final fill = Paint()..style = PaintingStyle.fill;
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    for (final e in byOwner.entries) {
-      final c = colors.of(e.key, own: true);
-      fill.color = c.withValues(alpha: 0.2);
-      for (final p in e.value) {
-        if (_shows(p.x, p.y)) canvas.drawPath(_outline(p, inset: 0), fill);
+  /// The reaches of air defence, towers and radar (see [paintReach]).
+  void _reaches(Canvas canvas, DefenseView d) {
+    for (final a in d.areas) {
+      final area = Path();
+      for (final p in a.tiles) {
+        if (_shows(p.x, p.y)) area.addPath(_outline(p, inset: 0), Offset.zero);
       }
-      final rim = _rim(e.value);
-      line
-        ..color = const Color(0x80000000)
-        ..strokeWidth = 4;
-      canvas.drawPath(rim, line);
-      line
-        ..color = c
-        ..strokeWidth = 2.2;
-      canvas.drawPath(rim, line);
+      paintReach(canvas, a.kind, a.enemy, area, _rim(a.tiles), outlineOnly: a.enemy && d.enemyOutlineOnly);
     }
   }
 
@@ -1064,7 +1072,7 @@ class ScenePainter extends CustomPainter {
         ..color = Ui3dTheme.selection);
     }
     final defense = overlay.defense;
-    if (_drawsStill && defense != null && defense.rings.isNotEmpty) _towerRings(canvas, defense);
+    if (_drawsStill && defense != null && defense.rings.isNotEmpty) _reaches(canvas, defense);
     if (!_drawsMoving) return;
     if (zones != null) _buildSpots(canvas, zones, pulse);
     final events = overlay.events;
@@ -1504,6 +1512,51 @@ class ScenePainter extends CustomPainter {
     }
   }
 
+  /// A thin line with a dark rim round the tiles within [radius] of [centre], each side of a tile drawn in [pieces].
+  void _airRim(Canvas canvas, Position centre, int radius, Color color, List<(double, double)> pieces) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    final paints = [
+      Paint()
+        ..color = const Color(0xCC000000)
+        ..strokeWidth = 4 * k
+        ..strokeCap = StrokeCap.round,
+      Paint()
+        ..color = color
+        ..strokeWidth = 2 * k
+        ..strokeCap = StrokeCap.round,
+    ];
+    for (final paint in paints) {
+      for (final (x, y, dx, dy) in AirBaseView.rim(centre, radius)) {
+        if (!_shows(x, y)) continue;
+        final h = field.standHeight(x, y);
+        // The two corners of that side of the tile.
+        final (ax, ay, bx, by) = dx == 0 ? (0, dy > 0 ? 1 : 0, 1, dy > 0 ? 1 : 0) : (dx > 0 ? 1 : 0, 0, dx > 0 ? 1 : 0, 1);
+        final from = IsoProjection.toBase((x + ax).toDouble(), (y + ay).toDouble(), h);
+        final to = IsoProjection.toBase((x + bx).toDouble(), (y + by).toDouble(), h);
+        for (final (a, b) in pieces) {
+          canvas.drawLine(Offset.lerp(from, to, a)!, Offset.lerp(from, to, b)!, paint);
+        }
+      }
+    }
+  }
+
+  /// A light crosshair with a dark rim on the ground of [p].
+  void _airAim(Canvas canvas, Position p) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    final at = _groundOf(p);
+    for (final (color, width) in const [(Color(0xCC000000), 4.5), (Color(0xFFFFFFFF), 2.0)]) {
+      final paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width * k;
+      canvas.drawCircle(at, 11 * k, paint);
+      for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
+        canvas.drawLine(at + d * (7 * k), at + d * (17 * k), paint);
+      }
+    }
+  }
+
   Offset _groundOf(Position p) => IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y));
 
   /// The planned way of a travelling unit (dashes on the ground), the end of
@@ -1617,48 +1670,58 @@ class ScenePainter extends CustomPainter {
     }
   }
 
-  /// The counts of the troops ([SceneObject.stackCount]), drawn after all
+  /// The counts of the troops ([SceneObject.stackCount]) and of the aircraft on their bases, drawn after all
   /// models. They keep one size on the screen at every zoom. Where two would
   /// overlap, the less important one moves up: the selected troop's count
   /// stays in place first, then my own, then the others'.
-  void _troopBadges(Canvas canvas, List<(SceneObject, bool)> badges, List<Rect> keepClear) {
-    if (badges.isEmpty) return;
+  void _troopBadges(Canvas canvas, List<(SceneObject, bool)> badges, List<Rect> keepClear,
+      List<(AirBaseBadge, SceneObject, Offset)> air) {
+    if (badges.isEmpty && air.isEmpty) return;
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
     final k = TroopBadge.screenHeight(zoom) / (SceneLayout.badgeHeight * zoom);
     final selected = overlay.selectedUnitId;
-    int rank(SceneObject o) => o.unit?.id == selected ? 0 : (o.own ? 1 : 2);
-    final order = [...badges]..sort((a, b) => rank(a.$1).compareTo(rank(b.$1)));
-    final wanted = [
-      for (final (o, _) in order)
-        () {
-          final size = _troopBadgeOf(o).size * k;
-          return (o.anchor.translate(0, -SceneLayout.unitHeight - 3 - size.height / 2), size);
-        }()
-    ];
+    final all = <({TroopBadge badge, Offset home, Unit unit, int rank, bool dim})>[
+      for (final (o, dim) in badges)
+        (
+          badge: _troopBadgeOf(o),
+          home: o.anchor.translate(0, -SceneLayout.unitHeight - 3 - _troopBadgeOf(o).size.height * k / 2),
+          unit: o.unit!,
+          rank: o.unit!.id == selected ? 0 : (o.own ? 1 : 2),
+          dim: dim,
+        ),
+      for (final (base, o, home) in air)
+        (
+          badge: TroopBadge(count: base.count, ready: base.ready, own: base.own, air: true, label: base.label),
+          home: home,
+          unit: base.lead,
+          rank: base.own ? 1 : 2,
+          dim: !base.own && (unseen?.call(o.position) ?? false),
+        ),
+    ]..sort((a, b) => a.rank.compareTo(b.rank));
+    final wanted = [for (final e in all) (e.home, e.badge.size * k)];
     final at = TroopBadge.place(wanted, keepClear: keepClear, k: k);
-    for (var i = 0; i < order.length; i++) {
+    for (var i = 0; i < all.length; i++) {
       _take(Rect.fromCenter(center: at[i], width: wanted[i].$2.width, height: wanted[i].$2.height), zoom);
     }
     // The most important on top.
-    for (var i = order.length - 1; i >= 0; i--) {
-      final (o, dim) = order[i];
-      TroopBadge.paintStem(canvas, at[i], wanted[i].$1, k);
-      _troopBadge(canvas, o, at[i], k, colors.of(o.unit!.ownerID, own: o.own), faded: dim);
+    for (var i = all.length - 1; i >= 0; i--) {
+      final e = all[i];
+      TroopBadge.paintStem(canvas, at[i], e.home, k);
+      _troopBadge(canvas, e.badge, e.unit, at[i], k, colors.of(e.unit.ownerID, own: e.badge.own), faded: e.dim);
     }
   }
 
   TroopBadge _troopBadgeOf(SceneObject o) => TroopBadge(count: o.stackCount, ready: o.stackReady, own: o.own);
 
   /// One count (see [TroopBadge]) with the rank of the front unit.
-  void _troopBadge(Canvas canvas, SceneObject o, Offset c, double k, Color owner, {bool faded = false}) {
-    final badge = _troopBadgeOf(o);
+  void _troopBadge(Canvas canvas, TroopBadge badge, Unit unit, Offset c, double k, Color owner, {bool faded = false}) {
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.scale(k);
     // The same count looks the same everywhere: drawn once, then played back.
-    models.cachedStill(canvas, ('troop badge', o.stackCount, o.stackReady, o.own, owner.toARGB32(), faded),
+    models.cachedStill(canvas, ('troop badge', badge.count, badge.ready, badge.own, badge.air, badge.label, owner.toARGB32(), faded),
         (canvas) => badge.paint(canvas, owner, faded: faded));
-    badge.paintRank(canvas, o.unit);
+    if (!badge.air) badge.paintRank(canvas, unit);
     canvas.restore();
   }
 

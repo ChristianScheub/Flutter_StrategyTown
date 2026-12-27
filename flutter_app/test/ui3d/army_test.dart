@@ -32,6 +32,54 @@ void main() {
       expect(o.ready.first.label, 'Near (15, 15)');
     });
 
+    test('aircraft on a base are listed with it, never as garrison; two bases of one name are numbered', () {
+      final bases = [const Position(x: 14, y: 14), const Position(x: 17, y: 14)];
+      final s = world(testMap(), [
+        for (final (i, at) in bases.indexed) ...[
+          unitAt(UnitType.carrier, at.x, at.y, id: 'c$i'),
+          unitAt(UnitType.fighter, at.x, at.y, id: 'f$i'),
+        ],
+      ], buildings: [city]);
+      final o = ArmyOverview.of(s,
+          known: {for (final u in s.units) u.id}, reminders: const ArmyReminders(idleWorkers: false, readyField: false));
+      expect([for (final p in o.airBases) p.label], ['Aircraft carrier 1', 'Aircraft carrier 2']);
+      expect([for (final p in o.airBases) p.center], bases);
+      expect((o.airCount, o.airReady, o.airIsNeed), (2, 2, false));
+      expect(o.needs, isEmpty);
+      expect([...o.garrison, for (final p in o.ready) ...p.units].where((u) => u.isAir), isEmpty);
+    });
+
+    test('with the reminder on, aircraft that can still fly are one need; flown and patrolling ones are not', () {
+      const at = Position(x: 14, y: 14);
+      final carrier = unitAt(UnitType.carrier, at.x, at.y, id: 'c');
+      final fighter = unitAt(UnitType.fighter, at.x, at.y, id: 'f');
+      final s = world(testMap(), [carrier, fighter], buildings: [city]);
+      const reminders = ArmyReminders(idleWorkers: false, readyField: true);
+      final need = ArmyOverview.of(s, reminders: reminders).needs.singleWhere((n) => n.kind == ArmyNeedKind.readyAir);
+      expect((need.title, need.focus), ('1 aircraft ready', at));
+      expect(need.unitIds, ['f']);
+      for (final spent in [
+        s.copyWith(units: [carrier, fighter.copyWith(actionsLeft: 0)]),
+        s.copyWith(patrols: [const Patrol(unitId: 'f', ownerId: 'player', centre: at)]),
+      ]) {
+        final o = ArmyOverview.of(spent, reminders: reminders);
+        expect((o.airCount, o.airReady, o.airIsNeed), (1, 0, false));
+      }
+    });
+
+    test('an aircraft an enemy can reach is told above and still listed with its base', () {
+      const at = Position(x: 10, y: 10);
+      final s = world(testMap(), [
+        unitAt(UnitType.carrier, at.x, at.y, id: 'c'),
+        unitAt(UnitType.fighter, at.x, at.y, id: 'f'),
+        unitAt(UnitType.fighter, at.x, at.y, id: 'g').copyWith(actionsLeft: 0),
+        unitAt(UnitType.musketeer, 11, 10, owner: 'ai_player', id: 'e'),
+      ], buildings: [city], war: true);
+      final o = ArmyOverview.of(s, reminders: const ArmyReminders(idleWorkers: false, readyField: true));
+      expect(o.needs.where((n) => n.kind == ArmyNeedKind.front).single.unitIds, contains('f'));
+      expect((o.airCount, o.airReady, o.airTold, o.airIsNeed), (2, 1, 1, false));
+    });
+
     test('idle workers are told only while that reminder is on', () {
       final s = world(testMap(), [...squad(UnitType.farmer, 2, 5, 5, 'w')], buildings: [city]);
       final on = ArmyOverview.of(s);

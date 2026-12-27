@@ -1,3 +1,5 @@
+import '../../rules/air/air_patrols.dart';
+import '../../rules/air/air_bases.dart';
 import '../../models/same_entry.dart';
 import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
@@ -725,7 +727,14 @@ class AiView {
     final mine = myUnits;
     for (var i = 0, n = mine.length; i < n; i++) {
       final u = mine[i];
-      if (u.spec.vision > 0) out.add((u.position, u.spec.vision));
+      if (u.spec.vision > 0) {
+        // A parked aircraft sees only as far as its base; a patrolling one from the centre of its patrol.
+        if (!AirBases.isBased(u)) {
+          out.add((u.position, u.spec.vision));
+        } else if (AirPatrols.of(state, u) case final patrol?) {
+          out.add((patrol.centre, u.spec.vision));
+        }
+      }
     }
     return out;
   }
@@ -1283,10 +1292,6 @@ class AiView {
 
   /// Armed aircraft.
   List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir && !u.spec.expendable).toList();
-
-  /// Whether the AI has seen enemy aircraft or an enemy airfield.
-  late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||
-      anyVisibleEnemyBuilding((b) => b.type == BuildingType.airfield);
 
   /// Armed aerial drones in sight.
   late final bool enemyDronesSeen = visibleEnemyUnits.any((u) => u.spec.role == CombatRole.drone);

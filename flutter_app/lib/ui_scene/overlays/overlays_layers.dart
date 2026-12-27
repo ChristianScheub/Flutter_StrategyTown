@@ -4,6 +4,7 @@ import '../../ui3d/render/scene_painter.dart' show OwnerColors, plannedGhosts;
 import '../scene_layer.dart';
 import 'defense_plan.dart';
 import 'event_plan.dart';
+import 'flight_plan.dart';
 import 'fog_layer.dart';
 import 'goal_area_plan.dart';
 import 'ghost_plan.dart';
@@ -55,6 +56,12 @@ List<SceneLayer> overlayLayers() {
         renderOrder: 1.3,
         watch: (f) => [f.input.map.goalAreas],
         planOf: (f) => GoalAreaPlan.of(f.input.map.goalAreas),
+      ),
+      PlanLayer<FlightPlan>(
+        name: 'flight-reach',
+        renderOrder: 1.35,
+        watch: (f) => [f.input.map.flight, f.input.map.patrolAreas, f.input.map.airAim],
+        planOf: (f) => FlightPlan.of(f.input.map.flight, f.input.map.patrolAreas, f.input.map.airAim),
       ),
       PlanLayer<EventPlan>(
         name: 'event-marks',

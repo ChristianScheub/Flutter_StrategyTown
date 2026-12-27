@@ -55,6 +55,14 @@ class BuildingPage extends StatelessWidget {
         text: entry.text,
       ),
       Padding(padding: const EdgeInsets.only(top: 8), child: PlacesText(details, muted: true)),
+      if (Detectors.baseRange(type, StealthMedium.lowObservable) case final base when base > 0)
+        Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: CodexPill(
+                context.t('codexUnits:ability.findsStealth',
+                    count: StealthRules.stealthAircraftRange(base),
+                    args: {'value': StealthRules.stealthAircraftRange(base)}),
+                icon: Icons.radar)),
     ]);
 
     final price = CodexBlock(context.t('codexBuildings:cost'), child: CodexCost(cost));

@@ -65,11 +65,15 @@ void main() {
       expect(vision.sees(pos(100, 5)), isTrue, reason: 'allies share their sight');
     });
 
-    test('a scout plane sees farther', () {
-      final plane = unit(UnitType.scoutPlane, pos(0, 0), 'me');
-      final vision = Vision.of(world(units: [plane]), 'me');
-      expect(vision.sees(pos(12 + plane.spec.vision, 0)), isTrue);
-      expect(vision.sees(pos(13 + plane.spec.vision, 0)), isFalse);
+    test('a parked aircraft sees only as far as its base; on patrol it sees from the centre with its own sight', () {
+      final plane = unit(UnitType.awacs, pos(0, 0), 'me');
+      final parked = Vision.of(world(units: [plane]), 'me');
+      expect(parked.sees(pos(12, 0)), isTrue);
+      expect(parked.sees(pos(13, 0)), isFalse);
+      final patrolling = Vision.of(
+          world(units: [plane]).copyWith(patrols: [Patrol(unitId: plane.id, ownerId: 'me', centre: pos(20, 0))]), 'me');
+      expect(patrolling.sees(pos(32 + plane.spec.vision, 0)), isTrue);
+      expect(patrolling.sees(pos(33 + plane.spec.vision, 0)), isFalse);
     });
 
     test('the others\' units are known only in sight', () {

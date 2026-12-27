@@ -3,22 +3,21 @@ import 'package:game_core/game_core.dart';
 import 'bot.dart';
 import 'solutions_ww1.dart';
 
-/// Aircraft of the player strike what they can, fly towards the nearest of [targets] as far as the fuel carries them
-/// and strike again, then fly home to [base].
-void sortie(Bot bot, Iterable<Position> targets, Position base) {
+/// Aircraft of the player fly from their base against the nearest of [targets] within their radius, else whatever they
+/// reach (with [only], nothing else). One with nothing in reach moves up to a base of its own that is nearer to the
+/// targets, [base] when hurt.
+void sortie(Bot bot, Iterable<Position> targets, Position base, {bool only = false}) {
   for (final plane in [for (final u in bot.mine()) if (u.isAir && u.isCombatUnit) u]) {
-    bot.strike([plane.id]);
-    final at = bot.unit(plane.id);
-    if (at == null || !at.canAct) continue;
-    Position? best;
-    for (final t in targets) {
-      if (Bot.distance(t, base) <= at.spec.fuel + 2 && (best == null || Bot.distance(t, at.position) < Bot.distance(best, at.position))) best = t;
+    int near(Position from) => targets.fold(1 << 20, (best, t) => Bot.distance(t, from) < best ? Bot.distance(t, from) : best);
+    bot.fly(plane.id, first: targets.toList()..sort((a, b) => Bot.distance(a, plane.position).compareTo(Bot.distance(b, plane.position))), only: only);
+    final u = bot.unit(plane.id);
+    if (u == null || u.actionsLeft <= 0) continue;
+    final hurt = u.currentHealth <= u.maxHealth ~/ 2;
+    final homes = [for (final at in AirBases.positionsOf(bot.state, bot.me)) if (at != u.position && (hurt ? at == base : near(at) < near(u.position))) at]
+      ..sort((a, b) => near(a).compareTo(near(b)));
+    for (final at in homes) {
+      if (bot.run(AirRelocate(bot.me, [plane.id], at))) break;
     }
-    if (best != null && at.currentHealth > at.maxHealth ~/ 2) {
-      bot.march(plane.id, best);
-      bot.strike([plane.id]);
-    }
-    bot.march(plane.id, base);
   }
 }
 
@@ -190,11 +189,10 @@ void Function(Bot bot) decide(int order) => (bot) {
         bot.march(commander.id, at(bot.state.turn >= order ? 5 : 2, 13));
       }
       final boats = foes(bot, {'boats'});
-      final planes = [for (final id in fighters(bot)) if (bot.unit(id)!.isAir) id];
       final waveIsHere = bot.state.scenario!.objectives!.fired.any((t) => t.endsWith('Boats'));
       if (!waveIsHere || boats.length > 1) {
         // Against the small wave the fleet sails out to where its fighters still reach; the great one it awaits by the harbour.
-        together(bot, [...ships(bot), ...planes], {'boats'}, !waveIsHere ? (order < 12 ? at(8, 15) : at(10, 6)) : at(order < 12 ? 12 : 9, 12), frail: {UnitType.scoutBoat});
+        together(bot, ships(bot), {'boats'}, !waveIsHere ? (order < 12 ? at(8, 15) : at(10, 6)) : at(order < 12 ? 20 : 9, 12), frail: {UnitType.scoutBoat});
         sortie(bot, boats, at(6, 5));
         return;
       }
@@ -205,57 +203,43 @@ void Function(Bot bot) decide(int order) => (bot) {
       together(bot, [for (final id in ships(bot)) if (!big.contains(id)) id], {'boats'}, at(20, 12), frail: {UnitType.destroyer, UnitType.scoutBoat});
     };
 
-/// Mission 9: all sixteen jump in the same round, eight at each tower, take it together and hold it from the inside.
+/// Mission 9: all sixteen board at the airfield and jump in the same round, eight at each tower, take it together and
+/// hold it from the inside.
 void Function(Bot bot) nightDropPlayer() {
   var dropped = false;
   final squad = <String, int>{};
   return (bot) {
     const towers = [(19, 9), (19, 15)];
-    // Beside the tower first, then behind it.
-    const landing = [
-      [(18, 9), (19, 8), (18, 8), (17, 9), (17, 8), (18, 7), (17, 10), (16, 9)],
-      [(18, 15), (19, 16), (18, 16), (17, 15), (17, 16), (18, 17), (17, 14), (16, 15)],
-    ];
+    // Where the planes jump: two beside each tower, as near as their radius reaches.
+    const drops = [(17, 9), (16, 8), (17, 15), (15, 16)];
     final planes = group(bot, 'planes');
     final paras = group(bot, 'army');
     Set<String> aboard() => {for (final c in bot.state.cargo.values) ...c};
     if (!dropped) {
-      if (aboard().length < paras.length) {
-        for (final plane in planes) {
-          bot.march(plane, at(7, 12));
-        }
-      }
-      for (final (i, id) in paras.indexed) {
-        squad.putIfAbsent(id, () => i ~/ 8);
+      for (final id in paras) {
         if (aboard().contains(id)) continue;
         for (final plane in planes) {
           if ((bot.state.cargo[plane]?.length ?? 0) < 4 && bot.run(Embark(bot.me, id, plane))) break;
         }
         if (aboard().contains(id)) continue;
-        bot.march(id, at(7, 12));
+        bot.march(id, at(8, 12));
         for (final plane in planes) {
           if ((bot.state.cargo[plane]?.length ?? 0) < 4 && bot.run(Embark(bot.me, id, plane))) break;
         }
       }
       if (paras.every(aboard().contains)) {
+        dropped = true;
+        // Nobody jumps onto land unseen: the scout plane looks between the two towers first.
+        for (final u in bot.mine(UnitType.scoutPlane)) {
+          bot.run(AirScout(bot.me, [u.id], at(17, 12)));
+        }
         for (final (i, plane) in planes.indexed) {
-          bot.march(plane, at(16, i < 2 ? 10 : 14));
-        }
-        if (planes.every((p) => bot.unit(p)!.position.x >= 16)) {
-          dropped = true;
-          for (final (i, plane) in planes.indexed) {
-            for (final id in [...?bot.state.cargo[plane]]) {
-              squad[id] = i ~/ 2;
-              for (final (x, y) in landing[i ~/ 2]) {
-                if (NavalRules.canLandAlone(bot.state, bot.me, at(x, y)) && bot.run(Disembark(bot.me, id, at(x, y)))) break;
-              }
-            }
+          for (final id in bot.state.cargo[plane] ?? const <String>[]) {
+            squad[id] = i ~/ 2;
           }
+          final (x, y) = drops[i];
+          bot.run(AirJump(bot.me, plane, at(x, y)));
         }
-      }
-    } else {
-      for (final plane in planes) {
-        bot.march(plane, at(7, 12));
       }
     }
     for (final (i, (x, y)) in towers.indexed) {
@@ -325,11 +309,19 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
       },
   'ike_06': () => (bot) {
         final enemies = foes(bot, {'panzer'});
-        sortie(bot, enemies, at(9, 17));
+        // The planes leave the hill guard be: struck, it would come down on the beach.
+        sortie(bot, enemies, at(9, 17), only: true);
         // Back to the beach while they come; then out after the thrust that waits inland.
         final near = enemies.where((p) => p.x <= 22).toList();
-        final fresh = stageOf(bot) == 'first' ? [at(12, 8), at(12, 19)] : enemies;
-        hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : fresh);
+        // Until the armistice the army goes at the hill guard: struck, it would come down on the beach and the planes.
+        final hill = bot.state.scenario!.objectives!.fired.contains('armistice') ? <Position>[] : foes(bot, {'italians'});
+        final fresh = stageOf(bot) == 'first' ? (hill.isNotEmpty ? hill : [at(12, 8), at(12, 19)]) : enemies;
+        // Against the columns they fight as one; the stragglers are run down.
+        if (near.length > 12) {
+          together(bot, [...ground(bot), ...ships(bot)], {'panzer', 'italians'}, at(12, 13), bold: true);
+        } else {
+          hunt(bot, [...ground(bot), ...ships(bot)], near.isNotEmpty ? near : fresh);
+        }
       },
   'ike_07': () => (bot) {
         final raid = foes(bot, {'boats'});
@@ -344,7 +336,15 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         }
         final fields = buildingsAt(bot, [(15, 10), (15, 14)]);
         final targets = stageOf(bot) == 'fields' ? fields : foes(bot, {'battery'});
-        sortie(bot, targets.isEmpty ? foes(bot, {'coast'}) : targets, at(7, 12));
+        // The flak towers come down first: they cost aircraft every round they stand.
+        final towers = [for (final b in bot.state.buildings) if (b.ownerID != bot.me && b.type == BuildingType.flakTower && (stageOf(bot) != 'fields' || b.position.x < 20)) b.position];
+        // Nothing else is worth flying into the flak for.
+        final aim = towers.isNotEmpty ? towers : targets;
+        // The flak fires at the first that come: the soundest lead, so that the hits are shared and nobody falls.
+        final wing = [for (final u in bot.mine()) if (u.isAir) u]..sort((a, b) => b.currentHealth.compareTo(a.currentHealth));
+        for (final plane in wing) {
+          bot.fly(plane.id, first: aim, only: true);
+        }
         for (final id in ships(bot)) {
           hunt(bot, [id], [at(11, 12)]);
         }
@@ -428,7 +428,7 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         ferry(bot, troops.where((id) => bot.unit(id)!.type != UnitType.commander).toList(), load: 8, land: 11);
         final landed = ashore(bot, troops, 11);
         final stage = stageOf(bot);
-        sortie(bot, foes(bot, stage == 'pocket' ? {'columns'} : {'beach', 'seventh'}), at(5, 18));
+        sortie(bot, foes(bot, stage == 'pocket' ? {'columns'} : {'beach', 'seventh'}), at(3, 18));
         const bunkers = [(14, 4), (14, 7), (14, 14), (14, 17), (14, 24), (14, 27)];
         if (stage == 'beaches') {
           hunt(bot, landed, [...buildingsAt(bot, bunkers), ...foes(bot, {'beach'})]);

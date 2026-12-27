@@ -33,7 +33,7 @@ void main() {
       );
       final r = RoundReport.between(before, after, 'player');
       final texts = r.entries.map((e) => e.text).toList();
-      expect(texts, contains('1 Soldier Troop −14 hp · enemy Knight next to them'));
+      expect(texts, contains('1 Soldier Troop −14\u00a0hp · enemy Knight next to them'));
       expect(texts.any((t) => t.startsWith('Lost: 1 Farmer · enemy Knight near its place')), isTrue);
       expect(texts.any((t) => t.endsWith('took your Farm')), isTrue);
       expect(r.hits, 1);

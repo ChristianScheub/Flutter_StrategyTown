@@ -42,4 +42,4 @@ docs/concept/
 | [Local LLM opponent](llm_opponent/ConceptLlmOpponent.md): a small on-device language model as another kind of opponent, set up as an optional model download | Draft | 2026-12-25 | 2026-12-25 | Not planned (no Go yet) |
 | [Storage limit and warehouses](storage/ConceptStorage.md): a limit on wood, stone, iron and food by era, raised by warehouses | Draft | 2026-12-24 | 2026-12-25 | Topic for 2027; not approved (no Go) |
 | [UI crawler](ui_crawler/ConceptUiCrawler.md): an end-to-end test that taps through the app by itself, in a workflow of its own | Draft | 2026-12-24 | 2026-12-24 | Not built (no Go yet); prototype in `analysis/` |
-| [Air force with home bases](air_bases/ConceptAirBases.md): aircraft stand on an airfield or carrier and fly one order per round within a radius; air defence fires on approach | Draft | 2026-12-26 | 2026-12-27 | Not planned (no Go yet) |
+| [Air force with home bases](air_bases/ConceptAirBases.md): aircraft stand on an airfield or carrier and fly one order per round within a radius; air defence fires on approach | Accepted | 2026-12-26 | 2026-12-27 | In progress |

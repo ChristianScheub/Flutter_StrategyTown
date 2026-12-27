@@ -1,13 +1,14 @@
 # Air force with home bases
 
-> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
+> **APPROVED**: the owner gave the Go on 2026-12-27. Stages 1 to 4 are built and reach `main` together; stage 5 (the
+> balance runs) follows.
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Accepted |
 | **Created** | 2026-12-26 |
 | **Last updated** | 2026-12-27 |
-| **Implementation** | not planned (no Go) |
+| **Implementation** | stages 1 to 4 built (#866 to #879); stage 5 (balance runs) follows |
 | **Scope** | Free game, campaign, computer players, rules engine, UI |
 | **Related** | [`docs/air-plan.md`](../../air-plan.md) (the air war as built today), [`docs/design/UX_GUIDE.md`](../../design/UX_GUIDE.md) |
 
@@ -48,8 +49,8 @@ approach**, and fighters intercept only while **patrolling**. An airfield is tak
 per level.
 The player sees the radius, the targets and the expected losses before the order, sees the aircraft while they fly,
 and sees in the defence view how far own and known enemy air defence reaches. The cost is large: the air rules, the computer players' air force and 19 campaign missions have to change. The
-owner has answered the main design questions; some proposals wait for a confirmation
-([9.2](#92-proposed-not-yet-confirmed)) and there is no Go to build yet ([section 16](#16-implementation-plan)).
+owner has answered the main design questions, confirmed the proposals
+([9.2](#92-proposals-confirmed-by-the-owner)) and given the Go to build ([section 16](#16-implementation-plan)).
 
 ### 1.2 In plain words
 
@@ -191,7 +192,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 | Patrol | Fighters, AWACS, maritime patrol bomber, ASW helicopter | Until the owner's next turn. Fighters intercept in an area of radius 3 (proposal); only a patrolling fighter intercepts. AWACS finds stealth aircraft and ASW aircraft find submarines with their own detection reach (AWACS: 9 against stealth bombers), measured from the centre of the patrol, not from the base (proposal) |
 | Relocate | Every aircraft | Another own airfield or carrier up to twice the radius (proposal); it becomes the new home |
 | Jump | Transport plane | Paratroopers land on visible free tiles within the radius and act in the next round |
-| Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius |
+| Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius, onto a visible free tile as in a jump |
 
 - An aircraft has "ready" or "flown" instead of action points.
 - Aircraft of one type on one base can fly as a squad. The player picks the number; those left at home stay parked and are repaired.
@@ -287,7 +288,8 @@ the exception is a detected stealth aircraft over closed land (P-16).
   by a flak tower with radar, 8 with AESA radar).
 - The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
 - A patrol is shot at on its way out like every other flight (D-38).
-- Airlift (proposal): pick-up and drop must each be within the radius of the base; air defence fires along base, pick-up,
+- Airlift (proposal): pick-up and drop must each be within the radius of the base; the drop needs a free tile that the
+  player sees, like the jump, else the order is refused; air defence fires along base, pick-up,
   drop; the passengers are lost only if the helicopter is shot down after the pick-up; both units stand on one tile.
 - Jump (proposal): all paratroopers aboard jump; the order is refused when there are not enough visible free tiles;
   boarding does not use the plane's order.
@@ -460,9 +462,12 @@ The keys these replace in `translations.json`: `building:airfield:details`, `tec
 
 The rule-based air force is rewritten: choose targets by the same preview the player sees, keep fighters on patrol over
 what matters and rest them to repair, move parked aircraft off threatened airfields, relocate towards the front, bring
-carriers up. They also build air defence to match the enemy aircraft they see (D-36); today they stop at one
+carriers up. Maritime patrol aircraft patrol where an enemy submarine was last seen, because a parked one detects
+nothing. They also build air defence to match the enemy aircraft they see (D-36); today they stop at one
 flak tower per city, at most three, and make sure of one SAM launcher. The parts that move aircraft today in the covert, fleet and
-explore modules change with it. Positioning and flying home disappear. The neural AI only counts airfields and air
+explore modules change with it. Positioning and flying home disappear.
+
+The attack helicopter no longer finds submarines: detection works from a patrol, and it flies none (the ASW helicopter does). The neural AI only counts airfields and air
 force and needs no rule change, but its training data describes the old game.
 
 ### 6.6 Special cases and edge cases
@@ -477,6 +482,8 @@ force and needs no rule change, but its training data describes the old game.
 | Combat drone, drone swarm | Like aircraft; the laser defence works as today |
 | Missiles | Unchanged: they start from a silo and have no base |
 | Airfield attacked with aircraft on it | They are hit first and have to be destroyed (D-26); patrolling aircraft of that base fly the emergency flight if it falls |
+| A stealth aircraft, not detected, parked on an attacked airfield | It takes nothing of the attack; if it is the only aircraft there the airfield is attacked directly, and the aircraft is lost when the airfield falls. Fighting it would tell the attacker that it is there |
+| Area attack on a parked aircraft | What is left after the aimed aircraft goes through the others parked there; the area then hits those that still stand, like every other unit around the target |
 | Carrier sunk | The same as for an airfield |
 | Reinforcements from the map edge | Announced two rounds before as today, they fly in and land on an own base (D-28); without an own base they do not arrive and the report says so (proposal) |
 | Nearest base full after a loss | The emergency flight takes the next base with a free seat |
@@ -663,9 +670,17 @@ The valid state is 9.1. What was replaced on the way is in 9.3; the IDs stay, th
 | D-35 | Numbers change only if a defender with fitting air defence and a similar investment has no chance; a side without air defence may well lose | Owner and author |
 | D-03 | Concept first, no code changes before approval | Owner |
 
-### 9.2 Proposed, not yet confirmed
+**Approval**
 
-These come from the author and the reviewers. The owner has not said yes or no to them ([Q-16](#15-open-questions)).
+| ID | Decision | Rationale |
+|---|---|---|
+| D-47 | Go: the concept is built completely (2026-12-27) | Owner |
+| D-48 | The defence view shows the enemy's reaches only of players one is at war with ([Q-15](#15-open-questions)) | Owner |
+| D-49 | The proposals and readings of 9.2 apply ([Q-16](#15-open-questions)) | Owner |
+
+### 9.2 Proposals, confirmed by the owner
+
+These come from the author and the reviewers. The owner confirmed them with the Go: they apply ([Q-16](#15-open-questions)).
 P-14 was dropped, it contradicted D-38.
 
 | ID | Proposal | Where |
@@ -947,8 +962,8 @@ flowchart TD
 | Q-12 | Does air defence fire only when it reaches the target, or also at aircraft that pass it on the way? | (a) only at the target; (b) along the whole flight path | | | Closed: (b) (D-38) |
 | Q-13 | Is the reach of the mobile radar against stealth aircraft too short? | (a) as today; (b) base 7 | | | Closed: (b) (D-42) |
 | Q-14 | A tower's reach looks almost like the area of one's own land. Does the reach of air defence need its own look? | (a) as a tower today; (b) its own look | | | Closed: (b) (D-43) |
-| Q-15 | Whose reaches does the defence view show? | (a) only of players one is at war with; (b) of all known players | (a), the UX reviewer agrees. Under (a) the air defence of a player at peace, which fires at a detected stealth aircraft (P-16), shows only in the preview of the flight | Stage 2 | Open |
-| Q-16 | Does the owner confirm the proposals and readings of [9.2](#92-proposed-not-yet-confirmed)? | all, or with changes | all | Stage 1 | Open |
+| Q-15 | Whose reaches does the defence view show? | (a) only of players one is at war with; (b) of all known players | (a), the UX reviewer agrees. Under (a) the air defence of a player at peace, which fires at a detected stealth aircraft (P-16), shows only in the preview of the flight | Stage 2 | Closed: (a) (D-48) |
+| Q-16 | Does the owner confirm the proposals and readings of [9.2](#92-proposals-confirmed-by-the-owner)? | all, or with changes | all | Stage 1 | Closed: all (D-49) |
 
 ## 16. Implementation plan
 
@@ -963,8 +978,8 @@ players or the campaign broken. Stage 5 follows after that merge, while the owne
 | 4 | Campaign missions and test bots | All missions winnable by the test bots | Missions without aircraft, except where airfields are captured | 1, 3 |
 | 5 | A few balance runs, after the merge | A defender with fitting air defence can hold (D-35) | The rules; only numbers change | 1 to 4 merged |
 
-**Approval gate.** `Not approved yet`. The owner answered the design questions on 2026-12-26 and 2026-12-27 but has
-not given a Go. Nothing is built before an explicit "Go" of the owner.
+**Approval gate.** `Approved`. The owner answered the design questions on 2026-12-26 and 2026-12-27 and gave the Go
+on 2026-12-27 (D-47), with the answers to Q-15 and Q-16.
 
 **Slicing into pull requests** (against the feature branch):
 
@@ -1069,6 +1084,8 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Consolidated: decisions grouped, proposals in one list (9.2), replaced ones apart (9.3); helicopters and drones named for carriers; contradictions fixed (parked aircraft, patrol, air defence order, preview, report, glossary); images 1, 2, 5 and 7 show the current numbers. |
 | 2026-12-27 | Last check by the second opinion worked in; the bonus against parked aircraft comes through the counter types (D-46). |
 | 2026-12-27 | The owner confirmed that counter: factor 2.5 and no own defence, only against the parked target (D-46). |
+| 2026-12-27 | The owner gave the Go: enemy reaches only for war enemies (Q-15), the proposals of 9.2 apply (Q-16) (D-47 to D-49). |
+| 2026-12-27 | Stages 1 to 4 built; the old movement and fuel of aircraft are removed, an attack helicopter no longer detects submarines. |
 
 ## 20. References
 

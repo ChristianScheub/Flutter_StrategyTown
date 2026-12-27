@@ -124,7 +124,7 @@ class CombatRunner extends ChangeNotifier {
       agent.playTurn(session);
       _reportedPlayer = me;
       final n = session.accepted.values.fold<int>(0, (a, b) => a + b);
-      final attacks = session.accepted['attack'] ?? 0;
+      final attacks = (session.accepted['attack'] ?? 0) + (session.accepted['airAttack'] ?? 0);
       final done = (orders: tr('combatRunner:orders', count: n), attacks: tr('combatRunner:attacks', count: attacks));
       _tally = tr('combatRunner:tally', args: {'orders': done.orders, 'attacks': done.attacks});
       _report = tr('combatRunner:report', args: {'turn': state.turn, 'orders': done.orders, 'attacks': done.attacks});

@@ -4,6 +4,7 @@ import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/map/tile_map.dart';
 import '../../models/units/unit.dart';
+import 'air_intel.dart';
 import 'doctrine.dart';
 import 'fort_memory.dart';
 import 'land_set.dart';
@@ -91,6 +92,9 @@ class AiMemory {
   int landOtherTurn = -1000;
   Position? landOtherFrom;
 
+  /// Tiles (by key) of remembered buildings an air strike found gone: not aimed at until something is seen there.
+  final Set<int> airGhosts = {};
+
   /// The airlift: the last drop (round, target city, paratroopers),
   /// the round until which a city is left alone after a drop on it failed,
   /// and how many more paratroopers it is given per failed drop (tile key).
@@ -161,6 +165,12 @@ class AiMemory {
   /// The round in which this player last saw a stealth unit of another player (an exposed submarine in its perception) or was the victim of a
   /// covert intrusion (stage 2, `CovertModule.note`); 0: never. The detectors and the research of `sonar` are wished for a while after it.
   int stealthSeen = 0;
+
+  /// The enemy aircraft seen or met lately and where they struck (see [AirIntel]).
+  final AirIntel air = AirIntel();
+
+  /// Where and in which round an enemy submarine was last seen: the sub hunters patrol there.
+  (Position, int)? submarineSeen;
 
   /// The hunt over the water (on trial, see HuntModule): what it goes for
   /// (a rival's city, or land to look at) and the water by it; the land my

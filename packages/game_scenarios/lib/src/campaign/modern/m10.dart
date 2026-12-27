@@ -30,7 +30,7 @@ final portAmbry = mission(
       .rows,
   sides: [
     player([
-      city(4, 14, level: 4), library(3, 14), barracks(4, 12), airbase(6, 16), Piece.building(BuildingType.harbour, 7, 10),
+      city(4, 14, level: 4), library(3, 14), barracks(4, 12), Piece.building(BuildingType.airfield, 6, 16, level: 10), Piece.building(BuildingType.harbour, 7, 10),
       farm(2, 11), farm(2, 13), farm(2, 15), farm(2, 17),
       unit(UnitType.commander, 5, 14, 'commander'),
       Piece.unit(UnitType.carrier, 8, 6),

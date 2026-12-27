@@ -2,6 +2,7 @@
 /// small view-models, read from the game's own tables and objects.
 library;
 
+import '../../rules/stealth_rules.dart';
 import '../../rules/espionage_rules.dart';
 import '../../rules/fog_of_war.dart';
 import '../../rules/unit_upgrade_rules.dart';
@@ -53,6 +54,8 @@ class UnitMatchup {
 /// What a unit can do besides fighting with its numbers. [UnitNote.value] is
 /// the number of the ones that have one.
 enum UnitAbility {
+  /// The tiles within which it finds a stealth aircraft (less than its detection range: the target hides).
+  findsStealth,
   foundsCity,
   laysMines,
   clearsMines,
@@ -123,9 +126,6 @@ class UnitProfile {
   /// Tiles it sees, null where it sees as far as everything does.
   final int? sight;
 
-  /// Tiles an aircraft may end a round from its base (0: no limit).
-  final int fuel;
-
   /// Where it is trained.
   final List<UnitTraining> trainers;
 
@@ -158,7 +158,6 @@ class UnitProfile {
     this.defence,
     this.range,
     this.sight,
-    this.fuel = 0,
     this.trainers = const [],
     this.strongAgainst = const [],
     this.weakAgainst = const [],
@@ -195,7 +194,6 @@ class UnitProfile {
       defence: combat != null && !spec.expendable ? combat.defenseValue : null,
       range: armed || spec.nuclearBlast ? combat!.attackRange : null,
       sight: spec.vision > 0 ? Vision.sight + spec.vision : null,
-      fuel: spec.fuel,
       trainers: trainersOf(type),
       strongAgainst: counter == null ? const [] : _matchups(counter.strongAgainst, spec, strong: true),
       weakAgainst: counter == null ? const [] : _matchups(counter.weakAgainst, spec, strong: false),
@@ -303,6 +301,8 @@ class UnitProfile {
       if (spec.missileClass == MissileClass.cruise) const UnitNote(UnitAbility.cruiseMissile),
       if (spec.missileClass == MissileClass.ballistic) const UnitNote(UnitAbility.ballisticMissile),
       if (spec.stealth != null) ...const [UnitNote(UnitAbility.hidden), UnitNote(UnitAbility.crossesBorders)],
+      if (spec.detects[StealthMedium.lowObservable] case final base? when base > 0)
+        UnitNote(UnitAbility.findsStealth, StealthRules.stealthAircraftRange(base)),
       for (final e in spec.detects.entries)
         UnitNote(
             switch (e.key) {

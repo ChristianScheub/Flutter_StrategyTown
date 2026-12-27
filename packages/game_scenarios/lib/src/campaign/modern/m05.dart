@@ -19,7 +19,7 @@ final wrongStrike = mission(
       .rows,
   sides: [
     player([
-      library(2, 12), airbase(6, 12),
+      library(2, 12), Piece.building(BuildingType.airfield, 6, 12, level: 10),
       unit(UnitType.commander, 3, 12, 'commander'),
       ...block(UnitType.reconDrone, 6, 8, 4, wide: 4, tag: 'eyes'),
       ...block(UnitType.combatDrone, 6, 15, 6, wide: 3, tag: 'eyes'),
@@ -32,7 +32,7 @@ final wrongStrike = mission(
       house(16, 11), Piece.unit(UnitType.farmer, 15, 10), Piece.unit(UnitType.farmer, 17, 12),
     ], modernTechs, enemyFood),
     scripted('launchers', 'Launcher group', SeatRole.guard, [
-      for (final (x, y) in [(18, 3), (18, 20), (20, 6), (20, 17)]) Piece.unit(UnitType.rocketLauncher, x, y, tag: 'launchers'),
+      for (final (x, y) in [(18, 4), (18, 19), (19, 7), (19, 16)]) Piece.unit(UnitType.rocketLauncher, x, y, tag: 'launchers'),
       Piece.unit(UnitType.samLauncher, 19, 4, tag: 'airdefence'), Piece.unit(UnitType.samLauncher, 19, 19, tag: 'airdefence'),
       Piece.unit(UnitType.mobileFlak, 20, 11, tag: 'airdefence'),
     ], modernTechs, enemyFood),
@@ -47,9 +47,10 @@ final wrongStrike = mission(
       NamedPlace('market_town', 16, 11, stages: {'check'}),
     ],
     stages: [
-      // With every drone shot down, any other fighter may go and look: the mission never gets stuck.
+      // A scouting flight over the town looks. With every drone shot down, a fighter on foot may go and look: the mission
+      // never gets stuck.
       const Stage('check', [
-        Goal('check', AnyOf([GroupIn({'eyes'}, _town), AllOf([Not(GroupLeft({'eyes'})), Units(area: _town)])])),
+        Goal('check', AnyOf([Scouted(_town), AllOf([Not(GroupLeft({'eyes'})), Units(area: _town)])])),
       ]),
       // The flank column has to be beaten too, however early the launchers were hit.
       const Stage('real', [Goal('real', GroupBeaten('launchers')), Goal('flank', GroupBeaten('column'))]),

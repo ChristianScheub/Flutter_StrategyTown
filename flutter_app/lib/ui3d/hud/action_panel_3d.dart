@@ -13,6 +13,7 @@ import '../../widgets/founding_view.dart';
 
 import '../render/resource_look.dart';
 import '../render/defense_view.dart';
+import 'reach_legend.dart';
 import '../render/claim_preview.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import '../../services/wall_chain.dart';
@@ -23,6 +24,7 @@ import 'selection_bar.dart';
 import 'tile_strip_3d.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
+import 'hangar_section.dart';
 import 'unit_counter_lines.dart';
 import 'stealth_lines.dart';
 import 'spy_action.dart';
@@ -36,7 +38,6 @@ import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
-import '../../l10n/engine_labels.dart';
 import '../../l10n/player_names.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
@@ -191,6 +192,9 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   /// Beside what an own building does (its rally point): it makes the card no taller, so the actions stay in view.
   final Widget? buildingExtra;
 
+  /// The aircraft of the selected base, with their orders; it is handed the way to the tiles (to build more).
+  final Widget Function(VoidCallback showTiles)? hangar;
+
   /// The parts of [extra] for the line of a phone held sideways: [leadExtra] (the wall plan) stands before the tiles,
   /// in view without swiping, [trailExtra] (the switches) after them.
   final Widget? leadExtra, trailExtra;
@@ -245,6 +249,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     this.travelButtonsExtra = 0,
     this.topBanner,
     this.buildingExtra,
+    this.hangar,
     this.leadExtra,
     this.trailExtra,
     this.travelStatus,
@@ -429,6 +434,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
         ActionError.capitalClaim => _tr(context, 'actionCards:countdownRunning'),
         ActionError.capitalStands => _tr(context, 'actionCards:capitalStays'),
         ActionError.plague => _tr(context, 'actionCards:noGrowthPlague'),
+        ActionError.aircraftAboard => _tr(context, 'actionCards:aircraftAboard'),
         _ => _tr(context, 'actionCards:notPossible'),
       };
 
@@ -450,6 +456,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
       ActionError.wonderMissing => 'needsManhattan',
       ActionError.cityTooSmall => 'needsCityLevel5',
       ActionError.plague => 'noGrowthPlague',
+      ActionError.aircraftAboard => 'aircraftAboard',
       _ => null,
     };
     return key == null ? null : _tr(context, 'tileReason:$key');
@@ -917,7 +924,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   /// The tiles of this selection were not away at the last [build].
   bool _wereOpen = false;
 
-  bool get _tilesAway => _crowded ? !_opened : _folded || (_quiet && !_opened);
+  /// The aircraft of a base stand in the place of the tiles until those are asked for.
+  bool get _tilesAway => _crowded ? !_opened : _folded || ((_quiet || widget.hangar != null) && !_opened);
 
   /// The height of a row of tiles with the line around it.
   double _tileRowHeight(BuildContext context) =>
@@ -1062,10 +1070,16 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ]));
     // A waiting unit's question on a low screen: first, and read from the top.
     final asks = widget.statusWaits && widget.travelStatus != null && mine && unit != null && size.height < 560;
+    // Upright, its title and types come first; on a flat screen it is one row at the end.
+    final hangarAbove = !cardOpen && !_info && widget.hangar != null && _tilesAway && size.height >= 500;
     final above = cardOpen ? const <Widget>[] : <Widget>[
       if (asks) widget.travelStatus!,
       if (_info) line(_infoPanel(unit, building, big, mine, threat, breach)),
       if (unit != null && widget.topBanner != null) widget.topBanner!,
+      // How far it reaches, with the patterns of the map: not behind "Info".
+      // (an airfield's own, beside its hangar, where the sheet is tall enough for both)
+      if (!_info && mine && (widget.hangar == null || (building != null && size.height >= 700)) && _reachesOf(unit, building).isNotEmpty)
+        line(ReachLines(_reachesOf(unit, building), color: HudStyle.text)),
       // Standing in reach of an enemy tower: what its shot does tonight.
       if (!_info && threat > 0)
         warning(Icons.castle_rounded, Ui3dTheme.towerFire, context.t('actionPanel:towerReach', args: {'hit': threat}),
@@ -1078,6 +1092,13 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         warning(Icons.flight_rounded, HudStyle.gold, context.t('actionPanel:needsAirfield')),
       if (!asks && mine && unit != null && widget.travelStatus != null) widget.travelStatus!,
       if (extra != null && !(_crowded ? !_opened : _folded) && !inline) line(extra),
+      // (last: it stays in view where the lines over it scroll)
+      if (!_info && widget.hangar != null && _tilesAway)
+        line(widget.hangar!(() => setState(() {
+              _folded = false;
+              _opened = true;
+              _infoChosen = false;
+            }))),
     ];
     final rows = <Widget>[
       if (infoScrolls && card != null) card,
@@ -1105,10 +1126,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         // "Info" is opened); the bar keeps its place.
         if (rows.isNotEmpty)
           Flexible(
-            child: _info || asks
-                // "Info" (and a question) reads from the top and says when there is more below.
+            child: _info || asks || hangarAbove
+                // "Info" (and a question, and a hangar) reads from the top and says when there is more below.
                 ? ScrollHint(
-                    key: ValueKey(_info ? 'over-info' : 'over-asks'),
+                    key: ValueKey(_info ? 'over-info' : (asks ? 'over-asks' : 'over-hangar')),
                     child: Column(
                         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))
                 : SingleChildScrollView(
@@ -1227,6 +1248,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         ),
       );
 
+  List<TowerReach> _reachesOf(Unit? unit, Building? building) => building != null
+      ? DefenseView.reachesOf(widget.gameState, building)
+      : unit == null
+          ? const []
+          : DefenseView.reachesOfUnit(widget.gameState, unit);
+
   /// A city goes by its name.
   String _nameOf(Unit? unit, Building? building) =>
       (unit == null ? null : widget.unitTitle ?? unit.type.nameIn(context)) ??
@@ -1301,7 +1328,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               } else if (_tilesAway) {
                 _folded = false;
                 _opened = true;
-              } else if (_quiet) {
+              } else if (_quiet || widget.hangar != null) {
+                // (a hangar puts the tiles away by itself: folding here says nothing about other selections)
                 _opened = false;
               } else {
                 _folded = true;
@@ -1553,7 +1581,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 if (building != null) _LevelBadge(level: building.level),
                 if (unit != null && mine) ...[
                   _ActionPips(left: unit.actionsLeft, half: unit.halfPoint, max: unit.maxActions),
-                  if (unit.canMove && !unit.spec.expendable)
+                  if (unit.canMove && !unit.spec.expendable && !AirBases.isBased(unit))
                     Text(context.t('actionPanel:moves',
                         count: MovementRules.reachBudget(widget.gameState, unit),
                         args: {'own': unit.moveHalves * MovementRules.strideOf(widget.gameState, unit)})),
@@ -1576,13 +1604,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   Text(context.t('actionPanel:areaAttack', args: {'range': unit.spec.splash})),
                 if (unit.spec.amphibious)
                   Text(context.t('actionPanel:amphibious')),
-                if (mine && unit.spec.hangar > 0)
-                  Text(context.t('actionPanel:hangar', args: {
-                    'used': AirRules.seatsUsed(widget.gameState, unit),
-                    'total': AirRules.seatsOf(widget.gameState, unit)})),
-                if (mine && unit.isAir)
-                  if (AirRules.nearestBase(widget.gameState, unit) case final base?)
-                    Text(context.t('actionPanel:airbase', args: {'base': airBaseText(base)})),
+                if (mine && AirBases.isBased(unit)) Text(airBaseLine(context, widget.gameState, unit)),
                 // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
                 StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],
@@ -1602,6 +1624,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 const SizedBox(height: 3),
                 FireStats.tower(fire, color: HudStyle.muted, size: 12),
               ],
+              if (mine && building != null && DefenseView.reachesOf(widget.gameState, building).isNotEmpty)
+                ReachLines(DefenseView.reachesOf(widget.gameState, building), color: HudStyle.muted),
+              if (mine && building == null && unit != null && DefenseView.reachesOfUnit(widget.gameState, unit).isNotEmpty)
+                ReachLines(DefenseView.reachesOfUnit(widget.gameState, unit), color: HudStyle.muted),
               if (BuildingFall.note(building, mine: mine) case final note?) ...[
                 const SizedBox(height: 3),
                 Text(note,

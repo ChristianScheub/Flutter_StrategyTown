@@ -1,6 +1,8 @@
+import 'air/air_bases.dart';
 import '../models/same_entry.dart';
 import 'dart:typed_data';
 import '../models/list_changes.dart';
+import '../models/buildings/airfield.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/defensive_tower.dart';
 import '../models/buildings/flak_tower.dart';
@@ -13,6 +15,9 @@ import '../models/map/position.dart';
 import '../models/units/unit.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'air/air_defence.dart';
+import 'air/air_ground.dart';
+import 'air/air_patrols.dart';
 import 'city_fall.dart';
 import 'diplomacy_rules.dart';
 import 'event_rules.dart';
@@ -40,12 +45,12 @@ class CombatRules {
 
   /// The hostile unit [attacker] would hit on [pos]: it must be allowed to
   /// (aircraft only by anti-air units), and fighters pick aircraft first.
-  static Unit? targetAt(GameState state, Unit attacker, Position pos) {
+  static Unit? targetAt(GameState state, Unit attacker, Position pos, {Set<String>? hidden}) {
     final x = pos.x, y = pos.y;
     // The first aircraft standing there, else the first unit: what the sort
     // below gives as long as it sorts by insertion (up to 32 entries, where
     // equal entries keep their order). More hits on one tile take the sort.
-    Unit? first, firstAir;
+    Unit? first, firstAir, parked;
     var count = 0;
     final units = state.units;
     // The units on the tile, in list order.
@@ -55,9 +60,11 @@ class CombatRules {
     final here = _order;
     // A player cannot target what its side does not see (6.2.2 rule 8): the stealth units that no detector of the attacker's side found
     // are left out, whoever asks (the rules choose on the real state). Empty, and no look at all, when no stealth unit is on the map.
-    final concealed = StealthRules.anyStealth(units)
-        ? StealthRules.concealedFrom(state, Vision.sideOf(state, attacker.ownerID))
-        : const <String>{};
+    // [hidden] is asked by a flight: what is concealed from it is settled from its base, not from next to the target.
+    final concealed = hidden ??
+        (StealthRules.anyStealth(units)
+            ? StealthRules.concealedFrom(state, Vision.sideOf(state, attacker.ownerID))
+            : const <String>{});
     // Units of one owner stand together on a tile: the war check is made
     // once per run of owners.
     String? lastOwner;
@@ -75,7 +82,12 @@ class CombatRules {
       if (lastWar &&
           !state.isEmbarked(u.id) &&
           (concealed.isEmpty || !concealed.contains(u.id)) &&
-          CombatSystem.canHit(attacker, u)) {
+          CombatSystem.canHitIn(state, attacker, u)) {
+        if (u.isAir && AirGround.isParked(state, u)) {
+          // Troops on an airfield are hit before the aircraft parked there; of those the weakest first.
+          if (parked == null || u.currentHealth < parked.currentHealth) parked = u;
+          continue;
+        }
         first ??= u;
         if (u.isAir) firstAir ??= u;
         if (count < hits.length) {
@@ -86,6 +98,7 @@ class CombatRules {
         count++;
       }
     }
+    if (count == 0) return parked;
     if (count <= 32) return firstAir ?? first;
     final candidates = hits.sublist(0, count);
     candidates.sortSame((a, b) =>
@@ -387,15 +400,22 @@ class CombatRules {
     return out;
   }
 
-  /// Whether [attacker] could attack [target] right now.
+  /// Whether [attacker] could attack [target] right now with the command `Attack` (never an aircraft with a base: it flies
+  /// an air order).
   static bool canAttack(GameState state, Unit attacker, Position target) {
+    if (AirBases.isBased(attacker)) return false;
+    // Patrolling aircraft are where their patrol is, as in [attack].
+    state = AirPatrols.deployed(state);
     final cap = attacker.combatCapability;
     if (cap == null || !attacker.canAct || SwimRules.isSwimming(state, attacker) || !StrikeRules.canLaunch(state, attacker)) {
       return false;
     }
     if (!cap.canAttackAt(attacker.position, target)) return false;
     if (attacker.spec.nuclearBlast) return state.map.isValidPosition(target);
-    if (targetAt(state, attacker, target) != null) return true;
+    if (targetAt(state, attacker, target) case final defender?) {
+      // A unit that fired at passing aircraft has no shot left for them.
+      return !(defender.isAir && AirDefence.units.contains(attacker.type) && (state.shotsUsed[attacker.id] ?? 0) > 0);
+    }
     if (attacker.spec.role == CombatRole.gas) return false;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
     return building != null &&
@@ -415,6 +435,7 @@ class CombatRules {
       t == BuildingType.defensiveTower ||
       t == BuildingType.fortress ||
       t == BuildingType.flakTower ||
+      t == BuildingType.airfield ||
       t == BuildingType.cityCenter;
 
   /// Whether [b] is in breach: its health is below a quarter of its maximum
@@ -434,7 +455,16 @@ class CombatRules {
   /// (by melee units only; ranged units can only hit units and walls).
   /// An attack uses up all remaining action points.
   static ActionResult attack(
-      GameState state, String playerId, String unitId, Position target) {
+      GameState state, String playerId, String unitId, Position target, {Set<String>? hidden}) {
+    // Patrolling aircraft are where their patrol is.
+    final there = AirPatrols.deployed(state);
+    final result = _attack(there, playerId, unitId, target, hidden);
+    if (identical(there, state)) return result;
+    return result.ok ? ActionResult.ok(AirPatrols.recalled(result.state, state)) : ActionResult.fail(state, result.error!);
+  }
+
+  static ActionResult _attack(
+      GameState state, String playerId, String unitId, Position target, Set<String>? hidden) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (unit.combatCapability == null) {
@@ -453,15 +483,21 @@ class CombatRules {
     }
 
     GameState next;
-    final defender = targetAt(state, unit, target);
+    final defender = targetAt(state, unit, target, hidden: hidden);
+    // A unit that fires at passing aircraft has one shot a round, whether it takes it on the way or with this attack.
+    final flak = defender != null && defender.isAir && AirDefence.units.contains(unit.type);
+    if (flak && (state.shotsUsed[unitId] ?? 0) > 0) return ActionResult.fail(state, ActionError.cannotAct);
     if (defender != null) {
-      next = CombatSystem.performAttack(state, unit, defender, spentId: unit.spec.expendable ? null : unit.id);
+      next = CombatSystem.performAttack(state, unit, defender, spentId: unit.spec.expendable ? null : unit.id, hidden: hidden);
       if (unit.spec.expendable) return ActionResult.ok(_consume(next, unit));
       if (!identical(next, state) && unit.spec.role == CombatRole.gas) {
         next = DiplomacyRules.recordChemicalAttack(next, playerId, defender.ownerID);
       }
       // The attacker is spent in the same copy (unless nothing happened).
-      if (!identical(next, state)) return ActionResult.ok(_exposedBy(next, unit));
+      if (!identical(next, state)) {
+        if (flak) next = next.copyWith(shotsUsed: {...next.shotsUsed, unitId: 1});
+        return ActionResult.ok(_exposedBy(next, unit));
+      }
     } else {
       if (unit.spec.role == CombatRole.gas) return ActionResult.fail(state, ActionError.nothingToAttack);
       final building = hostileBuildingAt(state, playerId, target);
@@ -642,6 +678,7 @@ class CombatRules {
       DefensiveTower() => DefensiveTower(
           id: building.id, position: building.position, baseAttackValue: building.baseAttackValue, ownerID: newOwner),
       FlakTower() => FlakTower(id: building.id, position: building.position, ownerID: newOwner),
+      Airfield() => Airfield(id: building.id, position: building.position, ownerID: newOwner),
       _ => Fortress(id: building.id, position: building.position, ownerID: newOwner),
     };
     fresh = ResearchRules.shapeNewBuilding(state, newOwner, fresh);
@@ -655,6 +692,20 @@ class CombatRules {
   static int _levelAfterCapture(Building b) {
     final l = b.effectiveLevel ~/ TowerBalance.captureLevelDivisor;
     return l < 1 ? 1 : l;
+  }
+
+  /// [state] after the share [share] of an attack of [unit] hit the airfield [field] (what an attack had left after the
+  /// aircraft parked on it). A melee unit does not demolish.
+  static GameState airfieldHit(GameState state, Unit unit, Building field, double share) {
+    final full = unit.type == UnitType.virtualTower
+        ? ResearchRules.towerDamage(state, unit.ownerID, unit.combatCapability!.attackValue)
+        : damageToBuilding(state, unit, field);
+    var health = field.currentHealth - (full * share).round();
+    if (health <= 0) {
+      if (!isMeleeCapturer(unit)) return StrikeRules.onBuildingLost(state.withoutBuilding(field), field);
+      health = 1;
+    }
+    return state.copyWith(buildings: buildingsReplaced(state.buildings, field.id, (b) => b.copyWith(currentHealth: health)));
   }
 
   static GameState _damageWall(GameState state, Unit attacker, Wall wall) {

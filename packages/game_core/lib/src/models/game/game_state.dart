@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../same_entry.dart';
 import 'fog_memory.dart';
+import 'air_state.dart';
 import 'scenario_state.dart';
 import '../../rules/objectives/objective_library.dart';
 import '../id_table.dart';
@@ -152,6 +153,13 @@ class GameState extends Equatable {
   /// play styles (decision D-62).
   final Map<String, String> aiStyles;
 
+  /// Aircraft on patrol (in the order they took off) and the areas scouting flights uncovered; both end at their owner's next turn.
+  final List<Patrol> patrols;
+  final List<Reveal> reveals;
+
+  /// The shots air defence has used this round (building or unit id -> shots); they come back when the round ends.
+  final Map<String, int> shotsUsed;
+
   /// Only in the game as one player knows it (`Perception`): the players
   /// still in the game, whose units and buildings may be out of sight, so
   /// they do not look eliminated. Null in the game itself; never saved.
@@ -193,6 +201,9 @@ class GameState extends Equatable {
     this.scenario,
     this.aiStyles = const {},
     this.playersIn,
+    this.patrols = const [],
+    this.reveals = const [],
+    this.shotsUsed = const {},
   });
 
   factory GameState.initial() {
@@ -265,6 +276,9 @@ class GameState extends Equatable {
     ScenarioState? scenario,
     Map<String, String>? aiStyles,
     Set<String>? playersIn,
+    List<Patrol>? patrols,
+    List<Reveal>? reveals,
+    Map<String, int>? shotsUsed,
   }) {
     return GameState(
       map: map ?? this.map,
@@ -298,6 +312,9 @@ class GameState extends Equatable {
       fogMemory: fogMemory ?? this.fogMemory,
       scenario: scenario ?? this.scenario,
       aiStyles: aiStyles ?? this.aiStyles,
+      patrols: patrols ?? this.patrols,
+      reveals: reveals ?? this.reveals,
+      shotsUsed: shotsUsed ?? this.shotsUsed,
       playersIn: playersIn ?? this.playersIn,
     );
   }
@@ -1115,6 +1132,8 @@ class GameState extends Equatable {
     return copyWith(
       units: units.where((u) => !out.contains(u.ownerID)).toList(),
       buildings: buildings.where((b) => !out.contains(b.ownerID)).toList(),
+      patrols: patrols.any((p) => out.contains(p.ownerId)) ? [for (final p in patrols) if (!out.contains(p.ownerId)) p] : null,
+      reveals: reveals.any((r) => out.contains(r.playerId)) ? [for (final r in reveals) if (!out.contains(r.playerId)) r] : null,
     );
   }
 
@@ -1137,6 +1156,8 @@ class GameState extends Equatable {
     // action points back.
     final raining = s.events.effects.any((e) => e.kind == EventKind.plague);
     final zones = HealZones.of(s);
+    // Asked before the orders are given back: who flew is not repaired.
+    final flown = AirRules.flown(s);
     final newUnits = HealingRules.heal(s._resetUnitActions(), zones.zoneOf,
         fractionFor: (owner) => ResearchRules.healFraction(s, owner),
         healsAnywhere: (owner) => ResearchRules.healsAnywhere(s, owner),
@@ -1146,7 +1167,7 @@ class GameState extends Equatable {
 
     // Buildings set to repair themselves take their tenth of health as the
     // new round begins: that is the round's repair (no second one by hand).
-    return BuildRules.autoRepairAll(AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1)))
+    return BuildRules.autoRepairAll(AirRules.endOfRound(s.copyWith(units: newUnits, turn: turn + 1, shotsUsed: const {}), flown: flown))
         .cleanedCargo()
         .withHomelessTracked()
         .withDiplomacyAged()
@@ -1437,6 +1458,9 @@ class GameState extends Equatable {
       if (capitalEra.isNotEmpty) 'capitalEra': capitalEra,
       if (repaired.isNotEmpty) 'repaired': repaired,
       if (autoRepair.isNotEmpty) 'autoRepair': autoRepair.toList()..sort(),
+      if (patrols.isNotEmpty) 'patrols': [for (final p in patrols) p.toJson()],
+      if (reveals.isNotEmpty) 'reveals': [for (final r in reveals) r.toJson()],
+      if (shotsUsed.isNotEmpty) 'shotsUsed': shotsUsed,
       'diplomacy': diplomacy.toJson(),
       if (withView && history.isNotEmpty) 'history': [for (final r in history) r.toJson()],
       // Only in games with fog of war, so other games stay as they were.
@@ -1445,7 +1469,7 @@ class GameState extends Equatable {
       if (!researchVictory) 'researchVictory': false,
       if (eventFrequency.isOn) 'eventFrequency': eventFrequency.name,
       if (skyFrequency.isOn) 'skyFrequency': skyFrequency.name,
-      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty || events.capitalNews.isNotEmpty))) 'events': events.toJson(withLog: withView),
+      if (!events.isEmpty || (withView && (events.log.isNotEmpty || events.promotions.isNotEmpty || events.captures.isNotEmpty || events.expulsions.isNotEmpty || events.capitalNews.isNotEmpty || events.airFlights.isNotEmpty || events.airNoBase.isNotEmpty))) 'events': events.toJson(withLog: withView),
       if (scenario != null) 'scenario': scenario!.toJson(),
       if (aiStyles.isNotEmpty) 'aiStyles': {for (final k in (aiStyles.keys.toList()..sort())) k: aiStyles[k]},
       if (withFogMemory && fogOfWar && fogMemory.values.any((m) => !m.isEmpty))
@@ -1531,6 +1555,9 @@ class GameState extends Equatable {
           e.key: e.value as int,
       },
       autoRepair: {for (final id in (json['autoRepair'] as List<dynamic>? ?? const [])) id as String},
+      patrols: [for (final p in (json['patrols'] as List<dynamic>? ?? const [])) Patrol.fromJson(p as Map<String, dynamic>)],
+      reveals: [for (final r in (json['reveals'] as List<dynamic>? ?? const [])) Reveal.fromJson(r as Map<String, dynamic>)],
+      shotsUsed: {for (final e in (json['shotsUsed'] as Map<String, dynamic>? ?? const {}).entries) e.key: e.value as int},
       history: [
         for (final r in (json['history'] as List<dynamic>? ?? const []))
           RoundStats.fromJson(r as Map<String, dynamic>),
@@ -1699,6 +1726,9 @@ class GameState extends Equatable {
     fogMemory,
     scenario,
     aiStyles,
+    patrols,
+    reveals,
+    shotsUsed,
   ];
 }
 

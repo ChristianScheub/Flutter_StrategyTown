@@ -61,13 +61,21 @@ void main() {
       expect(StealthRules.concealedFrom(s, sideOf(s, me)), {sub.id});
     });
 
-    test('the attack helicopter (4) and the patrol bomber (6) detect submerged units; an ordinary warship does not', () {
+    test('the ASW helicopter (4) and the patrol bomber (6) detect submerged units on patrol only; an ordinary warship does not', () {
       final sub = make(UnitType.submarine, 0, 0, foe);
-      bool found(UnitType hunter, int d) => StealthRules.concealedFrom(world(units: [sub, make(hunter, d, 0, me)]), sideOf(world(), me)).isEmpty;
-      expect(found(UnitType.attackHelicopter, 2), isTrue, reason: '4 - 2');
-      expect(found(UnitType.attackHelicopter, 3), isFalse);
+      bool found(UnitType hunter, int d, {bool patrol = true}) {
+        final plane = make(hunter, d, 0, me);
+        var s = world(units: [sub, plane]);
+        if (patrol && AirBases.isBased(plane)) s = s.copyWith(patrols: [Patrol(unitId: plane.id, ownerId: me, centre: plane.position)]);
+        return StealthRules.concealedFrom(s, sideOf(world(), me)).isEmpty;
+      }
+
+      expect(found(UnitType.aswHelicopter, 2), isTrue, reason: '4 - 2');
+      expect(found(UnitType.aswHelicopter, 3), isFalse);
       expect(found(UnitType.patrolBomber, 4), isTrue, reason: '6 - 2');
       expect(found(UnitType.patrolBomber, 5), isFalse);
+      expect(found(UnitType.patrolBomber, 2, patrol: false), isFalse, reason: 'a parked aircraft has no detection of its own');
+      expect(found(UnitType.patrolBomber, 1, patrol: false), isTrue, reason: 'next to it');
       expect(found(UnitType.warship, 2), isFalse);
       expect(found(UnitType.warship, 1), isTrue, reason: 'next to it');
     });

@@ -16,6 +16,7 @@ class DemolishConfirm {
   static String? blocked(ActionError? e) => switch (e) {
         null => null,
         ActionError.cannotDemolish => tr('buildingDemolish:cityCentreStays'),
+        ActionError.aircraftAboard => tr('buildingDemolish:aircraftAboard'),
         ActionError.capitalStands => tr('buildingDemolish:capitalStays'),
         ActionError.capitalClaim => tr('buildingDemolish:countdownRunning'),
         ActionError.cannotAct => tr('buildingDemolish:noActionsLeft'),

@@ -15,7 +15,7 @@ enum TravelRefusal {
   /// Not a unit of the current, human player.
   notYours,
 
-  /// Aircraft (fuel) and units on board a boat are not sent this way.
+  /// Aircraft and units on board a boat are not sent this way.
   notSupported,
 
   /// The unit cannot stand on that tile (water for a land unit, land for a

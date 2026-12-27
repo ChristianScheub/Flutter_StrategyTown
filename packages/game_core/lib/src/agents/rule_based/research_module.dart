@@ -1,3 +1,4 @@
+import '../../models/units/unit_spec.dart';
 import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
@@ -138,22 +139,22 @@ class ResearchModule {
       return BuildingType.harbour;
     }
     // One airfield per few cities, and another when the aircraft cannot reach
-    // the target from the ones it has (fuel range plus a drop of 4).
+    // the target from the ones it has (a bomber's radius).
     final airfields = v.buildingCount(BuildingType.airfield);
     final goal = _airGoal(v, v.myCities.first.position);
     final tooFar = goal != null &&
         airfields > 0 &&
         v.myBuildings
             .where((b) => b.type == BuildingType.airfield)
-            .every((b) => b.position.manhattanDistance(goal) > 14);
+            .every((b) => b.position.manhattanDistance(goal) > UnitSpecs.of(UnitType.bomber).radius);
     if (done.contains('flight') &&
         airfields < (tooFar ? 3 : (1 + v.myCities.length ~/ 4).clamp(1, 3)) &&
         v.army.length >= 4) {
       return BuildingType.airfield;
     }
     if (done.contains('anti_air') &&
-        v.enemyAirSeen &&
-        v.buildingCount(BuildingType.flakTower) < v.myCities.length.clamp(1, 3)) {
+        mem.air.airSeen(v) &&
+        v.buildingCount(BuildingType.flakTower) < mem.air.flakTowersWanted(v)) {
       return BuildingType.flakTower;
     }
     // The data centre of a level that hacks, once `cyber_warfare` is known (stage 4, `CyberModule`).
@@ -381,7 +382,7 @@ class ResearchModule {
   }
 
   /// A site for an airfield as near the target as my cities allow (so the
-  /// fuel range and the paratroopers' jump reach it), outside tower fire.
+  /// radius of the aircraft and the paratroopers' jump reach it), outside tower fire.
   Position? _airfieldSite(AiView v, Unit builder, MapScan scan) {
     final goal = _airGoal(v, builder.position);
     final cities = [...v.myCities.where((c) => !v.underTowerFire(c.position))];

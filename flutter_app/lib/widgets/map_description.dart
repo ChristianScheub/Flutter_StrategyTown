@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:game_core/game_core.dart';
 
 import '../services/auto_harvest/auto_travel_service.dart';
+import '../ui3d/render/air_bases_view.dart';
 import '../ui3d/render/building_eras.dart';
 import '../ui3d/render/event_marks.dart';
 import 'explore_marks.dart';
@@ -18,6 +19,18 @@ class MapDescription {
   final TileMap map;
   final List<Unit> units;
   final List<Building> buildings;
+
+  /// The aircraft on their bases: not among [units] and [enemyUnits], the base carries their number.
+  final List<AirBaseBadge> airBases;
+
+  /// The reach of the flight whose target is being picked: its base and radius (null: none).
+  final (Position, int)? flight;
+
+  /// The areas patrolling fighters intercept in: their centre, and whether the patrol is one's own.
+  final List<(Position, bool, int)> patrolAreas;
+
+  /// The chosen target of an order of aircraft that is no attack: a light crosshair (an attack has the red one).
+  final Position? airAim;
   final Position cameraPosition;
   final String? selectedUnitId;
 
@@ -107,6 +120,10 @@ class MapDescription {
     required this.map,
     required this.units,
     required this.buildings,
+    this.airBases = const [],
+    this.flight,
+    this.patrolAreas = const [],
+    this.airAim,
     required this.cameraPosition,
     this.selectedUnitId,
     this.picksTile = false,

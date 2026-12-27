@@ -8,6 +8,7 @@ import '../models/units/unit_factory.dart';
 import '../models/units/unit_spec.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
+import 'air/air_bases.dart';
 import 'naval_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
@@ -58,6 +59,11 @@ class TrainingRules {
     if (spawn == null) {
       return ActionResult.fail(
           state, NavalRules.seaIsClosed(state, building.position, playerId) ? ActionError.borderClosed : ActionError.noSpawnTile);
+    }
+    if (building.type == BuildingType.airfield &&
+        AirBases.isBased(UnitFactory.createUnit(unitType, spawn, ownerID: playerId)) &&
+        AirBases.freeSeatsAt(state, playerId, spawn) == 0) {
+      return ActionResult.fail(state, ActionError.airfieldFull);
     }
     var paid = resources;
     for (final entry in cost.entries) {

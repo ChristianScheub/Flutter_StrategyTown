@@ -1,5 +1,107 @@
 {
   "en": {
+    "airReport": {
+      "ownPatrol": "Your patrol: {{name}} intercepted (−{{damage}} HP)",
+      "foePatrol": "Enemy patrol: your {{name}} intercepted (−{{damage}} HP)",
+      "ownFlak": "Your flak: {{name}} hit (−{{damage}} HP)",
+      "foeFlak": "Enemy flak: your {{name}} hit (−{{damage}} HP)",
+      "ownPatrolDown": "Your patrol: {{name}} shot down",
+      "foePatrolDown": "Enemy patrol: your {{name}} shot down",
+      "ownFlakDown": "Your flak: {{name}} shot down",
+      "foeFlakDown": "Enemy flak: your {{name}} shot down",
+      "strikeHurt": "Air strike: {{troop}} −{{damage}} HP",
+      "strikeLost": "Air strike: {{troop}} lost",
+      "strikeHurtRepaired": "Air strike: {{troop}} −{{damage}} HP (net, after self-repair)",
+      "noBase": "Reinforcements cancelled, no base: {{name}} ×{{count}}."
+    },
+    "air": {
+      "build": "Build",
+      "full": "Full",
+      "relocateToAirfield": "Relocate {{count}} aircraft to the airfield.",
+      "relocateToAirfield_plural": "Relocate {{count}} aircraft to the airfield.",
+      "relocateToCarrier": "Relocate {{count}} aircraft to the carrier.",
+      "relocateToCarrier_plural": "Relocate {{count}} aircraft to the carrier.",
+      "hintTitle": "Aircraft",
+      "hint": "Aircraft stand on their base. Tap the number with the plane.",
+      "hangar": "Aircraft {{used}}/{{seats}}",
+      "empty": "No aircraft here yet.",
+      "ready": "{{ready}} of {{total}} ready",
+      "squad": "Send {{count}}",
+      "fewer": "One fewer",
+      "more": "One more",
+      "flown": "Already flown",
+      "details": "Details",
+      "pickBase": "Tap a lit base.",
+      "noBase": "No other base in range.",
+      "confirm": {
+        "relocate": "Relocate",
+        "attack": "Attack",
+        "scout": "Scout",
+        "patrol": "Start patrol",
+        "jump": "Jump",
+        "airlift": "Fly"
+      },
+      "order": {
+        "relocate": "Relocate",
+        "attack": "Attack",
+        "scout": "Scout",
+        "patrol": "Patrol",
+        "jump": "Jump",
+        "airlift": "Airlift"
+      },
+      "inHangar": "Aircraft ({{count}})",
+      "base": "Base: {{base}} · radius {{range}}",
+      "noBaseBuild": "No base: build an airfield.",
+      "move": "Move",
+      "pickTile": "Tap a tile.",
+      "noTarget": "Nothing to attack in range.",
+      "title": {
+        "attack": "Air strike",
+        "scout": "Scouting: {{what}}",
+        "patrol": "Patrol: {{what}}",
+        "jump": "Transport plane · {{count}} paratrooper",
+        "airlift": "Airlift: units ×{{count}}",
+        "jump_plural": "Transport plane · {{count}} paratroopers"
+      },
+      "target": "Target: {{name}}",
+      "reveals": "Reveals {{radius}} tiles around it until your next turn.",
+      "area": "Area with a radius of {{radius}} tiles.",
+      "intercepts": "Intercepts attackers until your next turn.",
+      "watches": "Watches the area until your next turn.",
+      "flak": "Flak: {{count}} hit (−{{damage}} HP)",
+      "flak_plural": "Flak: {{count}} hits (−{{damage}} HP)",
+      "fighters": "Interceptors: {{count}} hit (−{{damage}} HP)",
+      "fighters_plural": "Interceptors: {{count}} hits (−{{damage}} HP)",
+      "lost": "Aircraft lost: {{count}}",
+      "unknown": "Unknown defence is possible.",
+      "escorts": "Escort fighters: {{count}}",
+      "close": "Close",
+      "falls": "Destroyed: {{name}} ×{{count}}",
+      "left": "{{name}}: {{after}} of {{max}} HP left",
+      "exploring": "{{count}} exploring by itself",
+      "pickLanding": "Tap a free tile (up to {{radius}} tiles).",
+      "pickDrop": "Where to? Tap a free tile.",
+      "pickTroops": "Whom to take? Tap your troops.",
+      "noTroops": "No troops in range.",
+      "chosen": "{{count}} of {{seats}} chosen",
+      "next": "Next",
+      "actNextRound": "They act from the next round."
+    },
+    "reach": {
+      "hitsGround": "Hits ground troops",
+      "hitsAir": "Hits aircraft",
+      "findsStealth": "Finds stealth",
+      "you": "You",
+      "enemy": "Enemy",
+      "legend": "Legend",
+      "knownOnly": "Known only, there may be more.",
+      "cardGround": "Range against ground troops: {{count}} tile.",
+      "cardGround_plural": "Range against ground troops: {{count}} tiles.",
+      "cardAir": "Range against aircraft: {{count}} tile.",
+      "cardAir_plural": "Range against aircraft: {{count}} tiles.",
+      "cardStealth": "Finds stealth: {{count}} tile.",
+      "cardStealth_plural": "Finds stealth: {{count}} tiles."
+    },
     "music": {
       "title": "Music",
       "on": "Play music",
@@ -229,7 +331,7 @@
       "scoutPlane": {
         "name": "Scout Plane",
         "name_plural": "Scout Planes",
-        "description": "An unarmed plane that sees far. It has to stay within reach of a base."
+        "description": "An unarmed plane that sees far. It flies out from its base, looks and returns."
       },
       "fighter": {
         "name": "Propeller Fighter",
@@ -254,7 +356,7 @@
       "paratrooper": {
         "name": "Paratrooper",
         "name_plural": "Paratroopers",
-        "description": "Infantry that can jump several tiles from its transport."
+        "description": "Infantry that can jump from a transport plane far behind the lines."
       },
       "architect": {
         "name": "Architect",
@@ -293,7 +395,7 @@
       "attackHelicopter": {
         "name": "Attack Helicopter",
         "name_plural": "Attack Helicopters",
-        "description": "Hunts armour from the air and can spot submarines."
+        "description": "Hunts armour from the air."
       },
       "submarine": {
         "name": "Submarine",
@@ -627,14 +729,14 @@
       "airfield": {
         "name": "Airfield",
         "name_plural": "Airfields",
-        "description": "Builds and refuels aircraft",
-        "details": "Aircraft are built, refuel and heal here, and must end their round within fuel range of one. Higher levels widen that range."
+        "description": "Builds and houses aircraft",
+        "details": "Home of your aircraft. They are built and repaired here and start from here. Higher levels add seats and health, from level 8 its own flak."
       },
       "flakTower": {
         "name": "Flak Tower",
         "name_plural": "Flak Towers",
         "description": "Shoots down aircraft in range",
-        "details": "Fires once at the end of every round at an enemy aircraft within {{range}} tiles. It ignores ground units, and also weakens cruise missiles."
+        "details": "Fires at enemy aircraft within {{range}} tiles: as they fly past and, with shots left, at the end of the round. It ignores ground units, and also weakens cruise missiles."
       },
       "housing": {
         "name": "Housing",
@@ -884,7 +986,7 @@
       },
       "flight": {
         "name": "Flight",
-        "description": "Unlocks the airfield (trains aircraft, refuels them) and the scout plane. Aircraft must end a round within fuel range of an airfield."
+        "description": "Unlocks the airfield and the scout plane. Aircraft start from the airfield and return to it after each order."
       },
       "fighters": {
         "name": "Fighters",
@@ -904,7 +1006,7 @@
       },
       "paratroopers": {
         "name": "Paratroopers",
-        "description": "Unlocks the paratrooper: trained at the airfield, jumps off a transport plane up to 4 tiles away."
+        "description": "Unlocks the paratrooper: trained at the airfield, jumps from a transport plane far behind the lines."
       },
       "maritime_patrol": {
         "name": "Maritime patrol",
@@ -1429,7 +1531,7 @@
         "actions": "Actions",
         "upkeep": "Food / round",
         "sight": "Sight",
-        "fuel": "Fuel range"
+        "radius": "Radius"
       },
       "ability": {
         "foundsCity": "Founds cities",
@@ -1451,15 +1553,17 @@
         "hidden": "Hidden until detected",
         "crossesBorders": "Can cross closed borders unseen",
         "detectsSubmarines": "Detects submarines (range {{value}})",
+        "findsStealth": "Finds stealth: {{value}} tile.",
+        "findsStealth_plural": "Finds stealth: {{value}} tiles.",
         "detectsStealthAircraft": "Detects stealth aircraft (range {{value}})",
         "detectsInfiltrators": "Detects infiltrators (range {{value}})",
         "carries": "Carries {{value}} land units",
-        "dropsFar": "Can jump {{value}} tiles from its transport",
+        "dropsFar": "Jumps {{value}} tiles from a boat; from a plane anywhere you can see within its radius",
         "landsReady": "Landing costs only one action",
         "swims": "Swims: one water tile a round",
         "needsRunway": "Loads and unloads on own airfields only",
         "airbase": "Airbase for {{value}} aircraft",
-        "fuelLimit": "Must end rounds within {{value}} tiles of an airfield or carrier",
+        "airBase": "Starts from an airfield or carrier, radius {{value}} tiles",
         "gathers": "Gathers {{amount}} {{resource}} per action"
       },
       "domain": {
@@ -1528,8 +1632,9 @@
         "trainingDiscount": "Training {{value}} % cheaper",
         "yieldBonus": "+{{value}} % yield",
         "people": "{{value}} people",
-        "fuelRange": "+{{value}} tile of fuel range",
-        "fuelRange_plural": "+{{value}} tiles of fuel range",
+        "seats": "+{{value}} seat",
+        "seats_plural": "+{{value}} seats",
+        "range": "Range {{value}} tiles",
         "cityRadius": "City radius {{value}}",
         "peopleNeeded": "Needs {{value}} people",
         "claimRadius": "Claims land {{value}} tiles around"
@@ -1697,8 +1802,8 @@
         "defence": "Defence",
         "defenceText": "−{{step}} % a point, at most −{{cap}} %",
         "rulesTitle": "Good to know",
-        "rule1": "You can only attack players you are at war with (a nuclear warhead is the exception). Aircraft can only be hit by units that shoot at the sky.",
-        "rule2": "Where several units stand on a tile, one takes the hit, an aircraft first.",
+        "rule1": "You can only attack players you are at war with (a nuclear warhead is the exception). Flying aircraft can only be hit by units that shoot at the sky. On the ground at an airfield every unit can hit them.",
+        "rule2": "Where several units stand on a tile, one takes the hit, an aircraft first. Exception, airfields: troops first, then the parked aircraft, then the airfield.",
         "rule3": "Area weapons also hit other enemies nearby with {{splash}} % of the damage.",
         "matchupsTitle": "Matchups to remember",
         "defenceTitle": "Extra defence points",
@@ -1837,7 +1942,7 @@
       },
       "seaair": {
         "title": "Sea and air",
-        "subtitle": "Ships, transports, fuel, airfields",
+        "subtitle": "Ships, transports, aircraft and their bases",
         "intro": "Ships stay on water. Aircraft fly over everything but need a base.",
         "seaTitle": "At sea",
         "sea1": "A harbour builds your ships. It stands on or next to your city, by open water.",
@@ -1846,10 +1951,10 @@
         "carriersTitle": "Transports",
         "places": "{{count}} land units",
         "airTitle": "In the air",
-        "air1": "A plane has to end the round within its fuel range of your airfield or a carrier. Otherwise it loses {{fuelLoss}} % of its health.",
-        "air2": "An airfield adds one tile of range for every two of its levels and repairs the planes on it.",
+        "air1": "Every aircraft belongs to an airfield or a carrier. Each round it carries out one order within its radius and returns. Only aircraft that did not fly this round are repaired.",
+        "air2": "An airfield holds {{seats}} planes and one more for every further level.",
         "air3": "A carrier holds {{hangar}} planes, more with navy mastery.",
-        "air4": "Paratroopers jump farther than others step. A transport plane loads and unloads on an airfield."
+        "air4": "A transport plane loads and unloads on your airfield. Paratroopers can also jump from it onto free tiles you can see within its radius."
       },
       "missiles": {
         "title": "Missiles and nuclear weapons",
@@ -2615,13 +2720,11 @@
       "enemy": "Enemy",
       "moves": "Moves {{count}} tile, {{own}} on your land",
       "moves_plural": "Moves {{count}} tiles, {{own}} on your land",
-      "needsAirfield": "Needs an airfield. Only paratroopers can jump here.",
+      "needsAirfield": "Needs an airfield to load and unload.",
       "runwayReady": "Runway ready for boarding and unloading.",
       "helicopterLoads": "Can load and unload without a runway.",
       "areaAttack": "Area attack: half damage to eligible enemies within {{range}} of the target.",
       "amphibious": "Amphibious: swims one water tile a round; stepping into water ends the turn. Landing from a boat costs one action.",
-      "hangar": "Hangar {{used}}/{{total}}",
-      "airbase": "Airbase: {{base}}",
       "less": "Less",
       "details": "Details",
       "actionsLeft": "{{left}} of {{max}} actions left",
@@ -2731,8 +2834,8 @@
       "takeArchitect": "Take an architect into this city and build the {{name}} from its build menu.",
       "firstPromotion": "First promotion",
       "promotionCoach": "Units earn XP in fights: Veteran at {{veteran}} (+8 % attack), Elite at {{elite}} (+15 % attack, +1 defence). The sign shows on the map, recruits have none.",
-      "defenceNoTowers": "Defence view: you have no towers yet.",
-      "defenceReach": "Defence view: reach of your {{count}} tower.",
+      "defenceNoTowers": "Defence view: you have no defences yet.",
+      "defenceReach": "Defence view: reach of {{count}} defence.",
       "defenceOff": "Defence view off.",
       "gameQuickSaved": "Game quick-saved",
       "loaded": "Loaded: {{name}}",
@@ -2761,7 +2864,7 @@
       "ai": "AI",
       "nextPlayer": "Next Player",
       "eraGiftWaiting_plural": "Era gift waiting: {{count}} free mastery levels",
-      "defenceReach_plural": "Defence view: reach of your {{count}} towers.",
+      "defenceReach_plural": "Defence view: reach of {{count}} defences.",
       "wallsUpgraded_plural": "{{count}} walls upgraded"
     },
     "gameScreenArmy": {
@@ -2817,17 +2920,11 @@
       "hpValue": "HP: {{current}}/{{max}}",
       "atkValue": "ATK: {{value}}",
       "defValue": "DEF: {{value}}",
-      "fuelAirbase": "⛽ Airbase: {{base}}. Fuel range {{range}}, {{slack}} remaining.",
-      "fuelNoAirfield": "⛽ No airfield: it loses half its health every round. Build an airfield.",
-      "fuelRange": "⛽ Fuel range {{range}} (more around upgraded airfields). Airfield {{away}} tiles away",
-      "fuelMore": ", {{count}} more tile possible.",
-      "fuelMore_plural": ", {{count}} more tiles possible.",
-      "fuelOut": ": out of range, it loses half its health at the end of the round.",
-      "needsAirfield": "Needs an airfield. Only paratroopers can jump here.",
+      "needsAirfield": "Needs an airfield to load and unload.",
       "runwayNeeded": "Runway needed for boarding and ordinary unloading.",
       "cargo": "Cargo: {{have}}/{{max}}",
       "boardHint": "Move a land unit next to it and tap it to board.",
-      "unloadHint": "{{units}}. Tap a passenger, then free land beside the transport to unload (paratroopers jump up to 4 tiles).",
+      "unloadHint": "{{units}}. Tap a passenger, then free land beside the transport to unload. A transport plane unloads on your airfield only.",
       "demolishTip": "Removes the building, nothing is paid back",
       "layMine": "Lay mine\n({{cost}})",
       "damBuild": "Dam {{dir}}\n({{cost}})",
@@ -3042,7 +3139,6 @@
       "onlyOf": "Only {{movers}} of {{chosen}} can get there this turn; {{stay}} stay.",
       "alreadyThere": "Your {{names}} already stand there.",
       "buildingThere": "Your {{building}} is there.",
-      "seat": "This move takes the seat of {{name}} at ({{x}}, {{y}}).",
       "nextToEnemy": "Next to the enemy: they can be attacked there in their turn.",
       "selectThem": "Select them",
       "moveButton": "Move ({{movers}})",
@@ -3103,8 +3199,8 @@
     "gameHud": {
       "startedAgi": "{{name}} started AGI II.",
       "defence": "Defence",
-      "hideTowerReach": "Hide tower reach",
-      "showTowerReach": "Show the reach of your towers",
+      "hideTowerReach": "Hide the reaches",
+      "showTowerReach": "Show the reaches of defences",
       "foodDetail": "+{{income}} income, −{{upkeep}} upkeep per round",
       "perRoundDetail": "+{{n}} per round from your buildings",
       "playing": "Playing: {{name}}",
@@ -3391,7 +3487,7 @@
       "roleUniversity": "Researches technology",
       "roleMarket": "Trades resources",
       "roleHarbour": "Builds boats",
-      "roleAirfield": "Builds and refuels aircraft",
+      "roleAirfield": "Builds and houses aircraft",
       "roleDam": "Holds back water",
       "roleWarehouse": "Stores goods",
       "roleSawmill": "More wood",
@@ -4224,6 +4320,8 @@
       "readyNoTask": "Ready, no task",
       "noneInField": "None in the field",
       "inFieldNoEnemy": "In the field, no enemy near",
+      "aircraft": "Aircraft",
+      "airReady": "{{ready}} of {{total}} ready",
       "sendTo": "Send to…",
       "marching": "Marching · {{count}} order",
       "marching_plural": "Marching · {{count}} orders",
@@ -4664,6 +4762,7 @@
       "noWebgl": "This device cannot show the 3D map."
     },
     "tileReason": {
+      "aircraftAboard": "Aircraft here",
       "notOnCityTiles": "City tile",
       "halfActionLeft": "Half action",
       "noActionsLeft": "No actions",
@@ -4693,6 +4792,7 @@
       "tooClose": "Too close"
     },
     "actionCards": {
+      "aircraftAboard": "There are still aircraft here. Relocate them first.",
       "halfActionLeft": "Only half an action left",
       "buildSoon": "{{name}} need {{needed}} actions. It can build next round.",
       "farmsNeed": "Farms need a wheat field.",
@@ -4803,7 +4903,7 @@
       "roleUniversity": "Researches one technology at a time",
       "roleMarket": "Trades one resource for another",
       "roleHarbour": "Builds boats",
-      "roleAirfield": "Builds and refuels aircraft",
+      "roleAirfield": "Builds and houses aircraft",
       "roleDam": "Lets land units cross the water",
       "roleWarehouse": "Stores goods",
       "roleSawmill": "Raises the wood your lumber camps bring",
@@ -4880,6 +4980,8 @@
       "lastCity": "Their last city: you take all their stores ({{loot}})",
       "lootShare": "Loot: {{loot}} (1/{{cities}} of their stores)",
       "levelHealthGarrison": "Level {{level}} → {{after}}, health {{hp}}/{{max}}, no garrison",
+      "levelHealth": "Level {{level}} → {{after}}, health {{hp}}/{{max}}",
+      "parkedLost": "Aircraft parked there are lost.",
       "theirCapital": "Their capital: hold it for {{rounds}} rounds and their realm is yours",
       "capitalBack": "Your capital: the countdown ends",
       "capitalReturns": "The capital of {{loser}}, your ally: it goes back to them",
@@ -5004,13 +5106,13 @@
       "noFood": "no food",
       "causeUnknown": "cause unknown",
       "lostUnits": "Lost: {{count}} {{troop}} · {{why}}",
-      "hurtUnits": "{{count}} {{troop}} −{{damage}} hp · {{why}}",
+      "hurtUnits": "{{count}} {{troop}} −{{damage}} hp · {{why}}",
       "buildingDestroyed": "Lost: {{name}} destroyed",
       "notRetaken": "{{city}} was lost. AI defends will not retake it.",
       "buildingTaken": "{{who}} took your {{name}}",
-      "buildingHurt": "{{name}} −{{damage}} hp",
-      "buildingHurtRepaired": "{{name}} −{{damage}} hp (net, after self-repair)",
-      "enemyHurtByTower": "Enemy {{unit}} −{{damage}} hp · in reach of your tower",
+      "buildingHurt": "{{name}} −{{damage}} hp",
+      "buildingHurtRepaired": "{{name}} −{{damage}} hp (net, after self-repair)",
+      "enemyHurtByTower": "Enemy {{unit}} −{{damage}} hp · in reach of your tower",
       "landGrew": "Your land grew by {{count}} tile",
       "landGrew_plural": "Your land grew by {{count}} tiles",
       "landShrank": "Your land shrank by {{count}} tile",
@@ -5295,6 +5397,7 @@
     "autoExplore": {
       "needsBase": "{{name}} needs an airfield or carrier: exploring stopped",
       "finished": "{{name}} has seen all it can reach: exploring finished",
+      "finishedAir": "{{name}}: nothing new in reach. Auto-explore stopped.",
       "cityFound": "{{name}}: a city of {{owner}} at {{at}}"
     },
     "exploreMode": {
@@ -5601,9 +5704,13 @@
       "unitIdle": "{{count}} {{unit}} idle",
       "workersIdle": "{{count}} workers idle",
       "near": "Near {{tile}}",
+      "airfieldNear": "Airfield near {{city}}",
+      "onCarrier": "Aircraft carrier",
+      "airReady": "{{count}} aircraft ready",
       "seaAir": "At sea and in the air"
     },
     "buildingDemolish": {
+      "aircraftAboard": "There are still aircraft here. Relocate them first.",
       "tearDown": "Tear down {{name}}",
       "cityCentreStays": "The city centre stays",
       "capitalStays": "The capital cannot be torn down",
@@ -5624,13 +5731,13 @@
       "maxLevelOf": "Max level ({{level}})",
       "harbourNow": "Boats trained here {{discount}} cheaper",
       "barracksNow": "Training {{discount}} cheaper",
-      "airfieldNow": "Aircraft fuel range +{{range}} around this airfield",
       "bonusNow": "{{kind}} +{{share}} (the best 3 count)",
-      "fuelNext": "Aircraft fuel range +{{from}} → +{{to}}",
-      "fuelNowStep": "Aircraft fuel range +{{now}} (+{{next}} at level {{level}})",
       "bonusFood": "Food",
       "bonusWood": "Wood",
-      "bonusStoneIron": "Stone and iron"
+      "bonusStoneIron": "Stone and iron",
+      "airfieldNow": "{{seats}} seats for aircraft",
+      "seatsNext": "Seats {{from}} → {{to}}",
+      "seatsFlak": "Seats {{from}} → {{to}} · own flak from level {{level}}"
     },
     "claimPreview": {
       "gain": "+{{count}} tiles",
@@ -6105,6 +6212,13 @@
       "nothingToAttack": "There is nothing to attack",
       "cannotCaptureAtRange": "A ranged unit cannot take over a building",
       "swimming": "You can't attack from the water. Go ashore first.",
+      "airfieldFull": "Airfield is full",
+      "aircraftAboard": "There are still aircraft here. Relocate them first.",
+      "carrierFull": "Carrier is full",
+      "alreadyFlown": "Already flown",
+      "noOverflight": "Peaceful land: no overflight",
+      "noAirBase": "No base. Move the aircraft to an airfield or carrier.",
+      "notEnoughFreeTiles": "Not enough free tiles for the jump",
       "alreadyBuilt": "You already have as many of these as allowed",
       "noLibrary": "Needs a library",
       "universityBusy": "The university is busy",
@@ -6222,12 +6336,6 @@
       "lowObservable": "low observable units within {{range}} tiles",
       "infiltrator": "infiltrator units within {{range}} tiles"
     },
-    "engineAirBase": {
-      "airfield": "airfield, {{count}} tile",
-      "airfield_plural": "airfield, {{count}} tiles",
-      "carrier": "carrier, seat {{seat}}/{{seats}}, {{count}} tile",
-      "carrier_plural": "carrier, seat {{seat}}/{{seats}}, {{count}} tiles"
-    },
     "engineCityRank": {
       "village": "Village",
       "town": "Town",
@@ -6284,6 +6392,7 @@
       "armour": "{{pc}} attack and health of armour units",
       "navy": "{{pc}} attack and health of navy units",
       "air": "{{pc}} attack and health of air units",
+      "airRadius": "{{pc}} attack and health of air units, radius +1",
       "siege": "{{pc}} attack and health of siege units, {{pc}} damage against buildings",
       "fortification": "{{pc}} tower damage, {{pc}} tower health, {{pc}} wall health",
       "navyHangar": "{{pc}} attack and health of navy units, +1 hangar seat per carrier"
@@ -8200,7 +8309,7 @@
           "fast": "Win by round 34"
         },
         "hint": {
-          "airship": "End each round with the airship near the airfield."
+          "airship": "Send the airship to scout behind the ridge: that finds their battery."
         },
         "lose": {
           "1": "Fewer than 12 units are left",
@@ -8292,7 +8401,7 @@
           "trapped": "Destroy the trapped spearhead",
           "relief": "Beat the relief force",
           "tanks": "Lose no more than 2 tanks",
-          "fast": "Win by round 44"
+          "fast": "Win by round 56"
         },
         "hint": {
           "tanks": "Tanks first, infantry close behind them."
@@ -8374,7 +8483,7 @@
           "airfield": "Take their airfield",
           "rear": "Destroy the paratroopers behind you",
           "city": "Lose no farm, barracks or city",
-          "fast": "Win by round 42"
+          "fast": "Win by round 46"
         },
         "hint": {
           "home": "Leave a guard at home; anti-tank guns belong in the pass."
@@ -8491,11 +8600,11 @@
         "goal": {
           "fields": "Destroy their two airfields",
           "battery": "Destroy the coastal battery",
-          "air": "Lose at most 5 aircraft",
+          "air": "Lose at most 8 aircraft",
           "harbour": "Lose at most 2 ships"
         },
         "hint": {
-          "fighters": "Fighters first, then bombers on the fields."
+          "fighters": "All your aircraft against the flak towers first, then against enemy fighters, then bombers on the fields."
         },
         "lose": {
           "1": "Your harbour is destroyed",
@@ -8543,7 +8652,7 @@
           "fast": "Win by round 26"
         },
         "hint": {
-          "planes": "Bombs can wreck the towers. Bring the planes home after each drop."
+          "planes": "Nobody jumps onto land you cannot see: send the scout plane over the towers first. Bombs can wreck the towers."
         },
         "lose": {
           "1": "Fewer than 6 paratroopers are left",
@@ -8574,7 +8683,7 @@
           "fast": "Win by round 60"
         },
         "hint": {
-          "ships": "Bombers and howitzers break the bunkers: they outrange your ships."
+          "ships": "Howitzers break the bunkers, bombers those near your airfield. Both outrange your ships."
         },
         "lose": {
           "1": "Fewer than 20 units are left",
@@ -8678,7 +8787,7 @@
         "story": "Rockets have hit your harbours, and people who were unloading food are dead. The harbour towns are angry and afraid. Called back to your drones, you are expected to answer today.",
         "brief": "Intelligence says the launchers are in the market town. Look before you strike, then find the real ones before time runs out.",
         "goal": {
-          "check": "Reach the market town with a drone",
+          "check": "Scout the market town from the air",
           "real": "Strike called off: destroy the 4 real launchers",
           "flank": "Beat the flank column",
           "bombers": "Lose at most 2 bombers",
@@ -9358,6 +9467,108 @@
     }
   },
   "de": {
+    "airReport": {
+      "ownPatrol": "Deine Patrouille: {{name}} abgefangen (−{{damage}} LP)",
+      "foePatrol": "Feindpatrouille: dein {{name}} abgefangen (−{{damage}} LP)",
+      "ownFlak": "Deine Flak: {{name}} getroffen (−{{damage}} LP)",
+      "foeFlak": "Feindflak: dein {{name}} getroffen (−{{damage}} LP)",
+      "ownPatrolDown": "Deine Patrouille: {{name}} abgeschossen",
+      "foePatrolDown": "Feindpatrouille: dein {{name}} abgeschossen",
+      "ownFlakDown": "Deine Flak: {{name}} abgeschossen",
+      "foeFlakDown": "Feindflak: dein {{name}} abgeschossen",
+      "strikeHurt": "Luftangriff: {{troop}} −{{damage}} LP",
+      "strikeLost": "Luftangriff: {{troop}} verloren",
+      "strikeHurtRepaired": "Luftangriff: {{troop}} −{{damage}} LP (netto, nach Selbstreparatur)",
+      "noBase": "Verstärkung entfällt, keine Basis: {{name}} ×{{count}}."
+    },
+    "air": {
+      "build": "Bauen",
+      "full": "voll",
+      "relocateToAirfield": "{{count}} Flieger auf den Flugplatz verlegen.",
+      "relocateToAirfield_plural": "{{count}} Flieger auf den Flugplatz verlegen.",
+      "relocateToCarrier": "{{count}} Flieger auf den Träger verlegen.",
+      "relocateToCarrier_plural": "{{count}} Flieger auf den Träger verlegen.",
+      "hintTitle": "Flieger",
+      "hint": "Flieger stehen auf ihrer Basis. Tippe auf die Zahl mit dem Flugzeug.",
+      "hangar": "Flieger {{used}}/{{seats}}",
+      "empty": "Noch keine Flieger hier.",
+      "ready": "{{ready}} von {{total}} bereit",
+      "squad": "{{count}} fliegen",
+      "fewer": "Einen weniger",
+      "more": "Einen mehr",
+      "flown": "Schon geflogen",
+      "details": "Details",
+      "pickBase": "Tippe eine markierte Basis an.",
+      "noBase": "Keine andere Basis in Reichweite.",
+      "confirm": {
+        "relocate": "Verlegen",
+        "attack": "Angreifen",
+        "scout": "Aufklären",
+        "patrol": "Patrouillieren",
+        "jump": "Abspringen",
+        "airlift": "Ausfliegen"
+      },
+      "order": {
+        "relocate": "Verlegen",
+        "attack": "Angriff",
+        "scout": "Aufklärung",
+        "patrol": "Patrouille",
+        "jump": "Absprung",
+        "airlift": "Luftbrücke"
+      },
+      "inHangar": "Flieger ({{count}})",
+      "base": "Basis: {{base}} · Radius {{range}}",
+      "noBaseBuild": "Keine Basis: Baue einen Flugplatz.",
+      "move": "Bewegen",
+      "pickTile": "Tippe ein Feld an.",
+      "noTarget": "Kein Ziel in Reichweite.",
+      "title": {
+        "attack": "Luftangriff",
+        "scout": "Aufklärung: {{what}}",
+        "patrol": "Patrouille: {{what}}",
+        "jump": "Transportflugzeug · {{count}} Fallschirmjäger",
+        "airlift": "Luftbrücke: Einheiten ×{{count}}",
+        "jump_plural": "Transportflugzeug · {{count}} Fallschirmjäger"
+      },
+      "target": "Ziel: {{name}}",
+      "reveals": "Deckt {{radius}} Felder im Umkreis auf, bis du wieder am Zug bist.",
+      "area": "Gebiet mit {{radius}} Feldern Umkreis.",
+      "intercepts": "Fängt Angreifer ab, bis du wieder am Zug bist.",
+      "watches": "Überwacht das Gebiet, bis du wieder am Zug bist.",
+      "flak": "Flak: {{count}} Treffer (−{{damage}} LP)",
+      "flak_plural": "Flak: {{count}} Treffer (−{{damage}} LP)",
+      "fighters": "Abfangjäger: {{count}} Treffer (−{{damage}} LP)",
+      "fighters_plural": "Abfangjäger: {{count}} Treffer (−{{damage}} LP)",
+      "lost": "Flieger verloren: {{count}}",
+      "unknown": "Unbekannte Abwehr ist möglich.",
+      "escorts": "Begleitjäger: {{count}}",
+      "close": "Schließen",
+      "falls": "Zerstört: {{name}} ×{{count}}",
+      "left": "{{name}}: noch {{after}} von {{max}} LP",
+      "exploring": "{{count}} erkundet selbst",
+      "pickLanding": "Tippe ein freies Feld an (bis {{radius}} Felder).",
+      "pickDrop": "Wohin? Tippe ein freies Feld an.",
+      "pickTroops": "Wen abholen? Tippe deine Truppen an.",
+      "noTroops": "Keine Truppen in Reichweite.",
+      "chosen": "{{count}} von {{seats}} gewählt",
+      "next": "Weiter",
+      "actNextRound": "Sie handeln erst nächste Runde."
+    },
+    "reach": {
+      "hitsGround": "Trifft Bodentruppen",
+      "hitsAir": "Trifft Flugzeuge",
+      "findsStealth": "Findet Tarnkappe",
+      "you": "Du",
+      "enemy": "Gegner",
+      "legend": "Legende",
+      "knownOnly": "Nur Bekanntes, mehr ist möglich.",
+      "cardGround": "Reichweite gegen Bodentruppen: {{count}} Feld.",
+      "cardGround_plural": "Reichweite gegen Bodentruppen: {{count}} Felder.",
+      "cardAir": "Reichweite gegen Flugzeuge: {{count}} Feld.",
+      "cardAir_plural": "Reichweite gegen Flugzeuge: {{count}} Felder.",
+      "cardStealth": "Findet Tarnkappe: {{count}} Feld.",
+      "cardStealth_plural": "Findet Tarnkappe: {{count}} Felder."
+    },
     "music": {
       "title": "Musik",
       "on": "Musik spielen",
@@ -9587,7 +9798,7 @@
       "scoutPlane": {
         "name": "Aufklärer",
         "name_plural": "Aufklärer",
-        "description": "Ein unbewaffnetes Flugzeug mit großer Sichtweite. Muss in Reichweite einer Basis bleiben."
+        "description": "Ein unbewaffnetes Flugzeug, das weit sieht. Es startet von seiner Basis, klärt auf und kehrt zurück."
       },
       "fighter": {
         "name": "Jagdflugzeug",
@@ -9612,7 +9823,7 @@
       "paratrooper": {
         "name": "Fallschirmjäger",
         "name_plural": "Fallschirmjäger",
-        "description": "Infanterie, die mehrere Felder weit aus ihrem Transporter abspringen kann."
+        "description": "Infanterie, die weit hinter den Linien aus einem Transportflugzeug abspringen kann."
       },
       "architect": {
         "name": "Architekt",
@@ -9651,7 +9862,7 @@
       "attackHelicopter": {
         "name": "Kampfhubschrauber",
         "name_plural": "Kampfhubschrauber",
-        "description": "Jagt Panzerfahrzeuge aus der Luft und kann U-Boote aufspüren."
+        "description": "Jagt Panzerfahrzeuge aus der Luft."
       },
       "submarine": {
         "name": "U-Boot",
@@ -9985,14 +10196,14 @@
       "airfield": {
         "name": "Flugplatz",
         "name_plural": "Flugplätze",
-        "description": "Baut und betankt Flugzeuge",
-        "details": "Flugzeuge werden hier gebaut, betankt und repariert und müssen ihre Runde in Treibstoffreichweite eines Flugplatzes beenden. Höhere Stufen vergrößern diese Reichweite."
+        "description": "Baut und beherbergt Flieger",
+        "details": "Heimat deiner Flieger. Hier werden sie gebaut und repariert, und von hier starten sie. Höhere Stufen bringen mehr Plätze und Leben, ab Stufe 8 eigene Flak."
       },
       "flakTower": {
         "name": "Flakturm",
         "name_plural": "Flaktürme",
         "description": "Schießt Flugzeuge in Reichweite ab",
-        "details": "Feuert einmal am Ende jeder Runde auf ein feindliches Flugzeug innerhalb von {{range}} Feldern. Bodeneinheiten ignoriert er, Marschflugkörper schwächt er ebenfalls."
+        "details": "Schießt auf feindliche Flugzeuge im Umkreis von {{range}} Feldern: schon im Vorbeiflug und mit übrigen Schüssen am Rundenende. Bodeneinheiten ignoriert er, Marschflugkörper schwächt er ebenfalls."
       },
       "housing": {
         "name": "Wohnhaus",
@@ -10242,7 +10453,7 @@
       },
       "flight": {
         "name": "Luftfahrt",
-        "description": "Schaltet den Flugplatz (baut und betankt Flugzeuge) und den Aufklärer frei. Flugzeuge müssen ihre Runde in Treibstoffreichweite eines Flugplatzes beenden."
+        "description": "Schaltet den Flugplatz und den Aufklärer frei. Flieger starten vom Flugplatz und kehren nach jedem Auftrag dorthin zurück."
       },
       "fighters": {
         "name": "Jagdflieger",
@@ -10262,7 +10473,7 @@
       },
       "paratroopers": {
         "name": "Luftlandetruppen",
-        "description": "Schaltet den Fallschirmjäger frei: am Flugplatz ausgebildet, springt bis zu 4 Felder weit aus einem Transportflugzeug."
+        "description": "Schaltet den Fallschirmjäger frei: am Flugplatz ausgebildet, springt weit hinter den Linien aus einem Transportflugzeug ab."
       },
       "maritime_patrol": {
         "name": "Seeaufklärung",
@@ -10787,7 +10998,7 @@
         "actions": "Aktionen",
         "upkeep": "Nahrung / Runde",
         "sight": "Sicht",
-        "fuel": "Treibstoff"
+        "radius": "Radius"
       },
       "ability": {
         "foundsCity": "Gründet Städte",
@@ -10809,15 +11020,17 @@
         "hidden": "Verborgen, bis entdeckt",
         "crossesBorders": "Überquert geschlossene Grenzen unbemerkt",
         "detectsSubmarines": "Ortet U-Boote (Reichweite {{value}})",
+        "findsStealth": "Findet Tarnkappe: {{value}} Feld.",
+        "findsStealth_plural": "Findet Tarnkappe: {{value}} Felder.",
         "detectsStealthAircraft": "Ortet Tarnkappenflugzeuge (Reichweite {{value}})",
         "detectsInfiltrators": "Entdeckt Infiltratoren (Reichweite {{value}})",
         "carries": "Trägt {{value}} Landeinheiten",
-        "dropsFar": "Kann {{value}} Felder weit aus dem Transporter abspringen",
+        "dropsFar": "Springt vom Boot {{value}} Felder weit, aus dem Flugzeug überallhin in dessen Radius, wohin du siehst",
         "landsReady": "Landen kostet nur eine Aktion",
         "swims": "Schwimmt: ein Wasserfeld je Runde",
         "needsRunway": "Lädt und entlädt nur auf eigenen Flugplätzen",
         "airbase": "Stützpunkt für {{value}} Flugzeuge",
-        "fuelLimit": "Muss Runden im Umkreis von {{value}} Feldern um Flugplatz oder Träger beenden",
+        "airBase": "Startet von Flugplatz oder Träger, Radius {{value}} Felder",
         "gathers": "Sammelt {{amount}} {{resource}} pro Aktion"
       },
       "domain": {
@@ -10886,8 +11099,9 @@
         "trainingDiscount": "Ausbildung {{value}} % billiger",
         "yieldBonus": "+{{value}} % Ertrag",
         "people": "{{value}} Einwohner",
-        "fuelRange": "+{{value}} Feld Treibstoffreichweite",
-        "fuelRange_plural": "+{{value}} Felder Treibstoffreichweite",
+        "seats": "+{{value}} Platz",
+        "seats_plural": "+{{value}} Plätze",
+        "range": "Reichweite {{value}} Felder",
         "cityRadius": "Stadtradius {{value}}",
         "peopleNeeded": "Braucht {{value}} Einwohner",
         "claimRadius": "Beansprucht Land im Umkreis von {{value}} Feldern"
@@ -11055,8 +11269,8 @@
         "defence": "Abwehr",
         "defenceText": "−{{step}} % je Punkt, höchstens −{{cap}} %",
         "rulesTitle": "Gut zu wissen",
-        "rule1": "Du kannst nur Spieler angreifen, mit denen du im Krieg bist (Ausnahme: der Atomsprengkopf). Flugzeuge treffen nur Einheiten, die in die Luft schießen.",
-        "rule2": "Stehen mehrere Einheiten auf einem Feld, trifft es eine, Flugzeuge zuerst.",
+        "rule1": "Du kannst nur Spieler angreifen, mit denen du im Krieg bist (Ausnahme: der Atomsprengkopf). Fliegende Flugzeuge kann nur treffen, wer in die Luft schießt. Am Boden auf einem Flugplatz kann jede Einheit sie treffen.",
+        "rule2": "Stehen mehrere Einheiten auf einem Feld, trifft es eine, Flugzeuge zuerst. Ausnahme Flugplatz: erst die Truppen, dann die abgestellten Flieger, dann der Flugplatz.",
         "rule3": "Flächenwaffen treffen auch andere Feinde in der Nähe mit {{splash}} % des Schadens.",
         "matchupsTitle": "Wichtige Duelle",
         "defenceTitle": "Zusätzliche Abwehrpunkte",
@@ -11195,7 +11409,7 @@
       },
       "seaair": {
         "title": "See und Luft",
-        "subtitle": "Schiffe, Transporte, Treibstoff, Flugplätze",
+        "subtitle": "Schiffe, Transporte, Flieger und ihre Basen",
         "intro": "Schiffe bleiben auf dem Wasser. Flugzeuge fliegen über alles, brauchen aber eine Basis.",
         "seaTitle": "Auf See",
         "sea1": "Ein Hafen baut deine Schiffe. Er steht an oder neben deiner Stadt am offenen Wasser.",
@@ -11204,10 +11418,10 @@
         "carriersTitle": "Transporter",
         "places": "{{count}} Landeinheiten",
         "airTitle": "In der Luft",
-        "air1": "Ein Flugzeug muss die Runde in Treibstoffreichweite deines Flugplatzes oder eines Trägers beenden. Sonst verliert es {{fuelLoss}} % seiner LP.",
-        "air2": "Ein Flugplatz bringt je zwei Stufen ein Feld Reichweite mehr und repariert die Flugzeuge darauf.",
+        "air1": "Jeder Flieger gehört zu einem Flugplatz oder Träger. Pro Runde erledigt er einen Auftrag im Radius und kehrt zurück. Repariert wird nur, wer in dieser Runde nicht geflogen ist.",
+        "air2": "Ein Flugplatz hat {{seats}} Plätze und für jede weitere Stufe einen mehr.",
         "air3": "Ein Träger fasst {{hangar}} Flugzeuge, mit Marine-Meisterschaft mehr.",
-        "air4": "Fallschirmjäger springen weiter, als andere gehen. Ein Transportflugzeug lädt und entlädt auf einem Flugplatz."
+        "air4": "Ein Transportflugzeug lädt und entlädt auf deinem Flugplatz. Fallschirmjäger können auch aus ihm auf sichtbare freie Felder in seinem Radius abspringen."
       },
       "missiles": {
         "title": "Raketen und Atomwaffen",
@@ -11973,13 +12187,11 @@
       "enemy": "Feind",
       "moves": "Zieht {{count}} Feld, auf eigenem Land {{own}}",
       "moves_plural": "Zieht {{count}} Felder, auf eigenem Land {{own}}",
-      "needsAirfield": "Braucht einen Flugplatz. Nur Fallschirmjäger können hier abspringen.",
+      "needsAirfield": "Braucht einen Flugplatz zum Laden und Ausladen.",
       "runwayReady": "Landebahn bereit zum Einschiffen und Ausladen.",
       "helicopterLoads": "Kann ohne Landebahn ein- und ausladen.",
       "areaAttack": "Flächenangriff: halber Schaden an passenden Feinden im Umkreis von {{range}} um das Ziel.",
       "amphibious": "Amphibisch: schwimmt ein Wasserfeld je Runde; der Schritt ins Wasser beendet den Zug. Anlanden vom Boot kostet eine Aktion.",
-      "hangar": "Hangar {{used}}/{{total}}",
-      "airbase": "Basis: {{base}}",
       "less": "Weniger",
       "details": "Details",
       "actionsLeft": "{{left}} von {{max}} Aktionen übrig",
@@ -12089,8 +12301,8 @@
       "takeArchitect": "Bring einen Architekten in diese Stadt und wähle in seinem Baumenü: {{name}}.",
       "firstPromotion": "Erste Beförderung",
       "promotionCoach": "Einheiten sammeln im Kampf EP: Veteran ab {{veteran}} (+8 % Angriff), Elite ab {{elite}} (+15 % Angriff, +1 Abwehr). Das Zeichen erscheint auf der Karte, Rekruten haben keines.",
-      "defenceNoTowers": "Abwehrsicht: Du hast noch keine Türme.",
-      "defenceReach": "Abwehrsicht: Reichweite von {{count}} Turm.",
+      "defenceNoTowers": "Abwehrsicht: Du hast noch keine Abwehr.",
+      "defenceReach": "Abwehrsicht: Reichweite von {{count}} Stellung.",
       "defenceOff": "Abwehrsicht aus.",
       "gameQuickSaved": "Spiel schnell gespeichert",
       "loaded": "Geladen: {{name}}",
@@ -12119,7 +12331,7 @@
       "ai": "KI",
       "nextPlayer": "Nächster Spieler",
       "eraGiftWaiting_plural": "Zeitaltergeschenk wartet: {{count}} freie Meisterstufen",
-      "defenceReach_plural": "Abwehrsicht: Reichweite von {{count}} Türmen.",
+      "defenceReach_plural": "Abwehrsicht: Reichweite von {{count}} Stellungen.",
       "wallsUpgraded_plural": "{{count}} Mauern ausgebaut"
     },
     "gameScreenArmy": {
@@ -12175,17 +12387,11 @@
       "hpValue": "LP: {{current}}/{{max}}",
       "atkValue": "ANG: {{value}}",
       "defValue": "VTD: {{value}}",
-      "fuelAirbase": "⛽ Basis: {{base}}. Treibstoffreichweite {{range}}, Rest {{slack}}.",
-      "fuelNoAirfield": "⛽ Kein Flugplatz: Verliert jede Runde die halben LP. Baue einen Flugplatz.",
-      "fuelRange": "⛽ Treibstoffreichweite {{range}} (mehr bei ausgebauten Flugplätzen). Flugplatz: {{away}} Felder entfernt",
-      "fuelMore": ", noch {{count}} Feld möglich.",
-      "fuelMore_plural": ", noch {{count}} Felder möglich.",
-      "fuelOut": ": außer Reichweite, verliert am Rundenende die halben LP.",
-      "needsAirfield": "Braucht einen Flugplatz. Nur Fallschirmjäger können hier abspringen.",
+      "needsAirfield": "Braucht einen Flugplatz zum Laden und Ausladen.",
       "runwayNeeded": "Landebahn nötig zum Einschiffen und normalen Ausladen.",
       "cargo": "Fracht: {{have}}/{{max}}",
       "boardHint": "Zieh eine Landeinheit daneben und tippe sie zum Einschiffen an.",
-      "unloadHint": "{{units}}. Tippe einen Passagier an, dann freies Land neben dem Transporter zum Ausladen (Fallschirmjäger springen bis zu 4 Felder).",
+      "unloadHint": "{{units}}. Tippe einen Passagier an, dann freies Land neben dem Transporter zum Ausladen. Ein Transportflugzeug lädt nur auf deinem Flugplatz aus.",
       "demolishTip": "Entfernt das Gebäude, nichts wird erstattet",
       "layMine": "Mine legen\n({{cost}})",
       "damBuild": "Staudamm {{dir}}\n({{cost}})",
@@ -12400,7 +12606,6 @@
       "onlyOf": "Diese Runde schaffen es nur {{movers}} von {{chosen}}; zurück bleiben: {{stay}}.",
       "alreadyThere": "Schon dort: {{names}}.",
       "buildingThere": "Dort steht: {{building}}.",
-      "seat": "Dieser Zug nimmt den Platz ein: {{name}} bei ({{x}}, {{y}}).",
       "nextToEnemy": "Neben dem Feind: Er kann sie in seinem Zug angreifen.",
       "selectThem": "Auswählen",
       "moveButton": "Ziehen ({{movers}})",
@@ -12461,8 +12666,8 @@
     "gameHud": {
       "startedAgi": "AGI II begonnen: {{name}}.",
       "defence": "Abwehr",
-      "hideTowerReach": "Turmreichweite ausblenden",
-      "showTowerReach": "Reichweite deiner Türme zeigen",
+      "hideTowerReach": "Reichweiten ausblenden",
+      "showTowerReach": "Reichweiten der Abwehr zeigen",
       "foodDetail": "+{{income}} Ertrag, −{{upkeep}} Unterhalt pro Runde",
       "perRoundDetail": "+{{n}} pro Runde durch deine Gebäude",
       "playing": "Am Zug: {{name}}",
@@ -12749,7 +12954,7 @@
       "roleUniversity": "Erforscht Technologien",
       "roleMarket": "Handelt Rohstoffe",
       "roleHarbour": "Baut Boote",
-      "roleAirfield": "Baut und betankt Flugzeuge",
+      "roleAirfield": "Baut und beherbergt Flieger",
       "roleDam": "Hält Wasser zurück",
       "roleWarehouse": "Lagert Güter",
       "roleSawmill": "Mehr Holz",
@@ -13582,6 +13787,8 @@
       "readyNoTask": "Bereit, ohne Auftrag",
       "noneInField": "Keine im Feld",
       "inFieldNoEnemy": "Im Feld, kein Gegner nah",
+      "aircraft": "Flieger",
+      "airReady": "{{ready}} von {{total}} bereit",
       "sendTo": "Schicken…",
       "marching": "Marsch · {{count}} Befehl",
       "marching_plural": "Marsch · {{count}} Befehle",
@@ -14022,6 +14229,7 @@
       "noWebgl": "Dieses Gerät kann die 3D-Karte nicht anzeigen."
     },
     "tileReason": {
+      "aircraftAboard": "Flieger hier",
       "notOnCityTiles": "Nicht in Stadt",
       "halfActionLeft": "Halbe Aktion",
       "noActionsLeft": "Keine Aktion",
@@ -14051,6 +14259,7 @@
       "tooClose": "Zu nah"
     },
     "actionCards": {
+      "aircraftAboard": "Hier stehen noch Flieger. Verlege sie erst.",
       "halfActionLeft": "Nur noch halbe Aktion",
       "buildSoon": "{{name}} brauchen {{needed}} Aktionen. Nächste Runde geht's.",
       "farmsNeed": "Farmen brauchen ein Weizenfeld.",
@@ -14161,7 +14370,7 @@
       "roleUniversity": "Erforscht eine Technologie zur Zeit",
       "roleMarket": "Tauscht einen Rohstoff gegen einen anderen",
       "roleHarbour": "Baut Boote",
-      "roleAirfield": "Baut und betankt Flugzeuge",
+      "roleAirfield": "Baut und beherbergt Flieger",
       "roleDam": "Lässt Landeinheiten das Wasser überqueren",
       "roleWarehouse": "Lagert Waren",
       "roleSawmill": "Erhöht das Holz aus deinen Holzfällerlagern",
@@ -14238,6 +14447,8 @@
       "lastCity": "Ihre letzte Stadt: Du bekommst alle Vorräte ({{loot}})",
       "lootShare": "Beute: {{loot}} (1/{{cities}} ihrer Vorräte)",
       "levelHealthGarrison": "Stufe {{level}} → {{after}}, LP {{hp}}/{{max}}, keine Besatzung",
+      "levelHealth": "Stufe {{level}} → {{after}}, LP {{hp}}/{{max}}",
+      "parkedLost": "Abgestellte Flieger dort gehen verloren.",
       "theirCapital": "Ihre Hauptstadt: Halte sie {{rounds}} Runden und ihr Reich gehört dir",
       "capitalBack": "Deine Hauptstadt: Der Countdown endet",
       "capitalReturns": "Hauptstadt deines Verbündeten ({{loser}}): Sie geht zurück",
@@ -14362,13 +14573,13 @@
       "noFood": "keine Nahrung",
       "causeUnknown": "Ursache unbekannt",
       "lostUnits": "Verloren: {{count}} {{troop}} · {{why}}",
-      "hurtUnits": "{{count}} {{troop}} −{{damage}} LP · {{why}}",
+      "hurtUnits": "{{count}} {{troop}} −{{damage}} LP · {{why}}",
       "buildingDestroyed": "Verloren: {{name}} zerstört",
       "notRetaken": "{{city}} ging verloren. Die KI-Verteidigung erobert die Stadt nicht zurück.",
       "buildingTaken": "{{who}} hat erobert: {{name}}",
-      "buildingHurt": "{{name}} −{{damage}} LP",
-      "buildingHurtRepaired": "{{name}} −{{damage}} LP (netto, nach Selbstreparatur)",
-      "enemyHurtByTower": "Feind: {{unit}} −{{damage}} LP · in Reichweite deines Turms",
+      "buildingHurt": "{{name}} −{{damage}} LP",
+      "buildingHurtRepaired": "{{name}} −{{damage}} LP (netto, nach Selbstreparatur)",
+      "enemyHurtByTower": "Feind: {{unit}} −{{damage}} LP · in Reichweite deines Turms",
       "landGrew": "Dein Land wuchs um {{count}} Feld",
       "landGrew_plural": "Dein Land wuchs um {{count}} Felder",
       "landShrank": "Dein Land schrumpfte um {{count}} Feld",
@@ -14653,6 +14864,7 @@
     "autoExplore": {
       "needsBase": "{{name}} braucht Flugplatz oder Träger: Erkundung beendet",
       "finished": "{{name}} hat alles Erreichbare gesehen: Erkundung beendet",
+      "finishedAir": "{{name}}: nichts Neues in Reichweite. Auto-Erkunden beendet.",
       "cityFound": "{{name}}: fremde Stadt ({{owner}}) bei {{at}}"
     },
     "exploreMode": {
@@ -14959,9 +15171,13 @@
       "unitIdle": "{{count}} {{unit}} untätig",
       "workersIdle": "{{count}} Arbeiter untätig",
       "near": "Nahe {{tile}}",
+      "airfieldNear": "Flugplatz bei {{city}}",
+      "onCarrier": "Flugzeugträger",
+      "airReady": "{{count}} Flieger bereit",
       "seaAir": "Auf See und in der Luft"
     },
     "buildingDemolish": {
+      "aircraftAboard": "Hier stehen noch Flieger. Verlege sie erst.",
       "tearDown": "{{name}} abreißen",
       "cityCentreStays": "Das Stadtzentrum bleibt",
       "capitalStays": "Die Hauptstadt kann nicht abgerissen werden",
@@ -14982,13 +15198,13 @@
       "maxLevelOf": "Höchste Stufe ({{level}})",
       "harbourNow": "Hier gebaute Boote {{discount}} günstiger",
       "barracksNow": "Ausbildung {{discount}} günstiger",
-      "airfieldNow": "Treibstoffreichweite +{{range}} rund um diesen Flugplatz",
       "bonusNow": "{{kind}} +{{share}} (die besten 3 zählen)",
-      "fuelNext": "Treibstoffreichweite +{{from}} → +{{to}}",
-      "fuelNowStep": "Treibstoffreichweite +{{now}} (+{{next}} auf Stufe {{level}})",
       "bonusFood": "Nahrung",
       "bonusWood": "Holz",
-      "bonusStoneIron": "Stein und Eisen"
+      "bonusStoneIron": "Stein und Eisen",
+      "airfieldNow": "{{seats}} Plätze für Flieger",
+      "seatsNext": "Plätze {{from}} → {{to}}",
+      "seatsFlak": "Plätze {{from}} → {{to}} · ab Stufe {{level}} eigene Flak"
     },
     "claimPreview": {
       "gain": "+{{count}} Felder",
@@ -15463,6 +15679,13 @@
       "nothingToAttack": "Nichts anzugreifen",
       "cannotCaptureAtRange": "Fernkämpfer können keine Gebäude übernehmen",
       "swimming": "Im Wasser kannst du nicht angreifen. Geh erst an Land.",
+      "airfieldFull": "Flugplatz ist voll",
+      "aircraftAboard": "Hier stehen noch Flieger. Verlege sie erst.",
+      "carrierFull": "Träger ist voll",
+      "alreadyFlown": "Schon geflogen",
+      "noOverflight": "Friedliches Land: kein Überflug",
+      "noAirBase": "Keine Basis. Verlege das Flugzeug auf einen Flugplatz oder Träger.",
+      "notEnoughFreeTiles": "Nicht genug freie Felder für den Absprung",
       "alreadyBuilt": "Du hast schon so viele wie erlaubt",
       "noLibrary": "Braucht eine Bibliothek",
       "universityBusy": "Die Universität ist belegt",
@@ -15580,12 +15803,6 @@
       "lowObservable": "schwer ortbare Einheiten (Reichweite {{range}})",
       "infiltrator": "eingeschleuste Einheiten (Reichweite {{range}})"
     },
-    "engineAirBase": {
-      "airfield": "Flugplatz, {{count}} Feld",
-      "airfield_plural": "Flugplatz, {{count}} Felder",
-      "carrier": "Flugzeugträger, Platz {{seat}}/{{seats}}, {{count}} Feld",
-      "carrier_plural": "Flugzeugträger, Platz {{seat}}/{{seats}}, {{count}} Felder"
-    },
     "engineCityRank": {
       "village": "Dorf",
       "town": "Kleinstadt",
@@ -15642,6 +15859,7 @@
       "armour": "{{pc}} ANG und LP für Panzer",
       "navy": "{{pc}} ANG und LP für Marine",
       "air": "{{pc}} ANG und LP für Luftwaffe",
+      "airRadius": "{{pc}} ANG und LP für Luftwaffe, Radius +1",
       "siege": "{{pc}} ANG und LP für Belagerungswaffen, {{pc}} Schaden an Gebäuden",
       "fortification": "{{pc}} Turmschaden, {{pc}} Turm-LP, {{pc}} Mauer-LP",
       "navyHangar": "{{pc}} ANG und LP für Marine, +1 Hangarplatz je Flugzeugträger"
@@ -17558,7 +17776,7 @@
           "fast": "Siege bis Runde 34"
         },
         "hint": {
-          "airship": "Beende jede Runde mit dem Luftschiff nahe am Flugplatz."
+          "airship": "Schick das Luftschiff zur Aufklärung hinter den Höhenzug: So findest du ihre Batterie."
         },
         "lose": {
           "1": "Weniger als 12 Einheiten übrig sind",
@@ -17650,7 +17868,7 @@
           "trapped": "Vernichte den eingeschlossenen Stoßkeil",
           "relief": "Schlage den Entsatz",
           "tanks": "Verliere höchstens 2 Panzer",
-          "fast": "Siege bis Runde 44"
+          "fast": "Siege bis Runde 56"
         },
         "hint": {
           "tanks": "Die Panzer voran, die Infanterie dicht dahinter."
@@ -17732,7 +17950,7 @@
           "airfield": "Nimm ihren Flugplatz ein",
           "rear": "Vernichte die Fallschirmjäger hinter dir",
           "city": "Verliere weder Farm noch Kaserne noch Stadt",
-          "fast": "Siege bis Runde 42"
+          "fast": "Siege bis Runde 46"
         },
         "hint": {
           "home": "Lass eine Wache daheim; die Panzerabwehr gehört in den Pass."
@@ -17849,11 +18067,11 @@
         "goal": {
           "fields": "Zerstöre ihre beiden Flugplätze",
           "battery": "Zerstöre die Küstenbatterie",
-          "air": "Verliere höchstens 5 Flugzeuge",
+          "air": "Verliere höchstens 8 Flugzeuge",
           "harbour": "Verliere höchstens 2 Schiffe"
         },
         "hint": {
-          "fighters": "Erst die Jäger, dann die Bomber auf die Plätze."
+          "fighters": "Erst alle Flugzeuge gegen die Flaktürme, dann gegen die feindlichen Jäger, dann die Bomber auf die Plätze."
         },
         "lose": {
           "1": "Dein Hafen zerstört wird",
@@ -17901,7 +18119,7 @@
           "fast": "Siege bis Runde 26"
         },
         "hint": {
-          "planes": "Bomben können die Türme zerstören. Bring die Flugzeuge nach jedem Sprung heim."
+          "planes": "Du springst nur auf Land, das du siehst: Schick erst den Aufklärer über die Türme. Bomben können sie zerstören."
         },
         "lose": {
           "1": "Weniger als 6 Fallschirmjäger übrig sind",
@@ -17932,7 +18150,7 @@
           "fast": "Siege bis Runde 60"
         },
         "hint": {
-          "ships": "Bomber und Haubitzen brechen die Bunker: Sie reichen weiter als deine Schiffe."
+          "ships": "Haubitzen brechen die Bunker, Bomber die nahe an deinem Flugplatz. Beide reichen weiter als deine Schiffe."
         },
         "lose": {
           "1": "Weniger als 20 Einheiten übrig sind",
@@ -18036,7 +18254,7 @@
         "story": "Raketen haben eure Häfen getroffen, Menschen starben beim Entladen von Essen. Die Hafenorte sind voller Zorn und Angst. Zurück bei deinen Drohnen sollst du noch heute antworten.",
         "brief": "Die Aufklärung sagt, die Werfer stehen im Marktflecken. Sieh hin, ehe du zuschlägst, und finde dann die echten, bevor die Zeit abläuft.",
         "goal": {
-          "check": "Erreiche den Marktflecken mit einer Drohne",
+          "check": "Kläre den Marktflecken aus der Luft auf",
           "real": "Abgebrochen: Zerstöre die 4 echten Werfer",
           "flank": "Schlage die Flankenkolonne",
           "bombers": "Verliere höchstens 2 Bomber",

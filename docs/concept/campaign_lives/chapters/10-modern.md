@@ -167,8 +167,8 @@ Sizes are fighting units (allies counted on their side).
 | Side | Order in the script | Troops |
 |---|---|---|
 | You (35, and 4 recon drones) | — | 1 commander, 4 recon drones, 8 combat drones, 8 drone swarms, 10 motorised infantry, 4 main battle tanks, 4 anti-tank guns; city, barracks, library, airfield, 3 farms |
-| First column (6) | assault from round 1 | 2 main battle tanks, 4 motorised infantry |
-| Second column (8) | assault: `Spawn` (notice in round 4) | 2 main battle tanks, 4 motorised infantry, 2 mobile flak |
+| First column (9) | assault from round 1 | 5 main battle tanks, 4 motorised infantry |
+| Second column (11) | assault: `Spawn` (notice in round 4) | 5 main battle tanks, 4 motorised infantry, 2 mobile flak |
 | Third column (11) | assault: `Spawn` when both columns are beaten | 3 main battle tanks, 4 motorised infantry, 2 mobile flak, 2 howitzers |
 | Raiding party (6) | assault: `Spawn` two rounds later | 6 motorised infantry |
 
@@ -241,7 +241,7 @@ Civilians: 4 fishing boats (supply ships).
 
 | Stage | English | German |
 |---|---|---|
-| check | Reach the market town with a drone | Erreiche den Marktflecken mit einer Drohne |
+| check | Scout the market town from the air | Kläre den Marktflecken aus der Luft auf |
 | real | Strike called off: destroy the 4 real launchers | Abgebrochen: Zerstöre die 4 echten Werfer |
 | real | Beat the flank column | Schlage die Flankenkolonne |
 
@@ -300,7 +300,7 @@ Civilians: 2 farmers in the market town (a side at peace for good).
 | Your drones (11) | your units, `Spawn` at the western edge when the tower is taken | 5 recon drones, 6 combat drones |
 | Ambush teams (14) | guard: `Assault` when a unit of yours reaches the forest (conditional order) | 10 motorised infantry, 4 anti-tank guns; the relay tower |
 | Jamming post (10) | guard: hold | 6 motorised infantry, 2 SAM launchers, 2 mobile radar |
-| Armoured brigade (22) | assault: `Spawn` when the tower is taken | 10 main battle tanks, 10 motorised infantry, 2 howitzers |
+| Armoured brigade (27) | assault: `Spawn` when the tower is taken | 12 main battle tanks, 11 motorised infantry, 2 howitzers, 2 rocket launchers |
 
 **Round limit:** 65 · **Food:** 11000 · **Fog of war:** on
 

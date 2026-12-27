@@ -28,13 +28,15 @@ void main() {
     expect(landed.ok, isTrue);
   });
 
-  test('only jumping or using a helicopter bypasses the runway', () {
+  test('a plane is left only on its runway; a helicopter needs none', () {
     final plane = u(UnitType.transportPlane, 0, 0);
     final para = u(UnitType.paratrooper, -1, 0);
     var s = world(units: [plane, para]);
     expect(NavalRules.embark(s, 'player', para.id, plane.id).error, ActionError.noRunway);
     final aboard = NavalRules.embark(s.copyWith(buildings: [airfield(0, 0)]), 'player', para.id, plane.id);
-    expect(NavalRules.disembark(aboard.state.copyWith(buildings: []), 'player', para.id, pos(0, 4)).ok, isTrue);
+    expect(NavalRules.disembark(aboard.state.copyWith(buildings: []), 'player', para.id, pos(0, 1)).error, ActionError.noRunway);
+    expect(NavalRules.disembark(aboard.state, 'player', para.id, pos(0, 4)).error, ActionError.notAdjacent);
+    expect(NavalRules.disembark(aboard.state, 'player', para.id, pos(0, 1)).ok, isTrue);
     final heli = u(UnitType.transportHelicopter, -4, 0);
     final soldier = u(UnitType.soldierTroop, -3, 0);
     s = world(units: [heli, soldier]);
@@ -56,10 +58,10 @@ void main() {
     expect(NavalRules.embark(state, 'player', troops.last.id, heli.id).error, ActionError.boatFull);
   });
 
-  test('aircraft fuel, attack profiles and sonar', () {
+  test('aircraft radius, attack profiles and sonar', () {
     const types = [UnitType.fighter, UnitType.jetFighter, UnitType.bomber, UnitType.jetBomber,
       UnitType.heavyBomber, UnitType.strikeFighter, UnitType.aswHelicopter, UnitType.transportHelicopter];
-    expect(types.map((t) => UnitSpecs.of(t).fuel), [8,12,10,14,12,11,7,6]);
+    expect(types.map((t) => UnitSpecs.of(t).radius), [14,18,12,16,12,16,12,12]);
     expect(UnitSpecs.of(UnitType.heavyBomber).buildingDamage, 8);
     expect(UnitSpecs.of(UnitType.jetBomber).buildingDamage, 5);
     expect(UnitSpecs.of(UnitType.strikeFighter).strongAgainst[UnitDomain.land], 1.2);

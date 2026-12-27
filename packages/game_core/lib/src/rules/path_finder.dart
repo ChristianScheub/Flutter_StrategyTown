@@ -12,6 +12,7 @@ import '../models/game/game_state.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
+import 'air/air_bases.dart';
 import 'combat_rules.dart';
 import 'diplomacy_rules.dart';
 import 'fog_of_war.dart';
@@ -110,8 +111,8 @@ class PathFinder {
   }
 
   static Map<Position, int> _reach(GameState state, Unit unit, int budget, int stride, bool covert, _Cost cost) {
-    // A boat on the seabed of a drought goes nowhere.
-    if (unit.isNaval && TerrainEvents.stranded(state, unit)) return <Position, int>{};
+    // A boat on the seabed of a drought goes nowhere, and an aircraft with a base only flies air orders from it.
+    if ((unit.isNaval && TerrainEvents.stranded(state, unit)) || AirBases.isBased(unit)) return <Position, int>{};
     final cov = _covertOf(unit, covert);
     // The whole actions are worked out from the half tiles, so a walk is made once for both.
     if (cost == _Cost.points && SwimRules.canSwim(state, unit)) {
@@ -415,7 +416,7 @@ class PathFinder {
 
   static List<Position>? path(GameState state, Unit unit, Position target,
       {int maxNodes = 4000, bool covert = false}) {
-    if (unit.isNaval && TerrainEvents.stranded(state, unit)) return null;
+    if ((unit.isNaval && TerrainEvents.stranded(state, unit)) || AirBases.isBased(unit)) return null;
     final cov = _covertOf(unit, covert);
     if (SwimRules.canSwim(state, unit)) {
       final city = CombatRules.hostileBuildingAt(state, unit.ownerID, target)?.type == BuildingType.cityCenter;

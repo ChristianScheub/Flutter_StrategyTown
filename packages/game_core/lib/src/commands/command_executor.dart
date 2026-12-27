@@ -22,6 +22,8 @@ ActionResult executeCommand(GameState state, GameCommand command) {
     Demolish c => c.unitId,
     UpgradeUnit c => c.unitId,
     BuildOnWater c => c.unitId,
+    AirJump c => c.unitId,
+    AirLift c => c.unitId,
     _ => null,
   };
   if (actor != null && state.isEmbarked(actor)) {
@@ -33,12 +35,14 @@ ActionResult executeCommand(GameState state, GameCommand command) {
   // With fog of war its player remembers what the actor sees now.
   // Ruins: a unit that stepped on one takes it (nothing happens without events).
   // A mission moves on before the borders are settled, so that a war or peace it makes settles them too.
-  final moved = ObjectiveRules.afterCommand(state, EventRules.afterCommand(applied.state.cleanedCargo()),
+  // Aircraft whose base the command took are lost, or fly to another one (before a mission looks at what is left).
+  final based = AirLosses.settle(state, applied.state.cleanedCargo());
+  final moved = ObjectiveRules.afterCommand(state, EventRules.afterCommand(based),
       actor: command.playerId,
       usedUp: command is FoundCity || command is BuildWithUnit ? actor : null,
       harvested: command is Harvest,
       declaredWar: command is DeclareWar);
-  final settled = _bordersSettled(state, moved);
+  final settled = AirLosses.settle(based, _bordersSettled(state, moved));
   final result = ActionResult.ok(FogRules.afterCommand(state, settled, command));
   GameEventLog.record(state, result.state, command);
   GameRecorder.active?.command(state, command, idsBefore);
@@ -85,6 +89,15 @@ GameState _bordersSettled(GameState before, GameState after) {
   return TerritoryExpulsion.settle(after).$1;
 }
 
+/// Aircraft with a base attack only by their air order ([AirAttack]); [CombatRules.attack] is what that order strikes with.
+ActionResult _attack(GameState state, Attack c) {
+  final unit = GameState.unitById(state.units, c.unitId);
+  if (unit != null && unit.ownerID == c.playerId && AirBases.isBased(unit)) {
+    return ActionResult.fail(state, ActionError.wrongUnitType);
+  }
+  return CombatRules.attack(state, c.playerId, c.unitId, c.target);
+}
+
 ActionResult _apply(GameState state, GameCommand command) {
   if (state.isGameOver) return ActionResult.fail(state, ActionError.gameOver);
   if (state.isEliminated(command.playerId)) {
@@ -102,7 +115,7 @@ ActionResult _apply(GameState state, GameCommand command) {
     UpgradeUnit c => UnitUpgradeRules.upgrade(state, c.playerId, c.unitId),
     RepairWall c => BuildRules.repair(state, c.playerId, c.buildingId),
     SetAutoRepair c => BuildRules.setAutoRepair(state, c.playerId, c.buildingId, c.on),
-    Attack c => CombatRules.attack(state, c.playerId, c.unitId, c.target),
+    Attack c => _attack(state, c),
     LayMine c => EngineeringRules.layMine(state, c.playerId, c.unitId),
     Demolish c => BuildRules.demolish(state, c.playerId, c.unitId),
     MoveCapital c => BuildRules.moveCapital(state, c.playerId, c.cityId),
@@ -131,5 +144,12 @@ ActionResult _apply(GameState state, GameCommand command) {
     StealTechnology c => EspionageRules.steal(state, c.playerId, c.spyId, c.techId),
     Hack c => CyberRules.hack(state, c.playerId, c.target),
     GiveUp c => SurrenderRules.giveUp(state, c.playerId),
+    AirRelocate c => AirOrders.relocate(state, c.playerId, c.unitIds, c.base),
+    BeginTurn c => ActionResult.ok(AirOrders.beginTurn(state, c.playerId)),
+    AirAttack c => AirMissions.attack(state, c.playerId, c.unitIds, c.target, escortIds: c.escortIds).$1,
+    AirScout c => AirMissions.scout(state, c.playerId, c.unitIds, c.target).$1,
+    AirPatrol c => AirMissions.patrol(state, c.playerId, c.unitIds, c.centre).$1,
+    AirJump c => AirMissions.jump(state, c.playerId, c.unitId, c.target).$1,
+    AirLift c => AirMissions.lift(state, c.playerId, c.unitId, c.passengerIds, c.drop).$1,
   };
 }

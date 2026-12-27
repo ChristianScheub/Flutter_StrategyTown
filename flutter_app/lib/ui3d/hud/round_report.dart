@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
+import 'air_flights_overlay.dart';
 import 'building_fall.dart';
 import 'cyber_panel.dart' show CyberView;
 import 'hud_style.dart';
@@ -78,7 +79,10 @@ class RoundReport {
   /// The report of [me] for the round [after] begins, compared with
   /// [before] (the game at the end of [me]'s last turn). [visible] says which
   /// tiles [me] sees (enemy losses are told only there).
-  static RoundReport between(GameState before, GameState after, String me, {bool Function(Position)? visible}) {
+  static RoundReport between(GameState before, GameState after, String me,
+      {bool Function(Position)? visible, List<AirFlightRecord>? flights}) {
+    // (which flights are new: told by the caller, who knows what was really flown)
+    final flown = flights ?? AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn);
     final out = <ReportEntry>[];
     final area = CityArea.of(after);
     String placeOf(Position p) {
@@ -116,8 +120,16 @@ class RoundReport {
     // (those a mission names are told apart from others of their kind)
     final hurt = <(Position, UnitType, String?), (List<Unit>, int)>{};
     final gone = <(Position, UnitType, String?), List<Unit>>{};
+    // (those hit in the air have their line of the air war)
+    final air = airNews(flown, me, placeOf);
+    final inAir = {
+      for (final flight in flown)
+        if (flight.owner == me)
+          for (final hit in flight.hits)
+            if (hit.targetOwner == me) hit.targetId,
+    };
     for (final u in before.units) {
-      if (u.ownerID != me) continue;
+      if (u.ownerID != me || inAir.contains(u.id)) continue;
       final now = nowById[u.id];
       final tag = ObjectiveLibrary.namedTagOf(before, u.id);
       if (now == null || now.ownerID != me) {
@@ -128,21 +140,37 @@ class RoundReport {
         hurt[k] = (units..add(u), d + u.currentHealth - now.currentHealth);
       }
     }
+    // Where the aircraft of an enemy struck in the round: that is the cause of what happened there.
+    final struck = {
+      for (final f in flown)
+        // (a flight that was shot down on its way struck nothing)
+        if (f.order == AirOrder.attack &&
+            f.owner != me &&
+            DiplomacyRules.atWar(after, me, f.owner) &&
+            f.hits.where((h) => h.killed && h.targetOwner == f.owner).length < f.count)
+          f.to,
+    };
+    // (one unit goes by its name, several with their number)
+    String troopOf(String name, int n) => n == 1 ? name : '$n $name';
     for (final e in gone.entries) {
       final (p, type, _) = e.key;
       final n = e.value.length;
+      final troop = nameOfUnits(null, before, type, e.value, count: n);
       out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
-          tr('roundReportNews:lostUnits',
-              args: {'count': n, 'troop': nameOfUnits(null, before, type, e.value, count: n), 'why': why(p, past: true)}),
+          struck.contains(p)
+              ? tr('airReport:strikeLost', args: {'troop': troopOf(troop, n)})
+              : tr('roundReportNews:lostUnits', args: {'count': n, 'troop': troop, 'why': why(p, past: true)}),
           at: p, place: placeOf(p), lost: true));
     }
     for (final e in hurt.entries) {
       final (p, type, _) = e.key;
       final (units, d) = e.value;
       final n = units.length;
+      final troop = nameOfUnits(null, before, type, units, count: n);
       out.add(ReportEntry(ReportSection.underAttack, Icons.sports_martial_arts, HudStyle.bad,
-          tr('roundReportNews:hurtUnits',
-              args: {'count': n, 'troop': nameOfUnits(null, before, type, units, count: n), 'damage': d, 'why': why(p)}),
+          struck.contains(p)
+              ? tr('airReport:strikeHurt', args: {'troop': troopOf(troop, n), 'damage': d})
+              : tr('roundReportNews:hurtUnits', args: {'count': n, 'troop': troop, 'damage': d, 'why': why(p)}),
           at: p, place: placeOf(p), hit: true));
     }
 
@@ -166,8 +194,12 @@ class RoundReport {
       final now = bNow[b.id];
       if (now != null && now.ownerID != me && fallenIds.contains(area.cityAt(b.position)?.id)) continue;
       final name = b.type.nameIn(null);
+      final fromAir = struck.contains(b.position);
       if (now == null) {
-        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, tr('roundReportNews:buildingDestroyed', args: {'name': name}),
+        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
+            fromAir
+                ? tr('airReport:strikeLost', args: {'troop': name})
+                : tr('roundReportNews:buildingDestroyed', args: {'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.ownerID != me) {
         final who = playerNameIn(after, now.ownerID);
@@ -176,8 +208,11 @@ class RoundReport {
       } else if (now.currentHealth < b.currentHealth) {
         final repaired = after.autoRepair.contains(b.id);
         out.add(ReportEntry(ReportSection.underAttack, Icons.shield_outlined, const Color(0xFFE8A54B),
-            tr(repaired ? 'roundReportNews:buildingHurtRepaired' : 'roundReportNews:buildingHurt',
-                args: {'name': name, 'damage': b.currentHealth - now.currentHealth}),
+            fromAir
+                ? tr(repaired ? 'airReport:strikeHurtRepaired' : 'airReport:strikeHurt',
+                    args: {'troop': name, 'damage': b.currentHealth - now.currentHealth})
+                : tr(repaired ? 'roundReportNews:buildingHurtRepaired' : 'roundReportNews:buildingHurt',
+                    args: {'name': name, 'damage': b.currentHealth - now.currentHealth}),
             at: b.position, place: placeOf(b.position), hit: true));
       }
     }
@@ -208,7 +243,57 @@ class RoundReport {
     out.addAll(borderNews(before, after, me, visible: visible));
     out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
+    out.addAll(air);
+    out.addAll(noBaseNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// Reinforcements of mine that are cancelled in the round: aircraft, and no base to take them.
+  static List<ReportEntry> noBaseNews(GameState before, GameState after, String me) {
+    final old = {...before.events.airNoBase};
+    return [
+      for (final lost in after.events.airNoBase)
+        if (lost.owner == me && lost.round >= before.turn && !old.contains(lost))
+          ReportEntry(ReportSection.needsYou, Icons.flight_land, HudStyle.bad,
+              tr('airReport:noBase', args: {'name': lost.unitType.nameIn(null, count: lost.count), 'count': lost.count}),
+              needs: true),
+    ];
+  }
+
+  /// The fire on the way of the flights of the round: on my aircraft, and by my patrols and air defence on others'.
+  /// Only a display: reads the record of the flights, which is already what the player may know.
+  static List<ReportEntry> airNews(List<AirFlightRecord> flown, String me, String Function(Position) placeOf) {
+    final out = <ReportEntry>[];
+    for (final flight in flown) {
+      for (final hit in flight.hits) {
+        final mine = hit.targetOwner == me;
+        if (!mine && hit.shooterOwner != me) continue;
+        // (an escort hitting my patrol is not told as a patrol of theirs: the lines of my units say what it cost)
+        if (mine && flight.owner != me) continue;
+        final shooter = UnitType.values.asNameMap()[hit.shooterType];
+        final patrol = shooter != null && UnitSpecs.of(shooter).role == CombatRole.fighter;
+        final key = switch ((mine, patrol, hit.killed)) {
+          (true, true, false) => 'airReport:foePatrol',
+          (true, true, true) => 'airReport:foePatrolDown',
+          (true, false, false) => 'airReport:foeFlak',
+          (true, false, true) => 'airReport:foeFlakDown',
+          (false, true, false) => 'airReport:ownPatrol',
+          (false, true, true) => 'airReport:ownPatrolDown',
+          (false, false, false) => 'airReport:ownFlak',
+          (false, false, true) => 'airReport:ownFlakDown',
+        };
+        out.add(ReportEntry(
+            mine ? ReportSection.underAttack : ReportSection.done,
+            Icons.flight,
+            mine ? HudStyle.bad : HudStyle.good,
+            tr(key, args: {'name': hit.targetType.nameIn(null), 'damage': hit.damage}),
+            at: hit.at,
+            place: placeOf(hit.at),
+            hit: mine && !hit.killed,
+            lost: mine && hit.killed));
+      }
+    }
+    return out;
   }
 
   /// The land the player won and lost in the round, from the difference between the territory of the two states (a city that

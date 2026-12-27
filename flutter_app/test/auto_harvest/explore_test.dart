@@ -77,8 +77,19 @@ void main() {
         if (offer == ExploreOffer.yes) yes.add(type);
         if (offer == ExploreOffer.ask) ask.add(type);
       }
-      expect(yes, {UnitType.rider, UnitType.scoutBoat, UnitType.scoutPlane});
-      expect(ask, {UnitType.dragoon, UnitType.tank, UnitType.warship, UnitType.cruiser});
+      // (aircraft: those with the scouting order, the armed and carrying ones on request)
+      expect(yes, {UnitType.rider, UnitType.scoutBoat, UnitType.scoutPlane, UnitType.reconDrone, UnitType.awacs});
+      expect(ask, {
+        UnitType.dragoon,
+        UnitType.tank,
+        UnitType.warship,
+        UnitType.cruiser,
+        UnitType.attackHelicopter,
+        UnitType.airship,
+        UnitType.combatDrone,
+        UnitType.aswHelicopter,
+        UnitType.transportHelicopter,
+      });
       for (final never in [
         UnitType.commander, // every rival sees it
         UnitType.settler,
@@ -111,11 +122,11 @@ void main() {
       expect(g.runner.orderOf('r')!.isExplore, isTrue);
     });
 
-    test('an aircraft needs an airfield', () {
+    test('an aircraft has to stand on a base', () {
       final plane = unitAt(UnitType.scoutPlane, 10, 10, id: 'p');
       var g = Game(world(testMap(size: 40), [plane]));
       expect(g.runner.setExplore('p', ExploreMode.outward), isFalse);
-      final field = Building.create(BuildingType.airfield, const Position(x: 10, y: 9), ownerID: 'player');
+      final field = Building.create(BuildingType.airfield, const Position(x: 10, y: 10), ownerID: 'player');
       g = Game(world(testMap(size: 40), [plane], buildings: [field]));
       expect(g.runner.setExplore('p', ExploreMode.outward), isTrue);
     });
@@ -197,18 +208,33 @@ void main() {
       expect(g.runner.hasOrder('r'), isTrue);
     });
 
-    test('a scout plane stays within reach of its airfield every turn', () {
-      final field = Building.create(BuildingType.airfield, const Position(x: 20, y: 20), ownerID: 'player');
-      final g = Game(world(testMap(size: 80), [unitAt(UnitType.scoutPlane, 20, 21, id: 'p')], buildings: [field]));
+    test('a scout plane flies one scouting flight a turn from its airfield', () {
+      final field = Building.create(BuildingType.airfield, const Position(x: 40, y: 40), ownerID: 'player');
+      final g = Game(world(testMap(size: 200), [unitAt(UnitType.scoutPlane, 40, 40, id: 'p')], buildings: [field])
+          .copyWith(fogOfWar: true));
       expect(g.runner.setExplore('p', ExploreMode.outward), isTrue);
-      final start = g.explored.count;
-      for (var i = 0; i < 8; i++) {
+      var seen = g.explored.count;
+      for (var i = 0; i < 3; i++) {
         g.endTurn();
-        final plane = GameState.unitById(g.state.units, 'p');
-        if (plane == null) break;
-        expect(AirRules.inFuelRange(g.state, plane), isTrue, reason: 'turn $i');
+        expect(g.unit('p').position, const Position(x: 40, y: 40), reason: 'turn $i: it comes home');
+        expect(g.explored.count, greaterThan(seen), reason: 'turn $i uncovered nothing');
+        seen = g.explored.count;
       }
-      expect(g.explored.count, greaterThan(start));
+      expect(g.given.whereType<AirScout>().length, greaterThanOrEqualTo(3));
+      // What a flight uncovered stays known after its sight has ended, also through a save.
+      final kept = ExploredArea()..restore(g.explored.toJson());
+      expect(kept.count, g.explored.count);
+    });
+
+    test('a damaged helicopter rests, and keeps its order', () {
+      final field = Building.create(BuildingType.airfield, const Position(x: 40, y: 40), ownerID: 'player');
+      final plane = unitAt(UnitType.attackHelicopter, 40, 40, id: 'p');
+      final hurt = plane.copyWith(combatCapability: plane.combatCapability!.copyWith(currentHealth: plane.maxHealth - 1));
+      final g = Game(world(testMap(size: 200), [hurt], buildings: [field])
+          .copyWith(fogOfWar: true));
+      expect(g.runner.setExplore('p', ExploreMode.outward), isTrue);
+      expect(g.given.whereType<AirScout>(), isEmpty);
+      expect(g.runner.hasOrder('p'), isTrue);
     });
 
     test('commanding the unit by hand ends the order', () {

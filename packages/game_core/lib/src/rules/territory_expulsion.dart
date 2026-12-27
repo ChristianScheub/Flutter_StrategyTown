@@ -5,7 +5,7 @@ import '../models/list_changes.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
-import 'air_rules.dart';
+import 'air/air_bases.dart';
 import '../models/game/diplomacy.dart' show Diplomacy, DiplomaticStatus;
 import 'nearest_tile.dart';
 import 'territory.dart';
@@ -57,6 +57,8 @@ abstract final class TerritoryExpulsion {
       }
       if (!shut) continue;
       if ((aboard ??= {for (final ids in state.cargo.values) ...ids}).contains(u.id)) continue;
+      // An aircraft on a base is never expelled by itself: it moves with its carrier.
+      if (AirBases.isBased(u)) continue;
       if (u.spec.stealth != null && !passageEnded.contains(Diplomacy.key(u.ownerID, land.ownerIdAt(u.position.x, u.position.y)!))) continue;
       stranded.add(i);
     }
@@ -76,7 +78,7 @@ abstract final class TerritoryExpulsion {
     final stranded = <int>[];
     for (var i = 0; i < state.units.length; i++) {
       final u = state.units[i];
-      if (wanted.contains(u.id) && !aboard.contains(u.id) && closed(u.ownerID).closedAt(u.position.x, u.position.y)) stranded.add(i);
+      if (wanted.contains(u.id) && !aboard.contains(u.id) && !AirBases.isBased(u) && closed(u.ownerID).closedAt(u.position.x, u.position.y)) stranded.add(i);
     }
     return _move(state, land, closed, stranded);
   }
@@ -95,12 +97,14 @@ abstract final class TerritoryExpulsion {
       for (final e in state.events.expulsions)
         if (e.to == null) e.unitId: e.from,
     };
+    // The tiles of carriers: two of one owner may not end on the same one.
+    final carriers = <String>{for (final u in units) if (u.spec.hangar > 0) _carrierKey(u.ownerID, u.position)};
     final report = <Expulsion>[];
     final changed = <int>[];
     final moved = <String, Position>{};
     for (final i in stranded) {
       final u = units[i];
-      final to = _where(state, land, closed(u.ownerID), u, standing, buildingAt);
+      final to = _where(state, land, closed(u.ownerID), u, standing, buildingAt, carriers);
       if (to == null) {
         if (told[u.id] != u.position) {
           report.add(Expulsion(
@@ -129,12 +133,29 @@ abstract final class TerritoryExpulsion {
       units[i] = u.copyWith(position: to);
       changed.add(i);
       moved[u.id] = to;
+      if (u.spec.hangar > 0) {
+        carriers
+          ..remove(_carrierKey(u.ownerID, u.position))
+          ..add(_carrierKey(u.ownerID, to));
+      }
     }
     if (report.isEmpty) return (state, const []);
     final events = state.events.withExpulsions(report);
     if (moved.isEmpty) return (state.copyWith(events: events), report);
     // Passengers travel with their boat.
     final places = {for (var i = 0; i < units.length; i++) units[i].id: i};
+    // Aircraft move with their carrier.
+    for (var i = 0; i < state.units.length; i++) {
+      final carrier = state.units[i];
+      final to = carrier.spec.hangar > 0 ? moved[carrier.id] : null;
+      if (to == null) continue;
+      for (final a in AirBases.aircraftAt(state, carrier.ownerID, carrier.position)) {
+        final j = places[a.id]!;
+        units[j] = units[j].copyWith(position: to);
+        changed.add(j);
+        moved[a.id] = to;
+      }
+    }
     for (final entry in state.cargo.entries) {
       final to = moved[entry.key];
       if (to == null) continue;
@@ -149,22 +170,23 @@ abstract final class TerritoryExpulsion {
     return (state.copyWith(units: units, events: events), report);
   }
 
+  static String _carrierKey(String owner, Position at) => '$owner:${at.x},${at.y}';
+
   static bool _fights(Unit u) => u.isCombatUnit && u.type != UnitType.commander;
 
-  /// The nearest tile [u] may stand on: open to its owner, of the right kind for the unit (an aircraft within fuel range of an
-  /// airfield), with no building of another player and no unit of another player on it (a second try accepts units of players it
+  /// The nearest tile [u] may stand on: open to its owner, of the right kind for the unit, with no building of another player and no unit of another player on it (a second try accepts units of players it
   /// is not at war with). Null: none within the limit.
   static Position? _where(GameState state, Territory land, ClosedLand closed, Unit u, Map<int, List<String>> standing,
-      Map<int, String> buildingAt) {
+      Map<int, String> buildingAt, Set<String> carriers) {
     final map = state.map;
-    final needsFuel = u.isAir && u.spec.fuel > 0;
     bool fits(int x, int y) {
       if (closed.closedAt(x, y)) return false;
       final at = Position(x: x, y: y);
       if (!map.isValidPosition(at)) return false;
+      if (u.spec.hangar > 0 && carriers.contains(_carrierKey(u.ownerID, at))) return false;
       final built = buildingAt[Position.hashKey(x, y)];
       if (built != null && built != u.ownerID) return false;
-      if (u.isAir) return !needsFuel || (AirRules.fuelSlack(state, u, at) ?? -1) >= 0;
+      if (u.isAir) return true;
       final tile = map.getTileAt(x, y);
       if (u.isNaval) return tile.type == TileType.water && !state.hasDamAt(at);
       // (a swimmer may stay in the water)

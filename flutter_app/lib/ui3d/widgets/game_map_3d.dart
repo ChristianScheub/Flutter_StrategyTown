@@ -32,6 +32,7 @@ import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/air_bases_view.dart';
 import '../render/building_eras.dart';
 import '../render/by_identity.dart';
 import '../render/land_signs.dart';
@@ -94,6 +95,7 @@ class GameMap3D extends StatefulWidget {
   /// map, and they are no troop (each is chosen on its own to go ashore).
   final Set<String> concealed;
   final Set<String> passengers;
+  final List<AirBaseBadge> airBases;
   final GameMapController? controller;
   final List<Unit>? enemyUnits;
   final List<Building>? enemyBuildings;
@@ -105,6 +107,15 @@ class GameMap3D extends StatefulWidget {
 
   /// Destinations of own travelling units (a flag on each).
   final List<Position> travelDestinations;
+
+  /// See [MapDescription.flight].
+  final (Position, int)? flight;
+
+  /// See [MapDescription.patrolAreas].
+  final List<(Position, bool, int)> patrolAreas;
+
+  /// See [MapDescription.airAim].
+  final Position? airAim;
 
   /// Planned ways of own travelling units (a line with the turn stops).
   final List<TravelRoute> travelRoutes;
@@ -234,11 +245,15 @@ class GameMap3D extends StatefulWidget {
     this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
+    this.airBases = const [],
     this.enemyUnits,
     this.enemyBuildings,
     this.explored,
     this.inSight,
     this.travelDestinations = const [],
+    this.flight,
+    this.patrolAreas = const [],
+    this.airAim,
     this.travelRoutes = const [],
     this.exploreMarks = const [],
     this.settlerSites = const [],
@@ -329,11 +344,15 @@ class GameMap3D extends StatefulWidget {
         onTroopTap: onTroopTap,
         concealed: concealed,
         passengers: passengers,
+        airBases: map.airBases,
         enemyUnits: map.enemyUnits,
         enemyBuildings: map.enemyBuildings,
         explored: map.explored,
         inSight: map.inSight,
         travelDestinations: map.travelDestinations,
+        flight: map.flight,
+        patrolAreas: map.patrolAreas,
+        airAim: map.airAim,
         travelRoutes: map.travelRoutes,
         exploreMarks: map.exploreMarks,
         settlerSites: map.settlerSites,
@@ -799,6 +818,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     c.reveal = _revealAt;
     c.flyToView = _flyToView;
     c.screenOf = _screenOfTile;
+    c.pointOf = _screenOfTile;
     c.keepClear = _keepClear;
     c.panBy = _panByKeys;
     c.zoomBy = _zoomByKeys;
@@ -843,6 +863,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     // The controller must not keep a closure over this camera (tear-offs of the same method compare equal).
     if (widget.controller?.screenOf == _screenOfTile) widget.controller!.screenOf = null;
+    if (widget.controller?.pointOf == _screenOfTile) widget.controller!.pointOf = null;
     _handOver();
     widget.frame?.removeListener(_onFrame);
     _coarse.clear();
@@ -1544,7 +1565,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
     final MapTap tap;
     try {
-      tap = tapAt(d.localPosition);
+      tap = _airBaseTap(d.localPosition) ?? tapAt(d.localPosition);
     } catch (e, s) {
       _report(e, s);
       return;
@@ -1574,6 +1595,23 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       case ChooseAt(:final position):
         _choose(position);
     }
+  }
+
+  /// A tap on the number of aircraft of a base (48 dp), see [AirBaseView.tap]. Null: it is not on one.
+  MapTap? _airBaseTap(Offset screen) {
+    final anchors = SceneLayout.airBadgeAnchors(_scene, widget.airBases);
+    if (anchors.isEmpty) return null;
+    final base = _camera.screenToBase(screen);
+    final hit = AirBaseView.hit([for (final (badge, o, home) in anchors) ((home - base) * _camera.zoom, (badge, o))]);
+    if (hit == null) return null;
+    final (badge, o) = hit;
+    return AirBaseView.tap(badge,
+        under: TilePicker.pick(base, TerrainField(_tileAt)),
+        picksTile: widget.picksTile,
+        moves: widget.validMovePositions,
+        targets: _targets().toSet(),
+        buildingId: o.building?.id,
+        carrierId: o.unit?.id);
   }
 
   /// A waiting unit is small on a map seen from far: a tap within 48 dp of its figure, or on its name, is near it. Null
@@ -1616,6 +1654,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       if (figure.contains(at)) offer(unit.place, figure.center);
     }
     return nearest ?? signed((group) => group.length == 1);
+  }
+
+  /// "Aircraft (6)" under an airfield with aircraft.
+  String? _aircraftNote(BuildContext context, Building b) {
+    if (b.type != BuildingType.airfield) return null;
+    final base = widget.airBases.where((a) => a.at == b.position && a.lead.ownerID == b.ownerID).firstOrNull;
+    return base == null ? null : context.t('air:inHangar', args: {'count': base.count});
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a
@@ -1693,7 +1738,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.type.nameIn(context), context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.type.nameIn(context), context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id),
+                    note: _aircraftNote(context, b)),
               // The largest troops first.
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
@@ -1927,6 +1973,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final scenePainter = ScenePainter(
         camera: _camera.copy(),
         scene: _scene,
+        airBases: widget.airBases,
         field: field,
         terrain: (_sceneCache, farStamp),
         overlay: SceneOverlay(
@@ -1943,6 +1990,9 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               for (final i in r.turnEnds) r.tiles[i],
           ],
           goals: widget.travelDestinations,
+          flight: widget.flight,
+          patrolAreas: widget.patrolAreas,
+          airAim: widget.airAim,
           exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
           founding: widget.founding,
           settlerSites: widget.settlerSites,

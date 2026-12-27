@@ -174,6 +174,20 @@ final class GroupStruck implements Condition {
   }
 }
 
+/// A flight of [side] scouted [area]: a scouting order aimed at a tile of it. It holds as long as what the flight
+/// uncovered is in sight (until the side's next turn), so it is for a goal or a trigger that is met once.
+final class Scouted implements Condition {
+  const Scouted(this.area, {this.side});
+  final Area area;
+  final String? side;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final owner = playerOfSide(view, side);
+    return view.state.reveals.any((r) => r.playerId == owner && area.contains(r.centre));
+  }
+}
+
 /// The trigger [trigger] has fired.
 final class Fired implements Condition {
   const Fired(this.trigger);

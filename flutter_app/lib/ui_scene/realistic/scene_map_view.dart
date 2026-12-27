@@ -97,7 +97,12 @@ class _SceneMapViewState extends State<SceneMapView> {
     // A map that takes over the view of another one (the style was switched) stays where the player looked.
     // (on a change of the quality level the new map is built while the old one still holds the controller)
     final takesOver = controller?.leftView != null || controller?.jumpToPosition != null;
-    if (controller != null) _handover = CameraHandover(controller, _camera, onMove: _moved, reveal: _reveal);
+    if (controller != null) {
+      _handover = CameraHandover(controller, _camera, onMove: _moved, reveal: _reveal, toScreen: (local) {
+        final box = mounted ? context.findRenderObject() : null;
+        return box is RenderBox && box.attached && box.hasSize ? box.localToGlobal(local) : null;
+      });
+    }
     // What is selected already (the settler of a new game, chosen before this map was built) is brought into view; on a
     // switch of the style only out from under the panels, not from where the player has taken the view.
     final map = widget.input.map;
