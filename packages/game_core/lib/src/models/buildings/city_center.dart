@@ -8,6 +8,9 @@ import '../units/unit.dart';
 class CityCenter extends Building implements UnitTrainer {
   final Map<UnitType, int> unitCosts;
 
+  /// The name the city got and keeps (see `CityNames`); null while a game is being set up.
+  final String? cityName;
+
   CityCenter({
     required super.id,
     required super.position,
@@ -16,6 +19,7 @@ class CityCenter extends Building implements UnitTrainer {
     super.maxHealth,
     super.currentHealth,
     required super.ownerID,
+    this.cityName,
   }) : super(
           type: BuildingType.cityCenter,
         );
@@ -47,6 +51,7 @@ class CityCenter extends Building implements UnitTrainer {
     int? currentHealth,
     String? ownerID,
     Map<UnitType, int>? unitCosts,
+    String? cityName,
   }) {
     return CityCenter(
       id: id ?? this.id,
@@ -56,8 +61,12 @@ class CityCenter extends Building implements UnitTrainer {
       currentHealth: currentHealth ?? this.currentHealth,
       ownerID: ownerID ?? this.ownerID,
       unitCosts: unitCosts ?? this.unitCosts,
+      cityName: cityName ?? this.cityName,
     );
   }
+
+  @override
+  Map<String, dynamic> toJson() => {...super.toJson(), if (cityName != null) 'cityName': cityName};
 
   // UnitTrainer implementation
   @override
@@ -99,7 +108,7 @@ class CityCenter extends Building implements UnitTrainer {
       ];
 
   @override
-  List<Object?> get props => super.props..add(unitCosts);
+  List<Object?> get props => super.props..addAll([unitCosts, cityName]);
 
   @override
   CityCenter applyUpgradeValues() {

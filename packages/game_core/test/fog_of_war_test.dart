@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/rules/city_names.dart';
 import 'package:game_core/src/agents/rule_based/explore_module.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
@@ -116,7 +117,7 @@ void main() {
     test('the memory is saved and read back with the game', () {
       final scout = unit(UnitType.rider, pos(0, 0), 'me');
       final city = Building.create(BuildingType.cityCenter, pos(20, 0), ownerID: 'ai');
-      final state = moved(world(units: [scout], buildings: [city]), scout, pos(10, 0));
+      final state = CityNames.assign(moved(world(units: [scout], buildings: [city]), scout, pos(10, 0))); // as every game that is saved
       final back = GameState.fromJson(jsonDecode(jsonEncode(state.toJson())) as Map<String, dynamic>);
       expect(back.fogOfWar, isTrue);
       expect(back.fogMemory['me']!.buildings[city.id]!.building.position, city.position);

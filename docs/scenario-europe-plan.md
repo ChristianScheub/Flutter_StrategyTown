@@ -312,14 +312,17 @@ Hard round 61: 1,490 ms against 1,150), because there are 70 % more buildings. T
 ## Real city names
 
 Seen by the owner in the web build: the cities were called "Riverford 5", "Stonebridge" and so on (the free
-game's names, picked by position), not Berlin or Paris. `CityArea._nameAll` now takes, in the Europe scenario
+game's names, picked by position), not Berlin or Paris. `CityNames` now takes, in the Europe scenario
 only, the real name of the nearest free site of the nation table (`EuropeSite.name`, from Natural Earth) for a
 city that stands within 26 steps of one (the capital is founded up to 24 tiles off its site). The nearest pairs
 of city and site come first, so a site names one city at most. A city founded elsewhere later (by a player) is
-named as in a free game. Names are shown only (nothing in a save, no rule and no computer player reads them);
+named as in a free game. Names are shown only (no rule and no computer player reads them);
 the free game's names are untouched (`city_area_test`). Tests: two new ones in `europe_start_test.dart`
 (every start city carries a real name, all different, the capital the first site of its country; a far city
 gets a free-game name).
+
+A city keeps the name it got: it is saved with the city, so a new city only gets a name no standing city carries
+(`rules/city_names.dart`).
 
 ## World overview made readable (owner's screenshot from the web build on a phone)
 

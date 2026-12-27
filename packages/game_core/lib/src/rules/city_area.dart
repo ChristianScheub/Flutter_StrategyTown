@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'city_growth.dart';
+import 'city_names.dart';
 import 'combat_rules.dart';
 import 'terrain_events.dart';
 import '../models/buildings/building.dart';
@@ -14,7 +15,6 @@ import '../models/map/tile_map.dart';
 import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
 import '../models/same_sort.dart';
-import 'objectives/objective_library.dart';
 import 'objectives/objectives.dart';
 
 /// The land of the cities: every city owns the tiles of its core (its
@@ -32,7 +32,7 @@ import 'objectives/objectives.dart';
 ///   base radius.
 ///
 /// Worked out from the cities (position, owner, level, age) and the map
-/// alone; nothing is stored in a save. Kept per list of buildings.
+/// alone; nothing of the land is stored in a save. Kept per list of buildings.
 class CityArea {
   CityArea._(this.cities, this._owner, this._cores, this._sites, this._names, this._from, this._at);
 
@@ -371,13 +371,7 @@ class CityArea {
       }
       sites.add(n);
     }
-    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _CityNames(cities, state.regionLayer, _ownNames(state)), state.buildings, at);
-  }
-
-  /// The names the mission of [state] gives some of its cities (see [Objectives.cityNames]).
-  static List<CityName> _ownNames(GameState state) {
-    final scenario = state.scenario;
-    return scenario?.objectives == null ? const [] : ObjectiveLibrary.find(scenario!.id)?.cityNames ?? const [];
+    return CityArea._(List.unmodifiable(cities), owner, cores, sites, _CityNames(cities, state.regionLayer, CityNames.ofMission(state)), state.buildings, at);
   }
 
   // ---- questions -------------------------------------------------------------
@@ -424,10 +418,10 @@ class CityArea {
     ];
   }
 
-  /// The name of [cityId] (fixed by its position).
+  /// The name of [cityId]: the one it carries, else the one it would get now (see [CityNames]).
   String nameOf(String cityId) {
     final i = _indexOf(cityId);
-    return i < 0 ? 'City' : _names.all[i];
+    return i < 0 ? 'City' : cities[i].cityName ?? _names.all[i];
   }
 
   /// Whether [p] is a city tile at the edge of its core: a tile next to it
@@ -599,104 +593,11 @@ class CityArea {
     if (outsideOnly.contains(b.type)) return owner == b.ownerID;
     return false;
   }
-
-  // ---- names ---------------------------------------------------------------------
-
-  static const _cityNames = [
-    'Riverford', 'Eastmarsh', 'Northwatch', 'Stonebridge', 'Oakham', 'Ashford', 'Highgate', 'Westmere',
-    'Brightwater', 'Coldharbour', 'Elmstead', 'Fairhaven', 'Greywood', 'Hollowell', 'Ironvale', 'Kingsbury',
-    'Lakeshire', 'Millbrook', 'Newhaven', 'Oldcastle', 'Pinecrest', 'Queensport', 'Redcliff', 'Silverton',
-    'Thornbury', 'Underhill', 'Valemont', 'Whitby', 'Yarrow', 'Amberley', 'Blackmoor', 'Cresthill',
-    'Dunmore', 'Everdale', 'Foxley', 'Glenrock', 'Harrowgate', 'Kestrel', 'Larkspur', 'Moorfield',
-  ];
-
-  /// How far (in steps along the grid) a city may stand from the site of a real city to carry its name
-  /// (a capital of the Europe scenario is founded up to 24 tiles off its site).
-  static const int _siteReach = 26;
-
-  /// The real name of each city that stands at a site of the region layer (index in [cities] -> name). The
-  /// nearest pairs of city and site come first, so each site names one city at most; a city that was founded
-  /// elsewhere (by a player, later) has none and is named as in every game.
-  static Map<int, String> _realNames(List<CityCenter> cities, RegionLayer layer) {
-    final sites = <(int, int, String)>[
-      for (final region in layer.regions)
-        for (final s in region.sites) (s.x, s.y, layer.nameOfSite(s)),
-    ];
-    final pairs = <(int, int, int)>[]; // distance, city, site
-    for (var i = 0; i < cities.length; i++) {
-      final p = cities[i].position;
-      for (var j = 0; j < sites.length; j++) {
-        final d = (p.x - sites[j].$1).abs() + (p.y - sites[j].$2).abs();
-        if (d <= _siteReach) pairs.add((d, i, j));
-      }
-    }
-    pairs.sortSame((a, b) {
-      if (a.$1 != b.$1) return a.$1.compareTo(b.$1);
-      return a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3);
-    });
-    final named = <int, String>{};
-    final taken = <int>{};
-    for (final (_, city, site) in pairs) {
-      if (named.containsKey(city) || !taken.add(site)) continue;
-      named[city] = sites[site].$3;
-    }
-    return named;
-  }
-
-  /// The names of [cities], oldest first: picked by the position (so a
-  /// replay names them alike), the next free one when taken. In a game with a region layer the
-  /// cities at its sites carry the real names (see [_realNames]).
-  static List<String> _nameAll(List<CityCenter> cities, RegionLayer? layer) {
-    // The names follow from the region layer and where the cities stand: the last ones are
-    // taken over while both are the same (most new areas only have a city of another level).
-    final last = _namedLast;
-    if (last != null && identical(last.$2, layer) && _sameSpots(last.$1, cities)) return last.$3;
-    final out = _newNames(cities, layer);
-    _namedLast = (cities, layer, out);
-    return out;
-  }
-
-  static (List<CityCenter>, RegionLayer?, List<String>)? _namedLast;
-
-  static bool _sameSpots(List<CityCenter> a, List<CityCenter> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      final p = a[i].position, q = b[i].position;
-      if (p.x != q.x || p.y != q.y) return false;
-    }
-    return true;
-  }
-
-  static List<String> _newNames(List<CityCenter> cities, RegionLayer? layer) {
-    final real = layer == null ? const <int, String>{} : _realNames(cities, layer);
-    final used = <int>{};
-    final out = <String>[];
-    for (var k = 0; k < cities.length; k++) {
-      final name = real[k];
-      if (name != null) {
-        out.add(name);
-        continue;
-      }
-      final c = cities[k];
-      // Plain arithmetic: the same on the web as on the device.
-      var i = ((c.position.x * 31 + c.position.y * 17) % _cityNames.length + _cityNames.length) % _cityNames.length;
-      var round = 0;
-      while (used.contains(i + round * _cityNames.length)) {
-        i++;
-        if (i >= _cityNames.length) {
-          i = 0;
-          round++;
-        }
-      }
-      used.add(i + round * _cityNames.length);
-      out.add(round == 0 ? _cityNames[i] : '${_cityNames[i]} ${round + 1}');
-    }
-    return List.unmodifiable(out);
-  }
 }
 
-/// The names of the cities of one land, worked out when the first of them is asked: a game being set up founds hundreds
-/// of cities, each making a new area, and nobody asks for names in between. Areas taken over from one another share it.
+/// The names of the cities of one land that carry none yet (see [CityNames]), worked out when the first of them is asked: a
+/// game being set up founds hundreds of cities, each making a new area, and nobody asks for names in between. Areas taken
+/// over from one another share it.
 class _CityNames {
   _CityNames(this.cities, this.layer, this.own);
 
@@ -705,12 +606,5 @@ class _CityNames {
 
   final List<CityName> own;
 
-  late final List<String> all = () {
-    final names = CityArea._nameAll(cities, layer);
-    if (own.isEmpty) return names;
-    return List<String>.unmodifiable([
-      for (var i = 0; i < cities.length; i++)
-        own.where((n) => n.x == cities[i].position.x && n.y == cities[i].position.y).firstOrNull?.name ?? names[i],
-    ]);
-  }();
+  late final List<String> all = CityNames.of(cities, layer, own);
 }

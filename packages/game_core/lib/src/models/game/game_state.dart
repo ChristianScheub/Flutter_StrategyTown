@@ -11,6 +11,7 @@ import '../buildings/building.dart';
 import '../buildings/buildings_by_owner.dart';
 import '../buildings/barracks.dart';
 import '../buildings/city_building.dart';
+import '../../rules/city_names.dart';
 import '../../rules/city_area.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/combat_rules.dart';
@@ -1465,7 +1466,10 @@ class GameState extends Equatable {
     return scenario;
   }
 
-  factory GameState.fromJson(Map<String, dynamic> json) {
+  /// A saved game. The cities of a save from before they carried their names get the names they showed (see [CityNames]).
+  factory GameState.fromJson(Map<String, dynamic> json) => CityNames.assign(GameState._read(json));
+
+  factory GameState._read(Map<String, dynamic> json) {
     return GameState(
       map: TileMap.fromJson(json['map']),
       units: (json['units'] as List<dynamic>)
@@ -1589,7 +1593,7 @@ class GameState extends Equatable {
     switch (buildingType) {
       case BuildingType.cityCenter:
         return CityCenter.create(position, ownerID: ownerID)
-            .copyWith(id: id, level: level);
+            .copyWith(id: id, level: level, cityName: json['cityName'] as String?);
       case BuildingType.farm:
         return Farm.create(position, ownerID: ownerID)
             .copyWith(id: id, level: level);

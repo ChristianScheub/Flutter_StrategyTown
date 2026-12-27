@@ -91,6 +91,9 @@ void main() {
           ..remove('cameraPosition')
           ..remove('currentPlayerId')
           ..remove('history');
+        for (final b in json['buildings'] as List<dynamic>) {
+          (b as Map<String, dynamic>).removeWhere((k, _) => Building.saveOnlyKeys.contains(k));
+        }
         var h = 0x811c9dc5;
         for (final unit in jsonEncode(json).codeUnits) {
           h = ((h ^ unit) * 0x01000193) & 0xffffffff;

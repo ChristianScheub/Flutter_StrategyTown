@@ -44,7 +44,8 @@ class CityFall {
     if (city == null) return null;
     final victim = city.ownerID;
     final newLevel = levelAfter(city.level);
-    var made = Building.create(BuildingType.cityCenter, city.position, ownerID: taker).copyWith(id: city.id) as CityCenter;
+    var made = (Building.create(BuildingType.cityCenter, city.position, ownerID: taker).copyWith(id: city.id) as CityCenter)
+        .copyWith(cityName: city.cityName);
     for (var l = 1; l < newLevel; l++) {
       made = made.upgrade() as CityCenter;
     }

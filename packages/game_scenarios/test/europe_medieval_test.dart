@@ -72,6 +72,37 @@ void main() {
     }
   });
 
+  test('a city founded nearer to a site does not take the real name from the city that has it', () {
+    // One realm alone on the map of Europe: a city a few tiles off a real site, then one right on it.
+    var s = GameState.empty().copyWith(
+        map: TileMap.fixed(start.mapId, seed: 5),
+        playerManager: PlayerManager.withDefaultPlayersAndAI(),
+        currentPlayerId: 'player',
+        scenario: ScenarioState(id: europeMedieval.id, regions: start.regions));
+    bool free(Position p) => BuildRules.citySiteError(s, 'player', p) == null;
+    void found(Position p) {
+      final settler = UnitFactory.createUnit(UnitType.settler, p, ownerID: 'player');
+      final r = executeCommand(s.copyWith(units: [...s.units, settler]), FoundCity('player', settler.id));
+      expect(r.ok, isTrue, reason: '${r.error}');
+      s = r.state;
+    }
+
+    // A place whose nearest site is that one, so a city there is called after it.
+    final sites = [for (final r in layer.regions) for (final at in r.sites) (layer.nameOfSite(at), Position(x: at.x, y: at.y))];
+    final (name, site, off) = [
+      for (final (name, site) in sites)
+        for (final off in [Position(x: site.x + 8, y: site.y), Position(x: site.x - 8, y: site.y)])
+          if (free(site) && free(off) && sites.every((o) => o.$2 == site || o.$2.manhattanDistance(off) > 8)) (name, site, off),
+    ].first;
+    found(off);
+    final old = CityArea.of(s).cityAt(off)!.id;
+    expect(CityArea.of(s).nameOf(old), name);
+    found(site);
+    final area = CityArea.of(s);
+    expect(area.nameOf(old), name);
+    expect(area.nameOf(area.cityAt(site)!.id), isNot(name));
+  });
+
   test('founds the cities of a realm on its own land, the capital in its first region', () {
     final s = startOf('HRE');
     final territory = FactionTerritory(layer, factions);
