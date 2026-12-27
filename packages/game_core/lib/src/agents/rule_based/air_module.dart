@@ -31,6 +31,7 @@ import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'covert_module.dart';
 import 'counter_picker.dart';
+import 'carrier_module.dart';
 import 'map_scan.dart';
 import 'ai_profile.dart';
 import 'unit_places.dart';
@@ -64,6 +65,8 @@ class AirModule {
     // Before the gate below: whoever is aboard comes out, however small the empire.
     if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
+    // The carriers first: their aircraft fly from where they end up.
+    CarrierModule(s, plan).run();
     // Before the strikes: what the patrol finds can be attacked in the same turn.
     huntSubmarines();
     RuleBasedAgent.timed('air.fly.units', () {
