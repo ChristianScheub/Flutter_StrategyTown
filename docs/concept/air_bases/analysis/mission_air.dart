@@ -29,6 +29,15 @@ void main() {
       if (!bases.contains(u.position)) bad++;
       if (bases.isNotEmpty) { final d = bases.map((p) => p.manhattanDistance(u.position)).reduce((a, b) => a < b ? a : b); dist.add(d); if (d > u.spec.fuel) print("  far: ${m.id} ${u.type.name} $d > ${u.spec.fuel}"); }
     }
+    // Room with D-29: 8 seats on a level-1 airfield, one more per level, 5 on a carrier.
+    for (final owner in {for (final u in air) u.ownerID}) {
+      final n = air.where((u) => u.ownerID == owner).length;
+      final room = s.buildings
+              .where((b) => b.type == BuildingType.airfield && b.ownerID == owner)
+              .fold<int>(0, (sum, b) => sum + 7 + b.level) +
+          5 * s.units.where((c) => c.spec.hangar > 0 && c.ownerID == owner).length;
+      if (n > room) print('  too many: ${m.id} $owner has $n aircraft for $room seats');
+    }
     away += bad;
     if (bad > 0) offBase++;
     print('${m.id}: ${air.length} aircraft, $bad not standing on an own base, $noBase whose owner has no base');
