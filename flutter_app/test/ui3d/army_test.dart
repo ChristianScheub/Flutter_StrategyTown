@@ -67,6 +67,19 @@ void main() {
       }
     });
 
+    test('an aircraft an enemy can reach is told above and still listed with its base', () {
+      const at = Position(x: 10, y: 10);
+      final s = world(testMap(), [
+        unitAt(UnitType.carrier, at.x, at.y, id: 'c'),
+        unitAt(UnitType.fighter, at.x, at.y, id: 'f'),
+        unitAt(UnitType.fighter, at.x, at.y, id: 'g').copyWith(actionsLeft: 0),
+        unitAt(UnitType.musketeer, 11, 10, owner: 'ai_player', id: 'e'),
+      ], buildings: [city], war: true);
+      final o = ArmyOverview.of(s, reminders: const ArmyReminders(idleWorkers: false, readyField: true));
+      expect(o.needs.where((n) => n.kind == ArmyNeedKind.front).single.unitIds, contains('f'));
+      expect((o.airCount, o.airReady, o.airTold, o.airIsNeed), (2, 1, 1, false));
+    });
+
     test('idle workers are told only while that reminder is on', () {
       final s = world(testMap(), [...squad(UnitType.farmer, 2, 5, 5, 'w')], buildings: [city]);
       final on = ArmyOverview.of(s);

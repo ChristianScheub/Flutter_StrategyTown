@@ -168,8 +168,11 @@ class ArmyOverview {
   /// Without a task in the field, by place; ships and aircraft away from a base last.
   final List<ArmyPlace> ready;
 
-  /// The aircraft on own bases, one place for each base.
+  /// The aircraft on own bases, one place for each base: all of them, also those a need tells of.
   final List<ArmyPlace> airBases;
+
+  /// Of [airBases]: told in a need above (in danger or newly trained), so not counted as fine.
+  final int airTold;
 
   /// How many of [airBases] can still be given an order.
   final int airReady;
@@ -198,6 +201,7 @@ class ArmyOverview {
     required this.ready,
     required this.readyIsNeed,
     required this.airBases,
+    required this.airTold,
     required this.airReady,
     required this.airIsNeed,
     required this.total,
@@ -337,9 +341,10 @@ class ArmyOverview {
           tr('armyOverview:noTaskNoEnemy', args: {'units': armyName(free, state)})));
     }
     bool canFly(Unit u) => u.actionsLeft > 0 && AirPatrols.of(state, u) == null;
-    final flyers = [for (final u in air) if (canFly(u)) u];
-    final airBases = _airBases(state, air);
-    final freeFlyers = [for (final u in flyers) if (ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
+    // The row has every aircraft on a base; the reminder leaves out what a need above has told already.
+    final allAir = [for (final u in own) if (AirBases.isBased(u) && AirBases.hasBaseAt(state, me, u.position)) u];
+    final airBases = _airBases(state, allAir);
+    final freeFlyers = [for (final u in air) if (canFly(u) && ObjectiveLibrary.namedTagOf(state, u.id) == null) u];
     final airIsNeed = reminders.readyField && freeFlyers.isNotEmpty;
     if (airIsNeed) {
       // (the view goes to the base where most can still fly)
@@ -358,7 +363,8 @@ class ArmyOverview {
       ready: ready,
       readyIsNeed: reminders.readyField && free.isNotEmpty,
       airBases: airBases,
-      airReady: flyers.length,
+      airTold: allAir.length - air.length,
+      airReady: allAir.where(canFly).length,
       airIsNeed: airIsNeed,
       total: own.length,
       atWar: atWar,

@@ -163,7 +163,7 @@ class _ArmyOverviewSheetState extends State<ArmyOverviewSheet> {
   Widget build(BuildContext context) {
     final o = widget.overview;
     final needs = o.needs;
-    final fine = o.garrison.length + o.busy + (o.readyIsNeed ? 0 : o.readyCount) + (o.airIsNeed ? 0 : o.airCount);
+    final fine = o.garrison.length + o.busy + (o.readyIsNeed ? 0 : o.readyCount) + (o.airIsNeed ? 0 : o.airCount - o.airTold);
     final ready = _readyRow(o);
     final air = _airRow(o);
     return Container(
