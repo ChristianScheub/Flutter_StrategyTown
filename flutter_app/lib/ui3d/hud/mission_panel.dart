@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import 'act_panel.dart';
 import 'hud_style.dart';
 import 'part_news.dart';
+import 'mission_lose.dart';
 import 'scroll_hint.dart';
 
 /// Told up the tree when the goals are opened or closed: the HUD gives the open ones more room.
@@ -149,6 +150,7 @@ class _MissionPanelState extends State<MissionPanel> {
               style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
         for (final g in stage.goals) goal(g, bonus: false),
         for (final g in objectives.stars) goal(g, bonus: true),
+        Padding(padding: const EdgeInsets.only(top: 8), child: LoseBlock(id)),
         if (objectives.roundLimit != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),

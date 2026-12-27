@@ -704,6 +704,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _onNewGame(GameState game) {
     _toldArrivals.clear();
+    // (a loaded game says again what still holds, as its arrivals do)
+    _missionNotices.clear();
+    if (game.scenario?.objectives case final progress? when progress.verdict == null) {
+      final view = ObjectiveView(game, progress, game.turn);
+      _missionNotices.addAll([for (final n in ObjectiveLibrary.of(game.scenario!.id).notices) if (n.when.holds(view)) n.id]);
+    }
     _askedWaiting = null;
     // The report of the game before is gone with it.
     _reportOpen = false;
@@ -1417,6 +1423,56 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       !_reportUp(state) &&
       (_promos.containsKey(state.currentPlayerId) || _done.containsKey(state.currentPlayerId));
 
+  /// The mission's own cards (see `Notice`) that came up and are still to be read, the oldest first.
+  final List<String> _missionNotices = [];
+
+  /// A card comes up when what it tells begins to hold; rounds that run on their own stop for it.
+  void _trackNotices(GameState? previous, GameState next) {
+    final progress = next.scenario?.objectives;
+    final before = previous?.scenario?.objectives;
+    if (progress == null || before == null || previous!.scenario!.id != next.scenario!.id || progress.verdict != null) {
+      _missionNotices.clear();
+      return;
+    }
+    final was = ObjectiveView(previous, before, previous.turn), now = ObjectiveView(next, progress, next.turn);
+    for (final notice in ObjectiveLibrary.of(next.scenario!.id).notices) {
+      if (_missionNotices.contains(notice.id) || notice.when.holds(was) || !notice.when.holds(now)) continue;
+      _missionNotices.add(notice.id);
+      if (ref.read(modeRunnerProvider).running) ref.read(modeRunnerProvider).stopAfterRound();
+    }
+  }
+
+  Widget? _missionBanner(GameState state) {
+    final progress = state.scenario?.objectives;
+    if (progress == null || _missionNotices.isEmpty || state.currentPlayerId != progress.side) return null;
+    if (_reportUp(state) || ref.read(modeRunnerProvider).running) return null;
+    final id = state.scenario!.id;
+    // What a card tells must still be so; the newest one stands in front.
+    final view = ObjectiveView(state, progress, state.turn);
+    final notices = ObjectiveLibrary.of(id).notices;
+    final notice = [
+      for (final queued in _missionNotices.reversed)
+        ...notices.where((n) => n.id == queued && n.when.holds(view)),
+    ].firstOrNull;
+    if (notice == null) return null;
+    void told() => setState(() => _missionNotices.remove(notice.id));
+    return NoticeBanner(
+      key: ValueKey('notice-${notice.id}'),
+      leading: const Icon(Icons.warning_amber, color: HudStyle.gold, size: 32),
+      title: context.t('campaign:$id.title'),
+      text: context.t('campaign:$id.notice.${notice.id}'),
+      stay: const Duration(days: 1),
+      onClose: told,
+      showLabel: context.t('campaign:showOnMap'),
+      onShow: notice.at == null
+          ? null
+          : () {
+              _showGoal(notice.at!);
+              told();
+            },
+    );
+  }
+
   /// A new notice ends rounds that run on their own: it is read before the units are there.
   void _trackArrivals(GameState? previous, GameState next) {
     final runner = ref.read(modeRunnerProvider);
@@ -1446,6 +1502,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       for (final kind in ArrivalKind.values)
         for (final rounds in {for (final c in news) if (c.kind == kind) c.rounds})
           context.t('campaign:arrive.${kind.name}', count: rounds, args: {'count': rounds}),
+      // What a mission has to say with an arrival (`campaign:<mission>.arrival.<trigger>`).
+      for (final trigger in {for (final c in news) c.trigger})
+        if (context.t('campaign:${state.scenario!.id}.arrival.$trigger', fallback: '') case final text when text.isNotEmpty) text,
     ];
     void told() => setState(() => _toldArrivals.addAll([for (final c in news) c.trigger]));
     return NoticeBanner(
@@ -1573,12 +1632,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     final moment = _eraMoment;
     // A notice waits while the round report is open, so it does not lie over it; it comes once the report is closed.
-    if (moment == null && state.isCurrentPlayerHuman && !_noticeUp(state)) return _arrivalBanner(state);
+    // (one card at a time: what the mission says comes before what is on its way)
+    if (moment == null && state.isCurrentPlayerHuman && !_noticeUp(state)) return _missionBanner(state) ?? _arrivalBanner(state);
     final me = state.currentPlayerId;
     final promo = _promos[me];
     final done = _done[me];
     // Units on their way are told once the other notices are through: none of them is lost.
-    if (moment == null && promo == null && done == null) return _arrivalBanner(state);
+    if (moment == null && promo == null && done == null) return _missionBanner(state) ?? _arrivalBanner(state);
     if (moment == null && promo != null && state.isCurrentPlayerHuman) {
       final hasReport = _report != null && _report!.turn == state.turn && !_reportOpen && !_report!.isEmpty;
       return NoticeBanner(
@@ -1842,7 +1902,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             reportCount: _reportCount(gameState),
             // (a tip would lie over the buttons of a notice: it comes once that is gone)
             // (the first-promotion tip also waits for the round report to be closed; it is not seen until then)
-            coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty || _waitingCard(gameState) != null))
+            coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty || _missionBanner(gameState) != null || _waitingCard(gameState) != null))
                 ? null
                 : _rankTip && gameState.isCurrentPlayerHuman
                 ? _reportUp(gameState)
@@ -3718,6 +3778,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _trackBattle(previous, next);
       _trackPart(previous, next);
       _trackArrivals(previous, next);
+      _trackNotices(previous, next);
       _trackWaiting(previous, next);
       _trackPromotions(previous, next);
       _trackResearchDone(previous, next);
