@@ -1572,8 +1572,6 @@
         "trainingDiscount": "Training {{value}} % cheaper",
         "yieldBonus": "+{{value}} % yield",
         "people": "{{value}} people",
-        "fuelRange": "+{{value}} tile of fuel range",
-        "fuelRange_plural": "+{{value}} tiles of fuel range",
         "cityRadius": "City radius {{value}}",
         "peopleNeeded": "Needs {{value}} people",
         "claimRadius": "Claims land {{value}} tiles around"
@@ -10966,8 +10964,6 @@
         "trainingDiscount": "Ausbildung {{value}} % billiger",
         "yieldBonus": "+{{value}} % Ertrag",
         "people": "{{value}} Einwohner",
-        "fuelRange": "+{{value}} Feld Treibstoffreichweite",
-        "fuelRange_plural": "+{{value}} Felder Treibstoffreichweite",
         "cityRadius": "Stadtradius {{value}}",
         "peopleNeeded": "Braucht {{value}} Einwohner",
         "claimRadius": "Beansprucht Land im Umkreis von {{value}} Feldern"
