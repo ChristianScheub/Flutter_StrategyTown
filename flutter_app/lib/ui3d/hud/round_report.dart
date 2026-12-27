@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
+import 'air_flights_overlay.dart';
 import 'building_fall.dart';
 import 'cyber_panel.dart' show CyberView;
 import 'hud_style.dart';
@@ -78,7 +79,10 @@ class RoundReport {
   /// The report of [me] for the round [after] begins, compared with
   /// [before] (the game at the end of [me]'s last turn). [visible] says which
   /// tiles [me] sees (enemy losses are told only there).
-  static RoundReport between(GameState before, GameState after, String me, {bool Function(Position)? visible}) {
+  static RoundReport between(GameState before, GameState after, String me,
+      {bool Function(Position)? visible, List<AirFlightRecord>? flights}) {
+    // (which flights are new: told by the caller, who knows what was really flown)
+    final flown = flights ?? AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn);
     final out = <ReportEntry>[];
     final area = CityArea.of(after);
     String placeOf(Position p) {
@@ -116,8 +120,16 @@ class RoundReport {
     // (those a mission names are told apart from others of their kind)
     final hurt = <(Position, UnitType, String?), (List<Unit>, int)>{};
     final gone = <(Position, UnitType, String?), List<Unit>>{};
+    // (those hit in the air have their line of the air war)
+    final air = airNews(flown, me, placeOf);
+    final inAir = {
+      for (final flight in flown)
+        if (flight.owner == me)
+          for (final hit in flight.hits)
+            if (hit.targetOwner == me) hit.targetId,
+    };
     for (final u in before.units) {
-      if (u.ownerID != me) continue;
+      if (u.ownerID != me || inAir.contains(u.id)) continue;
       final now = nowById[u.id];
       final tag = ObjectiveLibrary.namedTagOf(before, u.id);
       if (now == null || now.ownerID != me) {
@@ -208,7 +220,44 @@ class RoundReport {
     out.addAll(borderNews(before, after, me, visible: visible));
     out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
+    out.addAll(air);
     return RoundReport(after.turn, me, out);
+  }
+
+  /// The fire on the way of the flights of the round: on my aircraft, and by my patrols and air defence on others'.
+  /// Only a display: reads the record of the flights, which is already what the player may know.
+  static List<ReportEntry> airNews(List<AirFlightRecord> flown, String me, String Function(Position) placeOf) {
+    final out = <ReportEntry>[];
+    for (final flight in flown) {
+      for (final hit in flight.hits) {
+        final mine = hit.targetOwner == me;
+        if (!mine && hit.shooterOwner != me) continue;
+        // (an escort hitting my patrol is not told as a patrol of theirs: the lines of my units say what it cost)
+        if (mine && flight.owner != me) continue;
+        final shooter = UnitType.values.asNameMap()[hit.shooterType];
+        final patrol = shooter != null && UnitSpecs.of(shooter).role == CombatRole.fighter;
+        final key = switch ((mine, patrol, hit.killed)) {
+          (true, true, false) => 'airReport:foePatrol',
+          (true, true, true) => 'airReport:foePatrolDown',
+          (true, false, false) => 'airReport:foeFlak',
+          (true, false, true) => 'airReport:foeFlakDown',
+          (false, true, false) => 'airReport:ownPatrol',
+          (false, true, true) => 'airReport:ownPatrolDown',
+          (false, false, false) => 'airReport:ownFlak',
+          (false, false, true) => 'airReport:ownFlakDown',
+        };
+        out.add(ReportEntry(
+            mine ? ReportSection.underAttack : ReportSection.done,
+            Icons.flight,
+            mine ? HudStyle.bad : HudStyle.good,
+            tr(key, args: {'name': hit.targetType.nameIn(null), 'damage': hit.damage}),
+            at: hit.at,
+            place: placeOf(hit.at),
+            hit: mine && !hit.killed,
+            lost: mine && hit.killed));
+      }
+    }
+    return out;
   }
 
   /// The land the player won and lost in the round, from the difference between the territory of the two states (a city that

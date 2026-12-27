@@ -434,6 +434,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
         ActionError.capitalClaim => _tr(context, 'actionCards:countdownRunning'),
         ActionError.capitalStands => _tr(context, 'actionCards:capitalStays'),
         ActionError.plague => _tr(context, 'actionCards:noGrowthPlague'),
+        ActionError.aircraftAboard => _tr(context, 'actionCards:aircraftAboard'),
         _ => _tr(context, 'actionCards:notPossible'),
       };
 
@@ -455,6 +456,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
       ActionError.wonderMissing => 'needsManhattan',
       ActionError.cityTooSmall => 'needsCityLevel5',
       ActionError.plague => 'noGrowthPlague',
+      ActionError.aircraftAboard => 'aircraftAboard',
       _ => null,
     };
     return key == null ? null : _tr(context, 'tileReason:$key');
@@ -1325,7 +1327,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
               } else if (_tilesAway) {
                 _folded = false;
                 _opened = true;
-              } else if (_quiet) {
+              } else if (_quiet || widget.hangar != null) {
+                // (a hangar puts the tiles away by itself: folding here says nothing about other selections)
                 _opened = false;
               } else {
                 _folded = true;

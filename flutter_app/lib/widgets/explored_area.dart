@@ -253,10 +253,15 @@ class ExploredArea {
     view = const [];
   }
 
-  void _from(Position p) {
-    if (!_anchors.add(_key(p.x, p.y))) return;
-    for (var dx = -radius; dx <= radius; dx++) {
-      final room = radius - dx.abs();
+  /// A place seen with a reach of its own (what a scouting flight uncovered) is kept as its key plus [_reach] times
+  /// that reach; the keys themselves are all below it.
+  static const int _reach = _side * _side;
+
+  void _from(Position p, [int? within]) {
+    final reach = within ?? radius;
+    if (!_anchors.add(_key(p.x, p.y) + (within == null ? 0 : within * _reach))) return;
+    for (var dx = -reach; dx <= reach; dx++) {
+      final room = reach - dx.abs();
       for (var dy = -room; dy <= room; dy++) {
         final x = p.x + dx, y = p.y + dy;
         if (!_inRange(x, y)) continue;
@@ -288,8 +293,10 @@ class ExploredArea {
         if (b.ownerID == player) _from(b.position);
       }
     }
-    if (!samePlayer || !identical(state.units, _unitsSeen)) {
-      final all = state.units, before = samePlayer ? _unitsSeen : null;
+    // (patrolling aircraft see from the centre of their patrol)
+    final units = AirPatrols.deployed(state).units;
+    if (!samePlayer || !identical(units, _unitsSeen)) {
+      final all = units, before = samePlayer ? _unitsSeen : null;
       final same = before?.length ?? 0;
       for (var i = 0; i < all.length; i++) {
         final u = all[i];
@@ -297,8 +304,11 @@ class ExploredArea {
         if (u.ownerID == player) _from(u.position);
       }
     }
+    for (final r in state.reveals) {
+      if (r.playerId == player) _from(r.centre, r.radius);
+    }
     _buildingsSeen = state.buildings;
-    _unitsSeen = state.units;
+    _unitsSeen = units;
     _seenFor = player;
   }
 
@@ -308,7 +318,8 @@ class ExploredArea {
   /// Takes the places saved by [toJson] and sees from them again.
   void restore(List<int> anchors) {
     for (final key in anchors) {
-      _from(_position(key));
+      final reach = key ~/ _reach;
+      _from(_position(key % _reach), reach == 0 ? null : reach);
     }
   }
 }
