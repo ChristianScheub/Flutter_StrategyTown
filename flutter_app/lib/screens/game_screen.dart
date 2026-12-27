@@ -1882,6 +1882,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     void open() => setState(_openReport);
     // In large text the two icons of the chip itself give their room to the counts (no word breaks in a narrow chip).
     final roomy = MediaQuery.textScalerOf(context).scale(10) <= 13;
+    // A phone held sideways, with little room left beside the mission goals: icons and numbers instead of words.
+    final size = MediaQuery.sizeOf(context);
+    final low = size.width > size.height && size.height < 560;
 
     return Material(
       key: const ValueKey('roundReportChip'),
@@ -1895,17 +1898,24 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (roomy) ...[
-                const Icon(Icons.history, size: 18, color: HudStyle.gold),
-                const SizedBox(width: 6),
-              ],
-              Flexible(child: ReportChips(report: report, weather: WeatherSection.count(state, state.currentPlayerId))),
-              if (roomy) ...[
-                const SizedBox(width: 2),
-                const Icon(Icons.expand_more, size: 20, color: HudStyle.muted),
-              ],
-            ]),
+            child: LayoutBuilder(builder: (context, room) {
+              // (320 with the chip's own padding) Then the words give way, and the two icons of the chip itself too.
+              final short = low && room.maxWidth < 300;
+              final icons = roomy && !short;
+              return Row(mainAxisSize: MainAxisSize.min, children: [
+                if (icons) ...[
+                  const Icon(Icons.history, size: 18, color: HudStyle.gold),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                    child: ReportChips(
+                        report: report!, weather: WeatherSection.count(state, state.currentPlayerId), short: short)),
+                if (icons) ...[
+                  const SizedBox(width: 2),
+                  const Icon(Icons.expand_more, size: 20, color: HudStyle.muted),
+                ],
+              ]);
+            }),
           ),
         ),
       ),

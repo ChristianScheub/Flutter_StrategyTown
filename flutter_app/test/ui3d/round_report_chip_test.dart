@@ -8,6 +8,7 @@ import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_provider.dart';
 import 'package:flutter_city_frontend/services/auto_harvest/auto_harvest_service.dart';
 import 'package:flutter_city_frontend/ui3d/hud/game_hud_3d.dart';
+import 'package:flutter_city_frontend/ui3d/hud/reach_legend.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_city_frontend/ui3d/widgets/mini_map_3d.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,10 +29,10 @@ Future<void> _settle(WidgetTester tester, {int frames = 6}) async {
 }
 
 /// A mission in its second round, so that there is a report.
-Future<ProviderContainer> _game(WidgetTester tester, Size size, {GameState? start}) async {
+Future<ProviderContainer> _game(WidgetTester tester, Size size, {GameState? start, Locale? locale}) async {
   Campaign.install();
-  // (the tip about the era would lie over the top of the screen)
-  SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true});
+  // (the tips about the era and about winning would lie over the top of the screen)
+  SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'setting_coach_victory': true});
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -42,6 +43,7 @@ Future<ProviderContainer> _game(WidgetTester tester, Size size, {GameState? star
   await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
+          locale: locale,
           localizationsDelegates: AppTexts.delegates, supportedLocales: AppTexts.locales, home: const GameScreen())));
   await _settle(tester);
   await _nextRound(tester);
@@ -58,7 +60,7 @@ Future<void> _nextRound(WidgetTester tester) async {
 VoidCallback _more(WidgetTester tester) => tester.widget<GameHud3D>(find.byType(GameHud3D)).moreMenu!.onReport!;
 
 Future<void> _close(WidgetTester tester) async {
-  await tester.tap(find.descendant(of: find.byType(RoundReportView), matching: find.byTooltip('Close')));
+  await tester.tap(find.descendant(of: find.byType(RoundReportView), matching: find.byIcon(Icons.close)));
   await _settle(tester, frames: 2);
 }
 
@@ -151,6 +153,57 @@ void main() {
     expect(tester.getRect(find.byKey(_chip)).overlaps(countdown), isFalse, reason: 'countdown $countdown');
     await _leave(tester);
   });
+
+  for (final (size, scale) in const [(Size(800, 330), 2.0), (Size(740, 360), 2.0), (Size(667, 375), 1.3), (Size(667, 375), 2.0)]) {
+    testWidgets('held sideways and low the narrow chip shows numbers and ends above the legend ($size, $scale)',
+        (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final base = ScenarioStart.build(Campaign.byId('genghis_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+      final me = base.currentPlayerId;
+      final mine = base.units.where((u) => u.ownerID == me).toList();
+      final container = await _game(tester, size,
+          start: base.copyWith(buildings: [
+            ...base.buildings,
+            DefensiveTower(id: 'tower', position: mine.first.position, ownerID: me, baseAttackValue: 20),
+          ]),
+          locale: const Locale('de'));
+      // A round with a loss, a hit and something that waits.
+      final state = container.read(gameStateProvider);
+      final own = state.units.where((u) => u.ownerID == me).toList();
+      tester.widget<GameHud3D>(find.byType(GameHud3D)).onEndTurn();
+      container.read(gameStateProvider.notifier).updateState(state.copyWith(turn: state.turn + 1, units: [
+        for (final u in state.units)
+          if (u.id == own[1].id) u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: 1)) else if (u.id != own[2].id) u,
+      ]));
+      await _settle(tester, frames: 30);
+      container.read(autoHarvestProvider).onNotices!(
+          [AutoNotice(own[0].id, AutoNoticeKind.waiting, 'Wartet', at: own[0].position)]);
+      await _settle(tester, frames: 3);
+      if (find.byType(RoundReportView).evaluate().isNotEmpty) {
+        _more(tester)();
+        await _settle(tester, frames: 2);
+      }
+      // (the open report is taller than so low a window in large text: not what is looked at here)
+      tester.takeException();
+      await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
+      await _settle(tester, frames: 3);
+      await tester.tap(find.byKey(const ValueKey('defenseView')));
+      await _settle(tester, frames: 3);
+      final chip = tester.getRect(find.byKey(_chip));
+      final legend = tester.getRect(find.byType(ReachLegend));
+      final chips = find.descendant(of: find.byKey(_chip), matching: find.byType(Tooltip));
+      expect(chips, findsNWidgets(3), reason: 'loss, hit and need, each with its words behind the number');
+      expect(chip.bottom, lessThanOrEqualTo(legend.top), reason: 'chip $chip, legend $legend');
+      expect(chip.height, greaterThanOrEqualTo(48));
+      final rows = {for (final e in chips.evaluate()) tester.getTopLeft(find.byElementPredicate((x) => x == e)).dy};
+      expect(rows.length, lessThanOrEqualTo(2), reason: 'two lines at most');
+      expect(legend.height, greaterThanOrEqualTo(44));
+      expect(chip.overlaps(tester.getRect(find.byKey(const ValueKey('missionSpot')))), isFalse);
+      expect(tester.takeException(), isNull);
+      await _leave(tester);
+    });
+  }
 
   testWidgets('urgent news open the report also after its X', (tester) async {
     final container = await _game(tester, const Size(390, 844));

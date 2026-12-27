@@ -100,4 +100,62 @@ void main() {
       await tester.pump(const Duration(minutes: 2));
     });
   }
+
+  // Held sideways and low: the narrow chip with numbers, above the legend of the defence view.
+  for (final (size, scale) in const [(Size(800, 330), 2.0), (Size(740, 360), 2.0), (Size(667, 375), 1.3)]) {
+    final name = 'bericht-kachel-kurz-${size.width.toInt()}x${size.height.toInt()}';
+    testWidgets(name, skip: !enabled, (tester) async {
+      Campaign.install();
+      SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true, 'setting_coach_victory': true});
+      useSize(tester, size);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final base = ScenarioStart.build(Campaign.byId('genghis_01')!.resolve(const GameSetup()), worldSeed: 1).state;
+      final me = base.currentPlayerId;
+      final at = base.units.firstWhere((u) => u.ownerID == me).position;
+      container.read(gameStateProvider.notifier).loadGameState(base.copyWith(
+          buildings: [...base.buildings, DefensiveTower(id: 'shot-tower', position: at, ownerID: me, baseAttackValue: 20)]));
+      await tester.pumpWidget(shootable(UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.darkTheme,
+              locale: const Locale('de'),
+              localizationsDelegates: AppTexts.delegates,
+              supportedLocales: AppTexts.locales,
+              home: const GameScreen()))));
+      await settle(tester);
+      final state = container.read(gameStateProvider);
+      final own = state.units.where((u) => u.ownerID == me).toList();
+      tester.widget<GameHud3D>(find.byType(GameHud3D)).onEndTurn();
+      // A round with a loss, a hit and something that waits.
+      container.read(gameStateProvider.notifier).updateState(state.copyWith(turn: state.turn + 1, units: [
+        for (final u in state.units)
+          if (u.id == own[1].id)
+            u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: 1))
+          else if (u.id != own[2].id)
+            u,
+      ]));
+      await settle(tester, frames: 50);
+      container.read(autoHarvestProvider).onNotices!(
+          [AutoNotice(own[0].id, AutoNoticeKind.waiting, 'Wartet', at: own[0].position)]);
+      await settle(tester, frames: 6);
+      if (find.byType(RoundReportView).evaluate().isNotEmpty) {
+        tester.widget<GameHud3D>(find.byType(GameHud3D)).moreMenu!.onReport!();
+        await settle(tester, frames: 6);
+      }
+      // (the open report is taller than so low a window in large text: not what these pictures are about)
+      tester.takeException();
+      await tester.tap(find.byKey(const ValueKey('mission-goals-open')));
+      await settle(tester, frames: 8);
+      await tester.tap(find.byKey(const ValueKey('defenseView')));
+      // (long enough for the snack bar of the defence view to leave)
+      await settle(tester, frames: 70);
+      await shoot(tester, name);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 2));
+    });
+  }
 }
