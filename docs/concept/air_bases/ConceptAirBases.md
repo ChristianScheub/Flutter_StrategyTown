@@ -145,6 +145,7 @@ is approved.
 | R-17 | An airfield with aircraft on it cannot be demolished, and the game says why | MUST | D-27 |
 | R-18 | The computer players build air defence to match the enemy aircraft they see | MUST | D-36 |
 | R-19 | The map shows how far air defence shoots and how far radar sees, as a tower's reach today | MUST | D-40 |
+| R-20 | The radius grows with the air mastery, not with the level of the airfield | MUST | D-41 |
 
 Non-functional requirements:
 
@@ -229,7 +230,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 - Every type may be based on it, including heavy bomber, AWACS, airship and transport plane.
 - 5 seats, more with navy mastery, as today. A full carrier is greyed out when relocating.
 - Aircraft move with the carrier. Moving the carrier first and flying then extends the reach, and that is intended.
-- The radius is the aircraft's own value. The bonus of +1 radius per 2 building levels belongs to airfields only.
+- The radius is the aircraft's own value plus the air mastery bonus, the same as from an airfield (D-41).
 - A carrier trains nothing and takes no land units. Paratroopers already aboard a transport plane can jump from it;
   boarding is only possible at an airfield.
 - A parked aircraft is not cargo: it stays attackable, and a parked transport plane keeps its passengers.
@@ -256,8 +257,9 @@ an emplacement has used come back when the round ends.
 - The path is the one the radius counts (the shortest one around closed land, with a fixed tie-break); the player does
   not pick it (proposal). The preview shows all air defence on it that the player knows of.
 - **A stealth aircraft is shot at only where the defender's side sees it and the air defence reaches it** (D-39): radar
-  and air defence have to overlap. Detection works as today. A stealth bomber or fighter is found by a flak tower or
-  an airfield from 2 tiles (more with research), by a mobile radar from 2, by an AWACS from 5; SAM launchers, mobile
+  and air defence have to overlap. Detection works as today. A stealth bomber or fighter is found by a flak tower,
+  an airfield or a mobile radar from 2 tiles, from 3 with the radar technology and from 6 with AESA radar; by an AWACS
+  from 5, 6 and 9; SAM launchers, mobile
   flak and flak cruisers find nothing themselves and need one of these. A stealth drone is found from farther (4 tiles
   by a flak tower).
 - The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
@@ -297,7 +299,7 @@ an emplacement has used come back when the round ends.
 | Value | Today | With this concept |
 |---|---|---|
 | Radius | the fuel value of the type | generous (D-15). Start value per type: today's fuel value or twice today's actions, whichever is larger (proposal), see [21.1](#211-todays-aircraft): for example fighter 14, bomber 12, jet fighter 18, stealth bomber 18 |
-| Airfield level bonus | `level ~/ 2` added to the fuel range | +1 radius per 2 levels |
+| Radius bonus | `level ~/ 2` of the airfield added to the fuel range | none from the airfield level; +1 per 2 levels of air mastery, at most +5 (proposal), for every aircraft, from airfields and carriers (D-41) |
 | Patrol radius | none | 3 (proposal) |
 | Relocation range | movement | twice the radius (proposal) |
 | Emergency flight (patrolling aircraft only) | none | up to twice the radius, half health |
@@ -363,14 +365,15 @@ Texts that replace the fuel texts:
 
 | Where | German | English (proposal) |
 |---|---|---|
-| Airfield, description | Heimat deiner Flieger. Hier werden sie gebaut und repariert, und von hier starten sie. Höhere Stufen bringen mehr Plätze und Radius, ab Stufe 8 eigene Flak. | Home of your aircraft. They are built and repaired here and start from here. Higher levels add seats and radius, from level 8 its own flak. |
+| Airfield, description | Heimat deiner Flieger. Hier werden sie gebaut und repariert, und von hier starten sie. Höhere Stufen bringen mehr Plätze und Leben, ab Stufe 8 eigene Flak. | Home of your aircraft. They are built and repaired here and start from here. Higher levels add seats and health, from level 8 its own flak. |
 | Research "Flight" | Schaltet den Flugplatz und den Aufklärer frei. Flieger starten vom Flugplatz und kehren nach jedem Auftrag dorthin zurück. | Unlocks the airfield and the scout plane. Aircraft start from the airfield and return to it after each order. |
 | Unit value | Radius | Radius |
 | Unit ability | Startet von Flugplatz oder Träger, Radius {{value}} Felder | Starts from an airfield or carrier, radius {{value}} tiles |
-| Building value | +{{value}} Feld Radius / +{{value}} Felder Radius | +{{value}} tile radius / +{{value}} tiles radius |
+| Building value | +{{value}} Platz / +{{value}} Plätze | +{{value}} seat / +{{value}} seats |
 | Help, subtitle | Schiffe, Transporte, Flieger und ihre Basen | Ships, transports, aircraft and their bases |
 | Help, paragraph | Jeder Flieger gehört zu einem Flugplatz oder Träger. Pro Runde erledigt er einen Auftrag im Radius und kehrt zurück. Repariert wird nur, wer in dieser Runde nicht geflogen ist. | Every aircraft belongs to an airfield or a carrier. Each round it carries out one order within its radius and returns. Only aircraft that did not fly this round are repaired. |
-| Building levels | Radius +{{range}} für die Flieger auf diesem Flugplatz · Radius +{{from}} → +{{to}} · Radius +{{now}} (+{{next}} auf Stufe {{level}}) | Radius +{{range}} for the aircraft on this airfield · Radius +{{from}} → +{{to}} · Radius +{{now}} (+{{next}} at level {{level}}) |
+| Building levels | Plätze {{from}} → {{to}} · ab Stufe {{level}} eigene Flak | Seats {{from}} → {{to}} · own flak from level {{level}} |
+| Air mastery | Radius +{{value}} für deine Flieger | Radius +{{value}} for your aircraft |
 | Selection card | Basis: {{base}} · Radius {{range}} / Keine Basis: Baue einen Flugplatz. | Base: {{base}} · Radius {{range}} / No base: build an airfield. |
 
 The keys these replace in `translations.json`: `building:airfield:details`, `tech:flight:description`,
@@ -436,7 +439,7 @@ left and landscape (844×390) on the right, in German.
 
 | # | Image | What it shows | Based on |
 |---|---|---|---|
-| 1 | [`images/01-airfield-selected.png`](images/01-airfield-selected.png) | Airfield tapped: radius, aircraft based there, build and upgrade as usual | mock-up |
+| 1 | [`images/01-airfield-selected.png`](images/01-airfield-selected.png) | Airfield tapped: radius, aircraft based there, build and upgrade as usual (the line on radius from upgrades is outdated, D-41) | mock-up |
 | 2 | [`images/02-aircraft-selected.png`](images/02-aircraft-selected.png) | Aircraft chosen: squad size and the orders | mock-up |
 | 3 | [`images/03-attack-preview.png`](images/03-attack-preview.png) | Combat preview with the defence, replacing the aircraft bar | mock-up, on the real preview card |
 | 4 | [`images/04-patrol.png`](images/04-patrol.png) | Patrol area (dashed, gold) before confirming | mock-up |
@@ -497,7 +500,7 @@ confirmed; the alternative of each is in section 10.
 | D-12 | 2026-12-26 | Paratroopers jump only from the plane, onto visible free tiles within the radius, and act next round | Fits the radius; today's 4 tiles beside the transport do not | Decided |
 | D-13 | 2026-12-26 | No aircraft figures on the map; the base shows the count | Aircraft are always on a base | Superseded by D-20 |
 | D-14 | 2026-12-26 | An airfield bombed to 0 health goes out of service instead of being destroyed | A heavy bomber destroys an airfield with one strike (112 damage against 100 health) | Superseded by D-21 |
-| D-15 | 2026-12-26 | New radius per type, +1 per 2 airfield levels, and rather large | Owner: aircraft must be worth it compared with motorised troops | Decided |
+| D-15 | 2026-12-26 | New radius per type, +1 per 2 airfield levels, and rather large | Owner: aircraft must be worth it compared with motorised troops | Decided; the airfield part changed by D-41 |
 | D-16 | 2026-12-26 | Air defence fires on approach, once per round, and is staggered by level like the tower: more range and more shots, more shots from every 7th level on | Owner | Decided |
 | D-17 | 2026-12-26 | Fighters intercept only on an active patrol; those that rest at the airfield heal | Owner | Decided |
 | D-18 | 2026-12-26 | Emergency flight only for aircraft that are in the air; a parked aircraft is lost with its base | Owner: as in reality | Decided; for airfields changed by D-26 |
@@ -523,6 +526,7 @@ confirmed; the alternative of each is in section 10.
 | D-38 | 2026-12-27 | Air defence can shoot at an aircraft during the whole flight, not only at the target | Owner | Decided |
 | D-39 | 2026-12-27 | A stealth aircraft can only be shot at where radar sees it and air defence reaches it | Owner | Decided |
 | D-40 | 2026-12-27 | The reach of air defence and radar is shown in the game, simply, like a tower's, reusing what exists | Owner | Decided |
+| D-41 | 2026-12-27 | The airfield level no longer adds radius; the air mastery does, and it may get more expensive if needed | Owner: a high airfield would make carriers almost superfluous | Decided |
 
 ## 10. Alternatives considered
 
@@ -708,7 +712,7 @@ flowchart TD
 
 | Area | Impact | Action needed |
 |---|---|---|
-| Game rules (`packages/game_core`) | Air movement and fuel go, orders and approach fire come; airfields join the buildings that fall by damage (`fallsByDamageType`) | Rewrite `air_rules.dart`, change movement, combat, turn service, save model |
+| Game rules (`packages/game_core`) | Air movement and fuel go, orders and approach fire come; airfields join the buildings that fall by damage (`fallsByDamageType`); the radius bonus moves from the airfield level to the air mastery (`mastery_rules.dart`) | Rewrite `air_rules.dart`, change movement, combat, turn service, save model |
 | Computer players / AI | Air force behaves differently | Rewrite `air_module.dart` (737 lines), adapt covert, fleet and explore modules |
 | Saves | New optional fields | No migration, the game is not live yet (D-31) |
 | Replays, commands, determinism | New commands; AI games run differently | Codec, recorder, executor; label `game-change` on the implementing pull request |
@@ -834,6 +838,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | Building airfields stays as today, few balance runs after the merge, the computer matches the air defence (D-33 to D-36). |
 | 2026-12-27 | Stealth may fly over everything and is shot at when detected (D-37); air defence during the turn made explicit; Q-12 opened. |
 | 2026-12-27 | Air defence along the whole flight, stealth only where radar and air defence overlap, both reaches shown on the map (D-38 to D-40). |
+| 2026-12-27 | Radius bonus moved from the airfield level to the air mastery (D-41). |
 | 2026-12-26 | Airfields are taken like towers and parked aircraft are destroyed by their health (D-25, D-26). |
 | 2026-12-26 | Escorts, fire at flights that do not attack and auto-explore decided (D-22 to D-24); capture of airfields added as Q-11. |
 | 2026-12-26 | The owner's answers worked in: D-05, D-10 and D-12 confirmed; D-15 to D-21 replace D-06 to D-09, D-11, D-13 and D-14; new questions Q-08 to Q-10. |
