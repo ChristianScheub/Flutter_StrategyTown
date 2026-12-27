@@ -31,13 +31,23 @@ List<TileStripItem> tileStripItems(
   final here = state.getBuildingAt(at);
   final mine = here != null && here.ownerID == me ? here : null;
   final kinds = <UnitType, List<Unit>>{};
+  // Aircraft on their base are one entry, the base: its card lists them.
+  final based = AirBases.hasBaseAt(state, me, at);
+  var aircraft = 0;
   for (final u in state.units) {
-    if (u.ownerID == me && u.position == at && !state.isEmbarked(u.id)) (kinds[u.type] ??= []).add(u);
+    if (u.ownerID != me || u.position != at || state.isEmbarked(u.id)) continue;
+    if (based && AirBases.isBased(u)) {
+      aircraft++;
+    } else {
+      (kinds[u.type] ??= []).add(u);
+    }
   }
   final ownKind = unit == null ? null : kinds[unit.type];
-  final others = kinds.length - (unit == null ? 0 : 1);
+  final others = kinds.length - (ownKind == null ? 0 : 1);
   final alone = (mine == null || building != null) && others == 0 && (ownKind == null || ownKind.length < 2);
-  if (alone || (building != null && kinds.isEmpty)) return const [];
+  // (an airfield with aircraft and nothing else needs no strip: its card shows them)
+  final selectedAircraft = unit != null && based && AirBases.isBased(unit);
+  if (!selectedAircraft && (alone || (building != null && kinds.isEmpty))) return const [];
   final items = <TileStripItem>[];
   if (mine != null) {
     items.add(TileStripItem(
@@ -46,6 +56,15 @@ List<TileStripItem> tileStripItems(
       label: mine.type.nameIn(context),
       selected: building != null,
       onTap: building != null ? null : () => onBuilding(mine.id),
+    ));
+  }
+  if (selectedAircraft) {
+    final base = mine != null && mine.type == BuildingType.airfield ? null : AirBases.carrierAt(state, me, at);
+    items.add(TileStripItem(
+      key: const ValueKey('strip-aircraft'),
+      icon: ModelIcon.unit(unit.type, size: 30),
+      label: context?.t('air:inHangar', args: {'count': aircraft}) ?? tr('air:inHangar', args: {'count': aircraft}),
+      onTap: () => base != null ? onUnit(base.id) : (mine == null ? null : onBuilding(mine.id)),
     ));
   }
   final order = kinds.entries.toList()

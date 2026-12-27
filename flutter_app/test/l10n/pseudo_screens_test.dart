@@ -115,6 +115,8 @@ final _pages = <String, Widget Function()>{
   'game with a unit': () => const GameScreen(),
   'game with a city': () => const GameScreen(),
   'game with the defence view': () => const GameScreen(),
+  'game with a hangar': () => const GameScreen(),
+  'game with aircraft to relocate': () => const GameScreen(),
   // The act panel by itself, in a quarter of the height as on the map (the HUD around it is the one of 'game').
   'units on their way': () => Builder(
       builder: (context) => Center(
@@ -286,6 +288,25 @@ Iterable<String> _unmarkedWords(String text, GameState state) {
 
 void _nothing() {}
 
+late String _hangarId;
+
+/// [state] with two airfields of one's own, fighters on the first: its card shows the hangar.
+GameState _based(GameState state) {
+  final me = state.currentPlayerId;
+  final mine = state.units.firstWhere((u) => u.ownerID == me).position;
+  final first = Position(x: mine.x + 1, y: mine.y + 1);
+  final field = Building.create(BuildingType.airfield, first, ownerID: me);
+  _hangarId = field.id;
+  return state.copyWith(buildings: [
+    ...state.buildings,
+    field,
+    Building.create(BuildingType.airfield, Position(x: first.x + 4, y: first.y), ownerID: me),
+  ], units: [
+    ...state.units,
+    for (var i = 0; i < 2; i++) UnitFactory.createUnit(UnitType.fighter, first, ownerID: me),
+  ]);
+}
+
 /// [state] with a tower of one's own and an enemy's, at war and under fog: the legend of the defence view then has
 /// both columns and its line about what is not known.
 GameState _defended(GameState state) {
@@ -339,6 +360,7 @@ void main() {
         addTearDown(container.dispose);
         var state = eraWorld();
         if (name.endsWith('with the defence view')) state = _defended(state);
+        if (name.endsWith('a hangar') || name.endsWith('to relocate')) state = _based(state);
         container.read(gameStateProvider.notifier).loadGameState(state);
         // What the game screens of earlier tests asked to have saved with a game reads their containers, which are gone.
         AutoHarvestSave.areaToSave.clear();
@@ -377,6 +399,23 @@ void main() {
             tester.widget<GameHud3D>(find.byType(GameHud3D)).onDefenseView!();
             await _settle(tester);
             expect(find.byKey(const ValueKey('reachLegend')), findsOneWidget);
+          }
+          if (name.endsWith('a hangar') || name.endsWith('to relocate')) {
+            container.read(gameControllerProvider).selectBuilding(_hangarId);
+            await _settle(tester);
+            expect(find.byKey(const ValueKey('hangar')), findsOneWidget);
+            // The hints (the first aircraft, the era) lie over the card until each is closed.
+            final hint = find.byKey(const ValueKey('eraCoach'));
+            while (name.endsWith('to relocate') && hint.evaluate().isNotEmpty) {
+              await tester.tap(find.descendant(of: hint, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).last);
+              await _settle(tester);
+            }
+          }
+          if (name.endsWith('to relocate')) {
+            await tester.ensureVisible(find.byKey(const ValueKey('air-relocate')));
+            await tester.tap(find.byKey(const ValueKey('air-relocate')));
+            await _settle(tester);
+            expect(find.byKey(const ValueKey('mapPickBar')), findsOneWidget);
           }
           if (name.endsWith('with its goals')) {
             await tester.tap(find.byKey(const ValueKey('mission-goals-open')));

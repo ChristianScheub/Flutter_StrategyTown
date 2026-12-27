@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart';
+import '../ui3d/hud/hangar_section.dart';
 import 'building_level_text.dart';
 import 'upgrade_payback_view.dart';
 import 'demolish_confirm.dart';
@@ -8,7 +9,6 @@ import '../utils/amounts.dart';
 import '../utils/unit_names.dart';
 import '../l10n/app_texts.dart';
 import '../l10n/engine_texts.dart';
-import '../l10n/engine_labels.dart';
 import '../l10n/player_names.dart';
 
 class ActionPanel extends StatelessWidget {
@@ -200,26 +200,12 @@ class ActionPanel extends StatelessWidget {
       );
     }
 
-    // Aircraft: how far it may stray from its airfield
-    if (unit.isAir && unit.spec.fuel > 0) {
-      final base = AirRules.nearestBase(gameState, unit);
-      final away = AirRules.distanceToAirfield(gameState, unit);
-      final ok = AirRules.inFuelRange(gameState, unit);
-      // Upgraded airfields reach farther: what is left of the range.
-      final slack = AirRules.fuelSlack(gameState, unit) ?? 0;
+    // Aircraft: where they start from and how far they reach
+    if (AirBases.isBased(unit)) {
       actions.add(Card(
-        color: ok ? null : Colors.red.shade50,
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: Text(
-            base != null
-                ? context.t('unifiedActionPanel:fuelAirbase', args: {'base': airBaseText(base), 'range': unit.spec.fuel, 'slack': slack})
-                : away == null
-                ? context.t('unifiedActionPanel:fuelNoAirfield')
-                : context.t('unifiedActionPanel:fuelRange', args: {'range': unit.spec.fuel, 'away': away}) +
-                    (ok ? context.t('unifiedActionPanel:fuelMore', count: slack) : context.t('unifiedActionPanel:fuelOut')),
-            style: TextStyle(fontSize: 12, color: ok ? null : Colors.red.shade900),
-          ),
+          child: Text(airBaseLine(context, gameState, unit), style: const TextStyle(fontSize: 12)),
         ),
       ));
     }

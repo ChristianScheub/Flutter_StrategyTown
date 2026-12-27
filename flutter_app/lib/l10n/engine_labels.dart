@@ -38,11 +38,6 @@ String stealthMediumName(StealthMedium medium) =>
 String stealthDetectText(StealthMedium medium, int range) => tr('engineStealthDetect:${medium.name}',
     args: {'range': range}, fallback: '${StealthInfo.mediumLabel(medium)} units within $range tiles');
 
-/// [AirBase.text].
-String airBaseText(AirBase base) => base.isCarrier
-    ? tr('engineAirBase:carrier', count: base.distance, args: {'seat': '${base.seat}', 'seats': '${base.seats}'}, fallback: base.text)
-    : tr('engineAirBase:airfield', count: base.distance, fallback: base.text);
-
 /// A city's rank, [english] as [CityArea.rankOf] or [CityArea.rankIn] words it.
 String cityRankText(String english) {
   final id = switch (english) {
