@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_city_frontend/services/developer_mode.dart';
 import 'package:flutter_city_frontend/screens/game_screen.dart';
 import 'package:flutter_city_frontend/services/autopilot/hub_provider.dart';
 import 'package:flutter_city_frontend/services/autopilot/hub_settings.dart' show ControlMode;
@@ -49,6 +50,7 @@ void main() {
 
   Future<ProviderContainer> open(WidgetTester tester, GameState state) async {
     SharedPreferences.setMockInitialValues({});
+    addTearDown(() => DeveloperMode.instance = DeveloperMode());
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -65,10 +67,13 @@ void main() {
     return c;
   }
 
-  testWidgets('from the countdown: the ways out, the question, the end, and back again', (tester) async {
+  for (final developer in [true, false]) {
+  testWidgets('from the countdown: the ways out, the question, the end, and back again (developer mode: $developer)', (tester) async {
+    DeveloperMode.instance = DeveloperMode(developer);
     final c = await open(tester, lost());
     final before = c.read(gameStateProvider);
-    final lines = RecordingSession.current!.lines.length;
+    expect(RecordingSession.current, developer ? isNotNull : isNull);
+    final lines = RecordingSession.current?.lines.length;
 
     await tap(tester, 'capital-options');
     expect(find.text('16 rounds left'), findsOneWidget);
@@ -87,9 +92,10 @@ void main() {
     expect(find.byKey(const Key('gameOverTitle')), findsNothing);
     expect(c.read(gameStateProvider), before);
     expect(c.read(giveUpUndoProvider), isNull);
-    expect(RecordingSession.current!.lines.length, lines);
+    expect(RecordingSession.current?.lines.length, lines);
     expect(find.byType(CapitalPanel), findsOneWidget);
   });
+  }
 
   testWidgets('"Keep playing" changes nothing', (tester) async {
     final c = await open(tester, lost());

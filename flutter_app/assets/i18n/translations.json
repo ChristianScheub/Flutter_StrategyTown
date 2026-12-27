@@ -193,6 +193,7 @@
       "listAnd": " and "
     },
     "start": {
+      "devMode": "Dev Mode",
       "title": "RIVALBURG",
       "tagline": "Found cities. Shape a world.",
       "continue": "Continue",
@@ -2173,7 +2174,7 @@
       "savedGame": "Saved game",
       "mixedLevels": "Mixed",
       "deleteTitle": "Delete “{{name}}”?",
-      "deleteText": "The save and its recording are deleted. This cannot be undone.",
+      "deleteText": "The saved game will be deleted. This cannot be undone.",
       "noSaves": "No saved games yet",
       "noSavesText": "Start a game and it saves itself every 15 minutes.",
       "startNewGame": "Start a new game",
@@ -2758,7 +2759,6 @@
       "mapDetail": "Map detail",
       "autoDetail": "Auto ({{level}})",
       "autopilot": "Autopilot",
-      "defenceView": "Defence view",
       "army": "Army",
       "needYou": "{{count}} needs you",
       "needYou_plural": "{{count}} need you",
@@ -2814,7 +2814,7 @@
       "tree": "TREE",
       "recording": "Recording",
       "recordingEmptyText": "Nothing recorded yet. Recording starts with your first command and is saved with every game.",
-      "recordingText": "Every command of this game so far is recorded ({{entries}} entries, {{kb}} KB, {{parts}}, rules version {{version}}). The recording is saved with every saved game and every autosave (every 15 minutes) and comes back when you load it. A recording can be played again exactly and is data for training. Copy puts all of it on the clipboard, to keep as a file.",
+      "recordingText": "{{entries}} entries are recorded ({{kb}} KB, {{parts}}, rules version {{version}}). Nothing is recorded while developer mode is off. The recording is saved with every saved game and every autosave (every 15 minutes) and comes back when you load it. A recording can be played again exactly and is data for training. Copy puts all of it on the clipboard, to keep as a file.",
       "parts": "one part",
       "parts_plural": "{{count}} parts",
       "recordingCopied": "Recording copied to the clipboard",
@@ -9132,6 +9132,8 @@
       "goneHeir": "{{name}} gave up. The realm passed to {{holder}}."
     },
     "about": {
+      "developerOn": "Developer settings enabled",
+      "developerOff": "Developer settings disabled",
       "tooltip": "About & legal",
       "title": "About",
       "version": "Version {{version}}",
@@ -9660,6 +9662,7 @@
       "listAnd": " und "
     },
     "start": {
+      "devMode": "Dev Mode",
       "title": "RIVALBURG",
       "tagline": "Gründe Städte. Forme eine Welt.",
       "continue": "Weiterspielen",
@@ -11640,7 +11643,7 @@
       "savedGame": "Spielstand",
       "mixedLevels": "Gemischt",
       "deleteTitle": "„{{name}}“ löschen?",
-      "deleteText": "Spielstand und Aufzeichnung werden gelöscht. Das lässt sich nicht rückgängig machen.",
+      "deleteText": "Der Spielstand wird gelöscht. Das lässt sich nicht rückgängig machen.",
       "noSaves": "Noch keine Spielstände",
       "noSavesText": "Starte ein Spiel, es speichert sich alle 15 Minuten selbst.",
       "startNewGame": "Neues Spiel starten",
@@ -12225,7 +12228,6 @@
       "mapDetail": "Kartendetails",
       "autoDetail": "Auto ({{level}})",
       "autopilot": "Autopilot",
-      "defenceView": "Abwehrsicht",
       "army": "Armee",
       "needYou": "{{count}} braucht dich",
       "needYou_plural": "{{count}} brauchen dich",
@@ -12281,7 +12283,7 @@
       "tree": "BAUM",
       "recording": "Aufzeichnung",
       "recordingEmptyText": "Noch nichts aufgezeichnet. Die Aufzeichnung beginnt mit deinem ersten Befehl und wird mit jedem Spiel gespeichert.",
-      "recordingText": "Alle bisherigen Befehle dieses Spiels sind aufgezeichnet ({{entries}} Einträge, {{kb}} KB, {{parts}}, Regelversion {{version}}). Die Aufzeichnung wird mit jedem Spielstand und jedem Autosave (alle 15 Minuten) gespeichert und beim Laden wiederhergestellt. Sie lässt sich exakt nachspielen und dient als Trainingsdaten. Kopieren legt alles in die Zwischenablage, um es als Datei aufzubewahren.",
+      "recordingText": "Aufgezeichnet sind {{entries}} Einträge ({{kb}} KB, {{parts}}, Regelversion {{version}}). Ohne Entwicklermodus wird nicht aufgezeichnet. Die Aufzeichnung wird mit jedem Spielstand und jedem Autosave (alle 15 Minuten) gespeichert und beim Laden wiederhergestellt. Sie lässt sich exakt nachspielen und dient als Trainingsdaten. Kopieren legt alles in die Zwischenablage, um es als Datei aufzubewahren.",
       "parts": "ein Teil",
       "parts_plural": "{{count}} Teile",
       "recordingCopied": "Aufzeichnung in die Zwischenablage kopiert",
@@ -18599,6 +18601,8 @@
       "goneHeir": "{{name}} hat aufgegeben. {{holder}} erhält das Reich."
     },
     "about": {
+      "developerOn": "Entwicklereinstellungen aktiviert",
+      "developerOff": "Entwicklereinstellungen deaktiviert",
       "tooltip": "Info & Rechtliches",
       "title": "Info",
       "version": "Version {{version}}",

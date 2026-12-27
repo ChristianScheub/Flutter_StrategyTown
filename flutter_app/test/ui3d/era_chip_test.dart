@@ -41,8 +41,6 @@ void main() {
             moreMenu: MoreMenuData(
               onAction: calls.add,
               canLeaveToMenu: true,
-              defenseView: false,
-              onDefenseView: () => calls.add('defence'),
               onWorldMap: () => calls.add('world'),
               onJumpToFirstCity: () => calls.add('city'),
               onJumpToSettler: () => calls.add('settler'),

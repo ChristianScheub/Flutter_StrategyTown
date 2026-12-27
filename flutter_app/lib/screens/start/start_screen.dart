@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_texts.dart';
+import '../../services/developer_mode.dart';
 import '../../services/save_game_service.dart';
 import '../../services/settings_service.dart';
 import '../../ui3d/codex/codex_window.dart';
@@ -198,14 +199,37 @@ class _StartScreenState extends ConsumerState<StartScreen> {
               onPressed: () => AboutWindow.open(context),
             ),
           );
-          final about = Row(mainAxisSize: MainAxisSize.min, children: [music, const SizedBox(width: 8), info]);
+          // "Dev Mode" stands on the free side of the two buttons (right of them in a low window, else left), so that
+          // they stay where they are.
+          final devMode = ValueListenableBuilder<bool>(
+            valueListenable: DeveloperMode.instance,
+            builder: (context, on, _) => !on
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: EdgeInsets.only(left: sideBySide ? 12 : 0, right: sideBySide ? 0 : 12),
+                    // Smaller where the room beside the buttons is too narrow for very large text.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(context.t('start:devMode'),
+                          key: const ValueKey('dev-mode'),
+                          style: const TextStyle(color: HudStyle.bad, fontSize: 14, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+          );
+          final about = Row(mainAxisSize: MainAxisSize.min, children: [
+            if (!sideBySide) Flexible(child: devMode),
+            music,
+            const SizedBox(width: 8),
+            info,
+            if (sideBySide) Flexible(child: devMode),
+          ]);
           final title = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (sideBySide)
               const _Crest()
             else
               Padding(
                 padding: EdgeInsets.only(right: wide ? 24 : 0),
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const _Crest(), about]),
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const _Crest(), Flexible(child: about)]),
               ),
             const SizedBox(height: 10),
             // The name stays one word on one line: it gets smaller where it is too wide (a narrow column, large text).

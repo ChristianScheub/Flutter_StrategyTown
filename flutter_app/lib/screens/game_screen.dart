@@ -73,6 +73,7 @@ import '../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
 import '../services/save_game_service.dart';
+import '../services/developer_mode.dart';
 import '../services/recording/auto_saver.dart';
 import '../services/recording/recording_save.dart';
 import '../services/recording/recording_session.dart';
@@ -764,7 +765,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
     _autoSaver.reset();
-    if (!game.isGameOver) RecordingSession.start(game, previous: loadedRecording);
+    if (!DeveloperMode.instance.value) {
+      RecordingSession.stop();
+    } else if (!game.isGameOver) {
+      RecordingSession.start(game, previous: loadedRecording);
+    }
     _explored.clear();
     // Another game: there is no give-up of this one to take back.
     ref.read(giveUpUndoProvider.notifier).state = null;
@@ -2219,8 +2224,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       beforeLoad: () => _keepRunningGame(context.t('gameScreen:loadSaveTitle')),
       over: gameState.isGameOver,
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
-      defenseView: _defenseView,
-      onDefenseView: _toggleDefenseView,
       onWorldMap: () {
         final now = ref.read(gameStateProvider);
         WorldOverview.show(_dialogContext, now, _known(now), _explored,
