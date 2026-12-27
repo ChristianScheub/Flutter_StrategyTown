@@ -53,6 +53,7 @@ void main() {
       expect(farm[LevelStat.food], greaterThan(CodexBuildings.statsAt(BuildingType.farm, 1)[LevelStat.food]!));
       expect(CodexBuildings.statsAt(BuildingType.housing, 3)[LevelStat.people], 3 * CityArea.peoplePerHousingLevel);
       expect(CodexBuildings.statsAt(BuildingType.defensiveTower, 8)[LevelStat.shots], 2);
+      expect(CodexBuildings.statsAt(BuildingType.airfield, 3)[LevelStat.seats], 2, reason: 'seats beyond those of level 1');
     });
 
     test('limits', () {

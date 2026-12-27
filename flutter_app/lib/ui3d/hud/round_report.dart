@@ -221,7 +221,20 @@ class RoundReport {
     out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
     out.addAll(air);
+    out.addAll(noBaseNews(before, after, me));
     return RoundReport(after.turn, me, out);
+  }
+
+  /// Aircraft of mine that did not come in the round because no base could take them.
+  static List<ReportEntry> noBaseNews(GameState before, GameState after, String me) {
+    final old = {...before.events.airNoBase};
+    return [
+      for (final lost in after.events.airNoBase)
+        if (lost.owner == me && lost.round >= before.turn && !old.contains(lost))
+          ReportEntry(ReportSection.underAttack, Icons.flight_land, HudStyle.bad,
+              tr('airReport:noBase', args: {'name': lost.unitType.nameIn(null, count: lost.count), 'count': lost.count}),
+              lost: true),
+    ];
   }
 
   /// The fire on the way of the flights of the round: on my aircraft, and by my patrols and air defence on others'.
