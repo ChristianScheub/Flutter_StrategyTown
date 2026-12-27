@@ -19,7 +19,10 @@ class TroopBadge {
   /// Aircraft on their base: a plane instead of the figure, and for my own a dot (one can still fly) or a ring (none can).
   final bool air;
 
-  const TroopBadge({required this.count, required this.ready, required this.own, this.air = false});
+  /// What stands in place of the number (and of the dot).
+  final String? label;
+
+  const TroopBadge({required this.count, required this.ready, required this.own, this.air = false, this.label});
 
   /// The height of a badge (and of the drawing around the origin).
   static const double height = 15;
@@ -36,6 +39,9 @@ class TroopBadge {
   static double screenHeight(double zoom) => (16 * math.pow(zoom, 0.35)).clamp(13.0, 20.0).toDouble();
 
   Size get size {
+    if (label case final text?) {
+      return Size(_pad + _plane + _gap + _label(text, const Color(0xFFFFFFFF), 10.5).width + _pad, height);
+    }
     final showsReady = !air && own && ready < count && ready != 0;
     final key = (count * 100003 + (showsReady ? ready : 0)) * 4 + (air ? (own ? 2 : 1) : 0);
     final known = _sizes[key];
@@ -55,8 +61,8 @@ class TroopBadge {
 
   /// The badge around the origin, [height] high.
   void paint(Canvas canvas, Color owner, {bool faded = false}) {
-    final spent = own && ready == 0;
-    final number = _label('$count', const Color(0xFFFFFFFF), 10.5);
+    final spent = label == null && own && ready == 0;
+    final number = _label(label ?? '$count', const Color(0xFFFFFFFF), 10.5);
     final gold = _readyLabel();
     final size = this.size;
     final r = RRect.fromRectAndRadius(
@@ -76,7 +82,7 @@ class TroopBadge {
       _paintPlane(canvas, x, white);
       x += _plane + _gap;
       number.paint(canvas, Offset(x, -number.height / 2));
-      if (own) {
+      if (own && label == null) {
         final at = Offset(x + number.width + _gap + _dot / 2, 0);
         if (ready > 0) {
           canvas.drawCircle(at, _dot / 2, Paint()..color = _readyGold);

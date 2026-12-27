@@ -52,7 +52,7 @@ GameState _world() {
     units: [
       for (var i = 0; i < 4; i++) u(UnitType.fighter, 14, 13),
       for (var i = 0; i < 2; i++) u(UnitType.bomber, 14, 13).copyWith(actionsLeft: 0),
-      for (var i = 0; i < 3; i++) u(UnitType.fighter, 15, 13).copyWith(actionsLeft: 0),
+      for (var i = 0; i < 6; i++) u(UnitType.fighter, 15, 13).copyWith(actionsLeft: 0),
       u(UnitType.soldierTroop, 14, 14),
       u(UnitType.soldierTroop, 14, 13),
       u(UnitType.carrier, 12, 18),
@@ -95,6 +95,8 @@ void main() {
     ('confirm', Size(360, 640), 1.3),
     ('carrier', Size(390, 844), 1.0),
     ('hint', Size(390, 844), 1.0),
+    ('empty', Size(390, 844), 1.0),
+    ('empty', Size(844, 390), 1.0),
   ];
   for (final (what, size, scale) in shots) {
     final shot = 'air_${what}_${size.width.toInt()}x${size.height.toInt()}';
@@ -132,6 +134,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('air-type-fighter')));
         await settle(tester, frames: 5, realMs: 40);
       }
+      if (what == 'empty') game.selectBuilding(state.buildings[3].id);
       if (what == 'carrier') game.selectUnit(state.units[state.units.length - 3].id);
       if (what == 'pick' || what == 'confirm') {
         await tester.ensureVisible(find.byKey(const ValueKey('air-relocate')));

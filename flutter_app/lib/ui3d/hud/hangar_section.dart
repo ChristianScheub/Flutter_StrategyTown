@@ -39,9 +39,12 @@ class HangarSection extends StatefulWidget {
   final void Function(String unitId) onUnit;
 
   const HangarSection(
-      {super.key, required this.state, required this.base, this.initialType, required this.onOrder, required this.onUnit});
+      {super.key, required this.state, required this.base, this.initialType, required this.onOrder, required this.onUnit, this.onBuild});
 
   /// The orders the screens offer so far.
+  /// Shows what the base can train (none: it cannot, or has no free seat).
+  final VoidCallback? onBuild;
+
   static const offered = [AirOrder.relocate];
 
   @override
@@ -76,8 +79,13 @@ class _HangarSectionState extends State<HangarSection> {
     final count = (_count ?? ready.length).clamp(ready.isEmpty ? 0 : 1, ready.length);
     final title = Text(context.t('air:hangar', args: {'used': all.length, 'seats': seats}),
         style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w700));
+    final low = MediaQuery.sizeOf(context).height < 500;
+    // Low and with very large text the chosen type and the orders must still be read: fewer words, no title.
+    final short = low && MediaQuery.textScalerOf(context).scale(10) > 15;
     final chips = [
-      for (final MapEntry(key: kind, value: list) in kinds.entries)
+      // (there the chosen one comes first, so that it is whole)
+      for (final MapEntry(key: kind, value: list)
+          in short ? [...kinds.entries.where((e) => e.key == type), ...kinds.entries.where((e) => e.key != type)] : kinds.entries)
         Padding(
           padding: const EdgeInsets.only(right: 6),
           // A second tap on the chosen type opens the card of one of them.
@@ -85,11 +93,26 @@ class _HangarSectionState extends State<HangarSection> {
               onDetails: () => widget.onUnit((list.where((u) => _ready(state, u)).firstOrNull ?? list.first).id)),
         ),
     ];
-    final low = MediaQuery.sizeOf(context).height < 500;
-    // Low and with very large text the number stands for the whole phrase: the row has no room for it.
-    final short = low && MediaQuery.textScalerOf(context).scale(10) > 15;
+    final build = widget.onBuild == null
+        ? null
+        : short
+            ? IconButton(
+                key: const ValueKey('air-build'),
+                tooltip: context.t('air:build'),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: widget.onBuild,
+                icon: const Icon(Icons.add_circle_outline_rounded, color: HudStyle.gold))
+            : OutlinedButton.icon(
+                key: const ValueKey('air-build'),
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(64, 48),
+                    foregroundColor: HudStyle.gold,
+                    side: const BorderSide(color: HudStyle.rim)),
+                onPressed: widget.onBuild,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(context.t('air:build')));
     final actions = type == null
-        ? const <Widget>[]
+        ? <Widget>[?build]
         : [
             if (ready.length > 1)
               Row(mainAxisSize: MainAxisSize.min, children: [
@@ -110,6 +133,7 @@ class _HangarSectionState extends State<HangarSection> {
                     onPressed: () => widget.onOrder(order, [for (final u in ready.take(count)) u.id]),
                     child: Text(context.t('air:order.${order.name}')),
                   ),
+            ?build,
           ];
     final empty = Text(context.t('air:empty'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5));
     Widget sideways(List<Widget> children) => EdgeFadeRow(
@@ -120,7 +144,7 @@ class _HangarSectionState extends State<HangarSection> {
       return Row(key: const ValueKey('hangar'), children: [
         Expanded(
             child: sideways([
-          Padding(padding: const EdgeInsets.only(right: 8), child: title),
+          if (!short) Padding(padding: const EdgeInsets.only(right: 8), child: title),
           if (all.isEmpty) empty else ...chips,
         ])),
         if (actions.isNotEmpty) ...[
@@ -183,7 +207,7 @@ class _HangarSectionState extends State<HangarSection> {
                 Text(context.t('air:ready', args: {'ready': ready, 'total': total}),
                     style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
               ]),
-              if (chosen) ...[
+              if (chosen && !(MediaQuery.sizeOf(context).height < 500 && MediaQuery.textScalerOf(context).scale(10) > 15)) ...[
                 const SizedBox(width: 6),
                 Icon(Icons.info_outline_rounded, size: 18, color: HudStyle.gold, semanticLabel: context.t('air:details')),
               ],

@@ -465,7 +465,8 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
           x: p.x,
           y: math.max(_stand(tiles, p.x, p.y), TerrainHeight.waterLevel) + airBadgeLift,
           z: p.y,
-          air: true));
+          air: true,
+          label: base.label));
     }
     if (!listEquals(next, notifier.value)) notifier.value = next;
   }

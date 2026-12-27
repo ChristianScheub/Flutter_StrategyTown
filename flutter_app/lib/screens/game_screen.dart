@@ -2375,7 +2375,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MapPickBar(
         icon: Icons.flight,
         text: chosen
-            ? context.t('air:relocateTo', count: draft.unitIds.length)
+            ? context.t(
+                AirBases.airfieldAt(state, draft.playerId, draft.target!) != null
+                    ? 'air:relocateToAirfield'
+                    : 'air:relocateToCarrier',
+                count: draft.unitIds.length)
             : context.t(draft.targets(state).isEmpty ? 'air:noBase' : 'air:pickBase'),
         confirm: chosen ? context.t('air:confirm.${draft.order.name}') : null,
         onConfirm: chosen
@@ -2402,12 +2406,22 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     }
     if (draft.targets(state).contains(position)) {
       ref.read(airDraftProvider.notifier).state = draft.aimedAt(position);
+    } else if (position != draft.base && AirBases.hasBaseAt(state, draft.playerId, position)) {
+      // An own base that cannot take them says why.
+      final squad = draft.flyers(state)!;
+      final full = AirBases.freeSeatsAt(state, draft.playerId, position) < squad.length;
+      final error = full
+          ? (AirBases.airfieldAt(state, draft.playerId, position) != null
+              ? ActionError.airfieldFull
+              : ActionError.carrierFull)
+          : squad.map((u) => AirOrders.cannotRelocate(state, u, position)).nonNulls.firstOrNull;
+      if (error != null) _say(actionErrorText(error));
     }
     return true;
   }
 
   /// The aircraft of the selected base, for its card (null: the selection is no own base or aircraft on one).
-  Widget? _hangar(GameState state, ResolvedSelection selection) {
+  Widget Function(VoidCallback showTiles)? _hangar(GameState state, ResolvedSelection selection) {
     if (!state.isCurrentPlayerHuman) return null;
     final me = state.currentPlayerId;
     final building = selection.selectedBuilding, unit = selection.selectedUnit;
@@ -2418,14 +2432,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       base = building.position;
     }
     if (base == null || !AirBases.hasBaseAt(state, me, base)) return null;
-    return HangarSection(
-      key: ValueKey('hangar-$base'),
+    final at = base;
+    final trains = building != null &&
+        unit == null &&
+        AirBases.freeSeatsAt(state, me, at) > 0;
+    return (showTiles) => HangarSection(
+      key: ValueKey('hangar-$at'),
       state: state,
-      base: base,
+      base: at,
+      onBuild: trains ? showTiles : null,
       initialType: unit != null && AirBases.isBased(unit) ? unit.type : null,
       onOrder: (order, ids) {
         ref.read(airDraftProvider.notifier).state =
-            AirDraft(playerId: me, order: order, unitIds: ids, base: base!);
+            AirDraft(playerId: me, order: order, unitIds: ids, base: at);
       },
       onUnit: ref.read(gameControllerProvider).selectUnit,
     );
@@ -2598,7 +2617,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final (enemyUnits, enemyBases) =
         AirBaseView.split(gameState, _enemyUnits.of(_known(gameState).units, gameState.currentPlayerId), own: false);
     return MapDescription(
-      airBases: [...ownBases, ...enemyBases],
+      airBases: order?.order == AirOrder.relocate
+          ? AirBaseView.seats(
+              gameState, [...ownBases, ...enemyBases], order!.flyers(gameState)!, context.t('air:full'))
+          : [...ownBases, ...enemyBases],
       eras: BuildingEras.current = BuildingEras.of(gameState),
       controller: _gameMapController,
       map: gameState.map,
@@ -2616,6 +2638,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       waiting: WaitingUnit.of(gameState, nameOf: (mission, trigger) => context.t('campaign:$mission.waiting.$trigger', fallback: '')),
       rallyPath: _rallyPath(gameState, selection),
       travelDestinations: [
+        // (the base an order of aircraft aims at carries a flag, unlike the ring of the selection)
+        ?order?.target,
         for (final e in ref.read(autoHarvestProvider).orders.entries)
           // (a way to a rally point ends at the rally flag)
           if (e.value.isTravel && !e.value.rally && gameState.units.any((u) => u.id == e.key && u.ownerID == gameState.currentPlayerId))
@@ -2642,8 +2666,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onTapAt: _noteBlockedShip,
       selectedBuildingId: selection.selectedBuildingId,
       // A selected troop's tile is outlined: the whole troop, not one figure.
-      // (an order of aircraft outlines the base it aims at)
-      selectedTilePosition: order?.target ?? _troop?.at ?? selection.selectedTilePosition,
+      selectedTilePosition: _troop?.at ?? selection.selectedTilePosition,
       // Wenn eine Einheit ausgewählt ist, übergebe die gültigen Bewegungspositionen
       validMovePositions: moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),

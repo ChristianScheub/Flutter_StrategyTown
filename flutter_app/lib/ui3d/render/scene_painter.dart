@@ -1625,7 +1625,7 @@ class ScenePainter extends CustomPainter {
         ),
       for (final (base, o, home) in air)
         (
-          badge: TroopBadge(count: base.count, ready: base.ready, own: base.own, air: true),
+          badge: TroopBadge(count: base.count, ready: base.ready, own: base.own, air: true, label: base.label),
           home: home,
           unit: base.lead,
           rank: base.own ? 1 : 2,
@@ -1653,7 +1653,7 @@ class ScenePainter extends CustomPainter {
     canvas.translate(c.dx, c.dy);
     canvas.scale(k);
     // The same count looks the same everywhere: drawn once, then played back.
-    models.cachedStill(canvas, ('troop badge', badge.count, badge.ready, badge.own, badge.air, owner.toARGB32(), faded),
+    models.cachedStill(canvas, ('troop badge', badge.count, badge.ready, badge.own, badge.air, badge.label, owner.toARGB32(), faded),
         (canvas) => badge.paint(canvas, owner, faded: faded));
     if (!badge.air) badge.paintRank(canvas, unit);
     canvas.restore();

@@ -44,6 +44,7 @@ class PlacedBadge {
 
   /// The number of aircraft of a base.
   final bool air;
+  final String? label;
   final int count, ready;
   final Color color;
 
@@ -62,6 +63,7 @@ class PlacedBadge {
     required this.y,
     required this.z,
     this.air = false,
+    this.label,
   });
 
   @override
@@ -77,8 +79,9 @@ class PlacedBadge {
       other.x == x &&
       other.y == y &&
       other.z == z &&
-      other.air == air;
+      other.air == air &&
+      other.label == label;
 
   @override
-  int get hashCode => Object.hash(unit.id, own, faded, selected, count, ready, color, x, y, z, air);
+  int get hashCode => Object.hash(unit.id, own, faded, selected, count, ready, color, x, y, z, air, label);
 }

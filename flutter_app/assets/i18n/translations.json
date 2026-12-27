@@ -1,6 +1,12 @@
 {
   "en": {
     "air": {
+      "build": "Build",
+      "full": "Full",
+      "relocateToAirfield": "Relocate {{count}} aircraft to the airfield.",
+      "relocateToAirfield_plural": "Relocate {{count}} aircraft to the airfield.",
+      "relocateToCarrier": "Relocate {{count}} aircraft to the carrier.",
+      "relocateToCarrier_plural": "Relocate {{count}} aircraft to the carrier.",
       "hintTitle": "Aircraft",
       "hint": "Aircraft stand on their base. Tap the number with the plane.",
       "hangar": "Aircraft {{used}}/{{seats}}",
@@ -19,8 +25,6 @@
       "order": {
         "relocate": "Relocate"
       },
-      "relocateTo": "Relocate {{count}} aircraft to the lit base.",
-      "relocateTo_plural": "Relocate {{count}} aircraft to the lit base.",
       "inHangar": "Aircraft ({{count}})",
       "base": "Base: {{base}} · radius {{range}}",
       "noBaseBuild": "No base: build an airfield."
@@ -9390,6 +9394,12 @@
   },
   "de": {
     "air": {
+      "build": "Bauen",
+      "full": "voll",
+      "relocateToAirfield": "{{count}} Flieger auf den Flugplatz verlegen.",
+      "relocateToAirfield_plural": "{{count}} Flieger auf den Flugplatz verlegen.",
+      "relocateToCarrier": "{{count}} Flieger auf den Träger verlegen.",
+      "relocateToCarrier_plural": "{{count}} Flieger auf den Träger verlegen.",
       "hintTitle": "Flieger",
       "hint": "Flieger stehen auf ihrer Basis. Tippe auf die Zahl mit dem Flugzeug.",
       "hangar": "Flieger {{used}}/{{seats}}",
@@ -9408,8 +9418,6 @@
       "order": {
         "relocate": "Verlegen"
       },
-      "relocateTo": "{{count}} Flieger auf die gewählte Basis verlegen.",
-      "relocateTo_plural": "{{count}} Flieger auf die gewählte Basis verlegen.",
       "inHangar": "Flieger ({{count}})",
       "base": "Basis: {{base}} · Radius {{range}}",
       "noBaseBuild": "Keine Basis: Baue einen Flugplatz."

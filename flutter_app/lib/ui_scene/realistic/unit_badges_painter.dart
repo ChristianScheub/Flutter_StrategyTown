@@ -42,7 +42,7 @@ class UnitBadgesPainter extends CustomPainter {
     for (final b in badges.value) {
       final p = ViewGeometry.project(vm.Vector3(b.x, b.y, b.z), size, aim.dx, aim.dy, zoom);
       if (p == null || !onScreen.contains(p)) continue;
-      final badge = TroopBadge(count: b.count, ready: b.ready, own: b.own, air: b.air);
+      final badge = TroopBadge(count: b.count, ready: b.ready, own: b.own, air: b.air, label: b.label);
       final s = badge.size * k;
       shown.add((b, badge, (p.translate(0, -s.height / 2), s)));
     }

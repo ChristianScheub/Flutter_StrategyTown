@@ -33,6 +33,32 @@ class AirBaseView {
     );
   }
 
+  /// While a relocation picks its base: every own base (also an empty one) says how many of its seats are taken, or
+  /// [full]. [badges] as the map had them; [squad] are the aircraft that fly.
+  static List<AirBaseBadge> seats(GameState state, List<AirBaseBadge> badges, List<Unit> squad, String full) {
+    final me = squad.first.ownerID, from = squad.first.position;
+    final bases = {
+      for (final b in state.buildings)
+        if (b.type == BuildingType.airfield && b.ownerID == me) b.position,
+      for (final u in state.units)
+        if (u.ownerID == me && u.spec.hangar > 0) u.position,
+    }..remove(from);
+    return [
+      for (final b in badges)
+        if (!b.own || !bases.contains(b.at)) b,
+      for (final at in bases)
+        AirBaseBadge(
+            at: at,
+            lead: squad.first,
+            own: true,
+            ids: {for (final u in AirBases.aircraftAt(state, me, at)) u.id},
+            ready: 0,
+            label: AirBases.freeSeatsAt(state, me, at) < squad.length
+                ? full
+                : '${AirBases.aircraftAt(state, me, at).length}/${AirBases.seatsAt(state, me, at)}'),
+    ];
+  }
+
   /// What a tap on the number of [badge] asks for, or null when the tap is left to the map. With a target being picked
   /// ([picksTile]) it means the base's tile. A chosen unit that can go to or attack the tile [under] the finger keeps
   /// the tap. Otherwise an own base is selected ([buildingId] of its airfield, else [carrierId]), another's is tapped as
@@ -75,7 +101,11 @@ class AirBaseView {
       }
       for (final at in bases.values) {
         out.add(AirBaseBadge(
-            lead: at.first, own: own, ids: {for (final u in at) u.id}, ready: at.where((u) => u.actionsLeft > 0).length));
+            at: at.first.position,
+            lead: at.first,
+            own: own,
+            ids: {for (final u in at) u.id},
+            ready: at.where((u) => u.actionsLeft > 0).length));
       }
     }
     return out;
@@ -84,7 +114,10 @@ class AirBaseView {
 
 /// The aircraft of one owner on one base.
 class AirBaseBadge {
-  /// One of them: whose colour the badge has, and where it stands.
+  /// The base's tile.
+  final Position at;
+
+  /// One of them (of an empty base: one that may fly there): whose colour the badge has.
   final Unit lead;
   final bool own;
   final Set<String> ids;
@@ -93,7 +126,9 @@ class AirBaseBadge {
   /// How many of them can still fly this round.
   final int ready;
 
-  const AirBaseBadge({required this.lead, required this.own, required this.ids, required this.ready});
+  /// What the badge says instead of the number (seats of a base while one is picked).
+  final String? label;
 
-  Position get at => lead.position;
+  const AirBaseBadge(
+      {required this.at, required this.lead, required this.own, required this.ids, required this.ready, this.label});
 }

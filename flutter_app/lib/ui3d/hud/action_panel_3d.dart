@@ -192,8 +192,8 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   /// Beside what an own building does (its rally point): it makes the card no taller, so the actions stay in view.
   final Widget? buildingExtra;
 
-  /// The aircraft of the selected base, with their orders.
-  final Widget? hangar;
+  /// The aircraft of the selected base, with their orders; it is handed the way to the tiles (to build more).
+  final Widget Function(VoidCallback showTiles)? hangar;
 
   /// The parts of [extra] for the line of a phone held sideways: [leadExtra] (the wall plan) stands before the tiles,
   /// in view without swiping, [trailExtra] (the switches) after them.
@@ -1088,7 +1088,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (!asks && mine && unit != null && widget.travelStatus != null) widget.travelStatus!,
       if (extra != null && !(_crowded ? !_opened : _folded) && !inline) line(extra),
       // (last: it stays in view where the lines over it scroll)
-      if (!_info && widget.hangar != null && _tilesAway) line(widget.hangar!),
+      if (!_info && widget.hangar != null && _tilesAway)
+        line(widget.hangar!(() => setState(() {
+              _folded = false;
+              _opened = true;
+              _infoChosen = false;
+            }))),
     ];
     final rows = <Widget>[
       if (infoScrolls && card != null) card,
