@@ -11,6 +11,7 @@
       "foeFlakDown": "Enemy flak: your {{name}} shot down",
       "strikeHurt": "Air strike: {{troop}} −{{damage}} HP",
       "strikeLost": "Air strike: {{troop}} lost",
+      "strikeHurtRepaired": "Air strike: {{troop}} −{{damage}} HP (net, after self-repair)",
       "noBase": "Reinforcements cancelled, no base: {{name}} ×{{count}}."
     },
     "air": {
@@ -4319,6 +4320,8 @@
       "readyNoTask": "Ready, no task",
       "noneInField": "None in the field",
       "inFieldNoEnemy": "In the field, no enemy near",
+      "aircraft": "Aircraft",
+      "airReady": "{{ready}} of {{total}} ready",
       "sendTo": "Send to…",
       "marching": "Marching · {{count}} order",
       "marching_plural": "Marching · {{count}} orders",
@@ -5703,6 +5706,7 @@
       "near": "Near {{tile}}",
       "airfieldNear": "Airfield near {{city}}",
       "onCarrier": "Aircraft carrier",
+      "airReady": "{{count}} aircraft ready",
       "seaAir": "At sea and in the air"
     },
     "buildingDemolish": {
@@ -9474,6 +9478,7 @@
       "foeFlakDown": "Feindflak: dein {{name}} abgeschossen",
       "strikeHurt": "Luftangriff: {{troop}} −{{damage}} LP",
       "strikeLost": "Luftangriff: {{troop}} verloren",
+      "strikeHurtRepaired": "Luftangriff: {{troop}} −{{damage}} LP (netto, nach Selbstreparatur)",
       "noBase": "Verstärkung entfällt, keine Basis: {{name}} ×{{count}}."
     },
     "air": {
@@ -13782,6 +13787,8 @@
       "readyNoTask": "Bereit, ohne Auftrag",
       "noneInField": "Keine im Feld",
       "inFieldNoEnemy": "Im Feld, kein Gegner nah",
+      "aircraft": "Flieger",
+      "airReady": "{{ready}} von {{total}} bereit",
       "sendTo": "Schicken…",
       "marching": "Marsch · {{count}} Befehl",
       "marching_plural": "Marsch · {{count}} Befehle",
@@ -15166,6 +15173,7 @@
       "near": "Nahe {{tile}}",
       "airfieldNear": "Flugplatz bei {{city}}",
       "onCarrier": "Flugzeugträger",
+      "airReady": "{{count}} Flieger bereit",
       "seaAir": "Auf See und in der Luft"
     },
     "buildingDemolish": {

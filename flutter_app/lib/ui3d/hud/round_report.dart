@@ -194,8 +194,12 @@ class RoundReport {
       final now = bNow[b.id];
       if (now != null && now.ownerID != me && fallenIds.contains(area.cityAt(b.position)?.id)) continue;
       final name = b.type.nameIn(null);
+      final fromAir = struck.contains(b.position);
       if (now == null) {
-        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad, tr('roundReportNews:buildingDestroyed', args: {'name': name}),
+        out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
+            fromAir
+                ? tr('airReport:strikeLost', args: {'troop': name})
+                : tr('roundReportNews:buildingDestroyed', args: {'name': name}),
             at: b.position, place: placeOf(b.position), lost: true));
       } else if (now.ownerID != me) {
         final who = playerNameIn(after, now.ownerID);
@@ -204,8 +208,11 @@ class RoundReport {
       } else if (now.currentHealth < b.currentHealth) {
         final repaired = after.autoRepair.contains(b.id);
         out.add(ReportEntry(ReportSection.underAttack, Icons.shield_outlined, const Color(0xFFE8A54B),
-            tr(repaired ? 'roundReportNews:buildingHurtRepaired' : 'roundReportNews:buildingHurt',
-                args: {'name': name, 'damage': b.currentHealth - now.currentHealth}),
+            fromAir
+                ? tr(repaired ? 'airReport:strikeHurtRepaired' : 'airReport:strikeHurt',
+                    args: {'troop': name, 'damage': b.currentHealth - now.currentHealth})
+                : tr(repaired ? 'roundReportNews:buildingHurtRepaired' : 'roundReportNews:buildingHurt',
+                    args: {'name': name, 'damage': b.currentHealth - now.currentHealth}),
             at: b.position, place: placeOf(b.position), hit: true));
       }
     }
