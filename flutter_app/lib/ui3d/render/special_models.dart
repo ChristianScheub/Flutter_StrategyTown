@@ -79,18 +79,18 @@ extension _SpecialModels on ModelPainter {
 
   /// Draws the air unit [type] if it is no plane; its height above [g]
   /// (the ground), or null for a plane.
-  double? _aircraft(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t) {
+  double? _aircraft(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t, double heading) {
     final at = g.translate(0, -lift);
     switch (type) {
       case UnitType.attackHelicopter:
       case UnitType.aswHelicopter:
       case UnitType.transportHelicopter:
         if (lift > 0) _oval(canvas, g.translate(lift * 0.5, 0), 18, 7, const Color(0x33000000));
-        _helicopter(canvas, type, _Iso(at), owner, t);
+        _helicopter(canvas, type, _Iso(at, 1, heading), owner, t);
         return lift + 14;
       case UnitType.airship:
         if (lift > 0) _oval(canvas, g.translate(lift * 0.5, 0), 28, 9, const Color(0x33000000));
-        _airship(canvas, at, owner);
+        _airship(canvas, _Iso(at, 1, heading), owner);
         return lift + 14;
       case UnitType.v2Rocket:
       case UnitType.ballisticMissile:
@@ -179,11 +179,11 @@ extension _SpecialModels on ModelPainter {
     _dot(canvas, hub, 1.3, _black);
   }
 
-  void _airship(Canvas canvas, Offset at, Color owner) {
+  void _airship(Canvas canvas, _Iso o, Color owner) {
     const hull = Color(0xFFAFAC9F);
     // Along its course on the screen, about four times as long as thick.
-    const dir = Offset(0.894, 0.447), side = Offset(-0.447, 0.894);
-    final middle = at.translate(0, -5);
+    final dir = o.ahead, side = o.across;
+    final middle = o.g.translate(0, -5);
     Offset p(double along, double across) => middle + dir * along + side * across;
     Path cigar(double half, double thick, double shift) {
       Offset q(double a, double b) => p(a, b + shift);
