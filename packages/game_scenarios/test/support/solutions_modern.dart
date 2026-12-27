@@ -166,7 +166,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         final commander = bot.mine(UnitType.commander).firstOrNull;
         if (stage == 'blind') {
           final radar = [for (final id in group(bot, 'radar')) bot.unit(id)!.position];
-          sortie(bot, radar, at(6, 16));
+          sortie(bot, radar, at(6, 16), only: true);
           hunt(bot, escorts(bot), radar);
           for (final (i, id) in escorts(bot).indexed) {
             if (radar.isNotEmpty) bot.march(id, at(18, radar[i % radar.length].y));
@@ -174,14 +174,15 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
           bot.strike();
         } else if (stage == 'corridor') {
           final navy = foes(bot, {'navy'});
-          sortie(bot, navy.isNotEmpty ? navy : foes(bot, {'battery'}), at(6, 16));
+          // Only at these: a siege army that is struck comes out at once.
+          sortie(bot, navy.isNotEmpty ? navy : foes(bot, {'battery'}), at(6, 16), only: true);
           hunt(bot, escorts(bot), navy.isNotEmpty ? navy : [at(15, 8)]);
           for (final (i, id) in group(bot, 'people').indexed) {
             bot.march(id, at(9 + i % 5, 2 + i ~/ 5));
           }
         } else {
           final rockets = [for (final id in group(bot, 'rockets')) bot.unit(id)!.position];
-          sortie(bot, rockets.isNotEmpty ? rockets : foes(bot, {'siege'}), at(6, 16));
+          sortie(bot, rockets.isNotEmpty ? rockets : foes(bot, {'siege'}), at(6, 16), only: rockets.isNotEmpty);
           final troops = ground(bot);
           ferry(bot, troops, load: 8, land: 28);
           final landed = ashore(bot, troops, 27);

@@ -59,9 +59,15 @@ void main() {
             for (final i in ids) {
               final u = b.unit(i);
               if (u == null) continue;
+              // Aircraft on a base fly from it: at him if he is within their radius, else they move up to a nearer base.
+              if (AirBases.isBased(u)) {
+                b.fly(i, first: [general.position], only: true);
+                final bases = AirBases.positionsOf(b.state, b.me)..sort((a, c) => Bot.distance(a, general.position).compareTo(Bot.distance(c, general.position)));
+                if (b.unit(i) != null && bases.isNotEmpty && bases.first != u.position) b.run(AirRelocate(b.me, [i], bases.first));
+                continue;
+              }
               b.march(i, general.position);
               b.strike([i]);
-              if (u.isAir) { final home = b.built(BuildingType.airfield); if (home.isNotEmpty) b.march(i, home.first.position); }
             }
           }, rounds: m.objectives!.roundLimit! + 5);
           final objectives = bot.state.scenario!.objectives!;
