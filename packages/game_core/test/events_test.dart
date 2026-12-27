@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/rules/city_names.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -548,6 +549,7 @@ void main() {
       s = EventRules.forceStart(s, EventKind.find);
       s = EventRules.forceStart(s, EventKind.sword);
       s = s.copyWith(events: s.events.copyWith(choices: {'drought@71|h': 'sitOut'}));
+      s = CityNames.assign(s); // as every game that is saved
       final json = jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>;
       expect(json['eventFrequency'], 'normal');
       final back = GameState.fromJson(json);

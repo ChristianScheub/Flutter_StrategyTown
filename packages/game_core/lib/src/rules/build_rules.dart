@@ -40,6 +40,7 @@ import '../models/units/unit_abilities.dart';
 import '../services/score_service.dart';
 import 'action_result.dart';
 import 'city_area.dart';
+import 'city_names.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
 
@@ -338,6 +339,7 @@ class BuildRules {
     for (var l = 1; l < level; l++) {
       built = built.upgrade();
     }
+    if (b is CityCenter) built = (built as CityCenter).copyWith(cityName: b.cityName);
     final share = b.maxHealth <= 0 ? 1.0 : b.currentHealth / b.maxHealth;
     return built.copyWith(currentHealth: (built.maxHealth * share).round().clamp(1, built.maxHealth));
   }
@@ -387,12 +389,15 @@ class BuildRules {
     if (siteError != null) return ActionResult.fail(state, siteError);
     final tile = state.map.getTile(unit.position);
 
-    final city = state.createBuilding(BuildingType.cityCenter, unit.position,
+    // The cities that stand keep their names, the new one takes one of those left; a start names all its cities at its end.
+    final base = setup ? state : CityNames.assign(state);
+    var city = base.createBuilding(BuildingType.cityCenter, unit.position,
         ownerID: unit.ownerID);
-    final next = state.copyWith(
-      map: state.map.withTile(tile.copyWith(hasBuilding: true)),
-      units: state.units.where((u) => u.id != unit.id).toList(),
-      buildings: withAdded<Building>(state.buildings, city),
+    if (!setup) city = CityNames.named(base, city as CityCenter);
+    final next = base.copyWith(
+      map: base.map.withTile(tile.copyWith(hasBuilding: true)),
+      units: base.units.where((u) => u.id != unit.id).toList(),
+      buildings: withAdded<Building>(base.buildings, city),
     );
     return ActionResult.ok(ScoreService.addCityFoundationPoints(
         CapitalRules.firstCapital(next, unit.ownerID, city.id), unit.ownerID));
@@ -489,12 +494,14 @@ class BuildRules {
     if (!resources.hasEnoughMultiple(cost)) {
       return ActionResult.fail(state, ActionError.notEnoughResources);
     }
-    final building = ResearchRules.shapeNewBuilding(
-        state, playerId, state.createBuilding(type, position, ownerID: playerId));
-    final paid = state.updatePlayerResources(playerId, resources.subtractMultiple(cost));
+    final base = type == BuildingType.cityCenter ? CityNames.assign(state) : state;
+    var building = ResearchRules.shapeNewBuilding(
+        base, playerId, base.createBuilding(type, position, ownerID: playerId));
+    if (building is CityCenter) building = CityNames.named(base, building);
+    final paid = base.updatePlayerResources(playerId, resources.subtractMultiple(cost));
     final next = paid.copyWith(
-      map: state.map.withTile(tile.copyWith(hasBuilding: true)),
-      buildings: withAdded<Building>(state.buildings, building),
+      map: base.map.withTile(tile.copyWith(hasBuilding: true)),
+      buildings: withAdded<Building>(base.buildings, building),
     );
     // A city placed this way is a city like a founded one.
     final named = type == BuildingType.cityCenter ? CapitalRules.firstCapital(next, playerId, building.id) : next;

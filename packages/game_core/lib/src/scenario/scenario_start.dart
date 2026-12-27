@@ -1,3 +1,4 @@
+import '../rules/city_names.dart';
 import 'package:game_world/game_world.dart' show Maps;
 
 import 'leaders.dart';
@@ -48,12 +49,16 @@ abstract final class ScenarioStart {
   /// Builds the game of [plan] on the world made from [worldSeed]. Throws a `MapNotLoadedError` if the map or the region
   /// layer of the scenario is not built in or loaded (the adapter loads them first), and a [StateError] if a faction cannot
   /// found a city at any of its sites.
-  static StartedGame build(StartPlan plan, {required int worldSeed}) => switch (plan) {
-        SitePlan() => _siteStart(plan, plan.start, worldSeed),
-        CirclePlan() => _circleStart(plan, worldSeed),
-        // A mission is the same map at every start.
-        PlacedPlan() => _placedStart(plan, plan.start),
-      };
+  static StartedGame build(StartPlan plan, {required int worldSeed}) {
+    final game = switch (plan) {
+      SitePlan() => _siteStart(plan, plan.start, worldSeed),
+      CirclePlan() => _circleStart(plan, worldSeed),
+      // A mission is the same map at every start.
+      PlacedPlan() => _placedStart(plan, plan.start),
+    };
+    // The cities of the start are named together, once all of them stand.
+    return StartedGame(state: CityNames.assign(game.state), profiles: game.profiles, focus: game.focus);
+  }
 
   /// A generated world and one settler per player on a circle (the free game and the games of the tools).
   static StartedGame _circleStart(CirclePlan plan, int worldSeed) {
