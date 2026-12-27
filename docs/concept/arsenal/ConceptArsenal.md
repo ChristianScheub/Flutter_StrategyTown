@@ -1524,7 +1524,7 @@ era-scaled, `EraRules.scaledAmount`). Every number is a proposal. The `fuel` of 
 | `machineGunTeam` | IV / 1 | machineGun | land | 13/5/80 r3 a2 | barracks; `machine_guns` | about musketeer x1.2 (205: food 150, iron 55) | ranged | Gatling and machine gun: shreds infantry; slow, weak against armour |
 | `antiTankGun` | V / 1 | antiArmour | land | 20/4/70 r3 a2 | barracks; `anti_tank_weapons` | about cannon (320: food 110, wood 100, iron 110) | ranged | x1.8 against armour; slow and fragile |
 | `mobileFlak` | V / 1 | ranged | land | 8/7/110 r3 a4, `hitsAir`, air x2.5 | barracks; existing `anti_air` | about flakCruiser (400: food 140, wood 120, iron 140) | ranged | land twin of the flak cruiser |
-| `attackHelicopter` | V / 1 | helicopter | air | 16/5/90 r2 fuel 8 a6 vision 6, detects submerged 4 (base; the `detects` entry is set in PR 2.1, when `UnitSpec.detects` and `StealthMedium` exist) | airfield; `rotorcraft` | about fighter | air | armour hunter: x1.6 against armour (the sonar row of the detection table below is this unit's) |
+| `attackHelicopter` | V / 1 | helicopter | air | 16/5/90 r2 fuel 8 a6 vision 6, no detection since the air bases (it flies no patrol) | airfield; `rotorcraft` | about fighter | air | armour hunter: x1.6 against armour (the sonar row of the detection table below was this unit's) |
 | `tankDestroyer` | V / 1 | antiArmour | land | 24/8/150 r2 a4 | barracks; `anti_tank_weapons` (new, stage 1: its second unlock) | about tank x0.85 (310: food 170, iron 140; D-42) | armour | D-33: the **mobile** anti-armour specialist beside the slow gun: x1.8 against armour, weak against infantry (the row of its role) |
 | `submarine` | IV / 2 | submarine | water | 18/4/90 r2 a4, stealth submerged signature 2 | harbour; `submarines` | about a cruiser (420: food 160, wood 100, iron 160; D-50, the first draft said x1.3) | navy | covert hunter: x1.6 against big ships; no cargo |
 | `destroyer` | V / 2 | escort | water | 13/7/110 r3 a5, detects submerged 6 (base) | harbour; `sonar` | about warship x1.3 | navy | submarine hunter: x1.8 against submarines |
@@ -1813,7 +1813,6 @@ of signature 1, 2, 3 and 4 **without** technology bonuses.
 |---|---|---|---|
 | `destroyer` | submerged | 6 | 5 / 4 / 3 / 2 |
 | `patrolBomber` (existing) | submerged | 6 | 5 / 4 / 3 / 2 |
-| `attackHelicopter` | submerged | 4 | 3 / 2 / 1 / 1 |
 | `aswHelicopter` | submerged | 4 | 3 / 2 / 1 / 1 |
 | harbour (building) | submerged | 4 | 3 / 2 / 1 / 1 |
 | lighthouse (existing building) | submerged | 5 | 4 / 3 / 2 / 1 |
@@ -1826,7 +1825,7 @@ of signature 1, 2, 3 and 4 **without** technology bonuses.
 Technology bonuses: `sonar` +2 and `sonar_networks` +2 submerged; `radar` (existing) +1 and `aesa_radar` +3 lowObservable;
 `counter_intelligence` +2 infiltrator. Worked examples: a stealth fighter (signature 3) is detected by a flak tower from 2 tiles, from 3 with
 `radar`, from 6 with `radar` and `aesa_radar`; a recon or combat drone (signature 1) from 4 tiles by a flak tower; a submarine (signature 2) by a
-destroyer from 4 tiles, from 6 with `sonar`; the nuclear submarine and the missile submarine (signature 4) from 2, from 6 with `sonar` and `sonar_networks`; the mobile radar finds a stealth fighter or bomber (signature 3) from 2 tiles, from 3 with `radar`, from 6 with `radar` and `aesa_radar`; an ASW helicopter finds a submarine of signature 2 from 2 tiles but a missile submarine only next to it (from 4 tiles with both sonar technologies). The attack helicopter's row is the same number and is kept (the ASW helicopter differs by its role and its cost, not by its detection). The **infiltrator**
+destroyer from 4 tiles, from 6 with `sonar`; the nuclear submarine and the missile submarine (signature 4) from 2, from 6 with `sonar` and `sonar_networks`; the mobile radar finds a stealth fighter or bomber (signature 3) from 2 tiles, from 3 with `radar`, from 6 with `radar` and `aesa_radar`; an ASW helicopter finds a submarine of signature 2 from 2 tiles but a missile submarine only next to it (from 4 tiles with both sonar technologies). The attack helicopter had the same row until the air bases; it flies no patrol and detects nothing now. The **infiltrator**
 rows are the ones of the partisan (signature 1), the spy and the special forces (signature 2): a city centre finds a partisan within 3 tiles and a
 spy or special forces unit within 2, with `counter_intelligence` within 5 and 4; any unit next to them finds them at once. Pairs that give 1
 (adjacency only) are intentional: a harbour (base 4) does not see a nuclear or a missile submarine (signature 4), nor a unit of signature 3, beyond adjacency.

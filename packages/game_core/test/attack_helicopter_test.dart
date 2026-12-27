@@ -6,8 +6,8 @@ import 'package:test/test.dart';
 import '../tool/counter_matrix_passes.dart';
 import '../tool/counter_matrix_rows.dart';
 
-/// The attack helicopter and `rotorcraft` (arsenal concept, 6.3, stage 1, PR 1.3): the armour hunter of the air, 16/5/90 range 2, fuel 8,
-/// 6 actions, vision 6, trained at the airfield. The `detects` entry (submerged 4) comes with stage 2, where `UnitSpec.detects` exists.
+/// The attack helicopter and `rotorcraft` (arsenal concept, 6.3, stage 1, PR 1.3): the armour hunter of the air, 16/5/90 range 2,
+/// 6 actions, vision 6, trained at the airfield. It detects nothing: detection works from a patrol, which it does not fly.
 Unit make(UnitType t) => UnitFactory.createUnit(t, const Position(x: 0, y: 0), ownerID: 'a');
 
 UnitRow row(UnitType t) => unitRows(only: {t.name}).single;

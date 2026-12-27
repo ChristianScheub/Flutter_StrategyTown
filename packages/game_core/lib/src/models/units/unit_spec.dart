@@ -239,7 +239,8 @@ class UnitSpecs {
     // UnitType.mobileFlak: the land twin of the flak cruiser
     UnitSpec(textKey: 'mobileFlak', name: 'Mobile Flak', emoji: '🛡️', color: 0xFF455A64, foodCost: 140, upkeep: 4, builtFromSpec: true, actions: 4, attack: 8, defense: 7, health: 110, range: 3, hitsAir: true, strongAgainst: {UnitDomain.air: 2.5}, role: CombatRole.ranged),
     // UnitType.attackHelicopter: the armour hunter of the air (x1.6 against armour by its role)
-    UnitSpec(textKey: 'attackHelicopter', radius: 12, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.relocate}, name: 'Attack Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 6, attack: 16, defense: 5, health: 90, range: 2, vision: 6, role: CombatRole.helicopter, detects: {StealthMedium.submerged: 4}),
+    // It hunts no submarines: detection works from a patrol, which it does not fly (that is the ASW helicopter).
+    UnitSpec(textKey: 'attackHelicopter', radius: 12, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.relocate}, name: 'Attack Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 6, attack: 16, defense: 5, health: 90, range: 2, vision: 6, role: CombatRole.helicopter),
     // UnitType.submarine (stage 2): the first stealth unit, hidden in the water (signature 2) and a hard counter of the big ships by its role
     UnitSpec(textKey: 'submarine', name: 'Submarine', emoji: '🤿', color: 0xFF263238, foodCost: 160, upkeep: 5, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 18, defense: 4, health: 90, range: 2, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 2)),
     // UnitType.destroyer (stage 2): the submarine hunter (x1.8 against submarines by its role), detects submerged 6 (base)

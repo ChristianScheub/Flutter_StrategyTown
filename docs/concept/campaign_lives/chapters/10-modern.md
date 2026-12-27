@@ -241,7 +241,7 @@ Civilians: 4 fishing boats (supply ships).
 
 | Stage | English | German |
 |---|---|---|
-| check | Reach the market town with a drone | Erreiche den Marktflecken mit einer Drohne |
+| check | Scout the market town from the air | Kläre den Marktflecken aus der Luft auf |
 | real | Strike called off: destroy the 4 real launchers | Abgebrochen: Zerstöre die 4 echten Werfer |
 | real | Beat the flank column | Schlage die Flankenkolonne |
 
