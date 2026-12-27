@@ -54,7 +54,7 @@ final blindSky = mission(
           Spawn('you', [...wave(UnitType.reconDrone, 1, 6, 5, wide: 1), ...wave(UnitType.combatDrone, 1, 15, 6, wide: 1)], tag: 'drones'),
           Spawn('brigade', [
             ...wave(UnitType.mainBattleTank, 36, 1, 12, wide: 1), ...wave(UnitType.motorizedInfantry, 36, 13, 11, wide: 1),
-            ...wave(UnitType.howitzer, 36, 11, 2, wide: 1), ...wave(UnitType.rocketLauncher, 37, 5, 2, wide: 1),
+            ...wave(UnitType.howitzer, 37, 11, 2, wide: 1), ...wave(UnitType.rocketLauncher, 37, 5, 2, wide: 1),
           ], tag: 'brigadeGroup'),
           // While everybody looks east, a party makes for the headquarters itself, from the western edge.
           Spawn('brigade', wave(UnitType.motorizedInfantry, 1, 14, 3, wide: 1), tag: 'west'),

@@ -121,7 +121,7 @@ final normandy = mission(
       Order('beach', Assault(), when: GroupStruck({'coast'})),
       // Once his fall would break the army, their general gets away when he is shot at.
       Order('seventh', Flee(Area(42, 14, 46, 18)), groups: {'general'}, when: AllOf([InStage('pocket'), GroupStruck({'general'})])),
-      Order('columns', Flee(Area(42, 2, 46, 4)), when: InStage('pocket')),
+      Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
       // Shot at before the pocket, they do not wait to be picked off.
       Order('columns', Assault(), when: GroupStruck({'columns'})),
       Order('french', Advance(_gap)),
