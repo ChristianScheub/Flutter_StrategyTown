@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../models/combat/combat_system.dart';
 import '../../models/map/position.dart';
+import '../../models/same_sort.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_spec.dart';
 import '../../rules/air/air_bases.dart';
@@ -65,7 +66,7 @@ class CarrierModule {
     final better = [
       for (final MapEntry(key: p, value: cost) in reach.entries)
         if (rank(p) < rank(carrier.position)) (rank(p), cost, p),
-    ]..sort((a, b) => a.$1 != b.$1
+    ]..sortSame((a, b) => a.$1 != b.$1
         ? a.$1.compareTo(b.$1)
         : a.$2 != b.$2
             ? a.$2.compareTo(b.$2)
