@@ -1,3 +1,4 @@
+import 'air/air_bases.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
@@ -34,7 +35,8 @@ abstract final class CovertRules {
     final found = <String>[];
     final pairs = <(String, String, IncidentKind)>{};
     for (final u in state.units) {
-      if (u.spec.stealth == null) continue;
+      // A parked aircraft is no intruder: it is where its base is.
+      if (u.spec.stealth == null || (AirBases.isBased(u) && AirBases.hasBaseAt(state, u.ownerID, u.position))) continue;
       final closed = closedFor[u.ownerID] ??= TerritoryRules.closedLand(state, u.ownerID);
       if (!closed.closedAt(u.position.x, u.position.y)) continue;
       final owner = land.ownerIdAt(u.position.x, u.position.y)!;

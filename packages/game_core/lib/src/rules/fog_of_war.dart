@@ -1,3 +1,6 @@
+import '../models/units/unit_spec.dart';
+import 'air/air_patrols.dart';
+import 'air/air_report.dart';
 import '../models/same_entry.dart';
 import 'dart:typed_data';
 
@@ -135,8 +138,16 @@ class Vision {
       if (!identical(b.ownerID, owner)) ours = side.contains(owner = b.ownerID);
       if (ours) vision._add(b.position);
     }
-    vision._addUnits(state.units, side);
+    vision._addUnits(AirPatrols.deployed(state).units, side);
+    vision._addReveals(state, side);
     return vision;
+  }
+
+  /// What the scouting flights of [side] uncovered.
+  void _addReveals(GameState state, Set<String> side) {
+    for (final r in state.reveals) {
+      if (side.contains(r.playerId)) _far.add((r.centre, r.radius));
+    }
   }
 
   /// The eyes of the units of [side] (units of one owner mostly follow each
@@ -168,7 +179,8 @@ class Vision {
         vision._add(places[i]);
       }
     }
-    vision._addUnits(state.units, side);
+    vision._addUnits(AirPatrols.deployed(state).units, side);
+    vision._addReveals(state, side);
     return vision;
   }
 
@@ -325,7 +337,72 @@ class Perception {
   /// unit list per new list). With fog off the filtered state also carries who is still in (`playersIn`, as the fog path does): elimination
   /// is public, and a rival whose only unit is a concealed submarine and who has no base must not read as eliminated on the perception.
   /// Everybody reads this one state: the UI, every agent through `AgentSession.state`, and the tracker.
-  static GameState conceal(GameState real, String player, GameState base) {
+  static GameState conceal(GameState real, String player, GameState base) =>
+      _airView(real, player, _conceal(real, player, base));
+
+  /// [view] without what [player]'s side cannot know of the air war: the patrols of aircraft it does not see (and the
+  /// base of one seen over its patrol only), the scouting of the others, the shots of what it does not know, and the
+  /// flights it had no part in and saw nothing of.
+  static GameState _airView(GameState real, String player, GameState view) {
+    final flights = view.events.airFlights;
+    if (view.patrols.isEmpty && view.reveals.isEmpty && view.shotsUsed.isEmpty && flights.isEmpty) return view;
+    final side = Vision.sideOf(real, player);
+    // Worked out only when an enemy patrols: the rest is told by what was seen when it happened.
+    Vision? vision;
+    bool sees(Position p) => !real.fogOfWar || (vision ??= Vision.of(real, player)).sees(p);
+    final shown = {for (final u in view.units) u.id};
+    final known = {...shown, for (final b in view.buildings) b.id};
+    final patrols = [for (final p in view.patrols) if (side.contains(p.ownerId) || shown.contains(p.unitId)) p];
+    // An enemy seen over its patrol, from a base out of sight, is handed over where it is seen.
+    final moved = <String, Position>{
+      for (final p in patrols)
+        if (!side.contains(p.ownerId))
+          if (GameState.unitById(view.units, p.unitId) case final u? when !sees(u.position)) u.id: p.centre,
+    };
+    return view.copyWith(
+      units: moved.isEmpty
+          ? null
+          : [for (final u in view.units) if (moved[u.id] case final at?) u.copyWith(position: at) else u],
+      patrols: patrols,
+      reveals: [for (final r in view.reveals) if (side.contains(r.playerId)) r],
+      shotsUsed: {for (final e in view.shotsUsed.entries) if (known.contains(e.key)) e.key: e.value},
+      events: flights.isEmpty
+          ? null
+          : view.events.copyWith(airFlights: [
+              for (final f in flights)
+                if (_knownFlight(f, side, fog: real.fogOfWar) case final seen?) seen,
+            ]),
+    );
+  }
+
+  /// [flight] as [side] knows it: its own in full; one that shot at or was shot at by the side; else one of aircraft
+  /// without a stealth whose base or target the side saw as it flew. An end out of sight is not told: the flight then
+  /// starts or ends where the side saw or met it.
+  static AirFlightRecord? _knownFlight(AirFlightRecord flight, Set<String> side, {required bool fog}) {
+    if (side.contains(flight.owner)) return flight;
+    bool involved(AirHit h) => side.contains(h.shooterOwner) || side.contains(h.targetOwner);
+    bool saw(List<String> witnesses) => !fog || witnesses.any(side.contains);
+    final sawFrom = saw(flight.sawFrom), sawTo = saw(flight.sawTo);
+    final met = flight.hits.where(involved);
+    final open = UnitSpecs.of(flight.unitType).stealth == null && (sawFrom || sawTo);
+    if (met.isEmpty && !open) return null;
+    final from = sawFrom ? flight.from : (sawTo ? flight.to : met.first.at);
+    return AirFlightRecord(
+      round: flight.round,
+      owner: flight.owner,
+      order: flight.order,
+      unitType: flight.unitType,
+      count: flight.count,
+      from: from,
+      to: sawTo ? flight.to : (met.isEmpty ? from : met.last.at),
+      hits: [
+        for (final h in flight.hits)
+          if (involved(h) || saw(h.witnesses)) h,
+      ],
+    );
+  }
+
+  static GameState _conceal(GameState real, String player, GameState base) {
     if (!StealthRules.anyStealth(real.units)) return base;
     final concealed = StealthRules.concealedFrom(real, Vision.sideOf(real, player));
     if (concealed.isEmpty) return base;
@@ -430,10 +507,12 @@ class Perception {
     }
 
     final allUnits = state.units;
+    // Where they are for being seen: patrolling aircraft at their centres.
+    final there = AirPatrols.deployed(state).units;
     final units = <Unit>[];
     for (var i = 0; i < allUnits.length; i++) {
       final u = allUnits[i];
-      if (onSide(u.ownerID) || _seesAt(vision, u.position)) {
+      if (onSide(u.ownerID) || _seesAt(vision, there[i].position)) {
         unitPlaces?[i] = units.length;
         units.add(u);
       }
@@ -756,6 +835,8 @@ class PerceptionTracker {
     final before = _real, known = _known, vision = _vision;
     if (vision?._reveal == true || Vision.spaceReveal(real, player)) return null;
     if (before == null || known == null || vision == null) return null;
+    // Patrols and reveals move the eyes without moving a unit: with any of them the view is made anew.
+    if (real.patrols.isNotEmpty || !identical(before.patrols, real.patrols) || !identical(before.reveals, real.reveals)) return null;
     // The memories change in a turn only on tiles in sight (which show what
     // is there now), and resources do not count here: the round must be the
     // same, and so must those who share their sight. (Of diplomacy nothing else
@@ -1094,6 +1175,10 @@ class FogRules {
   /// remembers the buildings around the unit or building that acted.
   static GameState afterCommand(GameState before, GameState after, GameCommand command) {
     if (!after.fogOfWar) return after;
+    // What a strike did at its target is remembered, when one of the attackers came through to see it.
+    if (command is AirAttack && command.unitIds.any((id) => GameState.unitById(after.units, id) != null)) {
+      return _remember(after, command.playerId, (p) => p == command.target);
+    }
     final at = _actorPosition(before, after, command);
     if (at == null) return after;
     final reach = _reachAt(after, command.playerId, at);
@@ -1216,6 +1301,7 @@ class FogRules {
       LayMine c => c.unitId,
       Demolish c => c.unitId,
       BuildOnWater c => c.unitId,
+      AirJump c => c.unitId,
       Embark c => c.unitId,
       Disembark c => c.unitId,
       UpgradeUnit c => c.unitId,
