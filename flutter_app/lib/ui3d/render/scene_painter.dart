@@ -149,6 +149,12 @@ class SceneOverlay {
   final TextScaler textScaler;
   final List<Position> occupied;
 
+  /// See [MapDescription.flight].
+  final (Position, int)? flight;
+
+  /// See [MapDescription.patrolAreas].
+  final List<(Position, bool)> patrolAreas;
+
   /// See [GameMap3D.goalAreas].
   final List<Area> goalAreas;
 
@@ -199,6 +205,8 @@ class SceneOverlay {
     this.settlerSites = const [],
     this.rallyFlags = const [],
     this.arrivals = const [],
+    this.flight,
+    this.patrolAreas = const [],
     this.goalAreas = const [],
     this.named = const [],
     this.signs = const [],
@@ -495,6 +503,14 @@ class ScenePainter extends CustomPainter {
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
       if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
       if (overlay.goalAreas.isNotEmpty) _goalAreas(canvas);
+      for (final (centre, own) in overlay.patrolAreas) {
+        _airRim(canvas, centre, AirApproach.interceptRadius, own ? AirBaseView.ownPatrol : AirBaseView.enemyPatrol,
+            const [(0.12, 0.38), (0.62, 0.88)]);
+      }
+      // (dashes and dots, unlike a mission goal, a border or a patrol)
+      if (overlay.flight case (final centre, final radius)) {
+        _airRim(canvas, centre, radius, const Color(0xFFFFFFFF), const [(0.05, 0.55), (0.78, 0.8)]);
+      }
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.named.isNotEmpty) _named(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
@@ -1486,6 +1502,34 @@ class ScenePainter extends CustomPainter {
         for (var y = area.top; y <= area.bottom; y++) {
           side(area.left, y, 0, 0, 0, 1);
           side(area.right, y, 1, 0, 1, 1);
+        }
+      }
+    }
+  }
+
+  /// A thin line with a dark rim round the tiles within [radius] of [centre], each side of a tile drawn in [pieces].
+  void _airRim(Canvas canvas, Position centre, int radius, Color color, List<(double, double)> pieces) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    final paints = [
+      Paint()
+        ..color = const Color(0xCC000000)
+        ..strokeWidth = 4 * k
+        ..strokeCap = StrokeCap.round,
+      Paint()
+        ..color = color
+        ..strokeWidth = 2 * k
+        ..strokeCap = StrokeCap.round,
+    ];
+    for (final paint in paints) {
+      for (final (x, y, dx, dy) in AirBaseView.rim(centre, radius)) {
+        if (!_shows(x, y)) continue;
+        final h = field.standHeight(x, y);
+        // The two corners of that side of the tile.
+        final (ax, ay, bx, by) = dx == 0 ? (0, dy > 0 ? 1 : 0, 1, dy > 0 ? 1 : 0) : (dx > 0 ? 1 : 0, 0, dx > 0 ? 1 : 0, 1);
+        final from = IsoProjection.toBase((x + ax).toDouble(), (y + ay).toDouble(), h);
+        final to = IsoProjection.toBase((x + bx).toDouble(), (y + by).toDouble(), h);
+        for (final (a, b) in pieces) {
+          canvas.drawLine(Offset.lerp(from, to, a)!, Offset.lerp(from, to, b)!, paint);
         }
       }
     }

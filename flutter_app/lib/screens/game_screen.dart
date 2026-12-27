@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../ui3d/render/place_signs.dart';
+import '../ui3d/hud/air_lift_bar.dart';
+import '../ui3d/hud/air_preview_card.dart';
 import '../ui3d/hud/hangar_section.dart';
 import '../ui3d/hud/waiting_units.dart';
 import '../l10n/app_texts.dart';
@@ -57,6 +59,7 @@ import '../ui3d/hud/tech_tree_3d.dart';
 import '../services/research_news.dart';
 import '../ui3d/hud/selection_bar.dart';
 import '../ui3d/hud/troop_panel_3d.dart';
+import '../ui3d/hud/air_flights_overlay.dart';
 import '../ui3d/hud/round_report.dart';
 import '../ui3d/hud/weather_report.dart';
 import '../ui3d/render/city_zones.dart';
@@ -295,6 +298,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// ones (newest first, at most 3) and whether it is open.
   GameState? _reportBase;
   RoundReport? _report;
+
+  /// The flights being shown over the map now, and those of the others' turns that wait for the report to be closed.
+  List<AirFlightRecord> _flying = const [], _flightsToShow = const [];
   final List<RoundReport> _earlierReports = [];
   bool _reportOpen = false;
 
@@ -496,10 +502,37 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return MapStill(still: run, child: map);
   }
 
+  Position? get _liftChosen {
+    final draft = ref.watch(airDraftProvider);
+    return draft != null && draft.picking && draft.passengers.isNotEmpty ? draft.liftAt : null;
+  }
+
+  /// The map with the flights of aircraft over it. Those of the others' turns wait until the report is closed.
+  Widget _mapWithFlights(GameState gameState, ResolvedSelection selection) {
+    if (_flightsToShow.isNotEmpty && !_reportUp(gameState) && gameState.isCurrentPlayerHuman) {
+      final waiting = _flightsToShow;
+      _flightsToShow = const [];
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fly(waiting));
+    }
+    return Stack(fit: StackFit.expand, children: [
+      _mapWhileRounds(gameState, selection),
+      if (_flying.isNotEmpty)
+        AirFlightsOverlay(
+          key: ObjectKey(_flying),
+          flights: _flying,
+          me: gameState.currentPlayerId,
+          friendly: (owner) => AirBaseView.friendly(gameState, gameState.currentPlayerId, owner),
+          pointOf: _gameMapController.pointOf,
+          onDone: () => setState(() => _flying = const []),
+        ),
+    ]);
+  }
+
   /// The map in the style the player chose (More > Settings): the classic 3D map
   /// or the realistic one. Both are made from the same description, and
   /// the realistic one shows the classic map if it cannot start.
   Widget _mapOf(MapDescription map, GameState gameState, ResolvedSelection selection) {
+    final aiming = ref.watch(airDraftProvider)?.flyers(gameState) != null;
     final input = MapRenderInput(
         map: map,
         ghost: _ghost,
@@ -509,11 +542,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         covered: _mapCover,
         blocked: _mapBlocked,
         holdView: _holdView,
+        // (while an order of aircraft waits for its target only its reach is drawn, not that of the selection; the
+        // defence view stays as the player set it)
         defense: DefenseView.of(_known(gameState), gameState.currentPlayerId,
-            selected: selection.selectedBuilding,
+            selected: aiming ? null : selection.selectedBuilding,
             all: _defenseView,
-            unit: selection.selectedUnit,
-            tile: selection.selectedTilePosition,
+            unit: aiming ? null : selection.selectedUnit,
+            tile: aiming ? null : selection.selectedTilePosition,
             moves: map.validMovePositions),
         cityZones: CityZoneView.of(gameState, gameState.currentPlayerId,
             unit: selection.selectedUnit, building: selection.selectedBuilding, pickFor: _sitePick(gameState)),
@@ -527,10 +562,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         landSigns: _landSigns(gameState),
         onLandTint: () => ref.read(landTintProvider.notifier).update((on) => !on),
         onLandNames: () => ref.read(landNamesProvider.notifier).update((on) => !on),
-        focusTarget: selection.selectedUnit == null ? null : _focusTarget,
-        attackTargets: selection.selectedUnit == null
-            ? const {}
-            : CombatPreview.targets(gameState, selection.selectedUnit!),
+        // (a gold ring also round the tile an airlift takes its troops from, once one is chosen)
+        focusTarget: _liftChosen ?? (selection.selectedUnit == null ? null : _focusTarget),
+        attackTargets: _attackTargets(gameState, selection),
         onTroopTap: (at, type) {
           if (!_rallyTapped(at)) _selectTroop(at, type);
         },
@@ -714,6 +748,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // The report of the game before is gone with it.
     _reportOpen = false;
     _report = null;
+    _flying = _flightsToShow = const [];
     _earlierReports.clear();
     _promos.clear();
     _done.clear();
@@ -1115,9 +1150,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // With fog of war: only what the player saw before and sees now.
     final me = next.currentPlayerId;
     final seen = Perception.of(next, me);
-    final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains);
+    final flown = AirFlightsOverlay.news(base, next, me);
+    final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains, flights: flown);
     // The research screen marks what is new because of what was just finished.
     ref.read(researchNewsProvider.notifier).record(base, next, me);
+    _flightsToShow = [
+      for (final f in flown)
+        if (f.owner != me) f,
+    ];
     final report = RoundReport(raw.turn, raw.player, [
       // An empty city in reach of an enemy: the first thing to see.
       for (final n in ArmyOverview.emptyCities(seen, visible: _explored.contains))
@@ -1882,7 +1922,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             gameState: gameState,
             bare: _ending,
             selection: selection,
-            map: _mapWhileRounds(gameState, selection),
+            map: _mapWithFlights(gameState, selection),
             picking: pickBar != null,
             verdictAt: _verdictAt,
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
@@ -2366,49 +2406,126 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         });
   }
 
-  /// While an order of aircraft waits for its target, and then for the confirm button.
+  /// What the map marks red: the targets of an air strike that waits, else what the selected unit could attack.
+  Set<Position> _attackTargets(GameState state, ResolvedSelection selection) {
+    final draft = ref.read(airDraftProvider);
+    if (draft != null && draft.order == AirOrder.attack && draft.flyers(state) != null) {
+      return draft.targets(_known(state)).toSet();
+    }
+    return selection.selectedUnit == null ? const {} : CombatPreview.targets(state, selection.selectedUnit!);
+  }
+
+  /// Shows [flights] over the map; not at all where motion is to be reduced.
+  void _fly(List<AirFlightRecord> flights) {
+    if (flights.isEmpty || !mounted || MediaQuery.disableAnimationsOf(context)) return;
+    setState(() => _flying = flights);
+  }
+
+  /// While an order of aircraft waits for its target, and then for the confirm button: the bar says what to tap; a
+  /// relocation confirms in it, a flight in its preview card.
   Widget? _airPickBar(GameState state) {
     final draft = ref.watch(airDraftProvider);
     if (draft == null || draft.flyers(state) == null || !state.isCurrentPlayerHuman) return null;
     void close() => ref.read(airDraftProvider.notifier).state = null;
+    void send() {
+      final command = draft.command(_known(ref.read(gameStateProvider)));
+      close();
+      if (command == null) return;
+      final flown = ref.read(gameStateProvider).events.airFlights;
+      final r = ref.read(gameControllerProvider).dispatch(command);
+      if (!r.ok && r.error != null) _say(actionErrorText(r.error!));
+      _fly(AirFlightsOverlay.since(flown, ref.read(gameStateProvider).events.airFlights, ref.read(gameStateProvider).turn));
+    }
+
+    if (draft.picking) return _airLiftBar(_known(state), draft, close);
     final chosen = draft.target != null;
+    final relocates = draft.order == AirOrder.relocate;
+    if (chosen && !relocates) {
+      return AirPreviewCard(
+          known: _known(state),
+          draft: draft,
+          onConfirm: send,
+          onClose: close,
+          onEscorts: (count) => ref.read(airDraftProvider.notifier).state = draft.withEscorts(count));
+    }
+    final String text;
+    if (chosen) {
+      text = context.t(
+          AirBases.airfieldAt(state, draft.playerId, draft.target!) != null
+              ? 'air:relocateToAirfield'
+              : 'air:relocateToCarrier',
+          count: draft.unitIds.length);
+    } else if (relocates) {
+      text = context.t(draft.targets(state).isEmpty ? 'air:noBase' : 'air:pickBase');
+    } else if (draft.order == AirOrder.jump) {
+      text = context.t('air:pickLanding', args: {'radius': draft.radius(state)});
+    } else if (draft.order == AirOrder.airlift) {
+      text = context.t('air:pickDrop');
+    } else {
+      final none = draft.order == AirOrder.attack && draft.targets(_known(state)).isEmpty;
+      text = context.t(none ? 'air:noTarget' : 'air:pickTile');
+    }
     return MapPickBar(
         icon: Icons.flight,
-        text: chosen
-            ? context.t(
-                AirBases.airfieldAt(state, draft.playerId, draft.target!) != null
-                    ? 'air:relocateToAirfield'
-                    : 'air:relocateToCarrier',
-                count: draft.unitIds.length)
-            : context.t(draft.targets(state).isEmpty ? 'air:noBase' : 'air:pickBase'),
+        text: text,
         confirm: chosen ? context.t('air:confirm.${draft.order.name}') : null,
-        onConfirm: chosen
-            ? () {
-                final command = draft.command;
-                close();
-                if (command == null) return;
-                final r = ref.read(gameControllerProvider).dispatch(command);
-                if (!r.ok && r.error != null) _say(actionErrorText(r.error!));
-              }
-            : null,
+        onConfirm: chosen ? send : null,
         onCancel: close);
   }
 
-  /// A tap on the map while an order of aircraft waits: a lit tile becomes its target, any other is not taken (only ✕
-  /// closes the order). False when nothing waits.
+  /// The first step of an airlift: whom to take. The units of the tapped tile stand in the bar to be chosen.
+  Widget _airLiftBar(GameState known, AirDraft draft, VoidCallback close) {
+    final liftable = draft.liftable(known);
+    final seats = draft.seats(known);
+    void set(AirDraft next) => ref.read(airDraftProvider.notifier).state = next;
+    final here = draft.liftAt == null ? const <Unit>[] : [for (final u in liftable) if (u.position == draft.liftAt) u];
+    return AirLiftBar(
+        here: here,
+        chosen: draft.passengers,
+        seats: seats,
+        none: liftable.isEmpty,
+        onToggle: (id) => set(draft.withPassengers(draft.passengers.contains(id)
+            ? [for (final p in draft.passengers) if (p != id) p]
+            : [...draft.passengers, id])),
+        onNext: draft.passengers.isEmpty ? null : () => set(draft.withAllAboard()),
+        onCancel: close);
+  }
+
+  /// A tap on the map while an order of aircraft waits: a tile it can go to becomes its target, any other says why not
+  /// (only ✕ closes the order). False when nothing waits.
   bool _airTargetTapped(Position position) {
     final draft = ref.read(airDraftProvider);
     if (draft == null) return false;
     final state = ref.read(gameStateProvider);
-    if (draft.flyers(state) == null) {
+    final squad = draft.flyers(state);
+    if (squad == null) {
       ref.read(airDraftProvider.notifier).state = null;
       return false;
     }
-    if (draft.targets(state).contains(position)) {
-      ref.read(airDraftProvider.notifier).state = draft.aimedAt(position);
+    final known = _known(state);
+    void aim() => ref.read(airDraftProvider.notifier).state = draft.aimedAt(position);
+    if (draft.picking) {
+      // One unit there is taken (or put back) at once; of several the player chooses in the bar.
+      final here = [for (final u in draft.liftable(known)) if (u.position == position) u.id];
+      var taken = draft.passengers;
+      if (taken.isNotEmpty && !here.any(taken.contains)) {
+        // (they stand on one tile: another tile starts anew)
+        taken = const [];
+      }
+      if (here.length == 1) taken = taken.contains(here.first) ? const [] : here;
+      if (here.isNotEmpty) ref.read(airDraftProvider.notifier).state = draft.lookingAt(position).withPassengers(taken);
+    } else if (draft.order != AirOrder.relocate) {
+      final result = draft.preview(known, position)?.$1;
+      if (result == null) return true;
+      if (result.ok) {
+        aim();
+      } else if (result.error != null) {
+        _say(actionErrorText(result.error!));
+      }
+    } else if (draft.targets(state).contains(position)) {
+      aim();
     } else if (position != draft.base && AirBases.hasBaseAt(state, draft.playerId, position)) {
       // An own base that cannot take them says why.
-      final squad = draft.flyers(state)!;
       final full = AirBases.freeSeatsAt(state, draft.playerId, position) < squad.length;
       final error = full
           ? (AirBases.airfieldAt(state, draft.playerId, position) != null
@@ -2442,6 +2559,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       base: at,
       onBuild: trains ? showTiles : null,
       initialType: unit != null && AirBases.isBased(unit) ? unit.type : null,
+      exploring: {
+        for (final u in AirBases.aircraftAt(state, me, at))
+          if (ref.read(autoHarvestProvider).orderOf(u.id)?.isExplore ?? false) u.id,
+      },
       onOrder: (order, ids) {
         ref.read(airDraftProvider.notifier).state =
             AirDraft(playerId: me, order: order, unitIds: ids, base: at);
@@ -2606,8 +2727,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     // (an order whose aircraft are gone, or of another player, lights nothing)
     final draft = ref.watch(airDraftProvider);
     final order = draft?.flyers(gameState) == null ? null : draft;
-    final air = order?.targets(gameState);
-    final moves = air ??
+    final moves = (order == null
+            ? null
+            : switch (order.order) {
+                AirOrder.relocate => order.targets(gameState),
+                AirOrder.airlift when order.picking => order.targets(_known(gameState)),
+                AirOrder.jump when order.target != null => order.landing(_known(gameState), order.target!),
+                _ => const <Position>[],
+              }) ??
         water ??
         (selection.selectedUnit != null
             ? [...MovementRules.validMoves(gameState, selection.selectedUnit!), ..._shipsToBoard(gameState, selection.selectedUnit!)]
@@ -2617,10 +2744,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final (enemyUnits, enemyBases) =
         AirBaseView.split(gameState, _enemyUnits.of(_known(gameState).units, gameState.currentPlayerId), own: false);
     return MapDescription(
+      patrolAreas: AirBaseView.patrolAreas(_known(gameState), gameState.currentPlayerId),
       airBases: order?.order == AirOrder.relocate
           ? AirBaseView.seats(
               gameState, [...ownBases, ...enemyBases], order!.flyers(gameState)!, context.t('air:full'))
           : [...ownBases, ...enemyBases],
+      flight: order != null && order.radius(gameState) > 0 ? (order.base, order.radius(gameState)) : null,
       eras: BuildingEras.current = BuildingEras.of(gameState),
       controller: _gameMapController,
       map: gameState.map,
@@ -2798,7 +2927,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final controller = ref.read(gameControllerProvider);
     final lead = troop.lead;
-    if (lead == null || troop.size == 1 || !lead.isCombatUnit || lead.spec.nuclearBlast) {
+    // Aircraft on their base have no troop card: one of them is selected, and the base's hangar shows.
+    if (lead == null ||
+        troop.size == 1 ||
+        !lead.isCombatUnit ||
+        lead.spec.nuclearBlast ||
+        AirBaseView.parked(state).contains(lead.id)) {
       // One unit (or only units on board a ship): select it as before.
       // Workers are given their orders one by one: the first that can still
       // act is selected, the strip over the panel steps on to the others.

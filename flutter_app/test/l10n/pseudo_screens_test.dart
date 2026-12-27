@@ -51,6 +51,7 @@ import 'package:flutter_city_frontend/widgets/architect_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/auto_upgrade_sheet.dart';
 import 'package:flutter_city_frontend/widgets/combat_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/repair_autopilot_sheet.dart';
+import 'package:flutter_city_frontend/services/air/air_draft.dart';
 import 'package:flutter_city_frontend/widgets/research_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/rotation_autopilot_sheet.dart';
 import 'package:flutter_city_frontend/widgets/settler_autopilot_sheet.dart';
@@ -117,6 +118,8 @@ final _pages = <String, Widget Function()>{
   'game with the defence view': () => const GameScreen(),
   'game with a hangar': () => const GameScreen(),
   'game with aircraft to relocate': () => const GameScreen(),
+  'game with an air attack to confirm': () => const GameScreen(),
+  'game with troops to airlift': () => const GameScreen(),
   // The act panel by itself, in a quarter of the height as on the map (the HUD around it is the one of 'game').
   'units on their way': () => Builder(
       builder: (context) => Center(
@@ -307,6 +310,37 @@ GameState _based(GameState state) {
   ]);
 }
 
+/// [state] with the airfields of [_based], a helicopter on the first, a troop of one's own beside it and an enemy in
+/// reach, at war: the state of the act panels of an attack and of an airlift.
+GameState _sortie(GameState state) {
+  final based = _based(state);
+  final me = state.currentPlayerId;
+  final other = state.playerManager.players.keys.firstWhere((id) => id != me);
+  final first = based.buildings.firstWhere((b) => b.id == _hangarId).position;
+  return based.copyWith(units: [
+    ...based.units,
+    UnitFactory.createUnit(UnitType.transportHelicopter, first, ownerID: me),
+    UnitFactory.createUnit(UnitType.archer, Position(x: first.x, y: first.y + 2), ownerID: me),
+    UnitFactory.createUnit(UnitType.archer, Position(x: first.x, y: first.y + 2), ownerID: me),
+    UnitFactory.createUnit(UnitType.archer, Position(x: first.x + 2, y: first.y + 2), ownerID: other),
+  ]).withEveryoneAtWar();
+}
+
+/// An order of [_sortie] as far as before its confirm button, or in the middle of the choice of troops.
+AirDraft _draft(GameState state, {required bool lift}) {
+  final base = state.buildings.firstWhere((b) => b.id == _hangarId).position;
+  final type = lift ? UnitType.transportHelicopter : UnitType.fighter;
+  final flyer = state.units.firstWhere((u) => u.type == type && u.position == base);
+  final draft = AirDraft(
+      playerId: state.currentPlayerId,
+      order: lift ? AirOrder.airlift : AirOrder.attack,
+      unitIds: [flyer.id],
+      base: base);
+  if (!lift) return draft.aimedAt(Position(x: base.x + 2, y: base.y + 2));
+  final troops = Position(x: base.x, y: base.y + 2);
+  return draft.lookingAt(troops).withPassengers([state.units.firstWhere((u) => u.position == troops).id]);
+}
+
 /// [state] with a tower of one's own and an enemy's, at war and under fog: the legend of the defence view then has
 /// both columns and its line about what is not known.
 GameState _defended(GameState state) {
@@ -361,6 +395,8 @@ void main() {
         var state = eraWorld();
         if (name.endsWith('with the defence view')) state = _defended(state);
         if (name.endsWith('a hangar') || name.endsWith('to relocate')) state = _based(state);
+        final sortie = name.endsWith('to confirm') || name.endsWith('to airlift');
+        if (sortie) state = _sortie(state);
         container.read(gameStateProvider.notifier).loadGameState(state);
         // What the game screens of earlier tests asked to have saved with a game reads their containers, which are gone.
         AutoHarvestSave.areaToSave.clear();
@@ -410,6 +446,11 @@ void main() {
               await tester.tap(find.descendant(of: hint, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).last);
               await _settle(tester);
             }
+          }
+          if (sortie) {
+            container.read(airDraftProvider.notifier).state = _draft(state, lift: name.endsWith('to airlift'));
+            await _settle(tester);
+            expect(find.byKey(ValueKey(name.endsWith('to airlift') ? 'airLift' : 'airPreview')), findsOneWidget);
           }
           if (name.endsWith('to relocate')) {
             await tester.ensureVisible(find.byKey(const ValueKey('air-relocate')));

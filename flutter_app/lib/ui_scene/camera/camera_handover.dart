@@ -41,7 +41,13 @@ class CameraHandover {
   /// Keeps what is selected free of the panels (null: jumps go straight to their tile).
   final SceneReveal? reveal;
 
-  CameraHandover(this.controller, this.camera, {this.onMove, this.reveal}) {
+  /// From a place on the map's own picture to the screen (null: the map has no place on the screen yet).
+  final Offset? Function(Offset)? toScreen;
+
+  late final Offset? Function(Position) _point = _onPoint;
+
+  CameraHandover(this.controller, this.camera, {this.onMove, this.reveal, this.toScreen}) {
+    controller.pointOf = _point;
     controller.panBy = _pan;
     controller.zoomBy = _zoomBy;
     controller.closeOverlay = null;
@@ -58,6 +64,12 @@ class CameraHandover {
       camera.setControllerZoom(left.zoom);
       camera.jumpTo(left.tile);
     }
+  }
+
+  Offset? _onPoint(Position p) {
+    final x = p.x.toDouble(), y = p.y.toDouble();
+    final local = camera.screenOf(Offset(x, y), camera.heightAt?.call(x, y) ?? 0, at: camera.center);
+    return local == null ? null : toScreen?.call(local);
   }
 
   void _onJump(Position p) {
@@ -124,6 +136,7 @@ class CameraHandover {
         if (identical(controller.flyToView, _view)) controller.flyToView = null;
         if (identical(controller.panBy, _pan)) controller.panBy = null;
         if (identical(controller.zoomBy, _zoomBy)) controller.zoomBy = null;
+        if (identical(controller.pointOf, _point)) controller.pointOf = null;
         return;
       }
       controller.setZoom?.call(zoom);

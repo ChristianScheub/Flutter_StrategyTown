@@ -108,6 +108,12 @@ class GameMap3D extends StatefulWidget {
   /// Destinations of own travelling units (a flag on each).
   final List<Position> travelDestinations;
 
+  /// See [MapDescription.flight].
+  final (Position, int)? flight;
+
+  /// See [MapDescription.patrolAreas].
+  final List<(Position, bool)> patrolAreas;
+
   /// Planned ways of own travelling units (a line with the turn stops).
   final List<TravelRoute> travelRoutes;
 
@@ -242,6 +248,8 @@ class GameMap3D extends StatefulWidget {
     this.explored,
     this.inSight,
     this.travelDestinations = const [],
+    this.flight,
+    this.patrolAreas = const [],
     this.travelRoutes = const [],
     this.exploreMarks = const [],
     this.settlerSites = const [],
@@ -338,6 +346,8 @@ class GameMap3D extends StatefulWidget {
         explored: map.explored,
         inSight: map.inSight,
         travelDestinations: map.travelDestinations,
+        flight: map.flight,
+        patrolAreas: map.patrolAreas,
         travelRoutes: map.travelRoutes,
         exploreMarks: map.exploreMarks,
         settlerSites: map.settlerSites,
@@ -803,6 +813,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     c.reveal = _revealAt;
     c.flyToView = _flyToView;
     c.screenOf = _screenOfTile;
+    c.pointOf = _screenOfTile;
     c.keepClear = _keepClear;
     c.panBy = _panByKeys;
     c.zoomBy = _zoomByKeys;
@@ -847,6 +858,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     if (_stats) SchedulerBinding.instance.removeTimingsCallback(_onTimings);
     // The controller must not keep a closure over this camera (tear-offs of the same method compare equal).
     if (widget.controller?.screenOf == _screenOfTile) widget.controller!.screenOf = null;
+    if (widget.controller?.pointOf == _screenOfTile) widget.controller!.pointOf = null;
     _handOver();
     widget.frame?.removeListener(_onFrame);
     _coarse.clear();
@@ -1973,6 +1985,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               for (final i in r.turnEnds) r.tiles[i],
           ],
           goals: widget.travelDestinations,
+          flight: widget.flight,
+          patrolAreas: widget.patrolAreas,
           exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
           founding: widget.founding,
           settlerSites: widget.settlerSites,
