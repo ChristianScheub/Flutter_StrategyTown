@@ -130,16 +130,21 @@ void main() {
       expect(session.state.units.firstWhere((u) => u.id == plane.id).position, pos(-10, 0));
     });
 
-    test('aircraft stay out of enemy flak range', () {
+    test('aircraft do not fly into flak that would shoot them down', () {
       final field = building(BuildingType.airfield, -14, 0);
-      final bomber = unit(UnitType.bomber, -14, 0);
-      final flak = building(BuildingType.flakTower, -5, 0, 'player');
+      final full = unit(UnitType.bomber, -14, 0);
+      final bomber = full.copyWith(combatCapability: full.combatCapability!.copyWith(currentHealth: full.maxHealth ~/ 2 + 1));
+      var flak = building(BuildingType.flakTower, -5, 0, 'player');
+      while (flak.level < 15) {
+        flak = flak.upgrade();
+      }
       final barracks = building(BuildingType.barracks, -4, 0, 'player');
       final s = world(units: [bomber], buildings: [field, flak, barracks]);
       final session = AgentSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(bomber.id);
       final after = session.state.units.firstWhere((u) => u.id == bomber.id);
-      expect(after.position.manhattanDistance(pos(-5, 0)), greaterThan(6));
+      expect(after.currentHealth, bomber.currentHealth);
+      expect(after.actionsLeft, bomber.actionsLeft);
     });
   });
 
