@@ -1,5 +1,20 @@
 {
   "en": {
+    "reach": {
+      "hitsGround": "Hits ground troops",
+      "hitsAir": "Hits aircraft",
+      "findsStealth": "Finds stealth",
+      "you": "You",
+      "enemy": "Enemy",
+      "legend": "Legend",
+      "knownOnly": "Known only, there may be more.",
+      "cardGround": "Range against ground troops: {{count}} tile.",
+      "cardGround_plural": "Range against ground troops: {{count}} tiles.",
+      "cardAir": "Range against aircraft: {{count}} tile.",
+      "cardAir_plural": "Range against aircraft: {{count}} tiles.",
+      "cardStealth": "Finds stealth: {{count}} tile.",
+      "cardStealth_plural": "Finds stealth: {{count}} tiles."
+    },
     "music": {
       "title": "Music",
       "on": "Play music",
@@ -2731,8 +2746,8 @@
       "takeArchitect": "Take an architect into this city and build the {{name}} from its build menu.",
       "firstPromotion": "First promotion",
       "promotionCoach": "Units earn XP in fights: Veteran at {{veteran}} (+8 % attack), Elite at {{elite}} (+15 % attack, +1 defence). The sign shows on the map, recruits have none.",
-      "defenceNoTowers": "Defence view: you have no towers yet.",
-      "defenceReach": "Defence view: reach of your {{count}} tower.",
+      "defenceNoTowers": "Defence view: you have no defences yet.",
+      "defenceReach": "Defence view: reach of {{count}} defence.",
       "defenceOff": "Defence view off.",
       "gameQuickSaved": "Game quick-saved",
       "loaded": "Loaded: {{name}}",
@@ -2761,7 +2776,7 @@
       "ai": "AI",
       "nextPlayer": "Next Player",
       "eraGiftWaiting_plural": "Era gift waiting: {{count}} free mastery levels",
-      "defenceReach_plural": "Defence view: reach of your {{count}} towers.",
+      "defenceReach_plural": "Defence view: reach of {{count}} defences.",
       "wallsUpgraded_plural": "{{count}} walls upgraded"
     },
     "gameScreenArmy": {
@@ -3103,8 +3118,8 @@
     "gameHud": {
       "startedAgi": "{{name}} started AGI II.",
       "defence": "Defence",
-      "hideTowerReach": "Hide tower reach",
-      "showTowerReach": "Show the reach of your towers",
+      "hideTowerReach": "Hide the reaches",
+      "showTowerReach": "Show the reaches of defences",
       "foodDetail": "+{{income}} income, −{{upkeep}} upkeep per round",
       "perRoundDetail": "+{{n}} per round from your buildings",
       "playing": "Playing: {{name}}",
@@ -9347,6 +9362,21 @@
     }
   },
   "de": {
+    "reach": {
+      "hitsGround": "Trifft Bodentruppen",
+      "hitsAir": "Trifft Flugzeuge",
+      "findsStealth": "Findet Tarnkappe",
+      "you": "Du",
+      "enemy": "Gegner",
+      "legend": "Legende",
+      "knownOnly": "Nur Bekanntes, mehr ist möglich.",
+      "cardGround": "Reichweite gegen Bodentruppen: {{count}} Feld.",
+      "cardGround_plural": "Reichweite gegen Bodentruppen: {{count}} Felder.",
+      "cardAir": "Reichweite gegen Flugzeuge: {{count}} Feld.",
+      "cardAir_plural": "Reichweite gegen Flugzeuge: {{count}} Felder.",
+      "cardStealth": "Findet Tarnkappe: {{count}} Feld.",
+      "cardStealth_plural": "Findet Tarnkappe: {{count}} Felder."
+    },
     "music": {
       "title": "Musik",
       "on": "Musik spielen",
@@ -12078,8 +12108,8 @@
       "takeArchitect": "Bring einen Architekten in diese Stadt und wähle in seinem Baumenü: {{name}}.",
       "firstPromotion": "Erste Beförderung",
       "promotionCoach": "Einheiten sammeln im Kampf EP: Veteran ab {{veteran}} (+8 % Angriff), Elite ab {{elite}} (+15 % Angriff, +1 Abwehr). Das Zeichen erscheint auf der Karte, Rekruten haben keines.",
-      "defenceNoTowers": "Abwehrsicht: Du hast noch keine Türme.",
-      "defenceReach": "Abwehrsicht: Reichweite von {{count}} Turm.",
+      "defenceNoTowers": "Abwehrsicht: Du hast noch keine Abwehr.",
+      "defenceReach": "Abwehrsicht: Reichweite von {{count}} Stellung.",
       "defenceOff": "Abwehrsicht aus.",
       "gameQuickSaved": "Spiel schnell gespeichert",
       "loaded": "Geladen: {{name}}",
@@ -12108,7 +12138,7 @@
       "ai": "KI",
       "nextPlayer": "Nächster Spieler",
       "eraGiftWaiting_plural": "Zeitaltergeschenk wartet: {{count}} freie Meisterstufen",
-      "defenceReach_plural": "Abwehrsicht: Reichweite von {{count}} Türmen.",
+      "defenceReach_plural": "Abwehrsicht: Reichweite von {{count}} Stellungen.",
       "wallsUpgraded_plural": "{{count}} Mauern ausgebaut"
     },
     "gameScreenArmy": {
@@ -12450,8 +12480,8 @@
     "gameHud": {
       "startedAgi": "AGI II begonnen: {{name}}.",
       "defence": "Abwehr",
-      "hideTowerReach": "Turmreichweite ausblenden",
-      "showTowerReach": "Reichweite deiner Türme zeigen",
+      "hideTowerReach": "Reichweiten ausblenden",
+      "showTowerReach": "Reichweiten der Abwehr zeigen",
       "foodDetail": "+{{income}} Ertrag, −{{upkeep}} Unterhalt pro Runde",
       "perRoundDetail": "+{{n}} pro Runde durch deine Gebäude",
       "playing": "Am Zug: {{name}}",

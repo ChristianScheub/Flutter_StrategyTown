@@ -5,7 +5,9 @@ import '../../l10n/app_texts.dart';
 import '../../l10n/engine_labels.dart';
 import '../../l10n/engine_texts.dart';
 import '../../widgets/building_level_text.dart';
+import '../render/defense_view.dart';
 import '../render/scene_painter.dart' show OwnerColors;
+import 'reach_legend.dart';
 import 'fire_stats.dart';
 import 'unit_counter_lines.dart';
 import 'building_fall.dart';
@@ -342,6 +344,12 @@ class ForeignCard3D extends StatelessWidget {
     final portrait = big ? 52.0 : 46.0;
     final combat = u?.combatCapability;
     final fire = b == null ? null : TowerFire.of(state, b);
+    // Only what the map draws too: the reaches of someone one is at war with.
+    final reaches = lastSeen != null || many || !DiplomacyRules.atWar(state, state.currentPlayerId, u?.ownerID ?? b!.ownerID)
+        ? const <TowerReach>[]
+        : u != null
+            ? DefenseView.reachesOfUnit(state, u, enemy: true)
+            : DefenseView.reachesOf(state, b!, enemy: true);
     return Padding(
       key: ValueKey('foreign-${u?.id ?? b!.id}'),
       padding: const EdgeInsets.only(bottom: 6, right: 6),
@@ -442,6 +450,7 @@ class ForeignCard3D extends StatelessWidget {
                   maxLines: b != null && cityRole(state, b) != null ? 3 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: soft, fontSize: 12.5)),
+            if (reaches.isNotEmpty) ReachLines(reaches, color: soft),
             // Their moves are doubled on their land: without this they are taken for slower than they are.
             if (b == null)
               Text(context.t('foreign:ownLandRule'),

@@ -13,6 +13,7 @@ import '../../widgets/founding_view.dart';
 
 import '../render/resource_look.dart';
 import '../render/defense_view.dart';
+import 'reach_legend.dart';
 import '../render/claim_preview.dart';
 import '../render/scene_painter.dart' show PlacementGhost;
 import '../../services/wall_chain.dart';
@@ -1066,6 +1067,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (asks) widget.travelStatus!,
       if (_info) line(_infoPanel(unit, building, big, mine, threat, breach)),
       if (unit != null && widget.topBanner != null) widget.topBanner!,
+      // How far it reaches, with the patterns of the map: not behind "Info".
+      if (!_info && mine && _reachesOf(unit, building).isNotEmpty)
+        line(ReachLines(_reachesOf(unit, building), color: HudStyle.text)),
       // Standing in reach of an enemy tower: what its shot does tonight.
       if (!_info && threat > 0)
         warning(Icons.castle_rounded, Ui3dTheme.towerFire, context.t('actionPanel:towerReach', args: {'hit': threat}),
@@ -1226,6 +1230,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           ),
         ),
       );
+
+  List<TowerReach> _reachesOf(Unit? unit, Building? building) => building != null
+      ? DefenseView.reachesOf(widget.gameState, building)
+      : unit == null
+          ? const []
+          : DefenseView.reachesOfUnit(widget.gameState, unit);
 
   /// A city goes by its name.
   String _nameOf(Unit? unit, Building? building) =>
@@ -1602,6 +1612,10 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                 const SizedBox(height: 3),
                 FireStats.tower(fire, color: HudStyle.muted, size: 12),
               ],
+              if (mine && building != null && DefenseView.reachesOf(widget.gameState, building).isNotEmpty)
+                ReachLines(DefenseView.reachesOf(widget.gameState, building), color: HudStyle.muted),
+              if (mine && building == null && unit != null && DefenseView.reachesOfUnit(widget.gameState, unit).isNotEmpty)
+                ReachLines(DefenseView.reachesOfUnit(widget.gameState, unit), color: HudStyle.muted),
               if (BuildingFall.note(building, mine: mine) case final note?) ...[
                 const SizedBox(height: 3),
                 Text(note,

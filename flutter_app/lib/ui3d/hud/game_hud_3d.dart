@@ -91,6 +91,10 @@ class GameHud3D extends StatefulWidget {
   /// Shows or hides the reach of all own towers (null: no button), and
   /// whether it is shown.
   final VoidCallback? onDefenseView;
+
+  /// What the looks of the defence view mean (null: none), in a lower corner
+  /// above the bar.
+  final Widget? legend;
   final bool defenseView;
   final VoidCallback onJumpToSettler;
   final VoidCallback onResearch;
@@ -213,6 +217,7 @@ class GameHud3D extends StatefulWidget {
     this.modeChip,
     required this.onJumpToFirstCity,
     this.onDefenseView,
+    this.legend,
     this.defenseView = false,
     required this.onJumpToSettler,
     required this.onResearch,
@@ -749,6 +754,26 @@ class _GameHud3DState extends State<GameHud3D> {
                 right: 0,
                 child: IgnorePointer(
                   child: Center(child: ClashBanner(key: ValueKey(_clashCount), clash: _clash!)),
+                ),
+              ),
+            // In the lower corner: left on an upright phone, right held sideways.
+            if (widget.legend != null && !widget.picking)
+              Positioned(
+                left: size.width < size.height ? 8 + MediaQuery.paddingOf(context).left : null,
+                right: size.width < size.height ? null : 8 + MediaQuery.paddingOf(context).right,
+                bottom: (rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: size.width - 16 - MediaQuery.paddingOf(context).horizontal,
+                      // (and below the buttons of the top right corner)
+                      maxHeight: math.max(
+                          HudStyle.touch,
+                          math.min(
+                              size.height * 0.45,
+                              size.height -
+                                  (116 + drop + MediaQuery.paddingOf(context).top) -
+                                  ((rail ? 0 : HudBar.height) + 8 + MediaQuery.paddingOf(context).bottom)))),
+                  child: _over('legend', widget.legend!),
                 ),
               ),
             // The panel of the selection stands above the bar; the bar itself
