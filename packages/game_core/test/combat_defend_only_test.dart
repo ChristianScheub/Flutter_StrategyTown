@@ -76,6 +76,60 @@ int reachedEast(List<GameCommand> orders) => [
 void main() {
   setUp(() => GameRng.seed(17));
 
+  group('aircraft', () {
+    List<Building> base() => [
+          built(BuildingType.airfield, 2, 0, me),
+          built(BuildingType.farm, -2, 0, me),
+          built(BuildingType.lumberCamp, -2, 1, me),
+          built(BuildingType.mine, -2, -1, me),
+        ];
+    Unit plane(UnitType t, String id) => unit(t, 2, 0, me, id);
+    CombatSession session(GameState s, List<GameCommand> sent, {bool defendOnly = false, Set<String> reserved = const {}}) =>
+        CombatSession(s, me, (c) {
+          sent.add(c);
+          return executeCommand(s, c);
+        }, reserved, defendOnly: defendOnly);
+
+    test('the Combat AI strikes with its aircraft', () {
+      final s = world(buildings: base(), units: [plane(UnitType.bomber, 'b'), unit(UnitType.soldierTroop, 5, 0, other, 'e')]);
+      for (final defendOnly in [false, true]) {
+        final turn = play(s, defendOnly: defendOnly);
+        expect(turn.orders.whereType<AirAttack>(), isNotEmpty, reason: 'defendOnly $defendOnly');
+      }
+    });
+
+    test('every air order goes through, a kept aircraft stays', () {
+      final s = world(buildings: base(), units: [plane(UnitType.fighter, 'f'), plane(UnitType.bomber, 'b')]);
+      final orders = <GameCommand>[
+        const AirPatrol(me, ['f'], Position(x: 3, y: 0)),
+        const AirScout(me, ['f'], Position(x: 6, y: 0)),
+        const AirRelocate(me, ['f'], Position(x: 2, y: 0)),
+        const AirAttack(me, ['b'], Position(x: 5, y: 0), escortIds: ['f']),
+      ];
+      final sent = <GameCommand>[];
+      for (final o in orders) {
+        session(s, sent).issue(o);
+      }
+      expect(sent, orders);
+      sent.clear();
+      for (final o in orders) {
+        expect(session(s, sent, reserved: {'f'}).issue(o).error, ActionError.cannotAct);
+      }
+      expect(sent, isEmpty);
+    });
+
+    test('"AI defends" does not strike or drop troops abroad', () {
+      final s = world(
+          buildings: [...base(), built(BuildingType.barracks, 9, 0, other)], units: [plane(UnitType.bomber, 'b')]);
+      final sent = <GameCommand>[];
+      final d = session(s, sent, defendOnly: true);
+      expect(d.issue(const AirAttack(me, ['b'], Position(x: 9, y: 0))).error, ActionError.cannotAct);
+      expect(d.issue(const AirJump(me, 'b', Position(x: 9, y: 0))).error, ActionError.cannotAct);
+      expect(d.issue(const AirLift(me, 'b', [], Position(x: 9, y: 0))).error, ActionError.cannotAct);
+      expect(sent, isEmpty);
+    });
+  });
+
   group('the orders that are let through', () {
     ({CombatSession session, List<GameCommand> sent}) sessionOn(GameState s) {
       final sent = <GameCommand>[];

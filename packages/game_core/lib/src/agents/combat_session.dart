@@ -48,14 +48,16 @@ class CombatSession extends AgentSession {
     return true;
   }
 
-  bool _defensive(Attack c) {
-    final attacker = GameState.unitById(real.units, c.unitId);
+  bool _defensive(String unitId, Position target) {
+    final attacker = GameState.unitById(real.units, unitId);
     if (attacker == null) return false;
-    if (Territory.of(real).claimedBy(playerId, c.target)) return true;
+    if (_home(target)) return true;
     // Units in a city, tower or other building abroad: hitting them is an attack on that place.
-    if (CombatRules.hostileBuildingAt(real, playerId, c.target) != null) return false;
-    return !attacker.spec.expendable && CombatRules.targetAt(real, attacker, c.target) != null;
+    if (CombatRules.hostileBuildingAt(real, playerId, target) != null) return false;
+    return !attacker.spec.expendable && CombatRules.targetAt(real, attacker, target) != null;
   }
+
+  bool _home(Position p) => Territory.of(real).claimedBy(playerId, p);
 
   /// Whether this move takes a building over (walking onto a hostile one does) that is not on the player's own land.
   bool _takesAbroad(MoveUnit c) {
@@ -63,7 +65,7 @@ class CombatSession extends AgentSession {
     return unit != null &&
         !unit.isAir &&
         CombatRules.hostileBuildingAt(real, playerId, c.target) != null &&
-        !Territory.of(real).claimedBy(playerId, c.target);
+        !_home(c.target);
   }
 
   /// Every order goes through the controller, one by one.
@@ -80,9 +82,16 @@ class CombatSession extends AgentSession {
   ActionResult issue(GameCommand command) {
     final allowed = switch (command) {
       MoveUnit c => _freeGroup(c.unitId) && (!defendOnly || !_takesAbroad(c)),
-      Attack c => _freeGroup(c.unitId) && (!defendOnly || _defensive(c)),
+      Attack c => _freeGroup(c.unitId) && (!defendOnly || _defensive(c.unitId, c.target)),
       Embark c => _freeGroup(c.unitId) && _freeGroup(c.boatId),
       Disembark c => _freeGroup(c.unitId),
+      AirAttack c => [...c.unitIds, ...c.escortIds].every(_freeGroup) &&
+          (!defendOnly || c.unitIds.every((id) => _defensive(id, c.target))),
+      AirScout c => c.unitIds.every(_freeGroup),
+      AirPatrol c => c.unitIds.every(_freeGroup),
+      AirRelocate c => c.unitIds.every(_freeGroup),
+      AirJump c => _freeGroup(c.unitId) && (!defendOnly || _home(c.target)),
+      AirLift c => _freeGroup(c.unitId) && c.passengerIds.every(_freeGroup) && (!defendOnly || _home(c.drop)),
       _ => false,
     };
     if (!allowed ||
