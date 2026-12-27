@@ -1,3 +1,4 @@
+import '../../rules/air/air_report.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../rules/veteran_rules.dart' show UnitRank, VeteranRules;
@@ -657,6 +658,9 @@ class GameEvents extends Equatable {
   /// What happened to capitals lately (a record like [captures], newest last).
   final List<CapitalNews> capitalNews;
 
+  /// The flights flown lately (a record like [captures], newest last).
+  final List<AirFlightRecord> airFlights;
+
   const GameEvents({
     this.effects = const [],
     this.sites = const [],
@@ -667,6 +671,7 @@ class GameEvents extends Equatable {
     this.captures = const [],
     this.expulsions = const [],
     this.capitalNews = const [],
+    this.airFlights = const [],
   });
 
   static const GameEvents none = GameEvents();
@@ -690,7 +695,8 @@ class GameEvents extends Equatable {
           List<Promotion>? promotions,
           List<CityCapture>? captures,
           List<Expulsion>? expulsions,
-          List<CapitalNews>? capitalNews}) =>
+          List<CapitalNews>? capitalNews,
+          List<AirFlightRecord>? airFlights}) =>
       GameEvents(
         effects: effects ?? this.effects,
         sites: sites ?? this.sites,
@@ -701,6 +707,7 @@ class GameEvents extends Equatable {
         captures: captures ?? this.captures,
         expulsions: expulsions ?? this.expulsions,
         capitalNews: capitalNews ?? this.capitalNews,
+        airFlights: airFlights ?? this.airFlights,
       );
 
   /// How many fallen cities are kept.
@@ -719,6 +726,15 @@ class GameEvents extends Equatable {
   GameEvents withCapitalNews(CapitalNews news) {
     final all = [...capitalNews, news];
     return copyWith(capitalNews: all.length > capitalNewsLimit ? all.sublist(all.length - capitalNewsLimit) : all);
+  }
+
+  /// How many flights are kept.
+  static const int airFlightLimit = 200;
+
+  /// [flight] added to the record of flights.
+  GameEvents withAirFlight(AirFlightRecord flight) {
+    final all = [...airFlights, flight];
+    return copyWith(airFlights: all.length > airFlightLimit ? all.sublist(all.length - airFlightLimit) : all);
   }
 
   /// How many expulsions are kept.
@@ -758,6 +774,7 @@ class GameEvents extends Equatable {
         if (withLog && captures.isNotEmpty) 'captures': [for (final c in captures) c.toJson()],
         if (withLog && expulsions.isNotEmpty) 'expulsions': [for (final e in expulsions) e.toJson()],
         if (withLog && capitalNews.isNotEmpty) 'capitalNews': [for (final n in capitalNews) n.toJson()],
+        if (withLog && airFlights.isNotEmpty) 'airFlights': [for (final f in airFlights) f.toJson()],
       };
 
   factory GameEvents.fromJson(Map<String, dynamic>? json) {
@@ -772,9 +789,11 @@ class GameEvents extends Equatable {
       captures: [for (final e in (json['captures'] as List? ?? const [])) CityCapture.fromJson(e as Map<String, dynamic>)],
       expulsions: [for (final e in (json['expulsions'] as List? ?? const [])) Expulsion.fromJson(e as Map<String, dynamic>)],
       capitalNews: [for (final n in (json['capitalNews'] as List? ?? const [])) CapitalNews.fromJson(n as Map<String, dynamic>)],
+      airFlights: [for (final f in (json['airFlights'] as List? ?? const [])) AirFlightRecord.fromJson(f as Map<String, dynamic>)],
     );
   }
 
   @override
-  List<Object?> get props => [effects, sites, terrain, choices, log, promotions, captures, expulsions, capitalNews];
+  List<Object?> get props =>
+      [effects, sites, terrain, choices, log, promotions, captures, expulsions, capitalNews, airFlights];
 }

@@ -10,6 +10,7 @@ import '../models/units/detectors.dart';
 import '../models/units/stealth.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
+import 'air/air_patrols.dart';
 import 'combat_rules.dart';
 import 'fog_of_war.dart';
 import 'research_rules.dart';
@@ -187,7 +188,7 @@ class StealthRules {
   /// the units stand.
   static bool detectedAt(GameState state, Set<String> side, Position at, Stealth stealth, {String? owner}) {
     if (Vision.sideHasAgi(state, side)) return true;
-    final units = state.units;
+    final units = AirPatrols.deployed(state).units;
     final medium = stealth.medium, signature = stealth.signature;
     var bonus = 0;
     for (final p in side) {
@@ -277,7 +278,8 @@ class StealthRules {
   /// the ones the agents see are asked in turns) until the units, the buildings, the research, the diplomacy or the round change.
   static Set<String> concealedFrom(GameState state, Set<String> side) {
     if (!anyStealth(state.units) || Vision.sideHasAgi(state, side)) return const {};
-    final scan = _scanOf(state);
+    // Patrolling aircraft are found, and find, at the centre of their patrol.
+    final scan = _scanOf(AirPatrols.deployed(state));
     final key = _keyOf(side);
     final kept = scan.bySide[key];
     if (kept != null) return kept;
