@@ -143,4 +143,19 @@ void main() {
     module.airlift();
     expect(session.real.cargo[plane.id] ?? const <String>[], isEmpty);
   });
+
+  test('a maritime patrol aircraft patrols where an enemy submarine was seen', () {
+    final bomber = unit(UnitType.patrolBomber, 0, 0);
+    final state = world(units: [bomber], buildings: [field(0, 0)]);
+    Position? patrolOf(AiMemory memory) {
+      GameRng.seed(1);
+      final session = AgentSession(state, me);
+      AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).huntSubmarines();
+      return session.real.patrols.firstOrNull?.centre;
+    }
+
+    expect(patrolOf(AiMemory()), isNull);
+    expect(patrolOf(AiMemory()..submarineSeen = (pos(6, 0), 30)), pos(6, 0));
+    expect(patrolOf(AiMemory()..submarineSeen = (pos(6, 0), 30 - 60)), isNull, reason: 'long ago');
+  });
 }

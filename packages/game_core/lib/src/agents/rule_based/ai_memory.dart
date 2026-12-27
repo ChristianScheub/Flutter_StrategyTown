@@ -165,6 +165,9 @@ class AiMemory {
   /// covert intrusion (stage 2, `CovertModule.note`); 0: never. The detectors and the research of `sonar` are wished for a while after it.
   int stealthSeen = 0;
 
+  /// Where and in which round an enemy submarine was last seen: the sub hunters patrol there.
+  (Position, int)? submarineSeen;
+
   /// The hunt over the water (on trial, see HuntModule): what it goes for
   /// (a rival's city, or land to look at) and the water by it; the land my
   /// cities stand on, with when and for which cities it was worked out; the

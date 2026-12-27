@@ -461,7 +461,8 @@ The keys these replace in `translations.json`: `building:airfield:details`, `tec
 
 The rule-based air force is rewritten: choose targets by the same preview the player sees, keep fighters on patrol over
 what matters and rest them to repair, move parked aircraft off threatened airfields, relocate towards the front, bring
-carriers up. They also build air defence to match the enemy aircraft they see (D-36); today they stop at one
+carriers up. Maritime patrol aircraft patrol where an enemy submarine was last seen, because a parked one detects
+nothing. They also build air defence to match the enemy aircraft they see (D-36); today they stop at one
 flak tower per city, at most three, and make sure of one SAM launcher. The parts that move aircraft today in the covert, fleet and
 explore modules change with it. Positioning and flying home disappear.
 

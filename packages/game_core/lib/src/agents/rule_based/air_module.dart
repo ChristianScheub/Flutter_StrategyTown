@@ -70,6 +70,7 @@ class AirModule {
       }
     });
     RuleBasedAgent.timed('air.fly.scout', scout);
+    huntSubmarines();
     _paratroopers();
     load();
     RuleBasedAgent.timed('air.fly.lift', airlift);
@@ -517,6 +518,25 @@ class AirModule {
       // Not where it would be shot down.
       if (!result.ok || report!.shotDown.contains(p.id)) continue;
       s.issue(patrols ? AirPatrol(s.playerId, [p.id], at) : AirScout(s.playerId, [p.id], at));
+    }
+  }
+
+  /// Maritime patrol aircraft patrol where an enemy submarine was last seen: a parked aircraft detects nothing. One
+  /// that is in sight is left to the strikes.
+  void huntSubmarines() {
+    if (!plan.profile.arsenal.wantsDetectors) return;
+    final seen = mem.submarineSeen;
+    final v = AiView(s.state, s.playerId);
+    if (seen == null || s.state.turn - seen.$2 >= CovertModule.memoryRounds) return;
+    for (final plane in [...v.unitsOf(UnitType.patrolBomber), ...v.unitsOf(UnitType.aswHelicopter)]) {
+      final p = _unit(plane.id);
+      if (p == null || !p.canAct || !AirBases.hasBaseAt(s.state, s.playerId, p.position)) continue;
+      if (p.currentHealth < p.maxHealth * 0.5) continue;
+      final at = seen.$1;
+      if (p.position.manhattanDistance(at) > AirFlight.radiusOf(s.state, p)) continue;
+      final (result, report) = AirMissions.patrol(v.state, s.playerId, [p.id], at);
+      if (!result.ok || report!.shotDown.contains(p.id)) continue;
+      s.issue(AirPatrol(s.playerId, [p.id], at));
     }
   }
 
