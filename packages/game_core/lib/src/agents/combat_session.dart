@@ -54,7 +54,7 @@ class CombatSession extends AgentSession {
   /// A carrier takes the aircraft based on it along: it stays while one of them is under manual control.
   bool _freeToSail(String id) {
     final unit = GameState.unitById(real.units, id);
-    if (unit == null || !unit.isNaval) return true;
+    if (unit == null || unit.spec.hangar == 0) return true;
     return AirBases.aircraftAt(real, playerId, unit.position).every((a) => _freeGroup(a.id));
   }
 
@@ -65,7 +65,8 @@ class CombatSession extends AgentSession {
       final unit = GameState.unitById(real.units, id);
       if (unit == null || unit.spec.stealth == null) continue;
       final path = AirFlight.path(real, unit, unit.position, target, 2 * AirFlight.radiusOf(real, unit));
-      if (path != null && path.any((p) => TerritoryRules.isClosedAt(real, playerId, p))) return true;
+      // The start tile does not count: a base may lie in waters that closed since.
+      if (path != null && path.skip(1).any((p) => TerritoryRules.isClosedAt(real, playerId, p))) return true;
     }
     return false;
   }
@@ -109,7 +110,9 @@ class CombatSession extends AgentSession {
       Disembark c => _freeGroup(c.unitId),
       AirAttack c => [...c.unitIds, ...c.escortIds].every(_freeGroup) &&
           (!defendOnly || c.unitIds.every((id) => _defensive(id, c.target))) &&
-          !_sneaks([...c.unitIds, ...c.escortIds], c.target),
+          // A strike flies as one group: with an aircraft without stealth aboard, the whole of it goes round closed land.
+          ([...c.unitIds, ...c.escortIds].any((id) => GameState.unitById(real.units, id)?.spec.stealth == null) ||
+              !_sneaks(c.unitIds, c.target)),
       AirScout c => c.unitIds.every(_freeGroup) && !_sneaks(c.unitIds, c.target),
       AirPatrol c => c.unitIds.every(_freeGroup) && !_sneaks(c.unitIds, c.centre),
       AirRelocate c => c.unitIds.every(_freeGroup) && !_sneaks(c.unitIds, c.base),

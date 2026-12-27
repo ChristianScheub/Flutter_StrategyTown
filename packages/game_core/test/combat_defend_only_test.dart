@@ -130,6 +130,20 @@ void main() {
       expect(sent, [sail]);
     });
 
+    test('a ship beside that carrier is not held', () {
+      final s = world(sea: {
+        for (var x = 2; x <= 6; x++) (x, 3)
+      }, units: [
+        unit(UnitType.carrier, 2, 3, me, 'c'),
+        unit(UnitType.fighter, 2, 3, me, 'f'),
+        unit(UnitType.destroyer, 2, 3, me, 'd')
+      ]);
+      const sail = MoveUnit(me, 'd', Position(x: 3, y: 3));
+      final sent = <GameCommand>[];
+      session(s, sent, reserved: {'f'}).issue(sail);
+      expect(sent, [sail]);
+    });
+
     test('a stealth aircraft is not flown across closed land', () {
       final s = world(war: false, buildings: base(), units: [plane(UnitType.stealthBomber, 'b')]);
       final sent = <GameCommand>[];
