@@ -70,7 +70,7 @@ Checked on 2026-12-26 on `main` at commit `69d8a0f`. "Read" means read in the co
 |---|---|---|
 | Fuel | [`air_rules.dart`](../../../packages/game_core/lib/src/rules/air_rules.dart) `fuelSlack` (l. 68), `endOfRound` (l. 93) | At the end of the round an aircraft must be within its fuel distance (Manhattan) of an own airfield (plus half the airfield level) or of a free carrier seat, else it loses 50 % of its maximum health (read) |
 | Movement | [`movement_rules.dart`](../../../packages/game_core/lib/src/rules/movement_rules.dart) `routeCost` (l. 46) | A step over own land costs half as much as one elsewhere, so an aircraft moves twice its action value over own land and its action value elsewhere (read) |
-| Repair | `air_rules.dart` `endOfRound` | An aircraft on an own airfield tile is healed completely (read). A carrier does not heal |
+| Repair | `air_rules.dart` `endOfRound`, `healing_rules.dart` `heal` | An aircraft on an own airfield tile is healed completely; like every unit it also gets the general healing on own land (read). A carrier does not heal |
 | Carrier | `unit_spec.dart` `hangar` (l. 103), `air_rules.dart` `carrierSeats` (l. 166) | 5 seats, more with navy mastery; seats are given out automatically (read) |
 | Who can hit aircraft | [`combat_system.dart`](../../../packages/game_core/lib/src/models/combat/combat_system.dart) `canHit` (l. 254) | Only units with `hitsAir` hit aircraft; towers of the flak type fire at the end of the turn (read) |
 | Capturing an airfield | [`combat_rules.dart`](../../../packages/game_core/lib/src/rules/combat_rules.dart) `fallsByDamageType` (l. 414), `movement_rules.dart` (l. 227) | Like a civilian building: a ground unit that walks onto it takes it over with its level and health, also when aircraft are parked there; a melee unit can also take it with an attack. Units with building damage and towers can destroy it. Towers, fortresses, flak towers and cities are different: below 25 % health first, then a melee unit takes them at half the level (checked with a throw-away test on `main` at `dd2a2af`) |
@@ -210,18 +210,27 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 - A parked aircraft on a **carrier** can only be hit by units and towers that can hit aircraft; others hit the carrier.
   A parked aircraft on an **airfield** is a ground target (see below).
 - A parked aircraft sees only as far as its base; seeing farther needs an order.
-- A patrolling aircraft is not parked: it counts as over its patrol centre and cannot be hit at its base.
+- A patrolling aircraft is not parked: it keeps its base and its seat and moves with its carrier, but for sight,
+  detection, interception and being shot at it is at its patrol centre, and it cannot be hit at its base. Units that can
+  hit aircraft can attack it there in their own turn (proposal).
+- Patrols and reveals end when their owner's next turn begins, not at the round end. Computer players move after the
+  human, so the engine needs a step at the start of each player's turn, which it does not have today.
 
 **Airfield**
 
 - It is attacked and captured **like a tower or flak tower** (D-25): enemy units cannot walk onto it, own units may
   stand on it; below 25 % of its
-  health a melee unit takes it over at half its level, with half the health; everything else destroys it at 0. A captured
-  airfield therefore has at most level 5 and no airfield flak.
+  health a melee unit takes it over at half its level, with half the health; everything else destroys it at 0. An
+  airfield captured in combat therefore has at most level 5 and no airfield flak. One handed over with a fallen city or
+  capital keeps its level, as today.
 - **Parked aircraft do not vanish with it: they have to be destroyed by their health** (D-26). Every unit that can attack
-  the airfield can hit them, also one that cannot hit flying aircraft, and does strongly more damage to them (6.3).
-- Order of the hits (proposal): troops standing on the airfield, then the parked aircraft, then the airfield. Damage
-  beyond what a parked aircraft has left goes on to the next one, as a tower's shot does on a stack.
+  the airfield can hit them, also one that cannot hit flying aircraft, and does strongly more damage to them: a parked
+  aircraft cannot act and is easy prey. The bonus is a counter like the others (D-46, 6.3), and the combat preview shows
+  it.
+- Order of the hits (proposal): troops standing on the airfield, then the parked aircraft, then the airfield; towers,
+  fortresses and missiles follow it too. Damage beyond what a parked aircraft has left goes on as the unused share of the
+  attack, as a tower's shot does on a stack, so the counter does not carry over to the airfield. The nuclear blast works
+  as today.
 - The defence bonus a tower gives its garrison is not part of this (the author's reading of D-25).
 - Upgrading gives it more health, as today: 20 % per level (100 at level 1, 120 at level 2, 360 at level 8, 518 at
   level 10).
@@ -239,25 +248,32 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 - The radius is the aircraft's own value plus the air mastery bonus, the same as from an airfield (D-41).
 - A carrier trains nothing and takes no land units. Paratroopers already aboard a transport plane can jump from it;
   boarding is only possible at an airfield.
-- A parked aircraft is not cargo: it stays attackable, and a parked transport plane keeps its passengers.
+- A parked aircraft is not cargo: it stays attackable, and a parked transport plane keeps its passengers. A unit that
+  can hit aircraft hits them before the carrier, as today.
+- Two own carriers may not end on the same tile, or the base of an aircraft would be unclear (proposal). Parked aircraft
+  are never expelled from closed land by themselves; they move with their carrier.
 - The automatic seat assignment and the warning that a move takes another aircraft's seat go away.
 
 **Air defence** (the order of one flight)
 
 All of this is resolved at once, inside the order and so inside the acting player's turn: an aircraft that is shot
 down on the way does not strike. This is new: today towers and flak towers fire only when the round ends. The shots
-an emplacement has used come back when the round ends.
+an emplacement has used come back when the round ends. **Only players at war with the aircraft's owner fire**, as today;
+the exception is a detected stealth aircraft over closed land (P-16).
 
 1. The whole flight counts, not only the target (D-38). Every emplacement whose reach the flight path crosses and
    that has shots left this round fires at the flight, in the order in which the path enters their reach: one aircraft
-   per shot, a different one for each shot as far as there are. Flak towers and airfield flak get more range and more
-   shots with their level, as towers get more shots (6.3). Mobile flak, SAM launchers and flak cruisers are units
-   without levels and have one shot.
+   per shot, a different one for each shot as far as there are. It uses all the shots it has left, so nothing more
+   happens on the way back. Flak towers get more range and more shots with their level (6.3). The airfield flak counts as
+   a flak tower of level 1 to 3: one shot and the base range, only its attack grows. Mobile flak, SAM launchers and flak
+   cruisers are units without levels and have one shot per round, shared by this, the fire at the round end and their own
+   attack on aircraft (proposal).
 2. Every patrol whose area the path crosses, the target included (for patrols this is the author's reading of D-38):
    each patrolling fighter hits one aircraft, once per round. A fighter that is parked does not defend.
-3. Escorts are hit first and shoot back. When attacking, fighters of the same base can be added to the flight; this is
-   their order for the round.
-4. Those that survive carry out the order, and all survivors are back on their base.
+3. Escorts are hit first. Each surviving escort then hits one intercepting fighter once, with its normal attack
+   (proposal). When attacking, fighters of the same base can be added to the flight; this is their order for the round.
+4. Those that survive carry out the order, and all survivors are back on their base. A squad strikes one after another;
+   when the target is gone, the rest hit the next target on that tile, else nothing, and count as flown (proposal).
 
 - Hit order is fixed: escorts first, then the attacker with the most health.
 - The path is the one the radius counts (the shortest one around closed land, with a fixed tie-break); the player does
@@ -266,18 +282,27 @@ an emplacement has used come back when the round ends.
   and air defence have to overlap. Detection works as today. A stealth bomber or fighter is found by a flak tower or
   an airfield from 3 tiles with the radar technology (which flak towers and mobile radar need anyway) and from 6 with
   AESA radar; by a mobile radar from 5 and 8 (D-42); by an AWACS, which needs AESA radar, from 9; SAM launchers, mobile
-  flak and flak cruisers find nothing themselves and need one of these. A stealth drone is found from farther (4 tiles
-  by a flak tower).
+  flak and flak cruisers find nothing themselves and need one of these. A stealth drone is found from farther (5 tiles
+  by a flak tower with radar, 8 with AESA radar).
 - The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
-- A patrol is shot at when it flies out, if its centre is in reach (the timing is the author's reading of D-23).
+- A patrol is shot at on its way out like every other flight (D-38).
+- Airlift (proposal): pick-up and drop must each be within the radius of the base; air defence fires along base, pick-up,
+  drop; the passengers are lost only if the helicopter is shot down after the pick-up; both units stand on one tile.
+- Jump (proposal): all paratroopers aboard jump; the order is refused when there are not enough visible free tiles;
+  boarding does not use the plane's order.
+- A stealth strike exposes the attacker for two rounds, as today; it shows then, in flight and on its base badge.
 - Emplacements with shots left shoot at parked and patrolling aircraft in reach at the end of the round, as towers do
-  today.
+  today; for units that fire by themselves this is new.
+- **Round end**, in this order (proposal): the shots left fire; aircraft that did not fly are repaired; shots and orders
+  come back.
 - A transport that is shot down takes what it carries with it, as today.
 
 **Repair**
 
 - Only an aircraft that did not fly this round is repaired: 35 % at an airfield, 15 % on a carrier. A patrol is a
   flight, so a fighter has to choose between guarding and healing.
+- This is its only repair: aircraft are left out of the general healing of units, and whether one flew is read before
+  the orders are reset for the next round.
 
 **Loss of a base**
 
@@ -289,6 +314,7 @@ an emplacement has used come back when the round ends.
     author's reading of D-18).
   - A **patrolling** aircraft flies an emergency flight to the nearest own base with a free seat, at most twice its
     radius, and loses half its maximum health; otherwise it is lost. Aircraft are handled in the order of their unit ID.
+    The distance is measured from the patrol centre along the flight path (proposal).
 - An own airfield with aircraft on it cannot be demolished: they have to be relocated first. The game shows a clear
   warning with that reason (D-27).
 
@@ -305,7 +331,7 @@ an emplacement has used come back when the round ends.
 | Value | Today | With this concept |
 |---|---|---|
 | Radius | the fuel value of the type | generous (D-15). Start value per type: today's fuel value or twice today's actions, whichever is larger (proposal), see [21.1](#211-todays-aircraft): for example fighter 14, bomber 12, jet fighter 18, stealth bomber 18 |
-| Radius bonus | `level ~/ 2` of the airfield added to the fuel range | none from the airfield level; +1 per 2 levels of air mastery, at most +5, for every aircraft, from airfields and carriers (D-41) |
+| Radius bonus | `level ~/ 2` of the airfield added to the fuel range | none from the airfield level; +1 per 2 levels of air mastery, at most +5, for every aircraft, from airfields and carriers (D-41); the owner's mastery level counts, also for types that belong to no mastery line |
 | Patrol radius | none | 3 (proposal) |
 | Relocation range | movement | twice the radius (proposal) |
 | Emergency flight (patrolling aircraft only) | none | up to twice the radius, half health |
@@ -318,7 +344,7 @@ an emplacement has used come back when the round ends.
 | Airfield flak | none | from airfield level 8; at levels 8, 9 and 10 like a flak tower of level 1, 2 and 3 (proposal) |
 | Carrier seats | 5 + navy mastery | unchanged |
 | Parked aircraft | hit by towers at the end of the turn | at the end of the round by emplacements with shots left (6.2); on an airfield also by every attacker (next row) |
-| Damage to a parked aircraft on an airfield | only units that can hit aircraft, normal damage | every attacker, three times the normal damage (proposal) |
+| Damage to a parked aircraft on an airfield | only units that can hit aircraft, normal damage | every attacker, with a counter against parked aircraft (D-46): factor 2.5, the highest the counter table allows (`CounterTable.maxMatchup`), and the aircraft's own defence does not count (the numbers are a proposal) |
 | Capture of an airfield | walk onto it, level and health kept | as a flak tower: below 25 % health, a melee unit, half the level (D-25) |
 
 None of these numbers has been simulated. They are checked in a few balance runs after the merge (stage 5, D-34). A normal tower's range does
@@ -370,6 +396,8 @@ not grow with its level today (5, plus research); the range steps of the flak ar
   (`docs/pr-screenshots/map/city_names_realistic.png`), by a way the repository has no script for.
 - **Flight radius, patrol area and targets** are dashed lines, never drawn like country borders; targets carry a crosshair.
   Running patrols stay visible.
+- **One flow for both bases:** base, type, squad size and order (images 1 and 2). Image 6 draws the orders in the
+  hangar card of a carrier; a carrier also has "Bewegen".
 - **Selecting.** A tap on the badge opens the hangar (48 dp hit area). If other things are on the tile, the tile
   selection has an entry "Flieger (6)". The army overview and the button for waiting units find aircraft with their
   base.
@@ -399,6 +427,8 @@ New and changed texts (German as proposed; English as a first draft, to be revie
 | Report | Luftangriff: Panzer −38 LP / Patrouille: Bomber abgefangen (−24 LP) | Air strike: Tank −38 HP / Patrol: bomber intercepted (−24 HP) |
 | Orders | Tippe ein Feld an. / Tippe ein freies Feld an (bis {n} Felder). | Tap a tile. / Tap a free tile (up to {n} tiles). |
 | Demolish warning | Hier stehen noch Flieger. Verlege sie erst. | There are still aircraft here. Relocate them first. |
+| Order buttons | Angriff / Aufklärung / Patrouille / Verlegen / Absprung / Luftbrücke | Attack / Scout / Patrol / Relocate / Jump / Airlift |
+| Confirm buttons | Angreifen / Aufklären / Patrouillieren / Verlegen / Abspringen / Ausfliegen | Attack / Scout / Start patrol / Relocate / Jump / Fly |
 | Legend of the defence view | Trifft Bodentruppen / Trifft Flugzeuge / Findet Tarnkappe; Spalten „Du“ und „Gegner“ | Hits ground troops / Hits aircraft / Finds stealth; columns "You" and "Enemy" |
 | Legend with fog of war | Nur Bekanntes, mehr ist möglich. | Known only, there may be more. |
 | Folded legend | Legende | Legend |
@@ -447,7 +477,7 @@ force and needs no rule change, but its training data describes the old game.
 | Missiles | Unchanged: they start from a silo and have no base |
 | Airfield attacked with aircraft on it | They are hit first and have to be destroyed (D-26); patrolling aircraft of that base fly the emergency flight if it falls |
 | Carrier sunk | The same as for an airfield |
-| Reinforcements from the map edge | Announced two rounds before as today, they fly in and land on an own base (D-28) |
+| Reinforcements from the map edge | Announced two rounds before as today, they fly in and land on an own base (D-28); without an own base they do not arrive and the report says so (proposal) |
 | Nearest base full after a loss | The emergency flight takes the next base with a free seat |
 | Auto-explore | Works for aircraft too (D-24): an aircraft with the scout order flies one by itself each round, to the target in its radius that uncovers the most. Proposed: it never flies into known air defence, a damaged one rests until repaired, and when nothing safe and new is left it stops and says so |
 
@@ -608,6 +638,7 @@ The valid state is 9.1. What was replaced on the way is in 9.3; the IDs stay, th
 |---|---|---|
 | D-25 | An airfield is attacked and captured like a flak tower or tower | Owner |
 | D-26 | Parked aircraft do not die with the airfield by themselves: they have to be destroyed by their health, with a strong damage bonus | They are easy prey |
+| D-46 | That bonus comes through the counter types | A parked aircraft cannot act |
 | D-21 | An airfield at 0 health is destroyed; upgrades give it more health; from level 8 it has its own air defence | Owner |
 | D-18 | Only aircraft in the air fly an emergency flight; a parked one is lost with its base (on an airfield it is first fought, D-26) | As in reality |
 
@@ -634,6 +665,7 @@ The valid state is 9.1. What was replaced on the way is in 9.3; the IDs stay, th
 ### 9.2 Proposed, not yet confirmed
 
 These come from the author and the reviewers. The owner has not said yes or no to them ([Q-16](#15-open-questions)).
+P-14 was dropped, it contradicted D-38.
 
 | ID | Proposal | Where |
 |---|---|---|
@@ -641,13 +673,22 @@ These come from the author and the reviewers. The owner has not said yes or no t
 | P-02 | Relocation up to twice the radius | 6.2, 6.3 |
 | P-03 | Start radius per type: today's fuel value or twice today's actions, whichever is larger | 6.3, 21.1 |
 | P-04 | Flak range +1 from level 8 and from level 15; airfield flak like flak level 1, 2, 3 at airfield level 8, 9, 10 | 6.3 |
-| P-05 | Order of the hits on an airfield: troops, parked aircraft, airfield, with overflow; three times the damage to parked aircraft | 6.2, 6.3 |
+| P-05 | Order of the hits on an airfield: troops, parked aircraft, airfield, with overflow, also for towers, fortresses and missiles; against parked aircraft a counter of 2.5 and no own defence | 6.2, 6.3 |
 | P-06 | A flight takes the shortest path; the player does not pick it | 6.2 |
 | P-07 | After an announced arrival a base may be above its limit; nothing new joins until it is below | 6.2 |
 | P-08 | Auto-explore never flies into known air defence, rests a damaged aircraft and stops when nothing is left | 6.6 |
 | P-09 | The radar reach is drawn and named in the codex as far as it finds a stealth bomber or fighter | 6.4 |
 | P-10 | A tap on a known enemy air defence shows its reach | 6.4 |
 | P-11 | Colours `#9EF2FF` and `#FF7AE0`; the German texts as written, the English ones as first drafts | 6.4 |
+| P-18 | Two own carriers may not end on the same tile | 6.2 |
+| P-19 | Mobile flak, SAM launcher and flak cruiser have one shot per round, shared by approach fire, the round end and their own attack on aircraft | 6.2 |
+| P-20 | Order at the round end: shots left fire, repair, shots and orders come back | 6.2 |
+| P-21 | Each surviving escort hits one interceptor once; a squad whose target is gone hits the next target on that tile | 6.2 |
+| P-22 | Airlift: pick-up and drop within the radius, air defence along base, pick-up, drop, passengers lost only after the pick-up, both from one tile | 6.2 |
+| P-23 | Jump: all aboard jump, refused without enough free tiles, boarding does not use the plane's order | 6.2 |
+| P-24 | Units that can hit aircraft can attack a patrol at its centre | 6.2 |
+| P-25 | The emergency flight is measured from the patrol centre | 6.2 |
+| P-26 | Reinforcements for a player without an own base do not arrive | 6.6 |
 
 Where a decision left something open, the author read it like this:
 
@@ -655,10 +696,10 @@ Where a decision left something open, the author read it like this:
 |---|---|---|---|
 | P-12 | A patrolling aircraft stays visible over its patrol area | D-20 | 6.2 |
 | P-13 | An aircraft back from an attack or a scouting flight counts as parked | D-18 | 6.2 |
-| P-14 | A patrol is shot at when it flies out, if its centre is in reach | D-23 | 6.2 |
 | P-15 | "Like a tower" does not include the defence bonus of a garrison | D-25 | 6.2 |
 | P-16 | A detected stealth aircraft over peaceful land is fired at even without war, and an incident is recorded | D-37 | 6.2 |
 | P-17 | Patrols hit along the whole path, the target included | D-38 | 6.2 |
+| P-27 | The way back adds no fire: the emplacements on the path have used their shots on the way out | D-38 | 6.2 |
 
 ### 9.3 Replaced on the way
 
@@ -700,6 +741,7 @@ Where a decision left something open, the author read it like this:
 - `rules/air_rules.dart` becomes the home of bases, orders, approach fire, emergency flight and repair.
 - `models/buildings/flak_tower.dart` gets shots and range by level; the airfield gets its flak from level 8.
 - The combat preview gains the known defence of a flight; it must only use what the viewer knows.
+- `models/combat/counter_table.dart` gets the counter against parked aircraft (D-46).
 - `movement_rules.dart` no longer moves aircraft (no route cost, no stride); it keeps moving carriers with their
   aircraft.
 - The app gets the hangar sheet, badges, dashed areas and crosshairs, the report entries, the hint, the flight animation
@@ -712,7 +754,7 @@ fields, empty by default:
 
 - whether the aircraft has flown this turn (today's `actionsLeft` can carry it),
 - patrols (aircraft, centre) and reveals (player, centre, radius) until the owner's next turn,
-- the shots an emplacement has used this round (in place of the fired mark).
+- the shots an emplacement has used this round (a new field).
 
 Old saves get no handling: the game is not live yet (D-31). Not stored: seats, ranges, previews.
 
@@ -739,8 +781,9 @@ sizes. No web arithmetic issues are expected.
   with the position.
 - **Decision:** A stationed aircraft has the position of its airfield or carrier; no base ID is stored. A carrier
   moves its aircraft with it.
-- **Consequences:** Loss of a base is handled by one hook; a tile cannot hold both an airfield and a carrier, so the
-  base is unambiguous.
+- **Consequences:** Loss of a base is handled by one hook; a tile cannot hold both an airfield and a carrier. A
+  patrolling aircraft keeps the position of its base, only the patrol record holds the centre. Two own carriers on one
+  tile would make the base ambiguous (P-18).
 - **Alternatives:** A home base ID on each unit.
 
 #### ADR-002: Stationed aircraft are units, not cargo
@@ -830,7 +873,7 @@ stateDiagram-v2
     [*] --> Ready: trained at an airfield
     Ready --> Flown: attack, scout, relocate, jump, airlift
     Ready --> Patrolling: patrol
-    Patrolling --> Ready: next round
+    Patrolling --> Ready: owner's next turn
     Flown --> Ready: next round
     Patrolling --> Flown: emergency flight
     Ready --> [*]: shot down or base lost
@@ -840,7 +883,8 @@ stateDiagram-v2
 
 ### 12.5 Logic (flowchart): a base is lost
 
-On an attacked airfield the parked aircraft are destroyed in combat before this happens (D-26).
+On an attacked airfield the parked aircraft are destroyed in combat before this happens (D-26): "parked, lost" applies
+to a fallen city, a hand-over and a sunk carrier.
 
 ```mermaid
 flowchart TD
@@ -858,7 +902,7 @@ flowchart TD
 
 | Area | Impact | Action needed |
 |---|---|---|
-| Game rules (`packages/game_core`) | Air movement and fuel go, orders and approach fire come; airfields join the buildings that fall by damage (`fallsByDamageType`); the radius bonus moves from the airfield level to the air mastery (`mastery_rules.dart`) | Rewrite `air_rules.dart`, change movement, combat, turn service, save model |
+| Game rules (`packages/game_core`) | Air movement and fuel go, orders and approach fire come; airfields join the buildings that fall by damage (`fallsByDamageType`); the radius bonus moves from the airfield level to the air mastery (`mastery_rules.dart`); `CombatRules.takenOver` needs its own case for the airfield (today's default makes a fortress); a counter in `counter_table.dart`; aircraft leave the general healing (`healing_rules.dart`); closed land (`territory_expulsion.dart`, `covert_rules.dart`); a step at the start of each player's turn | Rewrite `air_rules.dart`, change movement, combat, turn service, save model |
 | Computer players / AI | Air force behaves differently | Rewrite `air_module.dart` (737 lines), adapt covert, fleet and explore modules |
 | Saves | New optional fields | No migration, the game is not live yet (D-31) |
 | Replays, commands, determinism | New commands; AI games run differently | Codec, recorder, executor; label `game-change` on the implementing pull request |
@@ -901,7 +945,7 @@ flowchart TD
 | Q-13 | Is the reach of the mobile radar against stealth aircraft too short? | (a) as today; (b) base 7 | | | Closed: (b) (D-42) |
 | Q-14 | A tower's reach looks almost like the area of one's own land. Does the reach of air defence need its own look? | (a) as a tower today; (b) its own look | | | Closed: (b) (D-43) |
 | Q-15 | Whose reaches does the defence view show? | (a) only of players one is at war with; (b) of all known players | (a), the UX reviewer agrees. Under (a) the air defence of a player at peace, which fires at a detected stealth aircraft (P-16), shows only in the preview of the flight | Stage 2 | Open |
-| Q-16 | Does the owner confirm the proposals P-01 to P-17 ([9.2](#92-proposed-not-yet-confirmed))? | all, or with changes | all | Stage 1 | Open |
+| Q-16 | Does the owner confirm the proposals and readings of [9.2](#92-proposed-not-yet-confirmed)? | all, or with changes | all | Stage 1 | Open |
 
 ## 16. Implementation plan
 
@@ -935,7 +979,8 @@ Rollback: revert the merge of the feature branch.
 ## 17. Test and validation plan
 
 - Unit tests: seats per airfield level (training, relocation, emergency flight), no demolition
-  with aircraft, every aircraft type on a carrier (helicopters and drones included), capture of an airfield as a tower, damage to parked aircraft with overflow, radius and closed land (with stealth overflight), approach fire order, shots by flak level and along the path, stealth only where detected and in reach, no enemy reach the player does not know in the defence view, airfield
+  with aircraft, every aircraft type on a carrier (helicopters and drones included), capture of an airfield as a tower, damage to parked aircraft with overflow, radius and closed land (with stealth overflight), the counter against parked aircraft, the order at the round end, a
+  computer player's patrol lasting through the human's turn, no general healing for aircraft, approach fire order, shots by flak level and along the path, stealth only where detected and in reach, no enemy reach the player does not know in the defence view, airfield
   flak, interception by patrols only, escorts, every way to lose a base with parked and patrolling aircraft, repair,
   preview with fog and stealth.
 - Determinism and replay checks: command round trip; the AI comparison is expected to differ (label `game-change`).
@@ -1001,6 +1046,9 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | UX, sixth pass ([report](reviews/2026-12-27-ux-6.md)) | Images 13 to 16, 6.4 | Agreed with conditions for the implementation only; nothing essential missing in the concept | See below |
 | 2026-12-27 | UX | Legend | It takes too much room on small screens: foldable | Accepted (6.4) |
 | 2026-12-27 | UX | Implementation | Real screenshots come to the reviewer again, the radar colours checked | Accepted (17) |
+| 2026-12-27 | Second opinion, last check ([report](reviews/2026-12-27-second-opinion-2.md)) | The consolidated concept against itself and the code | A1 to A7: would have led to a wrong build | Fixed (2.1, 6.2, 6.3, 11, 12, 13) |
+| 2026-12-27 | Second opinion | Gaps | B1 to B17: the implementer would have to guess | Closed as rules or as proposals (6.2, 9.2) |
+| 2026-12-27 | Second opinion | Code claims, cosmetics | Stealth drone found from 5 tiles, no "fired mark", button texts, one flow for both bases | Fixed |
 
 ## 19. History
 
@@ -1016,6 +1064,7 @@ The raw reports, in German as received, are in [`reviews/`](reviews/).
 | 2026-12-27 | No radius from the airfield level but from the air mastery, at most +5; the mobile radar reaches farther (D-41, D-42). |
 | 2026-12-27 | Reaches get their own look, the enemy's included, today's towers with the implementation (D-43 to D-45); images 9 to 16, third to sixth UX review. |
 | 2026-12-27 | Consolidated: decisions grouped, proposals in one list (9.2), replaced ones apart (9.3); helicopters and drones named for carriers; contradictions fixed (parked aircraft, patrol, air defence order, preview, report, glossary); images 1, 2, 5 and 7 show the current numbers. |
+| 2026-12-27 | Last check by the second opinion worked in; the bonus against parked aircraft comes through the counter types (D-46). |
 
 ## 20. References
 
