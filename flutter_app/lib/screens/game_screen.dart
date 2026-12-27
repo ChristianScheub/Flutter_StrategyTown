@@ -521,6 +521,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           key: ObjectKey(_flying),
           flights: _flying,
           me: gameState.currentPlayerId,
+          friendly: (owner) => AirBaseView.friendly(gameState, gameState.currentPlayerId, owner),
           pointOf: _gameMapController.pointOf,
           onDone: () => setState(() => _flying = const []),
         ),
@@ -1149,10 +1150,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final raw = RoundReport.between(Perception.of(base, me), seen, me, visible: _explored.contains);
     // The research screen marks what is new because of what was just finished.
     ref.read(researchNewsProvider.notifier).record(base, next, me);
-    final flown = base.events.airFlights.toSet();
+    // (both as the player knows them: a flight seen in part is told differently from how it was flown)
     _flightsToShow = [
-      for (final f in seen.events.airFlights)
-        if (f.owner != me && !flown.contains(f)) f,
+      for (final f in AirFlightsOverlay.since(Perception.of(base, me).events.airFlights, seen.events.airFlights))
+        if (f.owner != me) f,
     ];
     final report = RoundReport(raw.turn, raw.player, [
       // An empty city in reach of an enemy: the first thing to see.
@@ -2427,10 +2428,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       final command = draft.command(_known(ref.read(gameStateProvider)));
       close();
       if (command == null) return;
-      final flown = ref.read(gameStateProvider).events.airFlights.toSet();
+      final flown = ref.read(gameStateProvider).events.airFlights;
       final r = ref.read(gameControllerProvider).dispatch(command);
       if (!r.ok && r.error != null) _say(actionErrorText(r.error!));
-      _fly([for (final f in ref.read(gameStateProvider).events.airFlights) if (!flown.contains(f)) f]);
+      _fly(AirFlightsOverlay.since(flown, ref.read(gameStateProvider).events.airFlights));
     }
 
     if (draft.picking) return _airLiftBar(_known(state), draft, close);

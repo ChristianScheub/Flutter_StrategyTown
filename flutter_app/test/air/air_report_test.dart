@@ -29,9 +29,9 @@ void main() {
       playerManager: PlayerManager.withDefaultPlayersAndAI(),
       currentPlayerId: 'player',
     );
-    AirFlightRecord flight(int round, List<AirHit> hits) => AirFlightRecord(
+    AirFlightRecord flight(int round, List<AirHit> hits, {String owner = 'ai_player'}) => AirFlightRecord(
         round: round,
-        owner: 'ai_player',
+        owner: owner,
         order: AirOrder.attack,
         unitType: UnitType.bomber,
         count: 1,
@@ -41,17 +41,20 @@ void main() {
     final before = state.copyWith(
         events: state.events.withAirFlight(flight(1, [hit('player', UnitType.fighter, 'ai_player')])));
     final after = before.copyWith(
-        events: before.events.withAirFlight(flight(3, [
-      hit('player', UnitType.fighter, 'ai_player'),
-      hit('ai_player', UnitType.fighter, 'player'),
-      hit('player', UnitType.mobileFlak, 'ai_player', killed: true),
-    ])));
+        events: before.events
+            .withAirFlight(flight(3, [
+              hit('player', UnitType.fighter, 'ai_player'),
+              // (their escort hits my patrol: no line of a patrol of theirs)
+              hit('ai_player', UnitType.fighter, 'player'),
+              hit('player', UnitType.mobileFlak, 'ai_player', killed: true),
+            ]))
+            .withAirFlight(flight(3, [hit('ai_player', UnitType.fighter, 'player')], owner: 'player')));
     final lines = RoundReport.airNews(before, after, 'player', (_) => 'there');
     expect([for (final l in lines) l.text], [
       'Your patrol: Propeller Bomber intercepted (−24 HP)',
-      'Enemy patrol: your Propeller Bomber intercepted (−24 HP)',
       'Your flak: Propeller Bomber shot down',
+      'Enemy patrol: your Propeller Bomber intercepted (−24 HP)',
     ]);
-    expect([for (final l in lines) l.hit], [false, true, false]);
+    expect([for (final l in lines) l.hit], [false, false, true]);
   });
 }

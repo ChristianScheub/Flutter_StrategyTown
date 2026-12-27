@@ -147,7 +147,11 @@ class _HangarSectionState extends State<HangarSection> {
             FilledButton(
               key: ValueKey('air-${order.name}'),
               style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-              onPressed: () => widget.onOrder(order, [for (final u in ready.take(count)) u.id]),
+              // (a jump is flown by a plane that has paratroopers aboard)
+              onPressed: () => widget.onOrder(order, [
+                for (final u in ready.take(count))
+                  if (order != AirOrder.jump || _aboard(state, [u])) u.id,
+              ]),
               child: Text(context.t('air:order.${order.name}')),
             ),
     ];

@@ -143,7 +143,7 @@ class AirPreviewCard extends StatelessWidget {
     final gone = <UnitType, int>{};
     final out = <Widget>[];
     final left = {for (final u in after.units) u.id: u};
-    for (final u in known.units) {
+    for (final u in AirPatrols.deployed(known).units) {
       if (u.ownerID == draft.playerId || u.position != at) continue;
       final now = left[u.id];
       if (now == null) {

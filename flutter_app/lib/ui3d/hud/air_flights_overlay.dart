@@ -20,7 +20,28 @@ class AirFlightsOverlay extends StatefulWidget {
   final VoidCallback onDone;
 
   const AirFlightsOverlay(
-      {super.key, required this.flights, required this.me, required this.pointOf, required this.onDone});
+      {super.key, required this.flights, required this.me, required this.pointOf, required this.onDone, this.friendly});
+
+  /// The flights of [after] that were not flown in [before]; two alike are two flights.
+  static List<AirFlightRecord> since(List<AirFlightRecord> before, List<AirFlightRecord> after) {
+    final old = <AirFlightRecord, int>{};
+    for (final f in before) {
+      old[f] = (old[f] ?? 0) + 1;
+    }
+    final fresh = <AirFlightRecord>[];
+    for (final f in after) {
+      final left = old[f] ?? 0;
+      if (left == 0) {
+        fresh.add(f);
+      } else {
+        old[f] = left - 1;
+      }
+    }
+    return fresh;
+  }
+
+  /// Whether the flight of [owner] is drawn as one of [me]'s side.
+  final bool Function(String owner)? friendly;
 
   static const Duration duration = Duration(milliseconds: 1400);
 
@@ -85,7 +106,7 @@ class _FlightPainter extends CustomPainter {
       if (from == null || to == null) continue;
       final at = Offset.lerp(from, to, Curves.easeInOut.transform(way))!;
       final heading = out ? to - from : from - to;
-      _plane(canvas, at, math.atan2(heading.dx, -heading.dy), flight.owner == overlay.me);
+      _plane(canvas, at, math.atan2(heading.dx, -heading.dy), overlay.friendly?.call(flight.owner) ?? flight.owner == overlay.me);
       final length = (to - from).distanceSquared;
       for (final hit in flight.hits) {
         final where = screenOf(hit.at);

@@ -121,11 +121,15 @@ class AirBaseView {
     return out;
   }
 
+  /// Whether [owner]'s aircraft are drawn as [me]'s side: own and allied ones.
+  static bool friendly(GameState state, String me, String owner) =>
+      owner == me || state.diplomacy.status(me, owner) == DiplomaticStatus.alliance;
+
   /// The areas the fighters of the patrols [state] shows intercept in: their centres, and whether they are [me]'s.
   static List<(Position, bool)> patrolAreas(GameState state, String me) => {
         for (final p in state.patrols)
           if (GameState.unitById(state.units, p.unitId) case final u? when AirApproach.intercepts(u))
-            (p.centre, p.ownerId == me),
+            (p.centre, friendly(state, me, p.ownerId)),
       }.toList();
 
   /// The sides round the tiles within [radius] of [centre] (the flight radius on both maps): the tile and the way out of

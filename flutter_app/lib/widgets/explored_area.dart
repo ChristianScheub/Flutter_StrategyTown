@@ -293,8 +293,10 @@ class ExploredArea {
         if (b.ownerID == player) _from(b.position);
       }
     }
-    if (!samePlayer || !identical(state.units, _unitsSeen)) {
-      final all = state.units, before = samePlayer ? _unitsSeen : null;
+    // (patrolling aircraft see from the centre of their patrol)
+    final units = AirPatrols.deployed(state).units;
+    if (!samePlayer || !identical(units, _unitsSeen)) {
+      final all = units, before = samePlayer ? _unitsSeen : null;
       final same = before?.length ?? 0;
       for (var i = 0; i < all.length; i++) {
         final u = all[i];
@@ -306,7 +308,7 @@ class ExploredArea {
       if (r.playerId == player) _from(r.centre, r.radius);
     }
     _buildingsSeen = state.buildings;
-    _unitsSeen = state.units;
+    _unitsSeen = units;
     _seenFor = player;
   }
 

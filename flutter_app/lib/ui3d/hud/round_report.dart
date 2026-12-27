@@ -6,6 +6,7 @@ import '../../l10n/app_texts.dart';
 import '../../services/auto_harvest/auto_harvest_service.dart';
 import '../../utils/unit_names.dart';
 import '../render/defense_view.dart';
+import 'air_flights_overlay.dart';
 import 'building_fall.dart';
 import 'cyber_panel.dart' show CyberView;
 import 'hud_style.dart';
@@ -116,8 +117,16 @@ class RoundReport {
     // (those a mission names are told apart from others of their kind)
     final hurt = <(Position, UnitType, String?), (List<Unit>, int)>{};
     final gone = <(Position, UnitType, String?), List<Unit>>{};
+    // (those hit in the air have their line of the air war)
+    final air = airNews(before, after, me, placeOf);
+    final inAir = {
+      for (final flight in AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights))
+        if (flight.owner == me)
+          for (final hit in flight.hits)
+            if (hit.targetOwner == me) hit.targetId,
+    };
     for (final u in before.units) {
-      if (u.ownerID != me) continue;
+      if (u.ownerID != me || inAir.contains(u.id)) continue;
       final now = nowById[u.id];
       final tag = ObjectiveLibrary.namedTagOf(before, u.id);
       if (now == null || now.ownerID != me) {
@@ -208,20 +217,20 @@ class RoundReport {
     out.addAll(borderNews(before, after, me, visible: visible));
     out.addAll(stealthNews(before, after, me, visible: visible));
     out.addAll(landNews(before, after, me));
-    out.addAll(airNews(before, after, me, placeOf));
+    out.addAll(air);
     return RoundReport(after.turn, me, out);
   }
 
   /// The fire on the way of the flights of the round: on my aircraft, and by my patrols and air defence on others'.
   /// Only a display: reads the record of the flights, which is already what the player may know.
   static List<ReportEntry> airNews(GameState before, GameState after, String me, String Function(Position) placeOf) {
-    final old = before.events.airFlights.toSet();
     final out = <ReportEntry>[];
-    for (final flight in after.events.airFlights) {
-      if (old.contains(flight)) continue;
+    for (final flight in AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights)) {
       for (final hit in flight.hits) {
         final mine = hit.targetOwner == me;
         if (!mine && hit.shooterOwner != me) continue;
+        // (an escort hitting my patrol is not told as a patrol of theirs: the lines of my units say what it cost)
+        if (mine && flight.owner != me) continue;
         final shooter = UnitType.values.asNameMap()[hit.shooterType];
         final patrol = shooter != null && UnitSpecs.of(shooter).role == CombatRole.fighter;
         final key = '${mine ? 'foe' : 'own'}${patrol ? 'Patrol' : 'Flak'}${hit.killed ? 'Down' : ''}';

@@ -4,6 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
 void main() {
+  test('new flights are those not flown before; two alike are two', () {
+    const flight = AirFlightRecord(
+        round: 1,
+        owner: 'player',
+        order: AirOrder.attack,
+        unitType: UnitType.fighter,
+        count: 1,
+        from: Position(x: 0, y: 0),
+        to: Position(x: 5, y: 0));
+    expect(AirFlightsOverlay.since([flight], [flight, flight]), [flight]);
+    expect(AirFlightsOverlay.since([flight], [flight]), isEmpty);
+  });
+
   testWidgets('a flight ends by itself in under a second and a half, or at once by a tap', (tester) async {
     var done = 0;
     const flight = AirFlightRecord(

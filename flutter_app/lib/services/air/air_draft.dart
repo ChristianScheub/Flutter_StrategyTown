@@ -133,7 +133,8 @@ class AirDraft {
   List<Position> _attackTargets(GameState known, Unit unit) {
     final radius = AirFlight.radiusOf(known, unit);
     final places = <Position>{
-      for (final u in known.units)
+      // (a patrolling aircraft is hit at the centre of its patrol)
+      for (final u in AirPatrols.deployed(known).units)
         if (u.ownerID != playerId && unit.position.manhattanDistance(u.position) <= radius) u.position,
       for (final b in known.buildings)
         if (b.ownerID != playerId && unit.position.manhattanDistance(b.position) <= radius) b.position,
