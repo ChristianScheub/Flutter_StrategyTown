@@ -203,57 +203,43 @@ void Function(Bot bot) decide(int order) => (bot) {
       together(bot, [for (final id in ships(bot)) if (!big.contains(id)) id], {'boats'}, at(20, 12), frail: {UnitType.destroyer, UnitType.scoutBoat});
     };
 
-/// Mission 9: all sixteen jump in the same round, eight at each tower, take it together and hold it from the inside.
+/// Mission 9: all sixteen board at the airfield and jump in the same round, eight at each tower, take it together and
+/// hold it from the inside.
 void Function(Bot bot) nightDropPlayer() {
   var dropped = false;
   final squad = <String, int>{};
   return (bot) {
     const towers = [(19, 9), (19, 15)];
-    // Beside the tower first, then behind it.
-    const landing = [
-      [(18, 9), (19, 8), (18, 8), (17, 9), (17, 8), (18, 7), (17, 10), (16, 9)],
-      [(18, 15), (19, 16), (18, 16), (17, 15), (17, 16), (18, 17), (17, 14), (16, 15)],
-    ];
+    // Where the planes jump: two beside each tower, as near as their radius reaches.
+    const drops = [(17, 9), (16, 8), (17, 15), (15, 16)];
     final planes = group(bot, 'planes');
     final paras = group(bot, 'army');
     Set<String> aboard() => {for (final c in bot.state.cargo.values) ...c};
     if (!dropped) {
-      if (aboard().length < paras.length) {
-        for (final plane in planes) {
-          bot.marchAircraft(plane, at(7, 12));
-        }
-      }
-      for (final (i, id) in paras.indexed) {
-        squad.putIfAbsent(id, () => i ~/ 8);
+      for (final id in paras) {
         if (aboard().contains(id)) continue;
         for (final plane in planes) {
           if ((bot.state.cargo[plane]?.length ?? 0) < 4 && bot.run(Embark(bot.me, id, plane))) break;
         }
         if (aboard().contains(id)) continue;
-        bot.march(id, at(7, 12));
+        bot.march(id, at(8, 12));
         for (final plane in planes) {
           if ((bot.state.cargo[plane]?.length ?? 0) < 4 && bot.run(Embark(bot.me, id, plane))) break;
         }
       }
       if (paras.every(aboard().contains)) {
+        dropped = true;
+        // Nobody jumps onto land unseen: the scout plane looks between the two towers first.
+        for (final u in bot.mine(UnitType.scoutPlane)) {
+          bot.run(AirScout(bot.me, [u.id], at(17, 12)));
+        }
         for (final (i, plane) in planes.indexed) {
-          bot.marchAircraft(plane, at(16, i < 2 ? 10 : 14));
-        }
-        if (planes.every((p) => bot.unit(p)!.position.x >= 16)) {
-          dropped = true;
-          for (final (i, plane) in planes.indexed) {
-            for (final id in [...?bot.state.cargo[plane]]) {
-              squad[id] = i ~/ 2;
-              for (final (x, y) in landing[i ~/ 2]) {
-                if (NavalRules.canLandAlone(bot.state, bot.me, at(x, y)) && bot.run(Disembark(bot.me, id, at(x, y)))) break;
-              }
-            }
+          for (final id in bot.state.cargo[plane] ?? const <String>[]) {
+            squad[id] = i ~/ 2;
           }
+          final (x, y) = drops[i];
+          bot.run(AirJump(bot.me, plane, at(x, y)));
         }
-      }
-    } else {
-      for (final plane in planes) {
-        bot.marchAircraft(plane, at(7, 12));
       }
     }
     for (final (i, (x, y)) in towers.indexed) {

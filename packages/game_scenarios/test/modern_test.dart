@@ -90,14 +90,22 @@ void main() {
     });
   }
 
-  test('varga_05: without a drone left another fighter may look at the town', () {
+  test('varga_05: a scouting flight over the town is the look, and without a drone left a fighter on foot may go', () {
     final bot = Bot.of(named('varga_05'));
     final eyes = group(bot, 'eyes').toSet();
-    final helicopter = bot.mine(UnitType.attackHelicopter).first;
-    put(bot, [helicopter], [at(16, 9)]);
+    final drone = eyes.firstWhere((id) => bot.unit(id)!.type == UnitType.reconDrone);
+    expect(goalHolds(bot, 'check'), isFalse);
+    final soldier = bot.mine(UnitType.motorizedInfantry).first;
+    put(bot, [soldier], [at(16, 9)]);
     expect(goalHolds(bot, 'check'), isFalse, reason: 'a drone is left to do it');
-    bot.state = bot.state.copyWith(units: [for (final u in bot.state.units) if (!eyes.contains(u.id)) u]);
-    expect(goalHolds(bot, 'check'), isTrue);
+    expect(bot.run(AirScout(bot.me, [drone], at(16, 10))), isTrue);
+    expect(stageOf(bot), 'real');
+    final other = Bot.of(named('varga_05'));
+    final lost = group(other, 'eyes').toSet();
+    other.state = other.state.copyWith(units: [for (final u in other.state.units) if (!lost.contains(u.id)) u]);
+    expect(goalHolds(other, 'check'), isFalse);
+    put(other, [other.mine(UnitType.motorizedInfantry).first], [at(16, 9)]);
+    expect(goalHolds(other, 'check'), isTrue);
   });
 
   test('varga_10: whoever stands on a free tile around the house of the port has reached it', () {

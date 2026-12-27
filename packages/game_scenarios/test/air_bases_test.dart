@@ -27,4 +27,20 @@ void main() {
     }
     expect(off, isEmpty);
   });
+
+  test('the airship of Vimy Ridge can uncover the battery from its field, as the brief says', () {
+    Campaign.install();
+    final scenario = [for (final chapter in Campaign.chapters) ...chapter.missions].singleWhere((s) => s.id == 'foch_05');
+    final state = ScenarioStart.build(scenario.resolve(const GameSetup()), worldSeed: 1).state;
+    final airship = state.units.singleWhere((u) => u.type == UnitType.airship);
+    final howitzers = state.units.where((u) => u.type == UnitType.howitzer && u.ownerID != airship.ownerID).toList();
+    final uncovered = [
+      for (final gun in howitzers)
+        for (var dx = -6; dx <= 0; dx++)
+          if (AirMissions.scout(state, airship.ownerID, [airship.id], Position(x: gun.position.x + dx, y: gun.position.y))
+              case (final result, _) when result.ok)
+            if (Vision.of(result.state, airship.ownerID).sees(gun.position)) gun.id,
+    ];
+    expect(uncovered, isNotEmpty);
+  });
 }

@@ -61,10 +61,6 @@ class UnitSpec {
   /// Food it catches per action when it harvests fish (0: does not fish).
   final int harvestFood;
 
-  /// Aircraft only: how far from one of its own airfields it may end a round
-  /// (0: no fuel limit). Beyond it the aircraft is damaged every round.
-  final int fuel;
-
   /// Aircraft only: how far from its base one order may reach (0: no aircraft that has a base). The air mastery adds to it
   /// (`AirFlight.radiusOf`).
   final int radius;
@@ -105,8 +101,7 @@ class UnitSpec {
   final int splash;
 
   /// The aircraft this unit supports as an airbase (0: it is no airbase; arsenal concept 6.2.9, D-30): 5 for the carrier, plus one seat for every two
-  /// levels of the owner's navy mastery (`MasteryRules.hangarBonus`). An aircraft that has no own airfield in its fuel range takes a seat at the nearest
-  /// carrier in its range that has one free (`AirRules.carrierSeats`); an aircraft without a seat counts as out of fuel range. "Hangar above 0" says
+  /// levels of the owner's navy mastery (`MasteryRules.hangarBonus`). "Hangar above 0" says
   /// "is an airbase": no second field is needed. A carrier carries no land units (`capacity` 0), heals nothing and trains nothing.
   final int hangar;
 
@@ -140,7 +135,6 @@ class UnitSpec {
     this.health = 50,
     this.range = 1,
     this.harvestFood = 0,
-    this.fuel = 0,
     this.radius = 0,
     this.airOrders = const {},
     this.strongAgainst = const {},
@@ -219,15 +213,15 @@ class UnitSpecs {
     // UnitType.flakCruiser
     UnitSpec(textKey: 'flakCruiser', name: 'Flak Cruiser', emoji: '🛳️', color: 0xFF37474F, foodCost: 170, upkeep: 4, domain: UnitDomain.water, buildingDamage: 3, captures: false, builtFromSpec: true, actions: 5, attack: 8, defense: 8, health: 150, range: 3, hitsAir: true, strongAgainst: {UnitDomain.air: 2.5}, role: CombatRole.warship),
     // UnitType.scoutPlane
-    UnitSpec(textKey: 'scoutPlane', radius: 16, airOrders: {AirOrder.scout, AirOrder.relocate}, name: 'Scout Plane', emoji: '🛩️', color: 0xFF81D4FA, foodCost: 80, upkeep: 2, domain: UnitDomain.air, actions: 8, health: 40, fuel: 12, vision: 8),
+    UnitSpec(textKey: 'scoutPlane', radius: 16, airOrders: {AirOrder.scout, AirOrder.relocate}, name: 'Scout Plane', emoji: '🛩️', color: 0xFF81D4FA, foodCost: 80, upkeep: 2, domain: UnitDomain.air, actions: 8, health: 40, vision: 8),
     // UnitType.fighter
-    UnitSpec(textKey: 'fighter', radius: 14, airOrders: {AirOrder.attack, AirOrder.patrol, AirOrder.relocate}, name: 'Propeller Fighter', emoji: '✈️', color: 0xFF1565C0, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, successor: UnitType.jetFighter, actions: 7, attack: 14, defense: 6, health: 80, fuel: 8, hitsAir: true, strongAgainst: {UnitDomain.air: 2.0}, role: CombatRole.fighter),
+    UnitSpec(textKey: 'fighter', radius: 14, airOrders: {AirOrder.attack, AirOrder.patrol, AirOrder.relocate}, name: 'Propeller Fighter', emoji: '✈️', color: 0xFF1565C0, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, successor: UnitType.jetFighter, actions: 7, attack: 14, defense: 6, health: 80, hitsAir: true, strongAgainst: {UnitDomain.air: 2.0}, role: CombatRole.fighter),
     // UnitType.bomber
-    UnitSpec(textKey: 'bomber', radius: 12, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Propeller Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 170, upkeep: 5, domain: UnitDomain.air, buildingDamage: 4, captures: false, builtFromSpec: true, successor: UnitType.jetBomber, actions: 6, attack: 12, defense: 3, health: 90, fuel: 10, strongAgainst: {UnitDomain.water: 1.5}, role: CombatRole.bomber),
+    UnitSpec(textKey: 'bomber', radius: 12, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Propeller Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 170, upkeep: 5, domain: UnitDomain.air, buildingDamage: 4, captures: false, builtFromSpec: true, successor: UnitType.jetBomber, actions: 6, attack: 12, defense: 3, health: 90, strongAgainst: {UnitDomain.water: 1.5}, role: CombatRole.bomber),
     // UnitType.transportPlane
-    UnitSpec(textKey: 'transportPlane', radius: 12, airOrders: {AirOrder.jump, AirOrder.relocate}, name: 'Transport Plane', emoji: '🛬', color: 0xFF90A4AE, foodCost: 150, upkeep: 4, domain: UnitDomain.air, capacity: 4, actions: 6, health: 70, fuel: 10, runway: true),
+    UnitSpec(textKey: 'transportPlane', radius: 12, airOrders: {AirOrder.jump, AirOrder.relocate}, name: 'Transport Plane', emoji: '🛬', color: 0xFF90A4AE, foodCost: 150, upkeep: 4, domain: UnitDomain.air, capacity: 4, actions: 6, health: 70, runway: true),
     // UnitType.patrolBomber
-    UnitSpec(textKey: 'patrolBomber', radius: 14, airOrders: {AirOrder.attack, AirOrder.patrol, AirOrder.relocate}, name: 'Maritime Patrol Bomber', emoji: '🦅', color: 0xFF006064, foodCost: 160, upkeep: 4, domain: UnitDomain.air, buildingDamage: 2, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 3, health: 80, fuel: 14, strongAgainst: {UnitDomain.water: 2.5, UnitDomain.land: 0.6}, role: CombatRole.bomber, detects: {StealthMedium.submerged: 6}),
+    UnitSpec(textKey: 'patrolBomber', radius: 14, airOrders: {AirOrder.attack, AirOrder.patrol, AirOrder.relocate}, name: 'Maritime Patrol Bomber', emoji: '🦅', color: 0xFF006064, foodCost: 160, upkeep: 4, domain: UnitDomain.air, buildingDamage: 2, captures: false, builtFromSpec: true, actions: 7, attack: 14, defense: 3, health: 80, strongAgainst: {UnitDomain.water: 2.5, UnitDomain.land: 0.6}, role: CombatRole.bomber, detects: {StealthMedium.submerged: 6}),
     // UnitType.paratrooper
     UnitSpec(textKey: 'paratrooper', name: 'Paratrooper', emoji: '🪂', color: 0xFF558B2F, foodCost: 130, upkeep: 3, builtFromSpec: true, actions: 3, attack: 10, defense: 5, health: 80, dropRange: 4, role: CombatRole.footman),
     // UnitType.architect
@@ -245,21 +239,22 @@ class UnitSpecs {
     // UnitType.mobileFlak: the land twin of the flak cruiser
     UnitSpec(textKey: 'mobileFlak', name: 'Mobile Flak', emoji: '🛡️', color: 0xFF455A64, foodCost: 140, upkeep: 4, builtFromSpec: true, actions: 4, attack: 8, defense: 7, health: 110, range: 3, hitsAir: true, strongAgainst: {UnitDomain.air: 2.5}, role: CombatRole.ranged),
     // UnitType.attackHelicopter: the armour hunter of the air (x1.6 against armour by its role)
-    UnitSpec(textKey: 'attackHelicopter', radius: 12, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.relocate}, name: 'Attack Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 6, attack: 16, defense: 5, health: 90, range: 2, fuel: 8, vision: 6, role: CombatRole.helicopter, detects: {StealthMedium.submerged: 4}),
+    // It hunts no submarines: detection works from a patrol, which it does not fly (that is the ASW helicopter).
+    UnitSpec(textKey: 'attackHelicopter', radius: 12, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.relocate}, name: 'Attack Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 140, upkeep: 4, domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 6, attack: 16, defense: 5, health: 90, range: 2, vision: 6, role: CombatRole.helicopter),
     // UnitType.submarine (stage 2): the first stealth unit, hidden in the water (signature 2) and a hard counter of the big ships by its role
     UnitSpec(textKey: 'submarine', name: 'Submarine', emoji: '🤿', color: 0xFF263238, foodCost: 160, upkeep: 5, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 4, attack: 18, defense: 4, health: 90, range: 2, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 2)),
     // UnitType.destroyer (stage 2): the submarine hunter (x1.8 against submarines by its role), detects submerged 6 (base)
     UnitSpec(textKey: 'destroyer', name: 'Destroyer', emoji: '🛥️', color: 0xFF0277BD, foodCost: 130, upkeep: 5, domain: UnitDomain.water, captures: false, builtFromSpec: true, actions: 5, attack: 13, defense: 7, health: 110, range: 3, role: CombatRole.escort, detects: {StealthMedium.submerged: 6}),
     // UnitType.stealthFighter
-    UnitSpec(textKey: 'stealthFighter', radius: 16, airOrders: {AirOrder.attack, AirOrder.patrol, AirOrder.relocate}, name: 'Stealth Fighter', emoji: '✈️', color: 0xFF37474F, foodCost: 350, upkeep: 8, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 22, defense: 8, health: 90, fuel: 14, hitsAir: true, strongAgainst: {UnitDomain.air: 2.2}, role: CombatRole.fighter, stealth: Stealth(StealthMedium.lowObservable, 3)),
+    UnitSpec(textKey: 'stealthFighter', radius: 16, airOrders: {AirOrder.attack, AirOrder.patrol, AirOrder.relocate}, name: 'Stealth Fighter', emoji: '✈️', color: 0xFF37474F, foodCost: 350, upkeep: 8, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 22, defense: 8, health: 90, hitsAir: true, strongAgainst: {UnitDomain.air: 2.2}, role: CombatRole.fighter, stealth: Stealth(StealthMedium.lowObservable, 3)),
     // UnitType.stealthBomber
-    UnitSpec(textKey: 'stealthBomber', radius: 18, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Stealth Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 425, upkeep: 9, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 18, defense: 4, health: 100, fuel: 18, buildingDamage: 5, role: CombatRole.bomber, stealth: Stealth(StealthMedium.lowObservable, 3)),
+    UnitSpec(textKey: 'stealthBomber', radius: 18, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Stealth Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 425, upkeep: 9, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 18, defense: 4, health: 100, buildingDamage: 5, role: CombatRole.bomber, stealth: Stealth(StealthMedium.lowObservable, 3)),
     // UnitType.specialForces
     UnitSpec(textKey: 'specialForces', name: 'Special Forces', emoji: '🥷', color: 0xFF37474F, foodCost: 210, upkeep: 5, captures: false, builtFromSpec: true, actions: 4, attack: 14, defense: 6, health: 70, buildingDamage: 3, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 2)),
     // UnitType.nuclearSubmarine
     UnitSpec(textKey: 'nuclearSubmarine', name: 'Nuclear Submarine', emoji: '🤿', color: 0xFF37474F, foodCost: 480, upkeep: 9, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 5, attack: 20, defense: 8, health: 200, range: 3, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 4)),
     // UnitType.awacs
-    UnitSpec(textKey: 'awacs', radius: 14, airOrders: {AirOrder.scout, AirOrder.patrol, AirOrder.relocate}, name: 'AWACS', emoji: '📡', color: 0xFF37474F, foodCost: 160, upkeep: 4, captures: false, domain: UnitDomain.air, actions: 7, health: 70, fuel: 10, vision: 14, detects: {StealthMedium.lowObservable: 8}),
+    UnitSpec(textKey: 'awacs', radius: 14, airOrders: {AirOrder.scout, AirOrder.patrol, AirOrder.relocate}, name: 'AWACS', emoji: '📡', color: 0xFF37474F, foodCost: 160, upkeep: 4, captures: false, domain: UnitDomain.air, actions: 7, health: 70, vision: 14, detects: {StealthMedium.lowObservable: 8}),
     // UnitType.mobileRadar
     UnitSpec(textKey: 'mobileRadar', name: 'Mobile Radar', emoji: '📡', color: 0xFF37474F, foodCost: 80, upkeep: 2, captures: false, actions: 3, defense: 2, health: 60, vision: 9, detects: {StealthMedium.lowObservable: 5}),
     // UnitType.heavyTank (stage 12): the slow heavy tank of the world wars, about two tanks; 34/13/220, not the 34/18/260 of the first draft (D-60: at
@@ -296,17 +291,17 @@ class UnitSpecs {
     // UnitType.gasArtillery
     UnitSpec(textKey: 'gasArtillery', name: 'Gas Artillery', emoji: '☣️', color: 0xFF455A64, foodCost: 120, upkeep: 4, builtFromSpec: true, actions: 2, attack: 10, defense: 2, health: 70, range: 3, splash: 1, captures: false, role: CombatRole.gas),
     // UnitType.airship
-    UnitSpec(textKey: 'airship', radius: 14, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.relocate}, name: 'Airship', emoji: '🎈', color: 0xFF455A64, foodCost: 136, upkeep: 4, builtFromSpec: true, actions: 3, attack: 6, defense: 1, health: 90, domain: UnitDomain.air, buildingDamage: 2, fuel: 14, vision: 6, captures: false, role: CombatRole.bomber),
+    UnitSpec(textKey: 'airship', radius: 14, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.relocate}, name: 'Airship', emoji: '🎈', color: 0xFF455A64, foodCost: 136, upkeep: 4, builtFromSpec: true, actions: 3, attack: 6, defense: 1, health: 90, domain: UnitDomain.air, buildingDamage: 2, vision: 6, captures: false, role: CombatRole.bomber),
     // UnitType.reconDrone
-    UnitSpec(textKey: 'reconDrone', radius: 20, airOrders: {AirOrder.scout, AirOrder.relocate}, name: 'Recon Drone', emoji: '🛰️', color: 0xFF546E7A, foodCost: 45, upkeep: 1, captures: false, domain: UnitDomain.air, actions: 8, health: 30, fuel: 20, vision: 8, stealth: Stealth(StealthMedium.lowObservable, 1)),
+    UnitSpec(textKey: 'reconDrone', radius: 20, airOrders: {AirOrder.scout, AirOrder.relocate}, name: 'Recon Drone', emoji: '🛰️', color: 0xFF546E7A, foodCost: 45, upkeep: 1, captures: false, domain: UnitDomain.air, actions: 8, health: 30, vision: 8, stealth: Stealth(StealthMedium.lowObservable, 1)),
     // UnitType.combatDrone
-    UnitSpec(textKey: 'combatDrone', radius: 16, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.relocate}, name: 'Combat Drone', emoji: '🛩️', color: 0xFF546E7A, foodCost: 65, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 15, defense: 2, health: 40, fuel: 10, role: CombatRole.drone, stealth: Stealth(StealthMedium.lowObservable, 1)),
+    UnitSpec(textKey: 'combatDrone', radius: 16, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.relocate}, name: 'Combat Drone', emoji: '🛩️', color: 0xFF546E7A, foodCost: 65, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 15, defense: 2, health: 40, role: CombatRole.drone, stealth: Stealth(StealthMedium.lowObservable, 1)),
     // UnitType.seaDrone
     UnitSpec(textKey: 'seaDrone', name: 'Sea Drone', emoji: '🚤', color: 0xFF455A64, foodCost: 120, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 6, attack: 10, defense: 4, health: 60, range: 2, role: CombatRole.warship),
     // UnitType.unmannedSubmarine
     UnitSpec(textKey: 'unmannedSubmarine', name: 'Unmanned Submarine', emoji: '🤿', color: 0xFF455A64, foodCost: 160, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.water, actions: 5, attack: 12, defense: 3, health: 50, range: 2, role: CombatRole.submarine, stealth: Stealth(StealthMedium.submerged, 3)),
     // UnitType.droneSwarm
-    UnitSpec(textKey: 'droneSwarm', radius: 14, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Drone Swarm', emoji: '🛩️', color: 0xFF455A64, foodCost: 100, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 9, defense: 1, health: 40, fuel: 8, role: CombatRole.drone, splash: 1),
+    UnitSpec(textKey: 'droneSwarm', radius: 14, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Drone Swarm', emoji: '🛩️', color: 0xFF455A64, foodCost: 100, upkeep: 1, captures: false, builtFromSpec: true, domain: UnitDomain.air, actions: 7, attack: 9, defense: 1, health: 40, role: CombatRole.drone, splash: 1),
     UnitSpec(textKey: 'v2Rocket', name: 'V2 Rocket', emoji: '🚀', color: 0xFF495363, foodCost: 600, upkeep: 1,
       domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
       attack: 45, health: 1, buildingDamage: 8, range: 14, role: CombatRole.missile,
@@ -319,12 +314,12 @@ class UnitSpecs {
       domain: UnitDomain.air, captures: false, builtFromSpec: true, actions: 1,
       attack: 70, health: 1, buildingDamage: 12, range: 25, role: CombatRole.missile,
       expendable: true, missileClass: MissileClass.ballistic),
-    UnitSpec(textKey: 'jetFighter', radius: 18, airOrders: {AirOrder.attack, AirOrder.patrol, AirOrder.relocate}, name: 'Jet Fighter', emoji: '✈️', color: 0xFF1565C0, foodCost: 224, upkeep: 5, builtFromSpec: true, successor: UnitType.stealthFighter, domain: UnitDomain.air, actions: 9, attack: 20, defense: 6, health: 90, fuel: 12, hitsAir: true, strongAgainst: {UnitDomain.air: 2.0}, role: CombatRole.fighter),
-    UnitSpec(textKey: 'jetBomber', radius: 16, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Jet Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 255, upkeep: 6, builtFromSpec: true, successor: UnitType.stealthBomber, domain: UnitDomain.air, actions: 8, attack: 16, defense: 4, health: 100, fuel: 14, buildingDamage: 5, strongAgainst: {UnitDomain.water: 1.5}, role: CombatRole.bomber),
-    UnitSpec(textKey: 'heavyBomber', radius: 12, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Heavy Bomber', emoji: '🛬', color: 0xFF263238, foodCost: 289, upkeep: 7, builtFromSpec: true, domain: UnitDomain.air, actions: 5, attack: 14, defense: 4, health: 140, fuel: 12, buildingDamage: 8, strongAgainst: {UnitDomain.land: 1.2}, role: CombatRole.bomber),
-    UnitSpec(textKey: 'strikeFighter', radius: 16, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Strike Fighter', emoji: '🛩️', color: 0xFF0D47A1, foodCost: 238, upkeep: 6, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 17, defense: 5, health: 90, fuel: 11, buildingDamage: 3, strongAgainst: {UnitDomain.land: 1.2}, role: CombatRole.bomber),
-    UnitSpec(textKey: 'aswHelicopter', radius: 12, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.patrol, AirOrder.relocate}, name: 'ASW Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 126, upkeep: 4, builtFromSpec: true, domain: UnitDomain.air, actions: 6, attack: 10, defense: 4, health: 80, range: 2, fuel: 7, vision: 5, role: CombatRole.escort, detects: {StealthMedium.submerged: 4}),
-    UnitSpec(textKey: 'transportHelicopter', radius: 12, airOrders: {AirOrder.scout, AirOrder.airlift, AirOrder.relocate}, name: 'Transport Helicopter', emoji: '🚁', color: 0xFF558B2F, foodCost: 180, upkeep: 5, domain: UnitDomain.air, capacity: 2, actions: 6, defense: 3, health: 70, fuel: 6, vision: 4),
+    UnitSpec(textKey: 'jetFighter', radius: 18, airOrders: {AirOrder.attack, AirOrder.patrol, AirOrder.relocate}, name: 'Jet Fighter', emoji: '✈️', color: 0xFF1565C0, foodCost: 224, upkeep: 5, builtFromSpec: true, successor: UnitType.stealthFighter, domain: UnitDomain.air, actions: 9, attack: 20, defense: 6, health: 90, hitsAir: true, strongAgainst: {UnitDomain.air: 2.0}, role: CombatRole.fighter),
+    UnitSpec(textKey: 'jetBomber', radius: 16, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Jet Bomber', emoji: '🛫', color: 0xFF37474F, foodCost: 255, upkeep: 6, builtFromSpec: true, successor: UnitType.stealthBomber, domain: UnitDomain.air, actions: 8, attack: 16, defense: 4, health: 100, buildingDamage: 5, strongAgainst: {UnitDomain.water: 1.5}, role: CombatRole.bomber),
+    UnitSpec(textKey: 'heavyBomber', radius: 12, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Heavy Bomber', emoji: '🛬', color: 0xFF263238, foodCost: 289, upkeep: 7, builtFromSpec: true, domain: UnitDomain.air, actions: 5, attack: 14, defense: 4, health: 140, buildingDamage: 8, strongAgainst: {UnitDomain.land: 1.2}, role: CombatRole.bomber),
+    UnitSpec(textKey: 'strikeFighter', radius: 16, airOrders: {AirOrder.attack, AirOrder.relocate}, name: 'Strike Fighter', emoji: '🛩️', color: 0xFF0D47A1, foodCost: 238, upkeep: 6, builtFromSpec: true, domain: UnitDomain.air, actions: 8, attack: 17, defense: 5, health: 90, buildingDamage: 3, strongAgainst: {UnitDomain.land: 1.2}, role: CombatRole.bomber),
+    UnitSpec(textKey: 'aswHelicopter', radius: 12, airOrders: {AirOrder.attack, AirOrder.scout, AirOrder.patrol, AirOrder.relocate}, name: 'ASW Helicopter', emoji: '🚁', color: 0xFF2E7D32, foodCost: 126, upkeep: 4, builtFromSpec: true, domain: UnitDomain.air, actions: 6, attack: 10, defense: 4, health: 80, range: 2, vision: 5, role: CombatRole.escort, detects: {StealthMedium.submerged: 4}),
+    UnitSpec(textKey: 'transportHelicopter', radius: 12, airOrders: {AirOrder.scout, AirOrder.airlift, AirOrder.relocate}, name: 'Transport Helicopter', emoji: '🚁', color: 0xFF558B2F, foodCost: 180, upkeep: 5, domain: UnitDomain.air, capacity: 2, actions: 6, defense: 3, health: 70, vision: 4),
     // UnitType.spy
     UnitSpec(textKey: 'spy', name: 'Spy', emoji: '🕵️', color: 0xFF37474F, foodCost: 60, upkeep: 1, captures: false, actions: 3, health: 50, vision: 6, role: CombatRole.infiltrator, stealth: Stealth(StealthMedium.infiltrator, 2)),
     UnitSpec(textKey: 'nuclearWarhead', name: 'Nuclear Warhead', emoji: '☢️', color: 0xFF495363, foodCost: 4000,

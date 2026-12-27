@@ -149,12 +149,12 @@ void main() {
       expect(StealthRules.concealedFrom(r.state.copyWith(turn: 9), {a}), isEmpty, reason: 'even when the exposure is over: adjacency');
     });
 
-    test('an aircraft does not bump into a submarine, and a submarine does not bump into an aircraft: only the same layer', () {
-      final fighter = unit(UnitType.fighter, 0, 0, a), hidden = unit(UnitType.submarine, 2, 0, b);
-      final s = sea(units: [fighter, hidden]);
-      final r = MovementRules.moveUnit(s, a, fighter.id, pos(3, 0));
+    test('a boat does not bump into an aircraft: only the same layer', () {
+      final warship = unit(UnitType.warship, 0, 0, a), hidden = unit(UnitType.stealthFighter, 2, 0, b);
+      final s = sea(units: [warship, hidden]);
+      final r = MovementRules.moveUnit(s, a, warship.id, pos(3, 0));
       expect(r.ok, isTrue);
-      expect(get(r.state, fighter).position, pos(3, 0));
+      expect(get(r.state, warship).position, pos(3, 0));
       expect(exposedRound(r.state, hidden), 0);
     });
 

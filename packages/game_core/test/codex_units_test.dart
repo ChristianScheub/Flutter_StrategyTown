@@ -76,7 +76,6 @@ void main() {
     expect(notes(UnitType.submarine), contains(UnitAbility.hidden));
     expect(notes(UnitType.destroyer), contains(UnitAbility.detectsSubmarines));
     expect(of(UnitType.scoutPlane).sight, greaterThan(Vision.sight));
-    expect(of(UnitType.fighter).fuel, UnitSpecs.of(UnitType.fighter).fuel);
     expect(of(UnitType.architect).builds, contains(BuildingType.wall));
     expect(of(UnitType.miner).gathers.keys, containsAll([ResourceType.stone, ResourceType.iron]));
   });

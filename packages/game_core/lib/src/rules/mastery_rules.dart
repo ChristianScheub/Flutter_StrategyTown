@@ -431,7 +431,7 @@ class MasteryRules {
 
   /// The hangar seats that the navy mastery of [research] adds to every carrier: one for every two levels of the navy line (level 2: 1, level 10: 5,
   /// level 30: 15). **Derived from the level**, never stored, so a lost library takes nothing away (mastery is kept, `ResearchRules.advance`) and no
-  /// `MasteryEffect` field is needed. The carrier has `UnitSpec.hangar` seats of its own: `AirRules.carrierSeats` (arsenal concept 6.2.9, D-30,
+  /// `MasteryEffect` field is needed. The carrier has `UnitSpec.hangar` seats of its own: `AirRules.seatsOf` (arsenal concept 6.2.9, D-30,
   /// D-36 answer 3).
   static int hangarBonus(PlayerResearch research) => research.levelOf(MasteryLine.navy) ~/ 2;
 

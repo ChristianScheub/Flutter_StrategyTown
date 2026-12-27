@@ -136,6 +136,12 @@ class StealthRules {
   static int stealthAircraftRange(int base) =>
       rangeOf(base, 0, UnitSpecs.of(UnitType.stealthBomber).stealth!.signature);
 
+  /// The base range [unit] detects [medium] with (null: none). A parked aircraft has none of its own.
+  static int? _detects(GameState state, Unit unit, StealthMedium medium) {
+    final base = unit.spec.detects[medium];
+    return base != null && !AirPatrols.grounded(state, unit) ? base : null;
+  }
+
   /// The technology bonus of [player] for [medium] (the sum of `Technology.detectionBonus` of its completed technologies).
   static int bonusOf(GameState state, String player, StealthMedium medium) => ResearchRules.detectionBonus(state, player, medium);
 
@@ -210,7 +216,7 @@ class StealthRules {
             final d = units[i];
             if (!side.contains(d.ownerID) || d.ownerID == owner) continue;
             if (distance <= 1) return true;
-            final base = d.spec.detects[medium];
+            final base = _detects(state, d, medium);
             if (base != null && distance <= rangeOf(base, bonusOf(state, d.ownerID, medium), signature)) return true;
           }
         }
@@ -262,7 +268,7 @@ class StealthRules {
     var count = 0;
     for (final d in perceived.units) {
       if (mine.contains(d.ownerID)) continue;
-      final base = d.spec.detects[medium];
+      final base = _detects(perceived, d, medium);
       if (base != null ? covers(d.position, base, d.ownerID) : path.any((p) => p.manhattanDistance(d.position) <= 1)) count++;
     }
     for (final b in perceived.buildings) {
@@ -417,7 +423,7 @@ class StealthRules {
               found.add(d.ownerID);
               continue;
             }
-            final base = d.spec.detects[medium];
+            final base = _detects(state, d, medium);
             if (base != null && distance <= rangeOf(base, bonusOf(state, d.ownerID, medium), signature)) found.add(d.ownerID);
           }
         }

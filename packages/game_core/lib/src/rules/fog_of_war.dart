@@ -138,10 +138,14 @@ class Vision {
       if (!identical(b.ownerID, owner)) ours = side.contains(owner = b.ownerID);
       if (ours) vision._add(b.position);
     }
-    vision._addUnits(AirPatrols.deployed(state).units, side);
+    vision._addUnits(state, side);
     vision._addReveals(state, side);
     return vision;
   }
+
+  /// How far beyond the normal sight [unit] sees. A parked aircraft sees only as far as its base.
+  static int farSight(GameState state, Unit unit) =>
+      unit.spec.vision > 0 && !AirPatrols.grounded(state, unit) ? unit.spec.vision : 0;
 
   /// What the scouting flights of [side] uncovered.
   void _addReveals(GameState state, Set<String> side) {
@@ -152,7 +156,8 @@ class Vision {
 
   /// The eyes of the units of [side] (units of one owner mostly follow each
   /// other: the side is asked once for a run of them).
-  void _addUnits(List<Unit> units, Set<String> side) {
+  void _addUnits(GameState state, Set<String> side) {
+    final units = AirPatrols.deployed(state).units;
     String? owner;
     var ours = false;
     for (var i = 0, n = units.length; i < n; i++) {
@@ -160,7 +165,8 @@ class Vision {
       if (!identical(u.ownerID, owner)) ours = side.contains(owner = u.ownerID);
       if (!ours) continue;
       _add(u.position);
-      if (u.spec.vision > 0) _far.add((u.position, _range + u.spec.vision));
+      final far = farSight(state, u);
+      if (far > 0) _far.add((u.position, _range + far));
     }
   }
 
@@ -179,7 +185,7 @@ class Vision {
         vision._add(places[i]);
       }
     }
-    vision._addUnits(AirPatrols.deployed(state).units, side);
+    vision._addUnits(state, side);
     vision._addReveals(state, side);
     return vision;
   }
@@ -885,7 +891,7 @@ class PerceptionTracker {
           if (!sameEntry(beforeUnits[i], realUnits[i])) return null;
         }
         added = realUnits.last;
-        if (!side.contains(added.ownerID) || added.spec.vision > 0) return null;
+        if (!side.contains(added.ownerID) || Vision.farSight(real, added) > 0) return null;
         changed = const [];
       } else if (realUnits.length + 1 == n) {
         gone = _goneAt(beforeUnits, realUnits);
@@ -913,10 +919,10 @@ class PerceptionTracker {
       if (was.position == now.position) continue;
       // Only units of the side move in its turn.
       if (!side.contains(now.ownerID)) return null;
-      final far = now.spec.vision;
+      final far = Vision.farSight(real, now);
       if (far > 0) {
         // A scout plane sees farther: its far eye moves with it.
-        if (was.spec.vision != far || !vision._moveFar(was.position, now.position, vision._range + far)) return null;
+        if (Vision.farSight(before, was) != far || !vision._moveFar(was.position, now.position, vision._range + far)) return null;
         radii.add(_reachOf(vision, far));
       } else {
         radii.add(Vision.sight);
@@ -934,7 +940,7 @@ class PerceptionTracker {
       final u = beforeUnits[gone];
       if (side.contains(u.ownerID)) {
         // One of the side's eyes closed.
-        final far = u.spec.vision;
+        final far = Vision.farSight(before, u);
         if (far > 0) {
           if (!vision._removeFar(u.position, vision._range + far)) return null;
           radii.add(_reachOf(vision, far));
@@ -1287,8 +1293,9 @@ class FogRules {
     if (places != null) {
       for (final i in places) {
         final u = state.units[i];
-        if (u.ownerID == player && u.spec.vision > 0) {
-          final r = sight + u.spec.vision;
+        final far = u.ownerID == player ? Vision.farSight(state, u) : 0;
+        if (far > 0) {
+          final r = sight + far;
           if (r > reach) reach = r;
         }
       }

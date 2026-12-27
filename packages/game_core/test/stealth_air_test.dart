@@ -9,8 +9,8 @@ void main() {
       final unit = make(t, 3, 0, me);
       expect(UnitFactory.fromJson(unit.toJson()).toJson(), unit.toJson(), reason: t.name);
     }
-    expect(UnitSpecs.of(UnitType.stealthFighter).fuel, 14);
-    expect(UnitSpecs.of(UnitType.stealthBomber).fuel, 18);
+    expect(UnitSpecs.of(UnitType.stealthFighter).radius, 16);
+    expect(UnitSpecs.of(UnitType.stealthBomber).radius, 18);
     final radar = make(UnitType.mobileRadar, 0, 0, me);
     expect(radar.defenseValue, 2);
     expect(radar.isCombatUnit, isFalse);
@@ -39,7 +39,11 @@ void main() {
 
   test('detector bases and research bonuses apply before subtracting the signature', () {
     void boundary(Object detector, UnitType target, Set<String> techs, int range) {
-      final s = world(units: [if (detector is Unit) detector], buildings: [if (detector is Building) detector], done: {me: techs});
+      var s = world(units: [if (detector is Unit) detector], buildings: [if (detector is Building) detector], done: {me: techs});
+      // An aircraft finds only on patrol.
+      if (detector is Unit && AirBases.isBased(detector)) {
+        s = s.copyWith(patrols: [Patrol(unitId: detector.id, ownerId: me, centre: detector.position)]);
+      }
       bool sees(int x) => StealthRules.detectedAt(s, {me}, pos(x, 0), UnitSpecs.of(target).stealth!, owner: foe);
       expect(sees(range), isTrue, reason: '$target $techs at $range');
       expect(sees(range + 1), isFalse, reason: '$target $techs past $range');

@@ -47,8 +47,8 @@ void main() {
           [UnitType.submarine, UnitType.stealthFighter, UnitType.stealthBomber, UnitType.specialForces, UnitType.nuclearSubmarine, UnitType.partisan,
             UnitType.reconDrone, UnitType.combatDrone, UnitType.unmannedSubmarine, UnitType.spy, UnitType.missileSubmarine]);
       expect({for (final t in UnitType.values) if (UnitSpecs.of(t).detects.isNotEmpty) t},
-          {UnitType.destroyer, UnitType.patrolBomber, UnitType.attackHelicopter, UnitType.awacs, UnitType.mobileRadar, UnitType.aswHelicopter});
-      expect(UnitSpecs.of(UnitType.attackHelicopter).detects, {StealthMedium.submerged: 4});
+          {UnitType.destroyer, UnitType.patrolBomber, UnitType.awacs, UnitType.mobileRadar, UnitType.aswHelicopter});
+      expect(UnitSpecs.of(UnitType.attackHelicopter).detects, isEmpty, reason: 'it flies no patrol');
       expect(UnitSpecs.of(UnitType.patrolBomber).detects, {StealthMedium.submerged: 6});
     });
 
@@ -136,15 +136,15 @@ void main() {
       expect(row(UnitType.destroyer).cost, 400);
     });
 
-    test('check (c) for the submarine: the destroyer finds it from 4 tiles at a price below its own, the helicopter from 2, the harbour and the lighthouse stand anyway', () {
+    test('check (c) for the submarine: the destroyer finds it from 4 tiles at a price below its own, the ASW helicopter from 2, the harbour and the lighthouse stand anyway', () {
       final rows = unitRows();
       final check = stealthChecks(rows, units: unitDetectors(rows), buildings: buildingDetectors()).singleWhere((c) => c.unit.type == UnitType.submarine);
       expect(check.unit.type, UnitType.submarine);
       expect(check.holds, isTrue);
-      expect({for (final d in check.detectors) d.name}, {'destroyer', 'attackHelicopter', 'aswHelicopter', 'harbour', 'lighthouse'});
+      expect({for (final d in check.detectors) d.name}, {'destroyer', 'aswHelicopter', 'harbour', 'lighthouse'});
       expect(check.others.map((d) => d.name), ['patrolBomber'], reason: 'it finds it from 4 tiles but costs 430, above the submarine\'s 420 (a building or a unit at the price or below counts)');
       expect(check.detectors.firstWhere((d) => d.name == 'destroyer').rangeVs(2), 4);
-      expect(check.detectors.firstWhere((d) => d.name == 'attackHelicopter').rangeVs(2), 2);
+      expect(check.detectors.firstWhere((d) => d.name == 'aswHelicopter').rangeVs(2), 2);
       expect(check.detectors.firstWhere((d) => d.name == 'harbour').rangeVs(2), 2);
     });
 

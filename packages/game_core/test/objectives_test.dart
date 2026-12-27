@@ -86,6 +86,19 @@ void main() {
     expect(ResearchRules.canBuild(state.copyWith(scenario: const ScenarioState(id: 'free')), _side, BuildingType.farm), isTrue);
   });
 
+  test('an area counts as scouted while a flight of the side has it uncovered', () {
+    const condition = Scouted(Area(4, 0, 6, 2));
+    bool holds(List<Reveal> reveals) {
+      final state = _game('test.limit').copyWith(reveals: reveals);
+      return condition.holds(ObjectiveView(state, state.scenario!.objectives!, 1));
+    }
+
+    expect(holds(const []), isFalse);
+    expect(holds([Reveal(playerId: _side, centre: _pos(5, 1), radius: 3)]), isTrue);
+    expect(holds([Reveal(playerId: _side, centre: _pos(9, 1), radius: 8)]), isFalse);
+    expect(holds([Reveal(playerId: 'ai', centre: _pos(5, 1), radius: 3)]), isFalse);
+  });
+
   test('the progress survives saving, and an unknown mission does not load', () {
     var state = _game('test.limit', buildings: [_building(BuildingType.cityCenter, 0)]);
     state = state.copyWith(
