@@ -18,16 +18,20 @@ void paintReach(Canvas canvas, ReachKind kind, bool enemy, Path area, Path rim, 
         ..strokeWidth = 1.6
         ..color = color.withValues(alpha: 0.75);
       // One's own hatching rises, the enemy's falls, so they cross where both lie.
-      for (var x = (b.left - b.height).floorToDouble(); x < b.right; x += 9) {
-        canvas.drawLine(
-            Offset(x, enemy ? b.top : b.bottom), Offset(x + b.height, enemy ? b.bottom : b.top), line);
+      // The lines lie where x + y (the enemy's: x - y) is a multiple of the spacing, so they stay put on the ground
+      // however much of the area is on screen.
+      final from = enemy ? b.left - b.bottom : b.left + b.top;
+      final to = enemy ? b.right - b.top : b.right + b.bottom;
+      for (var c = (from / 9).floor() * 9.0; c < to; c += 9) {
+        canvas.drawLine(enemy ? Offset(c + b.top, b.top) : Offset(c - b.top, b.top),
+            enemy ? Offset(c + b.bottom, b.bottom) : Offset(c - b.bottom, b.bottom), line);
       }
     } else {
       canvas.drawRect(b, Paint()..color = color.withValues(alpha: enemy ? 0.12 : 0.22));
       if (enemy) {
         final dots = <Offset>[];
-        var row = 0;
-        for (var y = (b.top / 7).floor() * 7.0; y < b.bottom; y += 7, row++) {
+        for (var row = (b.top / 7).floor(); row * 7 < b.bottom; row++) {
+          final y = row * 7.0;
           for (var x = (b.left / 8).floor() * 8.0 + (row.isOdd ? 4 : 0); x < b.right; x += 8) {
             dots.add(Offset(x, y));
           }

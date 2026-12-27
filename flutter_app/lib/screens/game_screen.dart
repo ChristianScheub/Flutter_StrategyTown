@@ -1945,7 +1945,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onJumpToFirstCity: controller.jumpToFirstCity,
             onDefenseView: _toggleDefenseView,
             defenseView: _defenseView,
-            legend: _reachLegend(gameState, selection),
+            // Not beside a card (the blueprint's stands without a selection), and not over the strip of a run.
+            legend: orphanPanel != null || ref.watch(modeRunnerProvider).running ? null : _reachLegend(gameState, selection),
             onJumpToSettler: controller.jumpToFirstSettler,
             onResearch: _showResearchDialog,
             onDiplomacy: _showDiplomacy,
@@ -2065,7 +2066,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         selection.selectedTilePosition != null) {
       return null;
     }
-    final areas = DefenseView.of(_known(gameState), gameState.currentPlayerId, all: true).areas;
+    final areas = DefenseView.allAreas(_known(gameState), gameState.currentPlayerId);
     return areas.isEmpty ? null : ReachLegend(areas: areas, fog: gameState.fogOfWar);
   }
 

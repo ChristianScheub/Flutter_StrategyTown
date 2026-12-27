@@ -82,8 +82,13 @@ class DefensePlan extends OverlayPlan {
           if (++n % 25 == 0) yield null;
         }
       } else {
-        GroundShapes.edges(out, h, rim, a.enemy ? 0.17 : 0.11, _c(ReachStyle.darkArgb, a.enemy ? 1 : 0.5), lift: lift + 0.01);
-        GroundShapes.edges(out, h, rim, a.enemy ? 0.07 : 0.055, _c(argb, 1), lift: lift + 0.018);
+        // In pieces: the edge of a great many reaches is too much for one step.
+        for (var from = 0; from < rim.length; from += 100) {
+          final piece = rim.sublist(from, from + 100 < rim.length ? from + 100 : rim.length);
+          GroundShapes.edges(out, h, piece, a.enemy ? 0.17 : 0.11, _c(ReachStyle.darkArgb, a.enemy ? 1 : 0.5), lift: lift + 0.01);
+          GroundShapes.edges(out, h, piece, a.enemy ? 0.07 : 0.055, _c(argb, 1), lift: lift + 0.018);
+          yield null;
+        }
       }
       yield null;
     }

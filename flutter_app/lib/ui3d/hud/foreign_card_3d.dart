@@ -344,8 +344,8 @@ class ForeignCard3D extends StatelessWidget {
     final portrait = big ? 52.0 : 46.0;
     final combat = u?.combatCapability;
     final fire = b == null ? null : TowerFire.of(state, b);
-    // Only what the map draws too: the reaches of someone one is at war with.
-    final reaches = lastSeen != null || many || !DiplomacyRules.atWar(state, state.currentPlayerId, u?.ownerID ?? b!.ownerID)
+    // What the map draws on this tap: the reaches of someone one is at war with (a troop of one kind reaches as one of it).
+    final reaches = !DiplomacyRules.atWar(state, state.currentPlayerId, u?.ownerID ?? b!.ownerID)
         ? const <TowerReach>[]
         : u != null
             ? DefenseView.reachesOfUnit(state, u, enemy: true)

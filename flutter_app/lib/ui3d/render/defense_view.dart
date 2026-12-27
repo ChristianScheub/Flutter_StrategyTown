@@ -64,6 +64,21 @@ class DefenseView {
               ),
       ];
 
+  static GameState? _asked;
+  static String? _askedBy;
+  static List<ReachArea> _answer = const [];
+
+  /// The looks of the whole defence view of [me], for the legend. Kept for the
+  /// last state asked, so that a rebuild of the screen works them out once.
+  static List<ReachArea> allAreas(GameState state, String me) {
+    if (!identical(state, _asked) || me != _askedBy) {
+      _asked = state;
+      _askedBy = me;
+      _answer = of(state, me, all: true).areas;
+    }
+    return _answer;
+  }
+
   /// The units that are air defence or radar.
   static const Set<UnitType> airDefence = {UnitType.mobileFlak, UnitType.samLauncher, UnitType.flakCruiser};
 
@@ -94,6 +109,9 @@ class DefenseView {
   /// All that the unit [u] reaches as air defence or radar (not cargo: it
   /// does nothing while carried).
   static List<TowerReach> reachesOfUnit(GameState state, Unit u, {bool enemy = false}) {
+    if (!airDefence.contains(u.type) && u.type != UnitType.mobileRadar) return const [];
+    // On board: it does nothing, and nobody is told that it is there.
+    if (state.isEmbarked(u.id)) return const [];
     final shot = u.combatCapability?.attackRange ?? 0;
     final base = u.spec.detects[StealthMedium.lowObservable] ?? 0;
     return [
@@ -145,7 +163,6 @@ class DefenseView {
       }
       for (final u in state.units) {
         if (u.ownerID != me && !foe(u.ownerID)) continue;
-        if (state.cargo.values.any((load) => load.contains(u.id))) continue;
         rings.addAll(reachesOfUnit(state, u, enemy: u.ownerID != me));
       }
     } else {

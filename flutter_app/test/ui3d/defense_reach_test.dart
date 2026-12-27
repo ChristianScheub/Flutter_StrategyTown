@@ -68,6 +68,19 @@ void main() {
     expect(DefenseView.ownSources(s, 'player'), 3);
   });
 
+  test('air defence on board a ship reaches nothing and is not told', () {
+    final base = world();
+    final sam = unit(UnitType.samLauncher, 40, 40, 'ai_player'), ship = unit(UnitType.carrier, 40, 40, 'ai_player');
+    final own = unit(UnitType.mobileFlak, 50, 50, 'player'), boat = unit(UnitType.carrier, 50, 50, 'player');
+    final s = base.copyWith(units: [...base.units, ship, sam, boat, own], cargo: {
+      ship.id: [sam.id],
+      boat.id: [own.id],
+    });
+    expect(DefenseView.of(s, 'player', tile: p(40, 40)).isEmpty, isTrue);
+    expect(DefenseView.of(s, 'player', unit: own).rings, isEmpty);
+    expect(DefenseView.ownSources(s, 'player'), DefenseView.ownSources(base, 'player'));
+  });
+
   test('with an own unit chosen the enemy keeps only its edges', () {
     final s = world();
     expect(DefenseView.of(s, 'player', all: true, unit: s.units[2]).enemyOutlineOnly, isTrue);
