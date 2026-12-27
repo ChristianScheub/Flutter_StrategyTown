@@ -731,7 +731,7 @@
         "name": "Flak Tower",
         "name_plural": "Flak Towers",
         "description": "Shoots down aircraft in range",
-        "details": "Fires once at the end of every round at an enemy aircraft within {{range}} tiles. It ignores ground units, and also weakens cruise missiles."
+        "details": "Fires at enemy aircraft that fly or stand within {{range}} tiles. It ignores ground units, and also weakens cruise missiles."
       },
       "housing": {
         "name": "Housing",
@@ -8293,7 +8293,7 @@
           "fast": "Win by round 34"
         },
         "hint": {
-          "airship": "End each round with the airship near the airfield."
+          "airship": "Send the airship to scout behind the ridge: that finds their battery."
         },
         "lose": {
           "1": "Fewer than 12 units are left",
@@ -10182,7 +10182,7 @@
         "name": "Flakturm",
         "name_plural": "Flaktürme",
         "description": "Schießt Flugzeuge in Reichweite ab",
-        "details": "Feuert einmal am Ende jeder Runde auf ein feindliches Flugzeug innerhalb von {{range}} Feldern. Bodeneinheiten ignoriert er, Marschflugkörper schwächt er ebenfalls."
+        "details": "Feuert auf feindliche Flugzeuge, die innerhalb von {{range}} Feldern fliegen oder stehen. Bodeneinheiten ignoriert er, Marschflugkörper schwächt er ebenfalls."
       },
       "housing": {
         "name": "Wohnhaus",
@@ -17744,7 +17744,7 @@
           "fast": "Siege bis Runde 34"
         },
         "hint": {
-          "airship": "Beende jede Runde mit dem Luftschiff nahe am Flugplatz."
+          "airship": "Schick das Luftschiff zur Aufklärung hinter den Höhenzug: So findest du ihre Batterie."
         },
         "lose": {
           "1": "Weniger als 12 Einheiten übrig sind",

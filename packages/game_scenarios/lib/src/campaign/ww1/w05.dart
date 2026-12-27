@@ -23,9 +23,9 @@ final vimy = mission(
       .rows,
   sides: [
     player([
-      library(3, 14), Piece.building(BuildingType.airfield, 12, 18),
+      library(3, 14), Piece.building(BuildingType.airfield, 15, 18),
       unit(UnitType.commander, 8, 14, 'army'),
-      Piece.unit(UnitType.airship, 12, 18, tag: 'airship'),
+      Piece.unit(UnitType.airship, 15, 18, tag: 'airship'),
       ...army(UnitType.soldierTroop, 14, 7, 20, wide: 2),
       ...army(UnitType.cannon, 12, 9, 6, wide: 1),
       ...army(UnitType.howitzer, 10, 11, 3, wide: 1),
@@ -50,7 +50,7 @@ final vimy = mission(
       NamedPlace('pillbox_north', 29, 6, stages: {'line'}),
       NamedPlace('pillbox_middle', 29, 12, stages: {'line'}),
       NamedPlace('pillbox_south', 29, 18, stages: {'line'}),
-      NamedPlace('airfield', 12, 18, stages: {'guns'}),
+      NamedPlace('airfield', 15, 18, stages: {'guns'}),
     ],
     stages: [
       const Stage('guns', [Goal('guns', GroupBeaten('battery'))]),
