@@ -1,3 +1,4 @@
+import '../../models/units/unit_spec.dart';
 import '../../rules/movement_rules.dart';
 import '../../models/buildings/building.dart';
 import '../../models/map/position.dart';
@@ -138,14 +139,14 @@ class ResearchModule {
       return BuildingType.harbour;
     }
     // One airfield per few cities, and another when the aircraft cannot reach
-    // the target from the ones it has (fuel range plus a drop of 4).
+    // the target from the ones it has (a bomber's radius).
     final airfields = v.buildingCount(BuildingType.airfield);
     final goal = _airGoal(v, v.myCities.first.position);
     final tooFar = goal != null &&
         airfields > 0 &&
         v.myBuildings
             .where((b) => b.type == BuildingType.airfield)
-            .every((b) => b.position.manhattanDistance(goal) > 14);
+            .every((b) => b.position.manhattanDistance(goal) > UnitSpecs.of(UnitType.bomber).radius);
     if (done.contains('flight') &&
         airfields < (tooFar ? 3 : (1 + v.myCities.length ~/ 4).clamp(1, 3)) &&
         v.army.length >= 4) {

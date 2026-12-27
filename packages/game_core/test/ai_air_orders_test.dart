@@ -74,4 +74,55 @@ void main() {
     expect(many.flakTowersWanted, greaterThan(few.flakTowersWanted));
     expect(many.samLaunchersWanted, greaterThan(few.samLaunchersWanted));
   });
+
+  GameState hurt(GameState state, Unit u, int health) => state.copyWith(units: [
+        for (final o in state.units)
+          o.id == u.id ? o.copyWith(combatCapability: o.combatCapability!.copyWith(currentHealth: health)) : o,
+      ]);
+
+  Building flakOfEnemy(int x, int y, int level) {
+    var flak = Building.create(BuildingType.flakTower, pos(x, y), ownerID: enemy);
+    while (flak.level < level) {
+      flak = flak.upgrade();
+    }
+    return flak;
+  }
+
+  test('a fighter is not sent on patrol through flak that would shoot it down', () {
+    final fighter = unit(UnitType.fighter, -26, 3);
+    var state = world(units: [fighter, unit(UnitType.bomber, -20, 3, enemy)], buildings: [field(-26, 3), flakOfEnemy(-27, 5, 15)]);
+    state = hurt(state, fighter, fighter.maxHealth ~/ 2 + 1);
+    final next = flown(state, fighter.id);
+    expect(GameState.unitById(next.units, fighter.id)?.currentHealth, fighter.maxHealth ~/ 2 + 1);
+  });
+
+  test('a scout plane leaves a threatened airfield', () {
+    final plane = unit(UnitType.scoutPlane, 0, 0);
+    final state = world(units: [plane, unit(UnitType.legionary, 2, 0, enemy)], buildings: [field(0, 0), field(-10, 0)]);
+    expect(GameState.unitById(flown(state, plane.id).units, plane.id)!.position, pos(-10, 0));
+  });
+
+  test('a remembered building that is gone is tried once and does not hide the real targets', () {
+    final bomber = unit(UnitType.jetBomber, 0, 0);
+    final scout = unit(UnitType.legionary, 14, 0);
+    final real = Building.create(BuildingType.barracks, pos(8, 0), ownerID: enemy);
+    final ghosts = [for (var i = 0; i < 4; i++) flakOfEnemy(14, i - 1, 1)];
+    var state = world(units: [bomber, scout], buildings: [field(0, 0), real, ...ghosts]).copyWith(fogOfWar: true);
+    state = FogRules.endOfRound(state, round: state.turn);
+    state = state.copyWith(
+        units: [bomber], buildings: [for (final b in state.buildings) if (!ghosts.any((g) => g.id == b.id)) b]);
+    final memory = AiMemory();
+    final session = AgentSession(state, me);
+    AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.medium.profile), memory).flyUnit(bomber.id);
+    expect(session.real.buildings.where((b) => b.id == real.id).firstOrNull?.currentHealth ?? 0, lessThan(real.currentHealth));
+  });
+
+  test('an AWACS patrols over the own city nearest the enemy', () {
+    final awacs = unit(UnitType.awacs, -26, 3);
+    final state = world(units: [awacs], buildings: [field(-26, 3)]);
+    final memory = AiMemory();
+    final session = AgentSession(state, me);
+    AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).scout();
+    expect(session.real.patrols.map((p) => p.unitId), [awacs.id]);
+  });
 }

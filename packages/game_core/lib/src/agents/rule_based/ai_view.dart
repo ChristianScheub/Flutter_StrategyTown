@@ -1284,7 +1284,6 @@ class AiView {
   /// Armed aircraft.
   List<Unit> get airForce => myUnits.where((u) => u.isCombatUnit && u.isAir && !u.spec.expendable).toList();
 
-  /// Whether the AI has seen enemy aircraft or an enemy airfield.
   /// The enemy aircraft in sight, which the air defence is built to match.
   late final int enemyAircraft = visibleEnemyUnits.where((u) => u.isAir && !u.spec.expendable).length;
 
@@ -1294,6 +1293,7 @@ class AiView {
   /// SAM launchers against enemy aircraft: one, and one more per five of them.
   int get samLaunchersWanted => min(4, 1 + enemyAircraft ~/ 5);
 
+  /// Whether the AI has seen enemy aircraft or an enemy airfield.
   late final bool enemyAirSeen = visibleEnemyUnits.any((u) => u.isAir) ||
       anyVisibleEnemyBuilding((b) => b.type == BuildingType.airfield);
 

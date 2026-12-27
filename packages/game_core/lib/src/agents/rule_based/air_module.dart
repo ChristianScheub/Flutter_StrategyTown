@@ -6,6 +6,8 @@ import '../../models/combat/combat_system.dart';
 import '../../models/combat/combat_role.dart';
 import '../../models/combat/counter_table.dart';
 import '../../commands/game_command.dart';
+import '../../rules/action_result.dart';
+import '../../rules/diplomacy_rules.dart';
 import '../../models/map/tile.dart';
 import '../../models/units/air_order.dart';
 import '../../rules/air/air_approach.dart';
@@ -63,7 +65,8 @@ class AirModule {
     if (plan.defendOnly) _bringTroopsHome();
     if (!plan.wantsResearch) return;
     RuleBasedAgent.timed('air.fly.units', () {
-      for (final id in AiView(s.state, s.playerId).airForce.map((u) => u.id).toList()) {
+      // Every aircraft on a base, the unarmed ones too: each may have to leave a threatened airfield.
+      for (final id in [for (final u in AiView(s.state, s.playerId).myUnits) if (AirBases.isBased(u)) u.id]) {
         flyUnit(id);
       }
     });
@@ -241,6 +244,9 @@ class AirModule {
     return _airfieldsMap = _airfieldsOf[buildings] ??= {};
   }
 
+  /// The landing places of a drop that are previewed at most.
+  static const int _jumpSpots = 12;
+
   /// An enemy ground fighter this close to an airfield is a reason to leave it.
   static const int _threatReach = 3;
 
@@ -257,6 +263,8 @@ class AirModule {
     }
     final v = AiView(s.state, s.playerId);
     if (_threatened(v, unit.position) && _relocate(unit, (base) => !_threatened(v, base))) return;
+    // Scouts and transports get their orders from [scout] and [airlift].
+    if (!unit.isCombatUnit) return;
     // Only an aircraft that does not fly is repaired.
     if (unit.currentHealth < unit.maxHealth * 0.5) return;
     if (_guard(unit, v)) return;
@@ -290,20 +298,25 @@ class AirModule {
     final aircraft = [for (final e in v.visibleEnemyUnits) if (e.isAir && !e.spec.expendable) e.position];
     if (aircraft.isEmpty) return false;
     final radius = AirFlight.radiusOf(s.state, unit);
-    Position? city;
-    var closest = _guardReach + 1;
+    final cities = <(int, Position)>[];
     for (final c in v.myCities) {
       if (unit.position.manhattanDistance(c.position) > radius) continue;
       if (s.state.patrols.any((p) => p.ownerId == s.playerId && p.centre.manhattanDistance(c.position) <= 3)) continue;
+      var closest = _guardReach + 1;
       for (final a in aircraft) {
         final d = a.manhattanDistance(c.position);
-        if (d < closest) {
-          closest = d;
-          city = c.position;
-        }
+        if (d < closest) closest = d;
       }
+      if (closest <= _guardReach) cities.add((closest, c.position));
     }
-    return city != null && s.issue(AirPatrol(s.playerId, [unit.id], city)).ok;
+    cities.sortSame((a, b) => a.$1.compareTo(b.$1));
+    for (final (_, city) in cities) {
+      // Not where it would be shot down on the way.
+      final (result, report) = AirMissions.patrol(v.state, s.playerId, [unit.id], city);
+      if (!result.ok || report!.shotDown.contains(unit.id)) continue;
+      if (s.issue(AirPatrol(s.playerId, [unit.id], city)).ok) return true;
+    }
+    return false;
   }
 
   static const int _guardReach = 12;
@@ -333,6 +346,8 @@ class AirModule {
     for (final b in v.enemyBuildings) {
       if (plan.defendOnly || b.position.manhattanDistance(unit.position) > radius) continue;
       if (!(unit.isSiege || CombatRules.fallsByDamage(b)) || !plan.mayTarget(s.state, s.playerId, b.position)) continue;
+      // A remembered building that turned out to be gone is left alone until it is seen again.
+      if (mem.airGhosts.contains(_tileKey(b.position)) && !v.visibleEnemyBuildings.any((o) => o.id == b.id)) continue;
       // A tower the air group cannot wear down against its repair (a tenth a round) is left alone.
       if (_airPower &&
           (b.type == BuildingType.defensiveTower || b.type == BuildingType.fortress) &&
@@ -356,21 +371,38 @@ class AirModule {
 
     final escorts = _escortFor(unit, v);
     final tried = <Position>{};
+    var previews = 0;
     for (final (_, target) in targets) {
       if (!tried.add(target)) continue;
-      if (tried.length > _previews) break;
+      if (previews >= _previews) break;
+      var gone = false;
       for (final with_ in [escorts, if (escorts.isNotEmpty) const <String>[]]) {
         final (result, report) = AirMissions.attack(v.state, s.playerId, [unit.id], target, escortIds: with_);
-        if (!result.ok || report!.shotDown.contains(unit.id)) continue;
-        if (s.issue(AirAttack(s.playerId, [unit.id], target, escortIds: with_)).ok) return true;
+        // No escort is sent to its death, and no aircraft either.
+        if (!result.ok || report!.shotDown.contains(unit.id) || with_.any(report.shotDown.contains)) continue;
+        final order = s.issue(AirAttack(s.playerId, [unit.id], target, escortIds: with_));
+        if (order.ok) return true;
+        if (order.error == ActionError.nothingToAttack) {
+          gone = true;
+          break;
+        }
+      }
+      if (gone) {
+        mem.airGhosts.add(_tileKey(target));
+      } else {
+        previews++;
       }
     }
     return false;
   }
 
-  /// A fighter of the same base that goes with a bomber when enemy aircraft are about.
+  /// A fighter of the same base that goes with a bomber when enemy aircraft patrol: against fire from the ground it
+  /// would only take the shots.
   List<String> _escortFor(Unit unit, AiView v) {
-    if (unit.spec.role != CombatRole.bomber || !v.enemyAirSeen) return const [];
+    if (unit.spec.role != CombatRole.bomber ||
+        !v.state.patrols.any((p) => DiplomacyRules.atWar(v.state, s.playerId, p.ownerId))) {
+      return const [];
+    }
     for (final f in v.airForce) {
       if (f.id != unit.id &&
           f.position == unit.position &&
@@ -486,7 +518,8 @@ class AirModule {
   }
 
   /// The scout plane flies as far toward the enemy as its radius allows and
-  /// shows the AI what is there (towers, flak, armies); an AWACS patrols there.
+  /// shows the AI what is there (towers, flak, armies); an AWACS patrols over the own city nearest the enemy, where its
+  /// radar covers what has to be guarded.
   void scout() {
     final v = AiView(s.state, s.playerId);
     for (final plane in [
@@ -499,8 +532,14 @@ class AirModule {
       final owner = plan.targetOwner;
       final goal = owner == null ? null : v.attackTargetOf(owner, p.position);
       if (goal == null) continue;
-      final at = _toward(p.position, goal, AirFlight.radiusOf(s.state, p));
-      final patrols = !p.spec.airOrders.contains(AirOrder.scout);
+      final radius = AirFlight.radiusOf(s.state, p);
+      final patrols = p.spec.airOrders.contains(AirOrder.patrol);
+      var at = _toward(p.position, goal, radius);
+      if (patrols) {
+        final cities = [for (final c in v.myCities) if (c.position.manhattanDistance(p.position) <= radius) c.position]
+          ..sortSame((a, b) => a.manhattanDistance(goal).compareTo(b.manhattanDistance(goal)));
+        if (cities.isNotEmpty) at = cities.first;
+      }
       final (result, report) = patrols
           ? AirMissions.patrol(v.state, s.playerId, [p.id], at)
           : AirMissions.scout(v.state, s.playerId, [p.id], at);
@@ -543,7 +582,14 @@ class AirModule {
       if (cargo.length < aim.$2) continue;
       final target = aim.$1;
       final radius = AirFlight.radiusOf(s.state, p);
-      for (final spot in _safeSpots(v, target).where((l) => p.position.manhattanDistance(l) <= radius).take(_previews)) {
+      if (p.position.manhattanDistance(target) > radius) {
+        // Waiting on the wrong airfield: to one the city is in reach of.
+        _relocate(p, (base) => base.manhattanDistance(target) <= radius && !_threatened(v, base), near: target);
+        continue;
+      }
+      for (final spot in _safeSpots(v, target).where((l) => p.position.manhattanDistance(l) <= radius).take(_jumpSpots)) {
+        // Nobody of the drop comes down under tower fire.
+        if (AirMissions.landing(v.state, s.playerId, spot, cargo.length).any(v.inTowerRange)) continue;
         final (result, report) = AirMissions.jump(v.state, s.playerId, p.id, spot);
         if (!result.ok || report!.shotDown.contains(p.id)) continue;
         if (!s.issue(AirJump(s.playerId, p.id, spot)).ok) continue;
