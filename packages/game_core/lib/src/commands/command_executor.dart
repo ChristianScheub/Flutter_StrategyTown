@@ -22,6 +22,8 @@ ActionResult executeCommand(GameState state, GameCommand command) {
     Demolish c => c.unitId,
     UpgradeUnit c => c.unitId,
     BuildOnWater c => c.unitId,
+    AirJump c => c.unitId,
+    AirLift c => c.unitId,
     _ => null,
   };
   if (actor != null && state.isEmbarked(actor)) {
@@ -131,5 +133,9 @@ ActionResult _apply(GameState state, GameCommand command) {
     StealTechnology c => EspionageRules.steal(state, c.playerId, c.spyId, c.techId),
     Hack c => CyberRules.hack(state, c.playerId, c.target),
     GiveUp c => SurrenderRules.giveUp(state, c.playerId),
+    AirRelocate c => AirOrders.relocate(state, c.playerId, c.unitIds, c.base),
+    BeginTurn c => ActionResult.ok(AirOrders.beginTurn(state, c.playerId)),
+    AirAttack() || AirScout() || AirPatrol() || AirJump() || AirLift() =>
+      ActionResult.fail(state, ActionError.notAvailableYet),
   };
 }

@@ -5,6 +5,8 @@ import '../models/map/tile.dart';
 import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'air/air_bases.dart';
+import 'air_rules.dart';
 import 'combat_rules.dart';
 import 'covert_rules.dart';
 import 'diplomacy_rules.dart';
@@ -129,6 +131,10 @@ class MovementRules {
     if (unit.position.manhattanDistance(target) > maxReach(state, unit)) {
       return ActionResult.fail(state, ActionError.outOfRange);
     }
+    // Two own carriers may not share a tile: the base of an aircraft would be unclear.
+    if (unit.spec.hangar > 0 && target != unit.position && AirBases.carrierAt(state, playerId, target) != null) {
+      return ActionResult.fail(state, ActionError.occupied);
+    }
     // Hostile units must be attacked, not walked onto.
     if (PathFinder.blocked(state, unit, target)) {
       return ActionResult.fail(state, ActionError.occupied);
@@ -198,6 +204,10 @@ class MovementRules {
       }
     }
 
+    // A carrier stopped on the way does not stay on another of its owner's: it stays where it was.
+    if (unit.spec.hangar > 0 && end != target && end != unit.position && AirBases.carrierAt(state, playerId, end) != null) {
+      end = unit.position;
+    }
     var units = state.units.sublist(0); // a copy (sublist copies in one go)
     final replaced = GameState.placesOf(state.units, unit.id);
     for (final i in replaced) {
@@ -213,6 +223,14 @@ class MovementRules {
         ? units
         : units.map((u) => carried.contains(u.id) ? u.copyWith(position: end) : u).toList();
     var moved = state.copyWith(units: withCargo, mines: mines);
+    // The aircraft based on a carrier move with it (and what their transport planes carry).
+    if (unit.spec.hangar > 0 && end != unit.position) {
+      final based = {for (final a in AirBases.aircraftAt(state, unit.ownerID, unit.position)) a.id};
+      if (based.isNotEmpty) {
+        final along = {...based, for (final id in based) ...?state.cargo[id]};
+        moved = moved.copyWith(units: [for (final u in moved.units) along.contains(u.id) ? u.copyWith(position: end) : u]);
+      }
+    }
     // A covert move that crossed closed land and ended outside it is judged here (the round-end check would not see it): the way it went is
     // the route up to where it stopped.
     if (cov && route != null && route.isNotEmpty) {
@@ -236,7 +254,9 @@ class MovementRules {
       GameState before, GameState state, String templateId, Position target, List<String> unitIds) {
     final none = (state.units, 0);
     final was = GameState.unitById(before.units, templateId), now = GameState.unitById(state.units, templateId);
-    if (was == null || now == null || now.position != target || state.cargo.containsKey(templateId)) return none;
+    if (was == null || now == null || now.position != target || state.cargo.containsKey(templateId) || was.spec.hangar > 0) {
+      return none;
+    }
     if (now.moveHalves >= was.moveHalves) return none;
     final units = state.units.sublist(0);
     final replaced = <int>[];
@@ -335,6 +355,11 @@ class MovementRules {
         .keys
         .where((p) => p != unit.position)
         .toList();
+    // Two own carriers may not share a tile.
+    if (unit.spec.hangar > 0) {
+      final taken = {for (final c in AirRules.carriersOf(state, unit.ownerID)) if (c.id != unit.id) c.position};
+      moves.removeWhere(taken.contains);
+    }
     // A tap on an own transport means boarding it, never swimming under it (the boats in reach are added below).
     if (SwimRules.canSwim(state, unit)) {
       final transports = {

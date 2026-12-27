@@ -281,3 +281,67 @@ class GiveUp extends GameCommand {
   @override
   String get type => 'giveUp';
 }
+
+/// Aircraft [unitIds] (a squad from one base) strike [target]; [escortIds] are fighters of the same base sent along.
+class AirAttack extends GameCommand {
+  final List<String> unitIds;
+  final Position target;
+  final List<String> escortIds;
+  const AirAttack(super.playerId, this.unitIds, this.target, {this.escortIds = const []});
+  @override
+  String get type => 'airAttack';
+}
+
+/// Aircraft [unitIds] uncover the area around [target].
+class AirScout extends GameCommand {
+  final List<String> unitIds;
+  final Position target;
+  const AirScout(super.playerId, this.unitIds, this.target);
+  @override
+  String get type => 'airScout';
+}
+
+/// Aircraft [unitIds] stay over [centre] until their owner's next turn.
+class AirPatrol extends GameCommand {
+  final List<String> unitIds;
+  final Position centre;
+  const AirPatrol(super.playerId, this.unitIds, this.centre);
+  @override
+  String get type => 'airPatrol';
+}
+
+/// Aircraft [unitIds] fly to the own base on [base], which becomes their home.
+class AirRelocate extends GameCommand {
+  final List<String> unitIds;
+  final Position base;
+  const AirRelocate(super.playerId, this.unitIds, this.base);
+  @override
+  String get type => 'airRelocate';
+}
+
+/// The paratroopers aboard the transport plane [unitId] jump around [target].
+class AirJump extends GameCommand {
+  final String unitId;
+  final Position target;
+  const AirJump(super.playerId, this.unitId, this.target);
+  @override
+  String get type => 'airJump';
+}
+
+/// The transport helicopter [unitId] picks up [passengerIds] and sets them down on [drop].
+class AirLift extends GameCommand {
+  final String unitId;
+  final List<String> passengerIds;
+  final Position drop;
+  const AirLift(super.playerId, this.unitId, this.passengerIds, this.drop);
+  @override
+  String get type => 'airLift';
+}
+
+/// The turn of the player begins: its patrols and what its scouting flights uncovered end. The computer players send it
+/// before they act, so that a replay ends them at the same place.
+class BeginTurn extends GameCommand {
+  const BeginTurn(super.playerId);
+  @override
+  String get type => 'beginTurn';
+}
