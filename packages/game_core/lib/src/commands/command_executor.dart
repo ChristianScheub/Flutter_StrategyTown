@@ -42,7 +42,7 @@ ActionResult executeCommand(GameState state, GameCommand command) {
       usedUp: command is FoundCity || command is BuildWithUnit ? actor : null,
       harvested: command is Harvest,
       declaredWar: command is DeclareWar);
-  final settled = AirLosses.settle(state, _bordersSettled(state, moved));
+  final settled = AirLosses.settle(based, _bordersSettled(state, moved));
   final result = ActionResult.ok(FogRules.afterCommand(state, settled, command));
   GameEventLog.record(state, result.state, command);
   GameRecorder.active?.command(state, command, idsBefore);

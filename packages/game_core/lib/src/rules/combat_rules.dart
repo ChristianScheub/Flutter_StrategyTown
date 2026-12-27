@@ -485,7 +485,7 @@ class CombatRules {
     final flak = defender != null && defender.isAir && AirDefence.units.contains(unit.type);
     if (flak && (state.shotsUsed[unitId] ?? 0) > 0) return ActionResult.fail(state, ActionError.cannotAct);
     if (defender != null) {
-      next = CombatSystem.performAttack(state, unit, defender, spentId: unit.spec.expendable ? null : unit.id);
+      next = CombatSystem.performAttack(state, unit, defender, spentId: unit.spec.expendable ? null : unit.id, hidden: hidden);
       if (unit.spec.expendable) return ActionResult.ok(_consume(next, unit));
       if (!identical(next, state) && unit.spec.role == CombatRole.gas) {
         next = DiplomacyRules.recordChemicalAttack(next, playerId, defender.ownerID);

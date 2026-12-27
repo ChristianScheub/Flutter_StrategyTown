@@ -1,3 +1,4 @@
+import '../../rules/fog_of_war.dart';
 import '../../rules/laser_defence_rules.dart';
 import '../list_changes.dart';
 import '../buildings/building.dart';
@@ -36,14 +37,15 @@ class CombatSystem {
   /// Resolves one attack of [attacker] on [defender] and returns the new state.
   /// [attacker] may be a virtual unit (e.g. a tower) that is not in the state.
   /// With [spentId], the units of that id end the attack without actions
-  /// left (as a copy of the result with them spent would), in the same copy.
-  static GameState performAttack(GameState state, Unit attacker, Unit defender, {String? spentId}) {
+  /// left (as a copy of the result with them spent would), in the same copy. [hidden] is asked by a flight (see
+  /// [CombatRules.targetAt]).
+  static GameState performAttack(GameState state, Unit attacker, Unit defender, {String? spentId, Set<String>? hidden}) {
     if (!_canAttack(state, attacker, defender)) return state;
 
     final isTower = attacker.type == UnitType.virtualTower;
     final GameState hit;
     if (AirGround.isParked(state, defender)) {
-      hit = _strikeParked(state, attacker, defender, spentId: spentId);
+      hit = _strikeParked(state, attacker, defender, spentId: spentId, hidden: hidden);
     } else {
       final damage = attackDamage(state, attacker, defender);
       final after = damageUnit(state, defender, damage, attacker.ownerID, isTower: isTower, spentId: spentId);
@@ -93,10 +95,16 @@ class CombatSystem {
   static GameState _splash(GameState state, Unit attacker, List<StackHit> hits) {
     if (hits.isEmpty) return state;
     var s = state;
+    final alive = <String>[];
     for (final h in hits) {
-      s = damageUnit(s, h.unit, h.damage, attacker.ownerID, isTower: false);
+      // The hit itself may have reached the unit already (what is left of it goes through the aircraft of an airfield).
+      final unit = GameState.unitById(s.units, h.unit.id);
+      if (unit == null) continue;
+      final damage = h.damage < unit.currentHealth ? h.damage : unit.currentHealth;
+      s = damageUnit(s, unit, damage, attacker.ownerID, isTower: false);
+      if (damage < unit.currentHealth && unit.spec.stealth != null) alive.add(unit.id);
     }
-    return StealthRules.expose(s, [for (final h in hits) if (!h.killed && h.unit.spec.stealth != null) h.unit.id]);
+    return StealthRules.expose(s, alive);
   }
 
   /// What one attack of [attacker] does to [defender]: at least 1, with no
@@ -197,10 +205,20 @@ class CombatSystem {
 
   /// One attack on the parked aircraft [aimed]: what is left when it falls goes on through the others parked there and
   /// then into the airfield.
-  static GameState _strikeParked(GameState state, Unit attacker, Unit aimed, {String? spentId}) {
+  static GameState _strikeParked(GameState state, Unit attacker, Unit aimed, {String? spentId, Set<String>? hidden}) {
+    // What the attacker's side does not see takes nothing of the rest (6.2.2 rule 8).
+    final concealed = hidden ??
+        (StealthRules.anyStealth(state.units)
+            ? StealthRules.concealedFrom(state, Vision.sideOf(state, attacker.ownerID))
+            : const <String>{});
     final others = [
       for (final u in state.units)
-        if (u.id != aimed.id && u.position == aimed.position && u.ownerID == aimed.ownerID && AirGround.isParked(state, u)) u,
+        if (u.id != aimed.id &&
+            u.position == aimed.position &&
+            u.ownerID == aimed.ownerID &&
+            !concealed.contains(u.id) &&
+            AirGround.isParked(state, u))
+          u,
     ];
     final (hits, left) = _through(state, attacker, [aimed, ...stackOrder(others)]);
     var s = state;

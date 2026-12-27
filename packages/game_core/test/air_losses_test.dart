@@ -147,4 +147,61 @@ void main() {
       expect(find(next, flew)!.currentHealth, 10);
     });
   });
+
+  group('through a whole command or round', () {
+    test('a tower fells the parked aircraft before it hurts the airfield', () {
+      final field = building(BuildingType.airfield, 3, 0);
+      final plane = unit(UnitType.fighter, 3, 0).spent(); // it flew, so it is not repaired
+      final s = world(units: [plane], buildings: [field, building(BuildingType.defensiveTower, 0, 0, 'ai_player')]);
+      final next = TurnService.finishRound(s);
+      expect(at(next, field)!.currentHealth, field.currentHealth);
+      expect(find(next, plane)?.currentHealth ?? 0, lessThan(plane.currentHealth));
+    });
+
+    test('a carrier lost in the fire of the round end costs a patrolling aircraft its health once', () {
+      var carrier = unit(UnitType.carrier, 3, 0);
+      carrier = hurt(carrier, 1);
+      final field = building(BuildingType.airfield, 18, 0); // too far for the fuel of the old rules
+      final plane = unit(UnitType.fighter, 3, 0).spent(); // it flew, so it is not repaired
+      var s = world(units: [carrier, plane], buildings: [field, building(BuildingType.defensiveTower, 0, 0, 'ai_player')]);
+      s = s.copyWith(
+          map: s.map.withTile(Tile(position: pos(3, 0), type: TileType.water)),
+          patrols: [Patrol(unitId: plane.id, ownerId: 'player', centre: pos(10, 0))]);
+      final next = TurnService.finishRound(s);
+      expect(find(next, carrier), isNull);
+      expect(find(next, plane)!.position, pos(18, 0));
+      expect(find(next, plane)!.currentHealth, plane.currentHealth - (plane.maxHealth * 0.5).round());
+    });
+
+    test('an AWACS arrives from its emergency flight with half its health', () {
+      final field = building(BuildingType.airfield, 0, 0);
+      final other = building(BuildingType.airfield, 10, 0);
+      final plane = unit(UnitType.awacs, 0, 0);
+      final s = world(units: [plane], buildings: [field, other])
+          .copyWith(patrols: [Patrol(unitId: plane.id, ownerId: 'player', centre: pos(4, 0))]);
+      final next = AirLosses.settle(s, s.copyWith(buildings: [for (final b in s.buildings) if (b.id != field.id) b]));
+      expect(find(next, plane)!.currentHealth, plane.currentHealth - (plane.maxHealth * 0.5).round());
+    });
+
+    test('an area attack counts every fallen aircraft once and loses nothing of the rest', () {
+      final rockets = unit(UnitType.rocketLauncher, 0, 0);
+      final weak = hurt(unit(UnitType.bomber, 4, 0, 'ai_player'), 1);
+      final other = hurt(unit(UnitType.bomber, 4, 0, 'ai_player'), 5);
+      final s = world(units: [rockets, weak, other], buildings: [building(BuildingType.airfield, 4, 0, 'ai_player')]);
+      final next = run(s, Attack('player', rockets.id, pos(4, 0)));
+      expect(find(next, weak), isNull);
+      expect(find(next, other), isNull);
+      expect(next.playerManager.allPlayers.firstWhere((p) => p.id == 'player').kills, 2);
+    });
+
+    test('nothing of an attack goes into an aircraft the attacker does not see', () {
+      final cannon = unit(UnitType.cannon, 0, 0);
+      final seen = hurt(unit(UnitType.fighter, 4, 0, 'ai_player'), 1);
+      final hidden = unit(UnitType.stealthBomber, 4, 0, 'ai_player');
+      final s = world(units: [cannon, seen, hidden], buildings: [building(BuildingType.airfield, 4, 0, 'ai_player')]);
+      final next = run(s, Attack('player', cannon.id, pos(4, 0)));
+      expect(find(next, seen), isNull);
+      expect(find(next, hidden)!.currentHealth, hidden.currentHealth);
+    });
+  });
 }

@@ -1,6 +1,7 @@
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
 import '../../models/same_sort.dart';
+import '../../models/units/civilian/unit_base_classes.dart';
 import '../../models/units/unit.dart';
 import 'air_bases.dart';
 import 'air_flight.dart';
@@ -48,10 +49,10 @@ class AirLosses {
     return s.cleanedCargo();
   }
 
-  static Unit _arrived(Unit unit, Position at, int health) => unit.copyWith(
-        position: at,
-        combatCapability: unit.combatCapability?.copyWith(currentHealth: health),
-      );
+  static Unit _arrived(Unit unit, Position at, int health) => unit.combatCapability != null
+      ? unit.copyWith(position: at, combatCapability: unit.combatCapability!.copyWith(currentHealth: health))
+      // The AWACS fights nobody and keeps its health itself.
+      : (unit as CivilianUnit).copyWithBase(position: at, currentHealth: health);
 
   /// The nearest own base with a free seat within twice the radius of [unit] from [from], or null.
   static Position? _refuge(GameState state, Unit unit, Position from) {

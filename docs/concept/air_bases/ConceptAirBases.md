@@ -478,6 +478,8 @@ force and needs no rule change, but its training data describes the old game.
 | Combat drone, drone swarm | Like aircraft; the laser defence works as today |
 | Missiles | Unchanged: they start from a silo and have no base |
 | Airfield attacked with aircraft on it | They are hit first and have to be destroyed (D-26); patrolling aircraft of that base fly the emergency flight if it falls |
+| A stealth aircraft, not detected, parked on an attacked airfield | It takes nothing of the attack; if it is the only aircraft there the airfield is attacked directly, and the aircraft is lost when the airfield falls. Fighting it would tell the attacker that it is there |
+| Area attack on a parked aircraft | What is left after the aimed aircraft goes through the others parked there; the area then hits those that still stand, like every other unit around the target |
 | Carrier sunk | The same as for an airfield |
 | Reinforcements from the map edge | Announced two rounds before as today, they fly in and land on an own base (D-28); without an own base they do not arrive and the report says so (proposal) |
 | Nearest base full after a loss | The emergency flight takes the next base with a free seat |
