@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_city_frontend/ui3d/hud/air_flights_overlay.dart';
+import 'package:flutter_city_frontend/ui3d/render/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
@@ -62,6 +66,7 @@ void main() {
             key: key,
             flights: [flight],
             me: 'player',
+            colorOf: (_) => const Color(0xFF3B82F6),
             pointOf: (p) => Offset(100 + p.x * 20, 200),
             onDone: () => done++));
 
@@ -77,5 +82,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('airFlights')));
     expect(done, 2);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('every aircraft looks another way on each of the four ways over the screen', () async {
+    final models = ModelPainter();
+    for (final type in UnitType.values) {
+      if (UnitSpecs.of(type).airOrders.isEmpty) continue;
+      final unit = UnitFactory.createUnit(type, const Position(x: 0, y: 0), ownerID: 'player');
+      final pictures = <String>{};
+      for (var quarter = 0; quarter < 4; quarter++) {
+        final recorder = PictureRecorder();
+        models.unit(Canvas(recorder), unit, const Offset(40, 50), 12, const Color(0xFF3B82F6), 0,
+            marks: false, heading: quarter * math.pi / 2);
+        final image = await recorder.endRecording().toImage(80, 80);
+        pictures.add((await image.toByteData())!.buffer.asUint8List().join(','));
+        image.dispose();
+      }
+      expect(pictures, hasLength(4), reason: '$type');
+    }
   });
 }

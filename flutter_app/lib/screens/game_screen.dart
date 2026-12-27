@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../ui3d/render/place_signs.dart';
+import '../ui3d/hud/foreign_card_3d.dart';
 import '../ui3d/hud/air_lift_bar.dart';
 import '../ui3d/hud/air_preview_card.dart';
 import '../ui3d/hud/hangar_section.dart';
@@ -517,6 +518,10 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       _flightsToShow = const [];
       WidgetsBinding.instance.addPostFrameCallback((_) => _fly(waiting));
     }
+    // The colours as on the map: from what the player knows, and once per owner, not in every frame of a flight.
+    final colors = {
+      for (final owner in {for (final f in _flying) f.owner}) owner: ForeignCard3D.colorOf(_known(gameState), owner),
+    };
     return Stack(fit: StackFit.expand, children: [
       _mapWhileRounds(gameState, selection),
       if (_flying.isNotEmpty)
@@ -525,6 +530,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           flights: _flying,
           me: gameState.currentPlayerId,
           friendly: (owner) => AirBaseView.friendly(gameState, gameState.currentPlayerId, owner),
+          colorOf: (owner) => colors[owner]!,
           pointOf: _gameMapController.pointOf,
           onDone: () => setState(() => _flying = const []),
         ),

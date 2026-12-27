@@ -30,11 +30,34 @@ part 'era_future.dart';
 class _Iso {
   final Offset g;
   final double s; // scale of the model
+  final double yaw; // turned on the ground, from +x towards +y
 
-  const _Iso(this.g, [this.s = 1]);
+  const _Iso(this.g, [this.s = 1, this.yaw = 0]);
 
-  Offset p(double x, double y, [double z = 0]) =>
-      g + Offset((x - y) * IsoProjection.halfW * s, (x + y) * IsoProjection.halfH * s - z * s);
+  Offset p(double x, double y, [double z = 0]) {
+    var a = x, b = y;
+    if (yaw != 0) {
+      final c = math.cos(yaw), n = math.sin(yaw);
+      (a, b) = (x * c - y * n, x * n + y * c);
+    }
+    return g + Offset((a - b) * IsoProjection.halfW * s, (a + b) * IsoProjection.halfH * s - z * s);
+  }
+
+  /// Which side of the model is the one towards the viewer: 1 for +y, -1 once it has turned so far that it is -y.
+  double get nearSide => math.cos(yaw) - math.sin(yaw) < 0 ? -1 : 1;
+
+  /// Where the nose points on the screen, of length 1 unturned and as much shorter or longer as the ground shows it.
+  Offset get ahead {
+    const unit = Offset(IsoProjection.halfW, IsoProjection.halfH);
+    return (p(1, 0) - g) / (unit.distance * s);
+  }
+
+  /// Across [ahead] on the screen, of length 1, towards the bottom.
+  Offset get across {
+    final a = ahead;
+    final n = Offset(-a.dy, a.dx) / a.distance;
+    return n.dy < 0 ? -n : n;
+  }
 }
 
 /// Draws the models of buildings, units and mines in base pixels. Light
@@ -390,12 +413,15 @@ class ModelPainter {
 
   /// Draws [u] standing at [ground] ([lift] pixels above it when flying).
   /// [marks]: health bar and action dots (left out for icons).
-  void unit(Canvas canvas, Unit u, Offset ground, double lift, Color owner, double t, {bool marks = true}) {
+  /// [heading] turns an aircraft on the ground (0: towards +x, down right), for one in flight.
+  void unit(Canvas canvas, Unit u, Offset ground, double lift, Color owner, double t,
+      {bool marks = true, double heading = 0}) {
     final phase = (u.id.hashCode % 100) / 100 * math.pi * 2;
     double top;
     if (u.isAir) {
       final up = lift + 2 * math.sin(t * 2 + phase);
-      top = _aircraft(canvas, u.type, ground, up, owner, t) ?? _plane(canvas, u.type, ground, up, owner, t);
+      top = _aircraft(canvas, u.type, ground, up, owner, t, heading) ??
+          _plane(canvas, u.type, ground, up, owner, t, heading);
     } else if (u.isNaval) {
       final at = ground.translate(0, _noBob ? 0 : _bob(u, t));
       top = _vessel(canvas, u.type, at, owner, t) ?? _ship(canvas, u.type, at, owner, t);

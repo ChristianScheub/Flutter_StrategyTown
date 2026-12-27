@@ -19,6 +19,8 @@ import 'package:flutter_city_frontend/services/settings_service.dart';
 import 'package:flutter_city_frontend/theme/app_theme.dart';
 import 'package:flutter_city_frontend/ui3d/army/army_overview.dart';
 import 'package:flutter_city_frontend/ui3d/army/army_reminders.dart';
+import 'package:flutter_city_frontend/ui3d/hud/air_flights_overlay.dart';
+import 'package:flutter_city_frontend/ui3d/hud/foreign_card_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/round_report.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +84,61 @@ GameState _world() {
     fogOfWar: false,
   ).withEveryoneAtWar();
 }
+
+const _flights = [
+  AirFlightRecord(
+      round: 3,
+      owner: 'player',
+      order: AirOrder.scout,
+      unitType: UnitType.airship,
+      count: 1,
+      from: Position(x: 14, y: 13),
+      to: Position(x: 10, y: 14)),
+  AirFlightRecord(
+      round: 3,
+      owner: 'player',
+      order: AirOrder.attack,
+      unitType: UnitType.jetFighter,
+      count: 1,
+      from: Position(x: 14, y: 13),
+      to: Position(x: 19, y: 13),
+      hits: [
+        AirHit(
+            shooterId: 's',
+            shooterOwner: 'ai_player',
+            shooterType: 'flakTower',
+            targetId: 't',
+            targetOwner: 'player',
+            targetType: UnitType.jetFighter,
+            at: Position(x: 16, y: 13),
+            damage: 18,
+            killed: false)
+      ]),
+  AirFlightRecord(
+      round: 3,
+      owner: 'player',
+      order: AirOrder.airlift,
+      unitType: UnitType.transportHelicopter,
+      count: 1,
+      from: Position(x: 14, y: 13),
+      to: Position(x: 15, y: 20)),
+  AirFlightRecord(
+      round: 3,
+      owner: 'ai_player',
+      order: AirOrder.attack,
+      unitType: UnitType.stealthBomber,
+      count: 1,
+      from: Position(x: 19, y: 16),
+      to: Position(x: 12, y: 16)),
+  AirFlightRecord(
+      round: 3,
+      owner: 'ai_player',
+      order: AirOrder.attack,
+      unitType: UnitType.heavyBomber,
+      count: 1,
+      from: Position(x: 19, y: 19),
+      to: Position(x: 9, y: 19)),
+];
 
 /// A round in which an enemy's aircraft struck: a tower hurt, a second lost.
 RoundReport _struck(GameState state) {
@@ -178,6 +235,9 @@ void main() {
     ('watch', Size(844, 390), 1.0),
     ('watch', Size(360, 640), 1.3),
     ('watch', Size(800, 330), 2.0),
+    ('flights', Size(390, 844), 1.0),
+    ('flights', Size(844, 390), 1.0),
+    ('flights', Size(360, 640), 1.0),
     ('report', Size(390, 844), 1.0),
     ('report', Size(844, 390), 1.0),
     ('report', Size(360, 640), 1.3),
@@ -195,6 +255,7 @@ void main() {
       tester.platformDispatcher.localesTestValue = [const Locale('de')];
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final inAir = ValueNotifier<Offset? Function(Position)?>(null);
       final container = ProviderContainer();
       addTearDown(container.dispose);
       var state = _world();
@@ -230,7 +291,21 @@ void main() {
               theme: AppTheme.lightTheme,
               localizationsDelegates: AppTexts.delegates,
               supportedLocales: AppTexts.locales,
-              home: const GameScreen()))));
+              home: Stack(fit: StackFit.expand, children: [
+                const GameScreen(),
+                ValueListenableBuilder(
+                    valueListenable: inAir,
+                    builder: (_, pointOf, _) => pointOf == null
+                        ? const SizedBox()
+                        : DefaultTextStyle(
+                            style: const TextStyle(fontFamily: 'Roboto'),
+                            child: AirFlightsOverlay(
+                                flights: _flights,
+                                me: 'player',
+                                colorOf: (owner) => ForeignCard3D.colorOf(state, owner),
+                                pointOf: pointOf,
+                                onDone: () {}))),
+              ])))));
       await settle(tester, frames: 30, realMs: 40);
       final controller = container.read(gameMapControllerProvider)!;
       controller.setZoom?.call(1.0);
@@ -329,6 +404,12 @@ void main() {
       // Long enough for a message to leave.
       await tester.pump(const Duration(seconds: 6));
       await settle(tester, frames: 20, realMs: 40);
+      if (what == 'flights') {
+        // Own and foreign flights over land and water, held in mid air.
+        inAir.value = container.read(gameMapControllerProvider)!.pointOf;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 420));
+      }
       if (what == 'flying') {
         // Shot on the way out, after the tile under fire.
         await tester.tap(find.byKey(const ValueKey('airConfirm')));

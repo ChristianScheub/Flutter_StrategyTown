@@ -18,8 +18,8 @@ extension _AirSeaModels on ModelPainter {
   // Aircraft -------------------------------------------------------------------
 
   /// Draws the plane [type] [lift] pixels above [g]; returns its height.
-  double _plane(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t) {
-    final o = _Iso(g.translate(0, -lift));
+  double _plane(Canvas canvas, UnitType type, Offset g, double lift, Color owner, double t, double heading) {
+    final o = _Iso(g.translate(0, -lift), 1, heading);
     if (lift > 0) {
       // soft and round: a sharp shape behind a plane reads as a part of it
       final (l, s) = _planeShadow(type);
@@ -77,7 +77,7 @@ extension _AirSeaModels on ModelPainter {
   /// A wing or tailplane: [half] is its outline (x, y) on one side. With
   /// [far] the side away from the viewer is drawn, else the near one.
   void _wing(Canvas canvas, _Iso o, List<(double, double)> half, double z, Color c, {required bool far}) {
-    final m = far ? -1.0 : 1.0;
+    final m = (far ? -1.0 : 1.0) * o.nearSide;
     _fill(canvas, [for (final (x, y) in half) o.p(x, m * y, z - 1)], ModelPainter._shade(c, 0.55));
     final top = [for (final (x, y) in half) o.p(x, m * y, z)];
     _fill(canvas, top, ModelPainter._shade(c, far ? 0.94 : 1.08));
@@ -292,7 +292,8 @@ extension _AirSeaModels on ModelPainter {
   /// half stands up like a fin).
   void _flyingWing(Canvas canvas, _Iso o, Color owner) {
     final centre = o.p(0, 0);
-    Offset p(double a, double b) => centre + (const Offset(0.894, 0.447) * a + const Offset(-0.447, 0.894) * b) * 0.85;
+    final ahead = o.ahead, across = o.across;
+    Offset p(double a, double b) => centre + (ahead * a + across * b) * 0.85;
     List<Offset> half(double m) => [
           p(12, 0),
           p(-4, m * 19),
