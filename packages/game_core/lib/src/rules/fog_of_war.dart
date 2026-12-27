@@ -345,7 +345,8 @@ class Perception {
   /// flights it had no part in and saw nothing of.
   static GameState _airView(GameState real, String player, GameState view) {
     final flights = view.events.airFlights;
-    if (view.patrols.isEmpty && view.reveals.isEmpty && view.shotsUsed.isEmpty && flights.isEmpty) return view;
+    final missing = view.events.airNoBase;
+    if (view.patrols.isEmpty && view.reveals.isEmpty && view.shotsUsed.isEmpty && flights.isEmpty && missing.isEmpty) return view;
     final side = Vision.sideOf(real, player);
     // Worked out only when an enemy patrols: the rest is told by what was seen when it happened.
     Vision? vision;
@@ -366,11 +367,14 @@ class Perception {
       patrols: patrols,
       reveals: [for (final r in view.reveals) if (side.contains(r.playerId)) r],
       shotsUsed: {for (final e in view.shotsUsed.entries) if (known.contains(e.key)) e.key: e.value},
-      events: flights.isEmpty
+      events: flights.isEmpty && missing.isEmpty
           ? null
           : view.events.copyWith(airFlights: [
               for (final f in flights)
                 if (_knownFlight(f, side, fog: real.fogOfWar) case final seen?) seen,
+            ], airNoBase: [
+              for (final a in missing)
+                if (side.contains(a.owner)) a,
             ]),
     );
   }

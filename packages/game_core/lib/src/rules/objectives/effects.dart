@@ -1,3 +1,4 @@
+import '../air/air_report.dart';
 import '../../models/game/diplomacy.dart';
 import '../../models/game/game_events.dart';
 import '../../models/game/game_state.dart';
@@ -7,6 +8,7 @@ import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../models/units/unit_spec.dart';
+import '../air/air_bases.dart';
 import '../event_rules.dart';
 import '../research_rules.dart';
 import 'conditions.dart';
@@ -33,21 +35,32 @@ final class Spawn implements Brings {
     final owner = playerOfSide(view, side);
     final taken = {for (final u in state.units) u.position};
     final made = <Unit>[];
+    final turnedBack = <UnitType, int>{};
     for (final (type, x, y) in units) {
       var unit = UnitFactory.createUnit(type, Position(x: x, y: y), ownerID: owner, currentTurn: state.turn);
+      // Aircraft fly in to a base; without one they do not arrive.
+      if (AirBases.isBased(unit) && AirBases.positionsOf(state, owner).isEmpty) {
+        turnedBack[type] = (turnedBack[type] ?? 0) + 1;
+        continue;
+      }
       final place = _freePlace(state, unit, taken);
       if (place != unit.position) unit = UnitFactory.createUnit(type, place, ownerID: owner, currentTurn: state.turn);
       taken.add(place);
       made.add(ResearchRules.shapeNewUnit(state, owner, unit));
     }
     final progress = view.progress;
-    return state.copyWith(
-      units: [...state.units, ...made],
-      scenario: state.scenario!.withObjectives(progress.copyWith(tags: {
-        ...progress.tags,
-        tag: [...?progress.tags[tag], for (final u in made) u.id],
-      })),
-    );
+    return AirBases.station(
+        state.copyWith(
+          units: [...state.units, ...made],
+          events: state.events.withAirNoBase([
+            for (final e in turnedBack.entries) AirNoBase(round: state.turn, owner: owner, unitType: e.key, count: e.value),
+          ]),
+          scenario: state.scenario!.withObjectives(progress.copyWith(tags: {
+            ...progress.tags,
+            tag: [...?progress.tags[tag], for (final u in made) u.id],
+          })),
+        ),
+        [for (final u in made) u.id]);
   }
 }
 

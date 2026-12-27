@@ -105,14 +105,14 @@ List<String> _airdrop(Bot bot, Set<String> dropped, List<Position> foes) {
       bot.run(Embark(bot.me, id, plane));
     }
     if ((bot.state.cargo[plane]?.length ?? 0) == 0 && full == 0) {
-      bot.march(plane, at(7, 12));
+      bot.marchAircraft(plane, at(7, 12));
       continue;
     }
     if (paras.any((id) => !aboard().contains(id) && !dropped.contains(id))) continue;
     final from = bot.unit(plane);
     if (from == null) continue;
     final goal = nearest(foes, from.position);
-    bot.march(plane, at(goal.x - 2, goal.y));
+    bot.marchAircraft(plane, at(goal.x - 2, goal.y));
     final p = bot.unit(plane)!.position;
     if (Bot.distance(p, goal) > 5) continue;
     for (final id in [...?bot.state.cargo[plane]]) {

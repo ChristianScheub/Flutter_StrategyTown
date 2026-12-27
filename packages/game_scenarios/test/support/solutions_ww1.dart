@@ -133,6 +133,8 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         }
       },
   'foch_05': () => (bot) {
+        // The airship stays on its field: struck by it, the line would come out.
+        bot.holdAir = true;
         final army = guardHome(bot, fighters(bot).where((id) => !bot.unit(id)!.isAir).toList());
         final stage = stageOf(bot);
         final targets = stage == 'guns'

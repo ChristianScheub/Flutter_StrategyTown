@@ -131,17 +131,21 @@ void main() {
       if (stageOf(b) != 'port') {
         smart(b);
         walkers = [for (final u in b.mine(UnitType.marines).take(3)) u.id];
+        // They cross while the fleet is fought, to be quick once the radar is dark and the siege army still waits.
+        if (stageOf(b) == 'corridor') ferry(b, walkers, load: 8, land: 28);
         return;
       }
       b.march(b.mine(UnitType.carrier).single.id, at(26, 3));
       final rockets = [for (final id in group(b, 'rockets')) b.unit(id)!.position];
+      // The stealth aircraft move over to the carrier and strike the launchers from there.
+      final carrier = b.mine(UnitType.carrier).single.position;
       for (final u in b.mine().where((u) => u.type == UnitType.stealthFighter || u.type == UnitType.stealthBomber)) {
         if (rockets.isEmpty) break;
-        b.march(u.id, rockets.first);
-        for (var shot = 0; shot < 4; shot++) {
-          if (!group(b, 'rockets').any((id) => b.run(Attack(b.me, u.id, b.unit(id)!.position)))) break;
+        if (u.position != carrier) {
+          b.run(AirRelocate(b.me, [u.id], carrier));
+          continue;
         }
-        b.march(u.id, at(26, 3));
+        b.fly(u.id, first: rockets, only: true);
       }
       ferry(b, walkers, load: 8, land: 28);
       for (final (i, id) in walkers.indexed) {

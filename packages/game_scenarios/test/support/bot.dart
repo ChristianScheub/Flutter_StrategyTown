@@ -15,6 +15,9 @@ class Bot {
   }
 
   GameState state;
+
+  /// Whether [strike] leaves the aircraft at home: a player who gives them their orders one by one.
+  bool holdAir = false;
   final orchestrator = TurnOrchestrator();
   String get me => ScenarioStart.humanId;
   Verdict? get verdict => state.scenario!.objectives!.verdict;
@@ -31,10 +34,23 @@ class Bot {
 
   static int distance(Position a, Position b) => (a.x - b.x).abs() + (a.y - b.y).abs();
 
-  /// Moves [id] as far towards [target] (or a tile beside it) as this turn reaches.
+  /// Moves [id] as far towards [target] (or a tile beside it) as this turn reaches. An aircraft that lives on a base
+  /// does not march: it takes an order ([fly], AirRelocate).
   void march(String id, Position target) {
     final u = unit(id);
-    if (u == null || u.position == target) return;
+    if (u != null && !AirBases.isBased(u)) _move(u, target);
+  }
+
+  /// The old movement of aircraft, for the two things no order does yet: the drop of mission ike_09 (its drop zones are
+  /// out of a transport plane's radius and unseen) and the drone that has to reach the town of mission varga_05.
+  void marchAircraft(String id, Position target) {
+    final u = unit(id);
+    if (u != null) _move(u, target);
+  }
+
+  void _move(Unit u, Position target) {
+    if (u.position == target) return;
+    final id = u.id;
     var path = PathFinder.path(state, u, target);
     for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]) {
       path ??= PathFinder.path(state, u, Position(x: target.x + dx, y: target.y + dy));
@@ -48,6 +64,11 @@ class Bot {
   /// Every fighter of [group] attacks what it can reach, weakest first.
   void strike([Iterable<String>? group]) {
     for (final id in group ?? [for (final u in mine()) if (u.isCombatUnit) u.id]) {
+      final flyer = unit(id);
+      if (flyer != null && AirBases.isBased(flyer)) {
+        if (!holdAir) fly(id);
+        continue;
+      }
       for (var shot = 0; shot < 4; shot++) {
         final u = unit(id);
         if (u == null) break;
@@ -57,6 +78,21 @@ class Bot {
         ]..sort((a, b) => a.$2.compareTo(b.$2));
         if (!targets.any((t) => run(Attack(me, id, t.$1)))) break;
       }
+    }
+  }
+
+  /// The aircraft [id] attacks from its base: the first of [first] it can, else the weakest within its radius. A badly
+  /// hurt one stays at home. With [only], it flies against [first] and nothing else.
+  void fly(String id, {Iterable<Position> first = const [], bool only = false}) {
+    final u = unit(id);
+    if (u == null || u.actionsLeft <= 0 || u.currentHealth <= u.maxHealth ~/ 2) return;
+    final radius = AirFlight.radiusOf(state, u);
+    final others = [
+      for (final o in state.units) if (o.ownerID != me && distance(o.position, u.position) <= radius) (o.position, o.currentHealth),
+      for (final b in state.buildings) if (b.ownerID != me && distance(b.position, u.position) <= radius) (b.position, 1000 + b.currentHealth),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+    for (final target in [...first, if (!only) for (final o in others) o.$1]) {
+      if (distance(target, u.position) <= radius && run(AirAttack(me, [id], target))) return;
     }
   }
 

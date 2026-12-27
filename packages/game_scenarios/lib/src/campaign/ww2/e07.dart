@@ -19,7 +19,7 @@ final airWar = mission(
       .rows,
   sides: [
     player([
-      city(5, 12, level: 3), library(4, 12), barracks(5, 10), Piece.building(BuildingType.airfield, 7, 12, level: 4),
+      city(5, 12, level: 3), library(4, 12), barracks(5, 10), Piece.building(BuildingType.airfield, 7, 12, level: 7),
       Piece.building(BuildingType.harbour, 9, 16), farm(2, 9), farm(2, 12), farm(2, 15),
       unit(UnitType.commander, 6, 12, 'army'),
       ...block(UnitType.fighter, 8, 6, 8, wide: 2, tag: 'air'),
@@ -32,6 +32,7 @@ final airWar = mission(
     scripted('coast', 'Coast fighters', SeatRole.guard, [
       for (final (x, y) in _fields) ...[
         Piece.building(BuildingType.airfield, x, y),
+        Piece.building(BuildingType.flakTower, x + 2, y, level: 6),
         ...block(UnitType.fighter, x, y - 1, 1, tag: 'coast$y'), ...block(UnitType.fighter, x, y + 1, 1, tag: 'coast$y'),
         ...block(UnitType.fighter, x + 1, y < 12 ? y - 1 : y + 1, 2, wide: 2, tag: 'coast$y'),
         // The flak stays by its field.
@@ -39,7 +40,7 @@ final airWar = mission(
       ],
     ], ww2Techs, enemyFood),
     scripted('battery', 'Coastal battery', SeatRole.guard, [
-      ...block(UnitType.howitzer, 17, 11, 4, wide: 2, tag: 'battery'),
+      ...block(UnitType.howitzer, 17, 11, 6, wide: 2, tag: 'battery'),
       for (final (x, y) in const [(15, 12), (16, 12), (19, 11), (19, 12)]) Piece.unit(UnitType.machineGunTeam, x, y),
     ], ww2Techs, enemyFood),
     scripted('boats', 'Fast boats', SeatRole.assault, const [], ww2Techs, enemyFood),

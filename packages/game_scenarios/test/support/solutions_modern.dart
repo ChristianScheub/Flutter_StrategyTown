@@ -60,11 +60,9 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
       },
   'varga_03': () => (bot) {
         final enemies = foes(bot, {'ridge', 'ford', 'third'});
-        sortie(bot, enemies, at(7, 14));
-        final near = [for (final p in enemies) if (p.x <= 26 && p.x > 4) p];
-        hunt(bot, [for (final id in ground(bot)) if (stageOf(bot) != 'breakout' || bot.unit(id)!.type != UnitType.motorizedInfantry) id],
-            near.isNotEmpty ? near : [at(16, 6), at(16, 17)]);
-        // The infantry holds the city, whose raiders would come from the west; the commander stays with it.
+        // The flak comes first: without it the drones strike at their ease.
+        final flak = [for (final u in bot.state.units) if (u.ownerID != bot.me && u.type == UnitType.mobileFlak && u.position.x <= 26) u.position];
+        sortie(bot, flak.isNotEmpty ? flak : enemies, at(7, 14));
         final raid = [for (final id in group(bot, 'raid')) bot.unit(id)!.position];
         final home = [
           if (stageOf(bot) == 'breakout')
@@ -77,7 +75,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
             bot.march(id, at(3 + i % 3, 9 + i));
           }
         }
-        guardHome(bot, [for (final id in ground(bot)) if (!home.contains(id)) id]);
+        together(bot, [for (final id in ground(bot)) if (!home.contains(id)) id], {'ridge', 'ford', 'third'}, at(14, 12), bold: true);
       },
   'varga_04': () => (bot) {
         // The ships stay between the supply ships and whatever comes; the missile submarine is hunted once it is in.
@@ -90,9 +88,10 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
       },
   'varga_05': () => (bot) {
         if (stageOf(bot) == 'check') {
-          for (final id in group(bot, 'eyes')) {
-            bot.march(id, at(16, 9));
-          }
+          // One recon drone looks, the others stay on the field, ready for their orders. The goal still asks for a drone
+          // in the town itself, so this one flies there the old way.
+          final nearest = group(bot, 'eyes').reduce((a, b) => bot.unit(a)!.position.x >= bot.unit(b)!.position.x ? a : b);
+          bot.marchAircraft(nearest, at(14, 9));
           return;
         }
         final launchers = [for (final id in group(bot, 'launchers')) bot.unit(id)!.position];
@@ -111,7 +110,11 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         // A party comes in from the west for the headquarters: the commander leaves it in time and joins the army.
         final commander = bot.mine(UnitType.commander).firstOrNull;
         if (commander != null && stage == 'post') bot.march(commander.id, at(8, 4));
-        hunt(bot, ground(bot), enemies.isNotEmpty ? enemies : (stage == 'relay' ? buildingsAt(bot, [(20, 6)]) : foes(bot, {'jammer', 'brigade'})));
+        if (stage == 'post' && enemies.length > 8) {
+          together(bot, ground(bot), {'brigade', 'jammer', 'ambush'}, at(20, 12), bold: true);
+        } else {
+          hunt(bot, ground(bot), enemies.isNotEmpty ? enemies : (stage == 'relay' ? buildingsAt(bot, [(20, 6)]) : foes(bot, {'jammer', 'brigade'})));
+        }
       },
   'varga_07': () => (bot) {
         final batteries = [for (final g in ['north', 'south']) for (final id in group(bot, g)) bot.unit(id)!.position];
@@ -165,7 +168,7 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
         final commander = bot.mine(UnitType.commander).firstOrNull;
         if (stage == 'blind') {
           final radar = [for (final id in group(bot, 'radar')) bot.unit(id)!.position];
-          sortie(bot, radar, at(6, 16));
+          sortie(bot, radar, at(6, 16), only: true);
           hunt(bot, escorts(bot), radar);
           for (final (i, id) in escorts(bot).indexed) {
             if (radar.isNotEmpty) bot.march(id, at(18, radar[i % radar.length].y));
@@ -173,14 +176,15 @@ final Map<String, void Function(Bot bot) Function()> modernSolutions = {
           bot.strike();
         } else if (stage == 'corridor') {
           final navy = foes(bot, {'navy'});
-          sortie(bot, navy.isNotEmpty ? navy : foes(bot, {'battery'}), at(6, 16));
+          // Only at these: a siege army that is struck comes out at once.
+          sortie(bot, navy.isNotEmpty ? navy : foes(bot, {'battery'}), at(6, 16), only: true);
           hunt(bot, escorts(bot), navy.isNotEmpty ? navy : [at(15, 8)]);
           for (final (i, id) in group(bot, 'people').indexed) {
             bot.march(id, at(9 + i % 5, 2 + i ~/ 5));
           }
         } else {
           final rockets = [for (final id in group(bot, 'rockets')) bot.unit(id)!.position];
-          sortie(bot, rockets.isNotEmpty ? rockets : foes(bot, {'siege'}), at(6, 16));
+          sortie(bot, rockets.isNotEmpty ? rockets : foes(bot, {'siege'}), at(6, 16), only: rockets.isNotEmpty);
           final troops = ground(bot);
           ferry(bot, troops, load: 8, land: 28);
           final landed = ashore(bot, troops, 27);

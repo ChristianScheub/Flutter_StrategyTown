@@ -18,7 +18,7 @@ final swarms = mission(
       .rows,
   sides: [
     player([
-      city(5, 12, level: 4), library(4, 12), barracks(5, 10), airbase(7, 14), farm(2, 10), farm(2, 12), farm(2, 13),
+      city(5, 12, level: 4), library(4, 12), barracks(5, 10), airbase(7, 14), airbase(4, 16), farm(2, 10), farm(2, 12), farm(2, 13),
       unit(UnitType.commander, 8, 12, 'commander'),
       ...block(UnitType.reconDrone, 7, 3, 4, wide: 4),
       ...block(UnitType.combatDrone, 7, 17, 8, wide: 4),
@@ -52,11 +52,11 @@ final swarms = mission(
     triggers: [
       // Both columns drive in over the eastern edge.
       Trigger('ridge', const RoundReached(1), [
-        Spawn('ridge', [...wave(UnitType.mainBattleTank, 34, 3, 2, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 5, 4, wide: 1)], tag: 'ridgeColumn'),
+        Spawn('ridge', [...wave(UnitType.mainBattleTank, 34, 3, 5, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 5, 4, wide: 1)], tag: 'ridgeColumn'),
       ], warning: 2),
       Trigger('ford', const RoundReached(4), [
         Spawn('ford', [
-          ...wave(UnitType.mainBattleTank, 34, 17, 2, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 19, 4, wide: 1),
+          ...wave(UnitType.mainBattleTank, 33, 17, 5, wide: 1), ...wave(UnitType.motorizedInfantry, 34, 19, 4, wide: 1),
           ...wave(UnitType.mobileFlak, 34, 15, 2, wide: 1),
         ], tag: 'fordColumn'),
       ], warning: 2),
