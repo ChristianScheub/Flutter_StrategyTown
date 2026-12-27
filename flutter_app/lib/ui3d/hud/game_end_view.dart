@@ -215,12 +215,15 @@ class GameEndData {
     final id = state.scenario?.id;
     if (progress == null || id == null) return const [];
     final definition = ObjectiveLibrary.of(id);
-    // As the game stood in the round that was judged: the enemy's turn ends a round after the verdict.
+    // As the game stood in the round that was judged: the enemy's turn ends a round after the verdict. A verdict at the
+    // end of a round was judged with the next round already counted, so that is asked where the first finds nothing.
     final round = progress.verdict?.round ?? state.turn;
     final view = ObjectiveView(state.copyWith(turn: round), progress, round);
-    for (var i = 0; i < definition.defeat.length; i++) {
-      if (!definition.defeat[i].holds(view)) continue;
-      final line = tr('campaign:$id.lose.${i + 1}', fallback: '');
+    final held = [view, ObjectiveView(state, progress, round)]
+        .expand((v) => [for (var i = 0; i < definition.defeat.length; i++) if (definition.defeat[i].holds(v)) i])
+        .firstOrNull;
+    if (held != null) {
+      final line = tr('campaign:$id.lose.${held + 1}', fallback: '');
       return line.isEmpty ? const [] : [tr('gameEnd:failedBecause'), line];
     }
     final limit = definition.roundLimit;

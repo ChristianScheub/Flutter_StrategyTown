@@ -32,6 +32,31 @@ void main() {
     expect(GameEndData.of(lost(small)).why, contains('You lost because:\nFewer than 12 units are left'));
   });
 
+  test('a mission lost by waiting out its round says so', () {
+    for (final (id, line) in [('frederick_03', 'Round 15 ends, the Saxons unbeaten'), ('napoleon_03', null)]) {
+      var s = ScenarioStart.build(Campaign.byId(id)!.resolve(const GameSetup()), worldSeed: 1).state;
+      for (var i = 0; i < 40 && !s.isGameOver; i++) {
+        s = TurnService.finishRound(s);
+      }
+      expect(s.isGameOver, isTrue, reason: id);
+      final why = GameEndData.of(s).why;
+      expect(why, contains('You lost because:\n'), reason: id);
+      if (line != null) expect(why, contains(line), reason: id);
+    }
+  });
+
+  test('a verdict before the round ends names what held then, not what the round that began would add', () {
+    var s = ScenarioStart.build(Campaign.byId('frederick_03')!.resolve(const GameSetup()), worldSeed: 1).state;
+    for (var i = 0; i < 40 && !s.isGameOver; i++) {
+      s = TurnService.finishRound(s);
+    }
+    // As it stands after the army fell in the enemy's turn of round 15: judged in 15, the game already in 16.
+    final objectives = s.scenario!.objectives!;
+    final fallen = s.copyWith(units: [for (final u in s.units) if (u.ownerID != s.currentPlayerId) u]);
+    expect(objectives.verdict!.round, 15);
+    expect(GameEndData.of(fallen).why, contains('Fewer than 8 units are left'));
+  });
+
   test('the texts of the crossing name the units and rounds the rules ask for', () {
     final mission = Campaign.byId('foch_01')!.objectives!;
     final closing = mission.triggers.firstWhere((t) => t.id == 'closing');

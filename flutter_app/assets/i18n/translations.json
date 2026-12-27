@@ -15920,7 +15920,7 @@
         },
         "lose": {
           "1": "Dein Feldherr fällt",
-          "2": "Vor dem Ring weniger als 8 Soldatentrupps übrig sind",
+          "2": "Vor Ringschluss weniger als 8 Soldatentrupps übrig sind",
           "3": "Weniger als 15 Kämpfer übrig sind"
         },
         "act": {
@@ -16750,7 +16750,7 @@
           "camp": "Reiter sind schnell, aber verwundbar: Triff die Wachen zuerst mit deinen Schützen."
         },
         "lose": {
-          "1": "Börtes Wagen wird zerstört",
+          "1": "Börtes Wagen zerstört wird",
           "2": "Kein Kämpfer mehr übrig ist"
         }
       },
@@ -17856,8 +17856,8 @@
           "fighters": "Erst die Jäger, dann die Bomber auf die Plätze."
         },
         "lose": {
-          "1": "Dein Hafen wird zerstört",
-          "2": "Dein Flugplatz wird zerstört",
+          "1": "Dein Hafen zerstört wird",
+          "2": "Dein Flugplatz zerstört wird",
           "3": "Dein Feldherr fällt"
         }
       },
@@ -17905,7 +17905,7 @@
         },
         "lose": {
           "1": "Weniger als 6 Fallschirmjäger übrig sind",
-          "2": "Ein Turm wird zerstört",
+          "2": "Ein Turm zerstört wird",
           "3": "Weniger als 4 Landungstruppen übrig sind"
         }
       },
@@ -17962,7 +17962,7 @@
           "helicopters": "Hubschrauber jagen die Boote; Zerstörer jagen U-Boote."
         },
         "lose": {
-          "1": "Dein Radarturm wird zerstört",
+          "1": "Dein Radarturm zerstört wird",
           "2": "Dein Feldherr fällt"
         }
       },
