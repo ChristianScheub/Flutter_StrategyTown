@@ -112,7 +112,10 @@ class GameMap3D extends StatefulWidget {
   final (Position, int)? flight;
 
   /// See [MapDescription.patrolAreas].
-  final List<(Position, bool)> patrolAreas;
+  final List<(Position, bool, int)> patrolAreas;
+
+  /// See [MapDescription.airAim].
+  final Position? airAim;
 
   /// Planned ways of own travelling units (a line with the turn stops).
   final List<TravelRoute> travelRoutes;
@@ -250,6 +253,7 @@ class GameMap3D extends StatefulWidget {
     this.travelDestinations = const [],
     this.flight,
     this.patrolAreas = const [],
+    this.airAim,
     this.travelRoutes = const [],
     this.exploreMarks = const [],
     this.settlerSites = const [],
@@ -348,6 +352,7 @@ class GameMap3D extends StatefulWidget {
         travelDestinations: map.travelDestinations,
         flight: map.flight,
         patrolAreas: map.patrolAreas,
+        airAim: map.airAim,
         travelRoutes: map.travelRoutes,
         exploreMarks: map.exploreMarks,
         settlerSites: map.settlerSites,
@@ -1987,6 +1992,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
           goals: widget.travelDestinations,
           flight: widget.flight,
           patrolAreas: widget.patrolAreas,
+          airAim: widget.airAim,
           exploring: [for (final m in widget.exploreMarks) (m.from, m.target)],
           founding: widget.founding,
           settlerSites: widget.settlerSites,

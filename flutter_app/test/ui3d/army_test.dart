@@ -32,6 +32,22 @@ void main() {
       expect(o.ready.first.label, 'Near (15, 15)');
     });
 
+    test('aircraft in the field are listed with their base; two bases of one name are numbered', () {
+      final bases = [const Position(x: 14, y: 14), const Position(x: 17, y: 14)];
+      final s = world(testMap(), [
+        for (final (i, at) in bases.indexed) ...[
+          unitAt(UnitType.carrier, at.x, at.y, id: 'c$i'),
+          unitAt(UnitType.fighter, at.x, at.y, id: 'f$i'),
+        ],
+      ], buildings: [city]);
+      final ready = ArmyOverview.of(s, known: {for (final u in s.units) u.id}, reminders: const ArmyReminders(idleWorkers: false)).ready;
+      final decks = ready.where((p) => p.label.startsWith('Aircraft carrier')).toList();
+      expect([for (final p in decks) p.label], ['Aircraft carrier 1', 'Aircraft carrier 2']);
+      expect([for (final p in decks) p.center], bases);
+      // (the carriers themselves stand on the same tiles, in the group at sea: the sheet tells the rows apart)
+      expect({for (final p in ready) (p.center, p.label)}, hasLength(ready.length));
+    });
+
     test('idle workers are told only while that reminder is on', () {
       final s = world(testMap(), [...squad(UnitType.farmer, 2, 5, 5, 'w')], buildings: [city]);
       final on = ArmyOverview.of(s);

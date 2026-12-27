@@ -153,7 +153,10 @@ class SceneOverlay {
   final (Position, int)? flight;
 
   /// See [MapDescription.patrolAreas].
-  final List<(Position, bool)> patrolAreas;
+  final List<(Position, bool, int)> patrolAreas;
+
+  /// See [MapDescription.airAim].
+  final Position? airAim;
 
   /// See [GameMap3D.goalAreas].
   final List<Area> goalAreas;
@@ -207,6 +210,7 @@ class SceneOverlay {
     this.arrivals = const [],
     this.flight,
     this.patrolAreas = const [],
+    this.airAim,
     this.goalAreas = const [],
     this.named = const [],
     this.signs = const [],
@@ -503,14 +507,15 @@ class ScenePainter extends CustomPainter {
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
       if (overlay.rallyFlags.isNotEmpty || overlay.rallyPath.isNotEmpty) _rally(canvas);
       if (overlay.goalAreas.isNotEmpty) _goalAreas(canvas);
-      for (final (centre, own) in overlay.patrolAreas) {
-        _airRim(canvas, centre, AirApproach.interceptRadius, own ? AirBaseView.ownPatrol : AirBaseView.enemyPatrol,
+      for (final (centre, own, radius) in overlay.patrolAreas) {
+        _airRim(canvas, centre, radius, own ? AirBaseView.ownPatrol : AirBaseView.enemyPatrol,
             const [(0.12, 0.38), (0.62, 0.88)]);
       }
       // (dashes and dots, unlike a mission goal, a border or a patrol)
       if (overlay.flight case (final centre, final radius)) {
         _airRim(canvas, centre, radius, const Color(0xFFFFFFFF), const [(0.05, 0.55), (0.78, 0.8)]);
       }
+      if (overlay.airAim case final aim?) _airAim(canvas, aim);
       if (overlay.waiting.isNotEmpty) _waiting(canvas);
       if (overlay.named.isNotEmpty) _named(canvas);
       if (overlay.arrivals.isNotEmpty) _arrivals(canvas);
@@ -1531,6 +1536,23 @@ class ScenePainter extends CustomPainter {
         for (final (a, b) in pieces) {
           canvas.drawLine(Offset.lerp(from, to, a)!, Offset.lerp(from, to, b)!, paint);
         }
+      }
+    }
+  }
+
+  /// A light crosshair with a dark rim on the ground of [p].
+  void _airAim(Canvas canvas, Position p) {
+    final k = 1 / (camera.zoom <= 0 ? 1.0 : camera.zoom);
+    final at = _groundOf(p);
+    for (final (color, width) in const [(Color(0xCC000000), 4.5), (Color(0xFFFFFFFF), 2.0)]) {
+      final paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width * k;
+      canvas.drawCircle(at, 11 * k, paint);
+      for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
+        canvas.drawLine(at + d * (7 * k), at + d * (17 * k), paint);
       }
     }
   }

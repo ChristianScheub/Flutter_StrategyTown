@@ -41,8 +41,11 @@ class HangarSection extends StatefulWidget {
   /// The card of one aircraft (its values, to upgrade or disband it).
   final void Function(String unitId) onUnit;
 
+  /// Sends the carrier under the hangar to another tile (null: the base is no carrier of one's own that can move).
+  final VoidCallback? onMove;
+
   const HangarSection(
-      {super.key, required this.state, required this.base, this.initialType, this.exploring = const {}, required this.onOrder, required this.onUnit, this.onBuild});
+      {super.key, required this.state, required this.base, this.initialType, this.exploring = const {}, required this.onOrder, required this.onUnit, this.onBuild, this.onMove});
 
   /// The orders the screens offer so far.
   /// Shows what the base can train (none: it cannot, or has no free seat).
@@ -155,23 +158,37 @@ class _HangarSectionState extends State<HangarSection> {
               child: Text(context.t('air:order.${order.name}')),
             ),
     ];
-    final actions = [...squad, ...orders, ?build];
+    final move = widget.onMove == null
+        ? null
+        : FilledButton(
+            key: const ValueKey('air-move'),
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+            onPressed: widget.onMove,
+            child: Text(context.t('air:move')));
+    final actions = [...squad, ...orders, ?move, ?build];
     final empty = Text(context.t('air:empty'), style: const TextStyle(color: HudStyle.muted, fontSize: 12.5));
     Widget sideways(List<Widget> children) => EdgeFadeRow(
         builder: (controller) => SingleChildScrollView(
             controller: controller, scrollDirection: Axis.horizontal, child: Row(children: children)));
-    // Sideways on a phone: one row, so that types and orders are seen together.
+    // Sideways on a phone: the types with how many fly, and the orders under them, over the whole width. With very
+    // large text there is height for one row only.
     if (low) {
-      return Row(key: const ValueKey('hangar'), children: [
-        Expanded(
-            child: sideways([
-          if (!short) Padding(padding: const EdgeInsets.only(right: 8), child: title),
-          if (all.isEmpty) empty else ...chips,
-        ])),
-        if (actions.isNotEmpty) ...[
-          const SizedBox(width: 6),
-          Flexible(child: sideways(actions)),
-        ],
+      final types = sideways([
+        if (!short) Padding(padding: const EdgeInsets.only(right: 8), child: title),
+        if (all.isEmpty) empty else ...chips,
+      ]);
+      final commands = _spaced([...orders, ?move, ?build]);
+      // (how many fly is never scrolled away: else all of them are sent unnoticed)
+      if (short) {
+        return Row(key: const ValueKey('hangar'), children: [
+          Expanded(child: types),
+          ...squad,
+          if (commands.isNotEmpty) ...[const SizedBox(width: 6), Flexible(child: sideways(commands))],
+        ]);
+      }
+      return Column(key: const ValueKey('hangar'), mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [Expanded(child: types), ...squad]),
+        if (commands.isNotEmpty) ...[const SizedBox(height: 4), Align(alignment: Alignment.centerRight, child: sideways(commands))],
       ]);
     }
     return Column(
@@ -192,7 +209,7 @@ class _HangarSectionState extends State<HangarSection> {
                 spacing: 6,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                children: [...orders, ?build]),
+                children: [...orders, ?move, ?build]),
           ],
         ],
       ],

@@ -62,7 +62,12 @@ class AirLiftBar extends StatelessWidget {
                 style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
                 onPressed: onNext,
                 child: Text(context.t('air:next'))),
-            TextButton(onPressed: onCancel, child: Text(context.t('common:cancel'))),
+            IconButton(
+                key: const ValueKey('liftCancel'),
+                tooltip: context.t('common:cancel'),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: onCancel,
+                icon: const Icon(Icons.close, color: HudStyle.text)),
           ]),
         ]),
       );
