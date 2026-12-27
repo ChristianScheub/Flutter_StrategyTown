@@ -76,12 +76,24 @@ class AirPreviewCard extends StatelessWidget {
       onPressed: result.ok ? onConfirm : null,
       child: Text(context.t('air:confirm.${draft.order.name}')),
     );
+    // (flat with large text: the number beside a plane, so that the button under it stays whole)
+    final terse = low && MediaQuery.textScalerOf(context).scale(13) > 17;
+    final label = escorts.isEmpty ? '' : context.t('air:escorts', args: {'count': draft.escorts});
     final stepper = escorts.isEmpty
         ? null
         : Row(mainAxisSize: MainAxisSize.min, children: [
-            Flexible(
-                child: Text(context.t('air:escorts', args: {'count': draft.escorts}),
-                    key: const ValueKey('escorts'), style: const TextStyle(color: HudStyle.text, fontSize: 13))),
+            if (terse)
+              Semantics(
+                  label: label,
+                  excludeSemantics: true,
+                  child: Row(key: const ValueKey('escorts'), mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.flight, size: 18, color: HudStyle.muted),
+                    Text(' ${draft.escorts}', style: const TextStyle(color: HudStyle.text, fontSize: 13)),
+                  ]))
+            else
+              Flexible(
+                  child: Text(label,
+                      key: const ValueKey('escorts'), style: const TextStyle(color: HudStyle.text, fontSize: 13))),
             _step(context, Icons.remove, draft.escorts > 0 ? () => onEscorts(draft.escorts - 1) : null, 'air:fewer'),
             _step(context, Icons.add, draft.escorts < escorts.length ? () => onEscorts(draft.escorts + 1) : null,
                 'air:more'),
