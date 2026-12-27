@@ -23,9 +23,24 @@ class AirHit extends Equatable {
   final int damage;
   final bool killed;
 
+  /// The people who saw [at] when it happened (only kept in a flight record).
+  final List<String> witnesses;
+
+  AirHit seenBy(List<String> players) => AirHit(
+      shooterId: shooterId,
+      shooterOwner: shooterOwner,
+      shooterType: shooterType,
+      targetId: targetId,
+      targetOwner: targetOwner,
+      targetType: targetType,
+      at: at,
+      damage: damage,
+      killed: killed,
+      witnesses: players);
+
   @override
   List<Object?> get props =>
-      [shooterId, shooterOwner, shooterType, targetId, targetOwner, targetType, at, damage, killed];
+      [shooterId, shooterOwner, shooterType, targetId, targetOwner, targetType, at, damage, killed, witnesses];
 
   Map<String, dynamic> toJson() => {
         'by': shooterId,
@@ -38,6 +53,7 @@ class AirHit extends Equatable {
         'y': at.y,
         'damage': damage,
         if (killed) 'killed': true,
+        if (witnesses.isNotEmpty) 'seen': witnesses,
       };
 
   factory AirHit.fromJson(Map<String, dynamic> json) => AirHit(
@@ -50,6 +66,7 @@ class AirHit extends Equatable {
         at: Position(x: json['x'] as int, y: json['y'] as int),
         damage: json['damage'] as int,
         killed: json['killed'] == true,
+        witnesses: [...(json['seen'] as List<dynamic>? ?? const []).cast<String>()],
       );
 
   const AirHit({
@@ -62,6 +79,7 @@ class AirHit extends Equatable {
     required this.at,
     required this.damage,
     required this.killed,
+    this.witnesses = const [],
   });
 }
 
@@ -91,6 +109,10 @@ class AirFlightRecord extends Equatable {
   final Position to;
   final List<AirHit> hits;
 
+  /// The people who saw the base and the target when it flew (with fog of war).
+  final List<String> sawFrom;
+  final List<String> sawTo;
+
   const AirFlightRecord({
     required this.round,
     required this.owner,
@@ -100,10 +122,12 @@ class AirFlightRecord extends Equatable {
     required this.from,
     required this.to,
     this.hits = const [],
+    this.sawFrom = const [],
+    this.sawTo = const [],
   });
 
   @override
-  List<Object?> get props => [round, owner, order, unitType, count, from, to, hits];
+  List<Object?> get props => [round, owner, order, unitType, count, from, to, hits, sawFrom, sawTo];
 
   Map<String, dynamic> toJson() => {
         'round': round,
@@ -116,6 +140,8 @@ class AirFlightRecord extends Equatable {
         'toX': to.x,
         'toY': to.y,
         if (hits.isNotEmpty) 'hits': [for (final h in hits) h.toJson()],
+        if (sawFrom.isNotEmpty) 'sawFrom': sawFrom,
+        if (sawTo.isNotEmpty) 'sawTo': sawTo,
       };
 
   factory AirFlightRecord.fromJson(Map<String, dynamic> json) => AirFlightRecord(
@@ -127,5 +153,7 @@ class AirFlightRecord extends Equatable {
         from: Position(x: json['x'] as int, y: json['y'] as int),
         to: Position(x: json['toX'] as int, y: json['toY'] as int),
         hits: [for (final h in (json['hits'] as List<dynamic>? ?? const [])) AirHit.fromJson(h as Map<String, dynamic>)],
+        sawFrom: [...(json['sawFrom'] as List<dynamic>? ?? const []).cast<String>()],
+        sawTo: [...(json['sawTo'] as List<dynamic>? ?? const []).cast<String>()],
       );
 }

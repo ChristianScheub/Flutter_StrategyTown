@@ -42,7 +42,7 @@ class CombatRules {
 
   /// The hostile unit [attacker] would hit on [pos]: it must be allowed to
   /// (aircraft only by anti-air units), and fighters pick aircraft first.
-  static Unit? targetAt(GameState state, Unit attacker, Position pos) {
+  static Unit? targetAt(GameState state, Unit attacker, Position pos, {Set<String>? hidden}) {
     final x = pos.x, y = pos.y;
     // The first aircraft standing there, else the first unit: what the sort
     // below gives as long as it sorts by insertion (up to 32 entries, where
@@ -57,9 +57,11 @@ class CombatRules {
     final here = _order;
     // A player cannot target what its side does not see (6.2.2 rule 8): the stealth units that no detector of the attacker's side found
     // are left out, whoever asks (the rules choose on the real state). Empty, and no look at all, when no stealth unit is on the map.
-    final concealed = StealthRules.anyStealth(units)
-        ? StealthRules.concealedFrom(state, Vision.sideOf(state, attacker.ownerID))
-        : const <String>{};
+    // [hidden] is asked by a flight: what is concealed from it is settled from its base, not from next to the target.
+    final concealed = hidden ??
+        (StealthRules.anyStealth(units)
+            ? StealthRules.concealedFrom(state, Vision.sideOf(state, attacker.ownerID))
+            : const <String>{});
     // Units of one owner stand together on a tile: the war check is made
     // once per run of owners.
     String? lastOwner;
@@ -441,16 +443,16 @@ class CombatRules {
   /// (by melee units only; ranged units can only hit units and walls).
   /// An attack uses up all remaining action points.
   static ActionResult attack(
-      GameState state, String playerId, String unitId, Position target) {
+      GameState state, String playerId, String unitId, Position target, {Set<String>? hidden}) {
     // Patrolling aircraft are where their patrol is.
     final there = AirPatrols.deployed(state);
-    final result = _attack(there, playerId, unitId, target);
+    final result = _attack(there, playerId, unitId, target, hidden);
     if (identical(there, state)) return result;
     return result.ok ? ActionResult.ok(AirPatrols.recalled(result.state, state)) : ActionResult.fail(state, result.error!);
   }
 
   static ActionResult _attack(
-      GameState state, String playerId, String unitId, Position target) {
+      GameState state, String playerId, String unitId, Position target, Set<String>? hidden) {
     final (unit, err) = RuleLookup.ownedUnit(state, playerId, unitId);
     if (unit == null) return ActionResult.fail(state, err!);
     if (unit.combatCapability == null) {
@@ -469,7 +471,7 @@ class CombatRules {
     }
 
     GameState next;
-    final defender = targetAt(state, unit, target);
+    final defender = targetAt(state, unit, target, hidden: hidden);
     // A unit that fires at passing aircraft has one shot a round, whether it takes it on the way or with this attack.
     final flak = defender != null && defender.isAir && AirDefence.units.contains(unit.type);
     if (flak && (state.shotsUsed[unitId] ?? 0) > 0) return ActionResult.fail(state, ActionError.cannotAct);

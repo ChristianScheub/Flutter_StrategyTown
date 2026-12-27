@@ -7,6 +7,7 @@ import '../../models/units/unit.dart';
 import '../action_result.dart';
 import '../combat_rules.dart';
 import '../fog_of_war.dart';
+import '../stealth_rules.dart';
 import '../territory_rules.dart';
 import 'air_flight.dart';
 import 'air_orders.dart';
@@ -65,6 +66,13 @@ class AirMissions {
   static bool sees(GameState state, String player, Position target) =>
       !state.fogOfWar || Vision.of(state, player).sees(target);
 
+  /// The people who see [at] now: a flight record is told by what was seen when it flew. Empty without fog of war.
+  static List<String> _witnesses(GameState state, Position at) => [
+        if (state.fogOfWar)
+          for (final p in state.playerManager.allPlayers)
+            if (!p.isAI && Vision.of(state, p.id).sees(at)) p.id,
+      ];
+
   /// [state] with the flight noted for the round report.
   static GameState _noted(GameState state, AirOrder order, Unit unit, int count, Position to, AirReport report) =>
       state.copyWith(
@@ -76,7 +84,9 @@ class AirMissions {
               count: count,
               from: unit.position,
               to: to,
-              hits: report.hits)));
+              sawFrom: _witnesses(state, unit.position),
+              sawTo: _witnesses(state, to),
+              hits: [for (final h in report.hits) h.seenBy(_witnesses(state, h.at))])));
 
   /// The aircraft [ids] after their order: spent and at home.
   static GameState _flown(GameState state, Iterable<String> ids, Map<String, Position> bases) {
@@ -110,14 +120,18 @@ class AirMissions {
     if (!knows(state, playerId, target)) return _no(state, ActionError.nothingToAttack);
     // Refused before anything flies when the strike could not do anything.
     final over = path.length > 1 ? path[path.length - 2] : path.first;
-    final tried = _strike(state, playerId, ids.first, over, target);
+    // What is concealed is settled with the aircraft at their base: a flight finds nothing by coming close.
+    final hidden = StealthRules.anyStealth(state.units)
+        ? StealthRules.concealedFrom(AirPatrols.deployed(state), Vision.sideOf(state, playerId))
+        : const <String>{};
+    final tried = _strike(state, playerId, ids.first, over, target, hidden);
     if (!tried.ok) return _no(state, tried.error!);
     final bases = {for (final u in [...squad, ...escorts]) u.id: u.position};
     var (next, report) = AirApproach.fly(state, [...escortIds, ...ids], path, escortIds: escortIds.toSet());
     // The squad strikes one after another; when the target is gone the rest hits what is still there.
     for (final id in ids) {
       if (GameState.unitById(next.units, id) == null) continue;
-      final struck = _strike(next, playerId, id, over, target);
+      final struck = _strike(next, playerId, id, over, target, hidden);
       if (struck.ok) next = AirPatrols.recalled(struck.state, next);
     }
     next = _noted(next, AirOrder.attack, squad.first, squad.length + escorts.length, target, report);
@@ -125,10 +139,11 @@ class AirMissions {
   }
 
   /// The attack of the aircraft [id] from the tile [over] on [target], on the state as deployed.
-  static ActionResult _strike(GameState state, String playerId, String id, Position over, Position target) {
+  static ActionResult _strike(
+      GameState state, String playerId, String id, Position over, Position target, Set<String> hidden) {
     final at = AirPatrols.deployed(state);
     final there = at.copyWith(units: [for (final u in at.units) u.id == id ? u.copyWith(position: over) : u]);
-    return CombatRules.attack(there, playerId, id, target);
+    return CombatRules.attack(there, playerId, id, target, hidden: hidden);
   }
 
   static AirOutcome scout(GameState state, String playerId, List<String> ids, Position target) {

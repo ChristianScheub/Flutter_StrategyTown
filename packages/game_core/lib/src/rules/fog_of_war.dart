@@ -347,8 +347,9 @@ class Perception {
     final flights = view.events.airFlights;
     if (view.patrols.isEmpty && view.reveals.isEmpty && view.shotsUsed.isEmpty && flights.isEmpty) return view;
     final side = Vision.sideOf(real, player);
-    final vision = real.fogOfWar ? Vision.of(real, player) : null;
-    bool sees(Position p) => vision == null || vision.sees(p);
+    // Worked out only when an enemy patrols: the rest is told by what was seen when it happened.
+    Vision? vision;
+    bool sees(Position p) => !real.fogOfWar || (vision ??= Vision.of(real, player)).sees(p);
     final shown = {for (final u in view.units) u.id};
     final known = {...shown, for (final b in view.buildings) b.id};
     final patrols = [for (final p in view.patrols) if (side.contains(p.ownerId) || shown.contains(p.unitId)) p];
@@ -369,30 +370,34 @@ class Perception {
           ? null
           : view.events.copyWith(airFlights: [
               for (final f in flights)
-                if (_knownFlight(f, side, sees) case final seen?) seen,
+                if (_knownFlight(f, side, fog: real.fogOfWar) case final seen?) seen,
             ]),
     );
   }
 
   /// [flight] as [side] knows it: its own in full; one that shot at or was shot at by the side; else one of aircraft
-  /// without a stealth whose base or target the side sees. A base out of sight is not told: the flight then starts where
-  /// it was bound.
-  static AirFlightRecord? _knownFlight(AirFlightRecord flight, Set<String> side, bool Function(Position) sees) {
+  /// without a stealth whose base or target the side saw as it flew. An end out of sight is not told: the flight then
+  /// starts or ends where the side saw or met it.
+  static AirFlightRecord? _knownFlight(AirFlightRecord flight, Set<String> side, {required bool fog}) {
     if (side.contains(flight.owner)) return flight;
-    final met = flight.hits.any((h) => side.contains(h.shooterOwner) || side.contains(h.targetOwner));
-    final open = UnitSpecs.of(flight.unitType).stealth == null && (sees(flight.from) || sees(flight.to));
-    if (!met && !open) return null;
+    bool involved(AirHit h) => side.contains(h.shooterOwner) || side.contains(h.targetOwner);
+    bool saw(List<String> witnesses) => !fog || witnesses.any(side.contains);
+    final sawFrom = saw(flight.sawFrom), sawTo = saw(flight.sawTo);
+    final met = flight.hits.where(involved);
+    final open = UnitSpecs.of(flight.unitType).stealth == null && (sawFrom || sawTo);
+    if (met.isEmpty && !open) return null;
+    final from = sawFrom ? flight.from : (sawTo ? flight.to : met.first.at);
     return AirFlightRecord(
       round: flight.round,
       owner: flight.owner,
       order: flight.order,
       unitType: flight.unitType,
       count: flight.count,
-      from: sees(flight.from) ? flight.from : flight.to,
-      to: flight.to,
+      from: from,
+      to: sawTo ? flight.to : (met.isEmpty ? from : met.last.at),
       hits: [
         for (final h in flight.hits)
-          if (side.contains(h.shooterOwner) || side.contains(h.targetOwner) || sees(h.at)) h,
+          if (involved(h) || saw(h.witnesses)) h,
       ],
     );
   }
@@ -1170,6 +1175,10 @@ class FogRules {
   /// remembers the buildings around the unit or building that acted.
   static GameState afterCommand(GameState before, GameState after, GameCommand command) {
     if (!after.fogOfWar) return after;
+    // What a strike did at its target is remembered, when one of the attackers came through to see it.
+    if (command is AirAttack && command.unitIds.any((id) => GameState.unitById(after.units, id) != null)) {
+      return _remember(after, command.playerId, (p) => p == command.target);
+    }
     final at = _actorPosition(before, after, command);
     if (at == null) return after;
     final reach = _reachAt(after, command.playerId, at);

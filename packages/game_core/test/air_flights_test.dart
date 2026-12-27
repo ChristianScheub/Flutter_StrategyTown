@@ -178,6 +178,15 @@ void main() {
       expect(Perception.remembered(next, 'player').map((m) => m.building.id), contains(barracks.id));
     });
 
+    test('a strike finds no concealed unit by coming close', () {
+      final fighter = unit(UnitType.fighter, 0, 0);
+      final spy = unit(UnitType.spy, 9, 0, 'ai');
+      final s = world(units: [fighter, spy], buildings: [home]);
+      final result = executeCommand(s, AirAttack('player', [fighter.id], pos(9, 0)));
+      expect(result.ok, isFalse);
+      expect(find(result.state, spy)!.currentHealth, spy.currentHealth);
+    });
+
     test('an attack that can do nothing is refused and nothing flies', () {
       final fighter = unit(UnitType.fighter, 0, 0);
       final farm = building(BuildingType.farm, 8, 0, 'ai');

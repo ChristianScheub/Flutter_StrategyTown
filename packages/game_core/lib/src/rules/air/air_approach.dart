@@ -147,14 +147,19 @@ class AirApproach {
     }
 
     // Each surviving escort hits one interceptor once: each another one while there are enough.
-    var turn = 0;
+    final struck = <String, int>{};
     for (final escort in alive().where((f) => escortIds.contains(f.id))) {
       final left = [
         for (final id in fought)
           if (GameState.unitById(s.units, id) case final u?) u,
       ];
       if (left.isEmpty) break;
-      final target = left[turn++ % left.length];
+      // The one hit least so far, the first of those.
+      var target = left.first;
+      for (final other in left) {
+        if ((struck[other.id] ?? 0) < (struck[target.id] ?? 0)) target = other;
+      }
+      struck[target.id] = (struck[target.id] ?? 0) + 1;
       final centre = AirPatrols.of(state, target)!.centre;
       hit(target, CombatSystem.attackDamage(s, escort, target.copyWith(position: centre)), escort.id, escort.ownerID,
           escort.type.name, centre, byTower: false);
