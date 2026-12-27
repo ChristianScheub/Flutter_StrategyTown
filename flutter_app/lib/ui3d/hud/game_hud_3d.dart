@@ -1129,10 +1129,6 @@ class _GameHud3DState extends State<GameHud3D> {
   /// The goals of the mission are open (see [GoalsOpened]).
   bool _goalsOpen = false;
 
-  /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
-  /// move in with it where a notch is. In a low window the open goals stand beside the mini map, where there is room.
-  /// The height of the goals is bounded (a quarter of the screen held upright, not
-  /// quite half held sideways) and ends above the bar; the countdown of captured capitals is left alone.
   /// The mission's act panel or open goals stand beside the mini map (there is no room below it in a low window).
   bool _goalsBeside(Size size) {
     final scenario = _state.scenario;
@@ -1156,6 +1152,10 @@ class _GameHud3DState extends State<GameHud3D> {
     return math.max(120.0, math.min(all, size.width - goalsRight - 8 - 10 - safe.right));
   }
 
+  /// The mission goals (or the capital's countdown) beside the world-map button on the left, under the mini map; they
+  /// move in with it where a notch is. In a low window the open goals stand beside the mini map, where there is room.
+  /// The height of the goals is bounded (a quarter of the screen held upright, not
+  /// quite half held sideways) and ends above the bar; the countdown of captured capitals is left alone.
   Widget? _missionGoals(BuildContext context, {required bool compact, required bool rail, required double drop}) {
     if (widget.missionPanel == null) return null;
     final panel = NotificationListener<GoalsOpened>(
@@ -1177,11 +1177,14 @@ class _GameHud3DState extends State<GameHud3D> {
     const key = ValueKey('missionSpot');
     var top = beside ? drop + safe.top + 64 : under;
     final left = _goalsLeft(size, rail: rail);
-    // On a phone they start under the report chip, unless that would cost them room: then they lie over it.
+    // On a phone the goals (or the countdown) start under the report chip. Only opened mission goals, which can lose
+    // height there, stay where they are when room is short, and lie over it.
     if (compact && !beside && _chipBottom > 0) {
       final below = math.max(under, _chipBottom + 6);
+      final open = mission && (_goalsOpen || ObjectiveLibrary.of(_state.scenario!.id).battle != null);
       final crowded = (_hasSelection || widget.pinned) && size.height < 700;
-      if (!crowded && size.height - below - bar - safe.bottom - 8 >= size.height * (sideways ? 0.45 : 0.25)) top = below;
+      final fits = size.height - below - bar - safe.bottom - 8 >= size.height * (sideways ? 0.45 : 0.25);
+      if (!open || (!crowded && fits)) top = below;
     }
     if (!mission) return Positioned(key: key, top: top, left: left, child: panel);
     final room = size.height - top - bar - safe.bottom - 8;

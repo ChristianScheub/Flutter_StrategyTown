@@ -1420,8 +1420,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     return _known(state).units.where((u) => ids.contains(u.id)).firstOrNull?.position;
   }
 
-  /// How many entries the round report of this round has (null: no report).
-  /// (a round with only weather news has an empty one, see [_reportWidget])
+  /// How many entries the round report of this round has (null: no report; a round with only weather news has an empty
+  /// one, see [_reportWidget]).
   int? _reportCount(GameState state) =>
       _withGift(state, _report)?.entries.length ??
       (state.isCurrentPlayerHuman && !state.isGameOver && WeatherSection.hasNews(state, state.currentPlayerId) ? 0 : null);

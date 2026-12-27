@@ -16,6 +16,8 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'era_world.dart';
+
 const _chip = ValueKey('roundReportChip');
 
 Future<void> _settle(WidgetTester tester, {int frames = 6}) async {
@@ -26,7 +28,7 @@ Future<void> _settle(WidgetTester tester, {int frames = 6}) async {
 }
 
 /// A mission in its second round, so that there is a report.
-Future<ProviderContainer> _game(WidgetTester tester, Size size, {String mission = 'genghis_01'}) async {
+Future<ProviderContainer> _game(WidgetTester tester, Size size, {GameState? start}) async {
   Campaign.install();
   // (the tip about the era would lie over the top of the screen)
   SharedPreferences.setMockInitialValues({'setting_era_coach_seen': true});
@@ -35,9 +37,8 @@ Future<ProviderContainer> _game(WidgetTester tester, Size size, {String mission 
   addTearDown(tester.view.reset);
   final container = ProviderContainer();
   addTearDown(container.dispose);
-  container
-      .read(gameStateProvider.notifier)
-      .loadGameState(ScenarioStart.build(Campaign.byId(mission)!.resolve(const GameSetup()), worldSeed: 1).state);
+  container.read(gameStateProvider.notifier).loadGameState(
+      start ?? ScenarioStart.build(Campaign.byId('genghis_01')!.resolve(const GameSetup()), worldSeed: 1).state);
   await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
@@ -135,6 +136,21 @@ void main() {
       });
     }
   }
+
+  testWidgets('the capital countdown stays under the chip on a low phone, also with a unit selected', (tester) async {
+    final container = await _game(tester, const Size(360, 640), start: eraWorld());
+    await _showChip(tester);
+    final state = container.read(gameStateProvider);
+    // The player holds the capital of a rival: the countdown of it stands on the map.
+    container.read(gameStateProvider.notifier).updateState(state.copyWith(
+        capitalClaims: const [CapitalClaim(loser: 'a', cityId: 'gone', holder: 'h', lastRound: 40)]));
+    await _settle(tester, frames: 3);
+    container.read(gameControllerProvider).selectUnit(state.units.firstWhere((u) => u.ownerID == 'h').id);
+    await _settle(tester, frames: 3);
+    final countdown = tester.getRect(find.byKey(const ValueKey('missionSpot')));
+    expect(tester.getRect(find.byKey(_chip)).overlaps(countdown), isFalse, reason: 'countdown $countdown');
+    await _leave(tester);
+  });
 
   testWidgets('urgent news open the report also after its X', (tester) async {
     final container = await _game(tester, const Size(390, 844));
