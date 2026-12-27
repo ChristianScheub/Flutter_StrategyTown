@@ -189,11 +189,10 @@ void Function(Bot bot) decide(int order) => (bot) {
         bot.march(commander.id, at(bot.state.turn >= order ? 5 : 2, 13));
       }
       final boats = foes(bot, {'boats'});
-      final planes = [for (final id in fighters(bot)) if (bot.unit(id)!.isAir) id];
       final waveIsHere = bot.state.scenario!.objectives!.fired.any((t) => t.endsWith('Boats'));
       if (!waveIsHere || boats.length > 1) {
         // Against the small wave the fleet sails out to where its fighters still reach; the great one it awaits by the harbour.
-        together(bot, [...ships(bot), ...planes], {'boats'}, !waveIsHere ? (order < 12 ? at(8, 15) : at(10, 6)) : at(order < 12 ? 12 : 9, 12), frail: {UnitType.scoutBoat});
+        together(bot, ships(bot), {'boats'}, !waveIsHere ? (order < 12 ? at(8, 15) : at(10, 6)) : at(order < 12 ? 20 : 9, 12), frail: {UnitType.scoutBoat});
         sortie(bot, boats, at(6, 5));
         return;
       }
