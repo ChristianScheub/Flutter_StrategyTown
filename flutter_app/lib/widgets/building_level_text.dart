@@ -24,7 +24,7 @@ class BuildingLevelText {
           args: {'from': _pct(h.boatDiscount), 'to': _pct((up as Harbour).boatDiscount)}),
       Barracks k => tr('buildingLevelText:barracksNext',
           args: {'from': _pct(k.trainingDiscount), 'to': _pct((up as Barracks).trainingDiscount)}),
-      _ when b.type == BuildingType.airfield => _fuelStep(b, up),
+      _ when b.type == BuildingType.airfield => _seatStep(b, up),
       _ when _bonusKind(b.type) != null => tr('buildingLevelText:bonusNext', args: {
           'kind': _bonusKind(b.type)!,
           'from': _pct(_bonusShare(b)),
@@ -50,7 +50,7 @@ class BuildingLevelText {
         Harbour h => tr('buildingLevelText:harbourNow', args: {'discount': _pct(h.boatDiscount)}),
         Barracks k => tr('buildingLevelText:barracksNow', args: {'discount': _pct(k.trainingDiscount)}),
         _ when b.type == BuildingType.airfield =>
-          tr('buildingLevelText:airfieldNow', args: {'range': AirRules.fuelBonus(b)}),
+          tr('buildingLevelText:airfieldNow', args: {'seats': _seats(b)}),
         _ when _bonusKind(b.type) != null => tr('buildingLevelText:bonusNow', args: {
             'kind': _bonusKind(b.type)!,
             'share': _pct(_bonusShare(b)),
@@ -58,10 +58,14 @@ class BuildingLevelText {
         _ => null,
       };
 
-  static String _fuelStep(Building b, Building up) {
-    final now = AirRules.fuelBonus(b), then = AirRules.fuelBonus(up);
-    if (then > now) return tr('buildingLevelText:fuelNext', args: {'from': now, 'to': then});
-    return tr('buildingLevelText:fuelNowStep', args: {'now': now, 'next': now + 1, 'level': (now + 1) * 2});
+  static int _seats(Building airfield) => AirBases.airfieldSeats + airfield.effectiveLevel - 1;
+
+  /// The level from which an airfield has a flak of its own.
+  static const int _flakLevel = 8;
+
+  static String _seatStep(Building b, Building up) {
+    final args = {'from': _seats(b), 'to': _seats(up), 'level': _flakLevel};
+    return tr(b.effectiveLevel < _flakLevel ? 'buildingLevelText:seatsFlak' : 'buildingLevelText:seatsNext', args: args);
   }
 
   static String? _bonusKind(BuildingType t) => switch (t) {

@@ -33,6 +33,7 @@ import 'reach_paint.dart';
 import 'event_marks.dart';
 import 'motion.dart';
 import 'profile.dart';
+import 'air_bases_view.dart';
 import 'general_badge.dart';
 import 'models.dart';
 import 'sprite_cache.dart';
@@ -236,6 +237,7 @@ class _LandTint {
 class ScenePainter extends CustomPainter {
   final IsoCamera camera;
   final List<SceneObject> scene;
+  final List<AirBaseBadge> airBases;
   final TerrainField field;
   final SceneOverlay overlay;
   final OwnerColors colors;
@@ -291,6 +293,7 @@ class ScenePainter extends CustomPainter {
     this.terrain,
     required this.camera,
     required this.scene,
+    this.airBases = const [],
     required this.field,
     required this.overlay,
     required this.colors,
@@ -325,6 +328,7 @@ class ScenePainter extends CustomPainter {
         terrain: terrain,
         camera: camera,
         scene: scene,
+        airBases: airBases,
         field: field,
         overlay: overlay,
         colors: colors,
@@ -485,7 +489,7 @@ class ScenePainter extends CustomPainter {
       if (!_drawsMoving) return;
       // The counts above everything, so no model covers them.
       _taken.clear();
-      _troopBadges(canvas, badges, buildingBadges);
+      _troopBadges(canvas, badges, buildingBadges, SceneLayout.airBadgeAnchors(scene, airBases));
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
       if (overlay.events case final marks?) _battleMarks(canvas, marks);
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
@@ -1600,48 +1604,58 @@ class ScenePainter extends CustomPainter {
     }
   }
 
-  /// The counts of the troops ([SceneObject.stackCount]), drawn after all
+  /// The counts of the troops ([SceneObject.stackCount]) and of the aircraft on their bases, drawn after all
   /// models. They keep one size on the screen at every zoom. Where two would
   /// overlap, the less important one moves up: the selected troop's count
   /// stays in place first, then my own, then the others'.
-  void _troopBadges(Canvas canvas, List<(SceneObject, bool)> badges, List<Rect> keepClear) {
-    if (badges.isEmpty) return;
+  void _troopBadges(Canvas canvas, List<(SceneObject, bool)> badges, List<Rect> keepClear,
+      List<(AirBaseBadge, SceneObject, Offset)> air) {
+    if (badges.isEmpty && air.isEmpty) return;
     final zoom = camera.zoom <= 0 ? 1.0 : camera.zoom;
     final k = TroopBadge.screenHeight(zoom) / (SceneLayout.badgeHeight * zoom);
     final selected = overlay.selectedUnitId;
-    int rank(SceneObject o) => o.unit?.id == selected ? 0 : (o.own ? 1 : 2);
-    final order = [...badges]..sort((a, b) => rank(a.$1).compareTo(rank(b.$1)));
-    final wanted = [
-      for (final (o, _) in order)
-        () {
-          final size = _troopBadgeOf(o).size * k;
-          return (o.anchor.translate(0, -SceneLayout.unitHeight - 3 - size.height / 2), size);
-        }()
-    ];
+    final all = <({TroopBadge badge, Offset home, Unit unit, int rank, bool dim})>[
+      for (final (o, dim) in badges)
+        (
+          badge: _troopBadgeOf(o),
+          home: o.anchor.translate(0, -SceneLayout.unitHeight - 3 - _troopBadgeOf(o).size.height * k / 2),
+          unit: o.unit!,
+          rank: o.unit!.id == selected ? 0 : (o.own ? 1 : 2),
+          dim: dim,
+        ),
+      for (final (base, o, home) in air)
+        (
+          badge: TroopBadge(count: base.count, ready: base.ready, own: base.own, air: true),
+          home: home,
+          unit: base.lead,
+          rank: base.own ? 1 : 2,
+          dim: !base.own && (unseen?.call(o.position) ?? false),
+        ),
+    ]..sort((a, b) => a.rank.compareTo(b.rank));
+    final wanted = [for (final e in all) (e.home, e.badge.size * k)];
     final at = TroopBadge.place(wanted, keepClear: keepClear, k: k);
-    for (var i = 0; i < order.length; i++) {
+    for (var i = 0; i < all.length; i++) {
       _take(Rect.fromCenter(center: at[i], width: wanted[i].$2.width, height: wanted[i].$2.height), zoom);
     }
     // The most important on top.
-    for (var i = order.length - 1; i >= 0; i--) {
-      final (o, dim) = order[i];
-      TroopBadge.paintStem(canvas, at[i], wanted[i].$1, k);
-      _troopBadge(canvas, o, at[i], k, colors.of(o.unit!.ownerID, own: o.own), faded: dim);
+    for (var i = all.length - 1; i >= 0; i--) {
+      final e = all[i];
+      TroopBadge.paintStem(canvas, at[i], e.home, k);
+      _troopBadge(canvas, e.badge, e.unit, at[i], k, colors.of(e.unit.ownerID, own: e.badge.own), faded: e.dim);
     }
   }
 
   TroopBadge _troopBadgeOf(SceneObject o) => TroopBadge(count: o.stackCount, ready: o.stackReady, own: o.own);
 
   /// One count (see [TroopBadge]) with the rank of the front unit.
-  void _troopBadge(Canvas canvas, SceneObject o, Offset c, double k, Color owner, {bool faded = false}) {
-    final badge = _troopBadgeOf(o);
+  void _troopBadge(Canvas canvas, TroopBadge badge, Unit unit, Offset c, double k, Color owner, {bool faded = false}) {
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.scale(k);
     // The same count looks the same everywhere: drawn once, then played back.
-    models.cachedStill(canvas, ('troop badge', o.stackCount, o.stackReady, o.own, owner.toARGB32(), faded),
+    models.cachedStill(canvas, ('troop badge', badge.count, badge.ready, badge.own, badge.air, owner.toARGB32(), faded),
         (canvas) => badge.paint(canvas, owner, faded: faded));
-    badge.paintRank(canvas, o.unit);
+    if (!badge.air) badge.paintRank(canvas, unit);
     canvas.restore();
   }
 

@@ -32,6 +32,7 @@ import '../hud/world_overview.dart' show WorldOverviewButton;
 import '../input/picking.dart';
 import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
+import '../render/air_bases_view.dart';
 import '../render/building_eras.dart';
 import '../render/by_identity.dart';
 import '../render/land_signs.dart';
@@ -94,6 +95,7 @@ class GameMap3D extends StatefulWidget {
   /// map, and they are no troop (each is chosen on its own to go ashore).
   final Set<String> concealed;
   final Set<String> passengers;
+  final List<AirBaseBadge> airBases;
   final GameMapController? controller;
   final List<Unit>? enemyUnits;
   final List<Building>? enemyBuildings;
@@ -234,6 +236,7 @@ class GameMap3D extends StatefulWidget {
     this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
+    this.airBases = const [],
     this.enemyUnits,
     this.enemyBuildings,
     this.explored,
@@ -329,6 +332,7 @@ class GameMap3D extends StatefulWidget {
         onTroopTap: onTroopTap,
         concealed: concealed,
         passengers: passengers,
+        airBases: map.airBases,
         enemyUnits: map.enemyUnits,
         enemyBuildings: map.enemyBuildings,
         explored: map.explored,
@@ -1544,7 +1548,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
     final MapTap tap;
     try {
-      tap = tapAt(d.localPosition);
+      tap = _airBaseTap(d.localPosition) ?? tapAt(d.localPosition);
     } catch (e, s) {
       _report(e, s);
       return;
@@ -1574,6 +1578,17 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       case ChooseAt(:final position):
         _choose(position);
     }
+  }
+
+  /// A tap on the number of aircraft of a base (48 dp) means the base, which shows them. Null: not on one, or a chosen
+  /// unit can walk there.
+  MapTap? _airBaseTap(Offset screen) {
+    final anchors = SceneLayout.airBadgeAnchors(_scene, widget.airBases);
+    if (anchors.isEmpty) return null;
+    final base = _camera.screenToBase(screen);
+    final hit = AirBaseView.hit([for (final (_, o, home) in anchors) ((home - base) * _camera.zoom, o)]);
+    if (hit == null || widget.validMovePositions.contains(hit.position)) return null;
+    return hit.building != null ? TapBuilding(hit.id) : TapUnit(hit.id);
   }
 
   /// A waiting unit is small on a map seen from far: a tap within 48 dp of its figure, or on its name, is near it. Null
@@ -1616,6 +1631,13 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       if (figure.contains(at)) offer(unit.place, figure.center);
     }
     return nearest ?? signed((group) => group.length == 1);
+  }
+
+  /// "Aircraft (6)" under an airfield with aircraft.
+  String? _aircraftNote(BuildContext context, Building b) {
+    if (b.type != BuildingType.airfield) return null;
+    final base = widget.airBases.where((a) => a.at == b.position && a.lead.ownerID == b.ownerID).firstOrNull;
+    return base == null ? null : context.t('air:inHangar', args: {'count': base.count});
   }
 
   /// Several of my things on one tile. Units of one kind are one troop: a
@@ -1693,7 +1715,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.type.nameIn(context), context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.type.nameIn(context), context.t('tapDispatcher:building'), () => widget.onBuildingTap(b.id),
+                    note: _aircraftNote(context, b)),
               // The largest troops first.
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
@@ -1927,6 +1950,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       final scenePainter = ScenePainter(
         camera: _camera.copy(),
         scene: _scene,
+        airBases: widget.airBases,
         field: field,
         terrain: (_sceneCache, farStamp),
         overlay: SceneOverlay(

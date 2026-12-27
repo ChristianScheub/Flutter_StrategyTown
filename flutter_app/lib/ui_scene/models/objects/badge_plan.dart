@@ -41,6 +41,9 @@ List<BadgeGroup> badgeGroups(
 class PlacedBadge {
   final Unit unit;
   final bool own, faded, selected;
+
+  /// The number of aircraft of a base.
+  final bool air;
   final int count, ready;
   final Color color;
 
@@ -58,6 +61,7 @@ class PlacedBadge {
     required this.x,
     required this.y,
     required this.z,
+    this.air = false,
   });
 
   @override
@@ -72,8 +76,9 @@ class PlacedBadge {
       other.color == color &&
       other.x == x &&
       other.y == y &&
-      other.z == z;
+      other.z == z &&
+      other.air == air;
 
   @override
-  int get hashCode => Object.hash(unit.id, own, faded, selected, count, ready, color, x, y, z);
+  int get hashCode => Object.hash(unit.id, own, faded, selected, count, ready, color, x, y, z, air);
 }

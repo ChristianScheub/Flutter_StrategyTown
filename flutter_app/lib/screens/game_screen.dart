@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:game_scenarios/game_scenarios.dart';
 import '../ui3d/render/place_signs.dart';
+import '../ui3d/hud/hangar_section.dart';
 import '../ui3d/hud/waiting_units.dart';
 import '../l10n/app_texts.dart';
+import '../services/air/air_draft.dart';
 import '../services/music/music_director.dart';
 import '../services/known_game.dart';
 import '../services/game/game_state_notifier.dart' show gameMapControllerProvider;
@@ -21,6 +23,7 @@ import 'start/removed_mission_dialog.dart';
 import 'start/campaign_common.dart';
 import 'start/campaign_screen.dart';
 import 'start/start_flow.dart';
+import '../ui3d/render/air_bases_view.dart';
 import '../ui3d/render/building_eras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -345,6 +348,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   bool _rankTip = false;
   bool _rankTipSeen = true;
 
+  /// The one-time hint where the aircraft are (seen until loaded).
+  bool _airTipSeen = true;
+
   /// Whether "How to win? Open Empire" is still to be shown.
   bool _victoryHint = false;
   bool _eraStampSeen = false;
@@ -636,6 +642,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       showBlueprintNotices(_dialogContext, notices);
     };
     SettingsService.loadCoachSeen('rank').then((seen) => _rankTipSeen = seen);
+    SettingsService.loadCoachSeen('air').then((seen) {
+      if (mounted) setState(() => _airTipSeen = seen);
+    });
     SettingsService.loadCoachSeen('victory').then((seen) {
       if (!seen && mounted) setState(() => _victoryHint = true);
     });
@@ -1850,6 +1859,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                         _rankTipSeen = true;
                       });
                     })
+                : !_airTipSeen && gameState.isCurrentPlayerHuman && !_reportUp(gameState) && _hasParked(gameState)
+                ? CoachCard(
+                    title: context.t('air:hintTitle'),
+                    text: context.t('air:hint'),
+                    onUnderstood: () {
+                      SettingsService.saveCoachSeen('air');
+                      setState(() => _airTipSeen = true);
+                    })
                 : _eraCoachOpen && gameState.isCurrentPlayerHuman
                 ? EraCoach(
                     era: EraRules.eraOf(gameState, gameState.currentPlayerId),
@@ -1873,6 +1890,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               known: _known(gameState),
               selection: selection,
               details: _actionPanel(_known(gameState), selection),
+              hangar: _hangar(gameState, selection),
               onFoundCity: () => _foundCity(selection.selectedUnit?.position),
               onHarvest: () => controller.harvestResource(),
               onBuild: (type) => controller.buildSelected(type),
@@ -2266,6 +2284,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           text: context.t('gameScreenArmy:tapWhere', count: march.length),
           onCancel: () => setState(() => _marchPick = null));
     }
+    if (_airPickBar(state) case final bar?) return bar;
     // "Send to…" (after a first tap of a builder its sheet asks what to build instead).
     final picked = ref.watch(travelPickProvider);
     final unit = picked == null || ref.watch(sendBuildDraftProvider) != null ? null : GameState.unitById(state.units, picked);
@@ -2281,6 +2300,74 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           ref.read(buildSitePickProvider.notifier).state = null;
         });
   }
+
+  /// While an order of aircraft waits for its target, and then for the confirm button.
+  Widget? _airPickBar(GameState state) {
+    final draft = ref.watch(airDraftProvider);
+    if (draft == null || draft.flyers(state) == null || !state.isCurrentPlayerHuman) return null;
+    void close() => ref.read(airDraftProvider.notifier).state = null;
+    final chosen = draft.target != null;
+    return MapPickBar(
+        icon: Icons.flight,
+        text: chosen
+            ? context.t('air:relocateTo', count: draft.unitIds.length)
+            : context.t(draft.targets(state).isEmpty ? 'air:noBase' : 'air:pickBase'),
+        confirm: chosen ? context.t('air:confirm.${draft.order.name}') : null,
+        onConfirm: chosen
+            ? () {
+                final command = draft.command;
+                close();
+                if (command == null) return;
+                final r = ref.read(gameControllerProvider).dispatch(command);
+                if (!r.ok && r.error != null) _say(actionErrorText(r.error!));
+              }
+            : null,
+        onCancel: close);
+  }
+
+  /// A tap on the map while an order of aircraft waits: a lit tile becomes its target, any other is not taken (only ✕
+  /// closes the order). False when nothing waits.
+  bool _airTargetTapped(Position position) {
+    final draft = ref.read(airDraftProvider);
+    if (draft == null) return false;
+    final state = ref.read(gameStateProvider);
+    if (draft.flyers(state) == null) {
+      ref.read(airDraftProvider.notifier).state = null;
+      return false;
+    }
+    if (draft.targets(state).contains(position)) {
+      ref.read(airDraftProvider.notifier).state = draft.aimedAt(position);
+    }
+    return true;
+  }
+
+  /// The aircraft of the selected base, for its card (null: the selection is no own base or aircraft on one).
+  Widget? _hangar(GameState state, ResolvedSelection selection) {
+    if (!state.isCurrentPlayerHuman) return null;
+    final me = state.currentPlayerId;
+    final building = selection.selectedBuilding, unit = selection.selectedUnit;
+    Position? base;
+    if (unit != null) {
+      if (unit.ownerID == me && (unit.spec.hangar > 0 || AirBases.isBased(unit))) base = unit.position;
+    } else if (building != null && building.ownerID == me && building.type == BuildingType.airfield) {
+      base = building.position;
+    }
+    if (base == null || !AirBases.hasBaseAt(state, me, base)) return null;
+    return HangarSection(
+      key: ValueKey('hangar-$base'),
+      state: state,
+      base: base,
+      initialType: unit != null && AirBases.isBased(unit) ? unit.type : null,
+      onOrder: (order, ids) {
+        ref.read(airDraftProvider.notifier).state =
+            AirDraft(playerId: me, order: order, unitIds: ids, base: base!);
+      },
+      onUnit: ref.read(gameControllerProvider).selectUnit,
+    );
+  }
+
+  static bool _hasParked(GameState state) => state.units.any((u) =>
+      u.ownerID == state.currentPlayerId && AirBases.isBased(u) && AirBases.hasBaseAt(state, u.ownerID, u.position));
 
   Widget? _rallyPickCard(GameState state) {
     final pick = ref.watch(rallyPickProvider);
@@ -2432,15 +2519,22 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   MapDescription _gameMap(GameState gameState, ResolvedSelection selection) {
     // While a water tile is picked, those tiles are lit instead of the moves.
     final water = _waterPickTargets(gameState, selection);
-    final moves = water ??
+    final air = ref.watch(airDraftProvider)?.targets(gameState);
+    final moves = air ??
+        water ??
         (selection.selectedUnit != null
             ? [...MovementRules.validMoves(gameState, selection.selectedUnit!), ..._shipsToBoard(gameState, selection.selectedUnit!)]
             : <Position>[]);
+    final (ownUnits, ownBases) =
+        AirBaseView.split(gameState, _ownUnits.of(gameState.units, gameState.currentPlayerId), own: true);
+    final (enemyUnits, enemyBases) =
+        AirBaseView.split(gameState, _enemyUnits.of(_known(gameState).units, gameState.currentPlayerId), own: false);
     return MapDescription(
+      airBases: [...ownBases, ...enemyBases],
       eras: BuildingEras.current = BuildingEras.of(gameState),
       controller: _gameMapController,
       map: gameState.map,
-      units: _ownUnits.of(gameState.units, gameState.currentPlayerId),
+      units: ownUnits,
       buildings: _ownBuildings.of(gameState.buildings, gameState.currentPlayerId),
       cameraPosition: gameState.cameraPosition,
       explored: _explored,
@@ -2473,12 +2567,15 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               ref.read(settlerAutopilotProvider).routeOf(gameState, unit),
       ],
       selectedUnitId: selection.selectedUnitId,
-      picksTile: ref.watch(travelPickProvider) != null || ref.watch(sendBuildDraftProvider) != null,
+      picksTile: ref.watch(travelPickProvider) != null ||
+          ref.watch(sendBuildDraftProvider) != null ||
+          ref.watch(airDraftProvider) != null,
       boards: _boards,
       onTapAt: _noteBlockedShip,
       selectedBuildingId: selection.selectedBuildingId,
       // A selected troop's tile is outlined: the whole troop, not one figure.
-      selectedTilePosition: _troop?.at ?? selection.selectedTilePosition,
+      // (an order of aircraft outlines the base it aims at)
+      selectedTilePosition: ref.watch(airDraftProvider)?.target ?? _troop?.at ?? selection.selectedTilePosition,
       // Wenn eine Einheit ausgewählt ist, übergebe die gültigen Bewegungspositionen
       validMovePositions: moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
@@ -2498,6 +2595,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onTileTap: (position) {
         final near = _nearWaiting;
         _nearWaiting = null;
+        if (_airTargetTapped(position)) return;
         if (_rallyTapped(position)) return;
         if (_planSiteTapped(position)) return;
         if (_orphanTapped(position)) return;
@@ -2517,14 +2615,14 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       },
       onUnitTap: (unitId) {
         final at = GameState.unitById(gameState.units, unitId)?.position;
-        if (at != null && _rallyTapped(at)) return;
+        if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         if (at != null && _openVerdict(at)) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
       onBuildingTap: (buildingId) {
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
-        if (at != null && _rallyTapped(at)) return;
+        if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
         if (at != null && _openVerdict(at)) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
@@ -2532,7 +2630,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       // Everything that belongs to another player is drawn as an opponent
       // With fog of war: only what the player sees now, and the buildings it
       // remembers (faded where it does not see now).
-      enemyUnits: _enemyUnits.of(_known(gameState).units, gameState.currentPlayerId),
+      enemyUnits: enemyUnits,
       enemyBuildings: _enemyBuildings.of(_known(gameState).buildings, gameState.currentPlayerId),
       inSight: _inSight(gameState),
     );
@@ -2653,7 +2751,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       context: context,
     );
     final at = selection.selectedUnit?.position ?? selection.selectedBuilding?.position;
-    final all = [...items, if (at != null) ..._rallyChips(state, at)];
+    // Sideways on a phone the aircraft of a base need the height the chips would take.
+    final low = MediaQuery.sizeOf(context).height < 500 && _hangar(state, selection) != null;
+    final all = low ? <TileStripItem>[] : [...items, if (at != null) ..._rallyChips(state, at)];
     if (all.isNotEmpty) return PanelWithStrip(strip: TileStrip3D(items: all), panel: panel);
     return PanelWithStrip(strip: firstCityHint(state, selection), panel: panel);
   }
@@ -2777,12 +2877,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final building = state.buildings.where((b) => b.position == position && b.ownerID == me).firstOrNull;
     // A large troop next to the enemy: a slip of the finger would cost much.
     final exposed = movers.length >= 10 && _nextToEnemy(_known(state), position);
-    final displaced = AirRules.displacedByTroop(state, movers, position);
-    if (carrier != null || movers.length < chosen.length || others.isNotEmpty || building != null || exposed || displaced.isNotEmpty) {
+    if (carrier != null || movers.length < chosen.length || others.isNotEmpty || building != null || exposed) {
       setState(() {
         _troopAttack = null;
         _troopMove = _PendingMove(position, movers.length, chosen.length, others,
-            building: building?.type.nameIn(context), exposed: exposed, displaced: displaced,
+            building: building?.type.nameIn(context), exposed: exposed,
             carrier: carrier, rounds: rounds);
       });
       return true;
@@ -3058,7 +3157,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         there: [for (final t in move.there) (nameOfUnits(context, state, t.type, t.units, count: t.size), t.size)],
         building: move.building,
         exposed: move.exposed,
-        displaced: move.displaced,
         carrier: move.carrier,
         rounds: move.rounds,
         onMove: () => _moveTroop(move.to),
@@ -3683,12 +3781,11 @@ class _PendingMove {
   /// A large troop would stand next to the enemy.
   final bool exposed;
 
-  final List<Unit> displaced;
 
   /// The ship or transport the units board there (null: an ordinary move), and the rounds the way to a ship farther off takes.
   final Unit? carrier;
   final int? rounds;
 
   const _PendingMove(this.to, this.movers, this.chosen, this.there,
-      {this.building, this.exposed = false, required this.displaced, this.carrier, this.rounds});
+      {this.building, this.exposed = false, this.carrier, this.rounds});
 }

@@ -7,6 +7,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../../ui3d/render/air_bases_view.dart';
 import '../../ui3d/render/scene_painter.dart' show OwnerColors;
 import '../../ui3d/theme/ui3d_theme.dart';
 import '../scene_layer.dart';
@@ -81,6 +82,9 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
 
   /// How far above its ground a unit's badge starts (tiles).
   static const double badgeLift = 0.62;
+
+  /// How far above its airfield or carrier the number of aircraft stands.
+  static const double airBadgeLift = 0.9;
 
   /// How far above its ground an aircraft is placed (tiles): its model brings its own height, the block shown until
   /// it is loaded does not.
@@ -161,6 +165,7 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
   Map<String, ModelEntry?> _bEntries = {};
   Map<String, Color> _colors = {};
   Map<String, math.Point<int>> _bPos = {};
+  List<(AirBaseBadge, String)> _airBases = const [];
   Map<String, math.Point<int>> _uPos = {};
   Map<String, (int, int)> _slots = {};
 
@@ -401,6 +406,22 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
         ? const []
         : badgeGroups(map.units, map.enemyUnits ?? const [],
             shown: _uViews.keys.toSet(), passengers: frame.input.passengers, selectedUnitId: _selectedUnit);
+    _airBases = [
+      for (final base in map.airBases)
+        if (_baseView(base, sel) case final id?) (base, id),
+    ];
+  }
+
+  /// The id of the drawn airfield or carrier of [base] (null: it is not in the picture).
+  String? _baseView(AirBaseBadge base, ObjectsSelection sel) {
+    final owner = base.lead.ownerID;
+    for (final v in sel.buildings) {
+      if (v.x == base.at.x && v.y == base.at.y && v.ownerId == owner && v.kind == BuildingType.airfield.name) return v.id;
+    }
+    for (final v in sel.units) {
+      if (v.x == base.at.x && v.y == base.at.y && v.ownerId == owner && v.isNaval) return v.id;
+    }
+    return null;
   }
 
   /// The badges follow their units as they glide; the notifier changes only when one of them does.
@@ -427,6 +448,24 @@ class ObjectsLayer implements SceneLayer, BusyLayer, AnimatedLayer {
           x: p.x,
           y: y + badgeLift,
           z: p.y));
+    }
+    for (final (base, id) in _airBases) {
+      final ship = _uViews[id];
+      final color = _colors[id];
+      if (color == null) continue;
+      final p = ship != null ? _motion.position(id, time) : math.Point<double>(base.at.x.toDouble(), base.at.y.toDouble());
+      next.add(PlacedBadge(
+          unit: base.lead,
+          own: base.own,
+          faded: !base.own && (ship?.dimmed ?? _bViews[id]?.dimmed ?? false),
+          selected: false,
+          count: base.count,
+          ready: base.ready,
+          color: color,
+          x: p.x,
+          y: math.max(_stand(tiles, p.x, p.y), TerrainHeight.waterLevel) + airBadgeLift,
+          z: p.y,
+          air: true));
     }
     if (!listEquals(next, notifier.value)) notifier.value = next;
   }

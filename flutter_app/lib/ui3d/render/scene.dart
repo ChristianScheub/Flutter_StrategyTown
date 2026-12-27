@@ -8,6 +8,7 @@ import '../input/tap_resolver.dart';
 import 'list_match.dart';
 import 'scene_detail.dart';
 import 'terrain_field.dart';
+import 'air_bases_view.dart';
 import 'troop_badge.dart';
 
 enum SceneKind { building, unit, mine }
@@ -405,6 +406,30 @@ class SceneLayout {
           ));
         }
       }
+    }
+    return out;
+  }
+
+  /// Where the number of aircraft of each base goes: the object of the airfield or carrier in [scene] and the point above
+  /// it, in base pixels.
+  static List<(AirBaseBadge, SceneObject, Offset)> airBadgeAnchors(List<SceneObject> scene, List<AirBaseBadge> bases) {
+    if (bases.isEmpty) return const [];
+    final at = {for (final b in bases) b.at: b};
+    final out = <(AirBaseBadge, SceneObject, Offset)>[];
+    for (final o in scene) {
+      final badge = at[o.position];
+      if (badge == null) continue;
+      final Offset? home;
+      if (o.building case final b? when b.type == BuildingType.airfield && b.ownerID == badge.lead.ownerID) {
+        home = o.ground.translate(0, -buildingHeight * 0.75);
+      } else if (o.unit case final u? when u.spec.hangar > 0 && u.ownerID == badge.lead.ownerID) {
+        home = o.anchor.translate(0, -shipHeight - badgeHeight);
+      } else {
+        home = null;
+      }
+      if (home == null) continue;
+      out.add((badge, o, home));
+      at.remove(o.position);
     }
     return out;
   }

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:game_core/game_core.dart';
 
 import '../services/auto_harvest/auto_travel_service.dart';
+import '../ui3d/render/air_bases_view.dart';
 import '../ui3d/render/building_eras.dart';
 import '../ui3d/render/event_marks.dart';
 import 'explore_marks.dart';
@@ -18,6 +19,9 @@ class MapDescription {
   final TileMap map;
   final List<Unit> units;
   final List<Building> buildings;
+
+  /// The aircraft on their bases: not among [units] and [enemyUnits], the base carries their number.
+  final List<AirBaseBadge> airBases;
   final Position cameraPosition;
   final String? selectedUnitId;
 
@@ -107,6 +111,7 @@ class MapDescription {
     required this.map,
     required this.units,
     required this.buildings,
+    this.airBases = const [],
     required this.cameraPosition,
     this.selectedUnitId,
     this.picksTile = false,

@@ -24,6 +24,7 @@ import 'selection_bar.dart';
 import 'tile_strip_3d.dart';
 import 'edge_fade.dart';
 import 'fire_stats.dart';
+import 'hangar_section.dart';
 import 'unit_counter_lines.dart';
 import 'stealth_lines.dart';
 import 'spy_action.dart';
@@ -37,7 +38,6 @@ import 'model_icon.dart';
 import '../../utils/amounts.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
-import '../../l10n/engine_labels.dart';
 import '../../l10n/player_names.dart';
 
 /// The text for [key]: from the context when there is one, else English from the
@@ -192,6 +192,9 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   /// Beside what an own building does (its rally point): it makes the card no taller, so the actions stay in view.
   final Widget? buildingExtra;
 
+  /// The aircraft of the selected base, with their orders.
+  final Widget? hangar;
+
   /// The parts of [extra] for the line of a phone held sideways: [leadExtra] (the wall plan) stands before the tiles,
   /// in view without swiping, [trailExtra] (the switches) after them.
   final Widget? leadExtra, trailExtra;
@@ -246,6 +249,7 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     this.travelButtonsExtra = 0,
     this.topBanner,
     this.buildingExtra,
+    this.hangar,
     this.leadExtra,
     this.trailExtra,
     this.travelStatus,
@@ -918,7 +922,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
   /// The tiles of this selection were not away at the last [build].
   bool _wereOpen = false;
 
-  bool get _tilesAway => _crowded ? !_opened : _folded || (_quiet && !_opened);
+  /// The aircraft of a base stand in the place of the tiles until those are asked for.
+  bool get _tilesAway => _crowded ? !_opened : _folded || ((_quiet || widget.hangar != null) && !_opened);
 
   /// The height of a row of tiles with the line around it.
   double _tileRowHeight(BuildContext context) =>
@@ -1068,7 +1073,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       if (_info) line(_infoPanel(unit, building, big, mine, threat, breach)),
       if (unit != null && widget.topBanner != null) widget.topBanner!,
       // How far it reaches, with the patterns of the map: not behind "Info".
-      if (!_info && mine && _reachesOf(unit, building).isNotEmpty)
+      if (!_info && mine && widget.hangar == null && _reachesOf(unit, building).isNotEmpty)
         line(ReachLines(_reachesOf(unit, building), color: HudStyle.text)),
       // Standing in reach of an enemy tower: what its shot does tonight.
       if (!_info && threat > 0)
@@ -1082,6 +1087,8 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         warning(Icons.flight_rounded, HudStyle.gold, context.t('actionPanel:needsAirfield')),
       if (!asks && mine && unit != null && widget.travelStatus != null) widget.travelStatus!,
       if (extra != null && !(_crowded ? !_opened : _folded) && !inline) line(extra),
+      // (last: it stays in view where the lines over it scroll)
+      if (!_info && widget.hangar != null && _tilesAway) line(widget.hangar!),
     ];
     final rows = <Widget>[
       if (infoScrolls && card != null) card,
@@ -1586,13 +1593,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
                   Text(context.t('actionPanel:areaAttack', args: {'range': unit.spec.splash})),
                 if (unit.spec.amphibious)
                   Text(context.t('actionPanel:amphibious')),
-                if (mine && unit.spec.hangar > 0)
-                  Text(context.t('actionPanel:hangar', args: {
-                    'used': AirRules.seatsUsed(widget.gameState, unit),
-                    'total': AirRules.seatsOf(widget.gameState, unit)})),
-                if (mine && unit.isAir)
-                  if (AirRules.nearestBase(widget.gameState, unit) case final base?)
-                    Text(context.t('actionPanel:airbase', args: {'base': airBaseText(base)})),
+                if (mine && AirBases.isBased(unit)) Text(airBaseLine(context, widget.gameState, unit)),
                 // Stealth: the medium and signature, concealed or exposed, the detection (arsenal concept, 6.4, stage 2).
                 StealthLines(state: widget.gameState, unit: unit, mine: mine),
               ],

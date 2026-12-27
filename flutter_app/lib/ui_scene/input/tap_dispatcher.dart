@@ -7,8 +7,10 @@ import '../../l10n/app_texts.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/model_icon.dart';
 import '../../ui3d/input/tap_resolver.dart';
+import '../../ui3d/render/air_bases_view.dart';
 import '../camera/map_camera.dart';
 import '../map_render_input.dart';
+import '../models/objects_layer.dart' show ObjectsLayer;
 import '../models/objects/sight_plan.dart';
 import 'object_picker.dart';
 import 'tap_logic.dart';
@@ -25,7 +27,33 @@ class TapDispatcher {
   const TapDispatcher(this.input, this.camera);
 
   /// What a tap at [screen] asks for; null if it hit nothing (the sky).
-  MapTap? resolve(Offset screen) {
+  MapTap? resolve(Offset screen) => _airBaseTap(screen) ?? _resolve(screen);
+
+  /// A tap on the number of aircraft of a base (48 dp) means the base, which shows them. Null: not on one, or a chosen
+  /// unit can walk there.
+  MapTap? _airBaseTap(Offset screen) {
+    final m = input.map;
+    final ground = camera.heightAt;
+    final hit = AirBaseView.hit([
+      for (final base in m.airBases)
+        if (camera.screenOf(Offset(base.at.x.toDouble(), base.at.y.toDouble()),
+                (ground?.call(base.at.x.toDouble(), base.at.y.toDouble()) ?? 0) + ObjectsLayer.airBadgeLift,
+                at: camera.aim)
+            case final home?)
+          (home - screen, base),
+    ]);
+    if (hit == null || m.validMovePositions.contains(hit.at)) return null;
+    final owner = hit.lead.ownerID;
+    for (final b in [...m.buildings, ...?m.enemyBuildings]) {
+      if (b.type == BuildingType.airfield && b.position == hit.at && b.ownerID == owner) return TapBuilding(b.id);
+    }
+    for (final u in [...m.units, ...?m.enemyUnits]) {
+      if (u.spec.hangar > 0 && u.position == hit.at && u.ownerID == owner) return TapUnit(u.id);
+    }
+    return null;
+  }
+
+  MapTap? _resolve(Offset screen) {
     final tile = camera.tileAt(screen);
     if (tile == null) return null;
     final m = input.map;
@@ -83,6 +111,13 @@ class TapDispatcher {
       case ChooseAt(:final position):
         _choose(context, position, onTile);
     }
+  }
+
+  /// "Aircraft (6)" under an airfield with aircraft.
+  String? _aircraftNote(BuildContext context, Building b) {
+    if (b.type != BuildingType.airfield) return null;
+    final base = input.map.airBases.where((a) => a.at == b.position && a.lead.ownerID == b.ownerID).firstOrNull;
+    return base == null ? null : context.t('air:inHangar', args: {'count': base.count});
   }
 
   void _choose(BuildContext context, Position position, void Function(Position)? onTile) {
@@ -144,7 +179,8 @@ class TapDispatcher {
             shrinkWrap: true,
             children: [
               for (final b in buildings)
-                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.type.nameIn(context), context.t('tapDispatcher:building'), () => m.onBuildingTap(b.id)),
+                row(context, ModelIcon.building(b.type, ownerId: b.ownerID), b.type.nameIn(context), context.t('tapDispatcher:building'), () => m.onBuildingTap(b.id),
+                    note: _aircraftNote(context, b)),
               for (final MapEntry(key: type, value: list) in troops.entries.toList()
                 ..sort((a, b) => b.value.length.compareTo(a.value.length)))
                 if (onTroop == null)
