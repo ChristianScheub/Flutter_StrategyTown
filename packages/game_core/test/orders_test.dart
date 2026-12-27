@@ -13,6 +13,9 @@ const _rows = [
   '~~~~~~~~~~~~~~~~~~~~',
 ];
 
+/// A lake with land all round it (beyond the sketch is sea, which it does not touch).
+final _lake = ['.' * 20, for (var y = 0; y < 6; y++) '...~~${'.' * 15}', '.' * 20];
+
 class _Never implements Condition {
   const _Never();
   @override
@@ -30,13 +33,13 @@ Objectives _objectives({List<Order> orders = const [], List<Trigger> triggers = 
         roundLimit: 40);
 
 /// A mission of [objectives]: the player far left, a computer side on the right with a general and two groups.
-Scenario _scenario(Objectives objectives, {SeatRole role = SeatRole.guard}) => Scenario(
+Scenario _scenario(Objectives objectives, {SeatRole role = SeatRole.guard, bool lake = false}) => Scenario(
       id: 'test.orders',
       title: 'Orders',
       objectives: objectives,
       wars: const [War(['home', 'foe']), War(['friend', 'foe'])],
       alliances: const [Alliance(['home', 'friend'])],
-      start: PlacedStart(mapId: 'orders_sketch', rows: _rows, sides: [
+      start: PlacedStart(mapId: lake ? 'orders_lake' : 'orders_sketch', rows: lake ? _lake : _rows, sides: [
         const Side(Seat.human('Home', id: 'home'), [Piece.unit(UnitType.soldierTroop, 2, 2, tag: 'own')], stock: {ResourceType.food: 500}),
         Side(const Seat.ai('Foe', id: 'foe'), const [
           Piece.unit(UnitType.commander, 15, 2, tag: 'general'),
@@ -49,9 +52,9 @@ Scenario _scenario(Objectives objectives, {SeatRole role = SeatRole.guard}) => S
       ]),
     );
 
-GameState _start(Objectives objectives, {SeatRole role = SeatRole.guard}) {
+GameState _start(Objectives objectives, {SeatRole role = SeatRole.guard, bool lake = false}) {
   ObjectiveLibrary.register('test.orders', objectives);
-  return ScenarioStart.build(_scenario(objectives, role: role).resolve(const GameSetup()), worldSeed: 1).state;
+  return ScenarioStart.build(_scenario(objectives, role: role, lake: lake).resolve(const GameSetup()), worldSeed: 1).state;
 }
 
 GameState _round(GameState state) => TurnService.finishRound(TurnOrchestrator().runAiPlayers(state));
@@ -66,6 +69,7 @@ int _distance(Position a, Position b) => a.manhattanDistance(b);
 void main() {
   setUpAll(() {
     Maps.register('orders_sketch', SketchWorld(_rows));
+    Maps.register('orders_lake', SketchWorld(_lake));
     TurnOrchestrator.verbose = false;
   });
   setUp(() => GameRng.seed(3));
@@ -81,22 +85,19 @@ void main() {
   });
 
   test('a ship whose nearest targets all lie inland sails for one it can shoot', () {
-    var state = _start(_objectives(), role: SeatRole.assault);
+    var state = _start(_objectives(), role: SeatRole.assault, lake: true);
     final foe = _of(state, 'left').ownerID, me = ScenarioStart.humanId;
-    // Four of the player's inland by the ship, a fifth further down on the shore of the western water.
-    const boat = Position(x: 0, y: 1), shore = Position(x: 1, y: 6);
+    // Four of the player's lie out of reach of the water, a fifth, further from the ship, near it.
+    const boat = Position(x: 3, y: 1), shore = Position(x: 2, y: 7);
     state = state.copyWith(units: [
       UnitFactory.createUnit(UnitType.destroyer, boat, ownerID: foe),
-      for (final y in const [1, 2, 3, 4]) UnitFactory.createUnit(UnitType.soldierTroop, Position(x: 6, y: y), ownerID: me),
+      for (final y in const [0, 1, 2, 3]) UnitFactory.createUnit(UnitType.soldierTroop, Position(x: 8, y: y), ownerID: me),
       UnitFactory.createUnit(UnitType.soldierTroop, shore, ownerID: me),
     ], buildings: const []);
     final guns = state.units.first.combatCapability!;
-    for (final u in state.units.skip(1).take(4)) {
-      expect(u.position.x - guns.attackRange, greaterThan(0), reason: 'out of reach of the western water');
-    }
+    expect(4 + guns.attackRange, lessThan(8), reason: 'the four are out of reach of the water');
     state = _round(state);
     final ship = state.units.firstWhere((u) => u.ownerID == foe);
-    expect(ship.position, isNot(boat));
     expect(guns.canAttackAt(ship.position, shore), isTrue);
   });
 
