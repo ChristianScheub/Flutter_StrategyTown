@@ -192,7 +192,7 @@ patrols stay out until the owner's next turn. There is no fuel to watch.
 | Patrol | Fighters, AWACS, maritime patrol bomber, ASW helicopter | Until the owner's next turn. Fighters intercept in an area of radius 3 (proposal); only a patrolling fighter intercepts. AWACS finds stealth aircraft and ASW aircraft find submarines with their own detection reach (AWACS: 9 against stealth bombers), measured from the centre of the patrol, not from the base (proposal) |
 | Relocate | Every aircraft | Another own airfield or carrier up to twice the radius (proposal); it becomes the new home |
 | Jump | Transport plane | Paratroopers land on visible free tiles within the radius and act in the next round |
-| Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius |
+| Airlift | Transport helicopter | Picks up at most 2 units within the radius and sets them down within the radius, onto a visible free tile as in a jump |
 
 - An aircraft has "ready" or "flown" instead of action points.
 - Aircraft of one type on one base can fly as a squad. The player picks the number; those left at home stay parked and are repaired.
@@ -288,7 +288,8 @@ the exception is a detected stealth aircraft over closed land (P-16).
   by a flak tower with radar, 8 with AESA radar).
 - The same happens to attack, scouting, jump and airlift flights. Relocating between own bases is not shot at.
 - A patrol is shot at on its way out like every other flight (D-38).
-- Airlift (proposal): pick-up and drop must each be within the radius of the base; air defence fires along base, pick-up,
+- Airlift (proposal): pick-up and drop must each be within the radius of the base; the drop needs a free tile that the
+  player sees, like the jump, else the order is refused; air defence fires along base, pick-up,
   drop; the passengers are lost only if the helicopter is shot down after the pick-up; both units stand on one tile.
 - Jump (proposal): all paratroopers aboard jump; the order is refused when there are not enough visible free tiles;
   boarding does not use the plane's order.

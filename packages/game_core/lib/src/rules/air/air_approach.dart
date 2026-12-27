@@ -23,6 +23,23 @@ class AirApproach {
   /// Whether a patrolling [unit] intercepts: fighters do.
   static bool intercepts(Unit unit) => unit.spec.role == CombatRole.fighter && unit.spec.airOrders.contains(AirOrder.patrol);
 
+  /// [state] with an incident for every player over whose closed land [flyer] is found on [path]: a stealth aircraft may
+  /// fly there (D-37), but one that is found is an intrusion (P-16). One incident per pair and window; nobody is expelled.
+  static GameState overflown(GameState state, Unit flyer, List<Position> path) {
+    if (flyer.spec.stealth == null) return state;
+    final closed = TerritoryRules.closedLand(state, flyer.ownerID);
+    if (closed.isEmpty) return state;
+    final land = Territory.of(state);
+    var s = state;
+    for (final p in path) {
+      if (!closed.closedAt(p.x, p.y)) continue;
+      final owner = land.ownerAt(p);
+      if (owner == null || !AirDefence.sees(state, owner, flyer, p)) continue;
+      s = DiplomacyRules.recordCovertIntrusion(s, flyer.ownerID, owner);
+    }
+    return s;
+  }
+
   /// Flies [flyerIds] (escorts first) along [path] from [from]-th tile on. Returns the state after the fire and the hits.
   static (GameState, AirReport) fly(GameState state, List<String> flyerIds, List<Position> path,
       {Set<String> escortIds = const {}}) {
@@ -168,6 +185,11 @@ class AirApproach {
     s = s.copyWith(shotsUsed: shotsUsed);
     for (final (actor, victim) in incidents) {
       s = DiplomacyRules.recordCovertIntrusion(s, actor, victim);
+    }
+    // Detected over closed land, whether or not anything there could fire (D-37).
+    for (final id in flyerIds) {
+      final flyer = GameState.unitById(state.units, id);
+      if (flyer != null) s = overflown(s, flyer, path);
     }
     return (s, AirReport(path: path, hits: hits, shotDown: shotDown.intersection(flyerIds.toSet())));
   }

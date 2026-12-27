@@ -4,6 +4,7 @@ import '../../models/units/air_order.dart';
 import '../../models/units/unit.dart';
 import '../action_result.dart';
 import '../rule_helpers.dart';
+import 'air_approach.dart';
 import 'air_bases.dart';
 import 'air_flight.dart';
 
@@ -51,7 +52,14 @@ class AirOrders {
           AirBases.airfieldAt(state, playerId, base) != null ? ActionError.airfieldFull : ActionError.carrierFull);
     }
     final aboard = {for (final id in flyers) ...?state.cargo[id]};
-    return ActionResult.ok(state.copyWith(units: [
+    // Not shot at, but a stealth aircraft found on the way over closed land is still an intrusion.
+    var next = state;
+    for (final id in flyers) {
+      final unit = GameState.unitById(state.units, id)!;
+      if (unit.spec.stealth == null) continue;
+      next = AirApproach.overflown(next, unit, AirFlight.path(state, unit, unit.position, base, relocationRange(state, unit))!);
+    }
+    return ActionResult.ok(next.copyWith(units: [
       for (final u in state.units)
         if (flyers.contains(u.id))
           u.spent().copyWith(position: base)
