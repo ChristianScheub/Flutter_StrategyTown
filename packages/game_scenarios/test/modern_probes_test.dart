@@ -161,8 +161,16 @@ void main() {
     bot.state = bot.state.copyWith(units: [
       for (final u in bot.state.units) u.id == marine ? u.copyWith(position: landed) : u,
     ]);
+    // Ships lie off both shores, nearer to much of the garrison than the marine, where no troops get to.
+    final boats = [for (final u in bot.mine()) if (u.isNaval) u.id];
+    final off = [for (var x = 30; x >= 27; x--) for (final y in const [4, 19]) Position(x: x, y: y)];
+    bot.state = bot.state.copyWith(units: [
+      for (final u in bot.state.units) boats.contains(u.id) ? u.copyWith(position: off[boats.indexOf(u.id)]) : u,
+    ]);
     bot.play((_) {}, rounds: 1);
-    expect(places().entries.where((e) => Bot.distance(e.value, landed) < Bot.distance(before[e.key]!, landed)), isNotEmpty);
+    // All but one launcher, which fires at a ship from where it stands.
+    final stayed = places().entries.where((e) => e.value == before[e.key]).toList();
+    expect(stayed.length, lessThanOrEqualTo(1));
   });
 
   // The siege army that has fled gets no fresh troops: nothing brings it any.

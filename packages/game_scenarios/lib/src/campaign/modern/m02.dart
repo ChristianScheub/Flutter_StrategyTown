@@ -55,7 +55,7 @@ final radarIsland = mission(
     // Troops near the station are counter-attacked. Shot at from further off, the garrison does not stand on the shore
     // and take it: it cannot reach a ship, so it falls back around the station, out of the reach of guns at sea.
     orders: const [
-      Order('garrison', Assault(), groups: {'garrison'}, when: GroupIn({'army'}, _nearStation)),
+      Order('garrison', Assault(), groups: {'garrison'}, when: GroupIn({'army', 'commander'}, _nearStation)),
       Order('garrison', Hold(Area(26, 10, 29, 13)), groups: {'garrison'}, when: GroupStruck({'garrison'})),
     ],
     defeat: const [Not(Units(min: 8)), Not(Units(types: {UnitType.commander}))],

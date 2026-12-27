@@ -277,15 +277,10 @@ final class ScriptedAgent implements PlayerAgent {
     // Nobody marches after what it cannot hit: troops under a parked plane would stand there for good.
     final targets = _enemyPositions(state, session.playerId, hunter: unit).toList()
       ..sortSame((a, b) => _nearer(unit.position, a, b));
-    // The nearest target that can be reached; past a plugged ford the next one is taken.
-    List<Position>? path;
-    for (final goal in targets.take(_tries)) {
-      path = _wayTo(state, unit, goal);
-      if (path == null) {
-        final wall = AiView(state, session.playerId).findBreach(unit, goal);
-        if (wall != null) path = _wayTo(state, unit, wall.position);
-      }
-      if (path != null) break;
+    var path = _wayToNearest(state, session.playerId, unit, targets);
+    // All of the nearest lie out at sea: troops go for the nearest they can walk up to.
+    if (path == null && !unit.isNaval) {
+      path = _wayToNearest(state, session.playerId, unit, targets.where((t) => _byLand(state, t)));
     }
     if (path == null) {
       // All of the nearest lie inland: a ship makes for water it can shoot one of them from, however far down the list.
@@ -297,6 +292,24 @@ final class ScriptedAgent implements PlayerAgent {
       if (session.move(id, path[i])) return;
     }
   }
+
+  /// The way towards the nearest of [targets] that can be reached; past a plugged ford the next one is taken.
+  List<Position>? _wayToNearest(GameState state, String me, Unit unit, Iterable<Position> targets) {
+    for (final goal in targets.take(_tries)) {
+      var path = _wayTo(state, unit, goal);
+      if (path == null) {
+        final wall = AiView(state, me).findBreach(unit, goal);
+        if (wall != null) path = _wayTo(state, unit, wall.position);
+      }
+      if (path != null) return path;
+    }
+    return null;
+  }
+
+  /// Whether troops can stand on [target] or right beside it.
+  bool _byLand(GameState state, Position target) => [
+        for (final (dx, dy) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) Position(x: target.x + dx, y: target.y + dy),
+      ].any((p) => state.map.isValidPosition(p) && state.map.getTile(p).isWalkable);
 
   /// The water tiles from which [boat] reaches one of [targets] with its guns. Buildings it cannot damage do not count.
   Set<Position> _firingWater(GameState state, Unit boat, List<Position> targets) {
