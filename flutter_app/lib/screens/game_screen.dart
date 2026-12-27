@@ -1900,7 +1900,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: LayoutBuilder(builder: (context, room) {
               // (320 with the chip's own padding) Then the words give way, and the two icons of the chip itself too.
-              final short = low && room.maxWidth < 300;
+              // (large text needs more width for the same words)
+              final short = low && room.maxWidth < (roomy ? 300 : 340);
               final icons = roomy && !short;
               return Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icons) ...[

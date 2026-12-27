@@ -102,7 +102,7 @@ void main() {
   }
 
   // Held sideways and low: the narrow chip with numbers, above the legend of the defence view.
-  for (final (size, scale) in const [(Size(800, 330), 2.0), (Size(740, 360), 2.0), (Size(667, 375), 1.3)]) {
+  for (final (size, scale) in const [(Size(800, 330), 2.0), (Size(740, 360), 2.0), (Size(667, 375), 1.3), (Size(844, 390), 2.0)]) {
     final name = 'bericht-kachel-kurz-${size.width.toInt()}x${size.height.toInt()}';
     testWidgets(name, skip: !enabled, (tester) async {
       Campaign.install();

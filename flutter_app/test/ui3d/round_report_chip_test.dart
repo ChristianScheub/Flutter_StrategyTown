@@ -154,11 +154,12 @@ void main() {
     await _leave(tester);
   });
 
-  for (final (size, scale) in const [(Size(800, 330), 2.0), (Size(740, 360), 2.0), (Size(667, 375), 1.3), (Size(667, 375), 2.0)]) {
-    testWidgets('held sideways and low the narrow chip shows numbers and ends above the legend ($size, $scale)',
+  for (final (size, scale) in const [(Size(800, 330), 2.0), (Size(740, 360), 2.0), (Size(667, 375), 1.3), (Size(667, 375), 2.0), (Size(844, 390), 1.3), (Size(844, 390), 2.0)]) {
+    testWidgets('held sideways and low the chip ends above the legend, with numbers where it is narrow ($size, $scale)',
         (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      Campaign.install();
       final base = ScenarioStart.build(Campaign.byId('genghis_01')!.resolve(const GameSetup()), worldSeed: 1).state;
       final me = base.currentPlayerId;
       final mine = base.units.where((u) => u.ownerID == me).toList();
@@ -193,10 +194,12 @@ void main() {
       final chip = tester.getRect(find.byKey(_chip));
       final legend = tester.getRect(find.byType(ReachLegend));
       final chips = find.descendant(of: find.byKey(_chip), matching: find.byType(Tooltip));
-      expect(chips, findsNWidgets(3), reason: 'loss, hit and need, each with its words behind the number');
+      // (at 844 dp and a little larger text there is still room for the words)
+      final short = size.width < 844 || scale > 1.3;
+      expect(chips, findsNWidgets(short ? 3 : 0), reason: 'loss, hit and need, each with its words behind the number');
       expect(chip.bottom, lessThanOrEqualTo(legend.top), reason: 'chip $chip, legend $legend');
       expect(chip.height, greaterThanOrEqualTo(48));
-      final rows = {for (final e in chips.evaluate()) tester.getTopLeft(find.byElementPredicate((x) => x == e)).dy};
+      final rows = {if (short) for (final e in chips.evaluate()) tester.getTopLeft(find.byElementPredicate((x) => x == e)).dy};
       expect(rows.length, lessThanOrEqualTo(2), reason: 'two lines at most');
       expect(legend.height, greaterThanOrEqualTo(44));
       expect(chip.overlaps(tester.getRect(find.byKey(const ValueKey('missionSpot')))), isFalse);
