@@ -48,6 +48,11 @@ class Bot {
   /// Every fighter of [group] attacks what it can reach, weakest first.
   void strike([Iterable<String>? group]) {
     for (final id in group ?? [for (final u in mine()) if (u.isCombatUnit) u.id]) {
+      final flyer = unit(id);
+      if (flyer != null && AirBases.isBased(flyer)) {
+        fly(id);
+        continue;
+      }
       for (var shot = 0; shot < 4; shot++) {
         final u = unit(id);
         if (u == null) break;
@@ -57,6 +62,21 @@ class Bot {
         ]..sort((a, b) => a.$2.compareTo(b.$2));
         if (!targets.any((t) => run(Attack(me, id, t.$1)))) break;
       }
+    }
+  }
+
+  /// The aircraft [id] attacks from its base: the first of [first] it can, else the weakest within its radius. A badly
+  /// hurt one stays at home.
+  void fly(String id, {Iterable<Position> first = const []}) {
+    final u = unit(id);
+    if (u == null || u.actionsLeft <= 0 || u.currentHealth <= u.maxHealth ~/ 2) return;
+    final radius = AirFlight.radiusOf(state, u);
+    final others = [
+      for (final o in state.units) if (o.ownerID != me && distance(o.position, u.position) <= radius) (o.position, o.currentHealth),
+      for (final b in state.buildings) if (b.ownerID != me && distance(b.position, u.position) <= radius) (b.position, 1000 + b.currentHealth),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+    for (final target in [...first, for (final o in others) o.$1]) {
+      if (distance(target, u.position) <= radius && run(AirAttack(me, [id], target))) return;
     }
   }
 

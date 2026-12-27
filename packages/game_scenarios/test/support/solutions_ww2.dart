@@ -3,22 +3,20 @@ import 'package:game_core/game_core.dart';
 import 'bot.dart';
 import 'solutions_ww1.dart';
 
-/// Aircraft of the player strike what they can, fly towards the nearest of [targets] as far as the fuel carries them
-/// and strike again, then fly home to [base].
+/// Aircraft of the player fly from their base against the nearest of [targets] within their radius, else whatever they
+/// reach. One with nothing in reach moves up to a base of its own that is nearer to the targets, [base] when hurt.
 void sortie(Bot bot, Iterable<Position> targets, Position base) {
   for (final plane in [for (final u in bot.mine()) if (u.isAir && u.isCombatUnit) u]) {
-    bot.strike([plane.id]);
-    final at = bot.unit(plane.id);
-    if (at == null || !at.canAct) continue;
-    Position? best;
-    for (final t in targets) {
-      if (Bot.distance(t, base) <= at.spec.fuel + 2 && (best == null || Bot.distance(t, at.position) < Bot.distance(best, at.position))) best = t;
+    int near(Position from) => targets.fold(1 << 20, (best, t) => Bot.distance(t, from) < best ? Bot.distance(t, from) : best);
+    bot.fly(plane.id, first: targets.toList()..sort((a, b) => Bot.distance(a, plane.position).compareTo(Bot.distance(b, plane.position))));
+    final u = bot.unit(plane.id);
+    if (u == null || u.actionsLeft <= 0) continue;
+    final hurt = u.currentHealth <= u.maxHealth ~/ 2;
+    final homes = [for (final at in AirBases.positionsOf(bot.state, bot.me)) if (at != u.position && (hurt ? at == base : near(at) < near(u.position))) at]
+      ..sort((a, b) => near(a).compareTo(near(b)));
+    for (final at in homes) {
+      if (bot.run(AirRelocate(bot.me, [plane.id], at))) break;
     }
-    if (best != null && at.currentHealth > at.maxHealth ~/ 2) {
-      bot.march(plane.id, best);
-      bot.strike([plane.id]);
-    }
-    bot.march(plane.id, base);
   }
 }
 
