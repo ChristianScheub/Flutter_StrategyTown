@@ -18,7 +18,7 @@ void main() {
     expect(health(atSea), 60 + (fighter.maxHealth * AirRules.carrierRepair).round());
     expect(TrainingRules.trainUnit(atSea, 'a', ship.id, UnitType.fighter).ok, isFalse);
     expect(TrainingRules.trainUnit(onLand, 'a', field.id, UnitType.fighter).ok, isTrue);
-    final onField = 60 + (fighter.maxHealth * AirRules.airfieldRepair).round();
+    final onField = (60 + (fighter.maxHealth * AirRules.airfieldRepair).round()).clamp(0, fighter.maxHealth);
     expect(health(onLand), onField);
     final sunk = atSea.copyWith(units: [wounded]);
     expect(AirRules.nearestBase(sunk, wounded), isNull);
