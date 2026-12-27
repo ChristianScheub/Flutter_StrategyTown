@@ -74,10 +74,34 @@ void main() {
     final lines = RoundReport.airNews(
         AirFlightsOverlay.since(before.events.airFlights, after.events.airFlights, before.turn), 'player', (_) => 'there');
     expect([for (final l in lines) l.text], [
-      'Your patrol: Propeller Bomber intercepted (−24 HP)',
+      'Your patrol: Propeller Bomber intercepted (−24\u00a0HP)',
       'Your flak: Propeller Bomber shot down',
-      'Enemy patrol: your Propeller Bomber intercepted (−24 HP)',
+      'Enemy patrol: your Propeller Bomber intercepted (−24\u00a0HP)',
     ]);
     expect([for (final l in lines) l.hit], [false, false, true]);
+  });
+
+  test('what an enemy air strike did to the units of the target is told as that', () {
+    const at = Position(x: 3, y: 3);
+    final tank = UnitFactory.createUnit(UnitType.tank, at, ownerID: 'player', currentTurn: 1);
+    var before = GameState(
+      map: TileMap(),
+      buildings: const [],
+      units: [tank],
+      resources: ResourcesCollection.initial(),
+      cameraPosition: const Position(x: 0, y: 0),
+      turn: 3,
+      playerManager: PlayerManager.withDefaultPlayersAndAI(),
+      currentPlayerId: 'player',
+    );
+    before = before.copyWith(
+        diplomacy: before.diplomacy.withRelation('player', 'ai_player', const Relation(DiplomaticStatus.war, since: 1)));
+    const strike = AirFlightRecord(
+        round: 3, owner: 'ai_player', order: AirOrder.attack, unitType: UnitType.bomber, count: 1, from: Position(x: 0, y: 0), to: at);
+    final hurt = CombatSystem.damageUnit(before, tank, 38, 'ai_player').copyWith(turn: 4);
+    final report = RoundReport.between(before, hurt, 'player', flights: [strike]);
+    expect([for (final e in report.entries) e.text], contains('Air strike: Tank −38\u00a0HP'));
+    final gone = RoundReport.between(before, before.copyWith(turn: 4, units: const []), 'player', flights: [strike]);
+    expect([for (final e in gone.entries) e.text], contains('Air strike: Tank lost'));
   });
 }

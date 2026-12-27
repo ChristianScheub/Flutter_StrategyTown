@@ -140,21 +140,37 @@ class RoundReport {
         hurt[k] = (units..add(u), d + u.currentHealth - now.currentHealth);
       }
     }
+    // Where the aircraft of an enemy struck in the round: that is the cause of what happened there.
+    final struck = {
+      for (final f in flown)
+        // (a flight that was shot down on its way struck nothing)
+        if (f.order == AirOrder.attack &&
+            f.owner != me &&
+            DiplomacyRules.atWar(after, me, f.owner) &&
+            f.hits.where((h) => h.killed && h.targetOwner == f.owner).length < f.count)
+          f.to,
+    };
+    // (one unit goes by its name, several with their number)
+    String troopOf(String name, int n) => n == 1 ? name : '$n $name';
     for (final e in gone.entries) {
       final (p, type, _) = e.key;
       final n = e.value.length;
+      final troop = nameOfUnits(null, before, type, e.value, count: n);
       out.add(ReportEntry(ReportSection.underAttack, Icons.close, HudStyle.bad,
-          tr('roundReportNews:lostUnits',
-              args: {'count': n, 'troop': nameOfUnits(null, before, type, e.value, count: n), 'why': why(p, past: true)}),
+          struck.contains(p)
+              ? tr('airReport:strikeLost', args: {'troop': troopOf(troop, n)})
+              : tr('roundReportNews:lostUnits', args: {'count': n, 'troop': troop, 'why': why(p, past: true)}),
           at: p, place: placeOf(p), lost: true));
     }
     for (final e in hurt.entries) {
       final (p, type, _) = e.key;
       final (units, d) = e.value;
       final n = units.length;
+      final troop = nameOfUnits(null, before, type, units, count: n);
       out.add(ReportEntry(ReportSection.underAttack, Icons.sports_martial_arts, HudStyle.bad,
-          tr('roundReportNews:hurtUnits',
-              args: {'count': n, 'troop': nameOfUnits(null, before, type, units, count: n), 'damage': d, 'why': why(p)}),
+          struck.contains(p)
+              ? tr('airReport:strikeHurt', args: {'troop': troopOf(troop, n), 'damage': d})
+              : tr('roundReportNews:hurtUnits', args: {'count': n, 'troop': troop, 'damage': d, 'why': why(p)}),
           at: p, place: placeOf(p), hit: true));
     }
 

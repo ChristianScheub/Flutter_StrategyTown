@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show Color, Offset;
 
 import 'package:game_core/game_core.dart';
@@ -125,11 +126,16 @@ class AirBaseView {
   static bool friendly(GameState state, String me, String owner) =>
       owner == me || state.diplomacy.status(me, owner) == DiplomaticStatus.alliance;
 
-  /// The areas the fighters of the patrols [state] shows intercept in: their centres, and whether they are [me]'s.
-  static List<(Position, bool)> patrolAreas(GameState state, String me) => {
+  /// The areas of the patrols [state] shows: their centres, whether they are [me]'s and how far they reach (a
+  /// fighter as far as it intercepts, another aircraft as far as it detects).
+  static List<(Position, bool, int)> patrolAreas(GameState state, String me) => {
         for (final p in state.patrols)
-          if (GameState.unitById(state.units, p.unitId) case final u? when AirApproach.intercepts(u))
-            (p.centre, friendly(state, me, p.ownerId)),
+          if (GameState.unitById(state.units, p.unitId) case final u?)
+            (
+              p.centre,
+              friendly(state, me, p.ownerId),
+              AirApproach.intercepts(u) ? AirApproach.interceptRadius : u.spec.detects.values.fold(1, math.max),
+            ),
       }.toList();
 
   /// The sides round the tiles within [radius] of [centre] (the flight radius on both maps): the tile and the way out of

@@ -132,6 +132,10 @@ class StealthRules {
   /// How far a detector finds a stealth unit: `max(1, base + bonus - signature)` tiles (6.2.2 rule 3).
   static int rangeOf(int base, int bonus, int signature) => math.max(1, base + bonus - signature);
 
+  /// The tiles within which a detector with the base range [base] finds a stealth bomber, without research.
+  static int stealthAircraftRange(int base) =>
+      rangeOf(base, 0, UnitSpecs.of(UnitType.stealthBomber).stealth!.signature);
+
   /// The base range [unit] detects [medium] with (null: none). A parked aircraft has none of its own.
   static int? _detects(GameState state, Unit unit, StealthMedium medium) {
     final base = unit.spec.detects[medium];

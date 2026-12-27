@@ -124,6 +124,7 @@ class UnitPage extends StatelessWidget {
       UnitAbility.ballisticMissile => (context.t('codexUnits:ability.ballisticMissile'), Icons.north_east, null),
       UnitAbility.hidden => (context.t('codexUnits:ability.hidden'), Icons.visibility_off_outlined, null),
       UnitAbility.crossesBorders => (context.t('codexUnits:ability.crossesBorders'), Icons.fence, null),
+      UnitAbility.findsStealth => (context.t('codexUnits:ability.findsStealth', count: note.value, args: args), Icons.radar, null),
       UnitAbility.detectsSubmarines => (context.t('codexUnits:ability.detectsSubmarines', args: args), Icons.radar, null),
       UnitAbility.detectsStealthAircraft => (
           context.t('codexUnits:ability.detectsStealthAircraft', args: args),

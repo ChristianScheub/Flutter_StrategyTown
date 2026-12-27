@@ -109,7 +109,9 @@ class DefenseView {
   /// All that the unit [u] reaches as air defence or radar (not cargo: it
   /// does nothing while carried).
   static List<TowerReach> reachesOfUnit(GameState state, Unit u, {bool enemy = false}) {
-    if (!airDefence.contains(u.type) && u.type != UnitType.mobileRadar) return const [];
+    // An AWACS is a radar only while it patrols, and it looks out from the patrol's centre.
+    final patrol = u.type == UnitType.awacs ? AirPatrols.of(state, u) : null;
+    if (!airDefence.contains(u.type) && u.type != UnitType.mobileRadar && patrol == null) return const [];
     // On board: it does nothing, and nobody is told that it is there.
     if (state.isEmbarked(u.id)) return const [];
     final shot = u.combatCapability?.attackRange ?? 0;
@@ -117,9 +119,9 @@ class DefenseView {
     return [
       if (airDefence.contains(u.type) && shot > 0)
         TowerReach(u.position, shot, u.ownerID, kind: ReachKind.air, enemy: enemy),
-      // Aircraft radar comes with the patrols; only the ground radar stands still.
-      if (u.type == UnitType.mobileRadar && base > 0)
-        TowerReach(u.position, _radar(state, u.ownerID, base), u.ownerID, kind: ReachKind.radar, enemy: enemy),
+      // (of the aircraft only the patrolling AWACS is shown as a radar)
+      if ((u.type == UnitType.mobileRadar || patrol != null) && base > 0)
+        TowerReach(patrol?.centre ?? u.position, _radar(state, u.ownerID, base), u.ownerID, kind: ReachKind.radar, enemy: enemy),
     ];
   }
 

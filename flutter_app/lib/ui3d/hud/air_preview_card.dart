@@ -65,7 +65,11 @@ class AirPreviewCard extends StatelessWidget {
           _line(context.t('air:watches')),
       ],
       if (!low) ...fire,
-      if (known.fogOfWar) _line(context.t('air:unknown'), muted: true),
+      // (without fog, in any war: the line must not hang on what an enemy has researched unseen)
+      if (known.fogOfWar ||
+          known.playerManager.allPlayers
+              .any((p) => p.id != draft.playerId && DiplomacyRules.atWar(known, draft.playerId, p.id)))
+        _line(context.t('air:unknown'), muted: true),
     ];
     final confirm = FilledButton(
       key: const ValueKey('airConfirm'),

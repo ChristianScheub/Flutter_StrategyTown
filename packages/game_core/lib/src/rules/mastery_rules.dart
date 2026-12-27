@@ -8,6 +8,7 @@ import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
 import 'action_result.dart';
+import 'air/air_flight.dart';
 import 'era_rules.dart';
 import 'research_rules.dart';
 
@@ -422,6 +423,8 @@ class MasteryRules {
       MasteryLine.siege => '$pc attack and health of $who units, $pc damage against buildings',
       // Every second level of the navy line also gives every carrier one more hangar seat (6.2.9, K-23).
       MasteryLine.navy when level.isEven => '$pc attack and health of $who units, +1 hangar seat per carrier',
+      MasteryLine.air when level.isEven && level ~/ 2 <= AirFlight.maxMasteryBonus =>
+        '$pc attack and health of $who units, radius +1',
       _ => '$pc attack and health of $who units',
     };
   }

@@ -47,7 +47,7 @@ GameState _world() {
     buildings: [
       b(BuildingType.cityCenter, 11, 12, 'player'),
       b(BuildingType.airfield, 10, 13, 'player'),
-      b(BuildingType.airfield, 14, 13, 'player'),
+      b(BuildingType.airfield, 14, 13, 'player').copyWith(level: 8),
       b(BuildingType.airfield, 15, 13, 'player'),
       b(BuildingType.airfield, 18, 10, 'player'),
       b(BuildingType.airfield, 17, 15, 'ai_player'),
@@ -61,6 +61,7 @@ GameState _world() {
       u(UnitType.soldierTroop, 14, 13),
       u(UnitType.carrier, 12, 18),
       u(UnitType.fighter, 12, 18),
+      u(UnitType.awacs, 18, 10),
       u(UnitType.fighter, 17, 15, 'ai_player'),
       plane,
       heli,
@@ -125,6 +126,20 @@ void main() {
     ('airlift', Size(390, 844), 1.0),
     ('flying', Size(390, 844), 1.0),
     ('flying', Size(844, 390), 1.0),
+    ('airfield', Size(390, 844), 1.0),
+    ('airfield', Size(844, 390), 1.0),
+    ('airfield', Size(360, 640), 1.3),
+    ('airfield', Size(800, 330), 2.0),
+    ('defense', Size(390, 844), 1.0),
+    ('defense', Size(844, 390), 1.0),
+    ('defense', Size(360, 640), 1.3),
+    ('defense', Size(800, 330), 2.0),
+    ('scout', Size(390, 844), 1.0),
+    ('scout', Size(844, 390), 1.0),
+    ('carrier', Size(844, 390), 1.0),
+    ('carrier', Size(360, 640), 1.3),
+    ('army', Size(390, 844), 1.0),
+    ('army', Size(844, 390), 1.0),
   ];
   for (final (what, size, scale) in shots) {
     final shot = 'air_${what}_${size.width.toInt()}x${size.height.toInt()}${scale == 2.0 && size.width < 400 ? '_large' : ''}';
@@ -175,6 +190,32 @@ void main() {
           final draft = container.read(airDraftProvider)!;
           final at = what == 'patrol' ? const Position(x: 16, y: 13) : draft.targets(state).first;
           container.read(airDraftProvider.notifier).state = draft.aimedAt(at);
+        }
+      }
+      if (what == 'airfield') {
+        game.selectBuilding(state.buildings.firstWhere((b) => b.position == const Position(x: 14, y: 13)).id);
+      }
+      if (what == 'defense') {
+        final awacs = state.units.firstWhere((u) => u.type == UnitType.awacs);
+        game.dispatch(AirPatrol('player', [awacs.id], const Position(x: 14, y: 8)));
+        await settle(tester, frames: 10, realMs: 40);
+        controller.setZoom?.call(0.55);
+        controller.jumpToPosition?.call(const Position(x: 15, y: 12));
+        await settle(tester, frames: 10, realMs: 40);
+        await tester.tap(find.byKey(const ValueKey('defenseView')));
+      }
+      if (what == 'scout') {
+        final awacs = state.units.firstWhere((u) => u.type == UnitType.awacs);
+        final draft = AirDraft(playerId: 'player', order: AirOrder.scout, unitIds: [awacs.id], base: awacs.position);
+        container.read(airDraftProvider.notifier).state = draft.aimedAt(const Position(x: 13, y: 12));
+      }
+      if (what == 'army') {
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await settle(tester, frames: 10, realMs: 40);
+        final ready = find.byKey(const ValueKey('ready'));
+        if (ready.evaluate().isNotEmpty) {
+          await tester.ensureVisible(ready);
+          await tester.tap(ready);
         }
       }
       if (const ['jump', 'troops', 'airlift'].contains(what)) {
