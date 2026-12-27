@@ -177,6 +177,15 @@ void main() {
     expect((held, closed), (true, false));
   });
 
+  test('foch_01: the ridge guard comes out in round 12 though nobody shoots at it', () {
+    final bot = Bot.of(ww1Missions.first);
+    final struckBackIn = <int>[];
+    bot.play((b) {
+      if (b.state.scenario!.objectives!.fired.contains('sortie')) struckBackIn.add(b.state.turn);
+    }, rounds: 14);
+    expect(struckBackIn.firstOrNull, inInclusiveRange(12, 13));
+  });
+
   // Nobody appears out of nowhere: who comes later is announced and enters over the edge, or was shown waiting.
   test('every unit that arrives later comes over the edge with notice, or waits on the map', () {
     for (final m in ww1Missions) {

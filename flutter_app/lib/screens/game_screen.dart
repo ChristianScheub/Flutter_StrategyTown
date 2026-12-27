@@ -692,7 +692,12 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   void _onNewGame(GameState game) {
     _toldArrivals.clear();
+    // (a loaded game says again what still holds, as its arrivals do)
     _missionNotices.clear();
+    if (game.scenario?.objectives case final progress? when progress.verdict == null) {
+      final view = ObjectiveView(game, progress, game.turn);
+      _missionNotices.addAll([for (final n in ObjectiveLibrary.of(game.scenario!.id).notices) if (n.when.holds(view)) n.id]);
+    }
     _askedWaiting = null;
     // The report of the game before is gone with it.
     _reportOpen = false;
@@ -1430,7 +1435,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     if (progress == null || _missionNotices.isEmpty || state.currentPlayerId != progress.side) return null;
     if (_reportUp(state) || ref.read(modeRunnerProvider).running) return null;
     final id = state.scenario!.id;
-    final notice = ObjectiveLibrary.of(id).notices.where((n) => n.id == _missionNotices.first).firstOrNull;
+    // What a card tells must still be so; the newest one stands in front.
+    final view = ObjectiveView(state, progress, state.turn);
+    final notices = ObjectiveLibrary.of(id).notices;
+    final notice = [
+      for (final queued in _missionNotices.reversed)
+        ...notices.where((n) => n.id == queued && n.when.holds(view)),
+    ].firstOrNull;
     if (notice == null) return null;
     void told() => setState(() => _missionNotices.remove(notice.id));
     return NoticeBanner(
@@ -1879,7 +1890,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             reportCount: _reportCount(gameState),
             // (a tip would lie over the buttons of a notice: it comes once that is gone)
             // (the first-promotion tip also waits for the round report to be closed; it is not seen until then)
-            coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty || _missionNotices.isNotEmpty || _waitingCard(gameState) != null))
+            coach: choosing || (_eraMoment == null && (_noticeUp(gameState) || _arrivalNews(gameState).isNotEmpty || _missionBanner(gameState) != null || _waitingCard(gameState) != null))
                 ? null
                 : _rankTip && gameState.isCurrentPlayerHuman
                 ? _reportUp(gameState)

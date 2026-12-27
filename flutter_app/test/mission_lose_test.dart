@@ -1,4 +1,7 @@
 // A player of a mission is told how it is lost, and at the end what lost it.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_city_frontend/ui3d/hud/game_end_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
@@ -33,6 +36,16 @@ void main() {
     final mission = Campaign.byId('foch_01')!.objectives!;
     final closing = mission.triggers.firstWhere((t) => t.id == 'closing');
     final units = ((closing.when as AllOf).of.last as Not).of as Units;
-    expect((units.min, closing.warning), (3, 4), reason: 'campaign:foch_01.notice.* and the rearguard hint say 3 and 4');
+    final texts = (jsonDecode(File('assets/i18n/translations.json').readAsStringSync()) as Map<String, dynamic>);
+    for (final language in ['en', 'de']) {
+      final own = ((texts[language] as Map)['campaign'] as Map)['foch_01'] as Map;
+      expect((own['notice'] as Map)['closing'], allOf(contains('${units.min}'), contains('${closing.warning}')), reason: language);
+      for (final text in [(own['notice'] as Map)['lastRound'], (own['hint'] as Map)['rearguard'], (own['arrival'] as Map)['flank']]) {
+        expect(text, contains('${units.min}'), reason: language);
+      }
+      for (final notice in mission.notices) {
+        expect((own['notice'] as Map)[notice.id], isNotEmpty, reason: '$language ${notice.id}');
+      }
+    }
   });
 }

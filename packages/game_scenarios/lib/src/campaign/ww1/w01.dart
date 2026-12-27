@@ -72,7 +72,8 @@ final lorraine = mission(
       Trigger('sortie', AnyOf([GroupStruck({'mg'}), RoundReached(_counterattack)]), []),
       // Nobody watches the crossing once the corps is there: a few rounds later it makes for the crossing and closes it.
       // Not before: the notice and those rounds are the time to get across or to send a rearguard.
-      Trigger('closing', AllOf([GroupLeft({'corps'}), _unguarded]), [], warning: _closingRounds),
+      // (not where the crossing is closed already, as in a save from before there was a notice)
+      Trigger('closing', AllOf([GroupLeft({'corps'}), Not(Fired('cut')), _unguarded]), [], warning: _closingRounds),
       // A rearguard that stands there when the time is up keeps the crossing open for good.
       Trigger('held', AllOf([Fired('closing'), Not(_unguarded)]), []),
       Trigger('cut', AllOf([Fired('closing'), Not(Fired('held')), GroupLeft({'corps'})]), []),
@@ -90,13 +91,15 @@ final lorraine = mission(
     locks: ww1Locks,
     hints: const [
       // While the crossing is still open and nobody guards it: from the notice of the corps on.
-      Hint('rearguard', AllOf([AnyOf([Announced('flank'), Fired('flank')]), Not(Fired('cut')), Not(Fired('held')), _unguarded])),
+      Hint('rearguard', AllOf([AnyOf([Announced('flank'), GroupLeft({'corps'})]), Not(Fired('cut')), Not(Fired('held')), _unguarded])),
       Hint('flank', Not(InStage('out'))),
     ],
     notices: const [
-      Notice('sortie', Fired('sortie'), at: Position(x: 32, y: 14)),
-      Notice('closing', Announced('closing'), at: Position(x: 9, y: 11)),
-      Notice('lastRound', AllOf([Announced('closing', within: 1), _unguarded]), at: Position(x: 9, y: 11)),
+      Notice('sortie', AllOf([Fired('sortie'), GroupLeft({'sortie'})]), at: Position(x: 32, y: 14)),
+      // Only in the round the time begins: its number of rounds is true then.
+      Notice('closing', AllOf([Announced('closing'), Not(Announced('closing', within: _closingRounds - 1)), GroupLeft({'corps'})]),
+          at: Position(x: 9, y: 11)),
+      Notice('lastRound', AllOf([Announced('closing', within: 1), GroupLeft({'corps'}), _unguarded]), at: Position(x: 9, y: 11)),
     ],
   ),
 );

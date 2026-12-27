@@ -215,7 +215,9 @@ class GameEndData {
     final id = state.scenario?.id;
     if (progress == null || id == null) return const [];
     final definition = ObjectiveLibrary.of(id);
-    final view = ObjectiveView(state, progress, progress.verdict?.round ?? state.turn);
+    // As the game stood in the round that was judged: the enemy's turn ends a round after the verdict.
+    final round = progress.verdict?.round ?? state.turn;
+    final view = ObjectiveView(state.copyWith(turn: round), progress, round);
     for (var i = 0; i < definition.defeat.length; i++) {
       if (!definition.defeat[i].holds(view)) continue;
       final line = tr('campaign:$id.lose.${i + 1}', fallback: '');
