@@ -71,6 +71,8 @@ final forest = mission(
       // The relief is part of the act, however early the spearhead was beaten.
       const Stage('trapped', [Goal('trapped', GroupBeaten('spear')), Goal('relief', GroupBeaten('relief'))]),
     ],
+    // Once the airfield has to be kept, a late raid from the edge.
+    triggers: [Trigger('raid', const RoundReached(30), warning: 2, [Spawn('relief', wave(UnitType.dragoon, 1, 1, 3, wide: 1), tag: 'raid')])],
     orders: [
       Order('spear', const Assault(), when: gunsAlone('spear', const Area(12, 1, 40, 26))),
       Order('field', const Assault(), when: gunsAlone('field', const Area(27, 1, 40, 26))),
@@ -80,7 +82,7 @@ final forest = mission(
     ],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
-    stars: const [Goal('tanks', LostAtMost(2, units: [UnitType.tank])), Goal('fast', ByRound(44))],
+    stars: const [Goal('tanks', LostAtMost(2, units: [UnitType.tank])), Goal('fast', ByRound(56))],
     locks: ww1Locks,
     hints: const [Hint('tanks', InStage('flank'))],
   ),
