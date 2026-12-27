@@ -30,15 +30,15 @@ final normandy = mission(
       .rows,
   sides: [
     player([
-      city(4, 16, level: 4), library(3, 16), barracks(4, 14), Piece.building(BuildingType.airfield, 5, 18, level: 4),
+      city(4, 16, level: 4), library(3, 16), barracks(4, 14), Piece.building(BuildingType.airfield, 3, 18, level: 4),
       Piece.building(BuildingType.harbour, 7, 16), farm(2, 13), farm(2, 15), farm(2, 18), farm(3, 20),
       unit(UnitType.commander, 5, 16, 'army'),
       ...army(UnitType.marines, 6, 2, 20, wide: 2),
       ...army(UnitType.motorizedInfantry, 5, 22, 10, wide: 2),
       ...army(UnitType.tank, 3, 22, 8, wide: 2),
       ...army(UnitType.howitzer, 3, 2, 4, wide: 2),
-      Piece.unit(UnitType.fighter, 5, 18), Piece.unit(UnitType.fighter, 5, 17), Piece.unit(UnitType.fighter, 4, 18), Piece.unit(UnitType.fighter, 6, 18),
-      Piece.unit(UnitType.bomber, 5, 19), Piece.unit(UnitType.bomber, 4, 19), Piece.unit(UnitType.bomber, 6, 19),
+      Piece.unit(UnitType.fighter, 3, 18), Piece.unit(UnitType.fighter, 3, 17), Piece.unit(UnitType.fighter, 3, 19), Piece.unit(UnitType.fighter, 4, 18),
+      Piece.unit(UnitType.bomber, 3, 18), Piece.unit(UnitType.bomber, 3, 18), Piece.unit(UnitType.bomber, 3, 18),
       for (final y in const [6, 16, 25]) Piece.unit(UnitType.warship, 10, y),
       for (final y in const [3, 8, 13, 18]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
       for (final y in const [23, 28]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
@@ -94,7 +94,7 @@ final normandy = mission(
         // The armoured reserve drives in from the north and the east.
         Trigger('reserve', const AllOf([InStage('port'), Not(Fired('break'))]), [
           Spawn('seventh', [
-            ...wave(UnitType.tank, 20, 1, 8, wide: 8), ...wave(UnitType.heavyTank, 24, 2, 3, wide: 3),
+            ...wave(UnitType.tank, 20, 1, 8, wide: 8), ...wave(UnitType.heavyTank, 24, 2, 4, wide: 4),
             ...wave(UnitType.motorizedInfantry, 45, 20, 6, wide: 2),
           ], tag: 'armour'),
         ], warning: 2),
@@ -121,7 +121,7 @@ final normandy = mission(
       Order('beach', Assault(), when: GroupStruck({'coast'})),
       // Once his fall would break the army, their general gets away when he is shot at.
       Order('seventh', Flee(Area(42, 14, 46, 18)), groups: {'general'}, when: AllOf([InStage('pocket'), GroupStruck({'general'})])),
-      Order('columns', Flee(Area(42, 26, 46, 30)), when: InStage('pocket')),
+      Order('columns', Flee(Area(42, 2, 46, 4)), when: InStage('pocket')),
       // Shot at before the pocket, they do not wait to be picked off.
       Order('columns', Assault(), when: GroupStruck({'columns'})),
       Order('french', Advance(_gap)),
