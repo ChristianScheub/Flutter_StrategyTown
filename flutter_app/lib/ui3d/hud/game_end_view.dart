@@ -174,7 +174,7 @@ class GameEndData {
           ? tr('giveUp:ended', args: {'turn': state.turn})
           : !alive && !mission && winners.isEmpty
               ? GameOverText.realmFell(state, me) ?? tr('gameEnd:outInRound', args: {'turn': state.turn})
-              : result.text,
+              : [result.text, if (mission && !result.victory) ..._whyFailed(state)].join('\n'),
       realm: realm,
       stars: verdict != null && verdict.won ? verdict.stars : null,
       goals: _goalsOf(state),
@@ -206,6 +206,28 @@ class GameEndData {
     final key = 'campaign:chapters.${chapter.id}.epilogue';
     final text = lookup == null ? tr(key, fallback: '') : lookup(key);
     return text.isEmpty ? null : text;
+  }
+
+  /// What made a mission fail, under the line that it did: the defeat condition that holds, in the words of the briefing
+  /// (`campaign:<mission>.lose.n`), or the round limit. Nothing where neither says it.
+  static List<String> _whyFailed(GameState state) {
+    final progress = state.scenario?.objectives;
+    final id = state.scenario?.id;
+    if (progress == null || id == null) return const [];
+    final definition = ObjectiveLibrary.of(id);
+    // As the game stood in the round that was judged: the enemy's turn ends a round after the verdict. A verdict at the
+    // end of a round was judged with the next round already counted, so that is asked where the first finds nothing.
+    final round = progress.verdict?.round ?? state.turn;
+    final view = ObjectiveView(state.copyWith(turn: round), progress, round);
+    final held = [view, ObjectiveView(state, progress, round)]
+        .expand((v) => [for (var i = 0; i < definition.defeat.length; i++) if (definition.defeat[i].holds(v)) i])
+        .firstOrNull;
+    if (held != null) {
+      final line = tr('campaign:$id.lose.${held + 1}', fallback: '');
+      return line.isEmpty ? const [] : [tr('gameEnd:failedBecause'), line];
+    }
+    final limit = definition.roundLimit;
+    return limit != null && view.round >= limit ? [tr('gameEnd:roundLimitReached')] : const [];
   }
 
   static List<EndGoal> _goalsOf(GameState state) {
