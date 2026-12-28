@@ -291,8 +291,8 @@ A turn then runs in four steps, in every mode:
 
 - For each unit the **first** order of the list that applies counts. Order of the list = priority, as today.
 - A unit under an order fights with the same target choice as a free unit, but does not follow the habits that belong to free
-  play: it does not go home when wounded, does not wait for reinforcements and does not avoid towers. A tower in its reach is a target, also when the
-  army cannot bring it down or a comrade could take it over (a free unit then holds its fire).
+  play: it does not go home when wounded, does not wait for reinforcements and does not avoid towers. A tower in its reach is a target,
+  also when the army cannot bring it down or a comrade could take it over (a free unit then holds its fire).
 - The leash limits where a unit may *stand*, not what it may hit from there.
 - `Land` is not carried over: no mission uses it (2.1). It comes back when a mission needs it (6.8).
 
@@ -403,8 +403,8 @@ The starting point of every conversion. It gives a playable mission without any 
 | `sally(...)` | stays as it is (`Assault` while struck and the player is near, else `Hold`); `Hold(post, leash: n)` is the shorter form once the pilot (Prague) has shown that it plays as well | helper goes at the end |
 | `Rout`, `ChangeSide`, spawns, goals, stars, hints | unchanged | – |
 
-All sides of a mission are converted together. The mission keeps its id (D-18). This table is also what the trial measured (21.1), except that a `Hold` could not yet
-step inside its area.
+All sides of a mission are converted together. The mission keeps its id (D-18). This table is also what the trial
+measured (21.1), except that a `Hold` could not yet step inside its area.
 
 ### 6.3 Numbers and tuning values
 
@@ -783,7 +783,8 @@ that the main library does not grow.
   autopilot. In the missions the central AI also plays the human's side (`playPlayer`), so the tool needs none of the test players. The
   comparison goes by mission id and skips a set or mission that only one side knows, or its own pull request would fail.
 - **The free game stays guarded while missions change.** `game-change` waives every set today. A converted mission gets another label,
-  `mission-change`, which waives the set of missions only.
+  `mission-change`, which waives the set of missions only. The check lists the missions that differ, and the pull request has to name
+  exactly these: a change of any other mission is a mistake.
 - **Performance.** A side whose units all have orders makes no plan and stays as cheap as today. A free side costs what a small free
   player costs. A view belongs to one state: the plan needs a new one after the executor has moved units, as every module does today.
   `EnemyNear` is asked after every command until it fires; it stops at the first pair that is close enough.
