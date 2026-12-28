@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show compute, debugPrint, kIsWeb;
 import 'package:game_core/game_core.dart';
 
 import '../storage/sliced_json.dart';
+import '../app_info.dart';
 import 'recording_codec.dart';
 import 'recording_save.dart';
 
@@ -123,7 +124,12 @@ class RecordingSession {
       });
     }
     _done.clear();
-    final recorder = GameRecorder.start(state, notes: {'source': 'app', 'rulesVersion': rulesVersion}, deferState: true);
+    final recorder = GameRecorder.start(state, notes: {
+      'source': 'app',
+      'rulesVersion': rulesVersion,
+      'appVersion': appVersion,
+      'build': ?buildNumber,
+    }, deferState: true);
     current = recorder;
     unawaited(_writeStart(recorder, state));
   }

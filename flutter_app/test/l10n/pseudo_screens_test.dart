@@ -10,6 +10,8 @@ import 'package:flutter_city_frontend/ui3d/hud/era_moment.dart';
 import 'package:flutter_city_frontend/ui3d/hud/part_news.dart';
 import 'package:flutter_city_frontend/ui3d/hud/part_stamp.dart';
 import 'package:flutter_city_frontend/screens/about/about_window.dart';
+import 'package:flutter_city_frontend/ui3d/hud/report_page.dart';
+import 'package:flutter_city_frontend/ui3d/hud/hud_window.dart';
 import 'package:flutter_city_frontend/widgets/music_window.dart';
 import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/screens/editor/map_draft.dart';
@@ -176,6 +178,8 @@ final _windows = <String, void Function(BuildContext)>{
   'save of a rebuilt mission': RemovedMissionDialog.ask,
   'encyclopedia': CodexWindow.open,
   'about': AboutWindow.open,
+  'report a problem': (context) => HudWindow.show(context,
+      HudWindow(title: context.t('report:title'), child: const ReportProblemPage(round: 12, mission: 'alesia'))),
   'music': MusicWindow.show,
   'more': (context) => MoreWindow.show(context,
       onEras: () {},

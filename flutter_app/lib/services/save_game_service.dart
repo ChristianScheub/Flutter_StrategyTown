@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show compute, debugPrint, kIsWeb, visibleForTesting;
 import 'package:flutter/scheduler.dart' show AppLifecycleState, SchedulerBinding;
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
@@ -247,6 +247,9 @@ class SaveGameService {
         'round': gameState.turn,
         'game': ?game,
         if (gameState.isGameOver) 'over': true,
+        // Written by an app that knows its worlds: whether it still loads is then told without reading it.
+        'current': true,
+        if (gameState.scenario case final scenario? when scenario.objectives != null) 'mission': scenario.id,
         'players': gameState.playerManager.playerIds.length,
         if ((levelSummary?.call() ?? '').isNotEmpty) 'level': levelSummary!.call(),
         if (gameState.fogOfWar) 'fog': true,
@@ -367,11 +370,14 @@ class SaveGameService {
   /// The name of the saves the game makes by itself.
   static const String autoSaveName = 'Autosave';
 
-  /// How many autosaves are kept: the latest ones, older ones are deleted with
-  /// their recordings.
+  /// How many autosaves are kept, older ones are deleted with their recordings: the newest and older ones about
+  /// [autoSaveSpacing] apart, so that saving after every round still leaves a way back to before.
   static const int autoSavesKept = 3;
 
-  /// Saves the game as an autosave and deletes the autosaves beyond the latest
+  /// The least time between two of the older autosaves that are kept.
+  static const Duration autoSaveSpacing = Duration(minutes: 15);
+
+  /// Saves the game as an autosave and deletes the autosaves beyond
   /// [autoSavesKept]. If the storage is full, the oldest ones go first and it is
   /// tried once more. True if the game was saved.
   static Future<bool> autoSave(GameState gameState) async {
@@ -396,29 +402,63 @@ class SaveGameService {
   static Future<void> _pruneAutoSaves({required int keep}) async {
     final autos = (await getSaveList()).where(_isAutoSave).toList()
       ..sort((a, b) => (a['timestamp'] as String).compareTo(b['timestamp'] as String));
-    for (final old in autos.take(autos.length > keep ? autos.length - keep : 0)) {
-      final key = old['key'] as String;
-      if (key == spared) continue; // about to be loaded
-      // A save that can no longer be loaded is not thrown away behind the player's back.
-      if (await _isNoLongerLoadable(key)) continue;
-      await deleteSave(key);
+    if (autos.length <= keep) return;
+    // Not counted, and not dropped: the one about to be loaded, and those that can no longer be loaded (they are not
+    // thrown away behind the player's back).
+    final own = [
+      for (final save in autos)
+        if (save['key'] != spared && !await _isNoLongerLoadable(save)) save,
+    ];
+    while (own.length > keep) {
+      final old = own.removeAt(autoSaveToDrop(own));
+      // (asked for meanwhile: looking into the older ones takes a while)
+      if (old['key'] != spared) await deleteSave(old['key'] as String);
     }
   }
 
-  /// Whether the save [saveKey] cannot be loaded as things are: the "Classic" world, a rebuilt mission, or something only
-  /// the full version plays. A save that cannot be read says no.
-  static Future<bool> _isNoLongerLoadable(String saveKey) async {
+  /// Which of [autos] (oldest first, at least two) makes room: the first that follows the one before it too closely
+  /// (never the newest, nor the last one of a game), else the oldest.
+  @visibleForTesting
+  static int autoSaveToDrop(List<Map<String, dynamic>> autos) {
+    DateTime at(int i) => DateTime.parse(autos[i]['timestamp'] as String);
+    for (var i = 1; i < autos.length - 1; i++) {
+      if (autos[i]['game'] == autos[i + 1]['game'] && at(i).difference(at(i - 1)) < autoSaveSpacing) return i;
+    }
+    return 0;
+  }
+
+  /// What a save that was read once said about itself: true, it no longer loads.
+  static final Map<String, bool> _readBefore = {};
+
+  /// Whether [save] (an entry of the list) cannot be loaded as things are: the "Classic" world, a rebuilt mission, or
+  /// something only the full version plays. A save that cannot be read says no. One written by this app is told by its
+  /// entry; an older one is read once, off the main isolate where there is one (a late game takes a while).
+  static Future<bool> _isNoLongerLoadable(Map<String, dynamic> save) async {
+    final full = FullVersion.access.full;
+    if (save['current'] == true && full) {
+      final mission = save['mission'];
+      return mission is String && Campaign.byId(mission) == null;
+    }
+    final key = save['key'] as String;
+    // (what the full version may play differs, so each is remembered for itself)
+    final seen = '$key/$full';
+    final known = _readBefore[seen];
+    if (known != null) return known;
     try {
-      final stored = await (await SaveStore.instance()).read(saveKey);
+      final stored = await (await SaveStore.instance()).read(key);
       if (stored == null) return false;
-      final json = jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
-      if (_isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>)) return true;
+      final json = await compute(_decodeStored, stored);
+      var gone = _isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
       // Nor one that waits for the full version: it was promised to stay.
-      return !FullVersion.access.full && !FullVersion.access.savedGame(GameState.fromJson(json));
+      gone = gone || (!full && !FullVersion.access.savedGame(GameState.fromJson(json)));
+      return _readBefore[seen] = gone;
     } catch (_) {
       return false;
     }
   }
+
+  static Map<String, dynamic> _decodeStored(String stored) =>
+      jsonDecode(SaveCodec.unpack(stored)) as Map<String, dynamic>;
 
   /// The newest save made by the game itself or by Quick Save, or null. [running]: only of a game that has not
   /// ended, as "Continue" offers it.
