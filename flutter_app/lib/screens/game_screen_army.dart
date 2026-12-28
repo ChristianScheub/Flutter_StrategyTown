@@ -378,6 +378,7 @@ extension _ArmyCommand on _GameScreenState {
   void _startMarchPick(List<String> unitIds) {
     if (unitIds.isEmpty) return;
     _update(() {
+      _dropGroup();
       _marchPick = unitIds;
       _march = null;
       _needIndex = -1;

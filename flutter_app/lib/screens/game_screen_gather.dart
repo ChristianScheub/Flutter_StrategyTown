@@ -12,6 +12,9 @@ class _Group {
   final Position anchor;
   final UnitType? firstKind;
 
+  /// How many of that troop were chosen (null: all of them).
+  final int? firstCount;
+
   /// The tiles that stand together, found at the first tap; they stay while units are added and taken out.
   final Set<Position> tiles;
 
@@ -31,6 +34,7 @@ class _Group {
     required this.first,
     required this.anchor,
     required this.firstKind,
+    required this.firstCount,
     required this.tiles,
     required this.naval,
     required this.last,
@@ -144,17 +148,29 @@ extension _GatherCommand on _GameScreenState {
     return out;
   }
 
+  /// What a tap on [position] would change: the units of that tile, and whether all of them are in already. Null when
+  /// the tap is something else.
+  ({_GatherBase base, List<String> here, bool all})? _gatherStep(GameState state, Position position) {
+    final base = _gatherBase(state, ref.read(resolvedSelectionProvider));
+    if (base == null || !base.tiles.contains(position)) return null;
+    final here = [for (final u in Gather.at(state, position, state.currentPlayerId, naval: base.naval)) u.id];
+    if (here.isEmpty) return null;
+    final all = here.every(base.covered.contains);
+    // (the tile of the selection itself, with nothing to add: an ordinary tap)
+    if (all && _group == null) return null;
+    return (base: base, here: here, all: all);
+  }
+
+  /// Whether [_gatherTap] would take a tap on [position]: then the map asks nothing about the things there.
+  bool _gathers(Position position) => _gatherStep(ref.read(gameStateProvider), position) != null;
+
   /// A tap on a tile with a mark: its units join the group, or leave it. False when the tap is something else.
   bool _gatherTap(Position position) {
     final state = ref.read(gameStateProvider);
-    final base = _gatherBase(state, ref.read(resolvedSelectionProvider));
-    if (base == null || !base.tiles.contains(position)) return false;
-    final here = [for (final u in Gather.at(state, position, state.currentPlayerId, naval: base.naval)) u.id];
-    if (here.isEmpty) return false;
+    final step = _gatherStep(state, position);
+    if (step == null) return false;
+    final (:base, :here, :all) = step;
     final group = _group;
-    final all = here.every(base.covered.contains);
-    // (the tile of the selection itself, with nothing to add: an ordinary tap)
-    if (all && group == null) return false;
     final ids = {...base.ids};
     all ? ids.removeAll(here) : ids.addAll(here);
     _setGroup(state, base, ids, last: !all ? position : (group?.last == position ? null : group?.last));
@@ -193,12 +209,14 @@ extension _GatherCommand on _GameScreenState {
     }
     final first = old?.first ?? base.ids;
     final firstKind = old != null ? old.firstKind : _troop?.type;
+    final firstCount = old != null ? old.firstCount : _troop?.count;
     final selected = ref.read(resolvedSelectionProvider).selectedUnit?.id;
     // Back to what was selected before anything was added: that selection again, as it was.
     if (ids.length == first.length && ids.containsAll(first)) {
       _update(_dropGroup);
       if (firstKind != null) {
         _selectTroop(base.anchor, firstKind);
+        if (firstCount != null) _update(() => _troop = _troop?.withCount(firstCount));
       } else if (selected != first.first) {
         controller.selectUnit(first.first);
       }
@@ -211,6 +229,7 @@ extension _GatherCommand on _GameScreenState {
           first: first,
           anchor: base.anchor,
           firstKind: firstKind,
+          firstCount: firstCount,
           tiles: base.tiles,
           naval: base.naval,
           last: last,
@@ -261,13 +280,12 @@ extension _GatherCommand on _GameScreenState {
       _selectTroop(position, others.first.type);
       return true;
     }
-    final known = _known(state);
-    final hostile = known.units.any((u) => u.position == position && DiplomacyRules.atWar(state, me, u.ownerID)) ||
-        CombatRules.hostileBuildingAt(known, me, position) != null;
-    if (hostile) {
-      final plan = TroopAttack.approach(state, units, position);
-      if (!plan.possible) {
-        _offerGroupMarch(state, units, position);
+    if (_hostileAt(state, position)) {
+      // Out of sight, who stands there is not known: no card tells how a fight would go, they march there.
+      final seen = _inSight(state)?.call(position) ?? true;
+      final plan = seen ? TroopAttack.approach(state, units, position) : null;
+      if (plan == null || !plan.possible) {
+        if (!_offerGroupMarch(state, units, position)) _troopNotice(context.t('gather:outOfReach'));
         return true;
       }
       _update(() {
@@ -294,7 +312,22 @@ extension _GatherCommand on _GameScreenState {
         needs: (now) =>
             BorderPrompt.orderFor(now, [for (final u in units) ?GameState.unitById(now.units, u.id)], position)?.owners ??
             const {});
-    if (declared && mounted) _orderGroup(position);
+    if (!declared || !mounted) return;
+    // The war question was the asking: a move over the border goes at once (what it leaves open is still asked about),
+    // and a target that the war now makes is shown like any target.
+    if (_hostileAt(ref.read(gameStateProvider), position)) {
+      _orderGroup(position);
+    } else {
+      _moveGroup(position, direct: true);
+    }
+  }
+
+  /// Whether the player knows of something of an enemy on [p].
+  bool _hostileAt(GameState state, Position p) {
+    final known = _known(state);
+    final me = state.currentPlayerId;
+    return known.units.any((u) => u.position == p && DiplomacyRules.atWar(state, me, u.ownerID)) ||
+        CombatRules.hostileBuildingAt(known, me, p) != null;
   }
 
   /// Sends the group to [to]. When they all get there this turn they go there ([direct], the button "Move to the …") or are
@@ -394,12 +427,24 @@ extension _GatherCommand on _GameScreenState {
     return true;
   }
 
-  /// What moving [movers] leaves open: standing next to the enemy, a city without anyone in it.
+  /// What moving [movers] leaves open: standing next to the enemy, a city without anyone in it. Of the enemies only those
+  /// the player knows of before the order and that it leaves standing: what it would uncover, the card must not tell.
   List<(IconData, String)> _groupWarnings(GameState before, GameState after, List<Unit> movers) {
-    final known = _known(after);
+    final known = _known(before);
+    final me = before.currentPlayerId;
+    final alive = {for (final u in after.units) u.id};
+    final standing = {for (final b in after.buildings) if (b.ownerID != me) b.id};
+    final foes = [
+      for (final u in known.units)
+        if (alive.contains(u.id) && DiplomacyRules.atWar(before, me, u.ownerID)) u.position,
+      for (final b in known.buildings)
+        if (standing.contains(b.id) && DiplomacyRules.atWar(before, me, b.ownerID)) b.position,
+    ];
     final exposed = movers.any((m) {
       final now = GameState.unitById(after.units, m.id);
-      return now != null && !after.isEmbarked(now.id) && _GameScreenState._nextToEnemy(known, now.position);
+      return now != null &&
+          !after.isEmbarked(now.id) &&
+          foes.any((p) => (p.x - now.position.x).abs() <= 1 && (p.y - now.position.y).abs() <= 1);
     });
     return [
       if (exposed) (Icons.warning_amber_rounded, context.t('gather:exposed')),

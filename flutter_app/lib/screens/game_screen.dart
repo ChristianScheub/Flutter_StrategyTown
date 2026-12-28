@@ -2899,6 +2899,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
           ref.watch(sendBuildDraftProvider) != null ||
           order != null,
       boards: _boards,
+      gathers: _gathers,
       onTapAt: _noteBlockedShip,
       selectedBuildingId: selection.selectedBuildingId,
       // A selected troop's tile is outlined: the whole troop, not one figure.
@@ -3035,6 +3036,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Selects all my units of [type] on [at] (the map asks for it). Tapping
   /// the selected troop again keeps how many go.
   void _selectTroop(Position at, UnitType type) {
+    // (picked from a list or the map: that is the selection, not a group that happens to share its lead)
+    if (_group != null) setState(_dropGroup);
     final state = ref.read(gameStateProvider);
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final controller = ref.read(gameControllerProvider);
@@ -3159,6 +3162,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// Keeps the troop on [at] selected after an order (its lead may have
   /// changed), or ends it when nothing of it is left there.
   void _refocusTroop(Position at, UnitType type, int? count) {
+    if (_group != null) setState(_dropGroup);
     final state = ref.read(gameStateProvider);
     final troop = Troop.of(state, at, type, state.currentPlayerId);
     final lead = troop.lead;

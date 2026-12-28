@@ -28,9 +28,22 @@ class TapDispatcher {
   const TapDispatcher(this.input, this.camera);
 
   /// What a tap at [screen] asks for; null if it hit nothing (the sky).
-  MapTap? resolve(Offset screen) => _gatherTap(screen) ?? _airBaseTap(screen) ?? _resolve(screen);
+  MapTap? resolve(Offset screen) {
+    final under = _airBaseTap(screen) ?? _resolve(screen);
+    final mark = _gatherTap(screen);
+    final m = input.map;
+    return mark != null &&
+            GatherMarks.wins(under,
+                marked: m.gather.keys,
+                targets: input.attackTargets ?? const <Position>{},
+                units: m.units,
+                enemyUnits: m.enemyUnits,
+                enemyBuildings: m.enemyBuildings)
+        ? mark
+        : under;
+  }
 
-  /// A tap on a "+" or tick of a group (48 dp): the tile it belongs to. Null: it is not on one.
+  /// A tap on a "+" or tick of a group (48 dp): the tile it belongs to. Null: it is not on one (see [GatherMarks.wins]).
   MapTap? _gatherTap(Offset screen) {
     final hit = GatherMarks.hit([
       for (final p in input.map.gather.keys)
@@ -110,6 +123,7 @@ class TapDispatcher {
       validMoves: m.validMovePositions,
       picksTile: m.picksTile,
       boards: m.boards,
+      gathers: m.gathers,
     ).resolve(object: object, tile: figure?.position ?? tile);
   }
 

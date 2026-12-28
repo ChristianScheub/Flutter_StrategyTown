@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart';
 
 import '../hud/hud_style.dart';
+import '../input/tap_resolver.dart';
 import 'scene.dart';
 import 'troop_badge.dart';
 
@@ -36,6 +38,28 @@ abstract final class GatherMarks {
       }
     }
     return best;
+  }
+
+  /// Whether a tap that hit a mark means the mark although [under] is what it would reach without it. A mark is drawn
+  /// over the tile behind its own: a target there, a thing of someone else's and a ship of one's own (it boards) keep
+  /// their tap. On another tile with a mark ([marked]) the mark on top wins.
+  static bool wins(MapTap? under,
+      {required Iterable<Position> marked,
+      required Iterable<Position> targets,
+      required List<Unit> units,
+      List<Unit>? enemyUnits,
+      List<Building>? enemyBuildings}) {
+    final p = switch (under) {
+      TapTile(:final position) || ChooseAt(:final position) => position,
+      TapUnit(:final id) => units.where((u) => u.id == id).firstOrNull?.position,
+      // (a building of one's own, or nothing: the mark lies on top of it)
+      TapBuilding() || null => null,
+    };
+    if (p == null || marked.contains(p)) return true;
+    return !(targets.contains(p) ||
+        (enemyUnits?.any((u) => u.position == p) ?? false) ||
+        (enemyBuildings?.any((b) => b.position == p) ?? false) ||
+        units.any((u) => u.position == p && u.isNaval));
   }
 
   /// Draws the mark at [at] (base coordinates) at [zoom]: a gold ring with a

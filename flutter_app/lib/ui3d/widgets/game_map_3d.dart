@@ -93,6 +93,9 @@ class GameMap3D extends StatefulWidget {
   /// "Send to…" waits for its destination (see [TapResolver.picksTile]).
   final bool picksTile;
   final bool Function(Position at)? boards;
+
+  /// Whether a tap on the own things there adds them to a group (see [TapResolver.gathers]).
+  final bool Function(Position at)? gathers;
   final void Function(Position at)? onTapAt;
 
   /// My and others' units on board a ship: the ship stands for them on the
@@ -247,6 +250,7 @@ class GameMap3D extends StatefulWidget {
     this.onTroopTap,
     this.picksTile = false,
     this.boards,
+    this.gathers,
     this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
@@ -338,6 +342,7 @@ class GameMap3D extends StatefulWidget {
         selectedUnitId: map.selectedUnitId,
         picksTile: map.picksTile,
         boards: map.boards,
+        gathers: map.gathers,
         onTapAt: map.onTapAt,
         selectedBuildingId: map.selectedBuildingId,
         selectedTilePosition: map.selectedTilePosition,
@@ -1368,6 +1373,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         validMoves: widget.validMovePositions,
         picksTile: widget.picksTile,
         boards: widget.boards,
+        gathers: widget.gathers,
       );
 
   /// What a tap at [screen] (local pixels) asks for.
@@ -1574,7 +1580,17 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
     final MapTap tap;
     try {
-      tap = _gatherTap(d.localPosition) ?? _airBaseTap(d.localPosition) ?? tapAt(d.localPosition);
+      final under = _airBaseTap(d.localPosition) ?? tapAt(d.localPosition);
+      final mark = _gatherTap(d.localPosition);
+      tap = mark != null &&
+              GatherMarks.wins(under,
+                  marked: widget.gather.keys,
+                  targets: _targets(),
+                  units: widget.units,
+                  enemyUnits: widget.enemyUnits,
+                  enemyBuildings: widget.enemyBuildings)
+          ? mark
+          : under;
     } catch (e, s) {
       _report(e, s);
       return;
@@ -1606,7 +1622,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
   }
 
-  /// A tap on a "+" or tick of a group (48 dp): the tile it belongs to. Null: it is not on one.
+  /// A tap on a "+" or tick of a group (48 dp): the tile it belongs to. Null: it is not on one (see [GatherMarks.wins]).
   MapTap? _gatherTap(Offset screen) {
     if (widget.gather.isEmpty) return null;
     final base = _camera.screenToBase(screen);
