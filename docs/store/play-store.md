@@ -22,7 +22,7 @@ Google zählt als „Erhebung“ nur, was das Gerät verlässt; rein lokale Vera
 
 | Frage | Antwort | Warum |
 |---|---|---|
-| Erhebt oder teilt die App Nutzerdaten der abgefragten Typen? | **Nein** | Keine Werbe- oder Analyse-Bibliothek, kein eigener Server. Den Kauf wickelt Google Play ab; was der Zahlungsdienst selbst erhebt, muss die App nicht angeben, solange sie nicht darauf zugreift ([Hilfe](https://support.google.com/googleplay/android-developer/answer/10787469)). Der Kaufstatus bleibt auf dem Gerät. |
+| Erhebt oder teilt die App Nutzerdaten der abgefragten Typen? | **Nein** | Keine Werbe- oder Analyse-Bibliothek, kein eigener Server. Den Kauf wickelt Google Play ab; was der Zahlungsdienst selbst erhebt, muss die App nicht angeben, solange sie nicht darauf zugreift ([Hilfe](https://support.google.com/googleplay/android-developer/answer/10787469)). Der Kaufstatus bleibt auf dem Gerät. Die Altersgruppe ([altersabfrage.md](altersabfrage.md)) wird verworfen und verlässt das Gerät nicht. |
 | Datenschutzerklärung | die URL oben | Pflicht, auch ohne Datenerhebung. |
 
 Bei „Nein“ entfallen die Folgefragen (Verschlüsselung bei der Übertragung, Löschung).

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_texts.dart';
 import 'screens/start/start_screen.dart';
+import 'services/age_signal/age_signal.dart';
 import 'services/developer_mode.dart';
 import 'services/map_assets.dart';
 import 'services/store/full_version.dart';
@@ -35,6 +38,8 @@ Future<void> main() async {
       child: const MyApp(),
     ),
   );
+  // Once the first screen is there, so that a window of the system lies over the game and nothing waits for it.
+  unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) => askStoreForAgeGroup()));
   // Loads the models of the realistic map in the background while the player is in the menus (only when that map style is chosen).
   SceneWarmUp.startIfRealistic();
 }

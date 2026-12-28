@@ -9460,29 +9460,29 @@
       "de": {
         "intro": {
           "title": "Kurz gesagt",
-          "text": "Rivalburg hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Zum Spielen braucht die App keine Internetverbindung. Nur für die Vollversion (Kaufen, Wiederherstellen, Kauf prüfen) spricht sie mit dem App-Store. Sie schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
+          "text": "Rivalburg hat kein Benutzerkonto, keine Werbung, keine Analyse und kein Tracking. Zum Spielen braucht die App keine Internetverbindung. Mit dem App-Store spricht sie nur für die Vollversion (Kaufen, Wiederherstellen, Kauf prüfen) und für die Altersabfrage beim Start. Sie schickt uns keine Daten. Diese Erklärung gilt für die App und die Web-Version."
         },
         "store": {
-          "title": "Kauf und Download",
-          "text": "In den Apps aus den App-Stores wickelt der Store den Download der App und den Kauf der Vollversion (einmaliger In-App-Kauf) nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Die App fragt den Store, ob die Vollversion gekauft wurde, und merkt sich die Antwort auf deinem Gerät. Die Kaufbibliothek des Stores kann dabei technische Daten an dessen Anbieter senden. Der Store zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte. Wir nutzen sie nur, um Fehler zu beheben und die App zu verbessern (Art. 6 Abs. 1 lit. f DSGVO), und bewahren sie nicht länger auf, als dafür nötig ist."
+          "title": "Kauf, Download und Altersabfrage",
+          "text": "In den Apps aus den App-Stores wickelt der Store den Download der App und den Kauf der Vollversion (einmaliger In-App-Kauf) nach seiner eigenen Datenschutzerklärung ab. Wir erhalten keine Zahlungsdaten. Die App fragt den Store, ob die Vollversion gekauft wurde, und merkt sich die Antwort auf deinem Gerät. Die Kaufbibliothek des Stores kann dabei technische Daten an dessen Anbieter senden. Der Store zeigt uns Statistiken und, wenn du das Teilen von Diagnosedaten erlaubt hast, Absturzberichte. Wir nutzen sie nur, um Fehler zu beheben und die App zu verbessern (Art. 6 Abs. 1 lit. f DSGVO), und bewahren sie nicht länger auf, als dafür nötig ist.\n\nBeim Start fragt die App den App-Store nach deiner Altersgruppe, wo ein Gesetz das verlangt. Die Antwort verwirft sie sofort: Sie wird nicht gespeichert, weitergegeben oder benutzt. Dabei kann ein Fenster des Systems fragen, ob du deinen Altersbereich teilen willst. Das Spiel läuft auch, wenn du ablehnst."
         },
         "changes": {
           "title": "Stand",
-          "text": "Stand: 26. Dezember 2026. Ändert sich die App, passen wir diese Erklärung an."
+          "text": "Stand: 28. Dezember 2026. Ändert sich die App, passen wir diese Erklärung an."
         }
       },
       "en": {
         "intro": {
           "title": "In short",
-          "text": "Rivalburg has no user account, no advertising, no analytics and no tracking. You need no internet connection to play. The app talks to the app store only for the full version (buying, restoring, checking the purchase). It sends us no data. This policy covers the app and the web version."
+          "text": "Rivalburg has no user account, no advertising, no analytics and no tracking. You need no internet connection to play. The app talks to the app store only for the full version (buying, restoring, checking the purchase) and for the age check at start. It sends us no data. This policy covers the app and the web version."
         },
         "store": {
-          "title": "Purchase and download",
-          "text": "In the apps from the app stores, the store handles the download of the app and the purchase of the full version (a one-time in-app purchase) under its own privacy policy. We receive no payment data. The app asks the store whether the full version was bought and remembers the answer on your device. The store’s purchase library may send technical data to the store’s provider while doing so. The store shows us statistics and, if you have allowed sharing of diagnostics, crash reports. We use them only to fix errors and improve the app (Art. 6(1)(f) GDPR) and keep them no longer than that needs."
+          "title": "Purchase, download and age check",
+          "text": "In the apps from the app stores, the store handles the download of the app and the purchase of the full version (a one-time in-app purchase) under its own privacy policy. We receive no payment data. The app asks the store whether the full version was bought and remembers the answer on your device. The store’s purchase library may send technical data to the store’s provider while doing so. The store shows us statistics and, if you have allowed sharing of diagnostics, crash reports. We use them only to fix errors and improve the app (Art. 6(1)(f) GDPR) and keep them no longer than that needs.\n\nWhen the app starts, it asks the app store for your age group where a law requires it. It discards the answer at once: it is not stored, passed on or used. A system window may ask whether you want to share your age range. The game works the same if you decline."
         },
         "changes": {
           "title": "Date",
-          "text": "As of 26 December 2026. When the app changes, we update this policy."
+          "text": "As of 28 December 2026. When the app changes, we update this policy."
         }
       }
     }

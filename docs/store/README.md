@@ -8,6 +8,7 @@
 | App-Icon (gewählt: **A1 Nachtblau**) | [icons/a1-night-1024.png](icons/a1-night-1024.png), Ordner [icons/](icons/) |
 | Screenshots und Feature-Grafik | [screenshots/](screenshots/) |
 | Play-Console-Angaben (Datensicherheit, Konto) | [play-store.md](play-store.md) |
+| Altersabfrage beim Start (Kalifornien): was die App tut, was du tun musst | [altersabfrage.md](altersabfrage.md) |
 | App Bundle bauen und zu Play hochladen | [play-upload.md](play-upload.md) |
 | iOS-Build bauen und nach TestFlight bringen | [ios-upload.md](ios-upload.md) |
 

@@ -24,7 +24,9 @@ auf dem Gerät verarbeitet wird, muss nicht angegeben werden, Daten, die Apple s
 `shared_preferences`, `audioplayers` (spielt die mitgelieferte Musik) und `in_app_purchase` (StoreKit). Den Kauf wickelt Apple ab, der Kaufstatus bleibt auf dem Gerät
 (Anlegen: [monetarisierung.md](monetarisierung.md)). Wer selbst über Apple-Dienste Daten über die App erhebt, muss das angeben; die App ruft keine
 solchen Dienste auf. Statistiken und Absturzberichte, die Apple im Store zeigt, nutzen wir, wie es die Erklärung unter
-„Kauf und Download“ sagt.
+„Kauf, Download und Altersabfrage“ sagt.
+
+Die Altersabfrage beim Start und was dafür im Apple-Konto zu tun ist: [altersabfrage.md](altersabfrage.md).
 
 **Gilt nur, solange das so bleibt.** Kommt Online-Mehrspieler, eigene Absturzberichte, Analyse oder ein weiteres SDK
 dazu, sind die Angaben und die Datenschutzerklärung neu zu prüfen.
