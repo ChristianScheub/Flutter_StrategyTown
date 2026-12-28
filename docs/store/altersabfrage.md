@@ -36,17 +36,19 @@ Entwurfsfassungen und Analysen sowie Apples und Googles Seiten.
 ### Warum die App ohne Zustimmung nichts sperrt
 
 Entschieden am 28.12.2026 (Vorgabe: tun, was der Gesetzgeber will). Nach den Seiten von Apple und Google und der
-Bibliothek 0.0.6 **erfährt eine App nicht, dass die Zustimmung zu Spiel oder Kauf fehlt, abgelehnt oder widerrufen
-ist**: dafür gibt es auf keiner Plattform ein Feld. Das setzen die Stores selbst durch.
+Bibliothek 0.0.6 **erfährt eine App über die Altersschnittstellen nicht, dass die Zustimmung zum Download oder Spielen
+fehlt oder widerrufen ist**: dafür gibt es auf keiner Plattform ein Feld. Das setzen die Stores durch. Beim Kauf meldet
+die Kaufschnittstelle nur „ausstehend“, ohne Grund.
 
 | Zustand | Was die App erfährt | Wer handelt |
 |---|---|---|
-| Zustimmung zu Download oder Kauf fehlt | nichts | der Store: ohne Zustimmung kein Download und kein Kauf |
+| Zustimmung zum Download fehlt | nichts | der Store, wo ein Gesetz sie verlangt (Apple in Texas: Konten ab dem 4.6.2026) |
+| Kauf wartet auf Zustimmung (etwa „Ask to Buy“) | Kauf „ausstehend“, wie bei einer noch offenen Zahlung | die App schaltet bis zur Freigabe nichts frei (heute schon so) |
 | Widerruf, Apple | nur eine Server-Nachricht (`RESCIND_CONSENT`); wir haben keinen Server | Apple verhindert den Start der App |
 | Widerruf, Google | nichts in der Antwort; die Play Console listet betroffene `installId`s für Server | Play/Family Link: die Person kann die App nicht mehr nutzen |
 | Google `VERIFICATION_REQUIRED` oder `NOT_SHARED`, Apple `declinedSharing` | Alter unbekannt | niemand: Unbekanntes sperrt nicht |
-| Alter geteilt | nur der Altersbereich | niemand: die Inhalte hängen nicht vom Alter ab |
-| Wesentliche Änderung nicht zugestimmt (Google `significantChangeStatus` `PENDING`/`DECLINED`; Apple: nur über eine Anfrage der App) | erst nach einer gemeldeten Änderung | **die App** (heute nicht gebaut, siehe oben unter „Was du selbst tun musst“) |
+| Alter geteilt | Altersbereich und etwa, wie er festgestellt wurde, aber keine Zustimmung | niemand: die Inhalte hängen nicht vom Alter ab |
+| Wesentliche Änderung nicht zugestimmt (Google `significantChangeStatus` `PENDING`/`DECLINED`; Apple: nur über eine Anfrage der App) | erst nach einer gemeldeten Änderung | **die App** (heute nicht gebaut, siehe unten unter „Was du selbst tun musst“) |
 
 Quellen: Google [Antworten der API](https://developer.android.com/google/play/age-signals/understand-age-signals-responses),
 [Anfrage](https://developer.android.com/google/play/age-signals/request-age-signals),
@@ -72,10 +74,10 @@ dort fragt die App also auch.
 
 ## Was du selbst tun musst
 
-> **Vor der ersten „wesentlichen Änderung“, die du einem Store meldest** (Play Console → **Age signals**, oder bei
-> Apple), muss die App die Antwort auswerten, den geänderten Teil ohne Zustimmung der Eltern sperren und das mit einer
-> UX-Runde gebaut haben. Heute tut sie das nicht. **Also das Formular erst ausfüllen, wenn dieser Code veröffentlicht
-> ist.**
+> **Vor der ersten „wesentlichen Änderung“** muss die App die Antwort auswerten, den geänderten Teil ohne Zustimmung
+> der Eltern sperren und das mit einer UX-Runde gebaut haben. Heute tut sie das nicht. **Bis dieser Code veröffentlicht
+> ist, weder die Änderung veröffentlichen noch sie bei Google melden** (Play Console → **Age signals**). Bei Apple gibt
+> es kein Formular: dort fragt die App selbst nach der Zustimmung.
 
 ### Apple
 
