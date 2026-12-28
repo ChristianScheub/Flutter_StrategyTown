@@ -62,11 +62,13 @@ class MilitaryModule {
     return !v.inTowerRange(b.position) && v.roundsToBreach(b) != null;
   }
 
-  void run() {
+  /// [lookouts]: whether the lookouts of this turn ([ExploreModule]) are this player's to command.
+  void run({bool lookouts = true}) {
     _breakable.clear();
     _anyway.clear();
     _gathered.clear();
     _stack.clear();
+    if (lookouts) _lookoutsStrike();
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
@@ -106,6 +108,16 @@ class MilitaryModule {
         for (final id in ids) {
           _hold(id);
         }
+    }
+  }
+
+  /// With fog of war the army leaves the lookouts be. An enemy beside one is struck from its post, which it does not leave.
+  void _lookoutsStrike() {
+    if (!AiExperiment.onFor('lookoutStrike', s.playerId)) return;
+    for (final id in mem.pickets.values) {
+      final unit = _unit(id);
+      final best = unit == null ? null : _bestStrike(unit);
+      if (best != null) s.attack(id, best.position);
     }
   }
 

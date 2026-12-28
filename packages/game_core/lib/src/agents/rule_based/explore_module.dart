@@ -41,7 +41,8 @@ class ExploreModule {
   /// city, and most cities were lost with no fighter of ours near. So at war
   /// each city near a known enemy city keeps one fighter as a lookout a few
   /// tiles out on the side of that enemy: what it sees, the whole army knows
-  /// (posture, garrisons, defence) in time. The army leaves the lookouts be.
+  /// (posture, garrisons, defence) in time. The army leaves the lookouts be;
+  /// they strike an enemy beside them from their post ([MilitaryModule]).
   /// Measured against the network under fog (500 rounds, 16 games): cities
   /// held 48.3 % against 41.1 %, players out 6 against 8.
   void _pickets(GameState state) {

@@ -267,7 +267,7 @@ class RuleBasedAgent implements PlayerAgent {
     if (combat == null && session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
       timed('ruin', () => RuinModule(session, _memory).run());
     }
-    timed('military', () => MilitaryModule(session, _memory, plan).run());
+    timed('military', () => MilitaryModule(session, _memory, plan).run(lookouts: combat == null));
     if (siege != null) timed('siege', siege.run);
     timed('air.fly', air.fly);
     PassageExit.leave(session);
