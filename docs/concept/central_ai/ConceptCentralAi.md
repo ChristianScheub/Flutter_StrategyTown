@@ -1029,6 +1029,12 @@ flowchart TB
     RUL --> W
 ```
 
+How to read it: every arrow points down, so a part never knows who uses it. The engine runs without screens, without missions and without the AI.
+The thick line on the right is your own way: from the screen past everything else straight into the engine. The two dotted arrows are used once,
+when the program starts: somebody has to tell the engine which computer players and missions there are. The only arrow from the app to `game_ai`
+starts at two named places: the autopilots you can switch on, and one file that answers questions of the screens ("would this country accept a
+pact?").
+
 **Picture 2: who moves what in play.** Your way is on the left, the way of the computer players on the right. They meet at `executeCommand`.
 
 ```mermaid
@@ -1057,7 +1063,44 @@ flowchart TB
     ST -->|is drawn| UI
 ```
 
-**Picture 3: the layers inside `game_ai`.** An arrow means "uses"; every layer may use all below it.
+How to read it: a thick arrow is a command, for example "move this unit there". Yours comes from the screen, the computer player's from `game_ai`.
+Both end at the same function, which checks the same rules, so the AI has no
+command that you do not have. The AI wakes up when you end the round,
+and works through the computer players one after the other. The dotted arrow is the exception you choose yourself: an autopilot for combat or
+settlers asks the AI what to do and then gives the command in your name.
+
+**Picture 3: inside `game_ai`, two that decide and one way out.**
+
+```mermaid
+flowchart TB
+    Q{Has the mission an order<br/>for this unit?}
+    OE[OrderExecutor decides<br/>keeps to the order:<br/>hold the ford]
+    RB[RuleBasedAgent decides<br/>by its own plan,<br/>as on the free map]
+    EN[Engagement<br/>whom to strike,<br/>from which tile]
+    S[AgentSession.issue<br/>the one way out]
+    X[executeCommand<br/>in game_core]
+
+    Q -->|yes| OE
+    Q -->|"no (always so in the free game)"| RB
+    OE -->|strike| EN
+    RB -->|strike| EN
+    OE ==>|move| S
+    RB ==>|move, build, train, ...| S
+    EN ==>|attack| S
+    S ==> X
+```
+
+How to read it: there are two parts that *decide*, but only one way on which commands are *carried out*. Whatever is decided leaves through
+`AgentSession.issue`. It is also the place of the lock, so a unit never gets commands from both (ADR-005).
+
+Why two that decide? The `RuleBasedAgent` weighs everything against everything: it leaves a ford when a better target shows up. That is right on
+the free map and wrong for "hold the ford until round 20". Orders as mere wishes to its plan were considered and dropped for this reason (A-04).
+So the `OrderExecutor` leads the units with an order, and the `RuleBasedAgent` all others. The name means that it carries out an order of the
+mission, not that it is a second way into the engine. What you notice as a player, whom a unit strikes and from where, is the same code for both
+(`Engagement`). Only marching under an order stays a small piece of its own (11.1).
+
+**Picture 4: the layers inside `game_ai`.** An arrow means "uses"; every layer may use all below it. The thinking gets smaller from top to
+bottom: from the whole player (`brains`) over the wars and the economy down to the plain numbers of a level (`dials`).
 
 ```mermaid
 flowchart TB
@@ -1541,7 +1584,8 @@ final review changed the order, and D-26 changed it again.
 | 2026-12-28 | Owner | sides without a city, low levels | Useful in the free game too? A bug to correct? | Looked into and measured; open, Q-09 and Q-10 |
 | 2026-12-28 | Owner | overview | The picture led the player's way through the AI package | Corrected: 12.1 drawn anew, table in 11.1 |
 | 2026-12-28 | Owner, second reading | order, sides without a city, low levels, harder missions | Package first; the free game keeps its rule; correct the fault; adapt missions with orders or pieces | D-26, D-20, D-30, D-28; sections 15 and 16 rewritten to one line of work |
-| 2026-12-28 | Owner | architecture | The way of the human player and the separation of the layers are missing | Added: layers of the whole game with today's breaks and the rules CI checks (11.1), one door from the screens to the AI (11.3, ADR-006), rules without upward imports (D-29), five pictures (12.1, 12.3) |
+| 2026-12-28 | Owner | architecture | The way of the human player and the separation of the layers are missing | Added: layers of the whole game with today's breaks and the rules CI checks (11.1), one door from the screens to the AI (11.3, ADR-006), rules without upward imports (D-29), new pictures with a text each (12.1, 12.3) |
+| 2026-12-28 | Owner | inside the AI | Why two ways to carry out orders and not one? | There is one: `AgentSession.issue`. The old picture showed two arrows into the engine; picture 3 and its text in 12.1 show what is double (deciding) and what is not (carrying out) |
 
 ## 19. History
 
