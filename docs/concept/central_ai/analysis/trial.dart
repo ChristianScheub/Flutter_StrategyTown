@@ -20,6 +20,7 @@ void main(List<String> args) {
     if (p == 'assault') TurnOrchestrator.keepAssault = true;
     if (p.startsWith('style_')) TurnOrchestrator.releaseProfile = TurnOrchestrator.releaseProfile.copyWith(fixedDoctrine: p.substring(6));
     if (p.startsWith('level_')) TurnOrchestrator.releaseProfile = AiDifficulty.byName(p.substring(6))!.profile;
+    if (p.startsWith('low') && p != 'low') AiView.trialLow = int.parse(p.substring(3));
     if (p == 'home') AiView.trialHome = true;
     if (p == 'guardstays') TurnOrchestrator.guardStays = true;
     if (p == 'leash') scriptTrial.add('leash');
