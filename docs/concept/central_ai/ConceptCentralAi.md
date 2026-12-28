@@ -449,9 +449,10 @@ This is the subject of the whole concept. What changes for whom:
 | Player of | Change |
 |---|---|
 | Free game, scenarios, Adaptive AI | none, not a single move; only Very easy and Easy get the correction below (stage 0) |
-| Combat autopilot, whole side | none |
+| Combat autopilot | none |
+| Whole side by computer | none, but for the correction if it plays on Very easy or Easy |
 | Converted missions | central tactics everywhere; free play where no order applies |
-| Missions not yet converted | none, the script AI plays them until stage 8 |
+| Missions not yet converted | none, the script AI plays them until stage 8. One mission (`foundations/m07.dart`) has two sides on Easy played by the central AI: stage 0 may move it |
 
 **The side without a city.** Almost all mission sides have no city, and the central AI was made for sides that have one. Three things follow:
 
@@ -506,7 +507,7 @@ This is the subject of the whole concept. What changes for whom:
 | Who decides which order applies | AI code | a rule of the engine, tested without the AI |
 | Engine → AI | 13 importing files | none; one interface |
 | Direction inside the AI | none, cycles of 9 and of 2 files | 9 layers, checked |
-| The app and the AI | 8 screens and widgets ask AI code | one file of the app asks for them |
+| The app and the AI | 11 screens and widgets ask AI code | one file of the app asks for them |
 | Rules, models, commands → services | 6 imports | none |
 | Computer sides in fog missions | read the real state, stealth units included | see everything but stealth units |
 
@@ -581,6 +582,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-28 | 2026-12-28 | A mission that has become too hard is adapted in the mission: more units under `Hold`, or more pieces for the human player. Never by bending the AI. | Owner: harder missions are accepted, and these are the two means. | Decided (owner) |
 | D-29 | 2026-12-28 | The game rules (`models`, `rules`, `commands`) import nothing from above. Points, statistics and the end of a round move down to them. | Six imports point upwards today, and the network needs the statistics. All three are pure calculations. | Proposed |
 | D-30 | 2026-12-28 | Very easy and Easy are corrected in the AI for every game, in a pull request of its own before stage 1. Missions may then use every level but the Adaptive AI. | Owner: "that is a bug". The Adaptive AI has never been trained on a game without a city. | Decided (owner) |
+| D-31 | 2026-12-28 | The AI writes nothing into the state by itself. Upgrades of several buildings become a function of the engine, applied by the session. | It is the only place that goes past the common way; ADR-005 would have missed it. | Proposed |
 
 ## 10. Alternatives considered
 
@@ -605,7 +607,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | A-17 | A home area for each directed side (box around its start pieces) | A free garrison would defend and return as if it had a city | Tried in the trial: 3 of 100 missions differ, and the levels below Medium stay passive (6.5). `Hold` says the same thing in one line |
 | A-18 | Change the side without a city for the free game too | One rule for all | In the free game such a side has 15 rounds to take a city, so storming is right (6.5, D-20) |
 | A-19 | Screens and autopilots reach the AI only through the port of the engine | Then the app would import `game_ai` at the start only | The engine would carry questions it never asks itself (forecast of a treaty, settler sites, the combat autopilot's limits). One file in the app does the same job (ADR-006) |
-| A-20 | Leave the screens as they are, asking the AI directly | No work | The border exists only on paper: 8 screens and widgets do it today, and the next one would follow |
+| A-20 | Leave the screens as they are, asking the AI directly | No work | The border exists only on paper: 11 screens and widgets do it today, and the next one would follow |
 
 ## 11. Software architecture
 
@@ -618,7 +620,7 @@ above. The two parts of layer 4 stand side by side and do not know each other.
 |---|---|---|---|---|
 | 7 | Start-up | `flutter_app/lib/main.dart`, `main_3d.dart`; `backend_service/bin/` | The one place that puts the parts together: registers maps, missions and computer players | – |
 | 6 | Screens | `flutter_app/lib/`: `ui3d`, `ui_scene`, `screens`, `widgets`; the API in `backend_service/lib/` | Shows the state, turns a tap into a command | `game_ai` |
-| 5 | Services of the app | `flutter_app/lib/services`, `providers` | Autopilots, saving, settings, music | `game_ai`, but for `services/autopilot/` and one new file, `services/computer_players.dart` |
+| 5 | Services of the app | `flutter_app/lib/services`, `providers` | Autopilots, saving, settings, music | screens; `game_ai`, but for `combat_runner.dart` and `settler_runner.dart` in `services/autopilot/` and one new file, `services/computer_players.dart` |
 | 4 | Computer players | `packages/game_ai` (new) | Everything that thinks | the app, `game_scenarios`, layer 3 |
 | 4 | Missions and scenarios | `packages/game_scenarios` | Maps' start positions, pieces, orders, briefs, as data | the app, `game_ai` |
 | 3 | Entrances of the engine | `game_core`: `services/` | `GameController`, `GameStateNotifier`, `TurnService`: holds the running game, runs the round | everything above |
@@ -626,7 +628,10 @@ above. The two parts of layer 4 stand side by side and do not know each other.
 | 1 | Game rules | `game_core`: `commands/`, `rules/`, `models/` | What a move is and what it does; orders and triggers; **the port `ComputerPlayers`** | everything above |
 | 0 | World | `packages/game_world` | Terrain, maps | everything above |
 
-**Who gives commands.** Everybody ends at the same function, `executeCommand`, which checks the rules. Nobody else changes a running game.
+The app's `l10n`, `utils` and `theme` (texts, small helpers, colours) serve layers 5 and 6 and know neither the AI nor the entrances.
+
+**Who gives commands.** Every move, of a person or of a computer player, goes through the same function, `executeCommand`, which checks the
+rules. (Many equal moves of one stack take its faster twin `executeMovesAlike` in the same folder.)
 
 | Who | Way into the engine | Does `game_ai` take part? |
 |---|---|---|
@@ -638,6 +643,9 @@ above. The two parts of layer 4 stand side by side and do not know each other.
 
 A mission gives no commands. It hands the engine its pieces, orders and briefs, and does not know who will play them.
 
+Besides moves, a running game changes only by the rules of time (the start of a turn, the end of a round with income, towers and triggers) and by
+what you do as the owner of the game rather than as a player in it: load, undo giving up, change the level of an opponent, move the camera.
+
 **Where the layers are broken today, and what happens to it** (every import of `lib/` counted at `5c712ebb` with
 [`analysis/layers_game.py`](analysis/layers_game.py)):
 
@@ -646,36 +654,44 @@ A mission gives no commands. It hands the engine its pieces, orders and briefs, 
 | Engine asks the AI | 13 files of `rules`, `scenario`, `services` and the public barrels | none: the port, and the data listed below moves into the engine |
 | Rules use entrances | 6 imports: five of `score_service.dart`, one of `TurnService.finishRound` | none (D-29, see below) |
 | AI uses entrances | 3 files, all under `neural/`: one needs the statistics, two are the training environment | none in play; the training environment leaves `lib/` (layer 9 below) |
-| Screens use the AI | 8 files: the diplomacy window (5), the sheet of the combat autopilot, the army overview, `game_screen.dart` | none: names and strength come from the engine, answers from `services/computer_players.dart` |
-| Services of the app import a screen part | 5 files (`architect_runner`, `research_planner`, `blueprint_rules`, `save_game_service`, `services/game/game_state_notifier`) | unchanged: not a matter of the AI, named here so that it is not forgotten |
+| AI changes the state by itself | 1 file: `upgrade_batch.dart` pays for and raises several buildings at once, for speed | none (D-31) |
+| Screens use the AI | 11 files: the diplomacy window (7), the sheet of the combat autopilot, the chip of the settler autopilot, the army overview, `game_screen.dart` | none: names and strength come from the engine, answers from `services/computer_players.dart` |
+| Services of the app import a screen part | 6 files (`architect_runner`, `research_planner`, `blueprint_rules`, `save_game_service`, `services/game/game_state_notifier`, `scenario_providers`) | unchanged, not a matter of the AI; the check keeps the six as a list, so that no seventh joins |
 | `models`, `rules` and `commands` import each other | one block of 126 files | unchanged (non-goal, section 3) |
 
 **Six imports less for the rules (D-29).** `score_service.dart` (96 lines) and `stats_service.dart` (260 lines) only calculate. They become
 `rules/score.dart` and `rules/stats.dart`; the classes keep their names, the old files re-export them until stage 3. The end of a round
-(`TurnService.finishRound` with the statistics and the fire of the towers, about 75 lines, static and without side effects) becomes
-`commands/end_of_round.dart`. `TurnService.finishRound` stays as a call to it, because tools and tests use it.
+(`TurnService.finishRound` with the statistics and the fire of the towers, about 75 lines, static; the same state always gives the same result) becomes
+`commands/end_of_round.dart`. `TurnService.finishRound` stays as a call to it, because tools and tests use it, and
+keeps the one line that tells the recorder of a finished round. The logs it writes to lie in `commands/` and `rules/` already.
+
+**One exception less for the AI (D-31).** `UpgradeBatch` writes upgraded buildings straight into the state, because one command per building was too
+slow. The calculation moves to `commands/`, beside `executeMovesAlike`, and the session puts the result in. So the AI has no way of its own into the
+state any more, and the speed stays (`speedup-guard`).
 
 **What CI checks** (`tool/arch`, job `architecture`; a rule starts with the stage that makes it true):
 
 | Rule | From |
 |---|---|
-| `models/`, `rules/` and `commands/` import neither `services/` nor `scenario/` nor the AI | stage 2 |
+| `models/`, `rules/` and `commands/` import neither `services/` nor `scenario/` nor the AI; `scenario/` does not import `services/` | stage 2 |
 | Only `services/game/default_players.dart` imports `agents/` | stage 2, until stage 3 |
 | The layers inside the AI (table below) | stage 2 |
 | `game_core` and `game_scenarios` do not import `game_ai`; `game_ai` does not import `game_scenarios` | stage 3 |
 | `game_ai/lib` imports of the engine only `package:game_core/ai_support.dart`, and no Riverpod | stage 3 |
-| In `flutter_app/lib` only `main.dart`, `main_3d.dart`, `services/autopilot/` and `services/computer_players.dart` import `game_ai` | stage 3 |
+| In `flutter_app/lib` only `main.dart`, `main_3d.dart`, `combat_runner.dart`, `settler_runner.dart` and `services/computer_players.dart` import `game_ai` | stage 3 |
 | In `backend_service` only `bin/` imports `game_ai` | stage 3 |
+| Services of the app import no screen, but for the six files above | stage 3 |
+| Inside the AI only `session/` puts a new state in | stage 5 |
 
 **What the engine keeps, and why.** Data that rules, starts, saves and missions need is not AI:
 
 | Moves out of `agents/` into the engine | To | Why |
 |---|---|---|
-| `AiView.powerOf`, `strengthOf` | `rules/unit_strength.dart` | A rule about units; used by `army_strengths`, `stats_service` and the app |
+| `AiView.powerOf`, `strengthOf` | `rules/unit_strength.dart` | A rule about units; used by `army_strengths`, `stats_service` and the app. The two names stay on `AiView` as forwarding methods until stage 3, for `neural/` |
 | `MapScan`; `EventResponse.floodSite` | `rules/map_scan.dart`; `rules/` | Steps towards a place and flooded land: used by three autopilots of the app (`auto_travel_service`, `march_service`, `worker_autopilot`). `MapScan` imports only the engine today (D-24) |
 | `AiDifficulty`: names, labels, `available`, `allowsPlaystyle` | `models/ai/ai_difficulty.dart` | Saved names, menu. `available` and `allowsPlaystyle` ask the network and the dials today; in the engine they are **constants of the enum**. A test in `game_ai` compares them with the dials and checks that the network of "Adaptive AI" is built in. |
 | `Doctrine`: names, labels | `models/ai/doctrine.dart` | Saved names, leaders, menu |
-| `AiHandicap`, and as a constant of `AiDifficulty` which level has which | `scenario/start/ai_handicap.dart` | A rule of the start. Written once: `AiLevels` takes the value from the enum. |
+| `AiHandicap`, and as a constant of `AiDifficulty` which level has which | `models/ai/ai_handicap.dart` | The level names it, so it lies beside the level; it uses only models. Written once: `AiLevels` takes the value from the enum. |
 | new `AiSetting(level, style)` | `models/ai/ai_setting.dart` | Replaces `AiProfile` in `AiSeat`, `StartPlan` and `GameStateNotifier`; `StartedGame.profiles` is no longer needed (D-17) |
 
 The dials stay in `game_ai` and are attached by extensions, so existing calls keep compiling with one more import:
@@ -820,7 +836,8 @@ signature (two files of `neural/` call them): they write the setting into the st
 `services.dart`) stay until stage 3 as well.
 
 **The lock and the ways into a session.** `CombatSession` and the settler pilot override `issue` today, and `moveAlike` moves followers
-without it. A lock in `AgentSession.issue` alone would miss all three. `issue` therefore becomes the only door and is no longer
+without it. A lock in `AgentSession.issue` alone would miss all three. (Upgrades of several buildings move no unit; they get a method of the
+session too, D-31.) `issue` therefore becomes the only door for a single command and is no longer
 overridden; it asks three questions in a fixed order, and the kinds of session override the second and the third:
 
 ```dart
@@ -857,7 +874,7 @@ and labels (`AiDifficulty`, `Doctrine`), which come from the engine from stage 2
 
 | Place in the app | Uses of `game_ai` | For |
 |---|---|---|
-| `services/autopilot/combat_runner.dart`, `settler_runner.dart` | `DirectedTurn`, `CombatSession`, `SettlerPilot` | the two autopilots that think. The sheet of the combat autopilot asks `CombatRunner` which units it can steer |
+| `services/autopilot/combat_runner.dart`, `settler_runner.dart` | `DirectedTurn`, `CombatSession`, `SettlerPilot` | the two autopilots that think. The sheet of the combat autopilot asks `CombatRunner` which units it can steer; `settler_runner.dart` hands on the outcomes the settler chip shows |
 | `services/computer_players.dart` (new) | `AiInsight` | what a screen may ask about a computer player: forecast of an answer, present style, what a level remembers in diplomacy |
 
 ```dart
@@ -865,7 +882,8 @@ and labels (`AiDifficulty`, `Doctrine`), which come from the engine from stage 2
 final computerPlayersProvider = Provider<AiInsight>((ref) => AiInsight.of(ref.read(gameStateProvider.notifier).computerPlayers));
 ```
 
-The file also hands on the few type names a screen needs (`export ... show`). The five files of the diplomacy window ask this provider instead of
+The file also hands on the few type names a screen needs (`export ... show`, for example the occasions of a leader's words). The seven files of the
+diplomacy window ask this provider instead of
 `DiplomacyModule` and `ruleAgents[...].memory`. `army_overview.dart` takes the strength of a unit from the engine rule, `game_screen.dart` the
 name of a level from the state.
 
@@ -876,6 +894,7 @@ name of a level from the state.
 | `flutter_app/lib/main.dart`, `main_3d.dart`, `flutter_app/test/flutter_test_config.dart` (stage 3) | one line: `CentralAi.install();` next to `Campaign.install()` |
 | `backend_service/bin/server.dart` (stage 3) | the same line. The backend installs nothing today (it only offers the free game); a test starts a game over the API and ends a round, so a forgotten line shows in CI |
 | `GameStateNotifier.setAiProfile`, `setAiPlayerProfile` (29 test files, 19 tools) | New beside them: `setAiSetting(AiSetting)`, for the app. Hand-made dials land in `CentralPlayers.dialsOverride`, which wins over the setting and is empty in play (a test checks it). From stage 3 on the two old names are an extension in `game_ai`, so callers only change an import |
+| `GameStateNotifier.aiProfile`, `aiProfileOf`, `playSide(..., AiProfile)` | the first two leave: a screen reads the name of the level from the state and asks `AiInsight` for the rest; `playSide` takes an `AiSetting` |
 | `GameStateNotifier.ruleAgents`, `allRuleLogic`, `aiPhases`, `aiDoctrines` | leave the engine; tools ask `CentralPlayers` |
 | `CombatRunner` | builds a directive (`economy`, `expansion` and `diplomacy` off, `reserved`, `defendOnly`) instead of relying on the session type, and plays through `DirectedTurn` |
 | `auto_travel_service`, `march_service`, `worker_autopilot` (app) | import the engine rule instead of a file below `src/agents/` (D-24) |
@@ -910,9 +929,11 @@ the AI cannot reach the controller, the notifier, the selection or Riverpod even
   player costs. A view belongs to one state: the plan needs a new one after the executor has moved units, as every module does today.
   `EnemyNear` is asked after every command until it fires; it stops at the first pair that is close enough.
 - **Web.** No new platform library, no isolates.
-- **Architecture check** (`tool/arch/lib/rules.dart`): entries for `game_ai` in `mayUse`, `externalPackages`, `publicLibraries` and
-  `_gamePackages`; the search for unseeded randomness and clocks covers it; new table for its layers and the rules
-  listed in 11.1; the check reads `flutter_app/lib` for the one rule about the app; `agents` disappears from
+- **Architecture check** (`tool/arch/lib/rules.dart`): entries for `game_ai` in `mayUse`, `externalPackages`, `publicLibraries` (there also
+  `ai_support.dart` of `game_core`) and
+  `_gamePackages`; the search for clocks and hash sets covers it (unseeded
+  randomness it does not find; that shows when the same game is played twice); new table for its layers and the rules
+  listed in 11.1; the check learns to read the imports of `flutter_app/lib`; `agents` disappears from
   `engineFolders`, so nobody can add it again.
 - **CI:** a job `game-ai` in `tests.yml` and its mirror in `tool/check.sh` (a test compares the two), the path in `deploy-pages.yml`.
 
@@ -968,7 +989,8 @@ the AI cannot reach the controller, the notifier, the selection or Riverpod even
 - **Status:** Proposed
 - **Date:** 2026-12-28
 - **Context:** `AiMemory.drafted` marks units for the modules; not every module asks it, and some take marks away.
-- **Decision:** `AgentSession.issue` is the only door and refuses commands of locked units (`UnitLock`, 11.3). The mark stays as a hint,
+- **Decision:** `AgentSession` is the only door: `issue` for one command, `moveAlike` for a stack, one method for several upgrades (D-31). It refuses
+  commands of locked units (`UnitLock`, 11.3). The mark stays as a hint,
   so that modules do not plan with units they cannot move.
 - **Consequences:** + holds for every module, also future ones; + the executor runs before the units are locked, so it needs no key;
   + `CombatSession` shrinks to "dispatch through the player's controller" and its rules about what may be done in the player's name.
@@ -979,10 +1001,10 @@ the AI cannot reach the controller, the notifier, the selection or Riverpod even
 
 - **Status:** Accepted in its direction (owner, D-27); the files are proposed
 - **Date:** 2026-12-28
-- **Context:** Your moves already go straight into the engine. But 8 screens and widgets call AI code to show a forecast, a style or a strength, and
+- **Context:** Your moves already go straight into the engine. But 11 screens and widgets call AI code to show a forecast, a style or a strength, and
   nothing stops the next one. The AI in turn sees everything of the engine, its controllers included.
 - **Decision:** Human and computer players meet only at `executeCommand`. In the app, `game_ai` is known to the start-up code, to
-  `services/autopilot/` and to `services/computer_players.dart`, which answers questions and moves nothing. The AI sees the engine through
+  the two autopilots that think and to `services/computer_players.dart`, which answers questions and moves nothing. The AI sees the engine through
   `ai_support.dart`, without `services/`.
 - **Consequences:** + a screen can be built and tested without the AI; + the AI can be exchanged without touching a screen; + both borders are short
   lists that CI compares. − One more file in the app; − a new question about a computer player takes two steps (answer in `AiInsight`, then the screen).
@@ -1023,13 +1045,15 @@ flowchart TB
     GATE --> ENT
     GATE --> AI
     AI ==>|only the rules| RUL
+    UI -->|menu, briefing| MIS
     MIS --> SCN
     ENT --> SCN
     SCN --> RUL
     RUL --> W
 ```
 
-How to read it: every arrow points down, so a part never knows who uses it. The engine runs without screens, without missions and without the AI.
+How to read it: every arrow points down, so a part never knows who uses it. The engine can be built and tested
+without screens, missions and AI; only a round with computer players needs somebody behind the port.
 The thick line on the right is your own way: from the screen past everything else straight into the engine. The two dotted arrows are used once,
 when the program starts: somebody has to tell the engine which computer players and missions there are. The only arrow from the app to `game_ai`
 starts at two named places: the autopilots you can switch on, and one file that answers questions of the screens ("would this country accept a
@@ -1064,24 +1088,23 @@ flowchart TB
 ```
 
 How to read it: a thick arrow is a command, for example "move this unit there". Yours comes from the screen, the computer player's from `game_ai`.
-Both end at the same function, which checks the same rules, so the AI has no
-command that you do not have. The AI wakes up when you end the round,
-and works through the computer players one after the other. The dotted arrow is the exception you choose yourself: an autopilot for combat or
-settlers asks the AI what to do and then gives the command in your name.
+Both end at the same function, which checks the same rules, so the AI has no command that you do not have.
+The computer players move when you end the round, one after the other. During your own turn the AI is only asked when you want it: an autopilot for combat or settlers asks what to do and gives the command in your name (dotted arrow), the autopilot "Full" plays your
+whole side, and the diplomacy window asks how a country would answer, which moves nothing.
 
 **Picture 3: inside `game_ai`, two that decide and one way out.**
 
 ```mermaid
 flowchart TB
-    Q{Has the mission an order<br/>for this unit?}
-    OE[OrderExecutor decides<br/>keeps to the order:<br/>hold the ford]
+    Q{Is the unit bound?<br/>By an order, the quiet start<br/>or the rule for the rest}
+    OE[OrderExecutor decides<br/>keeps to what it is told:<br/>hold the ford]
     RB[RuleBasedAgent decides<br/>by its own plan,<br/>as on the free map]
     EN[Engagement<br/>whom to strike,<br/>from which tile]
-    S[AgentSession.issue<br/>the one way out]
+    S[AgentSession<br/>the one way out]
     X[executeCommand<br/>in game_core]
 
     Q -->|yes| OE
-    Q -->|"no (always so in the free game)"| RB
+    Q -->|no| RB
     OE -->|strike| EN
     RB -->|strike| EN
     OE ==>|move| S
@@ -1090,12 +1113,14 @@ flowchart TB
     S ==> X
 ```
 
-How to read it: there are two parts that *decide*, but only one way on which commands are *carried out*. Whatever is decided leaves through
-`AgentSession.issue`. It is also the place of the lock, so a unit never gets commands from both (ADR-005).
+How to read it: there are two parts that *decide*, but only one way on which commands are *carried out*. Whatever is decided leaves through the
+session (`AgentSession`). It is also the place of the lock, so a unit never gets commands from both (ADR-005). In the free game no unit is bound,
+so the `OrderExecutor` never has anything to do there. In a mission a unit is bound by an order ("hold the ford"), by the quiet start ("stand"), or
+by what the side does with units that have no order (`otherwise`, 6.2.4).
 
 Why two that decide? The `RuleBasedAgent` weighs everything against everything: it leaves a ford when a better target shows up. That is right on
 the free map and wrong for "hold the ford until round 20". Orders as mere wishes to its plan were considered and dropped for this reason (A-04).
-So the `OrderExecutor` leads the units with an order, and the `RuleBasedAgent` all others. The name means that it carries out an order of the
+So the `OrderExecutor` leads the bound units, and the `RuleBasedAgent` all others. The name means that it carries out an order of the
 mission, not that it is a second way into the engine. What you notice as a player, whom a unit strikes and from where, is the same code for both
 (`Engagement`). Only marching under an order stays a small piece of its own (11.1).
 
@@ -1361,7 +1386,7 @@ flowchart TD
 | Replays, commands, determinism | No new command, `rulesVersion` stays. Replays record commands, so they do not depend on the AI | extend the check first (stage 1) |
 | Backend / multiplayer | Backend installs the AI. Multiplayer concept: `TurnOrchestrator.playPlayer` becomes `playSide` | one line; note in that concept when it is built |
 | Language model opponent (concept) | It builds on `allRuleLogic`, `externalKnobs` and on the agent being discarded when the level changes. The first becomes a question to `CentralPlayers`, the other two stay | note in that concept with stage 2 |
-| UI and rendering | Nothing changes on a screen. 8 files change where they ask; new file `services/computer_players.dart` | no UX approval needed for imports; Q-05 |
+| UI and rendering | Nothing changes on a screen. 11 files change where they ask; new file `services/computer_players.dart` | no UX approval needed for imports; Q-05 |
 | Balance | Free game: only the correction of Very easy and Easy (stage 0). Campaign: 61 of 100 missions need rework by the trial, 46 with *all* `guard` sides on their posts, 59 with a leash of 3 for them | chapter by chapter with play tests; D-28, Q-08 |
 | Mission tests | `packages/game_scenarios/test` holds 1,410 tests (3,844 lines, 2,855 lines of helpers). They describe the missions against the script AI: no way past the army, no win without a plan, stars, saves. On the trial 146 fail, in at least 68 missions; 99 tests with all `guard` sides on their posts | part of the rework of each mission (stages 6 and 7) |
 | Autopilots of the app | Harvest, march and worker autopilots use `MapScan` and the flood question directly | engine rules (D-24), stage 2 |
@@ -1384,11 +1409,11 @@ flowchart TD
 | K-09 | `Engagement` changes the order of equal targets | medium | high (determinism) | free units run today's lines, one extra branch for ordered ones (11.1); the check compares move for move |
 | K-10 | A hand-written trigger is removed that another condition still names (`Fired('...')`) | medium | medium | triggers go only together with the conversion of their mission; a test over all missions refuses `Fired` with an unknown id |
 | K-11 | The plan of the free units counts ordered ones and attacks too boldly | medium | low | Q-07; pilot missions with both kinds of units |
-| K-12 | A player loses a running game of a converted mission | certain for games in progress | low | known behaviour (D-18); say it in the release notes; as few releases as possible |
+| K-12 | A player loses a running game of a converted mission | certain for games in progress | low | known behaviour (D-18); say it in the release notes; it happens once, because the campaign goes into `main` as one piece (16) |
 | K-13 | A later change of the AI moves finished missions; tuning the free game becomes slower | high | medium | Measured: small steps of eight constants moved at most 1 win and 3 star results of 100 missions each. **A real change of tactics moves far more**: the central target choice instead of the old one turned 14 missions round (10 lost, 4 won) and changed the result of 26. Three commits of the last week changed nothing, but none of them was meant to change how land armies fight; the one that did much (air force) could not be tried. The mission tests run on every pull request already, so it is seen at once. Rule (proposal): who changes the AI repairs up to 3 missions in the same pull request, with orders, never by bending the AI towards a mission; more than 3, which a real change of tactics will cause, needs the owner's decision: rework the missions with it, or leave it out |
-| K-14 | During the conversion, passive and reacting enemies alternate | certain | medium | chapters in the order of play, so the border moves once through the campaign; better one release for all |
+| K-14 | During the conversion, passive and reacting enemies alternate | certain | medium | only on the branch of stages 6 to 8 (16); players get the whole campaign at once |
 | K-15 | The owner plays the missions only at the end (D-26), so a wrong general choice (quiet start, guards, fire held) would show late and in all chapters | medium | medium | these choices are defaults in one place, the mission kit, not written into each mission: changing one is one line and a run of the test players. Each chapter comes with a short report: what became harder, what was adapted. The pilots can be played any time after stage 6 |
-| K-16 | About 14 pull requests pass before a player notices anything, and the missions might then not play well | low | medium | the package is worth having on its own; the trial over 100 missions has shown that most can be won with the central AI |
+| K-16 | 12 pull requests pass before the first pilot shows anything (stage 0 aside), and the missions might then not play well | low | medium | the package is worth having on its own; the trial over 100 missions has shown that most can be won with the central AI |
 
 ## 15. Open questions
 
@@ -1405,7 +1430,7 @@ one place:
 | Length of the quiet start and the distance that ends it | 8 rounds, 5 tiles | 6.3 |
 | Enemies hold their fire during the quiet start | yes | D-23 |
 | Who changes the AI later repairs the missions it moves; more than 3 are the owner's decision | yes | K-13 |
-| One release for the whole converted campaign, or chapter by chapter | one release | K-14 |
+| Converted missions reach the players all at once, after the owner has played them, or chapter by chapter | all at once, collected on a branch until then | 16, K-14 |
 | May the files under `agents/neural/` be moved, and one line pass the directive on? | yes, the network itself stays as it is | Q-01 |
 
 All questions:
@@ -1429,17 +1454,22 @@ One line of work (D-26). The owner plays the finished whole at the end; the pilo
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
-| 0 Low levels | Very easy and Easy strike an enemy within 2 tiles (6.5). A pull request of its own, outside this plan; label `game-change`, `docs/ai_levels.md` | expectation test for every level; measured by `docs/ai/measuring.md`: neither level clearly stronger or weaker | Medium and above; missions of the script AI | – |
+| 0 Low levels | Very easy and Easy strike an enemy within 2 tiles (6.5). A pull request of its own, outside this plan; label `game-change`, `docs/ai_levels.md` | expectation test for every level; measured by `docs/ai/measuring.md`: neither level clearly stronger or weaker; tests of the missions green, `m07` looked at | Medium and above; missions of the script AI | – |
 | 1 Measure | Determinism check plays missions and the combat autopilot too; label `mission-change`. Test players of the trial as a tool. | Both new sets run in CI, twice with the same result | any game | – |
 | 2 Untangle | The port; engine data out of `agents/`; `MapScan`, floods, points, statistics and the end of a round down to the rules (D-24, D-29); one owner for settings; the six cuts inside the AI; layers in `tool/arch` (for the AI a table of file names for the time being); list of static state | `layers.py` reports no upward import and no cycle inside the AI; `models`, `rules` and `commands` import nothing from above; `default_players.dart` is the only engine file that imports `agents/` (the two public exports stay until stage 3); nothing under `neural/` has changed | any game | 1 |
 | 3 Package | `packages/game_ai` with everything of `agents/`, the script AI included; `ai_support.dart`; `services/computer_players.dart` in the app, screens ask it; tests and tools follow; `TurnOrchestrator` becomes `CentralPlayers`; install lines, CI, `docs/ai`, all rules of 11.1 in `tool/arch` | all jobs green; `agents/` and `default_players.dart` are gone; no screen imports `game_ai`; network golden test unchanged | any game; content of `neural/` | 2, Q-01 |
 | 4 Shared target choice | `Engagement` out of `MilitaryModule` | same moves; `speedup-guard` green | any game | 3 |
-| 5 Orders | `OrderRules`, `until`, briefs, two conditions, `AiDirective`, `UnitLock`, `DirectedTurn`, `OrderExecutor`, `March`, `fieldArmy`, `SeatRole.directed` (Medium by default, no head start, no economy), `Campaign.isOutdated`. No mission uses them. The combat autopilot switches to the directive. | expectation tests, parity test, order table test, lock test | any game | 4 |
-| 6 Pilot | Three missions: The Persian Gates (`alexander_05`, fog, fortress with a city), Prague (`frederick_06`, sallies), Vimy Ridge (`foch_05`, fog, trenches) | model solutions win with the same stars; idle player never wins; all of `packages/game_scenarios/test` green, every changed test named in the pull request; N-03. If orders and pieces (D-28) cannot save a pilot, the work stops and the owner is asked | free game, other missions | 5, 0 |
+| 5 Orders | `OrderRules`, `until`, briefs, two conditions, `AiDirective`, `UnitLock`, the session as the only door (D-31), `DirectedTurn`, `OrderExecutor`, `March`, `fieldArmy`, `SeatRole.directed` (Medium by default, no head start, no economy), `Campaign.isOutdated`. No mission uses them. The combat autopilot switches to the directive. | expectation tests, parity test, order table test, lock test | any game | 4, 0 |
+| 6 Pilot | Three missions: The Persian Gates (`alexander_05`, fog, fortress with a city), Prague (`frederick_06`, sallies), Vimy Ridge (`foch_05`, fog, trenches) | model solutions win with the same stars; idle player never wins; all of `packages/game_scenarios/test` green, every changed test named in the pull request; N-03. If orders and pieces (D-28) cannot save a pilot, the work stops and the owner is asked | free game, other missions | 5 |
 | 7 Chapters | One pull request per chapter, in the order of play, each with a short report of what became harder and what was adapted | as stage 6 for each mission; the 12 missions with an early attack (6.3) are looked at one by one; finales by N-03 | free game, finished chapters | 6 |
 | 8 Clean up | Delete `ScriptedAgent`, `SeatRole.assault/guard` as playable roles, `Land`, `sally`, unused triggers | no reference left; old saves get the message; **the owner has played it** before it is released | any game | 7 |
 
 Stage 3 follows stage 2 at once: until then every AI pull request has to edit the table of file names.
+
+**Where stages 6 to 8 are merged.** Every push to `main` publishes the web version (`deploy-pages.yml`). A pilot merged there would be public at once,
+half-way and before the owner has played it, and would end running games of that mission. So stages 6 to 8 are collected on a branch of their own,
+`campaign-central-ai`, with the same checks as `main`. It takes over `main` regularly, and goes into `main` as one piece when the owner has
+played it. Stages 0 to 5 change nothing a player of a mission sees and go to `main` directly.
 
 **What the pilots need.** In the trial, without any adaptation and with enemies that still shoot during the quiet start (D-23 came later), the
 model solution ends like this:
@@ -1455,7 +1485,7 @@ package needs nothing of the missions.
 
 | | Missions first | Package first (chosen) |
 |---|---|---|
-| The player notices something after | about 9 pull requests (three pilots) | about 14 |
+| The player notices something after | 6 pull requests at the first pilot, 9 with all three | 12 at the first pilot, 15 with all three |
 | Work done twice | the turn of the computer players, the session, the autopilot's runner and the start of a scenario are changed for the orders and rebuilt again for the port | none: orders are built in their final place |
 | Proof that nothing broke | harder: the AI has just changed | easy: no game may change by a move, CI compares |
 | Parallel work on the AI | the move comes later, among other work | good moment: 5 changes in the last 3 days, 85 on the busiest |
@@ -1478,8 +1508,9 @@ and goes its own way.
    only `git mv`, imports, the one renamed class, `pubspec`, `ai_support.dart`, install lines, CI and the rules in `tool/arch`. Nothing else, so
    that a reviewer can check it by tool.
 4. Stage 4: `Engagement`, with `speedup-guard`.
-5. Stage 5a: `OrderRules` (the script AI uses it at once), `until`, briefs, conditions, tests over all missions. 5b: `UnitLock`, the one door of the
-   session. 5c: directive, `DirectedTurn`, autopilot. 5d: executor, `March`, `fieldArmy`, `directed`, expectation and parity tests,
+5. Stage 5a: `OrderRules` (the script AI uses it at once), `until`, briefs, conditions, tests over all missions. 5b: `UnitLock` and the session as the
+   only door, several upgrades included
+   (with `speedup-guard`). 5c: directive, `DirectedTurn`, autopilot. 5d: executor, `March`, `fieldArmy`, `directed`, expectation and parity tests,
    `Campaign.isOutdated`.
 6. Stage 6: one pull request per pilot mission, label `mission-change`.
 7. Stage 7: one per chapter, label `mission-change`. Stage 8: one.
@@ -1518,7 +1549,8 @@ The point of no return is stage 8: after it a mission cannot go back to the scri
     arms run the same code, so this test does not prove that the behaviour is right (the expectations do). It stops a later special case for missions.
   - Engine data: every offered level has dials; `allowsPlaystyle` and handicap agree with the profile.
 - Determinism and replay checks: three sets of today plus missions and autopilot; the same game twice; loading in the middle of a mission
-  gives the same directives; network golden tests (`features_golden_test.dart`, `tool/neural_golden.dart`); no unseeded randomness (`tool/arch`).
+  gives the same directives; network golden tests (`features_golden_test.dart`, `tool/neural_golden.dart`); no unseeded randomness (it would
+  show in "the same game twice").
 - Architecture (`tool/arch`, each rule of 11.1 with a test that breaks it on purpose): the layers of the engine, the AI's one library, the files of the
   app that may know the AI, the layers inside the AI. A test in the app draws the diplomacy window with made-up answers, without `game_ai`.
 - Balance and AI tournaments: only for stage 0 (Very easy and Easy, by [`docs/ai/measuring.md`](../../ai/measuring.md)). Missions: the three
@@ -1585,12 +1617,18 @@ final review changed the order, and D-26 changed it again.
 | 2026-12-28 | Owner | overview | The picture led the player's way through the AI package | Corrected: 12.1 drawn anew, table in 11.1 |
 | 2026-12-28 | Owner, second reading | order, sides without a city, low levels, harder missions | Package first; the free game keeps its rule; correct the fault; adapt missions with orders or pieces | D-26, D-20, D-30, D-28; sections 15 and 16 rewritten to one line of work |
 | 2026-12-28 | Owner | architecture | The way of the human player and the separation of the layers are missing | Added: layers of the whole game with today's breaks and the rules CI checks (11.1), one door from the screens to the AI (11.3, ADR-006), rules without upward imports (D-29), new pictures with a text each (12.1, 12.3) |
-| 2026-12-28 | Owner | inside the AI | Why two ways to carry out orders and not one? | There is one: `AgentSession.issue`. The old picture showed two arrows into the engine; picture 3 and its text in 12.1 show what is double (deciding) and what is not (carrying out) |
+| 2026-12-28 | Owner | inside the AI | Why two ways to carry out orders and not one? | There is one: the session. The old picture showed two arrows into the engine; picture 3 and its text in 12.1 show what is double (deciding) and what is not (carrying out) |
+| 2026-12-28 | AI reviewer 5, layers and ways into the engine ([report](reviews/2026-12-28-layers.md)) | 11.1, 12.1 | "Nobody else changes a running game" and "one way out" were not true: upgrades of several buildings, start and end of a turn, undo of giving up | Accepted: exceptions named, D-31, ADR-005 |
+| 2026-12-28 | AI reviewer 5 | engine data | The head start cannot lie in `scenario/`, because the level names it | Accepted: `models/ai/` (11.1) |
+| 2026-12-28 | AI reviewer 5 | picture 3 | Units without an order can be bound too (quiet start, `otherwise`) | Accepted: question and text |
+| 2026-12-28 | AI reviewer 5 | release | Every push to `main` publishes the web version, so a pilot would be public at once | Accepted: a branch for stages 6 to 8 (16) |
+| 2026-12-28 | AI reviewer 5 | numbers, rules, stage 0 | 11 screens instead of 8; files instead of a folder in the check; whole side and one mission touched by stage 0; pull request counts; unseeded randomness is not found by `tool/arch` | Accepted (6.5, 11.1, 11.3, 11.4, 16, 17) |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-28 | Review of the layers worked in: the AI writes nothing into the state by itself, a branch for the converted missions, corrected lists and numbers. |
 | 2026-12-28 | Second reading by the owner: layers of the whole game, the way of the human player, package first (stages renumbered), fault of the low levels as stage 0. |
 | 2026-12-28 | First reading by the owner: overview drawn anew, three suggestions weighed as open questions (Q-02, Q-09, Q-10). |
 | 2026-12-28 | Last check worked in: what the owner decides (15), results of the pilots in the trial (16), stage 3 without any change of moves. |
