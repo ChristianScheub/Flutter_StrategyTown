@@ -630,7 +630,7 @@ needs `combat/` and below; a side without a city never needs the economy code.
 | `OrderExecutor` | orders | The table of 6.2.2: chooses goal and limits, calls the two above | replaces `ScriptedAgent` |
 | `DirectiveReader` | orders | State → `AiDirective` for free game and mission | new |
 | `UnitLock` | session | Knows for each command which units it moves (with cargo and carriers) and refuses it when one is locked. Filled from the directive: `reserved` at the start of the turn, the ordered units after the executor has run. So the executor needs no special right, and `CombatSession` keeps no list of its own. | taken out of `CombatSession` |
-| `CentralPlayers` | brains | Implements the port: order of the players (rotating by `turn % count`), agents and their memory, errors, log | `TurnOrchestrator`, renamed; the old name goes |
+| `CentralPlayers` | brains | Implements the port: order of the players (rotating by `turn % count`), agents and their memory, errors, log | `TurnOrchestrator`. The class keeps that name until stage 6, because two files of `neural/` use it; this document says `CentralPlayers` throughout |
 | `AiInsight` | brains | What a screen may ask about a computer player: forecast of an answer, present style. `AiInsight.of(players)` takes the port. | `DiplomacyModule.prognosis`, `ruleAgents` |
 | `OrderRules` | engine, `rules/objectives/` | State → which behaviour applies to which unit | `ScriptedAgent._orders` |
 | `SideBrief` | engine, `rules/objectives/` | Parameters of a directed side | new |
@@ -743,8 +743,9 @@ so a new command does not compile until somebody has decided it:
 | `AirScout`, `AirPatrol`, `AirRelocate`, `AirJump` | the aircraft |
 | all others (buildings, research, treaties, ...) | none |
 
-The list of units that act is the one `executeCommand` has already (`command_executor.dart`, "actor"); both use one function `actorOf(command)`,
-so they cannot drift apart. What `issue` does today moves without loss: `permits` of the base class is `allowsPurchase` (and keeps its own
+Two things, not one: `actorOf(command)` names the single unit that acts, exactly the cases `executeCommand` has today (it refuses them for
+a unit aboard a boat, so `Disembark` must not be added there). The lock takes its single-unit rows from it and has the rows with several
+units and aircraft in its own `switch`. What `issue` does today moves without loss: `permits` of the base class is `allowsPurchase` (and keeps its own
 error, `notEnoughResources`), `send` executes and counts `accepted` and `rejected`; `CombatSession.permits` holds its rules about the
 player's name, `CombatSession.send` the dispatch through the player's controller without covert moves.
 
@@ -1143,7 +1144,7 @@ flowchart TD
 | 3 Side without a city | target and strength from the army (6.5) | before and after in 200 free games: no level or style shifts beyond noise; tests for a side with a settler and before its first city | games in which nobody loses the last city | 1 |
 | 4 Orders | `OrderRules`, `until`, briefs, two conditions, `AiDirective`, `UnitLock`, `OrderExecutor`, `March`, `SeatRole.directed` (Medium by default, no head start), `Campaign.isOutdated`. No mission uses them. The autopilot switches to the directive. | parity test (R-02), order table test, lock test | any game | 2, Q-01 |
 | 5 Pilot | Three missions: The Persian Gates (`alexander_05`, fog, fortress), Prague (`frederick_06`, sallies), Vimy Ridge (`foch_05`, fog, trenches) | model solutions win with the same stars; idle player never wins; **the owner has played them** | free game, other missions | 3, 4 |
-| 6 Package | `packages/game_ai`, tests and tools follow, install lines, CI, `tool/arch`, `docs/ai` | all jobs green; `agents/` and `default_players.dart` are gone; network golden test unchanged | any game; content of `neural/` | 5, Q-01, Q-02 |
+| 6 Package | `packages/game_ai`, tests and tools follow, `TurnOrchestrator` becomes `CentralPlayers`, install lines, CI, `tool/arch`, `docs/ai` | all jobs green; `agents/` and `default_players.dart` are gone; network golden test unchanged | any game; content of `neural/` | 5, Q-01, Q-02 |
 | 7 Chapters | One pull request per chapter, easy ones first (foundations, hannibal, varga) | as 5, for each mission | free game, finished chapters | 5; can run beside 6 |
 | 8 Clean up | Delete `ScriptedAgent`, `SeatRole.assault/guard` as playable roles, `Land`, `sally`, unused triggers | no reference left; old saves get the message | any game | 6, 7 |
 
@@ -1160,7 +1161,7 @@ flowchart TD
 4. Stage 4a: `OrderRules` (the script AI uses it at once), `until`, briefs, conditions, tests over all missions. 4b: `UnitLock`, the one
    door of the session. 4c: directive, autopilot. 4d: executor, `March`, `directed`, parity test, `Campaign.isOutdated`.
 5. Stage 5: one pull request per pilot mission, label `mission-change`.
-6. Stage 6: one pull request, only `git mv`, imports, `pubspec`, install lines, CI. Nothing else, so that a reviewer can check it by tool.
+6. Stage 6: one pull request, only `git mv`, imports, the one renamed class, `pubspec`, install lines, CI. Nothing else, so that a reviewer can check it by tool.
 7. Stage 7: one per chapter, label `mission-change`. Stage 8: one.
 
 Every pull request is written in a session of its own, reviewed, and merged only when `ci-ok` is green.
@@ -1236,6 +1237,7 @@ Raw reports: [`reviews/`](reviews/).
 | 2026-12-28 | AI reviewer 2, round 2 | stage 2 | Not possible without touching `neural/`; exit criterion could not be met | Accepted: the two methods stay until stage 6; criterion reworded (11.3, 16) |
 | 2026-12-28 | AI reviewer 2, round 2 | `Engagement` | Lost the caller's scan; siege units and breached towers | Accepted; the tile searches need no change, they already take a filter (11.1) |
 | 2026-12-28 | AI reviewer 2, round 2 | mapping | `sally` was not measured as written; guard row unclear | Accepted: `sally` stays 1:1 first (6.2.5) |
+| 2026-12-28 | AI reviewer 2 ([report, round 3](reviews/2026-12-28-architect-2-round-3.md)) | whole concept | `actorOf` cannot serve the lock alone; the renamed class would touch `neural/` in stage 2 | Accepted (11.1, 11.3, 16). With these two the reviewer signs off |
 
 ## 19. History
 
