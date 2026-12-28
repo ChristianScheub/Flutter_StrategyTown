@@ -62,13 +62,12 @@ class MilitaryModule {
     return !v.inTowerRange(b.position) && v.roundsToBreach(b) != null;
   }
 
-  /// [lookouts]: whether the lookouts of this turn ([ExploreModule]) are this player's to command.
-  void run({bool lookouts = true}) {
+  void run() {
     _breakable.clear();
     _anyway.clear();
     _gathered.clear();
     _stack.clear();
-    if (lookouts) _lookoutsStrike();
+    _lookoutsStrike();
     FrontBuilder(s, plan, skip: mem.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
@@ -116,7 +115,8 @@ class MilitaryModule {
     if (!AiExperiment.onFor('lookoutStrike', s.playerId)) return;
     for (final id in mem.pickets.values) {
       final unit = _unit(id);
-      final best = unit == null ? null : _bestStrike(unit);
+      if (unit == null || (unit.type == UnitType.gasArtillery && !plan.profile.arsenal.usesGas)) continue;
+      final best = _bestStrike(unit);
       if (best != null) s.attack(id, best.position);
     }
   }

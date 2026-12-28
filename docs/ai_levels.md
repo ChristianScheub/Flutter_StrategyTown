@@ -111,7 +111,8 @@ How finely the units fight. No step walks into a mistake.
 | reckons who moves before its next turn | | | yes |
 
 [^1]: On `basic` it takes a step for it only outside the reach of enemy towers, and not off a city. A badly hurt unit goes
-home instead. With fog of war, on every level, a lookout strikes from its post without leaving it, and a scout walks on.
+home instead. With fog of war, on every level, a lookout strikes from its post
+without leaving it, however badly hurt, and a scout walks on.
 
 ### `researches`
 
