@@ -9,6 +9,7 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_texts.dart';
 import '../../services/recording/recording_session.dart';
+import 'version_line.dart';
 import '../../services/save_game_service.dart';
 import '../../services/settings_service.dart';
 import '../../utils/amounts.dart';
@@ -67,6 +68,8 @@ class RecordingPage extends ConsumerWidget {
       // Nothing yet: say so.
       return ListView(key: const ValueKey('recordingEmpty'), padding: const EdgeInsets.all(16), children: [
         Text(context.t('gameScreen:recordingEmptyText')),
+        const SizedBox(height: 8),
+        Text(_appLine(context)),
       ]);
     }
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -76,6 +79,8 @@ class RecordingPage extends ConsumerWidget {
         'parts': context.t('gameScreen:parts', count: RecordingSession.parts),
         'version': rulesVersion,
       })),
+      const SizedBox(height: 8),
+      Text(_appLine(context)),
       const SizedBox(height: 16),
       Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
         TextButton(
@@ -103,6 +108,10 @@ class RecordingPage extends ConsumerWidget {
     ]);
   }
 }
+
+/// Which build writes the recording (it stands in every part's start line too).
+String _appLine(BuildContext context) =>
+    versionLine(context, key: 'gameScreen:recordingApp', buildKey: 'gameScreen:recordingAppBuild');
 
 /// The players of this game, and switching to one of them.
 class ManagePlayersPage extends ConsumerWidget {

@@ -1,3 +1,4 @@
+import 'dart:async';
 // The new-game detection of the game screens (written in PR 1 of the scenario-engine refactoring as a safety net for the
 // state-sequence heuristic, kept in PR 4b for the game generation that replaced it).
 //
@@ -458,6 +459,17 @@ void main() {
         expect(saves.single['round'], savedRound);
       });
     });
+  });
+
+  testWidgets('a round that ended is autosaved at once, without a word', (tester) async {
+    final rig = await open(tester, const GameScreen(), prepare: (rig) => rig.start(7, duel));
+    final turn = rig.state.turn;
+    unawaited(rig.controller.endTurnAsync());
+    await rig.settle();
+    await rig.settle();
+    expect(rig.state.turn, turn + 1);
+    expect((await rig.autosaves()).map((s) => s['round']), [turn + 1]);
+    expect(find.textContaining('utosaved'), findsNothing);
   });
 
   group('Game3DScreen (explored area only)', () {

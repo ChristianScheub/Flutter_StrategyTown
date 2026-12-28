@@ -48,6 +48,7 @@ dependencies:
   in_app_purchase_android: ^0.5.5
   in_app_purchase_platform_interface: ^1.4.0
   audioplayers: ^6.8.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   # Stands in for a device that cannot store (test/store).

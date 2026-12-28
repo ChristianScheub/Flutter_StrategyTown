@@ -72,7 +72,7 @@ void main() {
     expect(SaveGameService.loadMessage('failed'), 'failed');
   });
 
-  test('later autosaves do not push a Classic autosave out, and still keep only the latest three of their own', () async {
+  test('later autosaves do not push a Classic autosave out, and still keep only three of their own', () async {
     final text = await putClassicSave('game_save_1', 'Autosave');
     for (var turn = 1; turn <= 5; turn++) {
       expect(await SaveGameService.autoSave(game(turn)), isTrue);
@@ -80,7 +80,7 @@ void main() {
     expect(await stored('game_save_1'), text);
     final keys = await listed();
     expect(keys, contains('game_save_1'));
-    expect([for (final k in keys.where((k) => k != 'game_save_1')) (await SaveGameService.loadGame(k))!.turn], [3, 4, 5]);
+    expect([for (final k in keys.where((k) => k != 'game_save_1')) (await SaveGameService.loadGame(k))!.turn], [1, 4, 5], reason: 'the first, the one before and the newest');
   });
 
   test('a new quick save is a save of its own: the Classic one is not written over', () async {

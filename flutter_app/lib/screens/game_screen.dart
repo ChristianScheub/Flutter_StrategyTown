@@ -234,20 +234,29 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   final BlockedAreas _mapBlocked = BlockedAreas();
   final ValueNotifier<bool> _holdView = ValueNotifier(false);
 
-  /// The game saves itself every 15 minutes (and when the app goes to the
-  /// background), with its recording.
+  /// The game saves itself after every round and when the app goes to the background, with its recording. The player
+  /// is told only if that fails, and once for a game.
   late final AutoSaver _autoSaver = AutoSaver(
     read: () => ref.read(gameStateProvider),
     save: (state) async {
       final ok = await SaveGameService.autoSave(state);
-      if (ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.t('gameScreen:autosaved')), duration: const Duration(seconds: 2)));
+      if (!ok && mounted && !_saveFailureTold) {
+        _saveFailureTold = true;
+        _say(SaveGameService.saveMessage(false, ''));
       }
       return ok;
     },
   );
   Timer? _autoSaveTimer;
+  bool _saveFailureTold = false;
+
+  /// After a round: saved once the new round is on the screen.
+  void _saveRound() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_autoSaver.tick());
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
 
   /// Kept for [dispose], where `ref` may no longer be used.
   late final StateController<MapJumpTarget?> _mapControllerHolder;
@@ -770,6 +779,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     final loadedRecording = RecordingSave.pending;
     RecordingSave.pending = null;
     _autoSaver.reset();
+    _saveFailureTold = false;
     if (!DeveloperMode.instance.value) {
       RecordingSession.stop();
     } else if (!game.isGameOver) {
@@ -846,6 +856,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
     _actView.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _autoSaveTimer?.cancel();
+    _autoSaver.close();
     _heldTimer?.cancel();
     // Clean up: the provider only after this frame (it must not change while the tree is torn down),
     // and only if no newer game screen has taken it over.
@@ -3989,6 +4000,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       if (_askedWaiting != null && (next.unitId != null || next.buildingId != null || next.tile != null)) {
         _askedWaiting = null;
       }
+    });
+    ref.listen<bool>(turnRunningProvider, (before, running) {
+      if (before == true && !running) _saveRound();
     });
     ref.listen<int>(gameGenerationProvider, (_, _) {
       _endPicks();

@@ -12,9 +12,10 @@ import '../../services/developer_mode.dart';
 import '../../services/store/full_version.dart';
 import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/hud_window.dart';
+import '../../ui3d/hud/report_page.dart';
+import '../../ui3d/hud/version_line.dart';
 
-/// The version shown; test/about/about_window_test.dart holds it to the one in pubspec.yaml.
-const appVersion = '1.0.0';
+export '../../services/app_info.dart' show appVersion;
 
 /// The parts of the privacy policy and of the legal notice, in the order shown.
 const privacyParts = ['intro', 'controller', 'device', 'store', 'web', 'contact', 'rights', 'objection', 'changes'];
@@ -42,7 +43,7 @@ Stream<LicenseEntry> appLicences() async* {
   }
 }
 
-enum _Page { start, privacy, imprint, credits, licences }
+enum _Page { start, report, privacy, imprint, credits, licences }
 
 class AboutWindow extends StatefulWidget {
   /// Where the licences come from (null: [appLicences]).
@@ -102,6 +103,7 @@ class _AboutWindowState extends State<AboutWindow> {
 
   String get _title => switch (_page) {
         _Page.start => context.t('about:title'),
+        _Page.report => context.t('report:title'),
         _Page.privacy => context.t('privacy:$_language.title'),
         _Page.imprint => context.t('imprint:$_language.title'),
         _Page.credits => context.t('about:credits'),
@@ -122,6 +124,7 @@ class _AboutWindowState extends State<AboutWindow> {
           onBack: _page == _Page.start ? null : _back,
           child: switch (_page) {
             _Page.start => _start(),
+            _Page.report => const ReportProblemPage(),
             _Page.privacy => _legal('privacy', privacyParts),
             _Page.imprint => _legal('imprint', imprintParts),
             _Page.credits => _text([for (final id in _creditParts) ('credits:$id.title', 'credits:$id.text')]),
@@ -137,10 +140,11 @@ class _AboutWindowState extends State<AboutWindow> {
             // The name of the game, as on the start screen.
             Text(context.t('start:title').replaceAll('\n', ' '),
                 style: const TextStyle(color: HudStyle.text, fontSize: 16, fontWeight: FontWeight.w800)),
-            Text(context.t('about:version', args: {'version': appVersion}),
+            Text(versionLine(context),
                 style: const TextStyle(color: HudStyle.muted, fontSize: 14)),
           ]),
         ),
+        _Row(key: const ValueKey('about-report'), title: context.t('report:title'), onTap: () => _show(_Page.report)),
         for (final page in const [_Page.privacy, _Page.imprint, _Page.credits, _Page.licences])
           _Row(key: ValueKey('about-${page.name}'), title: context.t('about:${page.name}'), onTap: () => _show(page)),
       ]);

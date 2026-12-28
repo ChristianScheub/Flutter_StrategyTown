@@ -1,18 +1,16 @@
 import 'package:game_core/game_core.dart';
 
 /// Decides when the game is saved by itself, and saves it. The game screen calls
-/// [tick] on a timer (every 15 minutes) and when the app goes to the background;
-/// nothing is saved for a game that is over, for a game that has not started, or
-/// when the round is still the one saved last.
+/// [tick] after every round, when the app goes to the background, before the
+/// game is left and on a timer (for a round that takes long). Nothing is saved
+/// for a game that is over or has not started, or when it is still the game
+/// saved last.
 class AutoSaver {
   AutoSaver({
     required this.read,
     required this.save,
-    this.minGap = const Duration(minutes: 2),
-    DateTime Function()? clock,
     bool Function(GameState state)? isOver,
-  })  : _clock = clock ?? DateTime.now,
-        _isOver = isOver ?? ((state) => state.isGameOver);
+  }) : _isOver = isOver ?? ((state) => state.isGameOver);
 
   /// The game as it is now.
   final GameState Function() read;
@@ -20,38 +18,29 @@ class AutoSaver {
   /// Writes the game (with its recording); true if it worked.
   final Future<bool> Function(GameState state) save;
 
-  /// A tick closer than this to the last save (a short trip to the background
-  /// and back) saves nothing.
-  final Duration minGap;
-
-  final DateTime Function() _clock;
   final bool Function(GameState state) _isOver;
 
-  int? _savedRound;
-  DateTime? _savedAt;
+  /// The game as it was saved last (a [GameState] does not change: another object is another moment).
+  GameState? _saved;
 
   /// The save that is being written, if any.
   Future<bool>? _running;
 
-  /// The round of the last autosave (none yet: null).
-  int? get savedRound => _savedRound;
+  bool _closed = false;
 
-  /// Saves if there is something new. [force]: also inside [minGap]. Returns
-  /// whether a save was made. While a save is being written another tick does
-  /// nothing (the app going to the background says so twice); a forced one
-  /// waits for it and then saves.
+  /// Saves if there is something new ([force]: also if not). Returns whether a save was made. While a save is being
+  /// written the next one waits for it and then takes the game of that moment, so an older game is never written over a
+  /// newer one, and several who wait make one save.
   Future<bool> tick({bool force = false}) async {
     while (_running != null) {
-      if (!force) return false;
       try {
         await _running;
       } catch (_) {} // its own caller gets the error
     }
+    if (_closed) return false;
     final state = read();
     if (_isOver(state) || state.playerManager.playerIds.isEmpty) return false;
-    if (_savedRound == state.turn && !force) return false;
-    final at = _savedAt;
-    if (!force && at != null && _clock().difference(at) < minGap) return false;
+    if (identical(state, _saved) && !force) return false;
     final running = _running = save(state);
     final bool ok;
     try {
@@ -59,16 +48,13 @@ class AutoSaver {
     } finally {
       _running = null;
     }
-    if (ok) {
-      _savedRound = state.turn;
-      _savedAt = _clock();
-    }
+    if (ok) _saved = state;
     return ok;
   }
 
   /// Forgets the last save (a new or a loaded game).
-  void reset() {
-    _savedRound = null;
-    _savedAt = null;
-  }
+  void reset() => _saved = null;
+
+  /// The game screen is gone: who still waits saves nothing.
+  void close() => _closed = true;
 }

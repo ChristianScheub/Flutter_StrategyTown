@@ -14,6 +14,7 @@ import '../../services/autopilot/hub_settings.dart' show ControlMode;
 import 'hud_style.dart';
 import 'hud_window.dart';
 import 'more_pages.dart';
+import 'report_page.dart';
 import 'save_load_3d.dart';
 import '../../services/music/music_director.dart';
 import '../../widgets/music_window.dart';
@@ -538,7 +539,8 @@ enum _Page {
   load(Icons.folder_open_outlined, 'hudNav:loadGame', saveLoad),
   managePlayers(Icons.manage_accounts_outlined, 'hudNav:managePlayers', players),
   difficulty(Icons.speed, 'hudNav:aiDifficulty', settings),
-  recording(Icons.fiber_manual_record, 'hudNav:recording', saveLoad);
+  recording(Icons.fiber_manual_record, 'hudNav:recording', saveLoad),
+  report(Icons.bug_report_outlined, 'report:title', settings);
 
   final IconData icon;
   final String titleKey;
@@ -710,6 +712,8 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
           _Entry(const ValueKey('more-map_quality'), Icons.tune, context.t('hudNav:mapDetail'), '', () {}, page: _Page.settings, body: const _MapDetailRow()),
         _Entry(const ValueKey('more-music'), Icons.music_note, context.t('music:title'),
             ref.watch(musicProvider).enabled ? context.t('common:on') : context.t('common:off'), () => MusicWindow.show(over)),
+        _Entry(const ValueKey('more-report_problem'), Icons.bug_report_outlined, context.t('report:title'), '', () {},
+            page: _Page.report, words: context.t('report:searchWords')),
     ];
   }
 
@@ -908,9 +912,16 @@ class _MoreWindowState extends ConsumerState<MoreWindow> {
         _Page.load => SaveLoad3D(saving: false, onDone: _close, beforeLoad: d.beforeLoad),
         _Page.managePlayers => ManagePlayersPage(onDone: _close),
         _Page.recording => RecordingPage(onDone: _close),
+        _Page.report => _reportPage(),
         // A level for all goes back to Settings.
         _Page.difficulty => DifficultyPage(onPickedForAll: _back),
       };
+
+  Widget _reportPage() {
+    final game = ref.read(gameStateProvider);
+    final scenario = game.scenario;
+    return ReportProblemPage(round: game.turn, mission: scenario?.objectives == null ? null : scenario!.id);
+  }
 
   void _close() => Navigator.of(context).pop();
 
