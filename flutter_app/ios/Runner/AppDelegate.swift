@@ -23,5 +23,16 @@ import UIKit
         }
       }
     }
+    // The age group the law asks the app to ask for (lib/services/age_signal); nothing comes back.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RivalburgAge") {
+      FlutterMethodChannel(name: "rivalburg/age", binaryMessenger: registrar.messenger()).setMethodCallHandler { call, result in
+        if call.method == "ask" {
+          AgeSignal.ask()
+          result(nil)
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
   }
 }

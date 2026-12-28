@@ -17,5 +17,11 @@ class MainActivity : FlutterActivity() {
             val playing = call.argument<Boolean>("playing") == true
             result.success(audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || (!playing && audio.isMusicActive))
         }
+        // The age group the law asks the app to ask for (lib/services/age_signal); nothing comes back.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rivalburg/age").setMethodCallHandler { call, result ->
+            if (call.method != "ask") return@setMethodCallHandler result.notImplemented()
+            AgeSignal.ask(this)
+            result.success(null)
+        }
     }
 }
