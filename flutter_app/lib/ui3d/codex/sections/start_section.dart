@@ -12,9 +12,6 @@ import '../codex_art.dart';
 import '../codex_section.dart';
 import '../codex_widgets.dart';
 
-/// The autosave of a running game, as the game screen sets its timer.
-const autosaveEvery = Duration(minutes: 15);
-
 /// One card of a start page: its words are `codexStart:<page>.<id>.title` and
 /// ".text".
 class StartStep {
@@ -81,7 +78,7 @@ List<StartStep> startSteps(String id, BuildContext context) {
         const StartStep('round', icon: Icons.hourglass_bottom_rounded),
         const StartStep('goal', icon: Icons.emoji_events_outlined),
         const StartStep('tap', icon: Icons.touch_app_rounded),
-        StartStep('save', icon: Icons.save_outlined, args: {'minutes': autosaveEvery.inMinutes}),
+        const StartStep('save', icon: Icons.save_outlined),
       ],
     'firstRounds' => [
         StartStep('found',

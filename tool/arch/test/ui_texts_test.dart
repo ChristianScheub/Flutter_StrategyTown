@@ -109,8 +109,9 @@ const _internal = {
   ],
 };
 
-/// Shown as written in every language: the key Esc and the names of the app.
+/// Shown as written in every language: the key Esc, the names of the app and of the systems it runs on.
 const _sameEverywhere = {
+  'services/problem_report.dart': ['Android', 'Fuchsia', 'Linux', 'Web ({})', 'Windows'],
   'main.dart': ['Rivalburg'],
   'main_3d.dart': ['Rivalburg 3D'],
   'ui3d/hud/action_panel_3d.dart': ['Esc'],
