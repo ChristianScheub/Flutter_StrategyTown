@@ -24,9 +24,9 @@ Von Entwicklern verlangt das Gesetz:
 | Pflicht | Stand bei uns |
 |---|---|
 | App und jeden In-App-Kauf einer Altersstufe zuordnen (unter 13, 13–15, 16–17, ab 18) und sie mit den Gründen dem Store melden (§ 121.052) | von Hand in den Stores, siehe unten |
-| „Wesentliche Änderungen“ vorher den Stores melden (§ 121.053) | von Hand, siehe unten |
+| „Wesentliche Änderungen“ vorher den Stores melden (§ 121.053) | Google: von Hand; Apple: nur mit neuem Code, siehe unten |
 | Mit den Angaben des Stores Altersgruppe und bei Minderjährigen die Zustimmung der Eltern prüfen (§ 121.054) | die App fragt das Signal ab und verwirft es; **ob das reicht, ist rechtlich zu prüfen** |
-| Die Daten nur dafür nutzen und danach löschen (§ 121.055) | erfüllt: sie werden verworfen |
+| Die Daten nur dafür nutzen und danach löschen (§ 121.055) | nach unserem Verständnis erfüllt: sie werden verworfen |
 
 Die Zustimmung zum Download und zu Käufen holen die Stores selbst ein. Die App sperrt nichts: sie hat keine Inhalte,
 die vom Alter abhängen.
@@ -83,11 +83,13 @@ dort fragt die App also auch.
    eigene Einstellung zu finden: beim Anlegen des Kaufs nachsehen. Die Vollversion schaltet nur Spielinhalte frei;
    naheliegend ist dieselbe Stufe wie die der App.
 3. **Wesentliche Änderungen** nach der ersten Veröffentlichung vorher melden: etwa neue Datenerhebung, geänderte
-   Datenschutzerklärung oder Bedingungen, neue Altersstufe, Werbung oder neue Käufe. Google: Play Console → Seite
-   [Age signals](https://play.google.com/console/developers/app/age-signals)
-   ([Anleitung](https://developer.android.com/google/play/age-signals/notify-significant-changes)). Apple: die
-   [Significant Change API](https://developer.apple.com/support/age-assurance/). **Muss die App dabei etwas bis zur
-   Zustimmung sperren, braucht sie vorher neuen Code** (heute wertet sie keine Antwort aus).
+   Datenschutzerklärung oder Bedingungen, neue Altersstufe, Werbung oder neue Käufe. Beide Stores erwarten, dass die
+   App den geänderten Teil für Minderjährige sperrt, bis die Eltern zugestimmt haben. **Dafür braucht sie vorher neuen
+   Code** (heute wertet sie keine Antwort aus).
+   - Google: Play Console → Seite [Age signals](https://play.google.com/console/developers/app/age-signals)
+     ([Anleitung](https://developer.android.com/google/play/age-signals/notify-significant-changes)).
+   - Apple: kein Formular; die App muss die Zustimmung selbst über die
+     [Significant Change API](https://developer.apple.com/support/age-assurance/) anfragen.
 
 ### Rechtlich prüfen (bitte mit Rechtsberatung)
 
@@ -105,3 +107,7 @@ dort fragt die App also auch.
 - [Apple: Declared Age Range](https://developer.apple.com/documentation/declaredagerange),
   [Age assurance](https://developer.apple.com/support/age-assurance/)
 - [Ausschussanalyse AB 1856](https://billtexts.s3.amazonaws.com/ca/ca-analysishttps-leginfo-legislature-ca-gov-faces-billAnalysisClient-xhtml-bill-id-202520260AB1856-ca-analysis-405548.pdf)
+- Stand des Verfahrens in Texas:
+  [CCIA v. Paxton beim Supreme Court](https://www.scotusblog.com/cases/computer-communications-industry-association-v-paxton/);
+  [Analyse zu SB 2420](https://capitol.texas.gov/tlodocs/89R/analysis/html/SB02420F.htm) (beide nur als Suchtreffer
+  gesehen)
