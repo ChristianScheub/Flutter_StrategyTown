@@ -75,19 +75,11 @@ class _ReportProblemPageState extends ConsumerState<ReportProblemPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(context.t('report:intro'), style: text),
-        const SizedBox(height: 12),
-        Text(context.t('report:details'), style: text),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-              color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(HudStyle.radius)),
-          child: SelectableText(details, key: const ValueKey('reportDetails'), style: text),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         SelectableText(context.t('report:to', args: {'address': supportAddress}),
             style: const TextStyle(color: HudStyle.muted, fontSize: 14)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        // The buttons and what they did come before the details: a low window shows them without scrolling.
         Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
           TextButton(
             key: const ValueKey('reportCopy'),
@@ -104,9 +96,18 @@ class _ReportProblemPageState extends ConsumerState<ReportProblemPage> {
         ]),
         if (_status case final status?)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 8),
             child: Semantics(liveRegion: true, child: Text(status, key: const ValueKey('reportStatus'), style: text)),
           ),
+        const SizedBox(height: 12),
+        Text(context.t('report:details'), style: text),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+              color: const Color(0x0DFFFFFF), borderRadius: BorderRadius.circular(HudStyle.radius)),
+          child: SelectableText(details, key: const ValueKey('reportDetails'), style: text),
+        ),
       ]),
     );
   }

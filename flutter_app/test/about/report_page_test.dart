@@ -77,6 +77,24 @@ void main() {
     expect(copied, 'To: $supportAddress\n\n${details(tester)}');
   });
 
+  for (final size in const [Size(844, 390), Size(800, 330)]) {
+    testWidgets('in a low window ${size.width.toInt()}x${size.height.toInt()} both buttons and the status are seen without scrolling',
+        (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: AboutWindow())));
+      await tester.tap(find.byKey(const ValueKey('about-report')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('reportCopy')));
+      await tester.pumpAndSettle();
+      final window = tester.getRect(find.byKey(const ValueKey('reportPage')));
+      for (final key in ['reportCopy', 'reportWrite', 'reportStatus']) {
+        expect(tester.getRect(find.byKey(ValueKey(key))).bottom, lessThanOrEqualTo(window.bottom), reason: key);
+      }
+    });
+  }
+
   testWidgets('"About" leads to it and back', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: AboutWindow())));
     await tester.tap(find.byKey(const ValueKey('about-report')));
