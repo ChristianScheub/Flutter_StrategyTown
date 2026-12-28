@@ -19,6 +19,7 @@ import '../render/scene_painter.dart' show PlacementGhost;
 import '../../services/wall_chain.dart';
 import 'building_info.dart';
 import 'game_hud_3d.dart' show ScrollsItself;
+import 'gather_panel_3d.dart';
 import 'scroll_hint.dart';
 import 'selection_bar.dart';
 import 'tile_strip_3d.dart';
@@ -215,6 +216,11 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
   /// Why "Found city" waits, when the panel's own reason would mislead (null: its own).
   final String? foundNote;
 
+  /// How many more "Add all" would gather with the selected unit (0: nobody): a row of its own over the bar where the
+  /// screen has the height for it, else a button in the bar.
+  final int addAll;
+  final VoidCallback? onAddAll;
+
   const ActionPanel3D({
     super.key,
     required this.gameState,
@@ -257,6 +263,8 @@ class ActionPanel3D extends StatefulWidget with ScrollsItself, TakesVerdict, Pla
     this.travelButtons = const [],
     this.buildNote,
     this.foundNote,
+    this.addAll = 0,
+    this.onAddAll,
   });
 
   /// Whether the screen is driven by fingers (phones and tablets), where
@@ -1002,6 +1010,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
     final foldable = actions.isNotEmpty || extra != null;
     // With the card of an attack open only the bar stands under it.
     final cardOpen = HudVerdict.of(context)?.open ?? false;
+    final adds = widget.addAll > 0 && widget.onAddAll != null && !cardOpen && mine && unit != null;
+    final hintRow = adds && GatherHintRow.fits(context);
+    final addInBar = adds && !hintRow ? _addAllLabel(context) : null;
     // Sideways on a phone the tiles stand in the bar's own line: there is no height for a row over it.
     // How many places the bar's buttons take; the tiles stand in its line only if they leave a tile and a half.
     final slots = (mine && unit != null && HudVerdict.of(context)?.chip != null ? 2 : 0) +
@@ -1017,8 +1028,9 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
         24 -
         (slots - (chipShown ? 2 : 0)) * BarButton.widthOf(context) -
         (chipShown ? BarChip.widthOf(context, false) : 0) -
-        // ("Blueprint" and "Actions" are as wide as their words)
+        // ("Blueprint", "Actions" and "Add all" are as wide as their words)
         widget.travelButtonsExtra -
+        (addInBar == null ? 0 : BarButton.wholeWidthOf(context, addInBar)) -
         // (only beside "Blueprint": every other selection lays its tiles out as ever)
         (foldable && widget.travelButtonsExtra > 0
             ? BarButton.wholeWidthOf(context, context.t('actionPanel:unfold')) - BarButton.widthOf(context)
@@ -1141,9 +1153,11 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           ),
         if (card != null && !infoScrolls) card,
         if (inline && !_crowded) _claimLine(actions),
+        if (hintRow) GatherHintRow(count: widget.addAll, onAddAll: widget.onAddAll!),
         _bar(unit, building, mine,
             foldable: foldable,
             slots: slots,
+            addAll: addInBar,
             middle: !inline
                 ? null
                 : _crowded
@@ -1259,7 +1273,12 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       (unit == null ? null : widget.unitTitle ?? unit.type.nameIn(context)) ??
       (building is CityCenter ? CityArea.of(widget.gameState).nameOf(building.id) : building!.type.nameIn(context));
 
-  Widget _bar(Unit? unit, Building? building, bool mine, {required bool foldable, required int slots, Widget? middle}) {
+  /// "Add all" over its number, for a button of the bar.
+  String _addAllLabel(BuildContext context) =>
+      context.t('gather:addAll', args: {'count': widget.addAll}).replaceFirst(' (', '\n(');
+
+  Widget _bar(Unit? unit, Building? building, bool mine,
+      {required bool foldable, required int slots, String? addAll, Widget? middle}) {
     final hp = unit?.currentHealth ?? building!.currentHealth;
     final maxHp = unit?.maxHealth ?? building!.maxHealth;
     final owner = mine ? HudStyle.own : HudStyle.bad;
@@ -1293,6 +1312,7 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
       buttonsWidth: (narrow) =>
           (slots - (chip != null ? 2 : 0)) * BarButton.widthOf(context) +
           widget.travelButtonsExtra +
+          (addAll == null ? 0 : BarButton.wholeWidthOf(context, addAll)) +
           (foldable
               ? BarButton.wholeWidthOf(context, context.t(_tilesAway ? 'actionPanel:unfold' : 'actionPanel:fold')) -
                   BarButton.widthOf(context)
@@ -1300,6 +1320,15 @@ class _ActionPanel3DState extends State<ActionPanel3D> {
           (chip != null ? BarChip.widthOf(context, narrow) : 0),
       buttons: (narrow) => [
         if (chip != null) chip(narrow),
+        if (addAll != null)
+          BarButton(
+            key: const ValueKey('addAll'),
+            whole: true,
+            icon: Icons.group_add_rounded,
+            label: addAll,
+            tooltip: context.t('gather:addAll', args: {'count': widget.addAll}),
+            onTap: widget.onAddAll,
+          ),
         if (mine && unit != null) ...widget.travelButtons,
         if (mine && building != null && widget.buildingExtra != null) widget.buildingExtra!,
         BarButton(

@@ -42,6 +42,8 @@ import 'package:flutter_city_frontend/ui3d/hud/diplomacy_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_gift.dart';
 import 'package:flutter_city_frontend/ui3d/hud/era_help.dart';
 import 'package:flutter_city_frontend/ui3d/hud/hud_nav.dart';
+import 'package:flutter_city_frontend/ui3d/hud/troop_panel_3d.dart';
+import 'package:flutter_city_frontend/ui3d/widgets/game_map_3d.dart';
 import 'package:flutter_city_frontend/ui3d/hud/keys_window.dart';
 import 'package:flutter_city_frontend/ui3d/hud/mastery_panel.dart';
 import 'package:flutter_city_frontend/ui3d/hud/save_load_3d.dart';
@@ -133,6 +135,11 @@ final _pages = <String, Widget Function()>{
   'game with aircraft to relocate': () => const GameScreen(),
   'game with an air attack to confirm': () => const GameScreen(),
   'game with troops to airlift': () => const GameScreen(),
+  // Units gathered from several tiles, and what an order to them asks.
+  'game with a group': () => const GameScreen(),
+  'game with a group to attack': () => const GameScreen(),
+  'game with a group to move': () => const GameScreen(),
+  'game with a group to march': () => const GameScreen(),
   // The act panel by itself, in a quarter of the height as on the map (the HUD around it is the one of 'game').
   'units on their way': () => Builder(
       builder: (context) => Center(
@@ -218,9 +225,24 @@ final _windows = <String, void Function(BuildContext)>{
   'free full version without a store': FullVersionWindow.show,
 };
 
+void _firstUnit(ProviderContainer c) =>
+    c.read(gameControllerProvider).selectUnit(c.read(gameStateProvider).units.firstWhere((u) => u.ownerID == 'h').id);
+
+/// Where the group of the pseudo screens is sent (its units stand at x 0 to 2, y 90): at the enemy beside them, a step
+/// away, far away.
+const _groupOrders = {
+  'game with a group to attack': Position(x: 3, y: 90),
+  'game with a group to move': Position(x: 1, y: 91),
+  'game with a group to march': Position(x: 1, y: 78),
+};
+
 /// What is selected on the game screen before it is looked at.
 final _selections = <String, void Function(ProviderContainer)>{
-  'game with a unit': (c) => c.read(gameControllerProvider).selectUnit(c.read(gameStateProvider).units.firstWhere((u) => u.ownerID == 'h').id),
+  'game with a unit': _firstUnit,
+  'game with a group': _firstUnit,
+  'game with a group to attack': _firstUnit,
+  'game with a group to move': _firstUnit,
+  'game with a group to march': _firstUnit,
   'game with a city': (c) => c.read(gameControllerProvider).selectBuilding(
       c.read(gameStateProvider).buildings.firstWhere((b) => b.ownerID == 'h' && b.type == BuildingType.cityCenter).id),
 };
@@ -367,6 +389,17 @@ GameState _defended(GameState state) {
   ], fogOfWar: true).withEveryoneAtWar();
 }
 
+/// [state] with grass all around where the group of the pseudo screens stands and is sent.
+GameState _grass(GameState state) {
+  var map = state.map;
+  for (var x = -2; x <= 6; x++) {
+    for (var y = 74; y <= 94; y++) {
+      map = map.withTile(Tile(position: Position(x: x, y: y), type: TileType.grass));
+    }
+  }
+  return state.copyWith(map: map);
+}
+
 void main() {
   setUpAll(() async {
     AppTexts.use(pseudoTranslations(File(AppTexts.asset).readAsStringSync()));
@@ -410,6 +443,13 @@ void main() {
         if (name.endsWith('a hangar') || name.endsWith('to relocate')) state = _based(state);
         final sortie = name.endsWith('to confirm') || name.endsWith('to airlift');
         if (sortie) state = _sortie(state);
+        if (name.contains('a group')) state = _grass(state);
+        if (name == 'game with a group to attack') {
+          state = state.copyWith(units: [
+            ...state.units,
+            UnitFactory.createUnit(UnitType.soldierTroop, _groupOrders[name]!, ownerID: 'a'),
+          ]).withEveryoneAtWar();
+        }
         container.read(gameStateProvider.notifier).loadGameState(state);
         // What the game screens of earlier tests asked to have saved with a game reads their containers, which are gone.
         AutoHarvestSave.areaToSave.clear();
@@ -470,6 +510,22 @@ void main() {
             await tester.tap(find.byKey(const ValueKey('air-relocate')));
             await _settle(tester);
             expect(find.byKey(const ValueKey('mapPickBar')), findsOneWidget);
+          }
+          if (name.contains('a group')) {
+            await tester.tap(find.byKey(const ValueKey('addAll')));
+            await _settle(tester);
+            expect(find.byKey(const ValueKey('gatherBar')), findsOneWidget);
+            if (_groupOrders[name] case final to?) {
+              tester.widget<GameMap3D>(find.byType(GameMap3D)).onTileTap(to);
+              await _settle(tester);
+              expect(
+                  switch (name) {
+                    'game with a group to attack' => find.byType(TroopAttackCard),
+                    'game with a group to move' => find.byType(TroopMoveCard),
+                    _ => find.byKey(const Key('marchCard')),
+                  },
+                  findsOneWidget);
+            }
           }
           if (name.endsWith('with its goals')) {
             await tester.tap(find.byKey(const ValueKey('mission-goals-open')));

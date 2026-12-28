@@ -68,6 +68,9 @@ class TileMarkSnapshot {
   /// The selected tile, or null (also when it is outside the view).
   final Position? selection;
 
+  /// The other tiles of a gathered group, each with a ring like the selection.
+  final Set<Position> grouped;
+
   /// The frame rectangle, or null (also when it does not touch the view).
   final MarkRect? frame;
 
@@ -79,6 +82,7 @@ class TileMarkSnapshot {
     required this.moves,
     required this.attacks,
     required this.selection,
+    required this.grouped,
     required this.frame,
     required this.groundKey,
   });
@@ -89,6 +93,7 @@ class TileMarkSnapshot {
     required Iterable<Position> moves,
     Iterable<Position>? attacks,
     Position? selection,
+    Iterable<Position>? grouped,
     MarkRect? frame,
     required Position centre,
     required double viewRadius,
@@ -101,6 +106,7 @@ class TileMarkSnapshot {
       moves: _inView(moves, centre, viewRadius),
       attacks: _inView(attacks ?? const <Position>[], centre, viewRadius),
       selection: selection != null && inView(selection, centre, viewRadius) ? selection : null,
+      grouped: _inView(grouped ?? const <Position>[], centre, viewRadius),
       frame: keptFrame,
       groundKey: groundKey,
     );
@@ -130,11 +136,12 @@ class TileMarkSnapshot {
       _sameTiles(moves, other.moves) &&
       _sameTiles(attacks, other.attacks) &&
       selection == other.selection &&
+      _sameTiles(grouped, other.grouped) &&
       frame == other.frame &&
       groundKey == other.groundKey;
 
   @override
-  int get hashCode => Object.hash(moves.length, attacks.length, selection, frame, groundKey);
+  int get hashCode => Object.hash(moves.length, attacks.length, selection, grouped.length, frame, groundKey);
 
   static bool _sameTiles(Set<Position> a, Set<Position> b) => a.length == b.length && a.every(b.contains);
 }
@@ -166,8 +173,8 @@ class TileMarksPlan {
       case TileMarkKind.attack:
         return fillTiles(snapshot.attacks, ground);
       case TileMarkKind.selection:
-        final s = snapshot.selection;
-        return s == null ? TileMarkMesh.empty : selectionRing(s, ground);
+        final tiles = {?snapshot.selection, ...snapshot.grouped};
+        return tiles.isEmpty ? TileMarkMesh.empty : selectionRings(tiles, ground);
       case TileMarkKind.frame:
         final f = snapshot.frame;
         return f == null ? TileMarkMesh.empty : frameOutline(f, ground);
@@ -185,10 +192,15 @@ class TileMarksPlan {
   }
 
   /// A ring just inside the edges of the tile [p].
-  static TileMarkMesh selectionRing(Position p, GroundHeight ground) {
+  static TileMarkMesh selectionRing(Position p, GroundHeight ground) => selectionRings([p], ground);
+
+  /// A ring just inside the edges of each tile of [tiles].
+  static TileMarkMesh selectionRings(Iterable<Position> tiles, GroundHeight ground) {
     final b = _MeshBuilder(ground);
     final h = 0.5 - markInset;
-    b.ring(p.x - h, p.y - h, p.x + h, p.y + h, ringWidth);
+    for (final p in tiles) {
+      b.ring(p.x - h, p.y - h, p.x + h, p.y + h, ringWidth);
+    }
     return b.build();
   }
 

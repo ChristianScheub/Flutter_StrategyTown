@@ -8,6 +8,7 @@ import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/model_icon.dart';
 import '../../ui3d/input/tap_resolver.dart';
 import '../../ui3d/render/air_bases_view.dart';
+import '../../ui3d/render/gather_marks.dart';
 import '../camera/map_camera.dart';
 import '../map_render_input.dart';
 import '../models/objects_layer.dart' show ObjectsLayer;
@@ -27,7 +28,23 @@ class TapDispatcher {
   const TapDispatcher(this.input, this.camera);
 
   /// What a tap at [screen] asks for; null if it hit nothing (the sky).
-  MapTap? resolve(Offset screen) => _airBaseTap(screen) ?? _resolve(screen);
+  MapTap? resolve(Offset screen) => _gatherTap(screen) ?? _airBaseTap(screen) ?? _resolve(screen);
+
+  /// A tap on a "+" or tick of a group (48 dp): the tile it belongs to. Null: it is not on one.
+  MapTap? _gatherTap(Offset screen) {
+    final hit = GatherMarks.hit([
+      for (final p in input.map.gather.keys)
+        if (markOf(camera, p) case final at?) (at - screen, p),
+    ]);
+    return hit == null ? null : TapTile(hit);
+  }
+
+  /// Where the mark of the tile [p] is drawn on the realistic map (null: not in view).
+  static Offset? markOf(SceneMapCamera camera, Position p) {
+    final ground = camera.heightAt?.call(p.x.toDouble(), p.y.toDouble()) ?? 0;
+    final count = camera.screenOf(Offset(p.x.toDouble(), p.y.toDouble()), ground + ObjectsLayer.badgeLift, at: camera.aim);
+    return count == null ? null : GatherMarks.above(count, camera.zoom);
+  }
 
   /// A tap on the number of aircraft of a base (48 dp), see [AirBaseView.tap]. Null: it is not on one.
   MapTap? _airBaseTap(Offset screen) {

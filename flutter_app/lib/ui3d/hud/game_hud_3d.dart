@@ -78,6 +78,10 @@ class GameHud3D extends StatefulWidget {
   /// selection), and the combat preview stays away.
   final bool picking;
 
+  /// A card asks for a decision (an attack, a move, a march): on a phone held sideways the tools of the top right corner
+  /// make room for it.
+  final bool deciding;
+
   /// The target whose attack card is open (null inside: closed). The screen holds it, so that a tap on a target on
   /// the map opens the card; without it the HUD keeps its own.
   final ValueNotifier<Position?>? verdictAt;
@@ -215,6 +219,7 @@ class GameHud3D extends StatefulWidget {
     required this.actions,
     this.pinned = false,
     this.picking = false,
+    this.deciding = false,
     this.verdictAt,
     required this.onEndTurn,
     this.turnBusy = false,
@@ -634,6 +639,7 @@ class _GameHud3DState extends State<GameHud3D> {
     // On a phone held sideways the mission goals lie over the panel of the selection; elsewhere, and the capital's
     // countdown everywhere, under it.
     final goalsOnTop = !compact && size.height < 560 && widget.missionPanel is! CapitalPanel;
+    final quiet = widget.deciding && size.height < 560 && size.width > size.height;
     final rail = HudBar.useRail(context);
     final drop = GameHud3D.topDrop(context, _state);
     HudBar.topDrop = drop;
@@ -702,10 +708,10 @@ class _GameHud3DState extends State<GameHud3D> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (widget.modeChip != null)
+                  if (!quiet && widget.modeChip != null)
                     SizedBox(height: HudStyle.touch, child: Center(child: widget.modeChip!)),
-                  if (widget.modeChip != null) const SizedBox(width: 8),
-                  if (widget.onDefenseView != null) ...[
+                  if (!quiet && widget.modeChip != null) const SizedBox(width: 8),
+                  if (!quiet && widget.onDefenseView != null) ...[
                     HudToolPill(
                       key: const ValueKey('defenseView'),
                       icon: widget.defenseView ? Icons.shield : Icons.shield_outlined,

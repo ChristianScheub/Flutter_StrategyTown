@@ -115,6 +115,7 @@ const _sameEverywhere = {
   'main_3d.dart': ['Rivalburg 3D'],
   'ui3d/hud/action_panel_3d.dart': ['Esc'],
   'ui3d/hud/difficulty_3d.dart': ['Esc'],
+  'ui3d/hud/gather_panel_3d.dart': ['Esc'],
   'ui3d/hud/keys_window.dart': ['Esc'],
   'ui3d/hud/save_load_3d.dart': ['Esc'],
   'ui3d/hud/selection_bar.dart': ['Esc'],

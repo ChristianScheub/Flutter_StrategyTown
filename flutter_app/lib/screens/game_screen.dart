@@ -41,6 +41,7 @@ import '../widgets/map_controller.dart';
 import '../widgets/map_description.dart';
 import '../ui3d/hud/action_panel_3d.dart';
 import '../ui3d/hud/border_prompt.dart';
+import '../ui3d/hud/gather_panel_3d.dart';
 import '../services/blueprint/blueprint_runner.dart';
 import '../ui3d/blueprint/blueprint_card.dart';
 import '../ui3d/blueprint/blueprint_dock.dart';
@@ -71,6 +72,7 @@ import '../ui3d/render/event_marks.dart';
 import '../ui3d/render/land_signs.dart';
 import '../ui3d/render/territory_view.dart';
 import '../ui3d/render/scene_painter.dart' show OwnerColors;
+import '../ui3d/troops/gather.dart';
 import '../ui3d/troops/troop.dart';
 import '../ui3d/render/scene_painter.dart' show PlacementGhost;
 import '../services/save_game_service.dart';
@@ -145,6 +147,7 @@ import '../ui3d/hud/allies.dart';
 import '../ui3d/hud/arrival_news.dart';
 
 part 'game_screen_army.dart';
+part 'game_screen_gather.dart';
 part 'game_screen_give_up.dart';
 
 /// The name [playerId] is shown by (its id only if it has none).
@@ -265,6 +268,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// 3D: the troop attack being looked at before it is given, and the state
   /// it was worked out on.
   TroopAttack? _troopAttack;
+
+  /// 3D: units gathered over several tiles (see [_GatherCommand]), the attack of theirs being looked at with the state it
+  /// was worked out on, and the tile a move of theirs asks about.
+  _Group? _group;
+  TroopAttack? _groupAttack;
+  GameState? _groupAttackOn;
+  Position? _groupMove;
 
   /// C5: other troops that join the attack being looked at (by tile and kind).
   final Set<(Position, UnitType)> _joined = {};
@@ -577,7 +587,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         focusTarget: _liftChosen ?? (selection.selectedUnit == null ? null : _focusTarget),
         attackTargets: _attackTargets(gameState, selection),
         onTroopTap: (at, type) {
-          if (!_rallyTapped(at)) _selectTroop(at, type);
+          if (!_rallyTapped(at) && !_gatherTap(at) && !_orderGroup(at)) _selectTroop(at, type);
         },
         concealed: {for (final u in map.units) if (u.spec.stealth != null && !StealthRules.isExposed(gameState, u)) u.id},
         passengers: {for (final list in gameState.cargo.values) ...list},
@@ -1964,7 +1974,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             nothingSelected: selection.selectedUnit == null && selection.selectedBuilding == null && selection.selectedTilePosition == null)
         : null;
     final enemyCity = _knowsEnemyCity(gameState);
-    final troop = _activeTroop(gameState, selection);
+    final group = _activeGroup(gameState, selection);
+    final troop = group == null ? _activeTroop(gameState, selection) : null;
     final army = gameState.isCurrentPlayerHuman ? _armyOverview(gameState) : null;
     // While a tile is chosen on the map only the bar that says so stands on it; after a first choice that still has to be
     // confirmed (what to build there, the march) its sheet does, without the preview and the report.
@@ -1986,7 +1997,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             verdictAt: _verdictAt,
             moreMenu: _moreMenu(gameState, enemyCity, army?.needs.length ?? 0),
             modeChip: _blueprint.planning ? null : const ModeChip(),
-            showCombatOdds: troop == null && !choosing,
+            showCombatOdds: troop == null && group == null && !choosing,
             needs: army?.needs.length ?? 0,
             onNeeds: _openArmyOverview,
             cover: _mapCover,
@@ -2044,6 +2055,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
                 _sendBuildSheet(gameState) ??
                 orphanPanel ??
                 _marchCard(gameState) ??
+                _groupPanel(gameState, selection) ??
                 _troopPanel(gameState, troop) ??
                 _unitMarchPanel(gameState, troop == null ? selection.selectedUnit : null) ??
                 _withTileStrip(gameState, selection, ActionPanel3D(
@@ -2078,6 +2090,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
               preview: _ghost,
               buildNote: _settlerNote(gameState, selection.selectedUnit),
               foundNote: _settlerFoundNote(selection.selectedUnit),
+              addAll: _addAllCount(gameState, selection),
+              onAddAll: _addAll,
               quietTiles: selection.selectedUnitId != null && plans.has(selection.selectedUnitId!),
               unitTitle: _architectName(gameState, selection.selectedUnit, plans) ?? _missionName(gameState, selection.selectedUnit),
               topBanner: _rallyBanner(gameState, selection.selectedUnit),
@@ -2147,6 +2161,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
             onSwitchPlayer: _switchToNextPlayer,
             onClearSelection: controller.clearSelection,
             onCancelPick: () => _cancelPick(troop != null),
+            deciding: _troopAttack != null || _troopMove != null || _groupAttack != null || _groupMove != null || _march != null,
             onCloseOverlay: _closeOverlay,
             onBack: _backFirst,
             onLeave: Navigator.of(context).canPop() ? _leaveToMenu : null,
@@ -2210,6 +2225,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       setState(() => _march = null);
       _draftRoutes.clear();
       _blueprintRoutes.clear();
+      return true;
+    }
+    if (_groupAttack != null || _groupMove != null) {
+      setState(() {
+        _groupAttack = null;
+        _groupMove = null;
+      });
       return true;
     }
     if (hasTroop && (_troopAttack != null || _troopMove != null)) {
@@ -2468,6 +2490,9 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
 
   /// What the map marks red: the targets of an air strike that waits, else what the selected unit could attack.
   Set<Position> _attackTargets(GameState state, ResolvedSelection selection) {
+    if (_group case final group? when selection.selectedUnitId == group.leadId) {
+      return CombatPreview.targetsOfAll(state, _groupUnits(state, group)).toSet();
+    }
     final draft = ref.read(airDraftProvider);
     if (draft != null && draft.order == AirOrder.attack && draft.flyers(state) != null) {
       return draft.targets(_known(state)).toSet();
@@ -2865,9 +2890,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       onTapAt: _noteBlockedShip,
       selectedBuildingId: selection.selectedBuildingId,
       // A selected troop's tile is outlined: the whole troop, not one figure.
-      selectedTilePosition: _troop?.at ?? selection.selectedTilePosition,
+      selectedTilePosition: _troop?.at ?? (_group != null ? selection.selectedUnit?.position : selection.selectedTilePosition),
+      gather: _gatherMarks(gameState, selection),
       // Wenn eine Einheit ausgewählt ist, übergebe die gültigen Bewegungspositionen
-      validMovePositions: moves,
+      // (a group moves as a whole: the single moves of its lead would say nothing)
+      validMovePositions: _group != null ? const [] : moves,
       founding: FoundingView.of(gameState, _known(gameState), selection.selectedUnit, reach: moves),
       exploreMarks: ExploreMark.of(gameState, ref.read(autoHarvestProvider)),
       settlerSites: _settlerSites(gameState),
@@ -2892,6 +2919,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         if (_buildOnPickedWater(position)) return;
         if (_pickMarchTarget(position)) return;
         if (_sendPickedUnitTo(position)) return;
+        if (_gatherTap(position) || _orderGroup(position)) return;
         if (_offerNuclearLaunch(position)) return;
         if (_crossBorderTapped(position)) return;
         if (_orderTroop(position)) return;
@@ -2907,6 +2935,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         final at = GameState.unitById(gameState.units, unitId)?.position;
         if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
+        if (at != null && (_gatherTap(at) || _orderGroup(at))) return;
         if (at != null && _openVerdict(at)) return;
         ref.read(gameControllerProvider).selectUnit(unitId);
       },
@@ -2914,6 +2943,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         final at = gameState.buildings.where((b) => b.id == buildingId).firstOrNull?.position;
         if (at != null && (_airTargetTapped(at) || _rallyTapped(at))) return;
         if (at != null && (_buildOnPickedWater(at) || _pickMarchTarget(at) || _sendPickedUnitTo(at))) return;
+        if (at != null && (_gatherTap(at) || _orderGroup(at))) return;
         if (at != null && _openVerdict(at)) return;
         ref.read(gameControllerProvider).selectBuilding(buildingId);
       },
@@ -3480,6 +3510,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
         setState(() => _troop = null);
         ref.read(gameControllerProvider).clearSelection();
       },
+      addAll: _addAllCount(state, ref.read(resolvedSelectionProvider)),
+      onAddAll: _addAll,
       mastery: _masteryOf(state, troop.type),
       lacksBoth: ResearchTree.lacksBoth(state, state.currentPlayerId),
       onMastery: () => TechTree3D.show(_dialogContext, tab: TechTreeTab.mastery),

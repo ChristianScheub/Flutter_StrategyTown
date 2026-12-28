@@ -46,6 +46,9 @@ class MapDescription {
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
 
+  /// While a group is gathered: the tiles with units that can join it (false) or are in it (true), each with its mark.
+  final Map<Position, bool> gather;
+
   /// Sea mines the player can see (own ones, and enemy ones next to a boat).
   final List<Position> mines;
   final Function(Position) onTileTap;
@@ -132,6 +135,7 @@ class MapDescription {
     this.selectedBuildingId,
     this.selectedTilePosition,
     this.validMovePositions = const [],
+    this.gather = const {},
     this.mines = const [],
     required this.onTileTap,
     required this.onUnitTap,

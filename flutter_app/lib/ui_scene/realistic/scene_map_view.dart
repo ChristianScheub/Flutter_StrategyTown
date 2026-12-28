@@ -618,7 +618,8 @@ class _SceneMapViewState extends State<SceneMapView> {
                             for (final a in widget.input.map.arrivals) _onGround(a.place),
                             for (final w in widget.input.map.waiting) _onGround(w.place),
                           ],
-                          textScaler: MediaQuery.textScalerOf(context))),
+                          textScaler: MediaQuery.textScalerOf(context),
+                          gather: widget.input.map.gather)),
                 ),
               ),
               if (!widget.input.ending)
