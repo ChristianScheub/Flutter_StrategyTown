@@ -38,6 +38,7 @@ import 'general_badge.dart';
 import 'models.dart';
 import 'sprite_cache.dart';
 import 'scene.dart';
+import 'gather_marks.dart';
 import 'troop_badge.dart';
 import 'terrain_field.dart';
 import 'water_fx.dart';
@@ -109,6 +110,9 @@ const double plannedOpacity = 0.5;
 /// What the scene layer shows besides the objects themselves.
 class SceneOverlay {
   final Position? selectedTile;
+
+  /// While a group is gathered: the tiles with units that can join it (false) or are in it (true), each with its mark.
+  final Map<Position, bool> gather;
   final List<Position> moves;
   final String? selectedUnitId;
   final String? selectedBuildingId;
@@ -196,6 +200,7 @@ class SceneOverlay {
   const SceneOverlay({
     this.missileRange,
     this.selectedTile,
+    this.gather = const {},
     this.moves = const [],
     this.selectedUnitId,
     this.selectedBuildingId,
@@ -369,6 +374,7 @@ class ScenePainter extends CustomPainter {
       ...overlay.targets,
       ?overlay.focusTarget,
       ?overlay.selectedTile,
+      ...overlay.gather.keys,
       ...?overlay.zones?.spots,
       if (e != null) ...[
         ...e.mud,
@@ -502,6 +508,9 @@ class ScenePainter extends CustomPainter {
       // The counts above everything, so no model covers them.
       _taken.clear();
       _troopBadges(canvas, badges, buildingBadges, SceneLayout.airBadgeAnchors(scene, airBases));
+      for (final MapEntry(key: at, value: added) in overlay.gather.entries) {
+        if (_shows(at.x, at.y)) GatherMarks.paint(canvas, GatherMarks.centre(_groundOf(at), camera.zoom), camera.zoom, added: added);
+      }
       if (overlay.landSigns.isNotEmpty) _landSigns(canvas);
       if (overlay.events case final marks?) _battleMarks(canvas, marks);
       if (overlay.settlerSites.isNotEmpty) _settlerSites(canvas);
@@ -1170,6 +1179,20 @@ class ScenePainter extends CustomPainter {
         ..color = Ui3dTheme.selection
         ..strokeWidth = 4.2;
       canvas.drawPath(ring, line);
+    }
+    for (final MapEntry(key: at, value: added) in overlay.gather.entries) {
+      if (!added || at == overlay.selectedTile || !_shows(at.x, at.y)) continue;
+      final path = _outline(at, inset: 0.02);
+      fill.color = Ui3dTheme.selection.withValues(alpha: 0.2);
+      canvas.drawPath(path, fill);
+      line
+        ..color = const Color(0x66000000)
+        ..strokeWidth = 4.6;
+      canvas.drawPath(path, line);
+      line
+        ..color = Ui3dTheme.selection
+        ..strokeWidth = 2.6;
+      canvas.drawPath(path, line);
     }
     final sel = overlay.selectedTile;
     if (sel != null) {

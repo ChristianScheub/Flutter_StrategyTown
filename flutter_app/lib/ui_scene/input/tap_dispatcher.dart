@@ -8,6 +8,7 @@ import '../../ui3d/hud/hud_style.dart';
 import '../../ui3d/hud/model_icon.dart';
 import '../../ui3d/input/tap_resolver.dart';
 import '../../ui3d/render/air_bases_view.dart';
+import '../../ui3d/render/gather_marks.dart';
 import '../camera/map_camera.dart';
 import '../map_render_input.dart';
 import '../models/objects_layer.dart' show ObjectsLayer;
@@ -27,7 +28,38 @@ class TapDispatcher {
   const TapDispatcher(this.input, this.camera);
 
   /// What a tap at [screen] asks for; null if it hit nothing (the sky).
-  MapTap? resolve(Offset screen) => _airBaseTap(screen) ?? _resolve(screen);
+  MapTap? resolve(Offset screen) {
+    final under = _airBaseTap(screen) ?? _resolve(screen);
+    return _gatherTap(screen, under) ?? under;
+  }
+
+  /// A tap on a "+" or tick of a group: the tile it belongs to. Null: it is not on one, and means what it would reach
+  /// without the marks ([under], see [GatherMarks.within]).
+  MapTap? _gatherTap(Offset screen, MapTap? under) {
+    final m = input.map;
+    if (m.gather.isEmpty) return null;
+    final within = GatherMarks.within(under,
+        marked: m.gather.keys,
+        targets: input.attackTargets ?? const <Position>{},
+        units: m.units,
+        buildings: m.buildings,
+        ground: (p) => m.map.getTileAt(p.x, p.y).type,
+        enemyUnits: m.enemyUnits,
+        enemyBuildings: m.enemyBuildings);
+    if (within == 0) return null;
+    final hit = GatherMarks.hit([
+      for (final p in m.gather.keys)
+        if (markOf(camera, p) case final at?) (at - screen, p),
+    ], within: within);
+    return hit == null ? null : TapTile(hit);
+  }
+
+  /// Where the mark of the tile [p] is drawn on the realistic map (null: not in view).
+  static Offset? markOf(SceneMapCamera camera, Position p) {
+    final ground = camera.heightAt?.call(p.x.toDouble(), p.y.toDouble()) ?? 0;
+    final count = camera.screenOf(Offset(p.x.toDouble(), p.y.toDouble()), ground + ObjectsLayer.badgeLift, at: camera.aim);
+    return count == null ? null : GatherMarks.above(count, camera.zoom);
+  }
 
   /// A tap on the number of aircraft of a base (48 dp), see [AirBaseView.tap]. Null: it is not on one.
   MapTap? _airBaseTap(Offset screen) {
@@ -93,6 +125,7 @@ class TapDispatcher {
       validMoves: m.validMovePositions,
       picksTile: m.picksTile,
       boards: m.boards,
+      gathers: m.gathers,
     ).resolve(object: object, tile: figure?.position ?? tile);
   }
 

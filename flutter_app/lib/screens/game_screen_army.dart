@@ -15,9 +15,13 @@ class _MarchDraft {
   /// Whether [others] go along.
   final bool together;
 
-  const _MarchDraft(this.units, this.others, this.target, {this.together = true});
+  /// The march of a gathered group, and how many of it cannot march there and stay.
+  final bool group;
+  final int stay;
 
-  _MarchDraft withTogether(bool on) => _MarchDraft(units, others, target, together: on);
+  const _MarchDraft(this.units, this.others, this.target, {this.together = true, this.group = false, this.stay = 0});
+
+  _MarchDraft withTogether(bool on) => _MarchDraft(units, others, target, together: on, group: group, stay: stay);
 
   List<String> get marching => together ? [...units, ...others] : units;
 }
@@ -374,6 +378,7 @@ extension _ArmyCommand on _GameScreenState {
   void _startMarchPick(List<String> unitIds) {
     if (unitIds.isEmpty) return;
     _update(() {
+      _dropGroup();
       _marchPick = unitIds;
       _march = null;
       _needIndex = -1;
@@ -625,10 +630,15 @@ extension _ArmyCommand on _GameScreenState {
     return MarchCard(
       attackers: attackers == 0 ? null : attackers,
       key: ValueKey('march-${draft.target}'),
-      name: armyName(units, state),
+      name: draft.group ? context.t('gather:marchName', count: units.length) : armyName(units, state),
       type: type,
       units: units.length,
       goal: goal,
+      group: draft.group,
+      notes: [
+        if (draft.group && {for (final u in units) u.position}.length > 1) context.t('gather:allGather'),
+        if (draft.stay > 0) context.t('gather:unreached', count: draft.stay),
+      ],
       staging: goal != draft.target,
       turns: turns,
       arrives: turns == null ? null : state.turn + turns - (lead.canAct ? 1 : 0),
@@ -683,7 +693,11 @@ extension _ArmyCommand on _GameScreenState {
         if (plan == null) _say(context.t('gameScreenArmy:warMarchNotStart'));
       }
     }
-    _update(() => _march = null);
+    _update(() {
+      _march = null;
+      // (the march is the group's order: it ends the gathering, its lead stays selected and shows the march)
+      if (draft.group && plan != null) _dropGroup();
+    });
     _draftRoutes.clear();
     if (plan == null) return;
     final (units, _, _) = plan;

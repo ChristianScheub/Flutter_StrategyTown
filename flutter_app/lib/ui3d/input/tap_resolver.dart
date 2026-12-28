@@ -87,6 +87,10 @@ class TapResolver {
   /// moves. Asked only for a tap.
   final bool Function(Position at)? boards;
 
+  /// Whether a tap on the own things there adds them to a group (or takes them out): then nothing asks which of them is
+  /// meant, all of its fighters are.
+  final bool Function(Position at)? gathers;
+
   const TapResolver({
     required this.units,
     required this.buildings,
@@ -96,11 +100,15 @@ class TapResolver {
     this.validMoves = const [],
     this.picksTile = false,
     this.boards,
+    this.gathers,
   });
 
   /// My buildings and units on [p] (what the choice dialog lists).
   int ownObjectsAt(Position p) =>
       buildings.where((b) => b.position == p).length + units.where((u) => u.position == p).length;
+
+  /// Several own things on [p]: the choice between them, unless a tap there gathers.
+  MapTap _several(Position p) => (gathers?.call(p) ?? false) ? TapTile(p) : ChooseAt(p);
 
   /// [object] is the model hit (if any), [tile] the tile below the tap.
   MapTap resolve({PickedObject? object, required Position tile}) {
@@ -124,7 +132,7 @@ class TapResolver {
       }
     }
     if (object == null) {
-      return ownObjectsAt(tile) > 1 ? ChooseAt(tile) : TapTile(tile);
+      return ownObjectsAt(tile) > 1 ? _several(tile) : TapTile(tile);
     }
     final p = object.position;
     // A tall model (a tower, a house, a unit in front) covers the tiles
@@ -147,11 +155,11 @@ class TapResolver {
         if (selectedUnitId != null && selectedUnitId != object.id && (validMoves.contains(p) || (boards?.call(p) ?? false))) {
           return TapTile(p);
         }
-        return ownObjectsAt(p) > 1 ? ChooseAt(p) : TapUnit(object.id);
+        return ownObjectsAt(p) > 1 ? _several(p) : TapUnit(object.id);
       case PickedKind.ownBuilding:
         // A selected unit that can walk here moves onto the building.
         if (selectedUnitId != null && validMoves.contains(p)) return TapTile(p);
-        return ownObjectsAt(p) > 1 ? ChooseAt(p) : TapBuilding(object.id);
+        return ownObjectsAt(p) > 1 ? _several(p) : TapBuilding(object.id);
     }
   }
 }

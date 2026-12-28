@@ -2,7 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:flutter_city_frontend/ui3d/input/tap_resolver.dart';
+import 'package:flutter_city_frontend/ui3d/render/gather_marks.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
+import 'package:flutter_city_frontend/ui_scene/input/tap_dispatcher.dart';
+import 'package:flutter_city_frontend/ui_scene/map_render_input.dart';
+import 'package:flutter_city_frontend/widgets/map_description.dart';
 import 'package:flutter_city_frontend/ui_scene/input/object_picker.dart';
 import 'package:flutter_city_frontend/ui_scene/input/tap_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +27,76 @@ void main() {
   setUp(() {
     cam = SceneMapCamera(start: const Position(x: 10, y: 10));
     cam.setView(const Size(400, 800), EdgeInsets.zero);
+  });
+
+  group('the mark of a group, which floats over the tile behind its own', () {
+    const own = Position(x: 10, y: 10);
+
+    TapDispatcher taps({List<Unit> enemies = const [], Set<Position>? targets, bool marks = true}) => TapDispatcher(
+        MapRenderInput(
+          map: MapDescription(
+            map: TileMap(seed: 42),
+            units: [unit('u', own.x, own.y)],
+            enemyUnits: enemies,
+            buildings: const [],
+            cameraPosition: own,
+            gather: marks ? {own: false} : const {},
+            onTileTap: (_) {},
+            onUnitTap: (_) {},
+            onBuildingTap: (_) {},
+          ),
+          attackTargets: targets,
+        ),
+        cam);
+
+    test('over empty ground it takes the tap', () {
+      expect(taps().resolve(TapDispatcher.markOf(cam, own)!), const TapTile(own));
+    });
+
+    test('an enemy under it keeps the tap, and so does a target', () {
+      // (the upper half of the mark, clear of the own figure below it)
+      final at = TapDispatcher.markOf(cam, own)!.translate(0, -16);
+      final under = cam.tileAt(at)!;
+      expect(under, isNot(own));
+      expect(taps().resolve(at), const TapTile(own), reason: 'still on the mark');
+      final enemy = unit('e', under.x, under.y, owner: 'ai');
+      expect(taps(enemies: [enemy], marks: false).resolve(at), TapTile(under), reason: 'what the finger is on');
+      expect(taps(enemies: [enemy]).resolve(at), TapTile(under));
+      expect(taps(targets: {under}).resolve(at), TapTile(under));
+    });
+
+    test('how far a mark reaches depends on what the tap would reach without it', () {
+      const behind = Position(x: 9, y: 9);
+      final knight = UnitFactory.createUnit(UnitType.knight, own, ownerID: 'me');
+      double within(MapTap? under,
+              {List<Unit> others = const [],
+              List<Unit> enemies = const [],
+              List<Building> buildings = const [],
+              Set<Position> targets = const {},
+              TileType type = TileType.grass}) =>
+          GatherMarks.within(under,
+              marked: const [own],
+              targets: targets,
+              units: [knight, ...others],
+              buildings: buildings,
+              ground: (_) => type,
+              enemyUnits: enemies);
+      const disc = GatherMarks.radius + 2;
+      expect(within(null), GatherMarks.touch);
+      expect(within(const TapTile(own)), GatherMarks.touch);
+      expect(within(const TapTile(behind)), disc, reason: 'the knight can walk there: the middle of the tile moves it');
+      expect(within(const TapTile(behind), type: TileType.water), GatherMarks.touch, reason: 'it cannot go there');
+      expect(within(const TapTile(behind), buildings: [farm('f', 9, 9)]), GatherMarks.touch);
+      expect(within(const TapTile(behind), others: [unit('w', 9, 9)]), GatherMarks.touch);
+      expect(within(const TapTile(behind), enemies: [unit('e', 9, 9, owner: 'ai')]), 0);
+      expect(within(const TapTile(behind), targets: {behind}), 0);
+    });
+
+    test('a tile that gathers asks nothing about the things on it', () {
+      final r = resolverFor(
+          units: [unit('a', 10, 10), unit('b', 10, 10)], buildings: const [], gathers: (p) => p == own);
+      expect(r.resolve(tile: own), const TapTile(own));
+    });
   });
 
   group('ObjectPicker', () {

@@ -1,13 +1,15 @@
-import 'package:flutter/foundation.dart' show Listenable, ValueListenable, listEquals;
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable, listEquals, mapEquals;
 import 'package:flutter/rendering.dart';
 import 'package:game_core/game_core.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import '../../ui3d/render/gather_marks.dart';
 import '../../ui3d/render/general_badge.dart';
 import '../../ui3d/render/place_signs.dart';
 import '../../ui3d/render/troop_badge.dart';
 import '../camera/map_camera.dart';
 import '../camera/view_geometry.dart';
+import '../input/tap_dispatcher.dart';
 import '../models/objects/badge_plan.dart';
 
 /// The owner badges over the units of the realistic map, drawn flat over the 3D picture. It paints only when the camera
@@ -23,16 +25,25 @@ class UnitBadgesPainter extends CustomPainter {
   final List<(PlaceSign, vm.Vector3)> places;
   final TextScaler textScaler;
 
+  /// The "+" and ticks of a group being gathered (see [MapDescription.gather]).
+  final Map<Position, bool> gather;
+
   /// The points on the ground where a flag or a waiting figure stands: the signs keep clear of it.
   final List<vm.Vector3> marks;
 
   UnitBadgesPainter(
-      {required this.camera, required this.badges, this.general, this.places = const [], this.marks = const [], this.textScaler = TextScaler.noScaling})
+      {required this.camera,
+      required this.badges,
+      this.general,
+      this.places = const [],
+      this.marks = const [],
+      this.textScaler = TextScaler.noScaling,
+      this.gather = const {}})
       : super(repaint: Listenable.merge([camera, badges]));
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (!camera.hasView || (badges.value.isEmpty && places.isEmpty)) return;
+    if (!camera.hasView || (badges.value.isEmpty && places.isEmpty && gather.isEmpty)) return;
     final zoom = camera.zoom;
     final k = TroopBadge.screenHeight(zoom) / TroopBadge.height;
     final aim = camera.aim;
@@ -58,6 +69,11 @@ class UnitBadgesPainter extends CustomPainter {
       badge.paint(canvas, b.color, faded: b.faded);
       if (!b.air) badge.paintRank(canvas, b.unit);
       canvas.restore();
+    }
+    for (final MapEntry(key: tile, value: added) in gather.entries) {
+      if (TapDispatcher.markOf(camera, tile) case final mark? when onScreen.contains(mark)) {
+        GatherMarks.paint(canvas, mark, 1, added: added);
+      }
     }
     // The crowns over all badges.
     for (var i = 0; i < shown.length; i++) {
@@ -85,5 +101,5 @@ class UnitBadgesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(UnitBadgesPainter old) => old.camera != camera || old.badges != badges || old.general != general || old.textScaler != textScaler || !listEquals(old.marks, marks) || !listEquals(old.places, places);
+  bool shouldRepaint(UnitBadgesPainter old) => old.camera != camera || old.badges != badges || old.general != general || old.textScaler != textScaler || !mapEquals(old.gather, gather) || !listEquals(old.marks, marks) || !listEquals(old.places, places);
 }

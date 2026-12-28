@@ -6,7 +6,8 @@ import '../troops/troop.dart';
 import 'combat_3d.dart' show CombatPreview;
 import 'fire_stats.dart';
 import 'building_fall.dart';
-import 'game_hud_3d.dart' show ScrollsItself;
+import 'game_hud_3d.dart' show ScrollsItself, TallPanel;
+import 'gather_panel_3d.dart';
 import 'hud_style.dart';
 import 'scroll_hint.dart';
 import 'selection_bar.dart';
@@ -51,6 +52,10 @@ class TroopPanel3D extends StatefulWidget with ScrollsItself {
   final Widget? status;
   final VoidCallback? onStop;
 
+  /// How many more "Add all" would gather with this troop (0: no button).
+  final int addAll;
+  final VoidCallback? onAddAll;
+
   const TroopPanel3D({
     super.key,
     required this.troop,
@@ -66,6 +71,8 @@ class TroopPanel3D extends StatefulWidget with ScrollsItself {
     this.onTargets,
     this.status,
     this.onStop,
+    this.addAll = 0,
+    this.onAddAll,
   });
 
   @override
@@ -176,31 +183,48 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
           color: HudStyle.gold,
           style: IconButton.styleFrom(minimumSize: const Size(HudStyle.touch, HudStyle.touch)),
         );
+    final stepper = ready > 1 &&
+        (widget.status == null ||
+            MediaQuery.sizeOf(context).height >= 560 && MediaQuery.textScalerOf(context).scale(10) < 15);
+    final stepping = <Widget>[
+      step(Icons.remove_circle_outline, 'troopLess', context.t('troopPanel:less'), chosen > 1 ? chosen - 1 : null),
+      Text('$chosen / $ready', style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
+      step(Icons.add_circle_outline, 'troopMore', context.t('troopPanel:more'), chosen < ready ? chosen + 1 : null),
+    ];
+    final add = widget.addAll == 0 || widget.onAddAll == null
+        ? null
+        : AddAllButton(count: widget.addAll, onTap: widget.onAddAll!);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.status != null) Flexible(child: ScrollHint(child: widget.status!)),
         if (_info) Flexible(child: ScrollHint(child: infoPanel)),
-        // How many of the ready ones go (on a low screen or with large text an order under way takes its place).
-        if (ready > 1 &&
-            (widget.status == null ||
-                MediaQuery.sizeOf(context).height >= 560 && MediaQuery.textScalerOf(context).scale(10) < 15))
+        // How many of the ready ones go (on a low screen or with large text an order under way takes its place), and
+        // "Add all" beside it.
+        if (stepper || add != null)
           Container(
             key: const ValueKey('troopStepper'),
             decoration: HudStyle.box(color: HudStyle.panelSolid),
-            padding: const EdgeInsets.only(left: 12, right: 4),
+            padding: EdgeInsets.only(left: stepper && add == null ? 12 : 4, right: 4, top: add == null ? 0 : 2, bottom: add == null ? 0 : 2),
             margin: const EdgeInsets.only(bottom: 4),
-            child: Row(children: [
-              Expanded(
-                child: Text(context.t('troopPanel:unitsToSend'),
-                    style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600)),
-              ),
-              step(Icons.remove_circle_outline, 'troopLess', context.t('troopPanel:less'), chosen > 1 ? chosen - 1 : null),
-              Text('$chosen / $ready',
-                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
-              step(Icons.add_circle_outline, 'troopMore', context.t('troopPanel:more'), chosen < ready ? chosen + 1 : null),
-            ]),
+            child: add == null
+                ? Row(children: [
+                    Expanded(
+                      child: Text(context.t('troopPanel:unitsToSend'),
+                          style: const TextStyle(color: HudStyle.text, fontSize: 13, fontWeight: FontWeight.w600)),
+                    ),
+                    ...stepping,
+                  ])
+                : Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (stepper) Row(mainAxisSize: MainAxisSize.min, children: stepping) else const SizedBox.shrink(),
+                      add,
+                    ],
+                  ),
           ),
         SelectionBar(
           portrait: SizedBox.square(dimension: 38, child: ModelIcon.unit(troop.type, size: 38)),
@@ -256,7 +280,7 @@ class _TroopPanel3DState extends State<TroopPanel3D> {
 
 /// What a troop's attack would do, before it is given: worked out with the
 /// game's own rule (see [TroopAttack]), so the numbers are exact.
-class TroopAttackCard extends StatelessWidget {
+class TroopAttackCard extends StatelessWidget with ScrollsItself, TallPanel {
   final TroopAttack attack;
   final UnitType type;
 
@@ -271,6 +295,13 @@ class TroopAttackCard extends StatelessWidget {
   final List<(String, bool)> helpers;
   final ValueChanged<int>? onHelper;
 
+  /// The attack of a gathered group (several tiles or kinds): it is named by its number of units, and says who walks up
+  /// first and who cannot reach.
+  final bool group;
+
+  /// What walking up leaves open (next to the enemy, a city without anyone).
+  final List<(IconData, String)> warnings;
+
   const TroopAttackCard({
     super.key,
     required this.attack,
@@ -281,6 +312,8 @@ class TroopAttackCard extends StatelessWidget {
     required this.onCancel,
     this.helpers = const [],
     this.onHelper,
+    this.group = false,
+    this.warnings = const [],
   });
 
   @override
@@ -299,153 +332,259 @@ class TroopAttackCard extends StatelessWidget {
             : b != null && !a.buildingDestroyed && !a.buildingCaptured && (b.currentHealth - a.buildingHealthAfter) * 10 < b.maxHealth);
     String list(Map<UnitType, int> m) =>
         m.isEmpty ? context.t('troopPanel:none') : [for (final e in m.entries) '${e.value} ${e.key.nameIn(context, count: e.value)}'].join(', ');
+    final size = MediaQuery.sizeOf(context);
+    final scale = MediaQuery.textScalerOf(context).scale(10);
+    final large = scale >= 15;
+    final low = size.height < 560;
+    // Sideways on a phone with text of an ordinary size: what is attacked left, what comes of it right, so that all of it shows.
+    final columns = low && size.width >= 600 && scale <= 13.01;
+    final title = Row(children: [
+      const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+            group
+                ? context.t('gather:attackTitle', count: used)
+                : helpers.any((h) => h.$2)
+                    ? context.t('troopPanel:attackWithNamed', args: {'name': a.attackerName})
+                    : context.t('troopPanel:attackWith', args: {'used': used, 'troop': type.nameIn(context, count: used)}),
+            style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
+      ),
+    ]);
+    // (held sideways every pixel of height counts: the lines stand closer)
+    final gap = low ? 1.0 : 3.0;
+    final against = <Widget>[
+      SizedBox(height: low ? 2 : 4),
+      Row(children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: defenderColor, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+              '$defenderName: ${a.unitsBefore > 0 ? list(a.before) : ''}'
+              '${b != null ? '${a.unitsBefore > 0 ? context.t('troopPanel:and') : ''}${CombatPreview.buildingName(b.type)}' : ''}',
+              style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+        ),
+      ]),
+      if (helpers.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(context.t('troopPanel:alsoAttack'), style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
+        const SizedBox(height: 4),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final (i, h) in helpers.indexed)
+            // A switch per troop: + to add it, a tick once it joins.
+            FilterChip(
+              key: ValueKey('helper-$i'),
+              avatar: Icon(h.$2 ? Icons.check_circle : Icons.add_circle_outline,
+                  size: 18, color: h.$2 ? const Color(0xFF1B1408) : HudStyle.gold),
+              showCheckmark: false,
+              label: Text(h.$1,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: h.$2 ? FontWeight.w700 : FontWeight.w500,
+                      color: h.$2 ? const Color(0xFF1B1408) : HudStyle.text)),
+              selected: h.$2,
+              selectedColor: HudStyle.gold,
+              backgroundColor: const Color(0x14FFFFFF),
+              side: BorderSide(color: h.$2 ? HudStyle.gold : HudStyle.muted.withValues(alpha: 0.6)),
+              shape: const StadiumBorder(),
+              onSelected: onHelper == null ? null : (_) => onHelper!(i),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
+            ),
+        ]),
+      ],
+    ];
+    final warned = [
+      for (final (icon, text) in warnings)
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: gap),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 16, color: HudStyle.bad),
+            const SizedBox(width: 6),
+            Expanded(child: Text(text, style: const TextStyle(color: HudStyle.bad, fontSize: 12.5))),
+          ]),
+        ),
+    ];
+    Widget line(String text) => Padding(
+          padding: EdgeInsets.symmetric(vertical: gap),
+          child: Text(text, style: const TextStyle(color: HudStyle.gold, fontSize: 12.5)),
+        );
+    final losses = used == 0
+        ? _row(context.t('troopPanel:notPossible'), context.t('troopPanel:noneReach'), color: HudStyle.bad)
+        : _row(context.t('troopPanel:yourLosses'), context.t('troopPanel:noCounter'), color: HudStyle.text);
+    final notNeeded = a.asked - used - a.unreached;
+    final walking = [
+      if (a.moves.isNotEmpty) line(context.t('gather:movingUp', count: a.moves.length)),
+      if (a.unreached > 0) line(context.t('gather:unreached', count: a.unreached)),
+    ];
+    final outcome = <Widget>[
+      if (a.unitsBefore > 0)
+        _row(context.t('troopPanel:destroyed'), a.killed == 0 ? context.t('troopPanel:none') : list(a.losses),
+            color: a.killed > 0 ? HudStyle.good : HudStyle.text),
+      // (with large text the card scrolls: the warning comes right after what the attack does)
+      if (large) ...warned,
+      if (a.unitsBefore > 0) ...[
+        _row(context.t('troopPanel:theirStrength'), context.t('troopPanel:strengthValue', args: {'before': strength(a.healthBefore), 'after': strength(a.healthAfter)}),
+            // (sideways with larger text there is no height for the points under the percent)
+            detail: columns && scale > 10.01
+                ? null
+                : context.t('troopPanel:healthChange', args: {'before': a.healthBefore, 'after': a.healthAfter})),
+        // Defenders in a tower, barracks or on a wall defend better.
+        if (b != null && GarrisonRules.of(b).$1 > 0)
+          _row(context.t('troopPanel:garrison'), context.t('troopPanel:garrisonDefence', args: {'bonus': GarrisonRules.of(b).$1}),
+              detail: context.t('troopPanel:garrisonFor', args: {'n': GarrisonRules.of(b).$2 < a.unitsBefore ? GarrisonRules.of(b).$2 : a.unitsBefore, 'building': CombatPreview.buildingName(b.type), 'level': b.level}),
+              color: HudStyle.gold),
+      ],
+      // The building only when it is hit (units on its tile are hit first).
+      if (buildingHit)
+        _row(
+            CombatPreview.buildingName(b.type),
+            a.buildingDestroyed
+                ? context.t('troopPanel:destroyedValue')
+                : a.buildingCaptured
+                    ? context.t('troopPanel:captured')
+                    : '${shortAmount(b.currentHealth)} → ${shortAmount(a.buildingHealthAfter)}',
+            color: a.buildingDestroyed || a.buildingCaptured ? HudStyle.good : null),
+      // What a capture changes: level, radius, buildings, loot.
+      for (final f in a.captureFacts) _row('', f, color: HudStyle.gold),
+      // A tower, fortress or city: where its breach is.
+      if (b != null && BuildingFall.applies(b) && !a.buildingCaptured && !a.buildingDestroyed)
+        _row(
+            context.t('troopPanel:breach'),
+            a.breachAfter
+                ? (a.breachBefore ? context.t('troopPanel:breachOpen') : context.t('troopPanel:breachOpens'))
+                : context.t('troopPanel:breachBelow', args: {'value': shortAmount(BuildingFall.breachBelow(b))}),
+            color: a.breachAfter ? HudStyle.gold : null),
+      if (!large || used == 0) losses,
+      if (!columns) ...walking,
+      if (notNeeded > 0)
+        _row(context.t('troopPanel:notNeeded'), context.t('troopPanel:staysReady', args: {'n': notNeeded}) + (a.unitsAfter == 0 && b == null ? context.t('troopPanel:tileCleared') : '')),
+      if (weak)
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: const Color(0x33E3C27E),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: HudStyle.rim),
+          ),
+          child: Text(context.t('troopPanel:littleEffect'), style: const TextStyle(color: HudStyle.gold, fontSize: 12)),
+        ),
+      if (!large && !columns) ...warned,
+      if (large && used > 0) losses,
+    ];
+    final Widget words = columns
+        ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+                flex: 4,
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    // (the warnings right under who is attacked: their first line shows without scrolling)
+                    children: [title, ...against, ...warned, ...walking])),
+            const SizedBox(width: 16),
+            Expanded(
+                flex: 5,
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: outcome)),
+          ])
+        : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            title,
+            // (with large text what comes of it stands right under the title, the rest scrolls)
+            if (large) ...[SizedBox(height: low ? 0 : 4), ...outcome, ...against] else ...[...against, const SizedBox(height: 8), ...outcome],
+          ]);
+    final attackLabel = context.t('troopPanel:attackCount',
+        count: used, args: {'action': a.buildingCaptured ? context.t('troopPanel:capture') : context.t('troopPanel:attack')});
     return HudPanel(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      padding: low ? const EdgeInsets.fromLTRB(14, 4, 14, 6) : const EdgeInsets.fromLTRB(14, 10, 14, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            const Icon(Icons.gps_fixed, size: 18, color: HudStyle.bad),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(helpers.any((h) => h.$2) ? context.t('troopPanel:attackWithNamed', args: {'name': a.attackerName}) : context.t('troopPanel:attackWith', args: {'used': used, 'troop': type.nameIn(context, count: used)}),
-                  style: const TextStyle(color: HudStyle.text, fontWeight: FontWeight.w700, fontSize: 16)),
+          // The words scroll where the screen is low; the buttons stay in view.
+          Flexible(child: ScrollHint(child: words)),
+          SizedBox(height: low ? 4 : 10),
+          CardButtons(
+            labels: [context.t('common:cancel'), attackLabel],
+            cancel: OutlinedButton(
+              onPressed: onCancel,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
+              child: Text(context.t('common:cancel')),
             ),
-          ]),
-          const SizedBox(height: 4),
-          Row(children: [
-            Container(
-                width: 10, height: 10, decoration: BoxDecoration(color: defenderColor, shape: BoxShape.circle)),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text('$defenderName: ${a.unitsBefore > 0 ? list(a.before) : ''}'
-                  '${b != null ? '${a.unitsBefore > 0 ? context.t('troopPanel:and') : ''}${CombatPreview.buildingName(b.type)}' : ''}',
-                  style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
-            ),
-          ]),
-          if (helpers.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(context.t('troopPanel:alsoAttack'), style: TextStyle(color: HudStyle.muted, fontSize: 12)),
-            const SizedBox(height: 4),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final (i, h) in helpers.indexed)
-                // A switch per troop: + to add it, a tick once it joins.
-                FilterChip(
-                  key: ValueKey('helper-$i'),
-                  avatar: Icon(h.$2 ? Icons.check_circle : Icons.add_circle_outline,
-                      size: 18, color: h.$2 ? const Color(0xFF1B1408) : HudStyle.gold),
-                  showCheckmark: false,
-                  label: Text(h.$1,
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: h.$2 ? FontWeight.w700 : FontWeight.w500,
-                          color: h.$2 ? const Color(0xFF1B1408) : HudStyle.text)),
-                  selected: h.$2,
-                  selectedColor: HudStyle.gold,
-                  backgroundColor: const Color(0x14FFFFFF),
-                  side: BorderSide(color: h.$2 ? HudStyle.gold : HudStyle.muted.withValues(alpha: 0.6)),
-                  shape: const StadiumBorder(),
-                  onSelected: onHelper == null ? null : (_) => onHelper!(i),
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  visualDensity: VisualDensity.standard,
-                ),
-            ]),
-          ],
-          const SizedBox(height: 8),
-          if (a.unitsBefore > 0) ...[
-            _row(context.t('troopPanel:destroyed'), a.killed == 0 ? context.t('troopPanel:none') : list(a.losses),
-                color: a.killed > 0 ? HudStyle.good : HudStyle.text),
-            _row(context.t('troopPanel:theirStrength'), context.t('troopPanel:strengthValue', args: {'before': strength(a.healthBefore), 'after': strength(a.healthAfter)}),
-                detail: context.t('troopPanel:healthChange', args: {'before': a.healthBefore, 'after': a.healthAfter})),
-            // Defenders in a tower, barracks or on a wall defend better.
-            if (b != null && GarrisonRules.of(b).$1 > 0)
-              _row(context.t('troopPanel:garrison'), context.t('troopPanel:garrisonDefence', args: {'bonus': GarrisonRules.of(b).$1}),
-                  detail: context.t('troopPanel:garrisonFor', args: {'n': GarrisonRules.of(b).$2 < a.unitsBefore ? GarrisonRules.of(b).$2 : a.unitsBefore, 'building': CombatPreview.buildingName(b.type), 'level': b.level}),
-                  color: HudStyle.gold),
-          ],
-          // The building only when it is hit (units on its tile are hit first).
-          if (buildingHit)
-            _row(
-                CombatPreview.buildingName(b.type),
-                a.buildingDestroyed
-                    ? context.t('troopPanel:destroyedValue')
-                    : a.buildingCaptured
-                        ? context.t('troopPanel:captured')
-                        : '${shortAmount(b.currentHealth)} → ${shortAmount(a.buildingHealthAfter)}',
-                color: a.buildingDestroyed || a.buildingCaptured ? HudStyle.good : null),
-          // What a capture changes: level, radius, buildings, loot.
-          for (final f in a.captureFacts) _row('', f, color: HudStyle.gold),
-          // A tower, fortress or city: where its breach is.
-          if (b != null && BuildingFall.applies(b) && !a.buildingCaptured && !a.buildingDestroyed)
-            _row(
-                context.t('troopPanel:breach'),
-                a.breachAfter
-                    ? (a.breachBefore ? context.t('troopPanel:breachOpen') : context.t('troopPanel:breachOpens'))
-                    : context.t('troopPanel:breachBelow', args: {'value': shortAmount(BuildingFall.breachBelow(b))}),
-                color: a.breachAfter ? HudStyle.gold : null),
-          if (used == 0)
-            _row(context.t('troopPanel:notPossible'), context.t('troopPanel:noneReach'), color: HudStyle.bad)
-          else
-            _row(context.t('troopPanel:yourLosses'), context.t('troopPanel:noCounter'), color: HudStyle.text),
-          if (used < a.asked)
-            _row(context.t('troopPanel:notNeeded'), context.t('troopPanel:staysReady', args: {'n': a.asked - used}) + (a.unitsAfter == 0 && b == null ? context.t('troopPanel:tileCleared') : '')),
-          if (weak)
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: const Color(0x33E3C27E),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: HudStyle.rim),
+            main: FilledButton.icon(
+              onPressed: used == 0 ? null : onConfirm,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFB5434F),
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, HudStyle.touch),
+                padding: low ? const EdgeInsets.symmetric(horizontal: 16, vertical: 2) : null,
               ),
-              child: Text(context.t('troopPanel:littleEffect'),
-                  style: TextStyle(color: HudStyle.gold, fontSize: 12)),
+              icon: Icon(a.buildingCaptured ? Icons.flag_rounded : Icons.gps_fixed, size: 18),
+              label: Text(attackLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: onCancel,
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, HudStyle.touch)),
-                child: Text(context.t('common:cancel')),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: used == 0 ? null : onConfirm,
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFB5434F),
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, HudStyle.touch),
-                ),
-                icon: Icon(a.buildingCaptured ? Icons.flag_rounded : Icons.gps_fixed, size: 18),
-                label: Text(context.t('troopPanel:attackCount', count: used, args: {'action': a.buildingCaptured ? context.t('troopPanel:capture') : context.t('troopPanel:attack')}), style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
-            ),
-          ]),
+          ),
         ],
       ),
     );
   }
 
-  Widget _row(String label, String value, {Color? color, String? detail}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 112, child: Text(label, style: const TextStyle(color: HudStyle.muted, fontSize: 13))),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(value,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(color: color ?? HudStyle.text, fontWeight: FontWeight.w600, fontSize: 13)),
-              if (detail != null)
-                Text(detail, style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
-            ]),
-          ),
-        ]),
+  static const double _labelWidth = 112;
+
+  Widget _row(String label, String value, {Color? color, String? detail}) => Builder(
+      builder: (context) => _ResultRow(
+          label: label,
+          value: value,
+          color: color,
+          detail: detail,
+          labelWidth: _labelWidth,
+          gap: MediaQuery.sizeOf(context).height < 560 ? 1 : 3));
+}
+
+/// A line of what comes of an attack: what, and beside it the value; where
+/// the value does not fit beside its name, below it.
+class _ResultRow extends StatelessWidget {
+  final String label, value;
+  final String? detail;
+  final Color? color;
+  final double labelWidth, gap;
+
+  const _ResultRow(
+      {required this.label, required this.value, required this.labelWidth, required this.gap, this.color, this.detail});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(vertical: gap),
+        child: LayoutBuilder(builder: (context, box) {
+          const name = TextStyle(color: HudStyle.muted, fontSize: 13);
+          final said = TextStyle(color: color ?? HudStyle.text, fontWeight: FontWeight.w600, fontSize: 13);
+          final below = _widest(context, label, name) > labelWidth ||
+              _widest(context, value, said) > box.maxWidth - labelWidth - 4;
+          final about = Column(crossAxisAlignment: below ? CrossAxisAlignment.start : CrossAxisAlignment.end, children: [
+            Text(value, textAlign: below ? TextAlign.left : TextAlign.right, style: said),
+            if (detail != null) Text(detail!, style: const TextStyle(color: HudStyle.muted, fontSize: 11)),
+          ]);
+          return below
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(label, style: name), about])
+              : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: labelWidth, child: Text(label, style: name)),
+                  Expanded(child: about),
+                ]);
+        }),
       );
+
+  /// How wide the longest word of [text] is.
+  static double _widest(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
+    var width = 0.0;
+    for (final word in text.split(' ')) {
+      painter
+        ..text = TextSpan(text: word, style: DefaultTextStyle.of(context).style.merge(style))
+        ..layout();
+      if (painter.width > width) width = painter.width;
+    }
+    painter.dispose();
+    return width;
+  }
 }
 
 /// A troop move that asks first: not all chosen units can get there this
@@ -467,6 +606,9 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
   /// The troop would stand next to the enemy.
   final bool exposed;
 
+  /// What the move of a group leaves open (next to the enemy, a city without anyone).
+  final List<(IconData, String)> warnings;
+
   /// The ship or transport plane the units board there (null: an ordinary move).
   final Unit? carrier;
 
@@ -485,6 +627,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
     required this.there,
     this.building,
     this.exposed = false,
+    this.warnings = const [],
     this.carrier,
     this.rounds,
     required this.onMove,
@@ -556,6 +699,7 @@ class TroopMoveCard extends StatelessWidget with ScrollsItself {
       if (exposed)
         Text(context.t('troopPanel:nextToEnemy'),
             style: TextStyle(color: HudStyle.bad, fontSize: 12.5)),
+      for (final (_, text) in warnings) Text(text, style: const TextStyle(color: HudStyle.bad, fontSize: 12.5)),
       ],
     );
     return HudPanel(

@@ -40,11 +40,17 @@ class MapDescription {
   /// Whether the selected troop can be sent to board an own ship there (see [TapResolver.boards]).
   final bool Function(Position at)? boards;
 
+  /// Whether a tap on the own things there adds them to a group (see [TapResolver.gathers]).
+  final bool Function(Position at)? gathers;
+
   /// Every tap on a thing or tile of the map, before what it does.
   final void Function(Position at)? onTapAt;
   final String? selectedBuildingId;
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
+
+  /// While a group is gathered: the tiles with units that can join it (false) or are in it (true), each with its mark.
+  final Map<Position, bool> gather;
 
   /// Sea mines the player can see (own ones, and enemy ones next to a boat).
   final List<Position> mines;
@@ -128,10 +134,12 @@ class MapDescription {
     this.selectedUnitId,
     this.picksTile = false,
     this.boards,
+    this.gathers,
     this.onTapAt,
     this.selectedBuildingId,
     this.selectedTilePosition,
     this.validMovePositions = const [],
+    this.gather = const {},
     this.mines = const [],
     required this.onTileTap,
     required this.onUnitTap,

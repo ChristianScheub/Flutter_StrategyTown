@@ -34,6 +34,7 @@ import '../input/tap_resolver.dart';
 import '../render/ambient_clock.dart';
 import '../render/air_bases_view.dart';
 import '../render/building_eras.dart';
+import '../render/gather_marks.dart';
 import '../render/by_identity.dart';
 import '../render/land_signs.dart';
 import '../render/live_layer.dart';
@@ -77,6 +78,9 @@ class GameMap3D extends StatefulWidget {
   final String? selectedBuildingId;
   final Position? selectedTilePosition;
   final List<Position> validMovePositions;
+
+  /// The marks of a group being gathered (see [MapDescription.gather]).
+  final Map<Position, bool> gather;
   final List<Position> mines;
   final Function(Position) onTileTap;
   final Function(String) onUnitTap;
@@ -89,6 +93,9 @@ class GameMap3D extends StatefulWidget {
   /// "Send to…" waits for its destination (see [TapResolver.picksTile]).
   final bool picksTile;
   final bool Function(Position at)? boards;
+
+  /// Whether a tap on the own things there adds them to a group (see [TapResolver.gathers]).
+  final bool Function(Position at)? gathers;
   final void Function(Position at)? onTapAt;
 
   /// My and others' units on board a ship: the ship stands for them on the
@@ -234,6 +241,7 @@ class GameMap3D extends StatefulWidget {
     this.selectedUnitId,
     this.selectedBuildingId,
     this.selectedTilePosition,
+    this.gather = const {},
     this.validMovePositions = const [],
     this.mines = const [],
     required this.onTileTap,
@@ -242,6 +250,7 @@ class GameMap3D extends StatefulWidget {
     this.onTroopTap,
     this.picksTile = false,
     this.boards,
+    this.gathers,
     this.onTapAt,
     this.concealed = const {},
     this.passengers = const {},
@@ -333,10 +342,12 @@ class GameMap3D extends StatefulWidget {
         selectedUnitId: map.selectedUnitId,
         picksTile: map.picksTile,
         boards: map.boards,
+        gathers: map.gathers,
         onTapAt: map.onTapAt,
         selectedBuildingId: map.selectedBuildingId,
         selectedTilePosition: map.selectedTilePosition,
         validMovePositions: map.validMovePositions,
+        gather: map.gather,
         mines: map.mines,
         onTileTap: map.onTileTap,
         onUnitTap: map.onUnitTap,
@@ -695,7 +706,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         ..centerY = at.y + 0.5;
     }
     if (jump == null && unit != null && unit.id == unitId && covered.isNotEmpty) {
-      final shift = keepClearShift([for (final p in {...widget.validMovePositions, ..._targets()}) screenOf(p)],
+      final shift = keepClearShift(
+          [for (final p in {...widget.validMovePositions, ..._targets(), ...widget.gather.keys}) screenOf(p)],
           covered, screenOf(unit.position), box.size);
       cam.panBy(-shift);
     }
@@ -703,9 +715,11 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final k = (cam.zoom / IsoCamera.fromControllerZoomFactor).clamp(0.5, 1.6);
     // (a unit in a city stands beside the city's houses, not in the middle of the tile: the city's box holds both)
     final isCity = widget.buildings.any((b) => b.position == at && b.type == BuildingType.cityCenter);
+    // (the "+" or tick of a tile stands above its figure)
+    final mark = widget.gather.containsKey(at) ? 2 * GatherMarks.radius : 0.0;
     final figure = isCity
-        ? Rect.fromLTRB(stands.dx - 36 * k, stands.dy - 52 * k, stands.dx + 36 * k, stands.dy + 18 * k)
-        : Rect.fromLTRB(stands.dx - 20 * k, stands.dy - 38 * k, stands.dx + 20 * k, stands.dy + 10 * k);
+        ? Rect.fromLTRB(stands.dx - 36 * k, stands.dy - 52 * k - mark, stands.dx + 36 * k, stands.dy + 18 * k)
+        : Rect.fromLTRB(stands.dx - 20 * k, stands.dy - 38 * k - mark, stands.dx + 20 * k, stands.dy + 10 * k);
     // The top bar begins at the top; the panel at the bottom is the wide one of [covered].
     final head = blocked
         .where((r) => r.top <= 1 && r.width > box.size.width / 2)
@@ -1359,6 +1373,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         validMoves: widget.validMovePositions,
         picksTile: widget.picksTile,
         boards: widget.boards,
+        gathers: widget.gathers,
       );
 
   /// What a tap at [screen] (local pixels) asks for.
@@ -1565,7 +1580,8 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
     final MapTap tap;
     try {
-      tap = _airBaseTap(d.localPosition) ?? tapAt(d.localPosition);
+      final under = _airBaseTap(d.localPosition) ?? tapAt(d.localPosition);
+      tap = _gatherTap(d.localPosition, under) ?? under;
     } catch (e, s) {
       _report(e, s);
       return;
@@ -1595,6 +1611,32 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
       case ChooseAt(:final position):
         _choose(position);
     }
+  }
+
+  /// A tap on a "+" or tick of a group: the tile it belongs to. Null: it is not on one, and means what it would reach
+  /// without the marks ([under], see [GatherMarks.within]).
+  MapTap? _gatherTap(Offset screen, MapTap under) {
+    if (widget.gather.isEmpty) return null;
+    final within = GatherMarks.within(under,
+        marked: widget.gather.keys,
+        targets: _targets(),
+        units: widget.units,
+        buildings: widget.buildings,
+        ground: (p) => _tileAt(p.x, p.y).type,
+        enemyUnits: widget.enemyUnits,
+        enemyBuildings: widget.enemyBuildings);
+    if (within == 0) return null;
+    final base = _camera.screenToBase(screen);
+    final field = TerrainField(_tileAt);
+    final hit = GatherMarks.hit([
+      for (final p in widget.gather.keys)
+        (
+          (GatherMarks.centre(IsoProjection.toBase(p.x + 0.5, p.y + 0.5, field.standHeight(p.x, p.y)), _camera.zoom) - base) *
+              _camera.zoom,
+          p,
+        ),
+    ], within: within);
+    return hit == null ? null : TapTile(hit);
   }
 
   /// A tap on the number of aircraft of a base (48 dp), see [AirBaseView.tap]. Null: it is not on one.
@@ -1978,6 +2020,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
         terrain: (_sceneCache, farStamp),
         overlay: SceneOverlay(
           selectedTile: widget.selectedTilePosition,
+          gather: widget.gather,
           moves: widget.validMovePositions,
           selectedUnitId: widget.selectedUnitId,
           selectedBuildingId: widget.selectedBuildingId,
