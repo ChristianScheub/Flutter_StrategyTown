@@ -24,15 +24,39 @@ Von Entwicklern verlangt das Gesetz:
 | Pflicht | Stand bei uns |
 |---|---|
 | App und jeden In-App-Kauf einer Altersstufe zuordnen (unter 13, 13–15, 16–17, ab 18) und sie mit den Gründen dem Store melden (§ 121.052) | von Hand in den Stores, siehe unten |
-| „Wesentliche Änderungen“ vorher den Stores melden (§ 121.053) | Google: von Hand; Apple: nur mit neuem Code, siehe unten |
+| „Wesentliche Änderungen“ vorher den Stores melden (§ 121.053) | erst möglich, wenn die App sperren kann (neuer Code), siehe unten |
 | Mit den Angaben des Stores Altersgruppe und bei Minderjährigen die Zustimmung der Eltern prüfen (§ 121.054) | die App fragt das Signal ab und verwirft es; **ob das reicht, ist rechtlich zu prüfen** |
 | Die Daten nur dafür nutzen und danach löschen (§ 121.055) | nach unserem Verständnis erfüllt: sie werden verworfen |
 
-Die Zustimmung zum Download und zu Käufen holen die Stores selbst ein. Die App sperrt nichts: sie hat keine Inhalte,
-die vom Alter abhängen.
+Die App sperrt nichts. Warum, steht im nächsten Abschnitt.
 
 Auch hier ist der **Gesetzestext nicht geprüft** (capitol.texas.gov war gesperrt); Grundlage sind Auszüge aus
 Entwurfsfassungen und Analysen sowie Apples und Googles Seiten.
+
+### Warum die App ohne Zustimmung nichts sperrt
+
+Entschieden am 28.12.2026 (Vorgabe: tun, was der Gesetzgeber will). Nach den Seiten von Apple und Google und der
+Bibliothek 0.0.6 **erfährt eine App über die Altersschnittstellen nicht, dass die Zustimmung zum Download oder Spielen
+fehlt oder widerrufen ist**: dafür gibt es auf keiner Plattform ein Feld. Das setzen die Stores durch. Beim Kauf meldet
+die Kaufschnittstelle nur „ausstehend“, ohne Grund.
+
+| Zustand | Was die App erfährt | Wer handelt |
+|---|---|---|
+| Zustimmung zum Download fehlt | nichts | der Store, wo ein Gesetz sie verlangt (Apple in Texas: Konten ab dem 4.6.2026) |
+| Kauf wartet auf Zustimmung (etwa „Ask to Buy“) | Kauf „ausstehend“, wie bei einer noch offenen Zahlung | die App schaltet bis zur Freigabe nichts frei (heute schon so) |
+| Widerruf, Apple | nur eine Server-Nachricht (`RESCIND_CONSENT`); wir haben keinen Server | Apple verhindert den Start der App |
+| Widerruf, Google | nichts in der Antwort; die Play Console listet betroffene `installId`s für Server | Play/Family Link: die Person kann die App nicht mehr nutzen |
+| Google `VERIFICATION_REQUIRED` oder `NOT_SHARED`, Apple `declinedSharing` | Alter unbekannt | niemand: Unbekanntes sperrt nicht |
+| Alter geteilt | Altersbereich und etwa, wie er festgestellt wurde, aber keine Zustimmung | niemand: die Inhalte hängen nicht vom Alter ab |
+| Wesentliche Änderung nicht zugestimmt (Google `significantChangeStatus` `PENDING`/`DECLINED`; Apple: nur über eine Anfrage der App) | erst nach einer gemeldeten Änderung | **die App** (heute nicht gebaut, siehe unten unter „Was du selbst tun musst“) |
+
+Quellen: Google [Antworten der API](https://developer.android.com/google/play/age-signals/understand-age-signals-responses),
+[Anfrage](https://developer.android.com/google/play/age-signals/request-age-signals),
+[Widerruf](https://developer.android.com/google/play/age-signals/revoked-app-approval),
+[Play-Console-Hilfe](https://support.google.com/googleplay/android-developer/answer/16569691); Apple
+[Age assurance](https://developer.apple.com/support/age-assurance/),
+[Antwort der API](https://developer.apple.com/documentation/declaredagerange/agerangeservice/response). Nicht an einem
+Gerät geprüft. Ob es für § 121.054 genügt, sich so auf den Store zu verlassen, ist rechtlich zu prüfen (unten).
 
 ## Was die App tut
 
@@ -49,6 +73,11 @@ darauf. Web-Version und Test-APK fragen nicht.
 dort fragt die App also auch.
 
 ## Was du selbst tun musst
+
+> **Vor der ersten „wesentlichen Änderung“** muss die App die Antwort auswerten, den geänderten Teil ohne Zustimmung
+> der Eltern sperren und das mit einer UX-Runde gebaut haben. Heute tut sie das nicht. **Bis dieser Code veröffentlicht
+> ist, weder die Änderung veröffentlichen noch sie bei Google melden** (Play Console → **Age signals**). Bei Apple gibt
+> es kein Formular: dort fragt die App selbst nach der Zustimmung.
 
 ### Apple
 
@@ -82,7 +111,7 @@ dort fragt die App also auch.
    ([Hilfe](https://support.google.com/googleplay/android-developer/answer/16569691)). In Apples Seiten war dafür keine
    eigene Einstellung zu finden: beim Anlegen des Kaufs nachsehen. Die Vollversion schaltet nur Spielinhalte frei;
    naheliegend ist dieselbe Stufe wie die der App.
-3. **Wesentliche Änderungen** nach der ersten Veröffentlichung vorher melden: etwa neue Datenerhebung, geänderte
+3. **Wesentliche Änderungen** (zuerst den Kasten oben lesen) nach der ersten Veröffentlichung vorher melden: etwa neue Datenerhebung, geänderte
    Datenschutzerklärung oder Bedingungen, neue Altersstufe, Werbung oder neue Käufe. Beide Stores erwarten, dass die
    App den geänderten Teil für Minderjährige sperrt, bis die Eltern zugestimmt haben. **Dafür braucht sie vorher neuen
    Code** (heute wertet sie keine Antwort aus).
@@ -96,8 +125,8 @@ dort fragt die App also auch.
 - Nach Gesetz und Ausschussanalyse gilt ein Entwickler, der das Signal erhält, als **in Kenntnis des Alters**, auch
   wenn er es verwirft. Daraus können Pflichten nach anderen Gesetzen folgen (etwa zum Datenschutz bei Kindern, COPPA
   und CCPA), sobald die App Daten verarbeitet. Heute verarbeitet sie keine außerhalb des Geräts.
-- Texas, § 121.054: ob „abfragen und verwerfen“ als Prüfen von Alter und Zustimmung genügt, oder ob die App ohne
-  Zustimmung sperren muss. Verstöße gelten nach Berichten als irreführende Geschäftspraxis mit Bußgeldern.
+- Texas, § 121.054: ob „abfragen und verwerfen“ und das Verlassen auf den Store als Prüfen von Alter und Zustimmung
+  genügt. Verstöße gelten nach Berichten als irreführende Geschäftspraxis mit Bußgeldern.
 - Am Originaltext: die Frist für bestehende Installationen, die Bußgelder und ob eine App wie diese ausgenommen ist.
 
 ## Quellen
