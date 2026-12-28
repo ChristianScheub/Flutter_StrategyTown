@@ -1022,7 +1022,7 @@ flowchart TB
     UI[6 Screens<br/>ui3d, screens, widgets]
     subgraph L5 [5 Services of the app]
         APPS[Saving, settings,<br/>plain autopilots]
-        GATE[autopilot/ and<br/>computer_players.dart]
+        GATE[Thinking autopilots,<br/>computer_players.dart]
     end
     subgraph L4 [4 Side by side]
         AI[game_ai<br/>computer players]
@@ -1054,7 +1054,7 @@ flowchart TB
 
 How to read it: every arrow points down, so a part never knows who uses it. The engine can be built and tested
 without screens, missions and AI; only a round with computer players needs somebody behind the port.
-The thick line on the right is your own way: from the screen past everything else straight into the engine. The two dotted arrows are used once,
+The thick line "your moves" is your own way: from the screen past everything else straight into the engine. The two dotted arrows are used once,
 when the program starts: somebody has to tell the engine which computer players and missions there are. The only arrow from the app to `game_ai`
 starts at two named places: the autopilots you can switch on, and one file that answers questions of the screens ("would this country accept a
 pact?").
@@ -1089,7 +1089,8 @@ flowchart TB
 
 How to read it: a thick arrow is a command, for example "move this unit there". Yours comes from the screen, the computer player's from `game_ai`.
 Both end at the same function, which checks the same rules, so the AI has no command that you do not have.
-The computer players move when you end the round, one after the other. During your own turn the AI is only asked when you want it: an autopilot for combat or settlers asks what to do and gives the command in your name (dotted arrow), the autopilot "Full" plays your
+The computer players move when you end the round, one after the other. During your own turn the AI is only
+asked when you want it: an autopilot for combat or settlers asks what to do and gives the command in your name (dotted arrow), the autopilot "Full" plays your
 whole side, and the diplomacy window asks how a country would answer, which moves nothing.
 
 **Picture 3: inside `game_ai`, two that decide and one way out.**
