@@ -715,7 +715,7 @@ without it. A lock in `AgentSession.issue` alone would miss all three. `issue` t
 overridden; it asks three questions in a fixed order, and the kinds of session override the second and the third:
 
 ```dart
-@nonVirtual
+/// Not to be overridden (`tool/arch` checks it; the engine does not depend on `package:meta`).
 ActionResult issue(GameCommand command) {
   if (lock.refuses(real, command) || !permits(command)) return ActionResult.fail(real, ActionError.cannotAct);
   return send(command);
