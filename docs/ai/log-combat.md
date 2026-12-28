@@ -16,6 +16,7 @@ and seats. SE = standard error. Fog on unless noted. Kept short; numbers only wh
 | Dec 14 | No attack without scout sight | not built: only 15 of 67 trace losses came from attacks | - | deferred |
 | Dec 14 | Army reach at city fall | trace, 5 games, 207 city losses | nearest own fighter median 3 tiles, 78 % within 6; within radius 6 median 23 own vs 76 enemy, 77 % outmatched | "army too far away" dropped; losses are outnumbered defences |
 | Dec 14 | Army 7-12 tiles from city (garrison12, reach 6 to 12) | fog vs network 500 r, 16 games | 0.0 ± 0.0, identical in all games (lever has no effect) | dropped |
+| Dec 28 | Basic tactics strike an enemy within 2 tiles, also far from their own buildings (strikeBeside; Very easy and Easy) | old against new in the same game, 4 players, 1000 r, mirrored seats: fog Easy 20 and Very easy 50 pairs, no fog 20 pairs each | share of cities of the new: fog Easy 52.1 ± 1.7, Very easy 49.8 ± 0.9; no fog 50.0 ± 3.5, 55.3 ± 5.7; out new:old with fog 6:7 and 5:2. Easy against Very easy 78.7 before and 80.4 after (12 games), Medium against Easy 87.2 and 86.5 | merged: wanted behaviour, strength unchanged |
 
 ## Notes
 
