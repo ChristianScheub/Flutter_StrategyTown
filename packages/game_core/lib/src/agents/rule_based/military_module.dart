@@ -703,6 +703,7 @@ class MilitaryModule {
           _engage(unit, v.enemyUnits, _strikeBuildings(v))) {
         return;
       }
+      if (_strikeBeside(unit, v)) return;
       // Standing opposite a weaker army: shoot at whatever is in reach.
       final (others, othersStrength) = _fightersInSight(v);
       if (others.isNotEmpty &&
@@ -1172,8 +1173,23 @@ class MilitaryModule {
     } else if (plan.focusedFire && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) {
       return;
     }
+    if (_strikeBeside(unit, v)) return;
     _stayNearCity(unit, v);
   }
+
+  /// Basic tactics: an enemy that stands beside [unit] is struck wherever that is, not only near my buildings. From
+  /// standard tactics on every enemy in reach is struck anyway.
+  bool _strikeBeside(Unit unit, AiView v) {
+    if (plan.focusedFire || !AiExperiment.onFor('strikeBeside', s.playerId)) return false;
+    final beside = [
+      for (final e in v.enemyUnits)
+        if (e.position.manhattanDistance(unit.position) <= besideTiles) e,
+    ];
+    return beside.isNotEmpty && _engage(unit, beside, const []);
+  }
+
+  /// How near an enemy stands "beside" a unit (see [_strikeBeside]).
+  static const besideTiles = 2;
 
   /// Below this share of its health a unit goes back to a city.
   static const retreatBelow = 0.35;
