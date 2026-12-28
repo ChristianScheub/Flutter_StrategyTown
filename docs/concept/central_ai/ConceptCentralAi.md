@@ -1143,6 +1143,51 @@ flowchart TB
 
 ### 12.2 Structure (class diagram)
 
+**One interface for you and the computer players.**
+
+```mermaid
+classDiagram
+    direction TB
+    class GameController {
+        <<your side>>
+        +dispatch(GameCommand) ActionResult
+    }
+    class GameStateNotifier {
+        <<your side>>
+        +state
+        +dispatch(GameCommand) ActionResult
+    }
+    class AgentSession {
+        <<computer player's side>>
+        +state
+        +issue(GameCommand) ActionResult
+    }
+    class executeCommand {
+        <<function of game_core>>
+        +executeCommand(GameState, GameCommand) ActionResult
+    }
+    class GameCommand {
+        <<sealed: MoveUnit, Attack, ...>>
+        +playerId
+    }
+    class ActionResult {
+        +state
+        +error
+    }
+    GameController --> GameStateNotifier
+    GameStateNotifier --> executeCommand : same function
+    AgentSession --> executeCommand : same function
+    executeCommand ..> GameCommand : takes
+    executeCommand ..> ActionResult : answers
+```
+
+How to read it: two ways from above, your side and the computer player's, and one function below. They differ only in who holds the running game: the
+`GameStateNotifier` for the screens, an `AgentSession` for one computer player during its turn. Both hand over the same `GameCommand`, for example
+`MoveUnit(playerId, unitId, target)`, to the same function, and get the same `ActionResult` back: a new state, or the reason why the rules refuse it.
+There is no command that only the AI has, and no second set of rules. This is so in the code today and stays so.
+
+**The computer player inside.**
+
 ```mermaid
 classDiagram
     class ComputerPlayers {
@@ -1164,6 +1209,9 @@ classDiagram
         +state
         +real
         +issue(command)
+    }
+    class executeCommand {
+        <<function of game_core, the same you use>>
     }
     class UnitLock {
         +close(unitIds)
@@ -1202,6 +1250,7 @@ classDiagram
     PlayerAgent ..> AgentSession
     PlayerAgent ..> AiDirective
     AgentSession *-- UnitLock
+    AgentSession --> executeCommand
     AgentSession <|-- CombatSession
     AiDirective o-- Behaviour
     CentralPlayers --> DirectedTurn
@@ -1212,9 +1261,15 @@ classDiagram
     OrderExecutor --> Engagement
     OrderExecutor --> March
     MilitaryModule --> Engagement
+    Engagement ..> AgentSession
+    March ..> AgentSession
 ```
 
-Mission data in the engine.
+How to read it: from `CentralPlayers`, which the engine calls through the port, down to `executeCommand`. Everything between them only decides. The
+last step, from the `AgentSession` to `executeCommand`, is the one of the picture above. (`CombatSession` is the combat autopilot: it hands its
+commands to your `GameController`, because they are given in your name.)
+
+**Mission data in the engine.** A mission fills these in; it contains no command and no AI.
 
 ```mermaid
 classDiagram
@@ -1264,17 +1319,36 @@ sequenceDiagram
     participant UI as Screen
     participant GC as GameController
     participant N as GameStateNotifier
-    participant X as executeCommand
+    participant X as executeCommand<br/>(shared)
     Y->>UI: tap a unit, then a tile
     UI->>GC: dispatch(MoveUnit)
     GC->>N: dispatch(MoveUnit)
-    N->>X: state and command
+    N->>X: executeCommand(state, MoveUnit)
+    X-->>N: ActionResult
     alt the rules allow it
-        X-->>N: new state
         N-->>UI: draw the new state
     else they do not
-        X-->>N: the reason
         N-->>UI: show the reason
+    end
+```
+
+**The same move by a computer player.** The last two steps are the same, line by line.
+
+```mermaid
+sequenceDiagram
+    participant TS as TurnService
+    participant AI as game_ai
+    participant S as AgentSession
+    participant X as executeCommand<br/>(shared)
+    TS->>AI: playRound(state)
+    AI->>AI: decide what to do
+    AI->>S: issue(MoveUnit)
+    S->>X: executeCommand(state, MoveUnit)
+    X-->>S: ActionResult
+    alt the rules allow it
+        S-->>AI: go on with the new state
+    else they do not
+        S-->>AI: the reason, state unchanged
     end
 ```
 
@@ -1286,16 +1360,16 @@ sequenceDiagram
     participant UI as Screen
     participant N as GameStateNotifier
     participant TS as TurnService
-    participant AI as game_ai (behind the port)
-    participant X as executeCommand
+    participant AI as game_ai (AgentSession)
+    participant X as executeCommand<br/>(shared)
     Y->>UI: End turn
     UI->>N: endTurnAsync, by the GameController
     N->>TS: nextTurnAsync
     TS->>AI: playRound(state)
     loop each computer player
         loop each of its commands
-            AI->>X: state and command
-            X-->>AI: new state, or the reason
+            AI->>X: executeCommand(state, command)
+            X-->>AI: ActionResult
         end
         AI-->>TS: state after this player
     end
@@ -1316,6 +1390,7 @@ sequenceDiagram
     participant OE as OrderExecutor
     participant AG as RuleBasedAgent
     participant S as AgentSession
+    participant X as executeCommand<br/>(shared)
     TS->>CP: playRound(state)
     loop each computer player
         CP->>DR: directive for the player
@@ -1325,18 +1400,25 @@ sequenceDiagram
         CP->>DT: play(agent, session, directive)
         DT->>S: lock the reserved units
         DT->>OE: run(orders)
-        OE->>S: move and attack
+        OE->>S: issue(move or attack)
+        S->>X: executeCommand(state, command)
+        X-->>S: ActionResult
         DT->>S: lock the ordered units
         opt unless orders took every unit and there is no economy or diplomacy
             DT->>AG: playTurn(session, directive)
             AG->>AG: view, memory, plan
-            AG->>S: commands of the modules
-            S-->>AG: refused for locked units
+            AG->>S: issue(any command)
+            Note over AG,S: refused for locked units
+            S->>X: executeCommand(state, command)
+            X-->>S: ActionResult
         end
         CP-->>TS: next state
     end
     TS->>TS: end of round, triggers are checked
 ```
+
+How to read it: the units with an order move first, by the `OrderExecutor`; then they are locked, and the `RuleBasedAgent` plays the rest. Both use the
+same `issue`, and behind it the same `executeCommand` as you.
 
 ### 12.4 Life cycle (state diagram)
 
@@ -1624,6 +1706,7 @@ final review changed the order, and D-26 changed it again.
 | 2026-12-28 | AI reviewer 5 | picture 3 | Units without an order can be bound too (quiet start, `otherwise`) | Accepted: question and text |
 | 2026-12-28 | AI reviewer 5 | release | Every push to `main` publishes the web version, so a pilot would be public at once | Accepted: a branch for stages 6 to 8 (16) |
 | 2026-12-28 | AI reviewer 5 | numbers, rules, stage 0 | 11 screens instead of 8; files instead of a folder in the check; whole side and one mission touched by stage 0; pull request counts; unseeded randomness is not found by `tool/arch` | Accepted (6.5, 11.1, 11.3, 11.4, 16, 17) |
+| 2026-12-28 | Owner | UML diagrams | They should show that the AI and the human player use the same interface | Class diagram of the shared interface, both moves side by side as sequences, `executeCommand (shared)` in every sequence (12.2, 12.3) |
 
 ## 19. History
 
