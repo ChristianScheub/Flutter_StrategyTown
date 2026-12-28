@@ -20,3 +20,13 @@ Schwächer und nicht nachgespielt:
 - Caesar, Mission 3 „Die weißen Klippen“: Strand 6 Runden halten.
 
 Vorbild: Kapitel 1, Mission 9, bekam statt des Wartens einen letzten, angekündigten Angriff.
+
+### Wachen, die beim Angriff nicht reagieren (erst selbst testen)
+
+In diesen Missionen bleiben Gegner stehen, während man sie angreift. Sie sollen erst selbst gespielt werden, dann wird entschieden, ob die Gegner wie in Kapitel 10, Mission 2 reagieren sollen. Gemessen mit Testläufen, nicht von Hand gespielt.
+
+| Mission | Was passiert | Was die Änderung bewirken würde |
+| --- | --- | --- |
+| Alexander „Gaugamela“ | Bis zu 34 Perser bleiben stehen, während sie niedergemacht werden. | Stur hinmarschieren gewinnt nicht mehr, der vorgesehene Weg bleibt gleich. |
+| Hannibal „Fabius und die Ochsen“ | 14 Legionäre bleiben am Pass stehen. | Stur hinmarschieren gewinnt bisher immer mit 3 Sternen, danach fast nie. |
+| Kapitel 10 „Der Verband“ | 13 Wachen bleiben am Hafen stehen, obwohl man gelandet ist. | Schwerer: der Testspieler braucht bis Runde 32 statt 25, weiter 3 Sterne. |
