@@ -32,7 +32,9 @@ Each row is one change of `agents/rule_based/`, built and played over all 100 mi
 | `MilitaryModule.retreatBelow` 0.35 → 0.30 | 0 | 0 | 3 |
 | `matchShare`, `counterRatio`, `towerReachForStaging`, `_walkOnClear` by one step each | 0 | 0 | 0 |
 
-The large change of the air force (`8d32535b`) could not be taken back alone.
+The three commits say little: `69d8a0f8` says itself that games of the computer players do not change, `8e37fefe` enlarges a cache, `824154d0`
+is a set of small repairs. The large change of the air force (`8d32535b`) could not be taken back alone. For comparison, a real change of
+tactics, the target choice (`mapped_script_fights` → `mapped`): 14 wins of the solution differ (10 lost, 4 won), 26 results.
 
 Every variant is a list of switches joined by `+`, as `trial.dart` reads them. `mapped`, the variant the concept proposes, is
 `grace8+field+weigh+orders+assaultwaits+closer+focus+engage`; `mapped_script_fights` is the same without `focus+engage`,
