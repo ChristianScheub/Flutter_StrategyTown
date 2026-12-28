@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/agents/rule_based/ai_view.dart';
+import 'package:game_core/src/agents/scripted/scripted_agents.dart' show scriptTrial;
 import 'package:game_scenarios/game_scenarios.dart';
 import 'support/blunt.dart';
 import 'support/bot.dart';
@@ -17,6 +18,9 @@ void main(List<String> args) {
     if (p == 'assault') TurnOrchestrator.keepAssault = true;
     if (p.startsWith('style_')) TurnOrchestrator.releaseProfile = TurnOrchestrator.releaseProfile.copyWith(fixedDoctrine: p.substring(6));
     if (p.startsWith('level_')) TurnOrchestrator.releaseProfile = AiDifficulty.byName(p.substring(6))!.profile;
+    if (p == 'assaultwaits') TurnOrchestrator.assaultWaits = true;
+    if (p == 'closer') TurnOrchestrator.nearCloser = true;
+    if (p == 'focus' || p == 'engage') scriptTrial.add(p);
     if (p == 'noearly') AiView.trialNoEarly = true;
     if (p == 'weigh') AiView.trialWeigh = true;
     if (p.startsWith('grace')) TurnOrchestrator.graceRound = int.parse(p.substring(5));
@@ -35,7 +39,7 @@ void main(List<String> args) {
       TurnOrchestrator.agentErrors = 0;
       TurnOrchestrator.errorTexts.clear();
       TurnOrchestrator.releaseLog.clear(); TurnOrchestrator.diag.clear();
-      TurnOrchestrator.woken.clear(); TurnOrchestrator.startCount.clear(); TurnOrchestrator.wokenBy.clear(); hp0 = null; hpLast = null; firstHit = null;
+      TurnOrchestrator.woken.clear(); TurnOrchestrator.startNear.clear(); TurnOrchestrator.startCount.clear(); TurnOrchestrator.wokenBy.clear(); hp0 = null; hpLast = null; firstHit = null;
       final bot = Bot(m.id);
       final w = Stopwatch()..start();
       final v = bot.play(make(), rounds: who == 'idle' ? 60 : 90);

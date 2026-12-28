@@ -1,301 +1,301 @@
-mission,test player,today,standard,all_free,free_balanced,free_rusher,free_turtle,free_raider,free_veryEasy,free_easy,free_hardRules,noearly_balanced,noearly_rusher,noearly_turtle,noearly_raider
-foundations_01,solution,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5
-foundations_01,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
-foundations_01,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-foundations_02,solution,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6
-foundations_02,blunt,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80
-foundations_02,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-foundations_03,solution,1* r17,1* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,1* r17,2* r17,1* r17,2* r17,1* r17
-foundations_03,blunt,1* r17,1* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,1* r17,1* r17,1* r17,1* r17,1* r17
-foundations_03,idle,lost r17 h12,lost r17 h12,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,1* r17 h12,1* r17 h15,1* r17 h15,1* r17 h15,1* r17 h15
-foundations_04,solution,2* r23,2* r20,2* r20,2* r20,2* r20,2* r20,2* r20,2* r23,2* r23,1* r27,2* r20,2* r20,2* r20,2* r20
-foundations_04,blunt,2* r18,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r18,2* r18,2* r20,2* r17,2* r17,2* r17,2* r17
-foundations_04,idle,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44
-foundations_05,solution,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16
-foundations_05,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
-foundations_05,idle,lost r30 h20,lost r30 h20,open r61,open r61,open r61,open r61,open r61,open r61,open r61,lost r20,open r61,open r61,open r61,open r61
-foundations_06,solution,3* r17,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,2* r23,2* r23,lost r80,lost r80,lost r80,lost r80,lost r80
-foundations_06,blunt,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80
-foundations_06,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-foundations_07,solution,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7
-foundations_07,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
-foundations_07,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-foundations_08,solution,3* r14,open r91,open r91,open r91,open r91,open r91,open r91,3* r14,3* r14,open r91,open r91,open r91,open r91,open r91
-foundations_08,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
-foundations_08,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-foundations_09,solution,3* r29,3* r29,3* r35,3* r35,3* r35,3* r35,3* r35,3* r33,3* r33,3* r32,3* r35,3* r35,3* r35,3* r35
-foundations_09,blunt,3* r31,3* r31,2* r38,2* r38,2* r38,2* r38,2* r38,3* r35,3* r35,3* r35,2* r38,2* r38,2* r38,2* r38
-foundations_09,idle,lost r33 h13,lost r33 h13,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-foundations_10,solution,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42
-foundations_10,blunt,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76
-foundations_10,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-alexander_01,solution,2* r27,lost r18,lost r23,lost r23,lost r23,lost r23,lost r23,lost r38,lost r38,lost r18,lost r22,lost r22,lost r23,lost r22
-alexander_01,blunt,3* r23,3* r29,1* r32,1* r32,1* r32,1* r32,1* r32,1* r38,1* r38,3* r24,3* r27,3* r23,2* r31,3* r23
-alexander_01,idle,lost r50,lost r50,lost r50,lost r50,lost r50 h31,lost r50,lost r50 h32,lost r50,lost r50,lost r50 h13,lost r50,lost r44 h17,lost r50,lost r44 h17
-alexander_02,solution,3* r22,lost r27,lost r27,lost r27,lost r27,lost r27,lost r27,1* r36,1* r36,lost r24,1* r32,lost r26,lost r27,1* r32
-alexander_02,blunt,2* r27,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,2* r30,2* r30,1* r33,lost r10,lost r10,lost r10,lost r10
-alexander_02,idle,lost r60,lost r60,lost r60,lost r60,lost r31 h23,lost r60,lost r32 h24,lost r60,lost r60,lost r17 h10,lost r60,lost r22 h14,lost r60,lost r22 h14
-alexander_03,solution,1* r30,2* r24,2* r24,2* r24,2* r24,2* r24,2* r24,lost r25,lost r25,1* r31,1* r28,1* r28,2* r24,1* r28
-alexander_03,blunt,1* r32,1* r37,1* r37,1* r37,1* r37,1* r37,1* r37,1* r32,1* r32,lost r60,1* r37,lost r60,1* r37,1* r37
-alexander_03,idle,lost r60,lost r60 h34,lost r60 h34,lost r60 h34,lost r60 h29,lost r60,lost r60 h30,lost r60,lost r60,lost r60 h16,lost r60 h20,lost r60 h20,lost r60,lost r60 h20
-alexander_04,solution,3* r26,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r54,lost r80,lost r80,lost r80,lost r80
-alexander_04,blunt,3* r40,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r72,lost r80,lost r80,lost r80,lost r80
-alexander_04,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61 h10,open r61,open r61,open r61,open r61
-alexander_06,solution,3* r18,3* r22,3* r22,3* r22,3* r22,3* r22,3* r22,lost r14,lost r14,3* r18,3* r21,3* r21,3* r21,3* r21
-alexander_06,blunt,2* r37,1* r33,1* r33,1* r33,1* r33,1* r33,1* r33,lost r22,lost r22,lost r13,lost r28,lost r28,lost r28,lost r28
-alexander_06,idle,open r61 h7,lost r40 h7,lost r40 h7,lost r40 h7,lost r33 h7,lost r45 h7,lost r34 h7,lost r40 h7,lost r39 h7,lost r18 h7,lost r22 h7,lost r22 h7,lost r22 h7,lost r22 h7
-alexander_05,solution,3* r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r60,lost r60,lost r22,lost r20,lost r20,lost r20,lost r20
-alexander_05,blunt,3* r24,lost r28,lost r28,lost r28,lost r28,lost r28,lost r28,lost r60,lost r60,lost r27,lost r28,lost r28,lost r28,lost r28
-alexander_05,idle,lost r60,lost r46 h10,lost r46 h10,lost r46 h10,lost r43 h10,lost r46 h10,lost r46 h10,lost r33 h12,lost r33 h12,lost r38 h10,lost r46 h10,lost r43 h10,lost r46 h10,lost r46 h10
-alexander_07,solution,3* r23,1* r31,1* r31,1* r31,1* r31,1* r31,1* r31,3* r23,3* r23,2* r24,1* r31,2* r20,1* r31,2* r21
-alexander_07,blunt,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,2* r19,3* r18,3* r18,3* r18,3* r18
-alexander_07,idle,lost r60 h6,lost r60 h6,lost r60 h6,lost r60 h6,lost r34 h6,lost r60 h6,lost r55 h6,lost r60 h6,lost r60 h6,lost r49 h6,lost r60 h6,lost r26 h6,lost r60 h6,lost r55 h6
-alexander_08,solution,3* r22,3* r20,3* r20,3* r20,3* r20,3* r20,3* r20,3* r21,3* r21,3* r17,3* r20,3* r20,3* r20,3* r20
-alexander_08,blunt,lost r19,2* r19,3* r22,3* r22,3* r22,3* r22,3* r22,3* r21,3* r21,2* r36,3* r22,3* r22,3* r22,3* r22
-alexander_08,idle,lost r33 h12,lost r33 h12,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-alexander_09,solution,2* r48,lost r47,2* r45,2* r45,lost r32,2* r45,2* r45,lost r36,lost r36,lost r32,2* r45,lost r31,2* r45,2* r45
-alexander_09,blunt,lost r70,lost r51,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r28,lost r70,lost r70,lost r70,lost r70
-alexander_09,idle,open r61,open r61 h28,open r61 h28,open r61 h28,lost r41 h23,open r61 h32,lost r50 h24,open r61 h33,open r61 h31,lost r30 h10,lost r49 h14,lost r32 h14,lost r49 h14,lost r40 h14
-alexander_10,solution,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17
-alexander_10,blunt,2* r18,2* r19,2* r19,2* r19,2* r19,2* r19,2* r19,2* r19,2* r19,2* r21,2* r20,2* r20,2* r20,2* r20
-alexander_10,idle,open r61,lost r42 h31,lost r42 h31,lost r42 h31,lost r41 h26,lost r46 h35,lost r38 h27,lost r41 h36,lost r39 h34,lost r24 h13,lost r28 h17,lost r28 h17,lost r28 h17,lost r28 h17
-hannibal_01,solution,3* r40,2* r33,2* r33,2* r33,2* r33,2* r33,2* r33,3* r33,3* r33,2* r31,2* r33,2* r33,2* r33,2* r33
-hannibal_01,blunt,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
-hannibal_01,idle,lost r50,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3,lost r34 h4,lost r34 h4,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3
-hannibal_02,solution,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25
-hannibal_02,blunt,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80
-hannibal_02,idle,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21
-hannibal_03,solution,3* r26,3* r28,3* r28,3* r28,3* r28,3* r28,3* r28,3* r32,3* r32,3* r26,3* r28,3* r28,3* r28,3* r28
-hannibal_03,blunt,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-hannibal_03,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-hannibal_04,solution,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23
-hannibal_04,blunt,3* r16,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r16,3* r16,3* r18,3* r16,3* r16,3* r18,3* r16
-hannibal_04,idle,lost r60,lost r60,lost r60,lost r60,lost r50 h27,lost r60,lost r51 h28,lost r60 h37,lost r60 h35,lost r37 h14,lost r60,lost r41 h18,lost r60,lost r41 h18
-hannibal_05,solution,3* r38,lost r25,lost r25,lost r25,lost r25,lost r25,lost r25,lost r28,lost r28,lost r25,lost r25,lost r17,lost r25,lost r25
-hannibal_05,blunt,2* r29,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70
-hannibal_05,idle,open r61,open r61 h29,open r61 h29,open r61 h29,lost r58 h24,open r61 h33,open r61 h25,open r61 h34,open r61 h32,lost r51 h11,open r61 h15,lost r49 h15,open r61 h15,open r61 h15
-hannibal_06,solution,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17
-hannibal_06,blunt,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17
-hannibal_06,idle,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3
-hannibal_07,solution,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18
-hannibal_07,blunt,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9
-hannibal_07,idle,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13
-hannibal_08,solution,3* r18,3* r19,3* r19,3* r19,3* r19,3* r19,3* r19,3* r18,3* r18,3* r19,3* r19,3* r19,3* r19,3* r19
-hannibal_08,blunt,lost r60,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r60,lost r60,lost r14,lost r14,lost r14,lost r14,lost r14
-hannibal_08,idle,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2
-hannibal_09,solution,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14
-hannibal_09,blunt,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14
-hannibal_09,idle,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
-hannibal_10,solution,3* r18,2* r23,2* r23,2* r23,2* r23,2* r23,2* r23,1* r29,1* r29,lost r8,2* r18,2* r18,3* r17,2* r18
-hannibal_10,blunt,lost r9,lost r8,lost r7,lost r7,lost r7,lost r7,lost r7,lost r7,lost r7,lost r6,lost r7,lost r7,lost r7,lost r7
-hannibal_10,idle,lost r12 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r7 h4,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6
-caesar_01,solution,2* r47,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75
-caesar_01,blunt,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75
-caesar_01,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-caesar_02,solution,2* r30,1* r41,1* r41,1* r41,1* r41,1* r41,1* r41,1* r40,1* r40,1* r40,1* r41,1* r41,1* r41,1* r41
-caesar_02,blunt,1* r40,lost r29,lost r29,lost r29,lost r29,lost r29,lost r29,lost r35,lost r35,lost r21,lost r29,lost r21,lost r29,lost r32
-caesar_02,idle,lost r60 h7,lost r39 h7,lost r39 h7,lost r39 h7,lost r34 h7,lost r60 h7,lost r35 h7,lost r42 h7,lost r41 h7,lost r27 h7,lost r35 h7,lost r27 h7,lost r60 h7,lost r28 h7
-caesar_03,solution,2* r34,lost r70,2* r49,2* r49,2* r49,2* r49,2* r49,2* r43,2* r43,2* r50,2* r49,2* r45,2* r49,2* r49
-caesar_03,blunt,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70
-caesar_03,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-caesar_19,solution,3* r25,lost r48,lost r48,lost r48,lost r48,lost r48,lost r48,lost r60,lost r60,lost r33,lost r48,lost r48,lost r48,lost r48
-caesar_19,blunt,lost r60,lost r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r60,lost r60,lost r20,lost r20,lost r20,lost r20,lost r20
-caesar_19,idle,lost r60,lost r60,lost r60,lost r60 h46,lost r60,lost r60 h46,lost r60 h46,lost r60,lost r60,lost r60,lost r60 h46,lost r60,lost r60 h46,lost r60 h46
-caesar_05,solution,2* r35,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r57,lost r57,lost r19,lost r82,lost r82,lost r53,lost r82
-caesar_05,blunt,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r14,lost r90,lost r24,lost r90,lost r24
-caesar_05,idle,lost r37 h12,lost r23 h12,lost r23 h12,lost r23 h12,lost r23 h12,lost r23 h12,lost r23 h12,lost r25 h12,lost r25 h12,lost r13 h5,lost r21 h8,lost r20 h8,lost r23 h12,lost r21 h8
-caesar_06,solution,2* r22,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r12,lost r12,lost r13,lost r14,lost r14,lost r15,lost r14
-caesar_06,blunt,1* r29,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r13,lost r13,lost r14,lost r13,lost r14
-caesar_06,idle,lost r50,lost r50,lost r50,lost r39 h32,lost r33 h26,lost r50,lost r35 h28,lost r50,lost r50,lost r19 h13,lost r23 h17,lost r25 h17,lost r50,lost r25 h17
-caesar_07,solution,3* r30,1* r32,2* r25,2* r25,2* r25,2* r25,2* r25,2* r25,2* r25,lost r17,2* r28,2* r28,2* r25,2* r28
-caesar_07,blunt,lost r14,lost r13,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r13,lost r12,lost r12,lost r12,lost r12
-caesar_07,idle,lost r47 h12,lost r21 h13,lost r20 h9,lost r20 h9,lost r22 h9,lost r20 h9,lost r20 h9,lost r17 h9,lost r17 h9,lost r14 h9,lost r25 h9,lost r24 h9,lost r25 h9,lost r24 h9
-caesar_08,solution,1* r35,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r51,lost r70,lost r70,lost r70,lost r70
-caesar_08,blunt,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r59,lost r70,lost r70,lost r70,lost r70
-caesar_08,idle,lost r39 h10,lost r39 h10,open r61,open r61,lost r38 h24,open r61,lost r39 h25,open r61,open r61,lost r36 h13,open r61,lost r37 h23,open r61,lost r37 h23
-caesar_09,solution,1* r29,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r13,lost r13,lost r11,lost r13,lost r13,lost r12,lost r13
-caesar_09,blunt,lost r60,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r11,lost r11,lost r12,lost r13,lost r13,lost r12,lost r13
-caesar_09,idle,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r15 h6,lost r17 h6,lost r17 h6,lost r17 h6,lost r17 h6
-caesar_10,solution,3* r27,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r25,3* r27,3* r27,3* r24,3* r27
-caesar_10,blunt,lost r21,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r22,lost r22,lost r90,lost r90,lost r90,lost r90,lost r90
-caesar_10,idle,open r61,open r61,open r61 h43,open r61 h43,open r61 h36,open r61,open r61 h39,open r61 h46,open r61 h44,open r61 h23,open r61 h27,open r61 h27,open r61,open r61 h27
-genghis_01,solution,3* r27,lost r40,1* r33,1* r33,1* r33,1* r33,1* r33,1* r32,1* r32,lost r40,1* r33,1* r34,1* r33,1* r34
-genghis_01,blunt,lost r40,lost r40,lost r34,lost r34,lost r34,lost r34,lost r34,lost r40,lost r40,lost r37,lost r34,lost r40,lost r34,lost r40
-genghis_01,idle,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40
-genghis_02,solution,3* r6,lost r9,3* r12,3* r12,3* r12,3* r12,3* r12,3* r6,3* r6,3* r12,3* r12,3* r12,3* r12,3* r12
-genghis_02,blunt,lost r4,lost r4,lost r6,lost r6,lost r6,lost r6,lost r6,lost r6,lost r6,lost r4,lost r6,lost r6,lost r6,lost r6
-genghis_02,idle,lost r5 h3,lost r5 h3,lost r30 h28,lost r30 h28,lost r25 h23,lost r30,lost r26 h24,lost r30,lost r30,lost r12 h10,lost r16 h14,lost r16 h14,lost r30,lost r16 h14
-genghis_03,solution,3* r16,3* r19,3* r20,3* r20,3* r20,3* r20,3* r20,3* r44,3* r44,2* r22,3* r20,3* r20,3* r20,3* r20
-genghis_03,blunt,3* r16,lost r27,lost r45,lost r45,lost r45,lost r45,lost r45,3* r21,3* r21,2* r22,lost r45,lost r45,lost r45,lost r45
-genghis_03,idle,lost r18 h6,lost r18 h6,lost r45 h31,lost r45 h31,lost r45 h26,lost r45 h35,lost r45 h27,lost r45,lost r45,lost r45 h13,lost r45 h17,lost r45 h17,lost r45 h17,lost r45 h17
-genghis_04,solution,3* r20,1* r22,1* r22,1* r22,1* r22,1* r22,1* r22,2* r20,2* r20,3* r20,1* r22,1* r22,1* r22,1* r22
-genghis_04,blunt,3* r20,1* r24,1* r24,1* r24,1* r24,1* r24,1* r24,2* r23,2* r23,2* r22,1* r24,1* r24,1* r24,1* r24
-genghis_04,idle,lost r30,lost r30,lost r30,lost r30,lost r30 h29,lost r30,lost r30 h30,lost r30,lost r30,lost r29 h16,lost r30 h20,lost r30 h20,lost r30 h20,lost r30 h20
-genghis_05,solution,3* r11,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12
-genghis_05,blunt,2* r12,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13
-genghis_05,idle,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,2* r31,lost r45,lost r45,2* r26 h22,2* r21,2* r21,2* r21,2* r21
-genghis_06,solution,3* r27,lost r60,3* r32,3* r32,2* r35,3* r32,2* r35,2* r46,2* r46,lost r31,3* r32,lost r31,3* r32,lost r31
-genghis_06,blunt,lost r60,lost r48,lost r52,lost r52,lost r47,lost r56,lost r48,lost r57,lost r55,lost r58,lost r38,lost r38,lost r38,lost r38
-genghis_06,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-genghis_07,solution,3* r15,3* r14,2* r20,2* r20,2* r20,2* r20,2* r20,3* r20,3* r20,lost r12,2* r18,2* r18,2* r18,2* r18
-genghis_07,blunt,2* r15,2* r15,3* r18,3* r18,3* r18,3* r18,3* r18,3* r15,3* r15,lost r14,3* r17,3* r17,3* r17,3* r17
-genghis_07,idle,lost r20 h5,lost r19 h5,lost r45 h30,lost r45 h30,lost r33 h25,lost r45 h34,lost r40 h26,lost r45 h35,lost r45 h33,lost r22 h12,lost r32 h16,lost r25 h16,lost r31 h16,lost r31 h16
-genghis_08,solution,3* r24,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r17,lost r17,lost r18,lost r18,lost r18,lost r18,lost r18
-genghis_08,blunt,lost r13,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r18,lost r18,lost r17,lost r17,lost r17,lost r17,lost r17
-genghis_08,idle,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10 h10,lost r10,lost r10,lost r10,lost r10
-genghis_09,solution,3* r53,lost r25,lost r25,lost r25,lost r25,lost r25,lost r25,lost r26,lost r26,lost r21,lost r27,lost r27,lost r25,lost r27
-genghis_09,blunt,lost r70,lost r22,lost r22,lost r22,lost r22,lost r22,lost r22,lost r22,lost r22,lost r17,lost r26,lost r22,lost r22,lost r22
-genghis_09,idle,open r61,lost r46 h31,lost r46 h31,lost r46 h31,lost r36 h26,lost r50 h35,lost r40 h27,lost r44 h36,lost r42 h34,lost r23 h13,lost r32 h17,lost r27 h17,lost r32 h17,lost r30 h17
-genghis_10,solution,1* r21,1* r19,1* r19,1* r19,1* r19,1* r19,1* r19,1* r19,1* r19,lost r13,1* r19,lost r18,1* r19,lost r18
-genghis_10,blunt,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r12,lost r14,lost r14,lost r14,lost r14
-genghis_10,idle,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r20 h14,lost r24 h18,lost r24 h18,lost r28 h18,lost r24 h18
-frederick_01,solution,3* r20,3* r20,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35
-frederick_01,blunt,3* r14,3* r14,3* r19,3* r19,3* r19,3* r19,3* r19,3* r19,3* r19,2* r23,3* r19,3* r19,3* r19,3* r19
-frederick_01,idle,lost r18 h5,lost r18 h5,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9
-frederick_02,solution,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r26,3* r26,2* r22,3* r24,2* r25,3* r24,2* r26
-frederick_02,blunt,lost r21,lost r21,lost r21,lost r21,lost r21,lost r21,lost r21,lost r23,lost r23,lost r15,lost r21,lost r18,lost r21,lost r18
-frederick_02,idle,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r14 h4,lost r20 h4,lost r16 h4,lost r20 h4,lost r16 h4
-frederick_03,solution,3* r25,2* r27,2* r27,2* r27,2* r27,2* r27,2* r27,3* r24,3* r24,lost r26,2* r25,2* r25,2* r27,2* r25
-frederick_03,blunt,3* r26,2* r26,2* r26,2* r26,2* r26,2* r26,2* r26,3* r23,3* r23,lost r23,2* r25,2* r25,2* r26,2* r25
-frederick_03,idle,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15 h14,lost r15,lost r15,lost r15,lost r15
-frederick_04,solution,3* r25,lost r36,lost r36,lost r36,lost r36,lost r36,lost r36,3* r34,3* r34,2* r31,lost r36,lost r36,lost r36,lost r36
-frederick_04,blunt,2* r28,2* r25,2* r28,2* r28,2* r28,2* r28,2* r28,2* r34,2* r34,3* r29,3* r29,3* r29,3* r29,3* r29
-frederick_04,idle,lost r32 h19,lost r32 h19,lost r32 h19,lost r32 h19,lost r31 h19,lost r32 h19,lost r32 h19,lost r32 h19,lost r32 h19,lost r28 h15,lost r32 h19,lost r29 h16,lost r32 h19,lost r32 h19
-frederick_05,solution,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32
-frederick_05,blunt,lost r14,1* r21,1* r21,1* r21,1* r21,1* r21,1* r21,lost r14,lost r14,1* r21,1* r21,1* r21,1* r21,1* r21
-frederick_05,idle,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7
-frederick_06,solution,3* r19,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,3* r19,3* r19,1* r20,2* r21,2* r21,2* r21,2* r21
-frederick_06,blunt,3* r19,3* r20,3* r20,3* r20,3* r20,3* r20,3* r20,3* r19,3* r19,1* r21,3* r20,3* r20,3* r20,3* r20
-frederick_06,idle,lost r50,lost r50 h32,lost r50 h32,lost r50 h32,lost r50 h27,lost r50 h36,lost r50 h28,lost r50,lost r50,lost r50 h14,lost r50 h18,lost r50 h18,lost r50 h18,lost r50 h18
-frederick_07,solution,3* r24,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r24,3* r24,lost r14,3* r23,lost r16,3* r23,lost r16
-frederick_07,blunt,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r16,lost r16,lost r16,lost r17,lost r16
-frederick_07,idle,lost r45,lost r45 h32,lost r45 h32,lost r45 h32,lost r31 h24,lost r45 h36,lost r32 h25,lost r45,lost r45,lost r18 h11,lost r45 h18,lost r22 h15,lost r45 h18,lost r22 h15
-frederick_08,solution,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21
-frederick_08,blunt,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19
-frederick_08,idle,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17
-frederick_09,solution,3* r31,lost r26,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40
-frederick_09,blunt,lost r30,lost r23,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40
-frederick_09,idle,lost r23 h4,lost r19 h4,lost r25 h11,lost r25 h11,lost r25 h11,lost r25 h11,lost r25 h11,lost r40 h18,lost r40 h18,lost r26 h11,lost r25 h11,lost r25 h11,lost r25 h11,lost r25 h11
-frederick_10,solution,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r30,3* r30,lost r29,2* r36,2* r37,2* r37,2* r37
-frederick_10,blunt,lost r16,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r16,lost r16,lost r16,lost r16,lost r16
-frederick_10,idle,lost r60 h46,lost r51 h34,lost r51 h34,lost r51 h34,lost r42 h28,lost r57 h38,lost r44 h29,lost r60 h38,lost r55 h37,lost r24 h15,lost r28 h19,lost r28 h19,lost r54 h19,lost r28 h19
-napoleon_01,solution,3* r38,2* r44,lost r50,lost r50,lost r48,lost r50,lost r50,lost r50,lost r50,lost r36,lost r50,lost r47,lost r50,lost r50
-napoleon_01,blunt,lost r21,lost r22,1* r42,1* r42,lost r32,1* r42,lost r43,lost r48,lost r50,lost r40,1* r42,lost r32,1* r42,lost r32
-napoleon_01,idle,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
-napoleon_02,solution,3* r15,lost r16,3* r17,3* r17,3* r17,3* r17,3* r17,2* r20,2* r20,3* r14,3* r17,3* r17,3* r17,3* r17
-napoleon_02,blunt,lost r40,lost r20,lost r39,lost r39,lost r35,lost r40,lost r40,lost r40,lost r40,lost r28,lost r40,lost r40,lost r40,lost r40
-napoleon_02,idle,lost r29 h6,lost r29 h6,lost r40,lost r40,lost r40 h25,lost r40,lost r40 h26,lost r40,lost r40,lost r36 h12,lost r40,lost r40 h16,lost r40,lost r40 h16
-napoleon_03,solution,3* r21,2* r20,2* r20,2* r20,2* r20,2* r20,2* r20,3* r21,3* r21,2* r20,2* r20,2* r20,2* r20,2* r20
-napoleon_03,blunt,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9
-napoleon_03,idle,lost r9 h4,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h4,lost r9 h4,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2
-napoleon_04,solution,3* r16,3* r16,3* r25,3* r25,3* r25,3* r25,3* r25,3* r26,3* r26,3* r21,3* r24,3* r24,3* r25,3* r23
-napoleon_04,blunt,lost r16,lost r16,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r24,lost r45,3* r21,lost r45,lost r18
-napoleon_04,idle,lost r14 h5,lost r14 h5,lost r37 h30,lost r37 h30,lost r32 h25,lost r45,lost r33 h26,lost r45,lost r45,lost r34 h27,lost r23 h16,lost r23 h16,lost r45,lost r23 h16
-napoleon_05,solution,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32
-napoleon_05,blunt,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16
-napoleon_05,idle,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13
-napoleon_06,solution,3* r27,3* r27,lost r31,lost r31,lost r32,lost r31,lost r32,3* r24,3* r24,lost r17,lost r31,lost r32,lost r31,lost r32
-napoleon_06,blunt,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r19,lost r19,lost r19,lost r18,lost r18,lost r18,lost r18
-napoleon_06,idle,lost r18 h6,lost r18 h6,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18 h13,lost r18 h17,lost r18 h17,lost r18,lost r18 h17
-napoleon_07,solution,3* r21,lost r35,lost r35,lost r35,lost r31,lost r40,lost r32,lost r35,lost r35,lost r24,lost r27,lost r24,lost r40,lost r24
-napoleon_07,blunt,lost r32,lost r28,lost r28,lost r28,lost r28,lost r28,lost r28,lost r60,lost r60,lost r23,lost r28,lost r22,lost r28,lost r26
-napoleon_07,idle,lost r60,lost r60 h30,lost r60 h30,lost r60 h30,lost r60 h25,lost r60 h34,lost r60 h26,lost r60 h35,lost r60 h33,lost r60 h12,lost r60 h16,lost r51 h16,lost r60 h16,lost r57 h16
-napoleon_08,solution,3* r12,2* r13,2* r13,2* r13,2* r13,2* r13,2* r13,3* r12,3* r12,2* r12,2* r13,2* r13,2* r13,2* r13
-napoleon_08,blunt,lost r45,lost r45,lost r45,lost r45,lost r29,lost r45,lost r33,lost r45,lost r45,lost r19,lost r20,lost r20,lost r20,lost r20
-napoleon_08,idle,lost r11 h3,lost r11 h3,lost r45,lost r45,lost r45 h25,lost r45,lost r45 h26,lost r45,lost r45,lost r45 h12,lost r45,lost r45 h16,lost r45,lost r45 h16
-napoleon_09,solution,3* r29,3* r31,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
-napoleon_09,blunt,lost r10,lost r10,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r17,lost r50,lost r50,lost r50,lost r50
-napoleon_09,idle,lost r16 h4,lost r16 h4,lost r50 h7,lost r50 h7,lost r50 h7,lost r50 h7,lost r50 h7,lost r50,lost r50,lost r50 h7,lost r50 h7,lost r50 h7,lost r50 h7,lost r50 h7
-napoleon_10,solution,3* r34,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r32,lost r32,lost r36,lost r33,lost r33,lost r33,lost r33
-napoleon_10,blunt,lost r23,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r23,lost r23,lost r23,lost r23
-napoleon_10,idle,lost r60,lost r29 h11,lost r29 h11,lost r29 h11,lost r26 h11,lost r29 h11,lost r27 h11,lost r33 h12,lost r31 h12,lost r21 h11,lost r24 h15,lost r24 h15,lost r30 h15,lost r24 h15
-foch_01,solution,3* r29,lost r18,lost r24,lost r24,lost r24,lost r24,lost r24,lost r18,lost r18,lost r21,lost r24,lost r24,lost r24,lost r24
-foch_01,blunt,lost r45,lost r26,lost r42,lost r42,lost r42,lost r42,lost r42,lost r45,lost r45,lost r45,lost r42,lost r42,lost r42,lost r42
-foch_01,idle,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r19 h15,lost r22 h19,lost r22 h19,lost r23 h21,lost r22 h19
-foch_02,solution,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43
-foch_02,blunt,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44
-foch_02,idle,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12
-foch_03,solution,3* r31,1* r39,2* r39,2* r39,2* r41,2* r39,2* r38,2* r35,2* r35,lost r31,lost r28,lost r26,lost r55,lost r26
-foch_03,blunt,lost r13,lost r13,lost r31,lost r31,lost r26,lost r35,lost r27,lost r36,lost r34,lost r14,lost r18,lost r18,lost r18,lost r18
-foch_03,idle,lost r23 h9,lost r23 h9,lost r55 h9,lost r55 h9,lost r55 h9,lost r55 h9,lost r55 h9,lost r55,lost r55,lost r55 h9,lost r55 h9,lost r55 h9,lost r55 h9,lost r55 h9
-foch_04,solution,3* r43,2* r48,3* r49,3* r49,3* r49,3* r49,3* r49,3* r43,3* r43,lost r3,3* r49,3* r42,3* r49,3* r47
-foch_04,blunt,lost r30,lost r26,lost r50,lost r50,lost r47,lost r50,lost r48,lost r50,lost r50,lost r32,lost r50,lost r40,lost r50,lost r47
-foch_04,idle,lost r29 h22,lost r29 h22,lost r50 h43,lost r50 h43,lost r42 h31,lost r50,lost r43 h32,lost r50 h41,lost r50 h39,lost r27 h24,lost r45 h29,lost r31 h12,lost r50,lost r31 h12
-foch_05,solution,3* r32,lost r34,lost r38,lost r38,lost r38,lost r40,lost r40,2* r39,2* r39,lost r32,lost r41,lost r38,lost r41,lost r40
-foch_05,blunt,lost r25,lost r25,lost r35,lost r35,lost r33,lost r39,lost r33,lost r49,lost r47,lost r29,lost r33,lost r33,lost r33,lost r33
-foch_05,idle,lost r25 h24,lost r25 h24,lost r31,lost r31,lost r29,lost r35,lost r29,lost r37,lost r35,lost r25,lost r29,lost r29,lost r29,lost r29
-foch_06,solution,3* r47,lost r19,lost r22,lost r22,lost r22,lost r22,lost r22,3* r49,3* r49,lost r25,lost r22,lost r22,lost r22,lost r22
-foch_06,blunt,lost r30,lost r23,lost r50,lost r50,lost r40,lost r65,lost r50,lost r65,lost r34,lost r38,lost r50,lost r35,lost r65,lost r50
-foch_06,idle,lost r35 h22,lost r23 h5,lost r23 h5,lost r23 h5,lost r23 h5,lost r23 h5,lost r23 h5,lost r19 h6,lost r19 h6,lost r27 h5,lost r23 h5,lost r23 h5,lost r23 h5,lost r23 h5
-foch_07,solution,3* r34,2* r45,2* r58,2* r58,lost r60,2* r59,lost r60,3* r44,3* r44,lost r48,lost r60,lost r40,lost r60,lost r60
-foch_07,blunt,lost r47,2* r50,lost r60,lost r60,lost r50,lost r60,lost r50,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-foch_07,idle,lost r41 h26,lost r31 h8,lost r38 h8,lost r38 h8,lost r38 h8,lost r38 h8,lost r38 h8,lost r36 h9,lost r36 h9,lost r35 h8,lost r38 h8,lost r36 h8,lost r38 h8,lost r36 h8
-foch_08,solution,3* r25,3* r29,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r16,3* r17,3* r17,3* r17,3* r17
-foch_08,blunt,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-foch_08,idle,lost r19 h9,lost r19 h9,lost r54 h31,lost r54 h31,lost r32 h26,lost r60 h35,lost r33 h27,lost r60 h36,lost r60 h34,lost r29 h13,lost r40 h17,lost r23 h17,lost r60 h17,lost r23 h17
-foch_09,solution,3* r53,2* r53,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65
-foch_09,blunt,lost r37,lost r37,lost r43,lost r43,lost r65,lost r43,3* r56,2* r60,2* r60,lost r37,lost r65,lost r65,lost r65,lost r65
-foch_09,idle,open r61 h35,open r61 h35,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-foch_10,solution,3* r45,lost r43,lost r43,lost r43,lost r43,lost r43,lost r43,lost r12,lost r12,3* r37,3* r42,3* r42,3* r42,3* r42
-foch_10,blunt,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10
-foch_10,idle,open r61,open r61 h31,open r61 h31,open r61 h31,lost r29 h24,open r61,open r61 h27,open r61 h35,open r61 h33,lost r48 h12,open r61,lost r20 h16,open r61,open r61 h16
-ike_01,solution,3* r32,2* r35,lost r44,lost r44,lost r41,lost r48,lost r41,2* r45,2* r43,lost r55,lost r41,lost r41,lost r41,lost r41
-ike_01,blunt,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
-ike_01,idle,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
-ike_02,solution,3* r42,3* r44,3* r44,3* r44,3* r44,3* r44,3* r44,3* r39,3* r39,3* r44,3* r44,3* r44,3* r44,3* r44
-ike_02,blunt,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,3* r44,3* r44,lost r55,lost r55,lost r55,lost r55,lost r55
-ike_02,idle,lost r55,lost r55 h30,lost r55 h30,lost r55 h30,lost r55 h25,lost r55 h34,lost r55 h26,lost r55 h35,lost r55 h33,lost r31 h12,lost r55 h16,lost r55 h16,lost r55 h16,lost r55 h16
-ike_03,solution,3* r18,3* r18,2* r44,2* r44,2* r39,2* r47,lost r39,lost r55,lost r55,lost r55,2* r30,lost r29,2* r29,lost r29
-ike_03,blunt,lost r13,lost r13,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r18,lost r55,lost r15,lost r55,lost r15
-ike_03,idle,lost r14 h7,lost r14 h7,lost r41 h29,lost r41 h29,lost r32 h24,lost r53 h33,lost r33 h25,lost r55 h34,lost r55 h32,lost r28 h11,lost r27 h15,lost r23 h15,lost r35 h15,lost r23 h15
-ike_04,solution,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31
-ike_04,blunt,3* r50,3* r51,3* r55,3* r55,3* r55,3* r55,3* r55,3* r58,3* r58,3* r54,3* r55,3* r55,3* r55,3* r55
-ike_04,idle,open r61,open r61 h32,open r61 h32,open r61 h32,open r61 h27,open r61,open r61 h28,open r61 h37,open r61 h35,open r61 h14,open r61 h18,open r61 h18,open r61,open r61 h18
-ike_05,solution,3* r27,lost r37,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65
-ike_05,blunt,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65
-ike_05,idle,open r61,open r61 h39,open r61 h35,open r61 h35,open r61 h30,open r61,open r61 h31,open r61,open r61,open r61 h17,open r61 h21,open r61 h21,open r61,open r61 h21
-ike_06,solution,3* r46,3* r46,lost r65,lost r65,lost r38,lost r65,lost r35,lost r65,lost r65,lost r37,lost r65,lost r65,lost r65,lost r65
-ike_06,blunt,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11
-ike_06,idle,lost r27 h13,lost r27 h13,lost r37 h33,lost r37 h33,lost r32 h28,lost r53 h37,lost r33 h29,lost r42 h38,lost r40 h36,lost r23 h18,lost r24 h19,lost r24 h19,lost r26 h19,lost r24 h19
-ike_07,solution,3* r26,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r19,3* r19,3* r19,3* r18,3* r18,3* r18,3* r18
-ike_07,blunt,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70
-ike_07,idle,open r61,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2
-ike_08,solution,3* r24,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-ike_08,blunt,lost r60,lost r43,lost r43,lost r43,lost r38,lost r47,lost r39,lost r50,lost r48,lost r25,lost r29,lost r29,lost r29,lost r29
-ike_08,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-ike_09,solution,3* r14,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r10,lost r10,lost r9,lost r9,lost r9,lost r9,lost r9
-ike_09,blunt,lost r10,lost r50,lost r50,lost r50,lost r50,lost r28,lost r50,lost r10,lost r10,lost r50,lost r50,lost r50,lost r50,lost r50
-ike_09,idle,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
-ike_10,solution,3* r50,2* r80,2* r77,2* r77,2* r77,2* r77,2* r77,lost r35,lost r35,3* r50,2* r77,2* r77,2* r77,2* r77
-ike_10,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
-ike_10,idle,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2
-varga_01b,solution,3* r21,3* r21,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45
-varga_01b,blunt,3* r22,3* r22,lost r45,lost r45,lost r45,lost r45,lost r45,2* r44,2* r44,2* r43,lost r45,lost r45,lost r45,lost r45
-varga_01b,idle,lost r7 h7,lost r7 h7,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45
-varga_02,solution,3* r35,3* r38,2* r42,2* r42,2* r42,2* r42,2* r42,3* r38,3* r38,3* r40,2* r42,2* r42,2* r42,2* r42
-varga_02,blunt,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
-varga_02,idle,lost r60,lost r60,lost r60,lost r60,lost r60 h27,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60 h18,lost r60,lost r60
-varga_03,solution,3* r39,3* r39,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
-varga_03,blunt,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,2* r46,2* r46,lost r55,lost r55,lost r55,lost r55,lost r55
-varga_03,idle,lost r20 h10,lost r20 h10,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
-varga_04,solution,3* r33,3* r33,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
-varga_04,blunt,lost r36,lost r36,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
-varga_04,idle,lost r19 h10,lost r19 h10,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24
-varga_05,solution,3* r24,3* r25,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45
-varga_05,blunt,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45
-varga_05,idle,lost r45,lost r45 h33,lost r45 h33,lost r45 h33,lost r45 h32,lost r45,lost r45 h33,lost r45,lost r45,lost r45 h19,lost r45 h19,lost r38 h23,lost r45,lost r45 h23
-varga_06,solution,3* r45,3* r45,2* r52,2* r52,lost r65,2* r52,lost r65,3* r46,3* r46,lost r65,lost r65,lost r65,lost r65,lost r65
-varga_06,blunt,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65
-varga_06,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
-varga_07,solution,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23
-varga_07,blunt,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
-varga_07,idle,lost r32 h9,lost r32 h9,lost r54 h32,lost r54 h32,lost r41 h27,lost r55 h36,lost r42 h28,lost r55 h37,lost r55 h35,lost r35 h14,lost r40 h18,lost r32 h18,lost r41 h18,lost r32 h18
-varga_08,solution,3* r20,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r21,3* r21,3* r28,3* r25,3* r25,3* r25,3* r25
-varga_08,blunt,lost r55,lost r34,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r35,lost r55,lost r55,lost r55,lost r55
-varga_08,idle,lost r55,lost r55 h29,lost r55 h29,lost r55 h29,lost r55 h24,lost r55,lost r55 h25,lost r55 h34,lost r55 h32,lost r55 h11,lost r55 h15,lost r55 h15,lost r55,lost r55 h15
-varga_09,solution,3* r25,3* r25,3* r29,3* r29,3* r29,3* r29,3* r29,3* r28,3* r28,3* r27,3* r29,3* r29,3* r29,3* r29
-varga_09,blunt,lost r70,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r70,lost r70,lost r9,lost r70,lost r70,lost r9,lost r70
-varga_09,idle,lost r20 h9,lost r20 h9,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11
-varga_10,solution,3* r41,3* r47,3* r47,3* r47,3* r47,3* r47,3* r47,3* r39,3* r39,3* r48,3* r43,3* r44,3* r43,3* r44
-varga_10,blunt,lost r90,lost r19,lost r21,lost r21,lost r21,lost r21,lost r21,lost r90,lost r90,lost r20,lost r19,lost r19,lost r19,lost r19
-varga_10,idle,open r61,lost r19 h9,open r61 h9,open r61 h9,open r61 h9,open r61 h9,open r61 h9,open r61,open r61,open r61 h9,lost r21 h9,open r61 h9,lost r21 h9,lost r21 h9
+mission,test player,today,mapped,mapped_script_fights,standard,all_free,free_balanced,free_rusher,free_turtle,free_raider,free_veryEasy,free_easy,free_hardRules,noearly_balanced,noearly_rusher,noearly_turtle,noearly_raider
+foundations_01,solution,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5,3* r5
+foundations_01,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
+foundations_01,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+foundations_02,solution,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6,3* r6
+foundations_02,blunt,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80
+foundations_02,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+foundations_03,solution,1* r17,1* r17,1* r17,1* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,1* r17,2* r17,1* r17,2* r17,1* r17
+foundations_03,blunt,1* r17,1* r17,1* r17,1* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,1* r17,1* r17,1* r17,1* r17,1* r17
+foundations_03,idle,lost r17 h12,1* r17 h12,1* r17 h12,lost r17 h12,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,1* r17 h12,1* r17 h15,1* r17 h15,1* r17 h15,1* r17 h15
+foundations_04,solution,2* r23,2* r21,2* r21,2* r20,2* r20,2* r20,2* r20,2* r20,2* r20,2* r23,2* r23,1* r27,2* r20,2* r20,2* r20,2* r20
+foundations_04,blunt,2* r18,2* r18,2* r18,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r18,2* r18,2* r20,2* r17,2* r17,2* r17,2* r17
+foundations_04,idle,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44,lost r52 h44
+foundations_05,solution,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16,3* r16
+foundations_05,blunt,open r91,lost r36,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
+foundations_05,idle,lost r30 h20,lost r21 h20,lost r30 h20,lost r30 h20,open r61,open r61,open r61,open r61,open r61,open r61,open r61,lost r20,open r61,open r61,open r61,open r61
+foundations_06,solution,3* r17,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,2* r23,2* r23,lost r80,lost r80,lost r80,lost r80,lost r80
+foundations_06,blunt,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80
+foundations_06,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+foundations_07,solution,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7,3* r7
+foundations_07,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
+foundations_07,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+foundations_08,solution,3* r14,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,3* r14,3* r14,open r91,open r91,open r91,open r91,open r91
+foundations_08,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
+foundations_08,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+foundations_09,solution,3* r29,3* r33,3* r29,3* r29,3* r35,3* r35,3* r35,3* r35,3* r35,3* r33,3* r33,3* r32,3* r35,3* r35,3* r35,3* r35
+foundations_09,blunt,3* r31,3* r32,3* r31,3* r31,2* r38,2* r38,2* r38,2* r38,2* r38,3* r35,3* r35,3* r35,2* r38,2* r38,2* r38,2* r38
+foundations_09,idle,lost r33 h13,lost r34 h13,lost r33 h13,lost r33 h13,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+foundations_10,solution,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42,3* r42
+foundations_10,blunt,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76,lost r76
+foundations_10,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+alexander_01,solution,2* r27,2* r28,lost r24,lost r18,lost r23,lost r23,lost r23,lost r23,lost r23,lost r38,lost r38,lost r18,lost r22,lost r22,lost r23,lost r22
+alexander_01,blunt,3* r23,2* r30,3* r28,3* r29,1* r32,1* r32,1* r32,1* r32,1* r32,1* r38,1* r38,3* r24,3* r27,3* r23,2* r31,3* r23
+alexander_01,idle,lost r50,lost r50 h37,lost r50,lost r50,lost r50,lost r50,lost r50 h31,lost r50,lost r50 h32,lost r50,lost r50,lost r50 h13,lost r50,lost r44 h17,lost r50,lost r44 h17
+alexander_02,solution,3* r22,lost r28,lost r37,lost r27,lost r27,lost r27,lost r27,lost r27,lost r27,1* r36,1* r36,lost r24,1* r32,lost r26,lost r27,1* r32
+alexander_02,blunt,2* r27,lost r32,2* r31,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,2* r30,2* r30,1* r33,lost r10,lost r10,lost r10,lost r10
+alexander_02,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r31 h23,lost r60,lost r32 h24,lost r60,lost r60,lost r17 h10,lost r60,lost r22 h14,lost r60,lost r22 h14
+alexander_03,solution,1* r30,1* r34,2* r24,2* r24,2* r24,2* r24,2* r24,2* r24,2* r24,lost r25,lost r25,1* r31,1* r28,1* r28,2* r24,1* r28
+alexander_03,blunt,1* r32,1* r34,1* r37,1* r37,1* r37,1* r37,1* r37,1* r37,1* r37,1* r32,1* r32,lost r60,1* r37,lost r60,1* r37,1* r37
+alexander_03,idle,lost r60,lost r60 h34,lost r60 h34,lost r60 h34,lost r60 h34,lost r60 h34,lost r60 h29,lost r60,lost r60 h30,lost r60,lost r60,lost r60 h16,lost r60 h20,lost r60 h20,lost r60,lost r60 h20
+alexander_04,solution,3* r26,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r54,lost r80,lost r80,lost r80,lost r80
+alexander_04,blunt,3* r40,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r72,lost r80,lost r80,lost r80,lost r80
+alexander_04,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61 h10,open r61,open r61,open r61,open r61
+alexander_06,solution,3* r18,3* r22,3* r22,3* r22,3* r22,3* r22,3* r22,3* r22,3* r22,lost r14,lost r14,3* r18,3* r21,3* r21,3* r21,3* r21
+alexander_06,blunt,2* r37,1* r36,1* r33,1* r33,1* r33,1* r33,1* r33,1* r33,1* r33,lost r22,lost r22,lost r13,lost r28,lost r28,lost r28,lost r28
+alexander_06,idle,open r61 h7,lost r38 h7,lost r40 h7,lost r40 h7,lost r40 h7,lost r40 h7,lost r33 h7,lost r45 h7,lost r34 h7,lost r40 h7,lost r39 h7,lost r18 h7,lost r22 h7,lost r22 h7,lost r22 h7,lost r22 h7
+alexander_05,solution,3* r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r60,lost r60,lost r22,lost r20,lost r20,lost r20,lost r20
+alexander_05,blunt,3* r24,lost r28,lost r28,lost r28,lost r28,lost r28,lost r28,lost r28,lost r28,lost r60,lost r60,lost r27,lost r28,lost r28,lost r28,lost r28
+alexander_05,idle,lost r60,lost r46 h10,lost r46 h10,lost r46 h10,lost r46 h10,lost r46 h10,lost r43 h10,lost r46 h10,lost r46 h10,lost r33 h12,lost r33 h12,lost r38 h10,lost r46 h10,lost r43 h10,lost r46 h10,lost r46 h10
+alexander_07,solution,3* r23,2* r24,1* r31,1* r31,1* r31,1* r31,1* r31,1* r31,1* r31,3* r23,3* r23,2* r24,1* r31,2* r20,1* r31,2* r21
+alexander_07,blunt,3* r18,3* r17,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,2* r19,3* r18,3* r18,3* r18,3* r18
+alexander_07,idle,lost r60 h6,lost r53 h6,lost r60 h6,lost r60 h6,lost r60 h6,lost r60 h6,lost r34 h6,lost r60 h6,lost r55 h6,lost r60 h6,lost r60 h6,lost r49 h6,lost r60 h6,lost r26 h6,lost r60 h6,lost r55 h6
+alexander_08,solution,3* r22,3* r24,3* r23,3* r20,3* r20,3* r20,3* r20,3* r20,3* r20,3* r21,3* r21,3* r17,3* r20,3* r20,3* r20,3* r20
+alexander_08,blunt,lost r19,lost r19,2* r19,2* r19,3* r22,3* r22,3* r22,3* r22,3* r22,3* r21,3* r21,2* r36,3* r22,3* r22,3* r22,3* r22
+alexander_08,idle,lost r33 h12,lost r27 h15,lost r36 h15,lost r33 h12,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+alexander_09,solution,2* r48,lost r47,lost r47,lost r47,2* r45,2* r45,lost r32,2* r45,2* r45,lost r36,lost r36,lost r32,2* r45,lost r31,2* r45,2* r45
+alexander_09,blunt,lost r70,lost r70,lost r51,lost r51,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r28,lost r70,lost r70,lost r70,lost r70
+alexander_09,idle,open r61,open r61 h28,open r61 h28,open r61 h28,open r61 h28,open r61 h28,lost r41 h23,open r61 h32,lost r50 h24,open r61 h33,open r61 h31,lost r30 h10,lost r49 h14,lost r32 h14,lost r49 h14,lost r40 h14
+alexander_10,solution,3* r17,3* r18,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17
+alexander_10,blunt,2* r18,2* r20,2* r19,2* r19,2* r19,2* r19,2* r19,2* r19,2* r19,2* r19,2* r19,2* r21,2* r20,2* r20,2* r20,2* r20
+alexander_10,idle,open r61,lost r42 h31,lost r42 h31,lost r42 h31,lost r42 h31,lost r42 h31,lost r41 h26,lost r46 h35,lost r38 h27,lost r41 h36,lost r39 h34,lost r24 h13,lost r28 h17,lost r28 h17,lost r28 h17,lost r28 h17
+hannibal_01,solution,3* r40,2* r35,2* r34,2* r33,2* r33,2* r33,2* r33,2* r33,2* r33,3* r33,3* r33,2* r31,2* r33,2* r33,2* r33,2* r33
+hannibal_01,blunt,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
+hannibal_01,idle,lost r50,lost r39 h10,lost r39 h10,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3,lost r34 h4,lost r34 h4,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3,lost r32 h3
+hannibal_02,solution,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25
+hannibal_02,blunt,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80,lost r80
+hannibal_02,idle,lost r54 h21,lost r50 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21,lost r54 h21
+hannibal_03,solution,3* r26,3* r28,3* r28,3* r28,3* r28,3* r28,3* r28,3* r28,3* r28,3* r32,3* r32,3* r26,3* r28,3* r28,3* r28,3* r28
+hannibal_03,blunt,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+hannibal_03,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+hannibal_04,solution,3* r23,3* r24,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23
+hannibal_04,blunt,3* r16,3* r19,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r16,3* r16,3* r18,3* r16,3* r16,3* r18,3* r16
+hannibal_04,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r50 h27,lost r60,lost r51 h28,lost r60 h37,lost r60 h35,lost r37 h14,lost r60,lost r41 h18,lost r60,lost r41 h18
+hannibal_05,solution,3* r38,lost r23,lost r25,lost r25,lost r25,lost r25,lost r25,lost r25,lost r25,lost r28,lost r28,lost r25,lost r25,lost r17,lost r25,lost r25
+hannibal_05,blunt,2* r29,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70
+hannibal_05,idle,open r61,open r61 h29,open r61 h29,open r61 h29,open r61 h29,open r61 h29,lost r58 h24,open r61 h33,open r61 h25,open r61 h34,open r61 h32,lost r51 h11,open r61 h15,lost r49 h15,open r61 h15,open r61 h15
+hannibal_06,solution,3* r17,2* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17
+hannibal_06,blunt,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17,2* r17
+hannibal_06,idle,lost r24 h3,lost r15 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3,lost r24 h3
+hannibal_07,solution,3* r18,3* r22,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18
+hannibal_07,blunt,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9
+hannibal_07,idle,lost r25 h13,lost r27 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13,lost r25 h13
+hannibal_08,solution,3* r18,3* r17,3* r18,3* r19,3* r19,3* r19,3* r19,3* r19,3* r19,3* r18,3* r18,3* r19,3* r19,3* r19,3* r19,3* r19
+hannibal_08,blunt,lost r60,lost r12,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r60,lost r60,lost r14,lost r14,lost r14,lost r14,lost r14
+hannibal_08,idle,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2,lost r60 h2
+hannibal_09,solution,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14
+hannibal_09,blunt,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14,3* r14
+hannibal_09,idle,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
+hannibal_10,solution,3* r18,2* r30,lost r14,2* r23,2* r23,2* r23,2* r23,2* r23,2* r23,1* r29,1* r29,lost r8,2* r18,2* r18,3* r17,2* r18
+hannibal_10,blunt,lost r9,lost r8,lost r8,lost r8,lost r7,lost r7,lost r7,lost r7,lost r7,lost r7,lost r7,lost r6,lost r7,lost r7,lost r7,lost r7
+hannibal_10,idle,lost r12 h6,lost r10 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6,lost r7 h4,lost r11 h6,lost r11 h6,lost r11 h6,lost r11 h6
+caesar_01,solution,2* r47,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75
+caesar_01,blunt,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75,lost r75
+caesar_01,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+caesar_02,solution,2* r30,1* r38,1* r41,1* r41,1* r41,1* r41,1* r41,1* r41,1* r41,1* r40,1* r40,1* r40,1* r41,1* r41,1* r41,1* r41
+caesar_02,blunt,1* r40,lost r60,lost r29,lost r29,lost r29,lost r29,lost r29,lost r29,lost r29,lost r35,lost r35,lost r21,lost r29,lost r21,lost r29,lost r32
+caesar_02,idle,lost r60 h7,lost r39 h7,lost r39 h7,lost r39 h7,lost r39 h7,lost r39 h7,lost r34 h7,lost r60 h7,lost r35 h7,lost r42 h7,lost r41 h7,lost r27 h7,lost r35 h7,lost r27 h7,lost r60 h7,lost r28 h7
+caesar_03,solution,2* r34,lost r70,lost r70,lost r70,2* r49,2* r49,2* r49,2* r49,2* r49,2* r43,2* r43,2* r50,2* r49,2* r45,2* r49,2* r49
+caesar_03,blunt,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70
+caesar_03,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+caesar_19,solution,3* r25,lost r48,lost r48,lost r48,lost r48,lost r48,lost r48,lost r48,lost r48,lost r60,lost r60,lost r33,lost r48,lost r48,lost r48,lost r48
+caesar_19,blunt,lost r60,lost r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r20,lost r60,lost r60,lost r20,lost r20,lost r20,lost r20,lost r20
+caesar_19,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60 h46,lost r60,lost r60 h46,lost r60 h46,lost r60,lost r60,lost r60,lost r60 h46,lost r60,lost r60 h46,lost r60 h46
+caesar_05,solution,2* r35,lost r90,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r57,lost r57,lost r19,lost r82,lost r82,lost r53,lost r82
+caesar_05,blunt,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r14,lost r90,lost r24,lost r90,lost r24
+caesar_05,idle,lost r37 h12,lost r23 h16,lost r23 h12,lost r23 h12,lost r23 h12,lost r23 h12,lost r23 h12,lost r23 h12,lost r23 h12,lost r25 h12,lost r25 h12,lost r13 h5,lost r21 h8,lost r20 h8,lost r23 h12,lost r21 h8
+caesar_06,solution,2* r22,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r12,lost r12,lost r13,lost r14,lost r14,lost r15,lost r14
+caesar_06,blunt,1* r29,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r13,lost r13,lost r14,lost r13,lost r14
+caesar_06,idle,lost r50,lost r50,lost r50,lost r50,lost r50,lost r39 h32,lost r33 h26,lost r50,lost r35 h28,lost r50,lost r50,lost r19 h13,lost r23 h17,lost r25 h17,lost r50,lost r25 h17
+caesar_07,solution,3* r30,3* r25,3* r25,1* r32,2* r25,2* r25,2* r25,2* r25,2* r25,2* r25,2* r25,lost r17,2* r28,2* r28,2* r25,2* r28
+caesar_07,blunt,lost r14,lost r12,lost r12,lost r13,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r13,lost r12,lost r12,lost r12,lost r12
+caesar_07,idle,lost r47 h12,lost r29 h13,lost r18 h12,lost r21 h13,lost r20 h9,lost r20 h9,lost r22 h9,lost r20 h9,lost r20 h9,lost r17 h9,lost r17 h9,lost r14 h9,lost r25 h9,lost r24 h9,lost r25 h9,lost r24 h9
+caesar_08,solution,1* r35,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r51,lost r70,lost r70,lost r70,lost r70
+caesar_08,blunt,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r59,lost r70,lost r70,lost r70,lost r70
+caesar_08,idle,lost r39 h10,lost r42 h13,lost r43 h13,lost r39 h10,open r61,open r61,lost r38 h24,open r61,lost r39 h25,open r61,open r61,lost r36 h13,open r61,lost r37 h23,open r61,lost r37 h23
+caesar_09,solution,1* r29,lost r13,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r13,lost r13,lost r11,lost r13,lost r13,lost r12,lost r13
+caesar_09,blunt,lost r60,lost r11,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r12,lost r11,lost r11,lost r12,lost r13,lost r13,lost r12,lost r13
+caesar_09,idle,lost r25 h6,lost r24 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r25 h6,lost r15 h6,lost r17 h6,lost r17 h6,lost r17 h6,lost r17 h6
+caesar_10,solution,3* r27,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r25,3* r27,3* r27,3* r24,3* r27
+caesar_10,blunt,lost r21,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r90,lost r22,lost r22,lost r90,lost r90,lost r90,lost r90,lost r90
+caesar_10,idle,open r61,open r61,open r61,open r61,open r61 h43,open r61 h43,open r61 h36,open r61,open r61 h39,open r61 h46,open r61 h44,open r61 h23,open r61 h27,open r61 h27,open r61,open r61 h27
+genghis_01,solution,3* r27,2* r29,2* r29,lost r40,1* r33,1* r33,1* r33,1* r33,1* r33,1* r32,1* r32,lost r40,1* r33,1* r34,1* r33,1* r34
+genghis_01,blunt,lost r40,lost r40,lost r40,lost r40,lost r34,lost r34,lost r34,lost r34,lost r34,lost r40,lost r40,lost r37,lost r34,lost r40,lost r34,lost r40
+genghis_01,idle,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40
+genghis_02,solution,3* r6,3* r12,3* r12,lost r9,3* r12,3* r12,3* r12,3* r12,3* r12,3* r6,3* r6,3* r12,3* r12,3* r12,3* r12,3* r12
+genghis_02,blunt,lost r4,lost r4,lost r4,lost r4,lost r6,lost r6,lost r6,lost r6,lost r6,lost r6,lost r6,lost r4,lost r6,lost r6,lost r6,lost r6
+genghis_02,idle,lost r5 h3,lost r12 h10,lost r12 h10,lost r5 h3,lost r30 h28,lost r30 h28,lost r25 h23,lost r30,lost r26 h24,lost r30,lost r30,lost r12 h10,lost r16 h14,lost r16 h14,lost r30,lost r16 h14
+genghis_03,solution,3* r16,2* r23,lost r29,3* r19,3* r20,3* r20,3* r20,3* r20,3* r20,3* r44,3* r44,2* r22,3* r20,3* r20,3* r20,3* r20
+genghis_03,blunt,3* r16,lost r30,lost r28,lost r27,lost r45,lost r45,lost r45,lost r45,lost r45,3* r21,3* r21,2* r22,lost r45,lost r45,lost r45,lost r45
+genghis_03,idle,lost r18 h6,lost r24 h13,lost r25 h13,lost r18 h6,lost r45 h31,lost r45 h31,lost r45 h26,lost r45 h35,lost r45 h27,lost r45,lost r45,lost r45 h13,lost r45 h17,lost r45 h17,lost r45 h17,lost r45 h17
+genghis_04,solution,3* r20,1* r25,2* r20,1* r22,1* r22,1* r22,1* r22,1* r22,1* r22,2* r20,2* r20,3* r20,1* r22,1* r22,1* r22,1* r22
+genghis_04,blunt,3* r20,1* r23,2* r23,1* r24,1* r24,1* r24,1* r24,1* r24,1* r24,2* r23,2* r23,2* r22,1* r24,1* r24,1* r24,1* r24
+genghis_04,idle,lost r30,lost r30,lost r30,lost r30,lost r30,lost r30,lost r30 h29,lost r30,lost r30 h30,lost r30,lost r30,lost r29 h16,lost r30 h20,lost r30 h20,lost r30 h20,lost r30 h20
+genghis_05,solution,3* r11,3* r11,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12,3* r12
+genghis_05,blunt,2* r12,2* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13,1* r13
+genghis_05,idle,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,2* r31,lost r45,lost r45,2* r26 h22,2* r21,2* r21,2* r21,2* r21
+genghis_06,solution,3* r27,lost r60,lost r60,lost r60,3* r32,3* r32,2* r35,3* r32,2* r35,2* r46,2* r46,lost r31,3* r32,lost r31,3* r32,lost r31
+genghis_06,blunt,lost r60,lost r48,lost r48,lost r48,lost r52,lost r52,lost r47,lost r56,lost r48,lost r57,lost r55,lost r58,lost r38,lost r38,lost r38,lost r38
+genghis_06,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+genghis_07,solution,3* r15,2* r15,2* r15,3* r14,2* r20,2* r20,2* r20,2* r20,2* r20,3* r20,3* r20,lost r12,2* r18,2* r18,2* r18,2* r18
+genghis_07,blunt,2* r15,2* r15,2* r14,2* r15,3* r18,3* r18,3* r18,3* r18,3* r18,3* r15,3* r15,lost r14,3* r17,3* r17,3* r17,3* r17
+genghis_07,idle,lost r20 h5,lost r25 h12,lost r27 h12,lost r19 h5,lost r45 h30,lost r45 h30,lost r33 h25,lost r45 h34,lost r40 h26,lost r45 h35,lost r45 h33,lost r22 h12,lost r32 h16,lost r25 h16,lost r31 h16,lost r31 h16
+genghis_08,solution,3* r24,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r17,lost r17,lost r18,lost r18,lost r18,lost r18,lost r18
+genghis_08,blunt,lost r13,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r18,lost r18,lost r17,lost r17,lost r17,lost r17,lost r17
+genghis_08,idle,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10 h10,lost r10,lost r10,lost r10,lost r10
+genghis_09,solution,3* r53,lost r24,lost r25,lost r25,lost r25,lost r25,lost r25,lost r25,lost r25,lost r26,lost r26,lost r21,lost r27,lost r27,lost r25,lost r27
+genghis_09,blunt,lost r70,lost r23,lost r22,lost r22,lost r22,lost r22,lost r22,lost r22,lost r22,lost r22,lost r22,lost r17,lost r26,lost r22,lost r22,lost r22
+genghis_09,idle,open r61,lost r46 h31,lost r46 h31,lost r46 h31,lost r46 h31,lost r46 h31,lost r36 h26,lost r50 h35,lost r40 h27,lost r44 h36,lost r42 h34,lost r23 h13,lost r32 h17,lost r27 h17,lost r32 h17,lost r30 h17
+genghis_10,solution,1* r21,lost r17,1* r19,1* r19,1* r19,1* r19,1* r19,1* r19,1* r19,1* r19,1* r19,lost r13,1* r19,lost r18,1* r19,lost r18
+genghis_10,blunt,lost r14,lost r12,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r14,lost r12,lost r14,lost r14,lost r14,lost r14
+genghis_10,idle,lost r29 h18,lost r27 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r29 h18,lost r20 h14,lost r24 h18,lost r24 h18,lost r28 h18,lost r24 h18
+frederick_01,solution,3* r20,lost r20,lost r19,3* r20,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35,lost r35
+frederick_01,blunt,3* r14,lost r14,lost r11,3* r14,3* r19,3* r19,3* r19,3* r19,3* r19,3* r19,3* r19,2* r23,3* r19,3* r19,3* r19,3* r19
+frederick_01,idle,lost r18 h5,lost r26 h9,lost r24 h9,lost r18 h5,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9,lost r35 h9
+frederick_02,solution,3* r24,2* r22,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r24,3* r26,3* r26,2* r22,3* r24,2* r25,3* r24,2* r26
+frederick_02,blunt,lost r21,lost r16,lost r21,lost r21,lost r21,lost r21,lost r21,lost r21,lost r21,lost r23,lost r23,lost r15,lost r21,lost r18,lost r21,lost r18
+frederick_02,idle,lost r20 h4,lost r18 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r20 h4,lost r14 h4,lost r20 h4,lost r16 h4,lost r20 h4,lost r16 h4
+frederick_03,solution,3* r25,lost r23,2* r27,2* r27,2* r27,2* r27,2* r27,2* r27,2* r27,3* r24,3* r24,lost r26,2* r25,2* r25,2* r27,2* r25
+frederick_03,blunt,3* r26,lost r24,2* r26,2* r26,2* r26,2* r26,2* r26,2* r26,2* r26,3* r23,3* r23,lost r23,2* r25,2* r25,2* r26,2* r25
+frederick_03,idle,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15 h14,lost r15,lost r15,lost r15,lost r15
+frederick_04,solution,3* r25,lost r19,lost r36,lost r36,lost r36,lost r36,lost r36,lost r36,lost r36,3* r34,3* r34,2* r31,lost r36,lost r36,lost r36,lost r36
+frederick_04,blunt,2* r28,lost r24,2* r25,2* r25,2* r28,2* r28,2* r28,2* r28,2* r28,2* r34,2* r34,3* r29,3* r29,3* r29,3* r29,3* r29
+frederick_04,idle,lost r32 h19,lost r30 h19,lost r32 h19,lost r32 h19,lost r32 h19,lost r32 h19,lost r31 h19,lost r32 h19,lost r32 h19,lost r32 h19,lost r32 h19,lost r28 h15,lost r32 h19,lost r29 h16,lost r32 h19,lost r32 h19
+frederick_05,solution,2* r32,1* r35,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32,2* r32
+frederick_05,blunt,lost r14,lost r10,lost r14,1* r21,1* r21,1* r21,1* r21,1* r21,1* r21,lost r14,lost r14,1* r21,1* r21,1* r21,1* r21,1* r21
+frederick_05,idle,lost r20 h7,lost r21 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7,lost r20 h7
+frederick_06,solution,3* r19,1* r22,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,3* r19,3* r19,1* r20,2* r21,2* r21,2* r21,2* r21
+frederick_06,blunt,3* r19,1* r22,3* r20,3* r20,3* r20,3* r20,3* r20,3* r20,3* r20,3* r19,3* r19,1* r21,3* r20,3* r20,3* r20,3* r20
+frederick_06,idle,lost r50,lost r50 h32,lost r50 h32,lost r50 h32,lost r50 h32,lost r50 h32,lost r50 h27,lost r50 h36,lost r50 h28,lost r50,lost r50,lost r50 h14,lost r50 h18,lost r50 h18,lost r50 h18,lost r50 h18
+frederick_07,solution,3* r24,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r24,3* r24,lost r14,3* r23,lost r16,3* r23,lost r16
+frederick_07,blunt,lost r17,lost r15,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r16,lost r16,lost r16,lost r17,lost r16
+frederick_07,idle,lost r45,lost r45 h32,lost r45 h32,lost r45 h32,lost r45 h32,lost r45 h32,lost r31 h24,lost r45 h36,lost r32 h25,lost r45,lost r45,lost r18 h11,lost r45 h18,lost r22 h15,lost r45 h18,lost r22 h15
+frederick_08,solution,2* r21,2* r20,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21,2* r21
+frederick_08,blunt,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19,lost r19
+frederick_08,idle,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17,lost r17
+frederick_09,solution,3* r31,lost r14,lost r23,lost r26,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40
+frederick_09,blunt,lost r30,lost r22,lost r40,lost r23,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40,lost r40
+frederick_09,idle,lost r23 h4,lost r22 h11,lost r23 h11,lost r19 h4,lost r25 h11,lost r25 h11,lost r25 h11,lost r25 h11,lost r25 h11,lost r40 h18,lost r40 h18,lost r26 h11,lost r25 h11,lost r25 h11,lost r25 h11,lost r25 h11
+frederick_10,solution,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r30,3* r30,lost r29,2* r36,2* r37,2* r37,2* r37
+frederick_10,blunt,lost r16,lost r14,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r15,lost r16,lost r16,lost r16,lost r16,lost r16
+frederick_10,idle,lost r60 h46,lost r48 h34,lost r51 h34,lost r51 h34,lost r51 h34,lost r51 h34,lost r42 h28,lost r57 h38,lost r44 h29,lost r60 h38,lost r55 h37,lost r24 h15,lost r28 h19,lost r28 h19,lost r54 h19,lost r28 h19
+napoleon_01,solution,3* r38,lost r37,2* r44,2* r44,lost r50,lost r50,lost r48,lost r50,lost r50,lost r50,lost r50,lost r36,lost r50,lost r47,lost r50,lost r50
+napoleon_01,blunt,lost r21,lost r12,lost r22,lost r22,1* r42,1* r42,lost r32,1* r42,lost r43,lost r48,lost r50,lost r40,1* r42,lost r32,1* r42,lost r32
+napoleon_01,idle,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
+napoleon_02,solution,3* r15,lost r18,lost r18,lost r16,3* r17,3* r17,3* r17,3* r17,3* r17,2* r20,2* r20,3* r14,3* r17,3* r17,3* r17,3* r17
+napoleon_02,blunt,lost r40,lost r17,lost r18,lost r20,lost r39,lost r39,lost r35,lost r40,lost r40,lost r40,lost r40,lost r28,lost r40,lost r40,lost r40,lost r40
+napoleon_02,idle,lost r29 h6,lost r34 h13,lost r34 h13,lost r29 h6,lost r40,lost r40,lost r40 h25,lost r40,lost r40 h26,lost r40,lost r40,lost r36 h12,lost r40,lost r40 h16,lost r40,lost r40 h16
+napoleon_03,solution,3* r21,3* r23,3* r20,2* r20,2* r20,2* r20,2* r20,2* r20,2* r20,3* r21,3* r21,2* r20,2* r20,2* r20,2* r20,2* r20
+napoleon_03,blunt,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9
+napoleon_03,idle,lost r9 h4,lost r9 h4,lost r9 h4,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h4,lost r9 h4,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2,lost r9 h2
+napoleon_04,solution,3* r16,3* r22,3* r20,3* r16,3* r25,3* r25,3* r25,3* r25,3* r25,3* r26,3* r26,3* r21,3* r24,3* r24,3* r25,3* r23
+napoleon_04,blunt,lost r16,lost r12,lost r15,lost r16,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r24,lost r45,3* r21,lost r45,lost r18
+napoleon_04,idle,lost r14 h5,lost r19 h13,lost r22 h13,lost r14 h5,lost r37 h30,lost r37 h30,lost r32 h25,lost r45,lost r33 h26,lost r45,lost r45,lost r34 h27,lost r23 h16,lost r23 h16,lost r45,lost r23 h16
+napoleon_05,solution,3* r32,lost r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32,3* r32
+napoleon_05,blunt,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16,lost r16
+napoleon_05,idle,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13,lost r15 h13
+napoleon_06,solution,3* r27,lost r33,2* r30,3* r27,lost r31,lost r31,lost r32,lost r31,lost r32,3* r24,3* r24,lost r17,lost r31,lost r32,lost r31,lost r32
+napoleon_06,blunt,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r19,lost r19,lost r19,lost r18,lost r18,lost r18,lost r18
+napoleon_06,idle,lost r18 h6,lost r18 h13,lost r18 h13,lost r18 h6,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18,lost r18 h13,lost r18 h17,lost r18 h17,lost r18,lost r18 h17
+napoleon_07,solution,3* r21,lost r35,lost r35,lost r35,lost r35,lost r35,lost r31,lost r40,lost r32,lost r35,lost r35,lost r24,lost r27,lost r24,lost r40,lost r24
+napoleon_07,blunt,lost r32,lost r36,lost r28,lost r28,lost r28,lost r28,lost r28,lost r28,lost r28,lost r60,lost r60,lost r23,lost r28,lost r22,lost r28,lost r26
+napoleon_07,idle,lost r60,lost r60 h30,lost r60 h30,lost r60 h30,lost r60 h30,lost r60 h30,lost r60 h25,lost r60 h34,lost r60 h26,lost r60 h35,lost r60 h33,lost r60 h12,lost r60 h16,lost r51 h16,lost r60 h16,lost r57 h16
+napoleon_08,solution,3* r12,lost r13,2* r13,2* r13,2* r13,2* r13,2* r13,2* r13,2* r13,3* r12,3* r12,2* r12,2* r13,2* r13,2* r13,2* r13
+napoleon_08,blunt,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r29,lost r45,lost r33,lost r45,lost r45,lost r19,lost r20,lost r20,lost r20,lost r20
+napoleon_08,idle,lost r11 h3,lost r16 h10,lost r17 h10,lost r11 h3,lost r45,lost r45,lost r45 h25,lost r45,lost r45 h26,lost r45,lost r45,lost r45 h12,lost r45,lost r45 h16,lost r45,lost r45 h16
+napoleon_09,solution,3* r29,2* r37,2* r36,3* r31,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
+napoleon_09,blunt,lost r10,lost r16,lost r16,lost r10,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r17,lost r50,lost r50,lost r50,lost r50
+napoleon_09,idle,lost r16 h4,lost r18 h5,lost r20 h5,lost r16 h4,lost r50 h7,lost r50 h7,lost r50 h7,lost r50 h7,lost r50 h7,lost r50,lost r50,lost r50 h7,lost r50 h7,lost r50 h7,lost r50 h7,lost r50 h7
+napoleon_10,solution,3* r34,lost r25,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r32,lost r32,lost r36,lost r33,lost r33,lost r33,lost r33
+napoleon_10,blunt,lost r23,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r24,lost r23,lost r23,lost r23,lost r23
+napoleon_10,idle,lost r60,lost r29 h11,lost r29 h11,lost r29 h11,lost r29 h11,lost r29 h11,lost r26 h11,lost r29 h11,lost r27 h11,lost r33 h12,lost r31 h12,lost r21 h11,lost r24 h15,lost r24 h15,lost r30 h15,lost r24 h15
+foch_01,solution,3* r29,lost r18,lost r18,lost r18,lost r24,lost r24,lost r24,lost r24,lost r24,lost r18,lost r18,lost r21,lost r24,lost r24,lost r24,lost r24
+foch_01,blunt,lost r45,lost r40,lost r26,lost r26,lost r42,lost r42,lost r42,lost r42,lost r42,lost r45,lost r45,lost r45,lost r42,lost r42,lost r42,lost r42
+foch_01,idle,lost r23 h21,lost r45 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r23 h21,lost r19 h15,lost r22 h19,lost r22 h19,lost r23 h21,lost r22 h19
+foch_02,solution,3* r43,3* r42,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43,3* r43
+foch_02,blunt,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44,lost r44
+foch_02,idle,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12,lost r45 h12
+foch_03,solution,3* r31,lost r25,1* r45,1* r39,2* r39,2* r39,2* r41,2* r39,2* r38,2* r35,2* r35,lost r31,lost r28,lost r26,lost r55,lost r26
+foch_03,blunt,lost r13,lost r13,lost r13,lost r13,lost r31,lost r31,lost r26,lost r35,lost r27,lost r36,lost r34,lost r14,lost r18,lost r18,lost r18,lost r18
+foch_03,idle,lost r23 h9,lost r25 h9,lost r25 h9,lost r23 h9,lost r55 h9,lost r55 h9,lost r55 h9,lost r55 h9,lost r55 h9,lost r55,lost r55,lost r55 h9,lost r55 h9,lost r55 h9,lost r55 h9,lost r55 h9
+foch_04,solution,3* r43,3* r49,3* r49,2* r48,3* r49,3* r49,3* r49,3* r49,3* r49,3* r43,3* r43,lost r3,3* r49,3* r42,3* r49,3* r47
+foch_04,blunt,lost r30,lost r37,lost r37,lost r26,lost r50,lost r50,lost r47,lost r50,lost r48,lost r50,lost r50,lost r32,lost r50,lost r40,lost r50,lost r47
+foch_04,idle,lost r29 h22,lost r35 h27,lost r36 h29,lost r29 h22,lost r50 h43,lost r50 h43,lost r42 h31,lost r50,lost r43 h32,lost r50 h41,lost r50 h39,lost r27 h24,lost r45 h29,lost r31 h12,lost r50,lost r31 h12
+foch_05,solution,3* r32,lost r33,lost r34,lost r34,lost r38,lost r38,lost r38,lost r40,lost r40,2* r39,2* r39,lost r32,lost r41,lost r38,lost r41,lost r40
+foch_05,blunt,lost r25,lost r25,lost r25,lost r25,lost r35,lost r35,lost r33,lost r39,lost r33,lost r49,lost r47,lost r29,lost r33,lost r33,lost r33,lost r33
+foch_05,idle,lost r25 h24,lost r25 h24,lost r25 h24,lost r25 h24,lost r31,lost r31,lost r29,lost r35,lost r29,lost r37,lost r35,lost r25,lost r29,lost r29,lost r29,lost r29
+foch_06,solution,3* r47,lost r26,lost r27,lost r19,lost r22,lost r22,lost r22,lost r22,lost r22,3* r49,3* r49,lost r25,lost r22,lost r22,lost r22,lost r22
+foch_06,blunt,lost r30,lost r27,lost r32,lost r23,lost r50,lost r50,lost r40,lost r65,lost r50,lost r65,lost r34,lost r38,lost r50,lost r35,lost r65,lost r50
+foch_06,idle,lost r35 h22,lost r30 h12,lost r30 h12,lost r23 h5,lost r23 h5,lost r23 h5,lost r23 h5,lost r23 h5,lost r23 h5,lost r19 h6,lost r19 h6,lost r27 h5,lost r23 h5,lost r23 h5,lost r23 h5,lost r23 h5
+foch_07,solution,3* r34,1* r48,2* r45,2* r45,2* r58,2* r58,lost r60,2* r59,lost r60,3* r44,3* r44,lost r48,lost r60,lost r40,lost r60,lost r60
+foch_07,blunt,lost r47,lost r60,lost r60,2* r50,lost r60,lost r60,lost r50,lost r60,lost r50,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+foch_07,idle,lost r41 h26,lost r35 h15,lost r33 h15,lost r31 h8,lost r38 h8,lost r38 h8,lost r38 h8,lost r38 h8,lost r38 h8,lost r36 h9,lost r36 h9,lost r35 h8,lost r38 h8,lost r36 h8,lost r38 h8,lost r36 h8
+foch_08,solution,3* r25,2* r26,1* r32,3* r29,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r17,3* r16,3* r17,3* r17,3* r17,3* r17
+foch_08,blunt,lost r60,lost r60,lost r22,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+foch_08,idle,lost r19 h9,lost r22 h13,lost r23 h13,lost r19 h9,lost r54 h31,lost r54 h31,lost r32 h26,lost r60 h35,lost r33 h27,lost r60 h36,lost r60 h34,lost r29 h13,lost r40 h17,lost r23 h17,lost r60 h17,lost r23 h17
+foch_09,solution,3* r53,1* r62,2* r53,2* r53,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65
+foch_09,blunt,lost r37,lost r37,lost r37,lost r37,lost r43,lost r43,lost r65,lost r43,3* r56,2* r60,2* r60,lost r37,lost r65,lost r65,lost r65,lost r65
+foch_09,idle,open r61 h35,open r61 h35,open r61 h35,open r61 h35,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+foch_10,solution,3* r45,lost r33,lost r43,lost r43,lost r43,lost r43,lost r43,lost r43,lost r43,lost r12,lost r12,3* r37,3* r42,3* r42,3* r42,3* r42
+foch_10,blunt,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10,lost r10
+foch_10,idle,open r61,open r61 h31,open r61 h31,open r61 h31,open r61 h31,open r61 h31,lost r29 h24,open r61,open r61 h27,open r61 h35,open r61 h33,lost r48 h12,open r61,lost r20 h16,open r61,open r61 h16
+ike_01,solution,3* r32,lost r34,2* r35,2* r35,lost r44,lost r44,lost r41,lost r48,lost r41,2* r45,2* r43,lost r55,lost r41,lost r41,lost r41,lost r41
+ike_01,blunt,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
+ike_01,idle,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
+ike_02,solution,3* r42,3* r46,3* r44,3* r44,3* r44,3* r44,3* r44,3* r44,3* r44,3* r39,3* r39,3* r44,3* r44,3* r44,3* r44,3* r44
+ike_02,blunt,lost r55,2* r40,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,3* r44,3* r44,lost r55,lost r55,lost r55,lost r55,lost r55
+ike_02,idle,lost r55,lost r55 h30,lost r55 h30,lost r55 h30,lost r55 h30,lost r55 h30,lost r55 h25,lost r55 h34,lost r55 h26,lost r55 h35,lost r55 h33,lost r31 h12,lost r55 h16,lost r55 h16,lost r55 h16,lost r55 h16
+ike_03,solution,3* r18,2* r21,2* r21,3* r18,2* r44,2* r44,2* r39,2* r47,lost r39,lost r55,lost r55,lost r55,2* r30,lost r29,2* r29,lost r29
+ike_03,blunt,lost r13,lost r15,lost r14,lost r13,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r18,lost r55,lost r15,lost r55,lost r15
+ike_03,idle,lost r14 h7,lost r18 h11,lost r18 h11,lost r14 h7,lost r41 h29,lost r41 h29,lost r32 h24,lost r53 h33,lost r33 h25,lost r55 h34,lost r55 h32,lost r28 h11,lost r27 h15,lost r23 h15,lost r35 h15,lost r23 h15
+ike_04,solution,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31,3* r31
+ike_04,blunt,3* r50,3* r52,3* r51,3* r51,3* r55,3* r55,3* r55,3* r55,3* r55,3* r58,3* r58,3* r54,3* r55,3* r55,3* r55,3* r55
+ike_04,idle,open r61,open r61 h32,open r61 h32,open r61 h32,open r61 h32,open r61 h32,open r61 h27,open r61,open r61 h28,open r61 h37,open r61 h35,open r61 h14,open r61 h18,open r61 h18,open r61,open r61 h18
+ike_05,solution,3* r27,2* r31,lost r40,lost r37,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65
+ike_05,blunt,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65
+ike_05,idle,open r61,open r61 h39,open r61 h39,open r61 h39,open r61 h35,open r61 h35,open r61 h30,open r61,open r61 h31,open r61,open r61,open r61 h17,open r61 h21,open r61 h21,open r61,open r61 h21
+ike_06,solution,3* r46,lost r20,2* r47,3* r46,lost r65,lost r65,lost r38,lost r65,lost r35,lost r65,lost r65,lost r37,lost r65,lost r65,lost r65,lost r65
+ike_06,blunt,lost r11,lost r12,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11,lost r11
+ike_06,idle,lost r27 h13,lost r29 h15,lost r29 h15,lost r27 h13,lost r37 h33,lost r37 h33,lost r32 h28,lost r53 h37,lost r33 h29,lost r42 h38,lost r40 h36,lost r23 h18,lost r24 h19,lost r24 h19,lost r26 h19,lost r24 h19
+ike_07,solution,3* r26,3* r22,3* r22,3* r18,3* r18,3* r18,3* r18,3* r18,3* r18,3* r19,3* r19,3* r19,3* r18,3* r18,3* r18,3* r18
+ike_07,blunt,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70,lost r70
+ike_07,idle,open r61,open r61 h9,open r61 h9,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2
+ike_08,solution,3* r24,lost r34,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+ike_08,blunt,lost r60,lost r44,lost r43,lost r43,lost r43,lost r43,lost r38,lost r47,lost r39,lost r50,lost r48,lost r25,lost r29,lost r29,lost r29,lost r29
+ike_08,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+ike_09,solution,3* r14,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r10,lost r10,lost r9,lost r9,lost r9,lost r9,lost r9
+ike_09,blunt,lost r10,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r28,lost r50,lost r10,lost r10,lost r50,lost r50,lost r50,lost r50,lost r50
+ike_09,idle,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50,lost r50
+ike_10,solution,3* r50,3* r51,2* r80,2* r80,2* r77,2* r77,2* r77,2* r77,2* r77,lost r35,lost r35,3* r50,2* r77,2* r77,2* r77,2* r77
+ike_10,blunt,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91,open r91
+ike_10,idle,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2,open r61 h2
+varga_01b,solution,3* r21,lost r16,3* r23,3* r21,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45
+varga_01b,blunt,3* r22,lost r8,3* r22,3* r22,lost r45,lost r45,lost r45,lost r45,lost r45,2* r44,2* r44,2* r43,lost r45,lost r45,lost r45,lost r45
+varga_01b,idle,lost r7 h7,lost r10 h10,lost r10 h10,lost r7 h7,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45
+varga_02,solution,3* r35,3* r29,3* r38,3* r38,2* r42,2* r42,2* r42,2* r42,2* r42,3* r38,3* r38,3* r40,2* r42,2* r42,2* r42,2* r42
+varga_02,blunt,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60
+varga_02,idle,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60 h27,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60,lost r60 h18,lost r60,lost r60
+varga_03,solution,3* r39,2* r55,2* r43,3* r39,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
+varga_03,blunt,lost r55,lost r43,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,2* r46,2* r46,lost r55,lost r55,lost r55,lost r55,lost r55
+varga_03,idle,lost r20 h10,lost r20 h14,lost r23 h14,lost r20 h10,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
+varga_04,solution,3* r33,lost r24,lost r23,3* r33,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
+varga_04,blunt,lost r36,lost r23,lost r27,lost r36,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
+varga_04,idle,lost r19 h10,lost r15 h13,lost r21 h14,lost r19 h10,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24,lost r55 h24
+varga_05,solution,3* r24,2* r29,2* r30,3* r25,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45
+varga_05,blunt,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45,lost r45
+varga_05,idle,lost r45,lost r45 h33,lost r45 h33,lost r45 h33,lost r45 h33,lost r45 h33,lost r45 h32,lost r45,lost r45 h33,lost r45,lost r45,lost r45 h19,lost r45 h19,lost r38 h23,lost r45,lost r45 h23
+varga_06,solution,3* r45,2* r48,3* r45,3* r45,2* r52,2* r52,lost r65,2* r52,lost r65,3* r46,3* r46,lost r65,lost r65,lost r65,lost r65,lost r65
+varga_06,blunt,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65,lost r65
+varga_06,idle,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61,open r61
+varga_07,solution,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23,3* r23
+varga_07,blunt,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55
+varga_07,idle,lost r32 h9,lost r26 h12,lost r36 h13,lost r32 h9,lost r54 h32,lost r54 h32,lost r41 h27,lost r55 h36,lost r42 h28,lost r55 h37,lost r55 h35,lost r35 h14,lost r40 h18,lost r32 h18,lost r41 h18,lost r32 h18
+varga_08,solution,3* r20,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r25,3* r21,3* r21,3* r28,3* r25,3* r25,3* r25,3* r25
+varga_08,blunt,lost r55,lost r34,lost r34,lost r34,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r55,lost r35,lost r55,lost r55,lost r55,lost r55
+varga_08,idle,lost r55,lost r55 h29,lost r55 h29,lost r55 h29,lost r55 h29,lost r55 h29,lost r55 h24,lost r55,lost r55 h25,lost r55 h34,lost r55 h32,lost r55 h11,lost r55 h15,lost r55 h15,lost r55,lost r55 h15
+varga_09,solution,3* r25,3* r25,3* r25,3* r25,3* r29,3* r29,3* r29,3* r29,3* r29,3* r28,3* r28,3* r27,3* r29,3* r29,3* r29,3* r29
+varga_09,blunt,lost r70,lost r10,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r9,lost r70,lost r70,lost r9,lost r70,lost r70,lost r9,lost r70
+varga_09,idle,lost r20 h9,lost r19 h10,lost r20 h11,lost r20 h9,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11,open r61 h11
+varga_10,solution,3* r41,3* r43,3* r47,3* r47,3* r47,3* r47,3* r47,3* r47,3* r47,3* r39,3* r39,3* r48,3* r43,3* r44,3* r43,3* r44
+varga_10,blunt,lost r90,lost r19,lost r19,lost r19,lost r21,lost r21,lost r21,lost r21,lost r21,lost r90,lost r90,lost r20,lost r19,lost r19,lost r19,lost r19
+varga_10,idle,open r61,lost r19 h9,lost r19 h9,lost r19 h9,open r61 h9,open r61 h9,open r61 h9,open r61 h9,open r61 h9,open r61,open r61,open r61 h9,lost r21 h9,open r61 h9,lost r21 h9,lost r21 h9

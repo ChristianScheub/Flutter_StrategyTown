@@ -275,7 +275,7 @@ index 0a6eb5c0..887fb697 100644
 +
 +const quietWithOrders = ScriptedAgent(SeatRole.guard);
 diff --git a/packages/game_core/lib/src/agents/turn_orchestrator.dart b/packages/game_core/lib/src/agents/turn_orchestrator.dart
-index 28048aa8..2d3ca400 100644
+index 28048aa8..32677381 100644
 --- a/packages/game_core/lib/src/agents/turn_orchestrator.dart
 +++ b/packages/game_core/lib/src/agents/turn_orchestrator.dart
 @@ -13,6 +13,8 @@ import 'scripted/scripted_agents.dart';
@@ -287,13 +287,14 @@ index 28048aa8..2d3ca400 100644
  import 'neural/neural_agent.dart';
  import 'rule_based/rule_based_agent.dart';
  import 'package:game_core/src/models/engine_log.dart';
-@@ -28,6 +30,17 @@ class TurnOrchestrator {
+@@ -28,6 +30,18 @@ class TurnOrchestrator {
    /// How many times an agent threw while playing its turn (for the tournament tool).
    static int agentErrors = 0;
  
 +  static int? releaseRound;
 +  static int? graceRound;
-+  static bool keepAssault = false;
++  static bool keepAssault = false, assaultWaits = false, nearCloser = false;
++  static final Map<String, int> startNear = {};
 +  static final Set<String> woken = {};
 +  static final Map<String, int> startCount = {}, wokenBy = {};
 +  static bool releaseForget = false, releaseKeepsOrders = false;
@@ -305,7 +306,7 @@ index 28048aa8..2d3ca400 100644
    late final PlayerAgent Function(String playerId) _agentFactory;
    final Map<String, PlayerAgent> _agents = {};
  
-@@ -145,10 +158,60 @@ class TurnOrchestrator {
+@@ -145,10 +159,70 @@ class TurnOrchestrator {
        // A scripted side of a mission has no memory: it is not kept among the agents.
        final role = current.scenario?.seats[id];
        try {
@@ -316,12 +317,22 @@ index 28048aa8..2d3ca400 100644
 +          final mine = [for (final u in current.units) if (u.ownerID == id && u.isCombatUnit) u];
 +          startCount.putIfAbsent(id, () => mine.length);
 +          final foes = [for (final u in current.units) if (u.ownerID != id && u.isCombatUnit && DiplomacyRules.atWar(current, id, u.ownerID)) u.position];
++          var nearest = 1 << 20;
++          for (final u in mine) { for (final f in foes) { final d = f.manhattanDistance(u.position); if (d < nearest) nearest = d; } }
++          startNear.putIfAbsent(id, () => nearest);
 +          if (!woken.contains(id)) {
 +            if (mine.length < startCount[id]! || mine.any((u) => u.currentHealth < u.maxHealth)) { woken.add(id); wokenBy['struck'] = (wokenBy['struck'] ?? 0) + 1; }
-+            else if (mine.any((u) => foes.any((f) => f.manhattanDistance(u.position) <= 5))) { woken.add(id); wokenBy['near'] = (wokenBy['near'] ?? 0) + 1; }
++            else if (nearest <= (nearCloser && startNear[id]! <= 5 ? startNear[id]! - 1 : 5)) { woken.add(id); wokenBy['near'] = (wokenBy['near'] ?? 0) + 1; }
 +            else if (state.turn >= graceRound!) { woken.add(id); wokenBy['round'] = (wokenBy['round'] ?? 0) + 1; }
 +          }
 +          free = woken.contains(id);
++          if (free && assaultWaits && role.name == 'assault') {
++            // The side storms once its quiet start is over.
++            scriptedAgentFor(role).playTurn(session);
++            current = session.real;
++            yield current;
++            continue;
++          }
 +          if (!free) {
 +            (releaseKeepsOrders ? quietWithOrders : quietAgent).playTurn(session);
 +            current = session.real;
