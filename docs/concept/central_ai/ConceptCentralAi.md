@@ -43,17 +43,17 @@ The game has two computer players today. The **central AI** plays the free game,
 tuned for a long time. A small **script AI** plays 233 of the 237 computer sides of the campaign. It fights with its own, much
 simpler code, so the same situation plays out differently in a mission than on a free map.
 
-This concept makes the central AI the only one. A mission hands it a short **directive**: level and play style, a quiet start,
-and a few **orders** ("hold this ford until round 20"). A unit without an order plays exactly as on the free map, decided by the
-same code. The script AI is deleted at the end.
+This concept makes the central AI the only one. A mission hands it a short **directive**: a quiet start and a few **orders** ("hold this
+ford until round 20"), and picks its level and play style. A unit without an order plays as on the free map, decided by the same code.
+Target choice then exists once. Marching under an order stays a small piece of its own, because free marching gathers and waits and an
+order does not. The script AI is deleted at the end.
 
-The code of the computer players moves out of the engine into a package of its own, `game_ai`, with layers that CI checks. The
-engine then knows the computer players only through one small interface.
+There are two tracks, each with its own Go. **Track A, one AI for all missions:** measure, share the target choice, orders, three pilot
+missions, then the campaign chapter by chapter. The free game does not change by a single move. **Track B, the AI as a package:** the code of
+the computer players leaves the engine and becomes `game_ai`, with layers that CI checks. It is decided after the pilot.
 
-Cost: eight stages (section 16). Only one small, separate stage changes the free game: rivals without a city. After the groundwork
-three pilot missions show whether the idea works in play; only then the code moves into its package and the campaign follows chapter by
-chapter. By a trial about 60 of the 100 missions need rework (section 21.1). The largest risks are an unnoticed change of the free game
-and missions that become unfair (section 14).
+Cost: by a trial 61 of the 100 missions need rework (section 21.1). The largest risks are missions that become unfair and, later, that
+a change of the AI moves finished missions (section 14). Before any Go the owner should play the pilots in a trial build.
 
 ### 1.2 In plain words
 
@@ -123,7 +123,7 @@ How the code hangs together (measured with [`analysis/layers.py`](analysis/layer
 The campaign has its ten chapters with 100 missions and is still young enough to be converted; the owner asked for one clean code base with
 consistent behaviour before more missions and more autopilot features are built. Two other concepts (language model opponent,
 multiplayer) will call the computer players: one clean entry saves both of them work. The number of changes to `agents/` has
-dropped, so a large move is possible.
+dropped lately (a weak sign: it covers three days with a weekend).
 
 ## 3. Goals, non-goals, constraints and principles
 
@@ -132,13 +132,14 @@ dropped, so a large move is possible.
 - One code base for every computer opponent, which behaves the same everywhere.
 - A mission describes *what* a side wants (orders, level, style), never *how* to fight.
 - Clear modules with one direction of dependencies, checked by CI.
-- Every piece of tactics exists once and is used by free play, orders and autopilots alike.
+- What to strike, and from which tile, is decided in one place for free play, orders and autopilots. (Marching under an order remains a
+  second, small implementation by design, see 11.1.)
 
 **Non-goals** (explicitly out of scope, so nobody has to ask)
 
 - Making the central AI stronger or re-tuning levels, styles, research or speed.
 - A new AI technique (behaviour trees, planners, search). See A-03.
-- More enemy cities in missions (owner, D-06).
+- More enemy cities in missions (owner, D-06), neither placed by authors nor founded by the AI (D-22).
 - Making missions harder. The aim is about today's difficulty; a mission that ends up a little harder is accepted (owner, D-05).
 - Undoing the remaining import cycle between `models`, `rules` and `commands` (126 files without the AI).
 - New screens or settings for the player.
@@ -147,7 +148,7 @@ dropped, so a large move is possible.
 
 | ID | Constraint | Source |
 |---|---|---|
-| C-01 | The free game, the scenarios and the autopilots play move for move as before in every stage but stage 3 (determinism check green without the label `game-change`). | `CLAUDE.md` |
+| C-01 | The free game, the scenarios and the autopilots play move for move as before in every stage (determinism check green without the label `game-change`). | `CLAUDE.md` |
 | C-02 | The weights of the network and its input (`Observation`, 54 numbers) stay as they are. `agents/neural/`, `tool/train_es.dart` and `tool/saves/*` are not edited without the owner's word. | [`docs/ai/README.md`](../../ai/README.md); see Q-01 |
 | C-03 | A mission stays winnable: its model solution wins with the same number of stars. Waiting never wins. | campaign checklist, [C-05 of the campaign](../campaign_lives/ConceptCampaignLives.md) |
 | C-04 | Saved games of the free game and of missions that are not converted load and play on. | campaign C-04 |
@@ -157,8 +158,8 @@ dropped, so a large move is possible.
 
 **Guiding principles** (the few rules that keep the design coherent when details change; testable where possible)
 
-1. **Without an order, as on the free map.** The same situation gives the same commands. Tested by playing one situation twice
-   (section 17).
+1. **Without an order, as on the free map.** The same situation gives the same commands. Tested with expectations
+   ("enemy beside me: attack") and by playing one situation twice (section 17).
 2. **Orders say what, the AI knows how.** No order carries a tactical parameter beyond its place and its leash.
 3. **One mechanism per idea.** "Until", "quiet start" and "release" are one latch, not three features (6.2.3).
 4. **Facts below, decisions above.** A layer imports only its own layer and those below. A script checks it.
@@ -170,16 +171,16 @@ dropped, so a large move is possible.
 | ID | Requirement | Priority | Source / decision |
 |---|---|---|---|
 | R-01 | The computer players are called in one way: `playTurn(session, directive)`, for free game, mission and autopilot. | MUST | D-01, D-08 |
-| R-02 | A unit without an order of a directed side gives the same commands as in a free game with the same state, level, style and memory. Two rules of the engine for mission sides stay and are not part of this: their technologies count only with a library, and they are never eliminated. | MUST | D-02 |
+| R-02 | A unit without an order of a directed side gives the same commands as in a free game with the same state, level, style and memory. Three things are not part of this: a side without a city judges from its army (D-20), and two rules of the engine for mission sides stay (their technologies count only with a library, and they are never eliminated). | MUST | D-02 |
 | R-03 | Orders: Stand, Hold (with a leash), Assault, Advance, Flee, Protect, Free. The first that applies to a unit counts. | MUST | D-03 |
 | R-04 | An order can be limited by `when` (while a condition holds) and `until` (ends for good). | MUST | D-03, D-09 |
 | R-05 | A unit with an order cannot be commanded by any other part of the AI. The session refuses such a command. | MUST | D-12 |
 | R-06 | Each directed side has a quiet start of 8 rounds (proposal), which ends early when an enemy attacks it or comes close. A mission can set another length or none. | MUST | D-04 |
-| R-07 | A mission sets level and style per side. Without them the side plays Medium and chooses its style itself. | MUST | D-07 |
-| R-08 | The economy of a directed side runs from the start, from the release or never. | SHOULD | D-03 |
+| R-07 | A mission sets level (Medium, Hard, Very hard) and style per side. Without them the side plays Medium and chooses its style itself. | MUST | D-07, D-21 |
+| R-08 | A directed side has no economy unless the mission says so (from the start or from the release). It never founds a city. | MUST | D-03, D-22 |
 | R-09 | A directed side sees the whole map; stealth units stay hidden from it. | MUST | D-05 |
 | R-10 | A directed side neither offers nor accepts diplomacy: alliances and wars are the mission's. | MUST | D-03 |
-| R-11 | A side without a city chooses its target from where its army stands and attacks only when strong enough. | MUST | D-14 |
+| R-11 | A directed side without a city chooses its target from where its army stands and attacks only when strong enough. | MUST | D-20 |
 | R-12 | The stars of a converted mission are kept. | MUST | D-18 |
 | R-13 | The combat autopilot and "AI defends" use the same directive (`reserved`, `defendOnly`). | MUST | D-01 |
 
@@ -189,7 +190,7 @@ Non-functional requirements (determinism, performance, compatibility with saves,
 |---|---|---|
 | N-01 | The determinism check covers missions and the combat autopilot, not only free games. | MUST |
 | N-02 | No new saved field. New values only where names are saved already (`ObjectiveState.fired`, `ScenarioState.seats`). | MUST |
-| N-03 | A round of a mission costs at most half more than today (proposal). Measured in the trial on a development machine: 1.35 → 1.40 ms per round with the model solution, 0.59 → 0.78 ms with an idle player. | SHOULD |
+| N-03 | The computer turns of a finale stay under 3 s in the release web build with the CPU slowed 4 times: [N-01 of the campaign](../campaign_lives/ConceptCampaignLives.md). Measured in the pilot and for each finale. First sign from the trial (`mapped`, development machine): 1.34 → 1.43 ms per round with the model solution, 0.58 → 0.79 ms with an idle player; finales 0.7 to 8.1 ms, at most about twice today's. | MUST |
 | N-04 | Free game: no measurable change of the time per round (`speedup-guard`). | MUST |
 | N-05 | Nothing in the engine, the missions or the backend imports a file of the AI below its public library. | MUST |
 | N-06 | No import cycle inside `game_ai`; no import against the order of its layers. | MUST |
@@ -206,14 +207,14 @@ Non-functional requirements (determinism, performance, compatibility with saves,
 | Directed side | A computer side of a mission that the central AI plays under a directive. |
 | Brief | The parameters a mission sets for one directed side (`SideBrief`). |
 | Latch | A saved mark that something has happened once. Stays set when the condition is no longer true. |
-| Quiet start | The first rounds of a mission, in which a side without other orders only stands and shoots back. |
+| Quiet start | The first rounds of a mission, in which units without an order stand still and hold their fire until the player attacks, comes near or time is up. |
 | Released | A side is released in a turn when its quiet start is over and no order for the whole side applies. A question to the state, not a mark of its own. |
 | Post, leash | The area of a `Hold` order, and how many tiles a unit may leave it to strike. A "guard" is a `Hold` with a leash. |
 | Lock | The refusal of commands for units that somebody else steers. |
 | Port | An interface the engine defines and another package fills in. |
 | Dials | The numbers and switches of a level or style (`AiProfile`, `StrategyKnobs`). |
 | Setting | The *names* of level and style of one side (`AiSetting`). The engine knows settings, only the AI knows dials. |
-| Medium, Hard, Adaptive AI | Levels by their menu names: `AiDifficulty.medium`, `hardRules`, `hard`. The last one is the rule AI steered by the network. |
+| Medium, Hard, Very hard, Adaptive AI | Levels by their menu names: `AiDifficulty.medium`, `hardRules`, `mediumEnhanced`, `hard`. The last one is the rule AI steered by the network. |
 | "AI defends" | The combat autopilot that starts nothing away from home (`defendOnly`). |
 | Whole side by computer | The autopilot "Full": the central AI plays the human's side. |
 | Model solution, blunt, idle | The three test players of a mission: a written plan that wins, one that simply attacks, one that does nothing. |
@@ -231,9 +232,10 @@ Every turn of a computer player has two inputs:
 ```dart
 /// What a computer player is told for one turn. Worked out from the game each turn, never saved.
 final class AiDirective {
-  final AiSetting setting;              // level and play style
   final bool economy;                   // may it build, train, research and trade this turn? (worked out from the brief)
+  final bool expansion;                 // may it found cities? Never in a mission
   final bool diplomacy;                 // may it offer and accept treaties?
+  final bool fieldArmy;                 // a side that may have no city: it judges from where its army stands (6.5)
   final Map<String, Behaviour> orders;  // unit id -> what it does this turn
   final Behaviour otherwise;            // what the units without an order do: Free as a rule
   final Set<String> reserved;           // units somebody else steers (the player's own, on autopilot)
@@ -241,29 +243,28 @@ final class AiDirective {
 }
 ```
 
-| Who calls | Level, style | Economy | Diplomacy | Orders | Otherwise | Reserved | Defend only |
-|---|---|---|---|---|---|---|---|
-| Free game, scenario | from the menu | yes | yes | none | Free | none | no |
-| Mission | from the mission, else Medium | by the brief | no | from the mission | Free, or as the brief says | none | no |
-| Combat autopilot | Hard, as today | no | no | none | Free | units the player steers | the player's choice |
-| Whole side by computer | chosen by the player | yes | yes | none | Free | none | no |
+| Who calls | Level, style | Economy | Expansion | Diplomacy | Field army | Orders | Otherwise | Reserved | Defend only |
+|---|---|---|---|---|---|---|---|---|---|
+| Free game, scenario | from the menu | yes | yes | yes | no | none | Free | none | no |
+| Mission | from the mission, else Medium | by the brief | no | no | yes | from the mission | Free, or as the brief says | none | no |
+| Combat autopilot | Hard, as today | no | no | no | no | none | Free | units the player steers | the player's choice |
+| Whole side by computer | chosen by the player | yes | yes | yes | no | none | Free | none | no |
+
+Level and style are not in the directive. They decide **who** plays: `CentralPlayers` picks the agent for the setting of the seat, and a changed
+setting gives a new agent with an empty memory, as today. The directive says **how** that agent plays this turn. What the side sees belongs to
+the situation: the session of a directed side is opened with `AgentSession(real, playerId, ignoresFog: true)` (6.6).
 
 `RuleBasedAgent` asks in 24 places today whether it sees a `CombatSession`. Each of them becomes one question to the directive:
 
 | Part of the turn | Field |
 |---|---|
 | Treaties (`DiplomacyModule`) | `diplomacy` |
-| Events that need a decision, capital, saving up for purchases, trade, hunt, research, hacking, defence works, fortifying, training on land and in the air, expansion, economy, exploring, ruins, upgrades | `economy` |
+| Settlers and new cities (`ExpansionModule`, training of settlers) | `expansion` |
+| Events that need a decision, capital, saving up for purchases, trade, hunt, research, hacking, defence works, fortifying, training on land and in the air, economy, exploring, ruins, upgrades | `economy` |
 | The parts of missiles, covert actions and fleet that build or train (`combatOnly` today) | `economy` |
 | Military, siege, flying, firing missiles, covert strikes, sea lift with existing ships, getting out of danger, leaving foreign land | always, for units under Free |
 | Plan without campaigns (`AiPlan.defendingOnly`) | `defendOnly` |
 | Better sight of a level (`visionBonus`) | none: it belongs to the session (11.4) |
-
-`setting` decides **who** plays, the other fields **how**. `CentralPlayers` picks the agent for the setting; a changed setting gives a new
-agent with an empty memory, as today. The agent itself never reads it, so its dials have one source.
-
-`AiSetting` is the pair of names (`AiDifficulty level`, `Doctrine? style`). What the side sees belongs to the situation, not to the
-directive: the session of a directed side is opened with `AgentSession(real, playerId, ignoresFog: true)` (6.6).
 
 A turn then runs in four steps, in every mode:
 
@@ -275,13 +276,16 @@ A turn then runs in four steps, in every mode:
    diplomacy, no free unit) is step 4 skipped, plan included. So a side whose soldiers all hold a wall can still build and train. A unit
    trained this turn gets its order next turn.
 
+One function outside the brain does steps 1 to 3 and then calls the brain: `DirectedTurn.play(agent, session, directive)`. `CentralPlayers` and
+the combat autopilot both go through it. No brain has to know orders or locks, so none, present or future, can ignore them.
+
 ### 6.2 Rules
 
 #### 6.2.1 Orders
 
 | Order | Meaning | Status |
 |---|---|---|
-| `Stand()` | Stays on its tile and strikes what it reaches from there. | new as an order; today the role `guard` |
+| `Stand({holdFire = false})` | Stays on its tile and strikes what it reaches from there; with `holdFire` it does nothing. | new as an order; today the role `guard` |
 | `Hold(area, {leash = 0})` | Goes to the area and stays in it. Strikes what it reaches from a tile of the area or, with a leash, from a tile at most that far outside; then it goes back. | exists; may step to strike (new), leash (new) |
 | `Assault()` | Storms the nearest enemy, through walls if need be. | exists |
 | `Advance(area)` | Marches to the area and fights what is in reach on the way. | exists |
@@ -302,7 +306,7 @@ The orders differ in four values only. So there is **one** executor and a table,
 
 | Order | Goal | May stand | Strikes | Without a target |
 |---|---|---|---|---|
-| Stand | own tile | own tile | everything in reach | stays |
+| Stand | own tile | own tile | everything in reach, or nothing | stays |
 | Hold | area | the way to it, then area + leash | everything reachable from there | goes to the area, or back to it |
 | Assault | nearest enemy | anywhere | everything in reach | goes for the goal, breaches walls |
 | Advance | area | anywhere | everything in reach | goes to the area |
@@ -325,12 +329,13 @@ what 105 triggers do by hand today:
 | Written in the mission | What the engine makes of it |
 |---|---|
 | `Order(side, Hold(post), id: 'ford', until: X)` | trigger `until:ford` with the condition X and no effect; the order applies while it has not fired |
-| `quietRounds: 8, near: 5` | trigger `quiet:<side>` with `AnyOf([SideStruck(side), EnemyNear(side, 5), RoundReached(9)])` and no effect; until it fires, units without an order stand |
+| `quietRounds: 8, near: 5` | trigger `quiet:<side>` with `AnyOf([SideStruck(side), EnemyNear(side, 5), RoundReached(9)])` and no effect; until it fires, units without an order stand and hold their fire |
 
-The **quiet start** thus has no code of its own in the AI: while it lasts, `otherwise` is `Stand` instead of `Free`. Three rules
-follow:
+The **quiet start** thus has no code of its own in the AI: while it lasts, `otherwise` is `Stand(holdFire: true)`. Rules:
 
 - An explicit order always wins over the quiet start: a mission that wants an attack in round 2 orders it.
+- Units of the quiet start hold their fire, so the first shot is the player's. The moment the player attacks or comes near, the mark is
+  set, and the side answers in the same round.
 - The quiet start ends for the whole side, for good, by one of two new conditions or by time:
   - `SideStruck(side)`: a unit or building of the side is wounded, damaged or lost (`ObjectiveState.lost` counts both).
   - `EnemyNear(side, tiles)`: a unit **at war with the side** and visible to it stands within `tiles` of one of its units. Allies of the
@@ -350,18 +355,19 @@ therefore reacts in the same round.
 
 | Parameter | Default | Values |
 |---|---|---|
-| Level | Medium, written into the seat by `directed(...)`. (A seat without a level plays what the player last chose in the menu.) | every level offered in the menu |
+| Level | Medium, written into the seat by `directed(...)`. (A seat without a level plays what the player last chose in the menu.) | Medium, Hard, Very hard (D-21) |
 | Style | chosen by the AI | the six styles |
 | `quietRounds` | 8 (proposal) | 0 = no quiet start |
 | `near` | 5 tiles (proposal) | distance that ends the quiet start |
 | Orders | none | 6.2.1 |
 | `otherwise` | `Free()` | `Free()`, `Stand()`, `Assault()`, or `Hold(area, leash: n)` |
-| `economy` | `Economy.fromRelease` | `fromStart`, `fromRelease`, `never` |
+| `economy` | `Economy.never`, as today | `fromStart`, `fromRelease`, `never` |
 
 Level and style sit where they sit today: at the seat, saved in `aiLevels` and `aiStyles`. The others form the `SideBrief` in the
 mission's `Objectives`. A directed side gets the *dials* of its level, not its **head start** (double resources, second settler):
 the strength of a mission side is written in its pieces. `_placedStart` gives the head start to every seat with a level today and has to
-leave out `directed` ones.
+leave out `directed` ones. `scripted(...)` gives every side 99,999 food so that nobody starves; `directed(...)` keeps that only without an
+economy. A side with one gets its stocks from the mission, and a test refuses an economy on the default stock.
 
 What a mission looks like (the army of Prague, `frederick_06`; the second half is a sketch):
 
@@ -396,21 +402,22 @@ The starting point of every conversion. It gives a playable mission without any 
 
 | Today | Converted | Sides |
 |---|---|---|
-| `SeatRole.guard`, units no order applies to | nothing: quiet start, then Free. A garrison that must not leave: `otherwise: Hold(area)` | 154 |
+| `SeatRole.guard`, units no order applies to | A garrison (walls, tower, ford, fort): `otherwise: Stand()`, it strikes what it reaches. A field army: nothing, so quiet start, then Free. Which first? See Q-08 | 154 |
 | `SeatRole.assault` | `otherwise: Assault()`: the quiet start, then it storms. A side that has to storm at once: `quietRounds: 0` | 79 |
 | `Order(..., Hold / Advance / Flee / Protect / Assault)` | unchanged; `Hold` may now step inside its area to strike | 237 orders |
 | Trigger without effect + `when: Fired(...)` / `Not(Fired(...))` | `until:` on the first order; the trigger goes when nothing else names it | 105 triggers |
 | `sally(...)` | stays as it is (`Assault` while struck and the player is near, else `Hold`); `Hold(post, leash: n)` is the shorter form once the pilot (Prague) has shown that it plays as well | helper goes at the end |
 | `Rout`, `ChangeSide`, spawns, goals, stars, hints | unchanged | – |
 
-All sides of a mission are converted together. The mission keeps its id (D-18). This table is also what the trial
-measured (21.1), except that a `Hold` could not yet step inside its area.
+All sides of a mission are converted together. The mission keeps its id (D-18). The trial
+measured this table with every `guard` side free, and once more with every `guard` side on its post (21.1); a `Hold` could not yet step inside
+its area.
 
 ### 6.3 Numbers and tuning values
 
 | Value | Start | Where from |
 |---|---|---|
-| Quiet start | 8 rounds (proposal) | Trial: idle players hurt by round 8 in 12 of 100 missions, 23 today. |
+| Quiet start | 8 rounds (proposal) | Trial: idle players hurt by round 8 in 12 of 100 missions, 23 today. In all 12 an explicit order attacks, in the same round as today: `alexander_06`, `_07`, `hannibal_06`, `_08`, `_10`, `caesar_02`, `_09`, `frederick_02`, `_05`, `napoleon_03`, `_09`, `ike_10`. |
 | `near` | 5 tiles (proposal); one less than the start distance where armies start closer | Trial: with one fixed value of 5, 17 instead of 12 idle players are hurt by round 8 ([`trial_notes.md`](analysis/trial_notes.md)). |
 | Leash of `Hold` | per order, 0 without | A matter of the map. In a trial a leash of 6 made missions a little harder than one of 3 ([`trial_notes.md`](analysis/trial_notes.md)). |
 | Retreat of a wounded free unit | below 35 % health and only towards an own city, as today | `MilitaryModule.retreatBelow` |
@@ -431,18 +438,25 @@ This is the subject of the whole concept. What changes for whom:
 
 | Player of | Change |
 |---|---|
-| Free game, scenarios, Adaptive AI | only one small, separate change for rivals who lost their last city (stage 3) |
-| Combat autopilot, whole side | as the free game: only when the side has lost its last city |
+| Free game, scenarios, Adaptive AI | none, not a single move |
+| Combat autopilot, whole side | none |
 | Converted missions | central tactics everywhere; free play where no order applies |
-| Missions not yet converted | none, the script AI plays them until stage 8 |
+| Missions not yet converted | none, the script AI plays them until stage 6 |
 
-**The side without a city (stage 3).** Almost all mission sides have no city. For them the central AI goes into the phase "found"
-today: every unit storms the best target it knows, however weak the army is, and `AiView.weakestNeighbour` finds nobody because it
-measures from its own cities. Two changes: measure from the army, and weigh strength like a side with a city. They apply to a side with
-**no city, no settler and an army**. A rival before its first city, or one that lost all cities but has a settler, still founds. In the
-trial, sides that never did anything against an idle player went from 71 of 97 to 6 of 76 ([`trial_notes.md`](analysis/trial_notes.md)). On the
-free map this touches only rivals who have lost their last city but still have soldiers. It is a pull request of its own with the label
-`game-change`.
+**The side without a city.** Almost all mission sides have no city, and the central AI was made for sides that have one. Three things follow:
+
+1. *It does not know whom to attack.* It goes into the phase "found": every unit storms the best target it knows, however weak the army is,
+   and `AiView.weakestNeighbour` finds nobody because it measures from its own cities. With `fieldArmy` it measures from the army and weighs strength
+   like a side with a city. The rule applies to a side with **no city, no settler and an army**. In the trial, sides that never did anything
+   against an idle player went from 71 of 97 to 6 of 76 ([`trial_notes.md`](analysis/trial_notes.md)). Only directed sides have this field, so the free
+   game stays as it is (D-20).
+2. *Its defence is tied to buildings.* `AiView.threatsNear` looks for enemies around buildings and workers. Without any, a calm side strikes only
+   because levels from Medium up also strike whatever they reach (`strikeAll`, bound to `TacticsLevel.standard`). Measured with an idle player,
+   share of side-turns with an enemy within 2 tiles in which the side did **not** attack: Very easy 58 %, Easy 56 %, Medium 4 %, Hard and Very hard
+   10 %. On the two lower levels the owner's sentence "I stand next to it and it attacks me" would not hold. So a directed side plays Medium or
+   higher (D-21); a weaker enemy is made with fewer pieces.
+3. *It has no home to return to.* A free unit that was drawn out stays where it is. A home area around the start pieces was tried: 2 of 100
+   missions end differently, and it does not cure the lower levels (50 % and 49 %). Not worth a concept of its own (A-17). Who must come back has a `Hold`.
 
 ### 6.6 Special cases and edge cases
 
@@ -456,26 +470,27 @@ free map this touches only rivals who have lost their last city but still have s
 | Running game of a mission that has been converted since | Refused with the message that exists ("This mission was rebuilt ..."): the roles in the save (`seats`) are not those of the mission (D-18). One function, `Campaign.isOutdated(savedScenario)`, answers it for both places that ask: the load, and the clean-up of automatic saves, which must not throw such a save away (`SaveGameService._isNoLongerLoadable`; it reads saves of missions with directed sides once, because the list entry does not name the roles). |
 | `until` or quiet start that is already true at the start | Refused by a test over all missions (6.2.3). A negative condition about a group that has not appeared yet is the usual cause. |
 | Side changes hands (`ChangeSide`) | The unit follows the directive of its new side from the next turn on. |
-| Directed side with an economy | `Locks` of a mission close technologies, units and buildings for the player's side only. A side that may build and research gets its limits from the technologies and stocks the mission gives it; test it in the pilot (only 5 script sides own a city). |
+| Directed side with an economy | `Locks` of a mission close technologies, units and buildings for the player's side only. A side that may build and research gets its limits from the technologies and stocks the mission gives it; test it in the pilot (only 5 script sides own a city, among them the pilot `alexander_05`). |
 | Directed side without a library builds one | Today its technologies do not count without a library (`ResearchRules._done0`). When it builds one they do. Wanted; watch it in the pilot. |
 | Load a saved mission | Orders, quiet start and release go on exactly (they follow from the state). A *free* side has no memory after a load, like every computer player of the free game today. In 210 of 211 test games the result was the same with the memory wiped every round ([`trial_notes.md`](analysis/trial_notes.md)). |
 | Free units next to ordered ones | The plan sees the whole army of the side, ordered units included, and may judge an attack stronger than the free units are. The combat autopilot has the same effect today with the player's units. See Q-07 and K-11. |
-| Network level for a directed side | Allowed, not planned. The network sees no orders. |
+| Network level ("Adaptive AI") or a level below Medium for a directed side | Refused by a test over all missions (D-21). |
 | An error in the AI | Caught per player as today, the round goes on. |
 
 ### 6.7 Comparison matrix
 
 | | Today | With this concept |
 |---|---|---|
-| Code that fights | 2 (central, script) | 1 |
+| Who chooses target and tile | 2 pieces of code (central, script) | 1 |
+| Who marches | 2 (central by plan, script) | 2 (central by plan, `March` by order), on the same steps |
 | Ways to instruct the AI | 4 (profile, role, orders, session type) | 1 directive |
 | Next to an enemy in a mission | strikes the first target in reach | weighs targets, takes a tile, strikes – as on the free map |
 | Wounded unit without an order | stays | goes home if the side has a city, as on the free map |
 | "Hold until ..." | trigger + condition + second order | `until:` |
 | Orders and economy in one side | impossible | yes |
 | Who decides which order applies | AI code | a rule of the engine, tested without the AI |
-| Engine → AI | 13 importing files | none; one interface |
-| Direction inside the AI | none, cycles of 9 and of 2 files | 9 layers, checked |
+| Engine → AI | 13 importing files | none; one interface (track B) |
+| Direction inside the AI | none, cycles of 9 and of 2 files | 9 layers, checked (track B) |
 | Computer sides in fog missions | read the real state, stealth units included | see everything but stealth units |
 
 ### 6.8 Future scope (named, not forgotten)
@@ -495,7 +510,7 @@ free map this touches only rivals who have lost their last city but still have s
 - **A new order:** one class in `orders.dart`, one row in the executor's table, one row in the test table. The compiler finds every
   place, because `Behaviour` is sealed.
 - **A new unit with a special way to fight:** the tactics of the `combat` layer. Free play, orders and autopilots get it together.
-- **A new kind of brain:** implement `PlayerAgent` in the `brains` layer. The engine does not change.
+- **A new kind of brain:** implement `PlayerAgent` in the `brains` layer. The engine does not change, and orders work at once (`DirectedTurn`).
 
 ## 7. Visuals: mockups and screenshots
 
@@ -532,23 +547,28 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-11 | 2026-12-28 | The computer players become the package `packages/game_ai` (ADR-001). | Asked by the owner whether it makes sense; it does, because the compiler then enforces the direction. Moment: Q-02. | Proposed |
 | D-12 | 2026-12-28 | A hard lock in the session protects ordered and reserved units. | With a soft mark only, the central AI still tried to command ordered units, 176 times in one of 100 missions ([`trial_notes.md`](analysis/trial_notes.md)). | Proposed |
 | D-13 | 2026-12-28 | A converted mission gets a new id; its stars move over (`Campaign.formerIds`), a running game of the old one shows the existing message. | Same rule as [D-06 and D-07 of the campaign](../campaign_lives/ConceptCampaignLives.md): orders are looked up by mission id. | Superseded by D-18 |
-| D-14 | 2026-12-28 | The change for sides without a city is a separate stage before the pilot. | It is the only change of the free game; it must be measurable alone. | Proposed |
+| D-14 | 2026-12-28 | The change for sides without a city is a separate stage before the pilot. | It is the only change of the free game; it must be measurable alone. | Superseded by D-20 |
 | D-15 | 2026-12-28 | A directed side gets the dials of its level but no head start. | The trial ran like this; a mission writes its strength in pieces. | Proposed |
-| D-16 | 2026-12-28 | Files of the AI move once: stage 2 cuts dependencies in place, stage 6 moves everything. | 184 commits in 14 days: two moves mean two rounds of conflicts. | Proposed |
+| D-16 | 2026-12-28 | Files of the AI move once: stage 7 cuts dependencies in place, stage 8 moves everything. | 184 commits in 14 days: two moves mean two rounds of conflicts. | Proposed |
 | D-17 | 2026-12-28 | Level and style have one owner: the engine (`GameState.aiLevels`, `aiStyles`, and a default for seats without a level). The AI reads them; neither the port nor `StartedGame` keeps a second table. Hand-made dials exist only for tools and tests, as an override of `CentralPlayers` that is empty in play. | Today the state and the orchestrator hold both, and `adoptGame` asserts that they agree. | Proposed |
 | D-18 | 2026-12-28 | A converted mission keeps its id. A running game of the old version is recognised by its saved roles and shows the existing message. | A new id costs translations (16 keys per language), the model solution, a chain of former ids, and strands games again on a rollback. The map does not change, which is the campaign's rule for keeping an id ([D-06](../campaign_lives/ConceptCampaignLives.md)). Works in both directions. | Proposed |
-| D-19 | 2026-12-28 | The package comes after the pilot, not before. | The pilot answers whether the idea works in play; the move brings nothing the player sees. The layers are checked in place from stage 2 on, so new files are born in the right folder and still move only once. | Proposed (see Q-02) |
+| D-19 | 2026-12-28 | Two tracks with a Go of their own: A, one AI for all missions; B, the AI as a package. B is decided after the pilot, with everything that only serves it (port, settings, cuts). | The pilot answers whether the idea works in play and needs of B only the shared target choice. The package brings nothing the player sees. Files still move only once. | Proposed (see Q-02) |
+| D-20 | 2026-12-28 | The change for sides without a city applies to directed sides only (`fieldArmy`). | The free game then does not change at all, and needs no tournament. A rival of the free game that has lost its last city plays on as today. | Proposed |
+| D-21 | 2026-12-28 | Directed sides play Medium, Hard or Very hard. A test over all missions refuses the others. | Narrows D-07. Measured: the two lower levels ignore an enemy beside them in more than half of the turns when they own no building (6.5). The Adaptive AI has never been trained on such a game. | Proposed (owner, narrows D-07) |
+| D-22 | 2026-12-28 | A directed side has no economy by default and never founds a city. | Faithful to today and to D-06: the central AI would otherwise train settlers and expand, on 99,999 food. | Proposed |
+| D-23 | 2026-12-28 | Units of the quiet start hold their fire. | D-04: the enemy does not open the battle. Without this, ranged units would fire first where armies start close together. | Proposed |
+| D-24 | 2026-12-28 | `MapScan` (steps towards a place) and the question "is this tile flooded" become rules of the engine. | Three autopilots of the app use them (harvest, march, worker), and `MapScan` imports nothing of the AI already. | Proposed |
 
 ## 10. Alternatives considered
 
 | ID | Alternative | Why it was considered | Why it was not chosen |
 |---|---|---|---|
-| A-01 | Leave the AI in `game_core` and only add layer rules to `tool/arch` | Far cheaper: no moved tests, tools or CI | The engine could still import the AI wherever a list forgets it; 57 files stay one block until the port exists. The port and the cuts (stage 2) are the same work in both cases, so this remains the **fallback** if stage 6 turns out too costly. |
+| A-01 | Leave the AI in `game_core` and only add layer rules to `tool/arch` | Far cheaper: no moved tests, tools or CI | The engine could still import the AI wherever a list forgets it; 57 files stay one block until the port exists. The port and the cuts (stage 7) are the same work in both cases, so this remains the **fallback** if stage 8 turns out too costly. |
 | A-02 | Improve the script AI (better targets, stepping up) | Smallest change; missions stay fair | Two code bases for ever, which is the problem (2.2) |
 | A-03 | A new mission AI (behaviour trees, goal planner) | Common in games, made for scripts | A third code base; the tuning of the central AI would be lost |
 | A-04 | Orders as mere goals that the central plan weighs with its own | No executor needed | A plan may ignore a goal: "hold the ford" must be reliable, or the mission tells a different story |
 | A-05 | Without an order: guard with a leash of 3 | Keeps missions closest to today | Rejected by the owner: not how the free map plays |
-| A-06 | Quiet start by a later "first attack" of the profile | No new idea | Does nothing for sides without a city; with the change of stage 3 the value hardly matters either (idle players hurt by round 15: 28 with it, 32 to 37 without) |
+| A-06 | Quiet start by a later "first attack" of the profile | No new idea | Does nothing for sides without a city; with the change of 6.5 the value hardly matters either (idle players hurt by round 15: 28 with it, 32 to 37 without) |
 | A-07 | Save the memory of the AI | Exact continuation after a load | Large and private data in the save for a difference seen in 1 of 211 games; the free game does not do it either |
 | A-08 | Put the directive into the session | No new parameter | Mixes what is with what is wanted; the session type is exactly today's problem |
 | A-09 | Inject the computer players through a Riverpod override | Usual in Flutter | 212 test and tool files create a container or scope; the engine already has two registries (`ObjectiveLibrary`, `Maps`) that are filled at the start (ADR-002) |
@@ -558,7 +578,9 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | A-13 | Convert all missions in one pull request | Script AI gone at once | 61 missions need rework and a play test |
 | A-14 | Two packages, tactics and strategy | Even stronger border | One package with checked layers gives the same with less overhead; can be split later along the layer |
 | A-15 | `Guard` as an order of its own next to `Hold` | Reads well | It is `Hold` with a leash; two rows with the same four values |
-| A-16 | Package before the pilot | Every later file is born in its final place | The risk (does it play well?) would come last; the folders with checked layers give the same order (D-19) |
+| A-16 | Package before the pilot | Every later file is born in its final place | The risk (does it play well?) would come last (D-19) |
+| A-17 | A home area for each directed side (box around its start pieces) | A free garrison would defend and return as if it had a city | Tried in the trial: 2 of 100 missions differ, and the levels below Medium stay passive (6.5). `Hold` says the same thing in one line |
+| A-18 | Change the side without a city for the free game too | One rule for all | It changes the tuned free game for a case that hardly occurs; nobody asked for it (D-20) |
 
 ## 11. Software architecture
 
@@ -579,6 +601,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | Moves out of `agents/` into the engine | To | Why |
 |---|---|---|
 | `AiView.powerOf`, `strengthOf` | `rules/unit_strength.dart` | A rule about units; used by `army_strengths`, `stats_service` and the app |
+| `MapScan`; `EventResponse.floodSite` | `rules/map_scan.dart`; `rules/` | Steps towards a place and flooded land: used by three autopilots of the app (`auto_travel_service`, `march_service`, `worker_autopilot`). `MapScan` imports only the engine today (D-24) |
 | `AiDifficulty`: names, labels, `available`, `allowsPlaystyle` | `models/ai/ai_difficulty.dart` | Saved names, menu. `available` and `allowsPlaystyle` ask the network and the dials today; in the engine they are **constants of the enum**. A test in `game_ai` compares them with the dials and checks that the network of "Adaptive AI" is built in. |
 | `Doctrine`: names, labels | `models/ai/doctrine.dart` | Saved names, leaders, menu |
 | `AiHandicap`, and as a constant of `AiDifficulty` which level has which | `scenario/start/ai_handicap.dart` | A rule of the start. Written once: `AiLevels` takes the value from the enum. |
@@ -598,13 +621,13 @@ today's, rounded.
 |---|---|---|---|
 | 1 | `dials/` | levels, profile, strategy dials, deal policy | 970 |
 | 2 | `session/` | `AgentSession`, `UnitLock`, `CombatSession`, `PlayerAgent`, `AiDirective`, timing | 430 |
-| 3 | `picture/` | what is on the map: `AiView`, map scan, land search, counter table, fort memory | 4,130 |
+| 3 | `picture/` | what is on the map: `AiView`, land search, counter table, fort memory | 4,130 |
 | 4 | `mind/` | what the AI makes of it: memory, threat, plan, doctrine chooser | 2,380 |
 | 5 | `combat/` | fighting: **`Engagement`**, tactics, military, fleet, air, siege, defence, covert | 5,990 |
 | 6 | `empire/` | everything else: economy, research, training, expansion, diplomacy, hunt | 5,490 |
-| 7 | `orders/` | **`OrderExecutor`**, **`March`**, **`DirectiveReader`** | 450 → about 450 |
+| 7 | `orders/` | **`DirectedTurn`**, **`OrderExecutor`**, **`March`**, **`DirectiveReader`** | 450 → about 450 |
 | 8 | `brains/` | `RuleBasedAgent`; the network player with its input, weights and arithmetic; erratic player; settler pilot; **`CentralPlayers`** (today `TurnOrchestrator`) | 1,370 |
-| 9 | `training/` | training environment of the network; own library `training.dart`, the only one with Riverpod | 860 |
+| 9 | `training/` | training environment of the network, the only part with Riverpod. It serves tools and tests only, so it leaves `lib/` when it moves (with Q-01) | 860 |
 
 This is not a wish: [`analysis/layers.py`](analysis/layers.py) assigns all 70 files to these layers and checks today's imports.
 Two imports point upwards today. After six cuts there are none, and no cycle is left inside the AI:
@@ -626,15 +649,21 @@ needs `combat/` and below; a side without a city never needs the economy code.
 | Block | Layer | Responsibility | Made from |
 |---|---|---|---|
 | `Engagement` | combat | "Strike the best target this unit can reach", and among which targets, from which tiles. Target choice, tile choice, command. | the target search of `MilitaryModule._engage` with its helpers; `MilitaryModule` calls it too |
-| `March` | orders | "Get this unit towards a place whatever is in the way": breach a wall, take passages, sail to water it can fire from. Uses the steps of the central AI (`MapScan.stepToward`), which `MilitaryModule` keeps calling directly. | the marching parts of the script AI |
+| `March` | orders | "Get this unit towards a place whatever is in the way": breach a wall, take passages, sail to water it can fire from. Uses the steps of the central AI (`MapScan.stepToward`), which `MilitaryModule` keeps calling directly. The script AI calls `March` too until it goes, so the code exists once from the start. | the marching parts of the script AI |
+| `DirectedTurn` | orders | `play(agent, session, directive)`: locks reserved units, runs the executor, locks ordered units, calls the brain. Opens the window in which routes are remembered (`PathFinder.memoize`, `AiView.forgetLists`), so the executor runs inside it. Without orders and reserved units it only calls the brain. | the start of `RuleBasedAgent.playTurn`, `CombatRunner` |
 | `OrderExecutor` | orders | The table of 6.2.2: chooses goal and limits, calls the two above | replaces `ScriptedAgent` |
 | `DirectiveReader` | orders | State → `AiDirective` for free game and mission | new |
 | `UnitLock` | session | Knows for each command which units it moves (with cargo and carriers) and refuses it when one is locked. Filled from the directive: `reserved` at the start of the turn, the ordered units after the executor has run. So the executor needs no special right, and `CombatSession` keeps no list of its own. | taken out of `CombatSession` |
-| `CentralPlayers` | brains | Implements the port: order of the players (rotating by `turn % count`), agents and their memory, errors, log | `TurnOrchestrator`. The class keeps that name until stage 6, because two files of `neural/` use it; this document says `CentralPlayers` throughout |
+| `CentralPlayers` | brains | Implements the port: order of the players (rotating by `turn % count`), agents and their memory, errors, log | `TurnOrchestrator`. The class keeps that name until stage 8, because two files of `neural/` use it; this document says `CentralPlayers` throughout |
 | `AiInsight` | brains | What a screen may ask about a computer player: forecast of an answer, present style. `AiInsight.of(players)` takes the port. | `DiplomacyModule.prognosis`, `ruleAgents` |
 | `OrderRules` | engine, `rules/objectives/` | State → which behaviour applies to which unit | `ScriptedAgent._orders` |
 | `SideBrief` | engine, `rules/objectives/` | Parameters of a directed side | new |
 | `SideStruck`, `EnemyNear` | engine, `rules/objectives/conditions.dart` | The two conditions of the quiet start; missions may use them too | `GroupStruck`, `Units` as patterns |
+
+**What exists twice at the end, and why.** Free marching belongs to a plan: gather, wait for the others, go round towers, turn back. An order says
+"go there". So `March` stays a second, small way to march (about 200 lines), built on the same steps. The executor also keeps its two rules for
+aircraft (one patrol, strike under Assault) and the search for water a ship can fire from. What is shared is the part the player notices: whom a
+unit strikes and from where.
 
 The code that becomes `Engagement` reads four things from `AiPlan` today (`focusedFire`, `fullTactics`, `allFronts` and the profile). All
 four come from the level, none from the plan of the turn. They become constructor parameters, so an ordered unit needs no plan.
@@ -677,7 +706,7 @@ allow, never in how one is chosen.
 
 Old saves need no migration. `seats` stays, because three rules ask it too: a mission side is not eliminated without units
 (`GameState.isEliminated`), `Rout` only takes such sides from the map, and their technologies need a library to count. The values
-`assault` and `guard` stay readable after stage 8, so that an old save reaches the message "This mission was rebuilt" (D-18) instead
+`assault` and `guard` stay readable after stage 6, so that an old save reaches the message "This mission was rebuilt" (D-18) instead
 of a parse error. An older app version cannot read a save with `directed`; that is accepted, as with every new unit.
 
 ### 11.3 Interfaces and commands
@@ -711,12 +740,12 @@ stand-in takes its place and throws a clear error when a computer player has to 
 `GameStateNotifier.computerPlayers` hands out the port of the running game. Two places in `game_ai` know that it is a `CentralPlayers`:
 `AiInsight.of(players)` for the app, and the extension for tools and tests below.
 
-While the AI still lives in the engine (stages 2 to 5), one file, `services/game/default_players.dart`, fills the port by itself. It is the
-only engine file that imports `agents/`, and it goes with stage 6. So programs, tests and tools get their install line once, together
+Between stages 7 and 8, while the AI still lives in the engine, one file, `services/game/default_players.dart`, fills the port by itself. It is the
+only engine file that imports `agents/`, and it goes with stage 8. So programs, tests and tools get their install line once, together
 with the changed imports. For the same time `setAiProfile` and `setAiPlayerProfile` stay methods of the notifier with their present
 signature (two files of `neural/` call them): they write the setting into the state and hand hand-made dials on through
 `default_players.dart`, which also re-exports the type `AiProfile` for them. The two public exports of `agents/` (`game_core.dart`,
-`services.dart`) stay until stage 6 as well.
+`services.dart`) stay until stage 8 as well.
 
 **The lock and the ways into a session.** `CombatSession` and the settler pilot override `issue` today, and `moveAlike` moves followers
 without it. A lock in `AgentSession.issue` alone would miss all three. `issue` therefore becomes the only door and is no longer
@@ -761,11 +790,12 @@ forecast of an answer, the present style, the diplomacy memory of a level) from 
 
 | Entry | Change |
 |---|---|
-| `flutter_app/lib/main.dart`, `main_3d.dart`, `flutter_app/test/flutter_test_config.dart` (stage 6) | one line: `CentralAi.install();` next to `Campaign.install()` |
-| `backend_service/bin/server.dart` (stage 6) | the same line. The backend installs nothing today (it only offers the free game); a test starts a game over the API and ends a round, so a forgotten line shows in CI |
-| `GameStateNotifier.setAiProfile`, `setAiPlayerProfile` (29 test files, 19 tools) | New beside them: `setAiSetting(AiSetting)`, for the app. Hand-made dials land in `CentralPlayers.dialsOverride`, which wins over the setting and is empty in play (a test checks it). From stage 6 on the two old names are an extension in `game_ai`, so callers only change an import |
+| `flutter_app/lib/main.dart`, `main_3d.dart`, `flutter_app/test/flutter_test_config.dart` (stage 8) | one line: `CentralAi.install();` next to `Campaign.install()` |
+| `backend_service/bin/server.dart` (stage 8) | the same line. The backend installs nothing today (it only offers the free game); a test starts a game over the API and ends a round, so a forgotten line shows in CI |
+| `GameStateNotifier.setAiProfile`, `setAiPlayerProfile` (29 test files, 19 tools) | New beside them: `setAiSetting(AiSetting)`, for the app. Hand-made dials land in `CentralPlayers.dialsOverride`, which wins over the setting and is empty in play (a test checks it). From stage 8 on the two old names are an extension in `game_ai`, so callers only change an import |
 | `GameStateNotifier.ruleAgents`, `allRuleLogic`, `aiPhases`, `aiDoctrines` | leave the engine; tools ask `CentralPlayers` |
-| `CombatRunner` | builds a directive (`economy` and `diplomacy` off, `reserved`, `defendOnly`) instead of relying on the session type |
+| `CombatRunner` | builds a directive (`economy`, `expansion` and `diplomacy` off, `reserved`, `defendOnly`) instead of relying on the session type, and plays through `DirectedTurn` |
+| `auto_travel_service`, `march_service`, `worker_autopilot` (app) | import the engine rule instead of a file below `src/agents/` (D-24) |
 | `PlayerAgent.playTurn(session)` | `playTurn(session, directive)`; the network player passes it on (one line, Q-01) |
 
 **Public surface of `game_ai`:** `game_ai.dart` exports `CentralAi`, `CentralPlayers`, `AiDirective`, `AgentSession`,
@@ -779,9 +809,11 @@ that the main library does not grow.
 - **Static state.** `agents/` has about 130 static variables that are not constants. Caches keyed by the state they were made from are
   fine and stay. Trial switches (`AiExperiment`) and counters are empty in play and stay for the tools. What carries a *decision* from one
   place to another must go: `AiView.visionBonus` becomes a field of the view. `externalKnobs` and `neuralPlayers` belong to the network's
-  interface and stay (C-02). Stage 2 writes this list down and adds a check to `tool/arch` that refuses a new one.
+  interface and stay (C-02). One coupling crosses the border: a turn switches the memory of the engine's `PathFinder` on and off; `DirectedTurn`
+  becomes the only place that does. Stage 7 writes this list down and adds a check to `tool/arch` that refuses a new one.
 - **The check itself.** `determinism_check.dart` plays three sets of free games. Stage 1 adds a set of missions and one with the combat
-  autopilot. In the missions the central AI also plays the human's side (`playPlayer`), so the tool needs none of the test players. The
+  autopilot. In the missions a small driver of the tool plays the human's side: every unit strikes what it reaches, else walks at the nearest
+  enemy. So the armies meet, and the tool needs none of the test players. The
   comparison goes by mission id and skips a set or mission that only one side knows, or its own pull request would fail.
 - **The free game stays guarded while missions change.** `game-change` waives every set today. A converted mission gets another label,
   `mission-change`, which waives the set of missions only. The check lists the missions that differ, and the pull request has to name
@@ -817,7 +849,7 @@ that the main library does not grow.
 - **Date:** 2026-12-28
 - **Context:** `TurnService` creates its orchestrator itself. 212 files of tests and tools create a container or scope.
 - **Decision:** a static factory, filled once per program, like `ObjectiveLibrary.register` and `Maps.register`.
-- **Consequences:** + one line per program (from stage 6 on), one pattern for all three registries; + each game still has its own instance. − A global:
+- **Consequences:** + one line per program (from stage 8 on), one pattern for all three registries; + each game still has its own instance. − A global:
   a test that wants other players must set and restore it; the stand-in reports a forgotten call.
 - **Alternatives:** A-09.
 
@@ -847,10 +879,11 @@ that the main library does not grow.
 - **Status:** Proposed
 - **Date:** 2026-12-28
 - **Context:** `AiMemory.drafted` marks units for the modules; not every module asks it, and some take marks away.
-- **Decision:** `AgentSession.issue` is the only door and refuses commands of locked units (`UnitLock`, 11.3). The mark stays as a hint, so that modules do not plan with
-  units they cannot move.
+- **Decision:** `AgentSession.issue` is the only door and refuses commands of locked units (`UnitLock`, 11.3). The mark stays as a hint,
+  so that modules do not plan with units they cannot move.
 - **Consequences:** + holds for every module, also future ones; + the executor runs before the units are locked, so it needs no key;
-  + `CombatSession` shrinks to "dispatch through the player's controller" and its rules about what may be done in the player's name. − A refused command costs a little time; tests expect zero of them.
+  + `CombatSession` shrinks to "dispatch through the player's controller" and its rules about what may be done in the player's name.
+  − A refused command costs a little time; tests expect zero of them.
 - **Alternatives:** check in each module.
 
 ## 12. UML and other diagrams
@@ -871,6 +904,7 @@ flowchart TB
     subgraph ai [game_ai]
         CP[CentralPlayers]
         DR[DirectiveReader]
+        DT[DirectedTurn]
         OE[OrderExecutor]
         RB[RuleBasedAgent]
     end
@@ -890,8 +924,9 @@ flowchart TB
     MIS -->|registers| OR
     CP --> DR
     DR --> OR
-    CP --> RB
-    RB --> OE
+    CP --> DT
+    DT --> OE
+    DT --> RB
     RB --> CMD
     OE --> CMD
     CMD --> WORLD
@@ -940,10 +975,14 @@ classDiagram
         +close(unitIds)
         +refuses(state, command)
     }
+    class DirectedTurn {
+        +play(agent, session, directive)
+    }
     class AiDirective {
-        +setting
         +economy
+        +expansion
         +diplomacy
+        +fieldArmy
         +orders
         +otherwise
         +reserved
@@ -971,7 +1010,10 @@ classDiagram
     AgentSession *-- UnitLock
     AgentSession <|-- CombatSession
     AiDirective o-- Behaviour
-    RuleBasedAgent --> OrderExecutor
+    CentralPlayers --> DirectedTurn
+    DirectedTurn --> OrderExecutor
+    DirectedTurn --> PlayerAgent
+    DirectedTurn ..> AiDirective
     RuleBasedAgent --> MilitaryModule
     OrderExecutor --> Engagement
     OrderExecutor --> March
@@ -1028,8 +1070,9 @@ sequenceDiagram
     participant CP as CentralPlayers
     participant DR as DirectiveReader
     participant OR as OrderRules
-    participant AG as RuleBasedAgent
+    participant DT as DirectedTurn
     participant OE as OrderExecutor
+    participant AG as RuleBasedAgent
     participant S as AgentSession
     TS->>CP: playRound(state)
     loop each computer player
@@ -1037,12 +1080,13 @@ sequenceDiagram
         DR->>OR: which order applies to which unit?
         OR-->>DR: unit to behaviour
         DR-->>CP: AiDirective
-        CP->>AG: playTurn(session, directive)
-        AG->>S: lock the reserved units
-        AG->>OE: run(orders)
+        CP->>DT: play(agent, session, directive)
+        DT->>S: lock the reserved units
+        DT->>OE: run(orders)
         OE->>S: move and attack
-        AG->>S: lock the ordered units
+        DT->>S: lock the ordered units
         opt economy, diplomacy or a free unit
+            DT->>AG: playTurn(session, directive)
             AG->>AG: view, memory, plan
             AG->>S: commands of the modules
             S-->>AG: refused for locked units
@@ -1062,7 +1106,7 @@ stateDiagram-v2
     [*] --> Released: quietRounds is 0
     Quiet --> Released: attacked, or enemy near, or time is up
     Quiet: Quiet start
-    Quiet: units without an order stand and strike in reach
+    Quiet: units without an order stand and hold their fire
     Released: Released
     Released: units without an order play as on the free map
     Released --> Ordered: an order for the whole side applies
@@ -1083,7 +1127,7 @@ flowchart TD
     O -->|first one| F0{is it Free?}
     F0 -->|no| E[executor: table of 6.2.2]
     O -->|none| Q{quiet start over?}
-    Q -->|no| ST[Stand]
+    Q -->|no| ST[Stand, hold fire]
     Q -->|yes| W{otherwise}
     W -->|Free| F[central AI as on the free map]
     W -->|Hold, Stand, Assault| E
@@ -1095,83 +1139,103 @@ flowchart TD
 
 | Area | Impact | Action needed |
 |---|---|---|
-| Game rules (`packages/game_core`) | `agents/` leaves. New: port, `OrderRules`, briefs, `until`, two conditions, unit strength as a rule | stages 2, 4 and 6 |
-| Computer players / AI | New home, layers, directive. Same moves in the free game except for rivals without a city (stage 3) | determinism check; owner's word on `neural/` (Q-01) |
+| Game rules (`packages/game_core`) | `agents/` leaves. New: port, `OrderRules`, briefs, `until`, two conditions, unit strength, `MapScan` and floods as rules | stages 3, 7 and 8 |
+| Computer players / AI | New home, layers, directive. Same moves in the free game | determinism check; owner's word on `neural/` (Q-01) |
 | Saves and migration | No new field, one new role value, new trigger ids; `SaveGameService` asks `Campaign.isOutdated` in two places | test: old saves load, `assault` and `guard` stay readable |
 | Replays, commands, determinism | No new command, `rulesVersion` stays. Replays record commands, so they do not depend on the AI | extend the check first (stage 1) |
 | Backend / multiplayer | Backend installs the AI. Multiplayer concept: `TurnOrchestrator.playPlayer` becomes `playSide` | one line; note in that concept when it is built |
-| Language model opponent (concept) | It builds on `allRuleLogic`, `externalKnobs` and on the agent being discarded when the level changes. The first becomes a question to `CentralPlayers`, the other two stay | note in that concept with stage 2 |
+| Language model opponent (concept) | It builds on `allRuleLogic`, `externalKnobs` and on the agent being discarded when the level changes. The first becomes a question to `CentralPlayers`, the other two stay | note in that concept with stage 7 |
 | UI and rendering | Imports in about a dozen files; the diplomacy window asks `AiInsight` | no UX approval needed for imports; Q-05 |
-| Balance | Free game: only stage 3. Campaign: 61 of 100 missions need rework by the trial | chapter by chapter with play tests |
-| Performance | Free game none; missions up to a third more in the trial (idle player), still below 1.5 ms per round | N-03, measured per chapter |
+| Balance | Free game: none. Campaign: 61 of 100 missions need rework by the trial, 45 if garrisons stay on their posts | chapter by chapter with play tests; Q-08 |
+| Mission tests | `packages/game_scenarios/test` holds 1,410 tests (3,844 lines, 2,855 lines of helpers). They describe the missions against the script AI: no way past the army, no win without a plan, stars, saves. On the trial 146 fail, in at least 68 missions; 99 with garrisons on their posts | part of the rework of each mission (stages 4 and 5) |
+| Autopilots of the app | Harvest, march and worker autopilots use `MapScan` and the flood question directly | engine rules (D-24), stage 7 |
+| Later tuning of the AI | Finished missions depend on it from then on | K-13 |
+| Performance | Free game none; missions about a third more with an idle player, 7 % more with the model solution (development machine) | N-03: the campaign's own limit, measured in the web build |
 | Documentation and tests | 51 documents name `agents/` paths; about 112 engine test files are affected | fix living documents (`docs/ai`, `ai_levels.md`); old concepts keep their paths and get one note |
 
 ## 14. Risks and mitigations
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| K-01 | The free game changes unnoticed while the code is untangled | medium | high | stage 1 before everything; every slice of stages 2 and 4 to 8 green without `game-change`; converted missions use a label of their own; network golden test |
+| K-01 | The free game changes unnoticed while the code is untangled | medium | high | stage 1 before everything; every slice of every stage green without `game-change`; converted missions use a label of their own; network golden test |
 | K-02 | Converted missions become unfair or lose their story | high | high | model solution must win with the same stars; pilot played by the owner; one chapter per pull request; orders where the story needs them |
-| K-03 | The move collides with parallel work on the AI | medium | medium | stage 6 is one mechanical pull request (`git mv` and imports) on a day without open AI work; announce it to running sessions |
+| K-03 | The move collides with parallel work on the AI | medium | medium | stage 8 is one mechanical pull request (`git mv` and imports) on a day without open AI work; announce it to running sessions |
 | K-04 | The central AI commands ordered units anyway (seen in the trial) | medium | medium | hard lock (ADR-005); test expects no refused command |
 | K-05 | A forgotten special case of the script AI (carts, ships, breach per unit) | medium | medium | list in 21.3 becomes a test table before the script AI is touched |
-| K-06 | Double effort while both AIs exist | certain | low | they share `OrderRules` at once; no new features for the script AI from stage 4 on |
-| K-07 | The conversion stops half-way | medium | medium | each stage is useful alone: after stage 2 clean layers, after stage 5 consistent new missions, after stage 6 a package; mixed campaigns work |
+| K-06 | Double effort while both AIs exist | certain | low | they share `OrderRules` at once; no new features for the script AI from stage 3 on; it calls `March` |
+| K-07 | The conversion stops half-way | medium | high | The worst place to stop is **after the pilot**: script AI, executor and central AI side by side, and three missions that play differently. So the pilot ends with a decision: go on, or take the pilots and the executor back (one revert per mission). After stage 6 track A stands on its own; track B is not needed for it |
 | K-08 | Idle or lost players are attacked too early | low | medium | quiet start; the idle player is one of the three test players |
 | K-09 | `Engagement` changes the order of equal targets | medium | high (determinism) | free units run today's lines, one extra branch for ordered ones (11.1); the check compares move for move |
 | K-10 | A hand-written trigger is removed that another condition still names (`Fired('...')`) | medium | medium | triggers go only together with the conversion of their mission; a test over all missions refuses `Fired` with an unknown id |
 | K-11 | The plan of the free units counts ordered ones and attacks too boldly | medium | low | Q-07; pilot missions with both kinds of units |
-| K-12 | A player loses a running game of a converted mission | certain for games in progress | low | known behaviour (D-18); say it in the release notes; one release per chapter, not per mission |
+| K-12 | A player loses a running game of a converted mission | certain for games in progress | low | known behaviour (D-18); say it in the release notes; as few releases as possible |
+| K-13 | A later change of the AI moves finished missions; tuning the free game becomes slower | high | medium | Measured: eleven small changes (three real ones of the last week, eight constants) moved at most 1 win and 3 star results in 100 missions; a new target choice moved 6 wins. The mission tests run on every pull request already. Rule: who changes the AI repairs up to 3 missions in the same pull request, with orders, never by bending the AI towards a mission; more than 3 needs the owner's decision |
+| K-14 | During the conversion, passive and reacting enemies alternate | certain | medium | chapters in the order of play, so the border moves once through the campaign; better one release for all |
 
 ## 15. Open questions
 
 | ID | Question | Options | Recommendation | Needed by | Status |
 |---|---|---|---|---|---|
-| Q-01 | May `agents/neural/` and the imports of `tool/train_es.dart` be touched for the move (paths, imports, one parameter passed on)? | yes, mechanically / leave the network in place | yes: weights, inputs and training logic stay byte for byte, the golden test proves the same decisions | stage 4 (parameter), stage 6 (move) | Open (owner) |
-| Q-02 | When does the package come? | before the pilot / after the pilot / never (A-01) | after the pilot (D-19): first show that it plays well, then move | Go | Open (owner) |
-| Q-03 | "Near" when armies start close together | smaller `near` written in the mission / only when attacked | the first, one tile less than the start distance; tried out (6.3) | stage 5 | Answered by the trial, look again in the pilot |
-| Q-04 | Should a side that loses its last ordered goal (post taken) stay under its order? | yes / free it | yes: the mission says it with `until` if it wants more | stage 5 | Open |
-| Q-05 | What does the diplomacy window show for a directed side? | as today / "does not negotiate" | look in the pilot; a new text goes to the UX expert | stage 5 | Open |
-| Q-06 | Do blunt test players need to win as often as today (27 of 100)? | yes / fewer is fine | fewer is fine (17 in the trial): the model solution is the yardstick | stage 7 | Open |
-| Q-07 | Should the plan of the free units leave ordered units out when it weighs strength? | yes, for directed sides / as the autopilot does today | yes, by a list handed to the view that is empty in the free game; the autopilot stays as it is (C-01) | stage 5 | Open |
+| Q-01 | May `agents/neural/` and the imports of `tool/train_es.dart` be touched for the move (paths, imports, one parameter passed on)? | yes, mechanically / leave the network in place | yes: weights, inputs and training logic stay byte for byte, the golden test proves the same decisions | stage 3 (parameter), stage 8 (move) | Open (owner) |
+| Q-02 | Go for track B (package)? | after the pilot / at once / never (A-01) | decide after the pilot (D-19) | end of stage 4 | Open (owner) |
+| Q-03 | "Near" when armies start close together | smaller `near` written in the mission / only when attacked | the first, one tile less than the start distance; tried out (6.3) | stage 4 | Answered by the trial, look again in the pilot |
+| Q-04 | Should a side that loses its last ordered goal (post taken) stay under its order? | yes / free it | yes: the mission says it with `until` if it wants more | stage 4 | Open |
+| Q-05 | What does the diplomacy window show for a directed side? | as today / "does not negotiate" | look in the pilot; a new text goes to the UX expert | stage 4 | Open |
+| Q-06 | Do blunt test players need to win as often as today (27 of 100)? | yes / fewer is fine | fewer is fine (17 in the trial): the model solution is the yardstick | stage 5 | Open |
+| Q-07 | Should the plan of the free units leave ordered units out when it weighs strength? | yes, for directed sides / as the autopilot does today | yes, by a list handed to the view that is empty in the free game; the autopilot stays as it is (C-01) | stage 4 | Open |
+| Q-08 | Do garrisons of today's missions stay on their posts when converted, or play freely after the quiet start? | on their posts / free | Garrisons (walls, forts, fords) stay with `otherwise: Stand()`, field armies play freely. Both strike with the same code; only the walks differ. Trial with *all* guards on their posts: 76 instead of 60 missions still won | before the pilot | Open (owner) |
 
 ## 16. Implementation plan
+
+**Before any Go: try it.** The owner plays the three pilot missions in a throw-away build made from [`trial.patch`](analysis/trial.patch). Nothing of it is
+merged. It costs little and answers the largest open question: does it feel right?
+
+**Track A: one AI for all missions**
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
 | 1 Measure | Determinism check plays missions and the combat autopilot too; label `mission-change`. Test players of the trial as a tool. | Both new sets run in CI, twice with the same result | any game | – |
-| 2 Untangle | The port, engine data out of `agents/`, one owner for settings, the six cuts, layers as folders-to-be in `tool/arch` (a table of file names), `Engagement`, list of static state | `layers.py` reports no upward import and no cycle inside the AI; `default_players.dart` is the only engine file that imports `agents/` (the two public exports stay until stage 6); nothing under `neural/` has changed | any game | 1 |
-| 3 Side without a city | target and strength from the army (6.5) | before and after in 200 free games: no level or style shifts beyond noise; tests for a side with a settler and before its first city | games in which nobody loses the last city | 1 |
-| 4 Orders | `OrderRules`, `until`, briefs, two conditions, `AiDirective`, `UnitLock`, `OrderExecutor`, `March`, `SeatRole.directed` (Medium by default, no head start), `Campaign.isOutdated`. No mission uses them. The autopilot switches to the directive. | parity test (R-02), order table test, lock test | any game | 2, Q-01 |
-| 5 Pilot | Three missions: The Persian Gates (`alexander_05`, fog, fortress), Prague (`frederick_06`, sallies), Vimy Ridge (`foch_05`, fog, trenches) | model solutions win with the same stars; idle player never wins; **the owner has played them** | free game, other missions | 3, 4 |
-| 6 Package | `packages/game_ai`, tests and tools follow, `TurnOrchestrator` becomes `CentralPlayers`, install lines, CI, `tool/arch`, `docs/ai` | all jobs green; `agents/` and `default_players.dart` are gone; network golden test unchanged | any game; content of `neural/` | 5, Q-01, Q-02 |
-| 7 Chapters | One pull request per chapter, easy ones first (foundations, hannibal, varga) | as 5, for each mission | free game, finished chapters | 5; can run beside 6 |
-| 8 Clean up | Delete `ScriptedAgent`, `SeatRole.assault/guard` as playable roles, `Land`, `sally`, unused triggers | no reference left; old saves get the message | any game | 6, 7 |
+| 2 Shared target choice | `Engagement` out of `MilitaryModule` | same moves; `speedup-guard` green | any game | 1 |
+| 3 Orders | `OrderRules`, `until`, briefs, two conditions, `AiDirective`, `UnitLock`, `DirectedTurn`, `OrderExecutor`, `March`, `fieldArmy`, `SeatRole.directed` (Medium by default, no head start, no economy), `Campaign.isOutdated`. No mission uses them. The combat autopilot switches to the directive. | expectation tests, parity test, order table test, lock test | any game | 2, Q-01 (one parameter) |
+| 4 Pilot | Three missions: The Persian Gates (`alexander_05`, fog, fortress with a city), Prague (`frederick_06`, sallies), Vimy Ridge (`foch_05`, fog, trenches) | model solutions win with the same stars; idle player never wins; all of `packages/game_scenarios/test` green, every changed test named in the pull request; N-03; **the owner has played them and decides: go on or take back** | free game, other missions | 3, Q-08 |
+| 5 Chapters | One pull request per chapter, in the order of play | as 4 for each mission; the owner plays a sample of their own choice; the 12 missions with an early attack (6.3) are looked at one by one; finales by N-03 | free game, finished chapters | 4 |
+| 6 Clean up | Delete `ScriptedAgent`, `SeatRole.assault/guard` as playable roles, `Land`, `sally`, unused triggers | no reference left; old saves get the message | any game | 5 |
+
+**Track B: the AI as a package** (own Go, Q-02; can run beside stage 5)
+
+| Stage | Scope | Exit criteria | Must not change | Depends on |
+|---|---|---|---|---|
+| 7 Untangle | The port, engine data out of `agents/`, one owner for settings, the six cuts, `MapScan` and floods as rules, layers in `tool/arch` (a table of file names), list of static state | `layers.py` reports no upward import and no cycle inside the AI; `default_players.dart` is the only engine file that imports `agents/` (the two public exports stay until stage 8); nothing under `neural/` has changed | any game | 4 |
+| 8 Package | `packages/game_ai`, tests and tools follow, `TurnOrchestrator` becomes `CentralPlayers`, install lines, CI, `tool/arch`, `docs/ai` | all jobs green; `agents/` and `default_players.dart` are gone; network golden test unchanged | any game; content of `neural/` | 7, Q-01 |
+
+Stage 8 follows stage 7 at once: the table of file names is one file that every AI pull request has to edit in between.
 
 **Approval gate.** Nothing is built before an explicit "Go". Not approved yet.
 
 **Slicing into pull requests** (each slice small and, until the first behaviour change, behaviour-preserving):
 
 1. Stage 1: determinism sets for missions and autopilot, the new label.
-2. Stage 2a: unit strength to `rules/`. 2b: level, style, handicap and `AiSetting` to the engine; the old files re-export the names, so
-   that nothing under `neural/` has to be touched. 2c: port, `default_players.dart`, settings only in the state, override for hand-made
-   dials, `computerPlayers`. 2d: the six cuts, layer table and static state in `tool/arch`. 2e: `Engagement` out of `MilitaryModule`, with
-   `speedup-guard`. The riskiest slice is 2c: it touches the most callers; its first step only adds the new names beside the old ones.
-3. Stage 3: one pull request with the label `game-change`.
-4. Stage 4a: `OrderRules` (the script AI uses it at once), `until`, briefs, conditions, tests over all missions. 4b: `UnitLock`, the one
-   door of the session. 4c: directive, autopilot. 4d: executor, `March`, `directed`, parity test, `Campaign.isOutdated`.
-5. Stage 5: one pull request per pilot mission, label `mission-change`.
-6. Stage 6: one pull request, only `git mv`, imports, the one renamed class, `pubspec`, install lines, CI. Nothing else, so that a reviewer can check it by tool.
-7. Stage 7: one per chapter, label `mission-change`. Stage 8: one.
+2. Stage 2: `Engagement` out of `MilitaryModule`, with `speedup-guard`.
+3. Stage 3a: `OrderRules` (the script AI uses it at once), `until`, briefs, conditions, tests over all missions. 3b: `UnitLock`, the one
+   door of the session. 3c: directive, `DirectedTurn`, autopilot. 3d: executor, `March`, `fieldArmy`, `directed`, expectation and parity tests,
+   `Campaign.isOutdated`.
+4. Stage 4: one pull request per pilot mission, label `mission-change`.
+5. Stage 5: one per chapter, label `mission-change`. Stage 6: one.
+6. Stage 7a: unit strength, `MapScan` and floods to `rules/`. 7b: level, style, handicap and `AiSetting` to the engine; the old files re-export
+   the names, so that nothing under `neural/` has to be touched. 7c: port, `default_players.dart`, settings only in the state, override for
+   hand-made dials, `computerPlayers`. 7d: the six cuts, layer table and static state in `tool/arch`. The riskiest slice is 7c: it touches the
+   most callers; its first step only adds the new names beside the old ones.
+7. Stage 8: one pull request, only `git mv`, imports, the one renamed class, `pubspec`, install lines, CI. Nothing else, so that a reviewer can
+   check it by tool.
 
 Every pull request is written in a session of its own, reviewed, and merged only when `ci-ok` is green.
 
 Feature flags and compatibility: none needed. `SeatRole.directed` is the switch, per side and per mission: both AIs can live side by side
 in one release.
 
-Rollback: stages 1, 2, 4, 6 and 8 are reverted as pull requests without effect on saves. A converted mission is reverted by restoring its
-old definition; its id and stars never changed, and a game started in between shows the message of D-18. Stage 3 is a revert with the
-label `game-change`.
+Rollback: all stages but 4 and 5 are reverted as pull requests without effect on saves. A converted mission is reverted by restoring its
+old definition; its id and stars never changed, and a game started in between shows the message of D-18.
+The point of no return is stage 6: after it a mission cannot go back to the script AI without bringing that back too.
 
 ## 17. Test and validation plan
 
@@ -1183,26 +1247,32 @@ label `game-change`.
   - `UnitLock`: every command type with a locked unit, a locked passenger, a locked aircraft on a carrier; through `AgentSession`,
     `CombatSession`, the settler session and `moveAlike`. Every command with an actor is refused for a locked unit.
   - `Campaign.isOutdated`: old roles under a new definition and the other way round; an automatic save of a converted mission is not cleaned up.
-  - `Engagement`: siege unit under an order next to a breached tower and an own melee unit; best target not to be hit from a permitted tile, second best is; the same case without `mayStand` strikes nothing.
+  - `Engagement`: siege unit under an order next to a breached tower and an own melee unit; best target not to be hit
+    from a permitted tile, second best is; the same case without `mayStand` strikes nothing.
   - A side whose units all stand and whose economy is on builds and trains.
+  - **Expectations** (the owner's sentence, D-02): "enemy beside me", "enemy one step out of reach", "enemy walks past", each for Medium, Hard and
+    Very hard, with a city, with a tower only and with no building at all: the unit attacks. On the levels below Medium the case without a
+    building fails today (6.5); a test over all missions refuses these levels for directed sides.
+  - A directed side with an economy trains no settler and founds no city.
   - **Parity** (R-02): about 20 situations (enemy beside me, enemy one tile out of reach, wounded, tower ahead, outnumbered, ship, aircraft).
     Each is set up as a free game and as a directed side without orders (`quietRounds: 0`), with the same level, style and memory; the lists
     of commands must be equal. What differs on purpose is switched to the same value in both: no fog, no economy, no diplomacy, no
-    technologies. One more pair has technologies but no library and writes down the difference the engine makes (R-02).
+    technologies, the same `fieldArmy`. One more pair has technologies but no library and writes down the difference the engine makes (R-02). Both
+    arms run the same code, so this test does not prove that the behaviour is right (the expectations do). It stops a later special case for missions.
   - Engine data: every offered level has dials; `allowsPlaystyle` and handicap agree with the profile.
 - Determinism and replay checks: three sets of today plus missions and autopilot; the same game twice; loading in the middle of a mission
   gives the same directives; network golden tests (`features_golden_test.dart`, `tool/neural_golden.dart`); no unseeded randomness (`tool/arch`).
-- Balance and AI tournaments: stage 3 only, by the protocol in [`docs/ai/measuring.md`](../../ai/measuring.md). Missions: the three test
-  players of the trial (model solution, blunt, idle) before and after each conversion.
+- Balance and AI tournaments: none needed, the free game does not change. Missions: the three test players of the trial (model solution,
+  blunt, idle) before and after each conversion, and the whole suite of `packages/game_scenarios/test`.
 - UI checks (screenshots, devices): none, no screen changes. The app tests run in CI.
 - Acceptance criteria (how we know the concept works in play):
   - The owner plays the three pilot missions and finds the enemies react as on the free map.
-  - No enemy opens the battle in the first 8 rounds while the player keeps away, unless the briefing says so.
-  - After stage 8 a search for tactics (target choice, marching) finds one place each.
+  - No enemy opens the battle in the first 8 rounds while the player keeps away, unless an order says so.
+  - After stage 6 there is one place that chooses targets and tiles, and one place each for free marching and marching under an order.
 
 ## 18. Review log
 
-Raw reports: [`reviews/`](reviews/).
+Raw reports: [`reviews/`](reviews/). Stage numbers in the rows of reviewers 1 and 2 are those of their drafts; the final review changed the order.
 
 | Date | Reviewer | Scope | Finding | Resolution |
 |---|---|---|---|---|
@@ -1238,15 +1308,25 @@ Raw reports: [`reviews/`](reviews/).
 | 2026-12-28 | AI reviewer 2, round 2 | `Engagement` | Lost the caller's scan; siege units and breached towers | Accepted; the tile searches need no change, they already take a filter (11.1) |
 | 2026-12-28 | AI reviewer 2, round 2 | mapping | `sally` was not measured as written; guard row unclear | Accepted: `sally` stays 1:1 first (6.2.5) |
 | 2026-12-28 | AI reviewer 2 ([report, round 3](reviews/2026-12-28-architect-2-round-3.md)) | whole concept | `actorOf` cannot serve the lock alone; the renamed class would touch `neural/` in stage 2 | Accepted (11.1, 11.3, 16). With these two the reviewer signs off |
+| 2026-12-28 | AI reviewer 3, final review of the whole ([report](reviews/2026-12-28-final-1.md)) | after the conversion | Finished missions will depend on every later change of the AI (M1) | Accepted and measured: K-13 with a rule |
+| 2026-12-28 | AI reviewer 3 | side without a city | Its defence is tied to buildings; lower levels ignore an enemy beside them (M2) | Accepted and measured: D-21, expectation tests. The proposed home area was tried and not taken (A-17) |
+| 2026-12-28 | AI reviewer 3 | promise | Marching, ships and aircraft still exist twice at the end (M3) | Accepted: goals, 1.1, 11.1 and acceptance say so now, with the reason |
+| 2026-12-28 | AI reviewer 3 | plan | The riskiest rebuild still came before the proof; two projects under one Go; nobody has played it (M4) | Accepted: two tracks, D-19, "Before any Go: try it", K-07 |
+| 2026-12-28 | AI reviewer 3 | mission tests | The existing suite was missing from trial, cost and exit criteria (M5) | Accepted and measured: 146 of 1,410 tests fail (13, 16, 17, 21.1) |
+| 2026-12-28 | AI reviewer 3 | economy | The default would let sides found cities, on 99,999 food (M6) | Accepted: D-22 |
+| 2026-12-28 | AI reviewer 3 | app | Three autopilots use AI files below `src/` (M7) | Accepted: D-24 |
+| 2026-12-28 | AI reviewer 3 | recommendations | Directive outside the brain (R2), free game untouched (R3), no setting in the directive (R4), order of play (R5), training out of `lib/` (R6) | All accepted (6.1, D-20, K-14, 11.1) |
+| 2026-12-28 | AI reviewer 3 | minor points | First shot in the quiet start, performance limit, driver of the check, static coupling, table of file names, history | Accepted (D-23, N-03, 11.4, 16) |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
-| 2026-12-28 | Document created from the talks with the owner on 2026-12-28 and the trials of the same day. |
+| 2026-12-28 | Final review worked in, with new measurements: two tracks with a Go of their own, free game untouched, directed sides from Medium up, no economy by default, quiet units hold their fire, mission tests as an exit criterion. |
+| 2026-12-28 | Review 2, rounds 2 and 3 worked in: lock table, outdated saves, untangling without a change under `neural/`. |
+| 2026-12-28 | Review 2, round 1 worked in: mapping of today's roles and a repeated trial, conditions of the quiet start, `Guard` merged into `Hold`, missions keep their id, package after the pilot. |
 | 2026-12-28 | Review 1 worked in: smaller port, one owner for level and style, lock after the executor. |
-| 2026-12-28 | Review 2, round 1 worked in: mapping of today's roles and a repeated trial, conditions of the quiet start, `Guard` merged into `Hold`, missions keep their id, package after the pilot (eight stages). |
-| 2026-12-28 | Review 2, round 2 worked in: lock table, outdated saves, stage 2 without a change under `neural/`. |
+| 2026-12-28 | Document created from the talks with the owner on 2026-12-28 and the trials of the same day. |
 
 ## 20. References
 
@@ -1263,7 +1343,7 @@ Raw reports: [`reviews/`](reviews/).
 
 On 2026-12-28 a throw-away change let the central AI play the script sides: [`analysis/trial.patch`](analysis/trial.patch) on
 `5c712ebb`, driver [`analysis/trial.dart`](analysis/trial.dart). All 100 missions, unchanged, with three test players each: the model
-solution, a blunt attacker, an idle player. One seed per mission. No agent error in any game. Raw results in
+solution, a blunt attacker, an idle player. No agent error in any game. Raw results in
 [`analysis/trial_results.csv`](analysis/trial_results.csv), figures from [`analysis/summary.py`](analysis/summary.py),
 which also shows the variants without an earliest round for an attack (A-06).
 
@@ -1271,7 +1351,9 @@ which also shows the variants without an earliest round for an attack (A-06).
 |---|---|---|---|---|---|---|
 | Today | 100 | 100 | 0 | 0 | 27 | 23 / 16 / 12 / 49 |
 | **As proposed** (6.2.5: quiet 8, orders kept, `assault` sides storm after it, `guard` sides free on Medium, central target choice for all) | 60 | 39 | 21 | 40 | 17 | 12 / 33 / 26 / 29 |
-| … but ordered and storming units fight with the old code | 66 | 44 | 22 | 34 | 21 | 12 / 34 / 24 / 30 |
+| … and `guard` sides never go free: they stand on their posts and strike what they reach | 76 | 54 | 22 | 24 | 23 | 12 / 26 / 13 / 49 |
+| … the same, but with a leash of 3 tiles | 70 | 41 | 29 | 30 | 21 | 14 / 26 / 13 / 47 |
+| As proposed, but ordered and storming units fight with the old code | 66 | 44 | 22 | 34 | 21 | 12 / 34 / 24 / 30 |
 | … and `assault` sides storm from round 1, also with the old code | 68 | 51 | 17 | 32 | 23 | 27 / 19 / 24 / 30 |
 | All sides free after the quiet start | 63 | 45 | 18 | 37 | 22 | 16 / 12 / 31 / 41 |
 | … Rusher | 60 | 43 | 17 | 40 | 21 | 16 / 12 / 40 / 32 |
@@ -1282,7 +1364,9 @@ which also shows the variants without an earliest round for an attack (A-06).
 
 What follows from it:
 
-- 39 of 100 missions work without rework, before anybody has adapted a single order.
+- With the test players, 39 of 100 missions keep their result before anybody has adapted a single order. The mission tests are stricter: 146 of
+  1,410 fail, in at least 68 missions (99 with `guard` sides on their posts).
+- Free garrisons are the most expensive single choice: 16 more missions are lost than with garrisons on their posts (Q-08).
 - The quiet start works: idle players are hurt early half as often as today.
 - Consistent target choice makes the enemies stronger: it costs six more missions than the old code in the same set-up. This is the
   wanted effect (D-02) and has to be paid back in the missions.
@@ -1295,8 +1379,14 @@ style and level, not the final numbers.
 Rework by chapter as proposed (loses / fewer stars / same): foundations 2/0/8, alexander 4/1/5, hannibal 1/3/6, caesar 7/1/2, genghis 4/4/2,
 frederick 4/3/3, napoleon 7/1/2, foch 5/3/2, ike 4/2/4, varga 2/3/5.
 
-Limits: one seed; the trial calls the target search of `MilitaryModule` as it is, without permitted tiles, and holds ordered units back with
-a leash of its own; nobody has played it.
+How sensitive finished missions are to the AI (K-13), each compared with "as proposed": three real AI changes of the last week, taken back one
+at a time, change nothing. Of eight constants moved by a small step four change nothing, two only the course of a few games, and two (weight
+of the distance in the target choice, share of health at risk) one win and two or three star results each. Another seed changes no result of a
+model solution (three seeds). Level Hard loses 9 more missions than Medium. Details: [`trial_notes.md`](analysis/trial_notes.md).
+
+Limits: units of the quiet start still struck what they reached in the trial (holding fire, D-23, came later); the trial calls the target search of `MilitaryModule` as it is, without permitted tiles, and holds ordered units back with a leash of
+its own; the model solutions are written against the script AI and break easily, so a lost one does not always mean an unfair mission; nobody
+has played it.
 
 ### 21.2 Checked and not checked
 
@@ -1304,7 +1394,7 @@ a leash of its own; nobody has played it.
   [`analysis/trial_notes.md`](analysis/trial_notes.md); their raw logs are not kept.
 - Read in the code: the way of a turn, the lock of `CombatSession`, rules that ask `seats`.
 - **Not** checked: how many of the 112 engine test files really move; the effect of the head start on a directed side; how the diplomacy
-  window looks in a mission (Q-05); time per round on a phone.
+  window looks in a mission (Q-05); time per round on a phone or in the browser (N-03); how it feels to play.
 
 ### 21.3 What the script AI can do that must not get lost
 
