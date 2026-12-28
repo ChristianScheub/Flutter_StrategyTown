@@ -38,6 +38,20 @@ void main() {
       ], war: true);
       expect(Gather.together(state, const Position(x: 10, y: 10), 'player'), {const Position(x: 10, y: 10)});
     });
+
+    test('a group is of land units or of ships, never of both', () {
+      final sea = testMap(tiles: [water(11, 10), water(12, 10)]);
+      final state = world(sea, [
+        unitAt(UnitType.soldierTroop, 10, 10, id: 'soldier'),
+        unitAt(UnitType.galley, 11, 10, id: 'boat'),
+        unitAt(UnitType.galley, 12, 10, id: 'boat2'),
+      ]);
+      // (a tap on the ship stays a tap on the ship: it boards)
+      expect(Gather.together(state, const Position(x: 10, y: 10), 'player'), {const Position(x: 10, y: 10)});
+      expect(Gather.together(state, const Position(x: 11, y: 10), 'player', naval: true),
+          {const Position(x: 11, y: 10), const Position(x: 12, y: 10)});
+      expect(Gather.at(state, const Position(x: 11, y: 10), 'player'), isEmpty);
+    });
   });
 
   group('add all', () {

@@ -15,6 +15,9 @@ class _Group {
   /// The tiles that stand together, found at the first tap; they stay while units are added and taken out.
   final Set<Position> tiles;
 
+  /// Ships or units on land: a group is of one of the two.
+  final bool naval;
+
   /// The tile of the units tapped last (null after "Add all").
   final Position? last;
 
@@ -29,6 +32,7 @@ class _Group {
     required this.anchor,
     required this.firstKind,
     required this.tiles,
+    required this.naval,
     required this.last,
     required this.leadId,
     required this.turn,
@@ -45,6 +49,7 @@ typedef _GatherBase = ({
   Set<String> covered,
   Set<Position> tiles,
   Position anchor,
+  bool naval,
 });
 
 /// Gathering units from several tiles and giving them one order.
@@ -93,27 +98,30 @@ extension _GatherCommand on _GameScreenState {
     }
     final me = state.currentPlayerId;
     if (_activeGroup(state, selection) case final group?) {
-      return (ids: group.ids, covered: group.ids, tiles: group.tiles, anchor: group.anchor);
+      return (ids: group.ids, covered: group.ids, tiles: group.tiles, anchor: group.anchor, naval: group.naval);
     }
     final troop = _activeTroop(state, selection);
     final focus = _troop;
     final Set<String> ids, covered;
     final Position anchor;
+    final bool naval;
     if (troop != null && focus != null) {
       // (a troop on a march or under an order shows that order: nothing is gathered from there)
       if (troop.units.any((u) => _hasRunningOrder(u.id))) return null;
       ids = {for (final u in troop.walkers(focus.count)) if (Gather.canJoin(state, u, me)) u.id};
       covered = {for (final u in troop.units) u.id};
       anchor = troop.at;
+      naval = troop.lead?.isNaval ?? false;
     } else {
       final unit = selection.selectedUnit;
       if (unit == null || !Gather.canJoin(state, unit, me) || _hasRunningOrder(unit.id)) return null;
       ids = {unit.id};
       covered = ids;
       anchor = unit.position;
+      naval = unit.isNaval;
     }
     if (ids.isEmpty) return null;
-    return (ids: ids, covered: covered, tiles: Gather.together(state, anchor, me), anchor: anchor);
+    return (ids: ids, covered: covered, tiles: Gather.together(state, anchor, me, naval: naval), anchor: anchor, naval: naval);
   }
 
   /// The "+" and ticks on the map (see [MapDescription.gather]).
@@ -123,7 +131,7 @@ extension _GatherCommand on _GameScreenState {
     final grouped = _group != null;
     final out = <Position, bool>{};
     for (final p in base.tiles) {
-      final here = Gather.at(state, p, state.currentPlayerId);
+      final here = Gather.at(state, p, state.currentPlayerId, naval: base.naval);
       if (here.isEmpty) continue;
       if (!here.every((u) => base.covered.contains(u.id))) {
         out[p] = false;
@@ -141,7 +149,7 @@ extension _GatherCommand on _GameScreenState {
     final state = ref.read(gameStateProvider);
     final base = _gatherBase(state, ref.read(resolvedSelectionProvider));
     if (base == null || !base.tiles.contains(position)) return false;
-    final here = [for (final u in Gather.at(state, position, state.currentPlayerId)) u.id];
+    final here = [for (final u in Gather.at(state, position, state.currentPlayerId, naval: base.naval)) u.id];
     if (here.isEmpty) return false;
     final group = _group;
     final all = here.every(base.covered.contains);
@@ -165,7 +173,7 @@ extension _GatherCommand on _GameScreenState {
 
   /// Whom "Add all" would add to [base].
   List<String> _addable(GameState state, _GatherBase base) => [
-        for (final u in Gather.all(state, base.tiles, state.currentPlayerId, _hasRunningOrder))
+        for (final u in Gather.all(state, base.tiles, state.currentPlayerId, _hasRunningOrder, naval: base.naval))
           if (!base.covered.contains(u.id)) u.id,
       ];
 
@@ -204,6 +212,7 @@ extension _GatherCommand on _GameScreenState {
           anchor: base.anchor,
           firstKind: firstKind,
           tiles: base.tiles,
+          naval: base.naval,
           last: last,
           leadId: lead,
           turn: state.turn,
@@ -241,8 +250,12 @@ extension _GatherCommand on _GameScreenState {
     if (group == null) return false;
     final units = _groupUnits(state, group);
     final me = state.currentPlayerId;
-    // Other fighters of mine, away from those standing together: the tap chooses them, as everywhere.
-    final others = [for (final t in Troop.allAt(state, position, me)) if (t.lead?.isCombatUnit ?? false) t];
+    // Other fighters of mine, away from those standing together: the tap chooses them, as everywhere. A ship tapped with
+    // units on land is where they board.
+    final others = [
+      for (final t in Troop.allAt(state, position, me))
+        if (t.lead case final lead? when lead.isCombatUnit && (group.naval || !lead.isNaval)) t,
+    ];
     if (!group.tiles.contains(position) && others.isNotEmpty) {
       _update(_dropGroup);
       _selectTroop(position, others.first.type);

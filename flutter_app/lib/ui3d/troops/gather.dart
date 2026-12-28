@@ -9,9 +9,12 @@ abstract final class Gather {
   static const reach = 2;
 
   /// Whether [unit] can be part of a group of [player]: a fighter on the
-  /// ground or on the water that can still do something this turn.
-  static bool canJoin(GameState state, Unit unit, String player) =>
+  /// ground or on the water that can still do something this turn. A group is
+  /// of one of the two ([naval]; null: either): they share no tiles, and a
+  /// tap on a ship of one's own boards it.
+  static bool canJoin(GameState state, Unit unit, String player, {bool? naval}) =>
       unit.ownerID == player &&
+      (naval == null || unit.isNaval == naval) &&
       unit.isCombatUnit &&
       !unit.spec.nuclearBlast &&
       !unit.spec.expendable &&
@@ -20,18 +23,18 @@ abstract final class Gather {
       (unit.canAct || unit.canMove);
 
   /// The units on [at] that can be part of a group, in a fixed order.
-  static List<Unit> at(GameState state, Position at, String player) => [
+  static List<Unit> at(GameState state, Position at, String player, {bool naval = false}) => [
         for (final i in CombatRules.unitPlacesAt(state.units, at.x, at.y) ?? const <int>[])
-          if (canJoin(state, state.units[i], player)) state.units[i],
+          if (canJoin(state, state.units[i], player, naval: naval)) state.units[i],
       ]..sort((a, b) => a.id.compareTo(b.id));
 
   /// The tiles with units that can join which stand together with [start]:
   /// each at most [reach] steps from the next one. [start] is always one of
   /// them.
-  static Set<Position> together(GameState state, Position start, String player) {
+  static Set<Position> together(GameState state, Position start, String player, {bool naval = false}) {
     final open = <Position>{
       for (final u in state.units)
-        if (canJoin(state, u, player)) u.position,
+        if (canJoin(state, u, player, naval: naval)) u.position,
     }..remove(start);
     final found = <Position>{start};
     var edge = [start];
@@ -50,12 +53,13 @@ abstract final class Gather {
   /// What "Add all" takes from [tiles]: every unit that can join, except those
   /// with an order of their own ([busy]) and those that hold one of my cities
   /// (both can still be added by hand).
-  static List<Unit> all(GameState state, Set<Position> tiles, String player, bool Function(String id) busy) {
+  static List<Unit> all(GameState state, Set<Position> tiles, String player, bool Function(String id) busy,
+      {bool naval = false}) {
     final cities = _myCities(state, player);
     return [
       for (final p in tiles)
         if (!cities.contains(p))
-          for (final u in at(state, p, player))
+          for (final u in at(state, p, player, naval: naval))
             if (!busy(u.id)) u,
     ];
   }
