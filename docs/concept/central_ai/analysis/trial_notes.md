@@ -19,7 +19,7 @@ table is in [`trial_results.csv`](trial_results.csv) and can be recomputed with 
 | Finales, time per round | chapters' last missions, `today` → `mapped`, best of three, one process | solution 2.6–4.0 → 3.2–6.2 ms, blunt 2.3–9.2 → 1.5–8.1 ms, idle 0.8–7.6 → 0.7–7.0 ms |
 | Time per round, all missions | `today` → `mapped`, best of two, one process | solution 1.34 → 1.43 ms, blunt 1.06 → 1.25 ms, idle 0.58 → 0.79 ms |
 
-## The two corrections of stage 4
+## Sides without a city and the low levels in the free game (Q-09, Q-10)
 
 Switches in `trial.patch`: `AiView.trialLow` (tiles; `lowN` in `trial.dart`, `--low N` in `acceptance_sim.dart`) and `trialField` with `trialWeigh`
 (`field+weigh`, `--field 1`; since then only for a side without a settler). "Beside" is counted per side and turn: an enemy fighter within 2 tiles
@@ -31,8 +31,9 @@ of an own one, and how often the side made no attack in that turn.
 | Low levels in the free game | 4 players of one level, radius 22, 400 rounds, 10 seeds with and without fog, `--low 0` and `--low 2` | Very easy 7 → 6 % (of 4,202 and 3,862 side-turns), Easy 8 → 4 % (of 4,687 and 5,214) |
 | Strength of Easy | `--low 2 --parts strikeLow --without 1,3` and `--without 2,4`, 40 seeds each, 300 rounds, no fog | share of the cities of the corrected side 49.9 % (standard error 1.6), knocked out 24 against 27 |
 | Sides without a city, without a settler, with an army | same games, and Medium (14 games) and Hard (10 games), 300 rounds, no fog | in 12 of 64 games, 52 of 79,492 side-turns. Corrected (Medium and Hard only) 3 of 24 games take another course |
+| What becomes of a side without a city | Very hard, Very easy, Very hard, Easy in one game, radius 18, 250 rounds, 24 seeds, `--trace 1`, `--field 0` and `1` | 9 sides lost their last city with an army left. None got one back. Gone after 1, 2, 1, 2, 3, 15, 3, 2, 1 rounds today; 1, 2, 1, 3, 3, 15, 3, 2, 4 with the change |
 
-These are first looks, not the measurement stage 4 asks for: too few and too short games for a verdict on strength.
+These are first looks: too few and too short games for a verdict on strength.
 
 ## Sensitivity: small changes of the AI against `mapped`
 
