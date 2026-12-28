@@ -84,6 +84,12 @@ void main() {
     expect(find.byKey(const ValueKey('reportPage')), findsOneWidget);
   });
 
+  test('umlauts and line breaks arrive as they were written', () {
+    final mail = problemMail(subject: 'Rivalburg: Problem', body: 'Was ist passiert?\nStraße & Überfall + 100 %');
+    final body = Uri.decodeComponent(mail.toString().split('&body=').last);
+    expect(body, 'Was ist passiert?\r\nStraße & Überfall + 100 %');
+  });
+
   test('the address is the one of the legal notice and the privacy policy', () {
     final texts = jsonDecode(File('assets/i18n/translations.json').readAsStringSync()) as Map<String, dynamic>;
     final english = texts['en'] as Map<String, dynamic>;

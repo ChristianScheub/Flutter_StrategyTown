@@ -10,6 +10,7 @@ import '../../services/app_info.dart';
 import '../../services/problem_report.dart';
 import '../../ui_scene/map_style.dart';
 import 'hud_style.dart';
+import 'scroll_hint.dart';
 import 'version_line.dart';
 
 class ReportProblemPage extends ConsumerStatefulWidget {
@@ -69,7 +70,7 @@ class _ReportProblemPageState extends ConsumerState<ReportProblemPage> {
   Widget build(BuildContext context) {
     final details = _details(context);
     const text = TextStyle(color: HudStyle.text, fontSize: 14, height: 1.4);
-    return SingleChildScrollView(
+    return ScrollHint(
       key: const ValueKey('reportPage'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
