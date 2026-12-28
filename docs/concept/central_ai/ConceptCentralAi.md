@@ -467,9 +467,10 @@ This is the subject of the whole concept. What changes for whom:
    share of side-turns with an enemy within 2 tiles in which the side did **not** attack: Very easy 58 %, Easy 56 %, Medium 4 %, Hard and Very hard
    10 %. On the two lower levels the owner's sentence "I stand next to it and it attacks me" does not hold. That is a fault, not a level: the
    code itself describes them as "hits the nearest enemy in reach". It is corrected in the AI for every game, before everything else (stage 0,
-   D-30): these levels also strike an enemy within 2 tiles. Turns without an attack go from 58 and 56 % to 6 % in missions and from 7 and 8 % to
-   6 and 4 % in the free game. Easy did not get stronger against its old self (49.9 % of the cities, ± 1.6, 80 games); the full measurement
-   belongs to its pull request.
+   D-30, merged with [PR 895](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/895)): these levels also strike an enemy within 2 tiles.
+   In the trial, turns without an attack went from 58 and 56 % to 6 % in missions and from 7 and 8 % to 6 and 4 % in the free game. The strength is
+   unchanged: against their old selves with fog, 1000 rounds, Easy holds 52.1 ± 1.7 % and Very easy 49.8 ± 0.9 % of the cities. For the strike a
+   unit does not leave a city or step into the reach of a tower, and with fog scouts and lookouts still walk on, on every level.
 3. *It has no home to return to.* A free unit that was drawn out stays where it is. A home area around the start pieces was tried: 3 of 100
    missions change their stars, two of them are lost, and it does not cure the lower levels (50 % and 49 %). Not worth a concept of its own
    (A-17). Who must come back has a `Hold`.
@@ -1537,7 +1538,7 @@ One line of work (D-26). The owner plays the finished whole at the end; the pilo
 
 | Stage | Scope | Exit criteria | Must not change | Depends on |
 |---|---|---|---|---|
-| 0 Low levels | Very easy and Easy strike an enemy within 2 tiles (6.5). A pull request of its own, outside this plan; label `game-change`, `docs/ai_levels.md` | expectation test for every level; measured by `docs/ai/measuring.md`: neither level clearly stronger or weaker; tests of the missions green, `m07` looked at | Medium and above; missions of the script AI | – |
+| 0 Low levels (**done**, PR 895) | Very easy and Easy strike an enemy within 2 tiles (6.5). A pull request of its own, outside this plan; label `game-change`, `docs/ai_levels.md` | expectation test for every level; measured by `docs/ai/measuring.md`: neither level clearly stronger or weaker; tests of the missions green, `m07` looked at | Medium and above; missions of the script AI | – |
 | 1 Measure | Determinism check plays missions and the combat autopilot too; label `mission-change`. Test players of the trial as a tool. | Both new sets run in CI, twice with the same result | any game | – |
 | 2 Untangle | The port; engine data out of `agents/`; `MapScan`, floods, points, statistics and the end of a round down to the rules (D-24, D-29); one owner for settings; the six cuts inside the AI; layers in `tool/arch` (for the AI a table of file names for the time being); list of static state | `layers.py` reports no upward import and no cycle inside the AI; `models`, `rules` and `commands` import nothing from above; `default_players.dart` is the only engine file that imports `agents/` (the two public exports stay until stage 3); nothing under `neural/` has changed | any game | 1 |
 | 3 Package | `packages/game_ai` with everything of `agents/`, the script AI included; `ai_support.dart`; `services/computer_players.dart` in the app, screens ask it; tests and tools follow; `TurnOrchestrator` becomes `CentralPlayers`; install lines, CI, `docs/ai`, all rules of 11.1 in `tool/arch` | all jobs green; `agents/` and `default_players.dart` are gone; no screen imports `game_ai`; network golden test unchanged | any game; content of `neural/` | 2, Q-01 |
@@ -1577,8 +1578,8 @@ package needs nothing of the missions.
 
 The reviewers had asked for missions first because of the first and the last row.
 
-**Approval gate.** The order is decided (D-26); building stages 1 to 8 needs an explicit "Go", which has not been given yet. Stage 0 is approved
-and goes its own way.
+**Approval gate.** The order is decided (D-26); building stages 1 to 8 needs an explicit "Go", which has not been given yet. Stage 0 is done
+(PR 895).
 
 **Slicing into pull requests** (each slice small and, until the first behaviour change, behaviour-preserving):
 
@@ -1712,6 +1713,7 @@ final review changed the order, and D-26 changed it again.
 
 | Date | Change |
 |---|---|
+| 2026-12-28 | Stage 0 merged (PR 895) with its numbers; the shared interface of the human player and the AI in every UML diagram. |
 | 2026-12-28 | Review of the layers worked in: the AI writes nothing into the state by itself, a branch for the converted missions, corrected lists and numbers. |
 | 2026-12-28 | Second reading by the owner: layers of the whole game, the way of the human player, package first (stages renumbered), fault of the low levels as stage 0. |
 | 2026-12-28 | First reading by the owner: overview drawn anew, three suggestions weighed as open questions (Q-02, Q-09, Q-10). |
