@@ -472,6 +472,33 @@ void main() {
     expect(find.textContaining('utosaved'), findsNothing);
   });
 
+  testWidgets('going to the background saves what changed beside the game since the round, once', (tester) async {
+    final rig = await open(tester, const GameScreen(), prepare: (rig) => rig.start(7, duel));
+    unawaited(rig.controller.endTurnAsync());
+    await rig.settle();
+    await rig.settle();
+    Future<void> leave() async {
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await rig.settle();
+      await rig.settle();
+      for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await rig.settle();
+    }
+
+    final state = rig.state;
+    await leave();
+    expect(await rig.autosaves(), hasLength(1), reason: 'nothing changed since the round');
+    // A setting of an autopilot: no command, the game state stays as it is.
+    AutoHarvestSave.areaToSave['research'] = () => {'changed': true};
+    await leave();
+    expect(identical(rig.state, state), isTrue);
+    expect(await rig.autosaves(), hasLength(2));
+  });
+
   group('Game3DScreen (explored area only)', () {
     /// The explored area of the 3D screen (it hands it to its map).
     ExploredArea exploredOf(WidgetTester tester) {

@@ -28,7 +28,8 @@ Future<String> packTexts(List<String> texts) async {
 Future<String> _packInPieces(List<String> texts) async {
   final worked = Stopwatch()..start();
   Future<void> pause() async {
-    if (worked.elapsed < _slice) return;
+    // A page nobody looks at may be closed at any moment, and its timers are slowed: no pauses there.
+    if (worked.elapsed < _slice || web.document.visibilityState == 'hidden') return;
     await Future<void>.delayed(Duration.zero);
     worked.reset();
   }
@@ -36,7 +37,8 @@ Future<String> _packInPieces(List<String> texts) async {
   final compressor = web.CompressionStream('gzip');
   final writer = compressor.writable.getWriter();
   // Read from the start: the compressor takes no more while what it gave is not taken.
-  final packed = web.Response(compressor.readable).arrayBuffer().toDart;
+  // (should the compressor fail, the writing below says so first)
+  final packed = web.Response(compressor.readable).arrayBuffer().toDart..ignore();
   for (final text in texts) {
     var from = 0;
     while (from < text.length) {

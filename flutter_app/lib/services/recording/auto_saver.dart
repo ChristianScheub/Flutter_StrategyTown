@@ -9,6 +9,7 @@ class AutoSaver {
   AutoSaver({
     required this.read,
     required this.save,
+    this.beside,
     bool Function(GameState state)? isOver,
   }) : _isOver = isOver ?? ((state) => state.isGameOver);
 
@@ -18,10 +19,14 @@ class AutoSaver {
   /// Writes the game (with its recording); true if it worked.
   final Future<bool> Function(GameState state) save;
 
+  /// What is saved with the game but is not part of its state (orders, blueprints), as a text to compare.
+  final String Function()? beside;
+
   final bool Function(GameState state) _isOver;
 
   /// The game as it was saved last (a [GameState] does not change: another object is another moment).
   GameState? _saved;
+  String? _savedBeside;
 
   /// The save that is being written, if any.
   Future<bool>? _running;
@@ -40,7 +45,8 @@ class AutoSaver {
     if (_closed) return false;
     final state = read();
     if (_isOver(state) || state.playerManager.playerIds.isEmpty) return false;
-    if (identical(state, _saved) && !force) return false;
+    final extra = beside?.call();
+    if (identical(state, _saved) && extra == _savedBeside && !force) return false;
     final running = _running = save(state);
     final bool ok;
     try {
@@ -48,7 +54,10 @@ class AutoSaver {
     } finally {
       _running = null;
     }
-    if (ok) _saved = state;
+    if (ok) {
+      _saved = state;
+      _savedBeside = extra;
+    }
     return ok;
   }
 

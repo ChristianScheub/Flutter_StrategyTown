@@ -411,7 +411,8 @@ class SaveGameService {
     ];
     while (own.length > keep) {
       final old = own.removeAt(autoSaveToDrop(own));
-      await deleteSave(old['key'] as String);
+      // (asked for meanwhile: looking into the older ones takes a while)
+      if (old['key'] != spared) await deleteSave(old['key'] as String);
     }
   }
 
@@ -439,8 +440,10 @@ class SaveGameService {
       return mission is String && Campaign.byId(mission) == null;
     }
     final key = save['key'] as String;
-    final known = _readBefore[key];
-    if (known != null && full) return known;
+    // (what the full version may play differs, so each is remembered for itself)
+    final seen = '$key/$full';
+    final known = _readBefore[seen];
+    if (known != null) return known;
     try {
       final stored = await (await SaveStore.instance()).read(key);
       if (stored == null) return false;
@@ -448,7 +451,7 @@ class SaveGameService {
       var gone = _isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
       // Nor one that waits for the full version: it was promised to stay.
       gone = gone || (!full && !FullVersion.access.savedGame(GameState.fromJson(json)));
-      return _readBefore[key] = gone;
+      return _readBefore[seen] = gone;
     } catch (_) {
       return false;
     }

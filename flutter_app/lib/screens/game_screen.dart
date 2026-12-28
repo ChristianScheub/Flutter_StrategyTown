@@ -238,6 +238,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
   /// is told only if that fails, and once for a game.
   late final AutoSaver _autoSaver = AutoSaver(
     read: () => ref.read(gameStateProvider),
+    beside: AutoHarvestSave.fingerprint,
     save: (state) async {
       final ok = await SaveGameService.autoSave(state);
       if (!ok && mounted && !_saveFailureTold) {
