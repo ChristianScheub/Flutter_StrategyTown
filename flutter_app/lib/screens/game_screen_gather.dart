@@ -446,10 +446,15 @@ extension _GatherCommand on _GameScreenState {
           !after.isEmbarked(now.id) &&
           foes.any((p) => (p.x - now.position.x).abs() <= 1 && (p.y - now.position.y).abs() <= 1);
     });
+    final left = [...Gather.citiesLeft(before, after, before.currentPlayerId)];
     return [
       if (exposed) (Icons.warning_amber_rounded, context.t('gather:exposed')),
-      for (final city in Gather.citiesLeft(before, after, before.currentPlayerId))
-        (Icons.location_city_rounded, context.t('gather:cityLeft', args: {'city': CityArea.of(after).nameOf(city.id)})),
+      // (from three on, one line says it: the card stays short)
+      if (left.length >= 3)
+        (Icons.location_city_rounded, context.t('gather:citiesLeft', args: {'count': left.length}))
+      else
+        for (final city in left)
+          (Icons.location_city_rounded, context.t('gather:cityLeft', args: {'city': CityArea.of(after).nameOf(city.id)})),
     ];
   }
 

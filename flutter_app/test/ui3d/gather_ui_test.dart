@@ -27,7 +27,8 @@ const _knights = Position(x: 11, y: 13);
 const _foe = Position(x: 13, y: 12);
 
 /// A soldier, and beside it 2 Archers, 3 Soldier Troops and 2 Knights; 4 enemy Soldier Troops on the other side.
-VideoScene gatherScene({Position foe = _foe, Position knights = _knights, List<Unit> more = const [], bool war = true}) {
+VideoScene gatherScene(
+    {Position foe = _foe, Position knights = _knights, List<Unit> more = const [], List<Position> cities = const [], bool war = true}) {
   Unit u(UnitType t, Position at, String id, {String owner = 'player'}) => unitAt(t, at.x, at.y, id: id, owner: owner);
   final s = world(testMap(), [
     u(UnitType.soldierTroop, _solo, 'solo'),
@@ -39,6 +40,7 @@ VideoScene gatherScene({Position foe = _foe, Position knights = _knights, List<U
   ], buildings: [
     Building.create(BuildingType.cityCenter, const Position(x: 7, y: 8), ownerID: 'player'),
     Building.create(BuildingType.cityCenter, const Position(x: 19, y: 17), ownerID: 'ai_player'),
+    for (final p in cities) Building.create(BuildingType.cityCenter, p, ownerID: 'player'),
   ], war: war);
   return VideoScene(s, _solo, foe, foe);
 }
@@ -271,6 +273,21 @@ void main() {
     await tester.tap(find.text('Declare war and go'));
     await settle(tester, frames: 20);
     expect(c.read(gameStateProvider).units.where((u) => u.position == to).length, 4);
+  });
+
+  testWidgets('a move that empties cities names them, and from three on counts them', (tester) async {
+    const to = Position(x: 11, y: 11);
+    for (final (cities, line) in const [
+      ([_troops], 'is left unguarded.'),
+      ([_solo, _archers, _troops], '3 cities are left unguarded.'),
+    ]) {
+      await _open(tester, on: gatherScene(cities: cities));
+      await _tapTile(tester, _troops);
+      await _tapTile(tester, _archers);
+      await _tapTile(tester, to);
+      expect(find.byType(TroopMoveCard), findsOneWidget);
+      expect(find.textContaining(line), findsOneWidget);
+    }
   });
 
   testWidgets('sideways and with large text "Add all" stands in the unit\'s own bar', (tester) async {
