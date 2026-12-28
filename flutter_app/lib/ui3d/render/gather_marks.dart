@@ -27,10 +27,10 @@ abstract final class GatherMarks {
   static Offset above(Offset count, double zoom) => count.translate(0, -TroopBadge.screenHeight(zoom) - radius * 0.7);
 
   /// The tile whose mark a tap hit, of [marks] (each the way from the tap to a
-  /// mark on screen, and its tile): the nearest within [touch], else null.
-  static T? hit<T>(Iterable<(Offset, T)> marks) {
+  /// mark on screen, and its tile): the nearest [within] reach, else null.
+  static T? hit<T>(Iterable<(Offset, T)> marks, {double within = touch}) {
     T? best;
-    var near = touch;
+    var near = within;
     for (final (way, tile) in marks) {
       if (way.distance <= near) {
         near = way.distance;
@@ -40,13 +40,16 @@ abstract final class GatherMarks {
     return best;
   }
 
-  /// Whether a tap that hit a mark means the mark although [under] is what it would reach without it. A mark is drawn
-  /// over the tile behind its own: a target there, a thing of someone else's and a ship of one's own (it boards) keep
-  /// their tap. On another tile with a mark ([marked]) the mark on top wins.
-  static bool wins(MapTap? under,
+  /// How far from a mark's centre a tap still means it, when without the mark it would reach [under]; 0: not at all. A
+  /// mark is drawn over the tile behind its own: a target there, a thing of someone else's and a ship of one's own (it
+  /// boards) keep their tap, and over empty [ground] the marked units could go to only the drawn disc counts, so that the
+  /// middle of that tile still takes them there. Everywhere else it is the whole [touch] round (48 dp).
+  static double within(MapTap? under,
       {required Iterable<Position> marked,
       required Iterable<Position> targets,
       required List<Unit> units,
+      required List<Building> buildings,
+      required TileType Function(Position p) ground,
       List<Unit>? enemyUnits,
       List<Building>? enemyBuildings}) {
     final p = switch (under) {
@@ -55,11 +58,19 @@ abstract final class GatherMarks {
       // (a building of one's own, or nothing: the mark lies on top of it)
       TapBuilding() || null => null,
     };
-    if (p == null || marked.contains(p)) return true;
-    return !(targets.contains(p) ||
+    // (on another tile with a mark: the mark on top wins)
+    if (p == null || marked.contains(p)) return touch;
+    if (targets.contains(p) ||
         (enemyUnits?.any((u) => u.position == p) ?? false) ||
         (enemyBuildings?.any((b) => b.position == p) ?? false) ||
-        units.any((u) => u.position == p && u.isNaval));
+        units.any((u) => u.position == p && u.isNaval)) {
+      return 0;
+    }
+    if (units.any((u) => u.position == p) || buildings.any((b) => b.position == p)) return touch;
+    final onLand = units.any((u) => u.isCombatUnit && !u.isNaval && marked.contains(u.position));
+    final type = ground(p);
+    final open = onLand ? type != TileType.water && type != TileType.mountain : type == TileType.water;
+    return open ? radius + 2 : touch;
   }
 
   /// Draws the mark at [at] (base coordinates) at [zoom]: a gold ring with a

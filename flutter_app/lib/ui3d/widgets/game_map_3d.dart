@@ -1581,16 +1581,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     final MapTap tap;
     try {
       final under = _airBaseTap(d.localPosition) ?? tapAt(d.localPosition);
-      final mark = _gatherTap(d.localPosition);
-      tap = mark != null &&
-              GatherMarks.wins(under,
-                  marked: widget.gather.keys,
-                  targets: _targets(),
-                  units: widget.units,
-                  enemyUnits: widget.enemyUnits,
-                  enemyBuildings: widget.enemyBuildings)
-          ? mark
-          : under;
+      tap = _gatherTap(d.localPosition, under) ?? under;
     } catch (e, s) {
       _report(e, s);
       return;
@@ -1622,9 +1613,19 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
     }
   }
 
-  /// A tap on a "+" or tick of a group (48 dp): the tile it belongs to. Null: it is not on one (see [GatherMarks.wins]).
-  MapTap? _gatherTap(Offset screen) {
+  /// A tap on a "+" or tick of a group: the tile it belongs to. Null: it is not on one, and means what it would reach
+  /// without the marks ([under], see [GatherMarks.within]).
+  MapTap? _gatherTap(Offset screen, MapTap under) {
     if (widget.gather.isEmpty) return null;
+    final within = GatherMarks.within(under,
+        marked: widget.gather.keys,
+        targets: _targets(),
+        units: widget.units,
+        buildings: widget.buildings,
+        ground: (p) => _tileAt(p.x, p.y).type,
+        enemyUnits: widget.enemyUnits,
+        enemyBuildings: widget.enemyBuildings);
+    if (within == 0) return null;
     final base = _camera.screenToBase(screen);
     final field = TerrainField(_tileAt);
     final hit = GatherMarks.hit([
@@ -1634,7 +1635,7 @@ class GameMap3DState extends State<GameMap3D> with TickerProviderStateMixin {
               _camera.zoom,
           p,
         ),
-    ]);
+    ], within: within);
     return hit == null ? null : TapTile(hit);
   }
 

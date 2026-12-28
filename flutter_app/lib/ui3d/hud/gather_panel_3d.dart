@@ -89,6 +89,18 @@ class GatherBar extends StatelessWidget with ScrollsItself {
     required this.onClose,
   });
 
+  /// The German dative plural of a unit's name, as "Zu den … ziehen" says it: an adjective before the noun ends in -en
+  /// ("Schweren Panzern"), and the noun takes an n unless it ends in n or s already.
+  static String germanDative(String plural) {
+    final words = plural.split(' ');
+    for (var i = 0; i < words.length; i++) {
+      final word = words[i];
+      final adds = i < words.length - 1 ? word.endsWith('e') : !word.endsWith('n') && !word.endsWith('s');
+      if (adds) words[i] = '${word}n';
+    }
+    return words.join(' ');
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 560;

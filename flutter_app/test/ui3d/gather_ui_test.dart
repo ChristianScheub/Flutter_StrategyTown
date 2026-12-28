@@ -189,6 +189,27 @@ void main() {
     expect(find.byType(TroopAttackCard), findsOneWidget);
   });
 
+  testWidgets('the middle of an empty tile behind a "+" or tick moves there, the disc still adds', (tester) async {
+    // The tile the knights' mark floats over: empty, and the soldier can walk there.
+    const behind = Position(x: 10, y: 12);
+    await _open(tester);
+    await _tapScreen(tester, _ground(tester, behind));
+    expect(find.byKey(const ValueKey('gatherBar')), findsNothing);
+    expect(_map(tester).selectedUnitId, 'solo');
+
+    await _open(tester);
+    await _tapKey(tester, 'addAll');
+    // (behind a lone soldier: the figures of a stack reach over the middle of the tile behind them and keep their tap)
+    await _tapScreen(tester, _ground(tester, const Position(x: 11, y: 11)));
+    expect(find.byType(TroopMoveCard), findsOneWidget, reason: 'the group is asked to move, nobody is taken out');
+    await tester.tap(find.text('Cancel'));
+    await settle(tester, frames: 6);
+    expect(_title(tester), '8 units selected');
+    // On the disc itself the tick still takes the knights out.
+    await _tapScreen(tester, _mark(tester, _knights));
+    expect(_title(tester), '6 units selected');
+  });
+
   testWidgets('back to the troop as it was: the number chosen stays', (tester) async {
     await openGame(tester, gatherScene(), size: portrait, zoom: 0.8, select: false);
     _map(tester).onTroopTap!(_troops, UnitType.soldierTroop);

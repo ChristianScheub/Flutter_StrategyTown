@@ -1,3 +1,4 @@
+import 'package:flutter_city_frontend/ui3d/hud/gather_panel_3d.dart';
 import 'package:flutter_city_frontend/ui3d/troops/gather.dart';
 import 'package:flutter_city_frontend/ui3d/troops/troop.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,20 @@ import 'package:game_core/game_core.dart';
 import '../auto_harvest/test_world.dart';
 
 void main() {
+  test('German names of units in the dative: the adjective and the noun', () {
+    for (final (name, dative) in const [
+      ('Ritter', 'Rittern'),
+      ('Bogenschützen', 'Bogenschützen'),
+      ('Soldatentrupps', 'Soldatentrupps'),
+      ('Schwere Panzer', 'Schweren Panzern'),
+      ('Leichte Panzer', 'Leichten Panzern'),
+      ('Ballistische Raketen', 'Ballistischen Raketen'),
+      ('Unbemannte U-Boote', 'Unbemannten U-Booten'),
+    ]) {
+      expect(GatherBar.germanDative(name), dative);
+    }
+  });
+
   final map = testMap();
 
   group('who stands together', () {

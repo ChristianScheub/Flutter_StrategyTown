@@ -481,7 +481,8 @@ class TroopAttackCard extends StatelessWidget with ScrollsItself, TallPanel {
                 child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [title, ...against, ...walking, ...warned])),
+                    // (the warnings right under who is attacked: their first line shows without scrolling)
+                    children: [title, ...against, ...warned, ...walking])),
             const SizedBox(width: 16),
             Expanded(
                 flex: 5,

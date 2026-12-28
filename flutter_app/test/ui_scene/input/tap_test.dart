@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart' show EdgeInsets;
 import 'package:flutter_city_frontend/ui3d/input/tap_resolver.dart';
+import 'package:flutter_city_frontend/ui3d/render/gather_marks.dart';
 import 'package:flutter_city_frontend/ui_scene/camera/map_camera.dart';
 import 'package:flutter_city_frontend/ui_scene/input/tap_dispatcher.dart';
 import 'package:flutter_city_frontend/ui_scene/map_render_input.dart';
@@ -62,6 +63,33 @@ void main() {
       expect(taps(enemies: [enemy], marks: false).resolve(at), TapTile(under), reason: 'what the finger is on');
       expect(taps(enemies: [enemy]).resolve(at), TapTile(under));
       expect(taps(targets: {under}).resolve(at), TapTile(under));
+    });
+
+    test('how far a mark reaches depends on what the tap would reach without it', () {
+      const behind = Position(x: 9, y: 9);
+      final knight = UnitFactory.createUnit(UnitType.knight, own, ownerID: 'me');
+      double within(MapTap? under,
+              {List<Unit> others = const [],
+              List<Unit> enemies = const [],
+              List<Building> buildings = const [],
+              Set<Position> targets = const {},
+              TileType type = TileType.grass}) =>
+          GatherMarks.within(under,
+              marked: const [own],
+              targets: targets,
+              units: [knight, ...others],
+              buildings: buildings,
+              ground: (_) => type,
+              enemyUnits: enemies);
+      const disc = GatherMarks.radius + 2;
+      expect(within(null), GatherMarks.touch);
+      expect(within(const TapTile(own)), GatherMarks.touch);
+      expect(within(const TapTile(behind)), disc, reason: 'the knight can walk there: the middle of the tile moves it');
+      expect(within(const TapTile(behind), type: TileType.water), GatherMarks.touch, reason: 'it cannot go there');
+      expect(within(const TapTile(behind), buildings: [farm('f', 9, 9)]), GatherMarks.touch);
+      expect(within(const TapTile(behind), others: [unit('w', 9, 9)]), GatherMarks.touch);
+      expect(within(const TapTile(behind), enemies: [unit('e', 9, 9, owner: 'ai')]), 0);
+      expect(within(const TapTile(behind), targets: {behind}), 0);
     });
 
     test('a tile that gathers asks nothing about the things on it', () {

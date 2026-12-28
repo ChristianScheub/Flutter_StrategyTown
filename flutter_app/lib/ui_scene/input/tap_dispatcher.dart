@@ -30,25 +30,27 @@ class TapDispatcher {
   /// What a tap at [screen] asks for; null if it hit nothing (the sky).
   MapTap? resolve(Offset screen) {
     final under = _airBaseTap(screen) ?? _resolve(screen);
-    final mark = _gatherTap(screen);
-    final m = input.map;
-    return mark != null &&
-            GatherMarks.wins(under,
-                marked: m.gather.keys,
-                targets: input.attackTargets ?? const <Position>{},
-                units: m.units,
-                enemyUnits: m.enemyUnits,
-                enemyBuildings: m.enemyBuildings)
-        ? mark
-        : under;
+    return _gatherTap(screen, under) ?? under;
   }
 
-  /// A tap on a "+" or tick of a group (48 dp): the tile it belongs to. Null: it is not on one (see [GatherMarks.wins]).
-  MapTap? _gatherTap(Offset screen) {
+  /// A tap on a "+" or tick of a group: the tile it belongs to. Null: it is not on one, and means what it would reach
+  /// without the marks ([under], see [GatherMarks.within]).
+  MapTap? _gatherTap(Offset screen, MapTap? under) {
+    final m = input.map;
+    if (m.gather.isEmpty) return null;
+    final within = GatherMarks.within(under,
+        marked: m.gather.keys,
+        targets: input.attackTargets ?? const <Position>{},
+        units: m.units,
+        buildings: m.buildings,
+        ground: (p) => m.map.getTileAt(p.x, p.y).type,
+        enemyUnits: m.enemyUnits,
+        enemyBuildings: m.enemyBuildings);
+    if (within == 0) return null;
     final hit = GatherMarks.hit([
-      for (final p in input.map.gather.keys)
+      for (final p in m.gather.keys)
         if (markOf(camera, p) case final at?) (at - screen, p),
-    ]);
+    ], within: within);
     return hit == null ? null : TapTile(hit);
   }
 

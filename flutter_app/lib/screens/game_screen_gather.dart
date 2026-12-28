@@ -515,9 +515,7 @@ extension _GatherCommand on _GameScreenState {
     if (here.isEmpty || here.length == units.length) return null;
     final type = here.first.type;
     final name = nameOfUnits(context, state, type, [for (final u in here) if (u.type == type) u], count: 2);
-    // German says it in the dative ("zu den Rittern"), which adds an n to most plurals.
-    final dative = Localizations.localeOf(context).languageCode == 'de' && !name.endsWith('n') && !name.endsWith('s');
-    return dative ? '${name}n' : name;
+    return Localizations.localeOf(context).languageCode == 'de' ? GatherBar.germanDative(name) : name;
   }
 
   /// The group's bar, or what its attack or move would do while one is looked at.
