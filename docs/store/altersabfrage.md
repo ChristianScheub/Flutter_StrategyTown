@@ -1,4 +1,4 @@
-# Altersabfrage beim Start (Kalifornien)
+# Altersabfrage beim Start (Kalifornien, Texas)
 
 Stand: 28. Dezember 2026. Keine Rechtsberatung. Regeln und APIs ändern sich: vor dem Veröffentlichen die Quellen ansehen.
 
@@ -12,6 +12,28 @@ gilt nach Zusammenfassungen eine Frist bis zum 1.7.2027.
 sind die amtliche Ausschussanalyse zu AB 1856 (Fassung 21.8.2026), Apples und Googles Entwicklerseiten und
 Zusammenfassungen.
 
+### Texas
+
+Der App Store Accountability Act (SB 2420, Business and Commerce Code Kapitel 121) wird seit Juni 2026 angewendet:
+ein Untergericht hatte ihn im Dezember 2025 gestoppt, das Berufungsgericht (5th Circuit) hat den Stopp ausgesetzt, und
+der Supreme Court hat das laut Berichten nicht aufgehoben. **Die Berufung läuft noch**, ein Urteil in der Sache war
+nicht zu finden. Vor der Veröffentlichung den Stand nachsehen.
+
+Von Entwicklern verlangt das Gesetz:
+
+| Pflicht | Stand bei uns |
+|---|---|
+| App und jeden In-App-Kauf einer Altersstufe zuordnen (unter 13, 13–15, 16–17, ab 18) und sie mit den Gründen dem Store melden (§ 121.052) | von Hand in den Stores, siehe unten |
+| „Wesentliche Änderungen“ vorher den Stores melden (§ 121.053) | von Hand, siehe unten |
+| Mit den Angaben des Stores Altersgruppe und bei Minderjährigen die Zustimmung der Eltern prüfen (§ 121.054) | die App fragt das Signal ab und verwirft es; **ob das reicht, ist rechtlich zu prüfen** |
+| Die Daten nur dafür nutzen und danach löschen (§ 121.055) | erfüllt: sie werden verworfen |
+
+Die Zustimmung zum Download und zu Käufen holen die Stores selbst ein. Die App sperrt nichts: sie hat keine Inhalte,
+die vom Alter abhängen.
+
+Auch hier ist der **Gesetzestext nicht geprüft** (capitol.texas.gov war gesperrt); Grundlage sind Auszüge aus
+Entwurfsfassungen und Analysen sowie Apples und Googles Seiten.
+
 ## Was die App tut
 
 Nur die Store-Builds (`STORE_BUILD=true`) auf Android und iOS fragen, einmal je Start nach dem ersten Bild. Die
@@ -21,10 +43,10 @@ darauf. Web-Version und Test-APK fragen nicht.
 - Android (`AgeSignal.kt`, Play Age Signals 0.0.6): nur wenn Google meldet, dass das Teilen für dieses Konto
   verpflichtend ist. Dann erscheint kein Fenster.
 - iOS (`AgeSignal.swift`, Declared Age Range): nur ab iOS 26.2 und wenn das System meldet, dass für die Person
-  Altersregeln gelten. Dann kann Apples Fenster erscheinen. Für Kalifornien nennt Apple iOS 27.3.
+  Altersregeln gelten. Dann kann Apples Fenster erscheinen. Für Kalifornien nennt Apple iOS 27.3, für Texas iOS 27.4.
 
-„Verpflichtend“ und „Altersregeln gelten“ treffen auch auf andere Orte mit solchen Gesetzen zu (etwa Texas oder
-Brasilien); dort fragt die App also auch.
+„Verpflichtend“ und „Altersregeln gelten“ treffen auch auf andere Orte mit solchen Gesetzen zu (etwa Brasilien);
+dort fragt die App also auch.
 
 ## Was du selbst tun musst
 
@@ -51,11 +73,29 @@ Brasilien); dort fragt die App also auch.
 3. Prüfen lässt sich die API nur mit einer über Play installierten App (interne Testspur); ein selbst installierter
    Build bekommt keine Antwort. Die Bibliothek ist als Beta gekennzeichnet.
 
+### Texas: Altersstufen und Änderungen
+
+1. **Altersstufe der App:** die Fragebögen ausfüllen und aktuell halten (App Store Connect: Altersfreigabe der App;
+   Play Console: Inhaltseinstufung). Eine geänderte Stufe gilt selbst als wesentliche Änderung.
+2. **Altersstufe des Kaufs** `full_version`: Google sagt, manche Gesetze verlangen eine Stufe je In-App-Produkt; sie
+   wird in der Play Console oder über die Publishing API gesetzt
+   ([Hilfe](https://support.google.com/googleplay/android-developer/answer/16569691)). In Apples Seiten war dafür keine
+   eigene Einstellung zu finden: beim Anlegen des Kaufs nachsehen. Die Vollversion schaltet nur Spielinhalte frei;
+   naheliegend ist dieselbe Stufe wie die der App.
+3. **Wesentliche Änderungen** nach der ersten Veröffentlichung vorher melden: etwa neue Datenerhebung, geänderte
+   Datenschutzerklärung oder Bedingungen, neue Altersstufe, Werbung oder neue Käufe. Google: Play Console → Seite
+   [Age signals](https://play.google.com/console/developers/app/age-signals)
+   ([Anleitung](https://developer.android.com/google/play/age-signals/notify-significant-changes)). Apple: die
+   [Significant Change API](https://developer.apple.com/support/age-assurance/). **Muss die App dabei etwas bis zur
+   Zustimmung sperren, braucht sie vorher neuen Code** (heute wertet sie keine Antwort aus).
+
 ### Rechtlich prüfen (bitte mit Rechtsberatung)
 
 - Nach Gesetz und Ausschussanalyse gilt ein Entwickler, der das Signal erhält, als **in Kenntnis des Alters**, auch
   wenn er es verwirft. Daraus können Pflichten nach anderen Gesetzen folgen (etwa zum Datenschutz bei Kindern, COPPA
   und CCPA), sobald die App Daten verarbeitet. Heute verarbeitet sie keine außerhalb des Geräts.
+- Texas, § 121.054: ob „abfragen und verwerfen“ als Prüfen von Alter und Zustimmung genügt, oder ob die App ohne
+  Zustimmung sperren muss. Verstöße gelten nach Berichten als irreführende Geschäftspraxis mit Bußgeldern.
 - Am Originaltext: die Frist für bestehende Installationen, die Bußgelder und ob eine App wie diese ausgenommen ist.
 
 ## Quellen
