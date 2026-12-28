@@ -11,6 +11,12 @@ Position pos(int x, int y) => Position(x: x, y: y);
 Unit unit(UnitType t, int x, int y, String owner, String id) =>
     UnitFactory.createUnit(t, pos(x, y), ownerID: owner).copyWith(id: id);
 
+/// [u] with this [share] of its health left.
+Unit hurt(Unit u, double share) {
+  final cap = u.combatCapability!;
+  return u.copyWith(combatCapability: cap.copyWith(currentHealth: (cap.maxHealth * share).round()));
+}
+
 Building built(BuildingType t, int x, int y, String owner) => Building.create(t, pos(x, y), ownerID: owner);
 
 final farCity = [built(BuildingType.cityCenter, -10, 0, me)];
@@ -32,7 +38,6 @@ GameState world({
     }
   }
   final soldier = unit(UnitType.soldierTroop, at.$1, at.$2, me, 'mine');
-  final cap = soldier.combatCapability!;
   final s = GameState.empty().copyWith(
     map: map,
     turn: 60,
@@ -40,7 +45,7 @@ GameState world({
     playerManager: PlayerManager.withDefaultPlayersAndAI(),
     currentPlayerId: other,
     units: [
-      health == 1 ? soldier : soldier.copyWith(combatCapability: cap.copyWith(currentHealth: (cap.maxHealth * health).round())),
+      health == 1 ? soldier : hurt(soldier, health),
       ...friends,
       ...enemies,
     ],
@@ -109,14 +114,17 @@ void main() {
 
   for (final MapEntry(key: name, value: profile) in low.entries) {
     group('$name (basic tactics)', () {
-      for (final behind in [UnitType.farmer, UnitType.archer]) {
+      for (final MapEntry(key: whom, value: behind) in {
+        'farmer': unit(UnitType.farmer, 16, 0, other, 'behind'),
+        'badly hurt soldier': hurt(unit(UnitType.soldierTroop, 16, 0, other, 'behind'), 0.1),
+      }.entries) {
         for (final MapEntry(key: what, value: buildings) in owned.entries) {
-          test('with $what strikes the soldier beside it although a ${behind.name} it cannot get at stands behind', () {
+          test('with $what strikes the soldier beside it although a $whom it cannot get at stands behind', () {
             final s = world(buildings: buildings, enemies: [
               unit(UnitType.soldierTroop, 15, 0, other, 'theirs'),
               unit(UnitType.soldierTroop, 14, 1, other, 'left'),
               unit(UnitType.soldierTroop, 14, -1, other, 'right'),
-              unit(behind, 16, 0, other, 'behind'),
+              behind,
             ]);
             expect(play(s, profile).attacked, isNotEmpty);
           });
