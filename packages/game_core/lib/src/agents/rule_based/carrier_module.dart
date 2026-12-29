@@ -1,15 +1,6 @@
 import 'dart:math' as math;
 
-import '../../models/combat/combat_system.dart';
-import '../../models/map/position.dart';
-import '../../models/same_sort.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_spec.dart';
-import '../../rules/air/air_bases.dart';
-import '../../rules/air/air_flight.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/movement_rules.dart';
-import '../../models/map/tile.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';

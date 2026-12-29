@@ -1,10 +1,4 @@
-import '../../rules/movement_rules.dart';
-import '../../models/buildings/building.dart';
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_abilities.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/path_finder.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 
 /// Walks a builder to a site and builds there. Building needs action points

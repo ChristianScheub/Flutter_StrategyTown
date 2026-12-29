@@ -1,15 +1,8 @@
-import '../../models/map/position.dart';
-import '../../models/map/tile.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/path_finder.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_view.dart';
-import '../../rules/map_scan.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 
 /// Settlers: found the first city, then look for good new land and settle it.
 class ExpansionModule {

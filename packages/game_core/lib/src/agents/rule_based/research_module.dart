@@ -1,19 +1,4 @@
-import '../../models/units/unit_spec.dart';
-import '../../rules/movement_rules.dart';
-import '../../models/buildings/building.dart';
-import '../../models/map/position.dart';
-import '../../models/research/technology.dart';
-import '../../models/research/mastery.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../models/buildings/city_center.dart';
-import '../../rules/action_result.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/city_area.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/era_rules.dart';
-import '../../rules/mastery_rules.dart';
-import '../../rules/research_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -25,8 +10,6 @@ import 'cyber_module.dart';
 import 'strike_module.dart';
 import 'event_response.dart';
 import 'build_helper.dart';
-import '../../rules/map_scan.dart';
-import '../../models/same_sort.dart';
 
 /// The research side of the AI: an architect builds the library, universities
 /// and the bonus buildings in a safe city, and idle universities get a

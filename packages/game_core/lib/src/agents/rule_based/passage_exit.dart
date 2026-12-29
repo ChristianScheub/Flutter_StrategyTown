@@ -1,11 +1,4 @@
-import '../../rules/movement_rules.dart';
-import '../../models/game/diplomacy.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../rules/diplomacy_deals.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/territory.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'unit_places.dart';
 

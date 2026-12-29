@@ -1,17 +1,10 @@
-import '../../commands/game_command.dart';
-import '../../models/buildings/building.dart';
-import '../../models/resource/resource.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/economy_rules.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/upgrade_payback.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import '../upgrade_batch.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
-import '../../models/same_sort.dart';
 
 /// Upgrades for a player that plays strategically (Medium): every producing
 /// building is judged by how fast its upgrade pays back, and upgraded as far as

@@ -1,11 +1,6 @@
 import 'dart:math';
 
-import '../../rules/movement_rules.dart';
-import '../../models/game/game_events.dart';
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
-import '../../rules/event_rules.dart';
-import '../../rules/path_finder.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_view.dart';

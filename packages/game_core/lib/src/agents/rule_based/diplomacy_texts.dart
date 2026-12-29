@@ -1,5 +1,4 @@
-import '../../models/game/text_ref.dart';
-import 'doctrine.dart';
+import 'package:game_core/ai_support.dart';
 
 /// What a computer player says on an occasion. Display only: it changes no
 /// decision. The sentence is picked from a fixed table by the doctrine, the

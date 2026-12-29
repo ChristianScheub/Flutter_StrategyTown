@@ -1,4 +1,4 @@
-import '../../models/ai/ai_difficulty.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_profile.dart';
 
 /// The computer player levels: every value of every level, in one place.

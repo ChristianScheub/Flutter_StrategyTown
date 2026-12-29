@@ -11,9 +11,7 @@
 # THIS LIST CAN ONLY SHRINK. Never add an edge: a new dependency between folders is a design
 # decision, not a test fix. When an edge disappears, delete its line here (the test fails until
 # you do), so the new state stays enforced.
-agents -> commands
 agents -> models
-agents -> ports
 agents -> rules
 agents -> services
 commands -> models

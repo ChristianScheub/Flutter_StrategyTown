@@ -1,10 +1,4 @@
-import '../models/ai/ai_setting.dart';
-import '../models/game/deal.dart';
-import '../models/game/diplomacy.dart';
-import '../models/game/game_state.dart';
-import '../models/game/text_ref.dart';
-import '../ports/computer_players.dart';
-import '../rules/diplomacy_opinion.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_forecast.dart';
 import 'rule_based/ai_difficulty.dart';
 import 'rule_based/diplomacy_module.dart';

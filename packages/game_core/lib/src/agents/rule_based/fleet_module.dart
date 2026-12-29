@@ -1,20 +1,4 @@
-import '../../models/buildings/building.dart';
-import '../../models/buildings/building_abilities.dart';
-import '../../models/map/position.dart';
-import '../../models/map/tile.dart';
-import '../../models/resource/resource.dart';
-import '../../commands/game_command.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_factory.dart';
-import '../../models/units/unit_spec.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/movement_rules.dart';
-import '../../rules/naval_rules.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/territory_rules.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/unit_upgrade_rules.dart';
-import '../../rules/upkeep_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -22,9 +6,7 @@ import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'counter_picker.dart';
 import 'covert_module.dart';
-import '../../rules/map_scan.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 
 /// The AI at sea: fishing boats feed it from the water, and a few warships
 /// from the harbour bombard what stands near the coast (the military module

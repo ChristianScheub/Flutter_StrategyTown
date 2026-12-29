@@ -1,22 +1,7 @@
-import '../../commands/game_command.dart';
-import '../../models/buildings/building.dart';
-import '../../models/buildings/buildings_by_owner.dart';
-import '../../models/buildings/missile_silo.dart';
-import '../../models/game/diplomacy.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_spec.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/city_area.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/training_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
-import '../../rules/map_scan.dart';
 
 /// Uses missiles through the same build, train and attack rules
 /// as the player. All target and threat choices use the AI's observed state.

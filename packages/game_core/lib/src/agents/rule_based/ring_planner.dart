@@ -1,14 +1,6 @@
 import 'dart:typed_data';
 
-import '../../models/buildings/building.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../models/map/tile.dart';
-import '../../models/resource/resource.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/city_area.dart';
-import '../../rules/map_scan.dart';
-import '../../models/same_sort.dart';
+import 'package:game_core/ai_support.dart';
 
 /// The wall that a turtle still has to build to close a group of cities in.
 class RingPlan {

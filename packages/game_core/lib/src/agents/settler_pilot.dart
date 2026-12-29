@@ -1,17 +1,8 @@
-import '../commands/commands.dart';
-import '../models/game/game_state.dart';
-import '../models/map/position.dart';
-import '../models/units/unit.dart';
-import '../rules/action_result.dart';
-import '../rules/diplomacy_rules.dart';
-import '../rules/era_rules.dart';
-import '../rules/movement_rules.dart';
-import '../rules/path_finder.dart';
+import 'package:game_core/ai_support.dart';
 import 'agent_session.dart';
 import 'rule_based/ai_memory.dart';
 import 'rule_based/ai_view.dart';
 import 'rule_based/expansion_module.dart';
-import '../rules/map_scan.dart';
 
 /// What a free settler did (or why it did nothing) when the pilot ran.
 enum SettlerOutcome {

@@ -1,24 +1,6 @@
 import 'dart:math';
 
-import '../../rules/capital_rules.dart';
-import '../../commands/game_command.dart';
-import '../../models/buildings/building.dart';
-import '../../models/game/deal.dart';
-import '../../models/game/diplomacy.dart';
-import '../../models/game/diplomacy_factors.dart';
-import '../../models/game/game_state.dart';
-import '../../models/game/text_ref.dart';
-import '../../models/game/type_counts.dart';
-import '../../models/resource/resource.dart';
-import '../../rules/army_strengths.dart';
-import '../../rules/diplomacy_deals.dart';
-import '../../rules/diplomacy_opinion.dart';
-import '../../models/research/player_research.dart';
-import '../../models/research/technology.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/era_rules.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/tech_trade_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'deal_policy.dart';
 import 'idle_army.dart';
@@ -27,7 +9,6 @@ import 'ai_plan.dart';
 import 'ai_levels.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
-import '../../models/same_sort.dart';
 
 /// What the AI says to the other players. One module for every level; the
 /// profile's [DiplomacyLevel] decides which rules are on:

@@ -1,39 +1,9 @@
-import '../../rules/air/air_patrols.dart';
-import '../../rules/air/air_bases.dart';
-import '../../models/same_entry.dart';
+import 'package:game_core/ai_support.dart';
 import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
-import '../../rules/rule_helpers.dart';
-import '../../rules/capital_rules.dart';
-import '../../models/buildings/buildings_by_owner.dart';
-import '../../models/list_changes.dart';
 import 'dart:typed_data';
 
-import '../../models/buildings/building.dart';
-import '../../models/combat/combat_role.dart';
-import '../../models/buildings/defensive_tower.dart';
-import '../../models/buildings/wall.dart';
-import '../../models/game/diplomacy.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/fog_of_war.dart';
-import '../../rules/territory.dart';
-import '../../rules/unit_strength.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../models/game/game_state.dart';
-import '../../models/game/type_counts.dart';
-import '../../models/game/player_manager.dart';
-import '../../models/research/player_research.dart';
-import '../../models/map/position.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_spec.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/mastery_rules.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/terrain_events.dart';
-import '../../rules/tile_area.dart';
 import 'cell_index.dart';
-import '../../models/same_sort.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
 ///

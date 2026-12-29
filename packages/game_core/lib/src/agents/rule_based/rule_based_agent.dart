@@ -1,14 +1,6 @@
 import 'capital_module.dart';
 import '../combat_session.dart';
-import '../../commands/game_command.dart';
-import '../../rules/capital_rules.dart';
-import '../../rules/event_rules.dart';
-import '../../models/buildings/building.dart';
-import '../../models/buildings/building_abilities.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/rule_helpers.dart';
-import '../../models/resource/resource.dart';
-import '../../rules/path_finder.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import '../ai_timing.dart';
 import '../player_agent.dart';
@@ -41,7 +33,6 @@ import 'ruin_module.dart';
 import 'siege_module.dart';
 import 'trade_module.dart';
 import 'training_module.dart';
-import '../../models/same_sort.dart';
 
 /// The built-in AI. It plays by the same rules and commands as a human.
 ///

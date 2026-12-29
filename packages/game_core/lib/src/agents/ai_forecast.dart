@@ -1,4 +1,4 @@
-import '../models/game/diplomacy_factors.dart';
+import 'package:game_core/ai_support.dart';
 
 /// What a computer player would answer to an offer, or why that cannot be told.
 final class AiForecast {

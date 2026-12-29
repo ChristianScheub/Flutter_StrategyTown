@@ -1,15 +1,9 @@
 import 'dart:math';
 
-import '../../models/buildings/building.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
-import '../../rules/fog_of_war.dart';
 import 'ai_memory.dart';
 import 'ai_view.dart';
-import '../../rules/map_scan.dart';
-import '../../models/same_sort.dart';
 
 /// With fog of war a computer player that knows no enemy city sends one fast
 /// fighter out to look: to points ever farther around its first city, one

@@ -1,23 +1,12 @@
-import '../../rules/combat_rules.dart';
-import '../../rules/movement_rules.dart';
-import '../../models/buildings/building.dart';
-import '../../models/map/position.dart';
-import '../../models/map/tile.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/city_area.dart';
-import '../../rules/research_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
-import '../../rules/path_finder.dart';
 import 'fort_memory.dart';
 import 'ring_planner.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 
 /// Walls itself in (a turtle): a closed ring of walls round its capital, then
 /// round its other cities, and towers behind the wall that cover it.

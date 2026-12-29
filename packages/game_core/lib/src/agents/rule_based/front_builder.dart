@@ -1,26 +1,10 @@
-import '../../models/game/diplomacy.dart';
-import '../../models/game/game_state.dart';
-import '../../models/buildings/building.dart';
-import '../../models/buildings/wall.dart';
-import '../../models/map/position.dart';
-import '../../models/map/tile_map.dart';
-import '../../models/map/tile.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_factory.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/city_area.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/territory.dart';
-import '../../rules/territory_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_plan.dart';
 import 'ai_threat.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
-import '../../rules/map_scan.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 
 /// Commanders and architects: build barracks, towers and walls where they are
 /// needed. Barracks go to the front city (short way for the soldiers, but not

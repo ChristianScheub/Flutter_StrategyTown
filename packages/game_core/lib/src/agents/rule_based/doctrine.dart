@@ -1,12 +1,10 @@
-import '../../models/ai/doctrine.dart';
-import '../../rules/army_strengths.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
-import '../../rules/era_rules.dart';
 import 'ai_view.dart';
 import 'strategy_knobs.dart';
 
-export '../../models/ai/doctrine.dart';
+export 'package:game_core/ai_support.dart' show Doctrine;
 
 /// The dials behind the doctrine names.
 extension DoctrineDials on Doctrine {

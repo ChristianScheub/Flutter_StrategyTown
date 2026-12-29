@@ -1,10 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import '../../models/buildings/building.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../models/map/tile_map.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_view.dart';
 
 /// An answer of [landReachable] with what it was asked and made from.

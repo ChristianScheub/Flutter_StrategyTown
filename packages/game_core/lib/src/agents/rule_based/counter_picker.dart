@@ -1,17 +1,9 @@
 import 'dart:math' as math;
 
-import '../../models/combat/combat_role.dart';
-import '../../models/combat/counter_table.dart';
-import '../../models/game_rng.dart';
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_factory.dart';
-import '../../models/units/unit_spec.dart';
-import '../../models/resource/resource.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_levels.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
-import '../../models/same_sort.dart';
 
 /// Chooses which unit types a computer player trains (arsenal concept, 6.5 "Components", ADR-004).
 ///

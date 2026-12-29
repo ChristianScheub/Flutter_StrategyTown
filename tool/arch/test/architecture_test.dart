@@ -49,6 +49,9 @@ void main() {
     rule('no upward import between the layers inside', aiLayerViolations,
         'A file of a lower layer must not know a higher one: move what it needs down, or hand it in from above. A new '
         'file gets its layer in aiLayers (tool/arch/lib/rules.dart).');
+    rule('the engine only through ai_support.dart', aiEngineImports,
+        'Import package:game_core/ai_support.dart; export there what is missing. The services of the engine are not '
+        'for the computer players.');
     rule('no import cycle', aiImportCycles, 'Move what both files need into a file below them.');
     rule('no unnamed static variable', aiStaticStateViolations,
         'State that outlives a turn belongs to the agent or its memory. A cache keyed by what it was made from may be '

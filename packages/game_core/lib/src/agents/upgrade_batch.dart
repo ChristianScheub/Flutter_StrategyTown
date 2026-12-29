@@ -1,14 +1,4 @@
-import '../commands/commands.dart';
-import '../models/buildings/building.dart';
-import '../models/game/game_state.dart';
-import '../models/game_rng.dart';
-import '../models/list_changes.dart';
-import '../rules/fog_of_war.dart';
-import '../rules/research_rules.dart';
-import '../rules/rule_helpers.dart';
-import '../rules/territory.dart';
-import '../rules/territory_expulsion.dart';
-import '../rules/territory_source.dart';
+import 'package:game_core/ai_support.dart';
 import 'agent_session.dart';
 
 /// A computer player's upgrades of one step of its turn, carried out with **one**

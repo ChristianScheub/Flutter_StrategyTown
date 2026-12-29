@@ -2,8 +2,8 @@
 /// it until they are a package of their own.
 library;
 
-import '../ports/player_session.dart';
+import 'package:game_core/ai_support.dart';
 
-export '../ports/player_session.dart' show PlayerSession;
+export 'package:game_core/ai_support.dart' show PlayerSession;
 
 typedef AgentSession = PlayerSession;

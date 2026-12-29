@@ -1,31 +1,9 @@
 import 'dart:math' as math;
 
-import '../../models/buildings/building.dart';
-import '../../models/buildings/wall.dart';
-import '../../models/combat/combat_system.dart';
-import '../../models/game/game_state.dart';
-import '../../models/game/objective_state.dart';
-import '../../models/map/position.dart';
-import '../../models/map/tile.dart';
-import '../../commands/game_command.dart';
-import '../../models/units/air_order.dart';
-import '../../rules/air/air_approach.dart';
-import '../../rules/air/air_bases.dart';
-import '../../rules/air/air_flight.dart';
-import '../../rules/air/air_missions.dart';
-import '../../models/units/unit.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/naval_rules.dart';
-import '../../rules/objectives/conditions.dart';
-import '../../rules/objectives/objective_library.dart';
-import '../../rules/objectives/objectives.dart';
-import '../../rules/objectives/orders.dart';
-import '../../rules/path_finder.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import '../player_agent.dart';
 import '../rule_based/ai_view.dart';
-import '../../models/same_sort.dart';
 
 /// The one place that turns a seat role of a mission into its behaviour. Scripted agents keep no memory, so a loaded
 /// game plays on exactly as it would have.

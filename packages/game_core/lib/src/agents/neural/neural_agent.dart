@@ -1,4 +1,4 @@
-import '../../models/game/game_state.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import '../player_agent.dart';
 import '../rule_based/ai_profile.dart';

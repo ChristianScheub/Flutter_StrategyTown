@@ -1,7 +1,4 @@
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/terrain_events.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 
 /// Random events: units that stand in the ring of a meteorite (announced two

@@ -1,19 +1,6 @@
-import '../../rules/territory.dart';
+import 'package:game_core/ai_support.dart';
 import 'dart:typed_data';
 
-import '../../rules/movement_rules.dart';
-import '../../models/combat/combat_system.dart';
-import '../../models/combat/counter_table.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/era_rules.dart';
-import '../../rules/garrison_rules.dart';
-import '../../models/resource/resource.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/veteran_rules.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 

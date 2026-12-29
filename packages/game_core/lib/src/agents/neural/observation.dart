@@ -1,17 +1,10 @@
 import 'dart:math';
 
-import '../../models/buildings/building.dart';
-import '../../models/game/diplomacy.dart';
-import '../../models/game/game_state.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/upkeep_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../rule_based/ai_memory.dart';
 import '../rule_based/ai_plan.dart';
 import '../rule_based/ai_view.dart';
 import 'legacy_techs.dart';
-import '../../models/same_sort.dart';
 
 /// What a network sees of the game: a fixed list of numbers, mostly between
 /// -1 and 1, about one player's empire, the research, the diplomacy and the

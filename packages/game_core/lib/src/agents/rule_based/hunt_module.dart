@@ -1,27 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import '../../rules/movement_rules.dart';
-import '../../commands/game_command.dart';
-import '../../models/buildings/building.dart';
-import '../../models/game/game_state.dart';
-import '../../models/game/type_counts.dart';
-import '../../models/map/position.dart';
-import '../../models/map/tile.dart';
-import '../../models/map/tile_map.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_factory.dart';
-import '../../models/units/unit_spec.dart';
-import '../../rules/city_area.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/fog_of_war.dart';
-import '../../rules/naval_rules.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/upkeep_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -29,11 +9,9 @@ import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'land_set.dart';
-import '../../rules/map_scan.dart';
 import 'military_module.dart';
 import 'settle_water.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 
 /// The hunt for a rival that can only be reached over water ('overseas';
 /// every level plays it, see RuleBasedAgent). A game ends only when the last rival is beaten, and a rival

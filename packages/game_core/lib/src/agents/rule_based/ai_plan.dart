@@ -1,18 +1,6 @@
 import 'dart:math';
 
-import '../../rules/capital_rules.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../models/buildings/building.dart';
-import '../../models/game/diplomacy.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../models/resource/resource.dart';
-import '../../models/research/technology.dart';
-import '../../models/units/unit.dart';
-import '../../rules/upkeep_rules.dart';
-import '../../rules/era_rules.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/territory.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_levels.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
@@ -21,7 +9,6 @@ import 'ai_view.dart';
 import 'farm_work.dart';
 import 'idle_army.dart';
 import 'land_field.dart';
-import '../../models/same_sort.dart';
 
 /// What the AI is mainly trying to do this turn. Economy upkeep happens in
 /// every phase; the phase decides what extra effort goes where.

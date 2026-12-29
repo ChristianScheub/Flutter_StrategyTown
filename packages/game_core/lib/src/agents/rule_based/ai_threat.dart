@@ -1,12 +1,6 @@
 import 'dart:math';
 
-import '../../models/buildings/building.dart';
-import '../../models/game/game_state.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_factory.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/path_finder.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';

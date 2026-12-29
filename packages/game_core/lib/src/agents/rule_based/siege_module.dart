@@ -1,24 +1,14 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import '../../models/buildings/building.dart';
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_abilities.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/rule_helpers.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
-import '../../rules/map_scan.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 
 /// Improved logic: siege towers. Late in a game the towers around a city are so
 /// high that an army cannot walk up to them. A tower does not only shoot at

@@ -179,6 +179,20 @@ void main() {
         hasLength(2));
   });
 
+  test('a computer player file that reaches into the engine past ai_support.dart', () {
+    final sources = {
+      '$_core/agents/neural/episode.dart': "import '../../services/s.dart';",
+      '$_core/agents/neural/features.dart': '',
+      '$_core/agents/neural/game_env.dart': '',
+      '$_core/agents/a.dart': "import 'package:game_core/ai_support.dart';\nimport 'b.dart';",
+      '$_core/agents/b.dart': '',
+    };
+    expect(run(aiEngineImports, sources), isEmpty);
+    expect(run(aiEngineImports, {...sources, '$_core/agents/b.dart': "import '../rules/r.dart';"}), hasLength(1));
+    expect(run(aiEngineImports, {...sources, '$_core/agents/b.dart': "import 'package:game_core/game_core.dart';"}),
+        hasLength(1));
+  });
+
   test('Riverpod below services', () {
     expect(run(riverpodInEngineCore, {'$_core/models/a.dart': "import 'package:riverpod/riverpod.dart';"}),
         hasLength(1));

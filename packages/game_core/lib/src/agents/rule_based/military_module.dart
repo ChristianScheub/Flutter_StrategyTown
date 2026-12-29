@@ -1,18 +1,6 @@
 import 'dart:typed_data';
 
-import '../../rules/movement_rules.dart';
-import '../../rules/naval_rules.dart';
-import '../../models/list_changes.dart';
-import '../../models/game/game_state.dart';
-import '../../models/buildings/building.dart';
-import '../../models/map/tile_map.dart';
-import '../../models/buildings/wall.dart';
-import '../../models/combat/combat_system.dart';
-import '../../models/map/position.dart';
-import '../../models/research/player_research.dart';
-import '../../models/units/unit.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/path_finder.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_levels.dart';
 import 'ai_memory.dart';
@@ -27,10 +15,8 @@ import 'cell_index.dart';
 import 'event_response.dart';
 import 'front_builder.dart';
 import 'land_parts.dart';
-import '../../rules/map_scan.dart';
 import 'tactics.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 import 'land_field.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or

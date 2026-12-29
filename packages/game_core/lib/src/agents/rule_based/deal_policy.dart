@@ -1,9 +1,4 @@
-import '../../models/game/deal.dart';
-import '../../models/game/diplomacy_factors.dart';
-import '../../models/game/text_ref.dart';
-import '../../models/research/technology.dart';
-import '../../models/resource/resource.dart';
-import '../../rules/era_rules.dart';
+import 'package:game_core/ai_support.dart';
 
 /// What a computer player does with deals. One table by
 /// level (`AiProfile.dealPolicy`) and one block of numbers ([DealWeights]):

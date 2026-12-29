@@ -1,13 +1,4 @@
-import '../models/game/game_state.dart';
-import '../commands/commands.dart';
-import '../models/map/position.dart';
-import '../models/units/unit.dart';
-import '../rules/action_result.dart';
-import '../rules/air/air_bases.dart';
-import '../rules/air/air_flight.dart';
-import '../rules/territory_rules.dart';
-import '../rules/combat_rules.dart';
-import '../rules/territory.dart';
+import 'package:game_core/ai_support.dart';
 import 'agent_session.dart';
 
 /// The Hard player's ordinary combat orders, dispatched through the human

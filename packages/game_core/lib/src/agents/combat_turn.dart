@@ -1,6 +1,4 @@
-import '../commands/commands.dart';
-import '../models/game/game_state.dart';
-import '../rules/action_result.dart';
+import 'package:game_core/ai_support.dart';
 import 'combat_session.dart';
 import 'rule_based/ai_difficulty.dart';
 import 'rule_based/rule_based_agent.dart';

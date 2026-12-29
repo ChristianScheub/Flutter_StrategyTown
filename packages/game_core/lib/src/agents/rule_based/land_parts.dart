@@ -1,5 +1,4 @@
-import '../../models/map/position.dart';
-import '../../models/map/tile_map.dart';
+import 'package:game_core/ai_support.dart';
 
 /// Which tiles are joined by land (walkable tiles and dams), as far as it is cheap to know: the parts of the map that are
 /// walked through once and kept. It answers whether a search of the land distances could find a way at all, however far

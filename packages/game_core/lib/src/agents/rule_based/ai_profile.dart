@@ -1,8 +1,7 @@
-import '../../models/ai/ai_handicap.dart';
-import '../../rules/diplomacy_opinion.dart';
+import 'package:game_core/ai_support.dart';
 import 'deal_policy.dart';
 
-export '../../models/ai/ai_handicap.dart';
+export 'package:game_core/ai_support.dart' show AiHandicap;
 
 /// How much diplomacy an AI uses. All levels share the same module; the level
 /// only says which of its rules are on.

@@ -1,7 +1,4 @@
-import '../../commands/game_command.dart';
-import '../../models/buildings/building.dart';
-import '../../models/resource/resource.dart';
-import '../../rules/trade_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_view.dart';
 

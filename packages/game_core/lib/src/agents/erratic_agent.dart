@@ -1,11 +1,6 @@
-import '../rules/movement_rules.dart';
-import '../models/game/game_state.dart';
+import 'package:game_core/ai_support.dart';
 import 'dart:math';
 
-import '../commands/game_command.dart';
-import '../models/game/diplomacy.dart';
-import '../models/map/position.dart';
-import '../rules/path_finder.dart';
 import 'agent_session.dart';
 import 'player_agent.dart';
 import 'rule_based/ai_view.dart';

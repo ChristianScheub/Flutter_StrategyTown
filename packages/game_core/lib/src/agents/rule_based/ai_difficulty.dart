@@ -1,9 +1,8 @@
-import '../../models/ai/ai_difficulty.dart';
-import '../../models/ai/ai_setting.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_levels.dart';
 import 'ai_profile.dart';
 
-export '../../models/ai/ai_difficulty.dart';
+export 'package:game_core/ai_support.dart' show AiDifficulty;
 
 /// The dials behind the level names.
 extension AiDials on AiDifficulty {

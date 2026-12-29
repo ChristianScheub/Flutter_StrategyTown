@@ -1,29 +1,4 @@
-import '../../models/buildings/building.dart';
-import '../../models/buildings/building_abilities.dart';
-import '../../models/map/position.dart';
-import '../../models/resource/resource.dart';
-import '../../models/combat/combat_system.dart';
-import '../../models/combat/combat_role.dart';
-import '../../models/combat/counter_table.dart';
-import '../../commands/game_command.dart';
-import '../../rules/action_result.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../models/map/tile.dart';
-import '../../models/units/air_order.dart';
-import '../../rules/air/air_approach.dart';
-import '../../rules/air/air_bases.dart';
-import '../../rules/air/air_flight.dart';
-import '../../rules/air/air_missions.dart';
-import '../../rules/air/air_orders.dart';
-import '../../rules/combat_rules.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_factory.dart';
-import '../../models/units/unit_spec.dart';
-import '../../models/units/stealth.dart';
-import '../../rules/naval_rules.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/unit_upgrade_rules.dart';
-import '../../rules/upkeep_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import '../ai_timing.dart';
 import 'ai_memory.dart';
@@ -32,10 +7,8 @@ import 'ai_view.dart';
 import 'covert_module.dart';
 import 'counter_picker.dart';
 import 'carrier_module.dart';
-import '../../rules/map_scan.dart';
 import 'ai_profile.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 
 /// The AI's air force: trains aircraft at its airfields and gives each one order a round from its base: it guards,
 /// strikes, scouts, drops paratroopers or relocates toward the war, and rests to repair when damaged.

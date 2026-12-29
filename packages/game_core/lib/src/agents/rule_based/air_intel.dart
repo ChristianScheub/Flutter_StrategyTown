@@ -1,10 +1,6 @@
 import 'dart:math' as math;
 
-import '../../models/buildings/building.dart';
-import '../../models/map/position.dart';
-import '../../models/units/air_order.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_spec.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_view.dart';
 
 /// What a computer player remembers of the enemy's aircraft (concept "Air force with home bases", 6.5, D-36): the ones

@@ -1,11 +1,4 @@
-import '../models/buildings/building.dart';
-import '../models/game/game_state.dart';
-import '../models/resource/resource.dart';
-import '../models/units/unit.dart';
-import '../models/ai/ai_setting.dart';
-import '../ports/computer_round.dart';
-import '../ports/computer_players.dart';
-import '../ports/player_session.dart';
+import 'package:game_core/ai_support.dart';
 import 'dart:math';
 
 import 'erratic_agent.dart';
@@ -15,7 +8,6 @@ import 'rule_based/ai_difficulty.dart';
 import 'rule_based/ai_profile.dart';
 import 'neural/neural_agent.dart';
 import 'rule_based/rule_based_agent.dart';
-import 'package:game_core/src/models/engine_log.dart';
 
 /// The computer players: they fill the port [ComputerPlayers]. One agent with a memory of its own for each player,
 /// made with the dials of the level and play style the engine names.

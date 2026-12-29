@@ -1,10 +1,4 @@
-import '../../models/buildings/building.dart';
-import '../../models/game/diplomacy.dart';
-import '../../models/game/game_state.dart';
-import '../../models/resource/resource.dart';
-import '../../rules/cyber_rules.dart';
-import '../../rules/era_rules.dart';
-import '../../rules/research_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';

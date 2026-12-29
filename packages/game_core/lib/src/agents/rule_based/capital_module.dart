@@ -1,9 +1,4 @@
-import '../../commands/game_command.dart';
-import '../../models/buildings/city_center.dart';
-import '../../models/game/diplomacy.dart';
-import '../../models/game/game_state.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/capital_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 
 /// What a computer player does about its captured capital (see

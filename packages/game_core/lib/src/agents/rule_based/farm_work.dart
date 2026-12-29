@@ -1,7 +1,4 @@
-import '../../models/buildings/building.dart';
-import '../../models/map/position.dart';
-import '../../rules/build_rules.dart';
-import '../../rules/territory.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_view.dart';
 
 /// The work there is for farmers: the wheat fields round the cities.

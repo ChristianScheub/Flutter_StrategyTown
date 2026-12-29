@@ -1,4 +1,4 @@
-import '../../models/map/position.dart';
+import 'package:game_core/ai_support.dart';
 
 /// A ring of walls round a group of cities that was found closed.
 class ClosedRing {

@@ -1,14 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import '../../models/buildings/building.dart';
-import '../../models/game/diplomacy.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../models/map/tile_map.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../rules/territory.dart';
-import '../../rules/territory_rules.dart';
+import 'package:game_core/ai_support.dart';
 import 'ai_levels.dart';
 import 'ai_memory.dart';
 import 'ai_profile.dart';

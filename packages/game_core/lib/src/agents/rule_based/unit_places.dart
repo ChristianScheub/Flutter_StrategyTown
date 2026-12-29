@@ -1,4 +1,4 @@
-import '../../models/units/unit.dart';
+import 'package:game_core/ai_support.dart';
 
 /// Where a unit asked for by id was last found, to find it again.
 ///

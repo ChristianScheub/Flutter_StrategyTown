@@ -1,17 +1,5 @@
 import 'dart:math' show max, min;
-import '../../models/map/position.dart';
-import '../../models/buildings/building.dart';
-import '../../models/buildings/building_abilities.dart';
-import '../../models/game_rng.dart';
-import '../../models/combat/combat_role.dart';
-import '../../models/game/game_state.dart';
-import '../../models/resource/resource.dart';
-import '../../models/units/unit.dart';
-import '../../models/units/unit_factory.dart';
-import '../../models/units/unit_spec.dart';
-import '../../rules/research_rules.dart';
-import '../../rules/unit_upgrade_rules.dart';
-import '../../rules/upkeep_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
@@ -24,7 +12,6 @@ import 'fortify_module.dart';
 import 'idle_army.dart';
 import 'event_response.dart';
 import 'farm_work.dart';
-import '../../models/same_sort.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
 /// the safest, least built-up city; soldiers from a barracks.

@@ -1,26 +1,10 @@
-import '../../commands/game_command.dart';
-import '../../models/research/technology.dart';
-import '../../rules/espionage_rules.dart';
-import '../../rules/research_rules.dart';
-import '../../models/buildings/building.dart';
-import '../../models/game/diplomacy.dart';
-import '../../rules/combat_rules.dart';
-import '../../rules/diplomacy_rules.dart';
-import '../../models/units/stealth.dart';
-import '../../models/game/game_state.dart';
-import '../../models/map/position.dart';
-import '../../models/units/unit.dart';
-import '../../rules/fog_of_war.dart';
-import '../../rules/path_finder.dart';
-import '../../rules/stealth_rules.dart';
-import '../../rules/territory_rules.dart';
+import 'package:game_core/ai_support.dart';
 import '../agent_session.dart';
 import 'ai_memory.dart';
 import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'unit_places.dart';
-import '../../models/same_sort.dart';
 
 /// The covert crossing of the computer player (arsenal concept 6.5, stage 2 in a minimal form): its **only distinct verb is the covert move**,
 /// and only at `advanced` (`ArsenalSkill.crossesCovertly`). In the attack phase against a neighbour it moves its stealth units (the

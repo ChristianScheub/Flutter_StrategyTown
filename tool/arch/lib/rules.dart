@@ -70,7 +70,7 @@ const engineFolders = {'agents', 'commands', 'models', 'ports', 'providers', 'ru
 /// The libraries directly in `lib/` of the game packages: each is a way into the package, so a new one is declared.
 const publicLibraries = <String, Set<String>>{
   'game_world': {'game_world.dart', 'io.dart'},
-  'game_core': {'game_core.dart'},
+  'game_core': {'game_core.dart', 'ai_support.dart'},
   'game_scenarios': {'game_scenarios.dart'},
 };
 
@@ -303,6 +303,32 @@ List<String> computerPlayerImports(Repo repo) {
       final target = repo.resolve(file, uri);
       if (target != null && target.startsWith('${src}agents/')) found.add('${file.path} -> $uri');
     }
+  }
+  return found..sort();
+}
+
+/// The computer players see the engine through `ai_support.dart` only, which hands on no service. The training
+/// environment of the network is the exception: it starts its games through the services.
+const aiEngineExceptions = {
+  'packages/game_core/lib/src/agents/neural/episode.dart',
+  'packages/game_core/lib/src/agents/neural/features.dart',
+  'packages/game_core/lib/src/agents/neural/game_env.dart',
+};
+
+List<String> aiEngineImports(Repo repo) {
+  final found = <String>[];
+  final lib = '${packages['game_core']}/lib/';
+  for (final file in repo.filesOf('game_core')) {
+    if (file.underSrc.firstOrNull != 'agents' || aiEngineExceptions.contains(file.path)) continue;
+    for (final uri in file.uris) {
+      final target = repo.resolve(file, uri);
+      if (target != null && target.startsWith(lib) && !target.startsWith(_aiFolder) && target != '${lib}ai_support.dart') {
+        found.add('${file.path} -> $uri');
+      }
+    }
+  }
+  for (final path in aiEngineExceptions) {
+    if (!repo.files.containsKey(path)) found.add('aiEngineExceptions names $path, which does not exist');
   }
   return found..sort();
 }
