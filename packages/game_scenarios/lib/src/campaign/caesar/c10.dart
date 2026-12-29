@@ -36,7 +36,8 @@ final caesarMunda = mission(
       ...block(UnitType.legionary, 10, 6, 14), ...block(UnitType.legionary, 11, 6, 14), ...block(UnitType.legionary, 12, 6, 14),
       ...block(UnitType.archer, 9, 7, 8), ...block(UnitType.rider, 8, 18, 4, width: 2), ...block(UnitType.rider, 8, 20, 4, width: 2),
     ], techs: {...romanTechs, 'ironworking', 'drill'}, stock: stock(wood: 700, stone: 400, iron: 400, food: 14500)),
-    scripted('pompeians', 'Gnaeus Pompey', SeatRole.guard, [
+    // Free but for their orders; the camp and the general have their guard.
+    directed('pompeians', 'Gnaeus Pompey', [
       ...block(UnitType.legionary, 27, 7, 16, width: 1, tag: 'line'), ...block(UnitType.legionary, 28, 7, 16, width: 1, tag: 'line'),
       ...block(UnitType.legionary, 29, 7, 16, width: 1, tag: 'line'), ...block(UnitType.soldierTroop, 30, 10, 10, tag: 'line'),
       ...block(UnitType.archer, 31, 10, 8, tag: 'line'), ...block(UnitType.rider, 32, 12, 6, tag: 'line'),
@@ -45,8 +46,9 @@ final caesarMunda = mission(
       ...block(UnitType.soldierTroop, 41, 14, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 42, 14, 3, tag: 'guard'),
       fortress(40, 15), wall(38, 13), wall(38, 14), wall(38, 16), wall(38, 17),
       library(44, 26),
-    ], {...romanTechs, 'ironworking', 'drill'}),
-    scripted('bogud', 'King Bogud', SeatRole.assault),
+    ], techs: {...romanTechs, 'ironworking', 'drill'}),
+    // Bogud keeps to the place his order names.
+    directed('bogud', 'King Bogud', [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'pompeians']), War(['bogud', 'pompeians'])],
   alliances: const [Alliance([you, 'bogud'])],
@@ -79,7 +81,9 @@ final caesarMunda = mission(
       // Men go back to the camp when Bogud strikes it.
       // Bogud raids the rear and stays there: the camp is the player's to take.
       Order('bogud', Hold(Area(34, 20, 38, 24))),
-      Order('pompeians', Hold(Area(37, 12, 40, 18)), groups: {'line'}, when: AllOf([Fired('bogud'), Not(InStage('camp'))])),
+      Order('pompeians', Stand(), groups: {'guard', _general}),
+      // (room enough for those who fall back: crowded into the camp itself they were cut down there)
+      Order('pompeians', Hold(Area(30, 10, 40, 20), leash: 3), groups: {'line'}, when: AllOf([Fired('bogud'), Not(InStage('camp'))])),
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],
     roundLimit: 90,
