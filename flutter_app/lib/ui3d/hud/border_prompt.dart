@@ -75,6 +75,7 @@ abstract final class BorderPrompt {
   /// Whether [me] may offer [other] a right of passage now: the very question the proposal command asks (the deal
   /// rules, no offer of a deal to them that still waits for an answer).
   static bool canOfferPassage(GameState state, String me, String other) =>
+      DiplomacyRules.negotiates(state, other) &&
       DiplomacyRules.propose(state, me, other, ProposalKind.deal, terms: passageTerms).ok;
 
   /// Asks, for each of [owners] in the order of their ids, whether to go to war for the way; true when the answer is yes to every

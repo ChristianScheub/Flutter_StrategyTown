@@ -261,7 +261,8 @@ class _DiplomacyCountriesTabState extends ConsumerState<DiplomacyCountriesTab> {
         ? 0
         : DiplomacyRules.roundsLeft(state, me, id);
     final human = state.playerManager.isHumanPlayer(id);
-    final memory = human ? null : ref.read(computerPlayersProvider).memoryOf(state, id);
+    final negotiates = DiplomacyRules.negotiates(state, id);
+    final memory = human || !negotiates ? null : ref.read(computerPlayersProvider).memoryOf(state, id);
     String? opinion;
     if (memory != null && !memory.isNone) {
       final o = DiplomacyOpinion.of(state, id, me, memory: memory);
@@ -281,7 +282,7 @@ class _DiplomacyCountriesTabState extends ConsumerState<DiplomacyCountriesTab> {
       for (final p in d.proposals)
         if (p.from == id && p.to == me) context.t('diplomacy:rowOffersYou', args: {'kind': p.kind.inSentence}),
       for (final p in d.proposals)
-        if (p.from == me && p.to == id) context.t('diplomacy:rowYouOffered', args: {'kind': p.kind.inSentence}),
+        if (negotiates && p.from == me && p.to == id) context.t('diplomacy:rowYouOffered', args: {'kind': p.kind.inSentence}),
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
