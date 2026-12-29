@@ -82,16 +82,18 @@ void main() {
 
     test('so it leaves an offer of the player unanswered, which a free side does not', () {
       final start = _start(brief: const SideBrief(quietRounds: 0));
-      final offered = executeCommand(start, const Propose('human_player_1', _foe, ProposalKind.peace));
-      expect(offered.ok, isTrue);
+      // No command makes such an offer any more; one can still lie in an older save.
+      final offered = start.copyWith(
+          diplomacy: start.diplomacy
+              .copyWith(proposals: [Proposal('human_player_1', _foe, ProposalKind.peace, start.turn)]));
       bool waits(AiDirective directive) {
-        final session = PlayerSession(offered.state, _foe);
+        final session = PlayerSession(offered, _foe);
         RuleBasedAgent(profile: AiDifficulty.medium.profile).playTurn(session, directive);
         return session.real.diplomacy.proposals.any((p) => p.to == _foe);
       }
 
       expect(waits(AiDirective.free), isFalse);
-      expect(waits(DirectiveReader.of(offered.state, _foe)), isTrue);
+      expect(waits(DirectiveReader.of(offered, _foe)), isTrue);
     });
   });
 
