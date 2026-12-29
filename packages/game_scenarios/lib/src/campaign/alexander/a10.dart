@@ -39,9 +39,10 @@ final alexanderHydaspes = mission(
       ...block(UnitType.pikeman, 14, 4, 9), ...block(UnitType.pikeman, 15, 4, 9),
       ...block(UnitType.rider, 12, 3, 8), ...block(UnitType.rider, 13, 3, 8), ...block(UnitType.archer, 11, 9, 6),
     ], techs: macedonTechs, stock: stock(wood: 700, stone: 300, iron: 300, food: 12000)),
-    scripted('craterus', 'Craterus', SeatRole.guard,
-        [...block(UnitType.pikeman, 14, 18, 12, width: 2), ...block(UnitType.soldierTroop, 12, 18, 6), ...block(UnitType.rider, 11, 18, 4)]),
-    scripted('porus', 'King Porus', SeatRole.guard, [
+    // Craterus waits in the camp until the battle has turned.
+    directed('craterus', 'Craterus', [...block(UnitType.pikeman, 14, 18, 12, width: 2), ...block(UnitType.soldierTroop, 12, 18, 6), ...block(UnitType.rider, 11, 18, 4)], quietRounds: 0, otherwise: const Stand()),
+    // Porus moves only once men stand on his bank, or once he is hit; the guard stays with the king behind the fortress.
+    directed('porus', 'King Porus', [
       fortress(40, 14),
       // The king stays behind his fortress; his guard holds the way in.
       unit(UnitType.commander, 44, 14, _general),
@@ -77,6 +78,11 @@ final alexanderHydaspes = mission(
       Order('porus', Assault(), groups: {_front, _wings}, when: InStage('surrender')),
       Order('porus', Assault(), groups: {_wings}, when: Fired('landed')),
       Order('craterus', Assault(), when: InStage('surrender')),
+      Order('porus', Stand(), groups: {_guard, _general}),
+      Order('porus', Hold(Area(27, 8, 27, 17)), groups: {_elephants}, id: 'elephantsWait',
+          until: AnyOf([GroupStruck({_elephants}), Fired('landed')])),
+      Order('porus', Hold(Area(29, 6, 30, 19)), groups: {_front}, id: 'frontWaits', until: AnyOf([GroupStruck({_front}), Fired('landed')])),
+      Order('porus', Hold(Area(31, 8, 32, 16)), groups: {_wings}, id: 'wingsWait', until: AnyOf([GroupStruck({_wings}), Fired('landed')])),
     ],
     defeat: [Not(HeldPlace(6, 16)), commanderLost, Not(Units(min: 10))],
     roundLimit: 90,

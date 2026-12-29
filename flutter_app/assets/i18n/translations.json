@@ -7014,7 +7014,7 @@
         },
         "act": {
           "horse": "The wing is held. Now stop Pompey's riders.",
-          "camp": "The way to his camp is open. Take it."
+          "camp": "His riders are beaten. Now for his foot: break it, then take his camp."
         },
         "lose": {
           "1": "Your commander falls",
@@ -7033,7 +7033,7 @@
         "goal": {
           "fleet": "Sink the enemy fleet",
           "light": "Take the lighthouse",
-          "palace": "Hold the palace until the relief arrives",
+          "palace": "Hold the palace, beat the attack with the relief",
           "ships": "Lose no galley",
           "walls": "No palace wall breached"
         },
@@ -7088,7 +7088,7 @@
           "fast": "Win by round 40"
         },
         "hint": {
-          "bogud": "Hold your line until Bogud attacks the camp; then push."
+          "bogud": "Hold your line until Bogud appears behind them and their line falls back; then push."
         },
         "act": {
           "line": "You are across the stream. Their line waits on the heights.",
@@ -7104,7 +7104,7 @@
         "place": {
           "stone_fort": "Stone fort"
         },
-        "brief": "Your father leads the right wing and watches; the left is yours. There stands the Sacred Band, who have never run. Beat them. If you fall, it is over.",
+        "brief": "Your father leads the right wing; the left is yours. There stands the Sacred Band, who have never run. Beat them. If you fall, it is over.",
         "when": "Summer 338 BC · Boeotia",
         "story": "You are Alexander, eighteen, son of King Philip of Macedon, a kingdom on the edge of the Greek world. Athens and Thebes, two proud Greek cities, find him too powerful and have joined forces. Their army blocks the way at Chaeronea. You have been given a command.",
         "goal": {
@@ -7176,7 +7176,7 @@
         "place": {
           "tyre": "Tyre"
         },
-        "brief": "The city says it cannot be taken, because it stands in the sea. Win the sea first, then bring the land to it. Keep your own town safe.",
+        "brief": "The city says it cannot be taken, because it stands in the sea. Win the sea first, then bring the land to it.",
         "when": "332 BC · Phoenicia",
         "story": "Darius fled at Issus, but Persia still has a fleet. So you are first securing the harbours of the coast. Most cities of the Phoenicians, a seafaring people, have opened their gates. Tyre refused to let you in to sacrifice to its god, whom you call Heracles.",
         "goal": {
@@ -7223,7 +7223,7 @@
         "place": {
           "royal_tent": "Royal tent"
         },
-        "brief": "Darius has a wider army than yours. Parmenion holds your other side. Lead your riders to the far side, away from him: the Persians follow and a gap opens. Then ride at the Great King's tent.",
+        "brief": "Darius has a wider army than yours. Parmenion holds your other side. Lead your riders to the far side, away from him: the Persian centre shifts and a gap opens. Then ride at the Great King's tent.",
         "when": "1 October 331 BC · Mesopotamia",
         "story": "Tyre fell, and Egypt welcomed you. Darius offered money, land and peace, but you want his whole empire and refused. You have crossed the great rivers Euphrates and Tigris. This time the Great King has chosen a wide plain, with room for his army from many peoples.",
         "goal": {
@@ -7275,7 +7275,7 @@
           "village_south": "Village",
           "spitamenes_camp": "Spitamenes' camp"
         },
-        "brief": "He does not stand and fight: he burns a village and is gone. Hold the three villages. He will grow bold, and then you catch him.",
+        "brief": "He does not stand and fight: he sends riders against your villages. Hold all three, then catch him at his camp.",
         "when": "329–328 BC · Sogdiana",
         "story": "Sogdiana, the land at the empire's far edge, is in revolt. Its leader Spitamenes once helped hand Bessus to you, then turned against you. He attacked your men in Maracanda, today's Samarkand, and wiped out a force sent to help them. His riders know the steppe.",
         "goal": {
@@ -7411,7 +7411,7 @@
           "beach": "Beach",
           "hill_fort": "Hill fort"
         },
-        "brief": "Some in Rome say the island does not exist. Storm and tide keep most of your riders away. Land on the flat beach, hold it and keep your town safe.",
+        "brief": "Some in Rome say the island does not exist. Storm and tide keep most of your riders away. Land on the flat beach and hold it.",
         "when": "55 BC · The English Channel",
         "story": "Three years of war have brought you to the sea at the far end of Gaul. Beyond it lies Britain, an island Romans hardly know. You say its people have helped your enemies. Summer is nearly over.",
         "goal": {
@@ -8358,7 +8358,7 @@
           "tanks": "British tanks"
         },
         "goal": {
-          "reach": "Reach the British with 6 units",
+          "reach": "Reach the British camp with 6 units",
           "back": "Destroy the counter-attack",
           "tanks": "Both British tanks survive",
           "army": "Keep at least 16 units"
@@ -8456,7 +8456,7 @@
         },
         "when": "August 1918 · Western Front",
         "story": "Since July the Allies have been attacking. You are now a Marshal of France, the highest rank. Germany's army is worn out, while American soldiers pour in by the hundred thousand. You mean to give Ludendorff no time to recover: one blow is to follow another.",
-        "brief": "Amiens first, then the Argonne, then the Hindenburg Line. Visit the British and American headquarters to bring their armies in. Every round costs lives.",
+        "brief": "Break the line at Amiens, beat the reserve from the Argonne, then the Hindenburg Line. Visit the British and American headquarters to bring their armies in. Every round costs lives.",
         "goal": {
           "deploy": "Bring 6 tanks to the start line before Amiens",
           "pillboxes": "Take the 4 pillboxes at Amiens",
@@ -8578,7 +8578,7 @@
         },
         "when": "July 1943 · Sicily",
         "story": "In May the German and Italian troops in Africa surrendered. The Allied leaders had already chosen the next goal: Sicily, the large island off the tip of Italy. Taking it would make the Mediterranean safer for ships and put pressure on Italy. Italian and German troops defend it.",
-        "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the town.",
+        "brief": "Land on the far shore. An armoured counter-attack rolls toward the beach; break it with your ships and men, then take the town. Guard your commander against raiders.",
         "goal": {
           "beach": "Destroy the armoured counter-attack",
           "town": "Take the town",
@@ -8956,7 +8956,7 @@
         "goal": {
           "blind": "Destroy the 3 radar stations",
           "corridor": "Sink the fleet, bring 6 townspeople boats to safety",
-          "port": "Destroy the launchers; bring 3 units to the allies",
+          "port": "Destroy the launchers; 3 land units to meeting point",
           "siege": "Put the siege army to flight",
           "people": "Keep all 8 townspeople boats",
           "spare": "Let the retreating column go"
@@ -16550,7 +16550,7 @@
         },
         "act": {
           "horse": "Der Flügel steht. Jetzt halte die Reiter des Pompeius auf.",
-          "camp": "Der Weg zu seinem Lager ist frei. Nimm es."
+          "camp": "Seine Reiter sind geschlagen. Jetzt zu seinem Fußvolk: Brich es, dann nimm sein Lager."
         },
         "lose": {
           "1": "Dein Feldherr fällt",
@@ -16569,7 +16569,7 @@
         "goal": {
           "fleet": "Versenke die feindliche Flotte",
           "light": "Nimm den Leuchtturm",
-          "palace": "Halte den Palast, bis der Entsatz kommt",
+          "palace": "Halte den Palast, schlag den Angriff mit dem Entsatz",
           "ships": "Verliere keine Galeere",
           "walls": "Keine Palastmauer durchbrochen"
         },
@@ -16624,7 +16624,7 @@
           "fast": "Siege bis Runde 40"
         },
         "hint": {
-          "bogud": "Halte deine Linie, bis Bogud das Lager angreift; dann stoß vor."
+          "bogud": "Halte deine Linie, bis Bogud hinter ihnen auftaucht und ihre Linie zurückweicht; dann stoß vor."
         },
         "act": {
           "line": "Du bist über den Bach. Ihre Linie wartet auf der Höhe.",
@@ -16640,7 +16640,7 @@
         "place": {
           "stone_fort": "Steinfort"
         },
-        "brief": "Dein Vater führt den rechten Flügel und sieht zu; der linke ist deiner. Dort steht die Heilige Schar, die nie geflohen ist. Schlag sie. Fällst du, ist alles aus.",
+        "brief": "Dein Vater führt den rechten Flügel; der linke ist deiner. Dort steht die Heilige Schar, die nie geflohen ist. Schlag sie. Fällst du, ist alles aus.",
         "when": "Sommer 338 v. Chr. · Böotien",
         "story": "Du bist Alexander, 18, Sohn König Philipps von Makedonien, eines Reiches am Rand der griechischen Welt. Athen und Theben, zwei stolze griechische Städte, ist er zu mächtig: Sie haben sich verbündet. Ihr Heer versperrt bei Chaironeia den Weg. Du erhältst ein Kommando.",
         "goal": {
@@ -16712,7 +16712,7 @@
         "place": {
           "tyre": "Tyros"
         },
-        "brief": "Die Stadt sagt, sie sei nicht einzunehmen, weil sie im Meer steht. Gewinne erst das Meer, dann bring das Land zu ihr. Schütze deine Stadt.",
+        "brief": "Die Stadt sagt, sie sei nicht einzunehmen, weil sie im Meer steht. Gewinne erst das Meer, dann bring das Land zu ihr.",
         "when": "332 v. Chr. · Phönizien",
         "story": "Darius ist bei Issos geflohen, doch Persien hat noch eine Flotte. Darum sicherst du erst die Häfen. Die meisten Städte der Phönizier, eines Seevolks, sind nun dein. Tyros aber ließ dich nicht ein, als du seinem Gott opfern wolltest, den du Herakles nennst.",
         "goal": {
@@ -16759,7 +16759,7 @@
         "place": {
           "royal_tent": "Königszelt"
         },
-        "brief": "Darius hat ein breiteres Heer als du. Parmenion hält deine andere Seite. Führ deine Reiter weit auf die Seite, weg von ihm: Die Perser folgen, und eine Lücke geht auf. Dann reite auf das Zelt des Großkönigs zu.",
+        "brief": "Darius hat ein breiteres Heer als du. Parmenion hält deine andere Seite. Führ deine Reiter weit auf die Seite, weg von ihm: Die Mitte der Perser verschiebt sich, und eine Lücke geht auf. Dann reite auf das Zelt des Großkönigs zu.",
         "when": "1. Oktober 331 v. Chr. · Mesopotamien",
         "story": "Tyros ist gefallen, und Ägypten hat dich empfangen. Darius bot Geld, Land und Frieden, doch du willst sein ganzes Reich und lehntest ab. Du hast die großen Ströme Euphrat und Tigris überschritten. Diesmal wählte der Großkönig eine weite Ebene mit Platz für sein Völkerheer.",
         "goal": {
@@ -16811,7 +16811,7 @@
           "village_south": "Dorf",
           "spitamenes_camp": "Spitamenes' Lager"
         },
-        "brief": "Er stellt sich nicht: Er brennt ein Dorf nieder und ist fort. Halte die drei Dörfer. Dann wird er leichtsinnig, und du fängst ihn.",
+        "brief": "Er stellt sich nicht: Er schickt Reiter gegen deine Dörfer. Halte alle drei, dann fang ihn in seinem Lager.",
         "when": "329–328 v. Chr. · Sogdien",
         "story": "Sogdien, das Land am fernen Rand des Reiches, ist im Aufstand. Sein Anführer Spitamenes half erst, dir Bessos auszuliefern, dann wandte er sich gegen dich. Er griff deine Leute in Marakanda, heute Samarkand, an und vernichtete eine Hilfstruppe. Seine Reiter kennen die Steppe.",
         "goal": {
@@ -16947,7 +16947,7 @@
           "beach": "Strand",
           "hill_fort": "Hügelfestung"
         },
-        "brief": "Manche in Rom sagen, die Insel gebe es nicht. Sturm und Flut halten die meisten deiner Reiter fern. Lande am flachen Strand, halte ihn und schütze deine Stadt.",
+        "brief": "Manche in Rom sagen, die Insel gebe es nicht. Sturm und Flut halten die meisten deiner Reiter fern. Lande am flachen Strand und halte ihn.",
         "when": "55 v. Chr. · Am Ärmelkanal",
         "story": "Drei Jahre Krieg haben dich an das Meer am Rand Galliens geführt. Drüben liegt Britannien, eine Insel, die Römer kaum kennen. Du sagst, ihre Bewohner hätten deinen Feinden geholfen. Der Sommer ist fast vorbei.",
         "goal": {
@@ -17894,7 +17894,7 @@
           "tanks": "Britische Panzer"
         },
         "goal": {
-          "reach": "Erreiche die Briten mit 6 Einheiten",
+          "reach": "Erreiche das britische Lager mit 6 Einheiten",
           "back": "Zerschlage den Gegenangriff",
           "tanks": "Beide britischen Panzer überstehen",
           "army": "Behalte mindestens 16 Einheiten"
@@ -17992,7 +17992,7 @@
         },
         "when": "August 1918 · Westfront",
         "story": "Seit Juli greifen die Alliierten an. Du bist nun Marschall von Frankreich, das ist der höchste Rang. Das deutsche Heer ist erschöpft, während amerikanische Soldaten zu Hunderttausenden eintreffen. Ludendorff soll sich nicht erholen: Schlag soll auf Schlag folgen.",
-        "brief": "Erst Amiens, dann die Argonnen, dann die Hindenburglinie. Besuche das britische und das amerikanische Hauptquartier, um ihre Armeen dazuzuholen. Jede Runde kostet Leben.",
+        "brief": "Brich die Linie bei Amiens, schlag die Reserve aus den Argonnen, dann die Hindenburglinie. Besuche das britische und das amerikanische Hauptquartier, um ihre Armeen dazuzuholen. Jede Runde kostet Leben.",
         "goal": {
           "deploy": "Bring 6 Panzer an die Sturmlinie vor Amiens",
           "pillboxes": "Nimm die 4 Bunker bei Amiens ein",
@@ -18114,7 +18114,7 @@
         },
         "when": "Juli 1943 · Sizilien",
         "story": "Im Mai haben die deutschen und italienischen Truppen in Afrika kapituliert. Das nächste Ziel stand schon fest: Sizilien, die große Insel vor Italiens Stiefelspitze. Sie zu nehmen soll das Mittelmeer sicherer machen und Italien bedrängen. Italiener und Deutsche verteidigen sie.",
-        "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Stadt.",
+        "brief": "Lande am anderen Ufer. Ein Panzergegenstoß rollt auf den Strand zu; zerschlage ihn mit Schiffen und Truppen und nimm dann die Stadt. Schütze deinen Feldherrn vor Überfällen.",
         "goal": {
           "beach": "Zerschlage den Panzergegenstoß",
           "town": "Nimm die Stadt ein",
@@ -18492,7 +18492,7 @@
         "goal": {
           "blind": "Zerstöre die 3 Radarstationen",
           "corridor": "Versenke die Flotte, rette 6 Einwohnerboote",
-          "port": "Zerstöre die Werfer; 3 Einheiten zu den Verbündeten",
+          "port": "Zerstöre die Werfer; 3 Landtruppen zum Treffpunkt",
           "siege": "Schlage das Belagerungsheer in die Flucht",
           "people": "Behalte alle 8 Einwohnerboote",
           "spare": "Lass die abziehende Kolonne ziehen"

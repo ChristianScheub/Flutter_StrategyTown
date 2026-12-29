@@ -48,17 +48,22 @@ final portAmbry = mission(
       for (final y in const [22, 24]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
       for (var i = 0; i < 8; i++) Piece.unit(UnitType.fishingBoat, 26 + i % 2, 15 + i ~/ 2, tag: 'people'),
     ], techs: modernTechs, stock: stock(wood: 600, stone: 600, iron: 600, food: 30000)),
-    scripted('ambry', 'Coast Defence', SeatRole.guard, [
+    // They hold the port from where they stand. With room to step out they fight the siege army down by themselves.
+    directed('ambry', 'Coast Defence', [
       house(_port.$1, _port.$2),
       ...block(UnitType.motorizedInfantry, 39, 9, 12, wide: 3), ...block(UnitType.samLauncher, 41, 14, 3, wide: 1),
-    ], modernTechs, enemyFood),
-    scripted('radar', 'Radar stations', SeatRole.guard, [
+    ], techs: modernTechs, quietRounds: 0, otherwise: const Stand()),
+    // The stations never move.
+    directed('radar', 'Radar stations', [
       for (final y in const [5, 13, 22]) Piece.unit(UnitType.mobileRadar, 19, y, tag: 'radar'),
       for (final y in const [4, 12, 21]) Piece.unit(UnitType.samLauncher, 21, y),
       for (final y in const [6, 14, 23]) Piece.unit(UnitType.mobileFlak, 21, y),
-    ], modernTechs, enemyFood),
-    scripted('navy', "Korr's fleet", SeatRole.assault, const [], modernTechs, enemyFood),
-    scripted('siege', 'Siege army', SeatRole.guard, [
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Attacks as soon as it is there.
+    directed('navy', "Korr's fleet", const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
+    // The ring and the staff stay where they are but for the orders below. The coast defence stands four tiles off, so only
+    // who comes nearer wakes them.
+    directed('siege', 'Siege army', [
       ...block(UnitType.motorizedInfantry, 30, 7, 16, wide: 2, tag: 'ring'),
       ...block(UnitType.mainBattleTank, 33, 5, 6, wide: 2, tag: 'ring'),
       ...block(UnitType.howitzer, 34, 20, 2, wide: 2, tag: 'ring'),
@@ -67,12 +72,14 @@ final portAmbry = mission(
       Piece.unit(UnitType.commander, 42, 1, tag: 'general'),
       Piece.unit(UnitType.samLauncher, 41, 1, tag: 'staff'), Piece.unit(UnitType.samLauncher, 42, 2, tag: 'staff'),
       Piece.unit(UnitType.mobileRadar, 41, 2, tag: 'staff'),
-    ], modernTechs, enemyFood),
-    scripted('battery', 'Rocket battery', SeatRole.guard, [
+    ], techs: modernTechs, near: 3, otherwise: const Stand()),
+    // The launchers stay at their site.
+    directed('battery', 'Rocket battery', [
       for (final y in const [3, 4, 5]) Piece.unit(UnitType.rocketLauncher, 38, y, tag: 'rockets'),
       ...block(UnitType.motorizedInfantry, 37, 2, 3, wide: 1),
-    ], modernTechs, enemyFood),
-    scripted('convoy', 'Retreating column', SeatRole.guard, [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], modernTechs, enemyFood),
+    ], techs: modernTechs, near: 4, otherwise: const Stand()),
+    // It waits until the landing begins and then only leaves.
+    directed('convoy', 'Retreating column', [...block(UnitType.motorizedInfantry, 29, 23, 8, wide: 4, tag: 'convoy')], techs: modernTechs, otherwise: const Stand()),
   ],
   wars: const [
     War([you, 'radar']), War([you, 'navy']), War([you, 'siege']), War([you, 'battery']), War([you, 'convoy']),
@@ -115,7 +122,6 @@ final portAmbry = mission(
     orders: const [
       // The siege army does not wait to be rolled up: some rounds after the landing it comes for the beach.
       Order('siege', Assault(), groups: {'ring'}, when: AnyOf([AllOf([InStage('port'), StageAge(12)]), GroupStruck({'ring'})])),
-      Order('ambry', Hold(Area(37, 8, 42, 16))),
       Order('convoy', Flee(Area(28, 25, 34, 26)), when: InStage('port')),
     ],
     named: {'people'},

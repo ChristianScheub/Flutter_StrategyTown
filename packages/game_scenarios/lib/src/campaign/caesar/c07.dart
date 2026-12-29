@@ -33,8 +33,10 @@ final caesarPharsalus = mission(
       ...block(UnitType.soldierTroop, 12, 7, 6), ...block(UnitType.archer, 7, 8, 8),
       ...block(UnitType.rider, 9, 19, 4),
     ], techs: {...romanTechs, 'drill'}, stock: stock(wood: 300, stone: 100, iron: 200, food: 11000)),
-    scripted('allies', 'Allied riders', SeatRole.assault, [...block(UnitType.rider, 7, 20, 3), ...block(UnitType.rider, 6, 20, 3)]),
-    scripted('pompey', 'Pompey', SeatRole.guard, [
+    // The allied riders meet Pompey's horse.
+    directed('allies', 'Allied riders', [...block(UnitType.rider, 7, 20, 3), ...block(UnitType.rider, 6, 20, 3)], quietRounds: 0, otherwise: const Assault()),
+    // Free but for his orders; the camp and the general have their guard.
+    directed('pompey', 'Pompey', [
       ...block(UnitType.legionary, 24, 6, 13, tag: 'foot'), ...block(UnitType.legionary, 25, 6, 13, tag: 'foot'),
       ...block(UnitType.legionary, 26, 6, 14, tag: 'foot'), ...block(UnitType.soldierTroop, 27, 10, 6, tag: 'foot'),
       ...block(UnitType.archer, 28, 8, 8, tag: 'foot'),
@@ -44,7 +46,7 @@ final caesarPharsalus = mission(
       ...block(UnitType.soldierTroop, 40, 11, 3, tag: 'guard'), ...block(UnitType.soldierTroop, 41, 11, 3, tag: 'guard'),
       fortress(35, 12), wall(33, 10), wall(33, 11), wall(33, 13), wall(33, 14),
       library(38, 21),
-    ], {...romanTechs}),
+    ], techs: {...romanTechs}),
   ],
   wars: const [War([you, 'pompey']), War(['allies', 'pompey'])],
   alliances: const [Alliance([you, 'allies'])],
@@ -68,6 +70,7 @@ final caesarPharsalus = mission(
     orders: const [
       Order('pompey', Assault(), groups: {'foot'}, when: AnyOf([Fired('rush'), InStage('camp')])),
       Order('pompey', Assault(), groups: {'horse'}, when: RoundReached(5)),
+      Order('pompey', Stand(), groups: {'guard', _general}),
     ],
     defeat: const [commanderLost, Not(Units(min: 15))],
     roundLimit: 80,

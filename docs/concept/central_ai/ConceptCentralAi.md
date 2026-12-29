@@ -745,6 +745,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
 | D-56 | 2026-12-29 | A free unit takes the next target when it cannot get at the best: a second look at the targets it has a tile for, only where the first gives no strike. | Owner: a unit with an enemy beside it strikes. Measured against the old way, 4 players, radius 22, 1000 rounds, seats mirrored, share of the cities with and without fog: Very easy 52.8 ± 1.2 %, Easy 51.9 ± 0.6 %, Medium 51.8 ± 2.0 %, Hard 50.5 ± 1.5 %, Very hard 50.9 ± 2.0 %. Strikes on enemy units left out at the end of a turn (16 games of 300 rounds): Easy 653 → 369, Medium 2,775 → 35, Hard 3,516 → 388. Time per round +0.0 %. | Decided (coordinator) |
 | D-57 | 2026-12-29 | Where no test player can earn a bonus star for few losses any more with the central AI: first up to 6 more units or a new model solution; if that does not help, the number of the star rises to the best measured value plus 1 (text in every language). The model solution must win; idle and blunt players must not. | No mission stays on the script AI (stage 8 deletes it). | Decided (coordinator) |
+| D-58 | 2026-12-29 | A ship under an order does not make for a building it cannot harm (harbour, library and the like). | It would lie beside it for good: the six submarines of `ike_08` lay at the harbour from round 12 to the end. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -1977,7 +1978,7 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | **done** ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | **done** ([905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905)) |
 | 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | **done** ([906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906)) |
-| 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
+| 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | **done** ([908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908)) |
 | 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | open |
 
 - **Order inside 2 and 4.** The steps build on one another, so side by side only goes in waves. In 2: 2a with 2b, then 2c with 2d, then 3a and the
