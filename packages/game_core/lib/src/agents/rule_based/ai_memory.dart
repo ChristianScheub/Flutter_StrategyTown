@@ -9,7 +9,7 @@ import '../../models/ai/doctrine.dart';
 import 'fort_memory.dart';
 import 'land_set.dart';
 import 'strategy_knobs.dart';
-import 'idle_army.dart';
+import 'land_reach.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.
