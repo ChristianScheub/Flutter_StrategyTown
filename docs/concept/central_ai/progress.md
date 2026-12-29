@@ -44,6 +44,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | Next target (D-56): a free unit that has no tile for its best target strikes the best it has one for. Share of the cities against the old way, 1000 rounds, with and without fog: Very easy 52.8 ± 1.2 %, Easy 51.9 ± 0.6 %, Medium 51.8 ± 2.0 %, Hard 50.5 ± 1.5 %, Very hard 50.9 ± 2.0 %. One seed of `ai_test` swapped (8 for 7: the game now stays open) (A) | (branch `claude/central-ai-next-target`) | before the merge of `main`: architecture, game-ai, game-core, game-scenarios green; speed `--no-slower 3`: +0.0 %. **Moves of the free game change** (label `game-change`) | coordinator: accepted |
 | 2026-12-29 | 6, Q-05: a side of a mission with a role is offered nothing (`DiplomacyRules.negotiates`, in `propose` too) and the diplomacy window says so; UX expert agreed, also to the pictures (B) | #907 | game-core, game-scenarios, game-ai, flutter-app, architecture green; determinism identical to the step before | coordinator: no open point |
 | 2026-12-29 | 6, the cookbook (concept 6.10, commit 119a06a) and N-03: computer turns of the three pilots, dart2js -O4 (the compiler of the web build; the game without its screens) in Chromium, CPU slowed 4 times. Longest round before → after: `alexander_05` 6 → 18 ms, `frederick_06` 35 → 60 ms, `foch_05` 66 → 82 ms; limit 3,000 ms (A) | 119a06a | text only | coordinator: no open point |
 | 2026-12-29 | 6, `analysis/allies.md` checked against the cookbook: the rules fit; what the pilots add for an ally is written down. Diplomacy window in a directed mission (Q-05): pictures in `docs/pr-screenshots/central_ai/`, proposal accepted by the UX expert, built in a pull request of its own (B) | 7c1db1b85 | text only | coordinator: no open point |
@@ -103,6 +104,8 @@ What the owner gets to read at the end: decisions made for them, missions that s
   the reach of a stronger group (`_guard`, `safeAdvance`), and only a level with full tactics gets out of the way (`_evadeAll`). Situation: the Austrian
   wing free from round 10, eight cannons of the player firing from four tiles; the musketeer at (22,15) and the cannon at (22,6) stay at x=22 until they
   fall. The wing of the mission keeps `sally` and charges. Not changed.
+- **The computer players strike more often in the free game** (D-56): a unit that cannot get at its best target now takes the next one instead of standing
+  beside an enemy. Measured no weaker on any level. Something to look at while playing.
 - **Diplomacy window held sideways** (UX expert, seen with #907, not new): at 800×330 the list of countries is barely visible, already at text
   size 1.0 (of a country's card only the head shows). Proposed: below 500 dp of height the search field scrolls with the list and only title and tabs
   stay. A task of its own; ask the UX expert again with pictures before building it.
