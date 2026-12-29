@@ -31,6 +31,7 @@ import '../../rules/map_scan.dart';
 import 'tactics.dart';
 import 'unit_places.dart';
 import '../../models/same_sort.dart';
+import 'land_field.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.
@@ -1430,12 +1431,12 @@ class MilitaryModule {
   /// Public so that a test can ask.
   Position? landStep(Unit unit, Position goal, Position? plain) {
     final field = _landField(goal, unit.position);
-    final here = field?[AiPlan.tileKey(unit.position)];
+    final here = field?[LandField.tileKey(unit.position)];
     if (field == null || here == null) return null;
     final back = AiExperiment.on('noStepBack') &&
         !AiExperiment.stepBack.contains(s.playerId) &&
         plain != null &&
-        (field[AiPlan.tileKey(plain)] ?? here) > here;
+        (field[LandField.tileKey(plain)] ?? here) > here;
     // Only a long way round by land (water in between); walls and units in
     // the way are the plain step's business (it walks up to them and fights).
     if (!back && here <= unit.position.manhattanDistance(goal) * 1.4 + 6) return null;
@@ -1443,7 +1444,7 @@ class MilitaryModule {
     var bestD = here;
     PathFinder.reachable(s.state, unit, unit.actionsLeft).forEach((p, cost) {
       if (p == unit.position) return;
-      final d = field[AiPlan.tileKey(p)];
+      final d = field[LandField.tileKey(p)];
       if (d != null && d < bestD) {
         bestD = d;
         best = p;
@@ -1465,7 +1466,7 @@ class MilitaryModule {
       _fieldsTurn = s.state.turn;
       _fieldsMap = s.state.map;
     }
-    final key = AiPlan.tileKey(goal);
+    final key = LandField.tileKey(goal);
     final known = _fields[key];
     if (known != null) {
       // Not worked out yet: whoever asked so far had no way, and one more without is not in it either.
@@ -1473,7 +1474,7 @@ class MilitaryModule {
       if (field == null && !(identical(known.dams, _searchDams) && _parts.cutOff(known.map, known.dams, from, goal))) {
         field = known.field = _workOut(known);
       }
-      if (field != null && field.containsKey(AiPlan.tileKey(from))) return field;
+      if (field != null && field.containsKey(LandField.tileKey(from))) return field;
     }
     final reach = goal.manhattanDistance(from) + 40;
     final radius = reach < 60 ? 60 : reach;
@@ -1506,14 +1507,14 @@ class MilitaryModule {
       _fields[key] = _Field(state.map, _searchDams, goal, radius, search);
       return null;
     }
-    field ??= _searched[search] = AiPlan.landDistancesOn(state.map, _searchDams, goal, radius);
+    field ??= _searched[search] = LandField.landDistancesOn(state.map, _searchDams, goal, radius);
     _fields[key] = _Field(state.map, _searchDams, goal, radius, search)..field = field;
     return field;
   }
 
   /// The search [waiting] was left for; kept with the others when the land and the dams are still its own.
   LandField _workOut(_Field waiting) {
-    LandField search() => AiPlan.landDistancesOn(waiting.map, waiting.dams, waiting.goal, waiting.radius);
+    LandField search() => LandField.landDistancesOn(waiting.map, waiting.dams, waiting.goal, waiting.radius);
     if (!identical(waiting.dams, _searchDams)) return search();
     return _kept(waiting.search) ?? (_searched[waiting.search] = search());
   }
@@ -1546,7 +1547,7 @@ class MilitaryModule {
   static Set<int> _damsOf(List<Building> buildings) {
     final dams = <int>{};
     for (final b in buildings) {
-      if (b.type == BuildingType.dam) dams.add(AiPlan.tileKey(b.position));
+      if (b.type == BuildingType.dam) dams.add(LandField.tileKey(b.position));
     }
     return dams;
   }
