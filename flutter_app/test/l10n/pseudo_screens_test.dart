@@ -193,7 +193,6 @@ final _windows = <String, void Function(BuildContext)>{
       data: MoreMenuData(
           onAction: (_) {},
           canLeaveToMenu: true,
-          onWorldMap: () {},
           onJumpToFirstCity: () {},
           onJumpToSettler: () {},
           onJumpToEnemyHQ: () {},

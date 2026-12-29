@@ -61,7 +61,6 @@ void main() {
                 canLeaveToMenu: canLeave,
                 hasCity: hasCity,
                 limited: limited,
-                onWorldMap: () => calls.add('world'),
                 onJumpToFirstCity: () => calls.add('city'),
                 onJumpToSettler: () => calls.add('settler'),
                 onJumpToEnemyHQ: rival ? () => calls.add('rival') : null,
@@ -116,22 +115,24 @@ void main() {
     await open(tester);
     await openMore(tester);
     expect(find.byKey(const ValueKey('moreSearch')), findsOneWidget);
-    for (final k in ['autopilot', 'army', 'eras', 'world', 'report', 'saveload', 'players', 'settings', 'help']) {
+    for (final k in ['autopilot', 'army', 'eras', 'report', 'saveload', 'players', 'settings', 'help']) {
       final f = find.byKey(ValueKey('more-$k'));
       await tester.ensureVisible(f);
       expect(f, findsOneWidget, reason: k);
     }
     expect(find.text('Manual'), findsOneWidget);
+    // The world map opens from the globe button under the minimap, not from here.
+    expect(find.byKey(const ValueKey('more-world')), findsNothing);
   });
 
-  testWidgets('the tiles run their action: autopilot, army, world map, report', (tester) async {
+  testWidgets('the tiles run their action: autopilot, army, report', (tester) async {
     await open(tester);
-    for (final k in ['autopilot', 'army', 'world', 'report']) {
+    for (final k in ['autopilot', 'army', 'report']) {
       await openMore(tester);
       await tapKey(tester, 'more-$k');
       expectAllClosed(k);
     }
-    expect(calls, ['autopilot', 'needs', 'world', 'report']);
+    expect(calls, ['autopilot', 'needs', 'report']);
   });
 
   testWidgets('the quick actions: quick save, go to city, find settler, rival capital, last autosave', (tester) async {

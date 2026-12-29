@@ -2309,16 +2309,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with WidgetsBindingObse
       hasCity: gameState.buildings.any((b) => b.ownerID == me && b.type == BuildingType.cityCenter),
       // (the units "Find settler" picks from; never an AI's on its turn)
       hasSettler: gameState.isCurrentPlayerHuman && gameState.currentPlayerUnits.any((u) => u.type == UnitType.settler),
-      onWorldMap: () {
-        final now = ref.read(gameStateProvider);
-        WorldOverview.show(_dialogContext, now, _known(now), _explored,
-            factions: ref.read(factionViewProvider), onJump: (p) {
-          // Near enough to see the place: far out a jump would not move an endless world.
-          final controller = ref.read(gameMapControllerProvider);
-          controller?.setZoom?.call(1.0);
-          controller?.jumpToPosition?.call(p);
-        });
-      },
       onJumpToFirstCity: ref.read(gameControllerProvider).jumpToFirstCity,
       onJumpToSettler: ref.read(gameControllerProvider).jumpToFirstSettler,
       onJumpToEnemyHQ: enemyCity ? () => _jumpToEnemyCity(gameState) : null,

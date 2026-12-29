@@ -53,7 +53,6 @@ void main() {
               moreMenu: MoreMenuData(
                 onAction: calls.add,
                 canLeaveToMenu: true,
-                onWorldMap: () {},
                 onJumpToFirstCity: () {},
                 onJumpToSettler: () {},
                 onJumpToEnemyHQ: null,
