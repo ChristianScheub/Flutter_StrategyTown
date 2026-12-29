@@ -190,6 +190,7 @@ final class Objectives {
     this.notices = const [],
     this.triggers = const [],
     this.orders = const [],
+    this.briefs = const {},
     this.battle,
     this.waiting = const [],
     this.named = const {},
@@ -217,6 +218,9 @@ final class Objectives {
 
   /// What the computer sides do, the first order that applies to a unit counting.
   final List<Order> orders;
+
+  /// The sides whose units are played by the computer player, by faction id (see [SideBrief]).
+  final Map<String, SideBrief> briefs;
 
   /// Set for a great battle (null: any other mission).
   final Battle? battle;

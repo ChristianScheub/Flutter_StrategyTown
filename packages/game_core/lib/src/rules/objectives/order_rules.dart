@@ -1,5 +1,6 @@
 import '../../models/game/game_state.dart';
 import '../../models/units/unit.dart';
+import 'implied_triggers.dart';
 import 'objective_library.dart';
 import 'objectives.dart';
 import 'orders.dart';
@@ -7,29 +8,47 @@ import 'orders.dart';
 /// Which behaviour applies to which unit of a computer side of a mission: a rule of the engine, so that whoever plays
 /// the side reads the same table, and it can be tested without one. It follows from the state of the game alone.
 abstract final class OrderRules {
-  /// The behaviour of each unit of [playerId] that is under an order, by unit id; a unit that is not listed has none.
-  /// For each unit the first order of the mission that applies counts. Empty outside a mission.
+  /// The behaviour of each unit of [playerId] that is under an order, by unit id; a unit that is not listed has none
+  /// (on a side with a [SideBrief] it is free then). For each unit the first order of the mission that applies counts.
+  /// Empty outside a mission.
+  ///
+  /// On a side with a brief, a unit without an order stands and holds its fire while the quiet start lasts, and does
+  /// what the brief says `otherwise` after it; an order to [Protect] a group without a living unit is passed over.
   static Map<String, Behaviour> of(GameState state, String playerId) {
     final scenario = state.scenario;
     final progress = scenario?.objectives;
     if (progress == null) return const {};
-    final all = ObjectiveLibrary.of(scenario!.id).orders;
+    final mission = ObjectiveLibrary.of(scenario!.id);
     final side = scenario.factionOf[playerId];
+    final brief = mission.briefs[side];
     final view = ObjectiveView(state, progress, state.turn);
-    final active = [for (final o in all) if (o.side == side && (o.when?.holds(view) ?? true)) o];
-    if (active.isEmpty) return const {};
+    bool ended(Order o) => o.until != null && progress.fired.contains(ImpliedTriggers.until(o.id!));
+    final active = [
+      for (final o in mission.orders)
+        if (o.side == side && !ended(o) && (o.when?.holds(view) ?? true)) o,
+    ];
+    // What a unit no order applies to does.
+    final Behaviour? rest = brief == null
+        ? null
+        : brief.quietRounds > 0 && !progress.fired.contains(ImpliedTriggers.quiet(side!))
+            ? const Stand(holdFire: true)
+            : brief.otherwise;
+    if (active.isEmpty && (rest == null || rest is Free)) return const {};
     final members = [
       for (final o in active) o.groups == null ? null : {for (final g in o.groups!) ...?progress.tags[g]},
     ];
     final result = <String, Behaviour>{};
     for (final u in state.units) {
       if (u.ownerID != playerId) continue;
+      var behaviour = rest;
       for (var i = 0; i < active.length; i++) {
         if (members[i] != null && !members[i]!.contains(u.id)) continue;
-        final behaviour = active[i].behaviour;
-        if (behaviour is! Free) result[u.id] = behaviour;
+        final ordered = active[i].behaviour;
+        if (brief != null && ordered is Protect && wardOf(state, playerId, ordered.group, u.id) == null) continue;
+        behaviour = ordered;
         break;
       }
+      if (behaviour != null && behaviour is! Free) result[u.id] = behaviour;
     }
     return result;
   }

@@ -53,11 +53,35 @@ final class Free extends Behaviour {
 }
 
 /// An order for the units of the side [side] (its faction id), of one of [groups] (the whole side when null), while
-/// [when] holds (always when null). For each unit the first order that applies counts; without one the side's role does.
+/// [when] holds (always when null). For each unit the first order that applies counts; without one the side's role does,
+/// or its [SideBrief].
+///
+/// With [until] the order ends for good once that condition has held, for which the order needs an [id] that no other
+/// order of the mission has (see `ImpliedTriggers`).
 final class Order {
-  const Order(this.side, this.behaviour, {this.groups, this.when});
+  const Order(this.side, this.behaviour, {this.groups, this.when, this.id, this.until})
+      : assert(until == null || id != null, 'an order with until needs an id');
   final String side;
   final Behaviour behaviour;
   final Set<String>? groups;
   final Condition? when;
+  final String? id;
+  final Condition? until;
+}
+
+/// What a mission sets for a side whose units are played by the computer player: what applies to a unit no [Order]
+/// applies to.
+final class SideBrief {
+  const SideBrief({this.quietRounds = 8, this.near = 5, this.otherwise = const Free(), this.economy = false});
+
+  /// The quiet start: the units without an order stand and hold their fire until the side is struck, an enemy comes
+  /// within [near] tiles, or this many rounds have passed. 0: no quiet start.
+  final int quietRounds;
+  final int near;
+
+  /// The behaviour of a unit without an order, after the quiet start.
+  final Behaviour otherwise;
+
+  /// Whether the side builds and researches.
+  final bool economy;
 }
