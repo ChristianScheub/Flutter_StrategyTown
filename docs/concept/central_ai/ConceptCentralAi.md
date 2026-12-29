@@ -2237,10 +2237,10 @@ which the game itself never did.
   round with an enemy side that never moved or struck (script AI: 7). In 60 rounds against the idle player, 54 missions have a side that never does
   (script AI: 69).
 - Found by the trial and repaired before these figures: a ranged unit under an order left a building in breach to a melee unit that never came.
-- Repaired after the trial (D-56), and the same in the free game: a unit of the central AI takes the best target it knows first and then a tile for it; when there is no
-  tile, it does not strike at all, although a weaker enemy stands beside it, and its stack copies that. At the end of a side's turn a free unit could
-  still have struck 607 times (script AI: 26, all in the rival of `foundations_10`); ordered units 2 times. It shows in the free game too; changing it
-  changes every free game.
+- Found by the trial and repaired after these figures (D-56), the same in the free game: a unit of the central AI took the best target it knew first
+  and then a tile for it; with no tile it did not strike at all, although a weaker enemy stood beside it, and its stack copied that. At the end of a
+  side's turn a free unit could still have struck 607 times (script AI: 26, all in the rival of `foundations_10`); ordered units 2 times. With D-56, counted
+  over all units (buildings as targets too), the missions went from 704 to 239.
 
 **Right without any adaptation** (model solution with the same or more stars, the idle player does not win, the blunt one only where it already did):
 
