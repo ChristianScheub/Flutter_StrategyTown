@@ -32,7 +32,7 @@ import 'ai_view.dart';
 import 'covert_module.dart';
 import 'counter_picker.dart';
 import 'carrier_module.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import 'ai_profile.dart';
 import 'unit_places.dart';
 import '../../models/same_sort.dart';

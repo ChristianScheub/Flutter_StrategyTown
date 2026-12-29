@@ -11,7 +11,7 @@ import 'agent_session.dart';
 import 'rule_based/ai_memory.dart';
 import 'rule_based/ai_view.dart';
 import 'rule_based/expansion_module.dart';
-import 'rule_based/map_scan.dart';
+import '../rules/map_scan.dart';
 
 /// What a free settler did (or why it did nothing) when the pilot ran.
 enum SettlerOutcome {

@@ -7,7 +7,7 @@ import '../../models/map/tile.dart';
 import '../../models/resource/resource.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import '../../models/same_sort.dart';
 
 /// The wall that a turtle still has to build to close a group of cities in.

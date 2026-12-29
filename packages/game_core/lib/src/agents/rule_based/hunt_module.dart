@@ -29,7 +29,7 @@ import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'land_set.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import 'military_module.dart';
 import 'settle_water.dart';
 import 'unit_places.dart';

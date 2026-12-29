@@ -7,7 +7,7 @@ import 'package:game_core/src/agents/rule_based/defence_module.dart';
 import 'package:game_core/src/agents/rule_based/economy_module.dart';
 import 'package:game_core/src/agents/rule_based/expansion_module.dart';
 import 'package:game_core/src/agents/rule_based/front_builder.dart';
-import 'package:game_core/src/agents/rule_based/map_scan.dart';
+import 'package:game_core/src/rules/map_scan.dart';
 import 'package:game_core/src/agents/rule_based/research_module.dart';
 import 'package:game_core/src/agents/rule_based/training_module.dart';
 import 'package:game_core/src/agents/rule_based/upgrade_module.dart';

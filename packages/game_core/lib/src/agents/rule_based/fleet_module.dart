@@ -22,7 +22,7 @@ import 'ai_profile.dart';
 import 'ai_view.dart';
 import 'counter_picker.dart';
 import 'covert_module.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import 'unit_places.dart';
 import '../../models/same_sort.dart';
 

@@ -1,5 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/map_scan.dart';
+import 'package:game_core/src/rules/map_scan.dart';
 import 'package:test/test.dart';
 
 /// Walls and towers may stand on forest, wheat, stone and a mountain with iron

@@ -26,7 +26,7 @@ import 'cell_index.dart';
 import 'event_response.dart';
 import 'front_builder.dart';
 import 'land_parts.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import 'tactics.dart';
 import 'unit_places.dart';
 import '../../models/same_sort.dart';

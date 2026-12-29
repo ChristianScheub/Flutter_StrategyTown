@@ -15,7 +15,7 @@ import '../../models/units/unit_abilities.dart';
 import 'ai_view.dart';
 import 'build_helper.dart';
 import 'event_response.dart';
-import 'map_scan.dart';
+import '../../rules/map_scan.dart';
 import 'unit_places.dart';
 
 /// Farmers, lumberjacks and miners: build the economy's buildings (which
