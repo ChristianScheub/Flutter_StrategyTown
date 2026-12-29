@@ -195,15 +195,15 @@ List<Position>? _wayTo(GameState state, Unit unit, Position goal) {
   return best;
 }
 
-/// Where the enemies' units and buildings stand (walls are no target of their own); with a [hunter], only the units it
-/// can hit, and for a ship only the buildings it can harm (a harbour is none, D-58).
-Iterable<Position> enemyPositions(GameState state, String me, {Unit? hunter}) sync* {
+/// Where the enemies' buildings and units stand that [hunter] may go for: the units it can hit and every building but a
+/// wall, which is no target of its own; for a ship only the buildings it can harm (a harbour is none, D-58).
+Iterable<Position> enemyPositions(GameState state, String me, {required Unit hunter}) sync* {
   bool enemy(String owner) => owner != me && DiplomacyRules.atWar(state, me, owner);
-  bool harmless(Building b) => hunter != null && hunter.isNaval && !hunter.isSiege && !CombatRules.fallsByDamage(b);
+  bool harmless(Building b) => hunter.isNaval && !hunter.isSiege && !CombatRules.fallsByDamage(b);
   for (final Building b in state.buildings) {
     if (b is! Wall && enemy(b.ownerID) && !harmless(b)) yield b.position;
   }
   for (final u in state.units) {
-    if (enemy(u.ownerID) && !state.isEmbarked(u.id) && (hunter == null || CombatSystem.canHit(hunter, u))) yield u.position;
+    if (enemy(u.ownerID) && !state.isEmbarked(u.id) && CombatSystem.canHit(hunter, u)) yield u.position;
   }
 }
