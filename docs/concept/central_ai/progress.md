@@ -34,7 +34,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 3B | Architecture inside | merged | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | cbb388d4e |
 | 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
 | 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | |
-| 6 | Chapters, first half | – | | |
+| 6 | Chapters, first half | review of Napoleon open | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | |
 | 7 | Chapters, second half | – | | |
 | 8 | The end | – | | |
 
@@ -45,10 +45,10 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
 | 2026-12-29 | 7, Napoleon: all ten on the central AI; sallies of Toulon and Waterloo stay, two garrisons stand (Borodino redoubts, far bank of the Berezina), the rest free; more pieces and some new model solutions. Waterloo's model solution loses 31 units instead of 12 (no way found to bring it down) (A) | 0853cee | game-scenarios, architecture green; determinism differs for `napoleon_01` to `_10` only | open |
-| 2026-12-29 | 7, Frederick: nine converted (`_06` was a pilot); Lobositz's star asks for at most 10 units lost (D-57) (A) | da34d15, 81c9079 | game-scenarios, architecture, app l10n green; determinism differs for the converted ones only | coordinator |
-| 2026-12-29 | 7, Genghis: all ten; more pieces for the player in eight (A) | d4586ea, 81c9079 | game-scenarios, architecture green; determinism differs for `genghis_01` to `_10` | open |
-| 2026-12-29 | 7, Hannibal: all ten; field armies free or holding until hit, garrisons stand (A) | 8e53d79, 8627ec3 | game-scenarios, architecture green; determinism differs for Hannibal only | coordinator |
-| 2026-12-29 | 7, Foundations: all with a computer side (A) | 10c399b | game-scenarios green; determinism differs for `foundations_03` to `_06`, `_08`, `_09` only | coordinator |
+| 2026-12-29 | 7, Frederick: nine converted (`_06` was a pilot); Lobositz's star asks for at most 10 units lost (D-57) (A) | da34d15, 81c9079 | game-scenarios, architecture, app l10n green; determinism differs for the converted ones only | coordinator: no open point |
+| 2026-12-29 | 7, Genghis: all ten; more pieces for the player in eight (A) | d4586ea, 81c9079 | game-scenarios, architecture green; determinism differs for `genghis_01` to `_10` | coordinator: no open point |
+| 2026-12-29 | 7, Hannibal: all ten; field armies free or holding until hit, garrisons stand (A) | 8e53d79, 8627ec3 | game-scenarios, architecture green; determinism differs for Hannibal only | coordinator: no open point |
+| 2026-12-29 | 7, Foundations: all with a computer side (A) | 10c399b | game-scenarios green; determinism differs for `foundations_03` to `_06`, `_08`, `_09` only | coordinator: no open point |
 | 2026-12-29 | 6, Q-05: a side of a mission with a role is offered nothing (`DiplomacyRules.negotiates`, in `propose` too) and the diplomacy window says so; UX expert agreed, also to the pictures (B) | #907 | game-core, game-scenarios, game-ai, flutter-app, architecture green; determinism identical to the step before | coordinator: no open point |
 | 2026-12-29 | 6, the cookbook (concept 6.10, commit 119a06a) and N-03: computer turns of the three pilots, dart2js -O4 (the compiler of the web build; the game without its screens) in Chromium, CPU slowed 4 times. Longest round before → after: `alexander_05` 6 → 18 ms, `frederick_06` 35 → 60 ms, `foch_05` 66 → 82 ms; limit 3,000 ms (A) | 119a06a | text only | coordinator: no open point |
 | 2026-12-29 | 6, `analysis/allies.md` checked against the cookbook: the rules fit; what the pilots add for an ally is written down. Diplomacy window in a directed mission (Q-05): pictures in `docs/pr-screenshots/central_ai/`, proposal accepted by the UX expert, built in a pull request of its own (B) | 7c1db1b85 | text only | coordinator: no open point |

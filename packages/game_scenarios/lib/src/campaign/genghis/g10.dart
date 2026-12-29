@@ -17,7 +17,6 @@ const _chargeBroken = 14;
 /// The lone tree and the rocks between which the army draws up, and the ways to them.
 const _tree = Position(x: 15, y: 9), _rocks = Position(x: 15, y: 23);
 
-
 /// 10. The Indus, 1221: draw up between the tree and the rocks, break the charge of their centre, then come over the
 /// mountain path and break the army with the river at its back.
 final genghisIndus = mission(
