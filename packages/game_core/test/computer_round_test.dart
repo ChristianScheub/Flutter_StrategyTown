@@ -57,7 +57,15 @@ GameState _game({int turn = 3, Map<String, String> levels = const {}, Map<String
   for (final id in ['ai_2', 'ai_3']) {
     players = players.addPlayer(Player.ai(id: id, name: id, resources: ResourcesCollection.initial()));
   }
+  // Grass wherever a unit stands or steps: an empty map draws its land at random.
+  var map = TileMap(seed: 1);
+  for (var x = -2; x <= 26; x++) {
+    for (var y = -2; y <= 2; y++) {
+      map = map.withTile(Tile(position: Position(x: x, y: y), type: TileType.grass));
+    }
+  }
   return GameState.empty().copyWith(
+    map: map,
     turn: turn,
     playerManager: players,
     currentPlayerId: 'player',
