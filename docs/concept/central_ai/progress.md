@@ -26,7 +26,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
 | 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | f849c9c52 |
 | 3 | The move | done | [#902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902) | |
-| 3B | Architecture inside | in review | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | |
+| 3B | Architecture inside | done | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | |
 | 4 | Orders | – | | |
 | 5 | Pilots | – | | |
 | 6 | Chapters, first half | – | | |
@@ -39,12 +39,13 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
-| 2026-12-29 | 3d 6: `HuntMemory` and `PlannerMemory` as parts of `AiMemory` | de40b561d | game-ai, game-core, architecture, flutter-app green; determinism identical to the step before and to 8e4f6945 (123 games) | – |
-| 2026-12-29 | 3d 5: `drafted` and `homeBusy` in the `TurnContext` | 9266594ee | game-ai, game-core, architecture green; determinism identical to the step before | – |
-| 2026-12-29 | 3d 4: what topics of `modules/` share moves down; one import left (hunt → military) | d5e9da99d | as above | – |
-| 2026-12-29 | 3d 3: `PurchaseGuard`, `chooseDials`, `SurplusUpgradeModule`, `dials/doctrine_dials` | 613534241 | as above | – |
-| 2026-12-29 | 3d 2: a turn is one list of steps; `AiDirective` | f9461de2d | as above; speed `--no-slower 15` against the step before +3.2 %, against 8e4f6945 -1.2 % | – |
-| 2026-12-29 | 3d 1: `AiModule` with `TurnContext`; one view of the turn | 648a1c6ae, 14bfcd0a8 | as above; speed against `main` +0.3 %, against 8e4f6945 +0.9 % | – |
+| 2026-12-29 | 3d, review: `fightingOnly` and `headStart` leave the directive (`levelSight` on the session), `late final` plan, imports ordered (`directives_ordering`) | the last commits of #903 | jobs of `tool/check.sh` green; determinism identical to 8e4f6945 | coordinator |
+| 2026-12-29 | 3d 6: `HuntMemory` and `PlannerMemory` as parts of `AiMemory` | de40b561d | game-ai, game-core, architecture, flutter-app green; determinism identical to the step before and to 8e4f6945 (123 games) | coordinator: no open point |
+| 2026-12-29 | 3d 5: `drafted` and `homeBusy` in the `TurnContext` | 9266594ee | game-ai, game-core, architecture green; determinism identical to the step before | coordinator: no open point |
+| 2026-12-29 | 3d 4: what topics of `modules/` share moves down; one import left (hunt → military) | d5e9da99d | as above | coordinator: no open point |
+| 2026-12-29 | 3d 3: `PurchaseGuard`, `chooseDials`, `SurplusUpgradeModule`, `dials/doctrine_dials` | 613534241 | as above | coordinator: no open point |
+| 2026-12-29 | 3d 2: a turn is one list of steps; `AiDirective` | f9461de2d | as above; speed `--no-slower 15` against the step before +3.2 %, against 8e4f6945 -1.2 % | coordinator: no open point |
+| 2026-12-29 | 3d 1: `AiModule` with `TurnContext`; one view of the turn | 648a1c6ae, 14bfcd0a8 | as above; speed against `main` +0.3 %, against 8e4f6945 +0.9 % | coordinator: no open point |
 | 2026-12-29 | 3c: 39 tests about the computer players to `packages/game_ai/test`; those that share a world with engine tests stay | f7df94b31 | all jobs of `tool/check.sh` green; determinism identical to `main` and to 8e4f6945 (123 games); speed `--no-slower 15` against `main`: +3.6 % | – |
 | 2026-12-29 | 3b: the first test of the backend; `score_service.dart` and `stats_service.dart` go | 755b8d389, ec99637 | as above | – |
 | 2026-12-29 | 3b: the move into `packages/game_ai` by `analysis/move.py`; in 75 moved files only imports and the two names | 2dcc65bd4 | as above; `move.py verify`: no other change | – |
