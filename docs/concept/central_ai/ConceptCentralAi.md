@@ -335,8 +335,8 @@ The orders differ in four values only. So there is **one** executor and a table,
 | Protect | tiles around the ward | within `reach` of it | everything reachable from there | follows the ward |
 
 Special kinds of units follow the table with the rules they have today (they must not get lost, see 21.3): unarmed carts only
-march; aircraft fly a strike under Assault and else keep one patrol over their base; ships that are ordered onto land take the
-nearest water they can fire from; units aboard a boat wait. When the ward of `Protect` is gone, the order no longer applies and the
+march; aircraft fly a strike under Assault and else keep one patrol over their base; a ship under Assault takes the
+nearest water it can fire from; units aboard a boat wait. When the ward of `Protect` is gone, the order no longer applies and the
 next one counts. Units of the quiet start hold their fire; a fighter still patrols over its base, which only answers what the player
 flies.
 
@@ -345,6 +345,10 @@ flies.
 As built (`orders/order_executor.dart`): units act in the order of the state's list. A unit on its way (`Hold`, `Protect`) strikes from where it stands
 or from a permitted tile, then marches, then may strike from where it arrived. An ordered unit takes every tower in reach and leaves none to a comrade: a ranged unit shoots a
 building in breach too, which a free one leaves to a melee unit.
+A unit with a way ahead passes walls by; a wall counts only when it bars the way (the breach `March` names) or when the unit stands at its goal with
+nothing else to strike (D-55). Gas never strikes a building, under an order or not. Ships take the nearest water they can fire from only under
+`Assault`; `Hold`, `Advance` and `Flee` need an area with water for a ship (as in the script). A missile in its silo does nothing under an order: whoever
+wants it fired leaves its group under `Free()`.
 An unarmed unit marches under `Hold`, `Advance`, `Flee` and `Protect` and does nothing under `Stand` and `Assault`.
 
 Where a directed side differs from a side of the script, on purpose: target and tile are weighed (`Engagement`) instead of the first target in reach

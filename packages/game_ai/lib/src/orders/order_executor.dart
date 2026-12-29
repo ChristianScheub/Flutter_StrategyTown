@@ -49,49 +49,54 @@ final class OrderExecutor {
     }
   }
 
+  /// A unit may die on any step (a mine), so it is asked for again after each.
   void _carryOut(String id, Behaviour order) {
+    final from = _unit(id)!.position;
     switch (order) {
       case Stand(:final holdFire):
-        if (holdFire) return;
-        final post = _unit(id)!.position;
-        _strike(id, (p) => p == post);
+        if (!holdFire) _strike(id, (p) => p == from, walls: true);
       case Hold(:final area, :final leash):
         final allowed = Area(area.left - leash, area.top - leash, area.right + leash, area.bottom + leash);
         // On the way it strikes from where it stands, else from the area and its leash.
-        final from = _unit(id)!.position;
-        bool mayStand(Position p) => allowed.contains(p) || p == from;
-        final struck = _strike(id, mayStand);
+        final struck = _strike(id, (p) => allowed.contains(p) || p == from, walls: area.contains(from));
         final unit = _unit(id);
         if (unit == null || area.contains(unit.position)) return;
-        _march.into(session, id, area);
-        if (!struck) {
-          final now = _unit(id);
-          if (now != null) _strike(id, (p) => allowed.contains(p) || p == now.position);
-        }
+        final wall = _marchInto(id, area);
+        final now = _unit(id);
+        if (struck || now == null) return;
+        _strike(id, (p) => allowed.contains(p) || p == now.position, walls: area.contains(now.position), wall: wall);
       case Assault():
         if (_strike(id, _anywhere)) return;
-        _march.toEnemy(session, id);
-        _strike(id, _anywhere);
+        final wall = _march.toEnemy(session, id);
+        _strike(id, _anywhere, wall: wall);
       case Advance(:final area):
-        if (_strike(id, _anywhere)) return;
-        _march.into(session, id, area);
-        _strike(id, _anywhere);
+        if (_strike(id, _anywhere, walls: area.contains(from))) return;
+        final wall = _marchInto(id, area);
+        final now = _unit(id);
+        if (now != null) _strike(id, _anywhere, walls: area.contains(now.position), wall: wall);
       case Flee(:final area):
         _march.into(session, id, area);
       case Protect(:final group, :final reach):
         final ward = OrderRules.wardOf(session.state, session.playerId, group, id);
         if (ward == null) return;
         final at = ward.position;
-        final from = _unit(id)!.position;
         bool near(Position p) => p.manhattanDistance(at) <= reach;
-        if (_strike(id, (p) => near(p) || p == from)) return;
-        if (near(_unit(id)!.position)) return;
-        _march.into(session, id, _around(at, reach), near: at);
+        if (_strike(id, (p) => near(p) || p == from, walls: near(from))) return;
+        final unit = _unit(id);
+        if (unit == null || near(unit.position)) return;
+        final wall = _marchInto(id, _around(at, reach), near: at);
         final now = _unit(id);
-        if (now != null) _strike(id, (p) => near(p) || p == now.position);
+        if (now != null) _strike(id, (p) => near(p) || p == now.position, walls: near(now.position), wall: wall);
       case Free():
         break; // not under an order: the computer player decides for it
     }
+  }
+
+  /// Marches towards [area]; where a wall is in the way, up to that wall, whose place it returns.
+  Position? _marchInto(String id, Area area, {Position? near}) {
+    final wall = _march.into(session, id, area, near: near, breach: true);
+    if (wall != null) _march.into(session, id, _around(wall, 0));
+    return wall;
   }
 
   /// An unarmed unit (a cart) only marches: it never charges the enemy.
@@ -117,13 +122,32 @@ final class OrderExecutor {
 
   static Area _around(Position at, int reach) => Area(at.x - reach, at.y - reach, at.x + reach, at.y + reach);
 
-  /// Strikes the best target [id] can hit from a tile it [mayStand] on; true if it attacked.
-  bool _strike(String id, bool Function(Position) mayStand) {
+  /// Strikes the best target [id] can hit from a tile it [mayStand] on; true if it attacked. A unit with a way ahead
+  /// passes walls by: they count for one that stands at its goal with nothing else to strike ([walls]), and the one
+  /// [wall] that bars the way.
+  bool _strike(String id, bool Function(Position) mayStand, {bool walls = false, Position? wall}) {
     final unit = _unit(id);
     if (unit == null || !unit.canAct || unit.combatCapability == null) return false;
     final view = _view;
-    return _engagement.strike(unit, view.enemyUnits, view.enemyBuildings, mayStand: mayStand) == Struck.hit;
+    var struck = _engagement.strike(unit, view.enemyUnits, _butWalls(view.enemyBuildings), mayStand: mayStand);
+    if (struck == Struck.none && (walls || wall != null)) {
+      final barring = walls ? view.enemyBuildings : [for (final b in view.enemyBuildings) if (b.position == wall) b];
+      struck = _engagement.strike(unit, const [], barring, mayStand: mayStand);
+    }
+    return struck == Struck.hit;
   }
+
+  /// [all] without the walls, kept for the list asked about last (every unit asks).
+  List<Building> _butWalls(List<Building> all) {
+    if (!identical(all, _allBuildings)) {
+      _allBuildings = all;
+      _withoutWalls = [for (final b in all) if (b is! Wall) b];
+    }
+    return _withoutWalls;
+  }
+
+  List<Building>? _allBuildings;
+  List<Building> _withoutWalls = const [];
 
   /// An aircraft does not move: it takes an order from its base. Under `Assault` it strikes what it sees in its radius;
   /// else a fighter patrols over its base. A badly damaged one rests to be repaired.

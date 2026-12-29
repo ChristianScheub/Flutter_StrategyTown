@@ -59,39 +59,43 @@ final class March {
   static const int _flood = 4000;
 
   /// Gets the unit [id] towards the nearest enemy it can hit: the next one, or a breach in the wall, when there is no
-  /// way; a ship makes for water it can shoot one from.
-  void toEnemy(PlayerSession session, String id) {
+  /// way; a ship makes for water it can shoot one from. Returns where the wall stands it makes for to break through, or
+  /// null when its way is open (or it has none).
+  Position? toEnemy(PlayerSession session, String id) {
     final unit = _unit(session, id);
-    if (unit == null || !unit.canAct) return;
+    if (unit == null || !unit.canAct) return null;
     final state = look(session);
     // Nobody marches after what it cannot hit: troops under a parked plane would stand there for good.
     final targets = enemyPositions(state, session.playerId, hunter: unit).toList()
       ..sortSame((a, b) => nearerTile(unit.position, a, b));
-    var path = _wayToNearest(state, session.playerId, unit, targets);
+    var way = _wayToNearest(state, session.playerId, unit, targets);
     // All of the nearest lie out at sea: troops go for the nearest they can walk up to.
-    if (path == null && !unit.isNaval) {
-      path = _wayToNearest(state, session.playerId, unit, targets.where((t) => _byLand(state, t)));
+    if (way == null && !unit.isNaval) {
+      way = _wayToNearest(state, session.playerId, unit, targets.where((t) => _byLand(state, t)));
     }
-    if (path == null) {
+    if (way == null) {
       // All of the nearest lie inland: a ship makes for water it can shoot one of them from, however far down the list.
       if (unit.isNaval && unit.canMove) _sail(session, unit, _firingWater(state, unit, targets));
-      return;
+      return null;
     }
+    final (path, wall) = way;
     // As far along the way as this turn reaches.
     for (var i = path.length - 1; i >= 0; i--) {
-      if (session.move(id, path[i])) return;
+      if (session.move(id, path[i])) break;
     }
+    return wall;
   }
 
-  /// The way towards the nearest of [targets] that can be reached; past a plugged ford the next one is taken.
-  List<Position>? _wayToNearest(GameState state, String me, Unit unit, Iterable<Position> targets) {
+  /// The way towards the nearest of [targets] that can be reached, and the wall it leads to where only a breach gets
+  /// there; past a plugged ford the next one is taken.
+  (List<Position>, Position?)? _wayToNearest(GameState state, String me, Unit unit, Iterable<Position> targets) {
     for (final goal in targets.take(tries)) {
-      var path = _wayTo(state, unit, goal);
-      if (path == null) {
-        final wall = AiView(state, me).findBreach(unit, goal);
-        if (wall != null) path = _wayTo(state, unit, wall.position);
-      }
-      if (path != null) return path;
+      final path = _wayTo(state, unit, goal);
+      if (path != null) return (path, null);
+      final wall = AiView(state, me).findBreach(unit, goal);
+      if (wall == null) continue;
+      final breach = _wayTo(state, unit, wall.position);
+      if (breach != null) return (breach, wall.position);
     }
     return null;
   }
@@ -120,10 +124,10 @@ final class March {
   }
 
   /// Moves [id] as far as this turn reaches towards [area]: its tile nearest to [near] (to the unit when null) that has
-  /// a way there.
-  void into(PlayerSession session, String id, Area area, {Position? near}) {
+  /// a way there. Where there is none and [breach] is asked for, returns where the wall in the way stands.
+  Position? into(PlayerSession session, String id, Area area, {Position? near, bool breach = false}) {
     final unit = _unit(session, id);
-    if (unit == null || !unit.canMove) return;
+    if (unit == null || !unit.canMove) return null;
     final state = look(session);
     final from = near ?? unit.position;
     final goals = [
@@ -131,21 +135,25 @@ final class March {
         for (var x = area.left; x <= area.right; x++)
           if (_fits(state, unit, Position(x: x, y: y))) Position(x: x, y: y),
     ]..sortSame((a, b) => nearerTile(from, a, b));
-    if (goals.contains(unit.position) && near == null) return;
+    if (goals.contains(unit.position) && near == null) return null;
     final held = _held(state, unit);
     List<Position>? path;
     for (final goal in goals.where((g) => !held.contains(g)).take(tries)) {
-      if (goal == unit.position) return;
+      if (goal == unit.position) return null;
       path = PathFinder.path(state, unit, goal);
       if (path != null) break;
     }
     // All of it is held: march up to it.
     if (path == null && goals.isNotEmpty && held.contains(goals.first)) path = _wayTo(state, unit, goals.first);
-    if (path == null) return;
+    if (path == null) {
+      if (!breach || goals.isEmpty) return null;
+      return AiView(state, session.playerId).findBreach(unit, goals.first)?.position;
+    }
     final reachable = PathFinder.moveCosts(state, unit);
     for (var i = path.length - 1; i >= 0; i--) {
-      if (reachable.containsKey(path[i]) && session.move(id, path[i])) return;
+      if (reachable.containsKey(path[i]) && session.move(id, path[i])) return null;
     }
+    return null;
   }
 
   /// The tiles [unit] cannot enter because an enemy stands or has built there.
