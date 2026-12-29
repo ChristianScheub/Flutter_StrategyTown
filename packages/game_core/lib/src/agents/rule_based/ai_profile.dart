@@ -98,7 +98,7 @@ enum Coordination {
 /// None of the steps walks into a mistake: every one keeps single units out of
 /// the reach of a stronger group and pulls back badly hurt ones.
 enum TacticsLevel {
-  /// Hits the nearest enemy in reach.
+  /// Hits an enemy that stands beside the unit, and intruders near its buildings in reach.
   basic,
 
   /// Focused fire (kills first, then the most dangerous), free hits on any

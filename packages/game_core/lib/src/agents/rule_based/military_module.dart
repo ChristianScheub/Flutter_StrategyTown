@@ -703,6 +703,7 @@ class MilitaryModule {
           _engage(unit, v.enemyUnits, _strikeBuildings(v))) {
         return;
       }
+      if (_strikeBeside(unit, v)) return;
       // Standing opposite a weaker army: shoot at whatever is in reach.
       final (others, othersStrength) = _fightersInSight(v);
       if (others.isNotEmpty &&
@@ -900,6 +901,7 @@ class MilitaryModule {
     // chipping at random walls.
     final (breach, buildings) = _breachTargets(v);
     if (_engage(unit, v.enemyUnits, buildings, scan: scan)) return;
+    if (_strikeBeside(unit, v)) return;
     // No city of the rival can be reached by land; walking toward
     // one only leads to the shore, back and forth, for hundreds of rounds.
     if (plan.landShut) {
@@ -1172,8 +1174,35 @@ class MilitaryModule {
     } else if (plan.focusedFire && AiExperiment.on('strikeAll') && _engage(unit, v.enemyUnits, const [])) {
       return;
     }
+    if (_strikeBeside(unit, v)) return;
     _stayNearCity(unit, v);
   }
+
+  /// Basic tactics: an enemy that stands beside [unit] is struck wherever that is, not only near my buildings. First whom
+  /// it hits from its tile: a better target further back may have no free tile to strike it from. From standard tactics on
+  /// every enemy in reach is struck anyway.
+  bool _strikeBeside(Unit unit, AiView v) {
+    if (plan.focusedFire || !AiExperiment.onFor('strikeBeside', s.playerId)) return false;
+    final cap = unit.combatCapability;
+    if (cap == null) return false;
+    final beside = <Unit>[], atHand = <Unit>[];
+    for (final e in v.enemyUnits) {
+      final d = e.position.manhattanDistance(unit.position);
+      if (d > besideTiles) continue;
+      beside.add(e);
+      if (d <= cap.attackRange) atHand.add(e);
+    }
+    if (beside.isEmpty) return false;
+    final city = v.nearestCity(unit.position);
+    if (city != null && cap.currentHealth <= cap.maxHealth * retreatBelow) return false; // it goes home
+    if (atHand.isNotEmpty && _engage(unit, atHand, const [])) return true;
+    // Nobody is lured off a city, or into the reach of a tower.
+    if (city?.position == unit.position) return false;
+    return _engage(unit, beside, const [], scan: MapScan(s.state, danger: v.inDanger));
+  }
+
+  /// How near an enemy stands "beside" a unit (see [_strikeBeside]).
+  static const besideTiles = 2;
 
   /// Below this share of its health a unit goes back to a city.
   static const retreatBelow = 0.35;
