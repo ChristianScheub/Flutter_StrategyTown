@@ -573,6 +573,81 @@ This is the subject of the whole concept. What changes for whom:
 - **A new unit with a special way to fight:** `analysis/tactics` or `actions/engagement`. Free play, orders and autopilots get it together.
 - **A new kind of brain:** implement `PlayerAgent` in `agents/`. The engine does not change, and orders work at once (`DirectedTurn`).
 
+### 6.10 Cookbook for converting a mission
+
+What the three pilots taught. Start from here, not from the mission that happens to be next.
+
+#### The three pilots, before and after
+
+| Mission | Before | After | Model solution: stars, round, losses |
+|---|---|---|---|
+| `alexander_05` The Persian Gates | `gates`: `scripted(..., guard)` | `directed(..., otherwise: const Stand())` | 3, 20, 1 → 3, 20, 2 |
+| `frederick_06` Prague | four `guard` sides, `sally` for the three Austrian groups | wing: `sally(..., fromStart: true)`; army and reserve: `Hold` until hit, then free; Schwerin's orders unchanged; player +3 cannons, +4 musketeers; new model solution | 3, 19, 11 → 3, 22, 12 |
+| `foch_05` Vimy Ridge | `guard` line and battery, `assault` reserve | line and battery `otherwise: Stand()`; reserve `quietRounds: 0, otherwise: Assault()`; raid +4 dragoons, train +1 | 3, 32, 11 → 3, 32, 12 |
+
+In all three the idle player never wins, and no text changed.
+
+#### Patterns
+
+**Garrison** (behind a wall, in a tower, fort, ford or city): it stays and strikes what it reaches.
+
+```dart
+directed('gates', 'Persian defenders', [...], otherwise: const Stand()),
+```
+
+**Field army that only has to react:** holds until it is hit, then decides for itself as in the free game.
+
+```dart
+Order('army', Hold(post), groups: {'army'}, id: 'armyStands', until: GroupStruck({'army'})),
+```
+
+**Field army whose story promises a counter-charge** (or whose model solution needs it to come on):
+
+```dart
+Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), []),
+...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true),
+```
+
+`fromStart` belongs to every `sally` of a directed side: without it the group goes free after the quiet start. It is off for scripted sides, which would march to the post (`frederick_01` and `_10` play differently with it).
+
+**Ally who opens the battle:** orders from round 1 (`Advance` to where it has to be, `Protect` for the column round the commander). Ordered units fight with central target choice on the way.
+
+**Arrival that has to attack** (train, raid, anything announced, and anything before round 9):
+
+```dart
+directed('reserve', 'Reserve', [house(41, 3)], quietRounds: 0, otherwise: const Assault()),
+```
+
+**Early attack of a side on the map:** an order. A free side on Medium attacks by itself only from round 20 to 29 (6.3); before that it strikes what comes near.
+
+#### What the measurements said
+
+| Question | Answer |
+|---|---|
+| Garrison: `Stand` or `Hold` with a leash? (`alexander_05`) | `Stand`. `Hold` over the area of the posts with a leash of 1 to 3, and `Hold` for the four at Persepolis, cost the model solution its third star. `Hold` exactly on the posts, leash 0, kept it but lost 4 fighters, the limit of the bonus star |
+| Field army: `Hold` with a leash instead of `sally`? (`frederick_06`, 8 cannons of the player firing from 4 tiles; fallen of the group, cannons lost) | No. `sally`: wing 6/15, 8/8; army 0/22, 8/8; reserve 2/14, 8/8. Leash 8: 9/15, 8/8; 14/22, 2/8; 13/14, 5/8 |
+| Field army: free once hit instead of `sally`? (same set-up) | Army yes: 1/22, 8/8. Reserve acceptably: 12/14, 5/8, it falls back first and then returns; the players of the report play the same. Wing no: 10/15, 8/8, and the model solution, which waits for the charge, never wins |
+| Schwerin | Fell with every side converted and the pieces unchanged: the reserve storms into his post. More pieces and another way to play, not another order, saved him |
+
+#### Numbers that worked
+
+Level Medium, no style, `quietRounds: 8` and `near: 5` untouched, no leash anywhere. To make a mission fair again: more pieces on the player's side (Prague +7 units in 34, about a fifth) or more attackers where a mission got too easy (Vimy +5).
+
+#### How to convert
+
+1. Table before: `dart run tool/mission_report.dart --missions <id> --out before.csv` (`. tool/sdk_env.sh` for Dart).
+2. All sides of the mission at once. Read `history_of_missions.md` and the texts.
+3. Table after and `compare`; then **the whole test suite of `game_scenarios`**, then `determinism_base_vs_head.sh`.
+4. Too hard or too easy: try variants with a small script in `test/` (`Bot`, the solutions, `support/sniper.dart`); a run takes seconds. Delete it afterwards.
+
+#### Mistakes to expect
+
+- **The table looks fine and the mission is too easy.** Central target choice let two plan-less plays of Vimy win; only `ww1_test` ("is not won by stupid play") saw it.
+- **A group without an order goes free** after the quiet start, also between two conditional orders (`sally` without `fromStart`).
+- **The enemy hits harder** than the script did: focused fire on the weakest. Count on more losses for the player.
+- **`until` makes a new trigger** (`until:<id>`); tests that name the old trigger change with it.
+- **Shot from afar without a reply.** A body under `Hold` cannot reach long guns. Check with `support/sniper.dart` where the player has them.
+
 ## 7. Visuals: mockups and screenshots
 
 Not applicable: no screen changes. Structure and flow are drawn in section 12.
