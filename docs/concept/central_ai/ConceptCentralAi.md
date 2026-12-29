@@ -730,7 +730,7 @@ also fails when an edge disappears. So there is one home for each border: the fo
 | Moves out of `agents/` into the engine | To | Why |
 |---|---|---|
 | `AiView.powerOf`, `strengthOf` | `rules/unit_strength.dart` | A rule about units; used by `army_strengths`, `stats_service` and the app. The two names stay on `AiView` as forwarding methods until stage 3, for `neural/` |
-| `MapScan`; `EventResponse.floodSite` | `rules/map_scan.dart`; `rules/` | Steps towards a place and flooded land: used by three autopilots of the app (`auto_travel_service`, `march_service`, `worker_autopilot`). `MapScan` imports only the engine today (D-24) |
+| `MapScan`; `EventResponse.floodSite` | `rules/map_scan.dart`; `rules/event_report.dart` (with the weather report the answer is worked out from) | Steps towards a place and flooded land: used by three autopilots of the app (`auto_travel_service`, `march_service`, `worker_autopilot`). `MapScan` imports only the engine today (D-24) |
 | `AiDifficulty`: names, labels, `available`, `allowsPlaystyle` | `models/ai/ai_difficulty.dart` | Saved names, menu. `available` and `allowsPlaystyle` ask the network and the dials today; in the engine they are **constants of the enum**. A test in `game_ai` compares them with the dials and checks that the network of "Adaptive AI" is built in. |
 | `Doctrine`: names, labels | `models/ai/doctrine.dart` | Saved names, leaders, menu |
 | `AiHandicap`, and as a constant of `AiDifficulty` which level has which | `models/ai/ai_handicap.dart` | The level names it, so it lies beside the level; it uses only models. Written once: `AiLevels` takes the value from the enum. |
