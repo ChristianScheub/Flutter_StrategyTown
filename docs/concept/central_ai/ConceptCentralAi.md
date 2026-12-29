@@ -1762,7 +1762,8 @@ in one release.
 
 Rollback: all stages but 6 and 7 are reverted as pull requests without effect on saves. A converted mission is reverted by restoring its
 old definition; its id and stars never changed, and a game started in between shows the message of D-18.
-The point of no return is stage 8: after it a mission cannot go back to the script AI without bringing that back too.
+The point of no return is the first commit after the last merge that touches `game_ai` or the missions: until then one revert brings the script AI and the
+old campaign back.
 
 ## 17. Test and validation plan
 
@@ -1902,6 +1903,7 @@ final review changed the order, and D-26 changed it again.
 | 2026-12-29 | AI reviewer 7 | simpler | Economy "from the release on", `visionBonus` as a field, `Engagement` as a class | First two accepted (D-41, 11.4); the third is the fallback of stage 4 |
 | 2026-12-29 | AI reviewer 7 | plan of the work | The pairs in 2 and 4 would have rewritten the same files; stage 4 is delicate; the halves of the campaign share kits | Accepted: waves, new halves (16). Stage 4 as a ninth pull request rejected (D-38); it goes first and is judged alone |
 | 2026-12-29 | AI reviewer 7 | nobody watching | Rule that ends at the owner, nothing that wakes the work, exit criteria that a weaker mission meets too, gaps in the ladder, the revert | Accepted: ladder, log and wake-up, table per chapter, K-17, "After the last merge" (16) |
+| 2026-12-29 | AI reviewer 7, confirmation | the revised document | Approved for the Go in this form; all fourteen points solved; two parameters of `directed(...)` missing, one old sentence on the point of no return | Both corrected (21.5, 16) |
 
 ## 19. History
 
@@ -2033,6 +2035,6 @@ What the text above leaves open for a step, so that nobody has to guess.
 | 4 | Free units run today's lines, ordered ones one extra branch (11.1). If a move differs: table "Decisions on the way" |
 | 5b | `CombatSession` overrides `issue` **and** `moveAlike` today (`combat_session.dart:96`, `:105`); its list of allowed commands ends with "nothing else" and keeps that in `permits` |
 | 5d `fieldArmy` | The tried form is in [`trial.patch`](analysis/trial.patch): `ai_view.dart` (`fieldArmy`, `trialField`, `trialWeigh`) and `ai_plan.dart` (the condition `cities == 0`). Without the trial switches |
-| 5d `directed(...)` | `Side directed(String id, String name, List<Piece> pieces, {String level = 'medium', String? style, int quietRounds = 8, int near = 5, Behaviour otherwise = const Free(), bool economy = false})`; `SideBrief` holds the last four and is stored in `Objectives`. The implied triggers are made once, when the mission is registered |
+| 5d `directed(...)` | `Side directed(String id, String name, List<Piece> pieces, {String level = 'medium', String? style, int quietRounds = 8, int near = 5, Behaviour otherwise = const Free(), bool economy = false, Set<String> techs = const {}, Map<ResourceType, int>? stock})`; `SideBrief` holds `quietRounds`, `near`, `otherwise` and `economy` and is stored in `Objectives`. `techs` as in `scripted(...)`, `stock` as in `rival(...)`; without an economy and a stock the side gets 99,999 food, as `scripted(...)` gives it today. The implied triggers are made once, when the mission is registered |
 | 5d parity | Enemy beside me, one tile out of reach, walking past; two enemies, weak and strong; tower ahead; wall between us; wounded; outnumbered; siege unit; archer; ship against ship; ship against the coast; aircraft against a unit; unit with cargo; stealth unit; own building threatened; empty building to take; ally beside me; neutral beside me; mine ahead |
 | 6, 7 | Start from the cookbook at the end of pull request 5, not from the mission that happens to be next |
