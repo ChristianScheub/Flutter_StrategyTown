@@ -24,16 +24,20 @@ List<String> orderProblems(Scenario mission) {
   if (problems.isNotEmpty) return problems;
 
   final sides = {for (final s in (mission.start as PlacedStart).sides) s.seat.id: s};
-  for (final MapEntry(key: id, value: brief) in objectives.briefs.entries) {
-    final side = sides[id];
-    if (side == null) {
-      problems.add('a brief for "$id", which is no side');
+  for (final id in objectives.briefs.keys) {
+    if (sides[id]?.role != SeatRole.directed) problems.add('a brief for "$id", which is no directed side');
+  }
+  for (final MapEntry(key: id, value: side) in sides.entries) {
+    if (side.role != SeatRole.directed) continue;
+    final brief = objectives.briefs[id];
+    if (brief == null) {
+      problems.add('"$id" is directed and has no brief');
       continue;
     }
     // Not the network ("Adaptive AI"), and written down: without a level the side would play the menu's last choice.
     final level = AiDifficulty.byName(side.seat.level ?? '');
     if (level == null || !level.available || level == AiDifficulty.hard) {
-      problems.add('"$id" has the level ${side.seat.level}, which no side with a brief may have');
+      problems.add('"$id" has the level ${side.seat.level}, which no directed side may have');
     }
     final food = side.stock?[ResourceType.food];
     if (brief.economy && (food == null || food == 99999)) {

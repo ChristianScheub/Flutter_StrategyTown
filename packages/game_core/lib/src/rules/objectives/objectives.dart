@@ -237,6 +237,25 @@ final class Objectives {
   /// Cities that carry a name of their own instead of one of the engine's.
   final List<CityName> cityNames;
 
+  /// This mission with [briefs] instead of its own: whoever builds a mission takes them from its directed sides.
+  Objectives withBriefs(Map<String, SideBrief> briefs) => Objectives(
+        stages: stages,
+        defeat: defeat,
+        roundLimit: roundLimit,
+        stars: stars,
+        locks: locks,
+        hints: hints,
+        notices: notices,
+        triggers: triggers,
+        orders: orders,
+        briefs: briefs,
+        battle: battle,
+        waiting: waiting,
+        named: named,
+        places: places,
+        cityNames: cityNames,
+      );
+
   /// The triggers of every stage and of the whole mission.
   Iterable<Trigger> get allTriggers => [for (final s in stages) ...s.triggers, ...triggers];
 

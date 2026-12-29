@@ -3,6 +3,7 @@ import '../commands/game_command.dart';
 import '../models/ai/ai_setting.dart';
 import '../models/engine_log.dart';
 import '../models/game/game_state.dart';
+import '../models/game/objective_state.dart';
 import '../rules/air/air_orders.dart';
 import 'computer_players.dart';
 import 'missing_computer_players.dart';
@@ -42,6 +43,10 @@ abstract final class ComputerRound {
   static GameState turn(GameState state, ComputerPlayers players, String id, AiSetting setting) {
     final session = PlayerSession(state, id);
     try {
+      // Until the executor of the orders is built (stage 5d), a directed side is not played, and says so.
+      if (state.scenario?.seats[id] == SeatRole.directed) {
+        throw UnimplementedError('$id is directed by its mission, and nothing plays such a side yet');
+      }
       players.playTurn(session, setting);
     } catch (e, st) {
       if (players is MissingComputerPlayers) rethrow;

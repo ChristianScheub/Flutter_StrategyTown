@@ -154,6 +154,35 @@ void main() {
     });
   });
 
+  test('a mission takes over the briefs of its sides and keeps the rest', () {
+    const mission = Objectives(
+      stages: [Stage('one', [])],
+      defeat: [RoundReached(1)],
+      roundLimit: 7,
+      stars: [Goal('star', RoundReached(2))],
+      locks: Locks(techs: {'x'}),
+      hints: [Hint('hint', RoundReached(3))],
+      notices: [Notice('notice', RoundReached(4))],
+      triggers: [Trigger('t', RoundReached(5), [])],
+      orders: [Order('foe', Stand())],
+      battle: Battle(side: 'foe', army: {'a'}, places: {}),
+      waiting: [Waiting('t', UnitType.soldierTroop, 1, 1)],
+      named: {'n'},
+      places: [NamedPlace('p', 1, 1)],
+      cityNames: [CityName(1, 1, 'Town')],
+    );
+    final with_ = mission.withBriefs(const {'foe': SideBrief()});
+    expect(with_.briefs.keys, ['foe']);
+    expect([
+      with_.stages, with_.defeat, with_.roundLimit, with_.stars, with_.locks, with_.hints, with_.notices, with_.triggers,
+      with_.orders, with_.battle, with_.waiting, with_.named, with_.places, with_.cityNames,
+    ], [
+      same(mission.stages), same(mission.defeat), 7, same(mission.stars), same(mission.locks), same(mission.hints),
+      same(mission.notices), same(mission.triggers), same(mission.orders), same(mission.battle), same(mission.waiting),
+      same(mission.named), same(mission.places), same(mission.cityNames),
+    ]);
+  });
+
   group('the quiet start', () {
     const brief = SideBrief();
 

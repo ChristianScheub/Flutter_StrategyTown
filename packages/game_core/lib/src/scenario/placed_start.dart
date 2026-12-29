@@ -22,11 +22,15 @@ final class Piece {
 /// One side of a mission: who plays it (see [Seat]; its id is also the faction id of the alliances and wars), how a
 /// scripted side behaves, and what it starts with.
 final class Side {
-  const Side(this.seat, this.pieces, {this.role, this.techs = const {}, this.stock});
+  const Side(this.seat, this.pieces, {this.role, this.brief, this.techs = const {}, this.stock})
+      : assert((brief != null) == (role == SeatRole.directed), 'a directed side has a brief, no other side');
 
   final Seat seat;
   final List<Piece> pieces;
   final SeatRole? role;
+
+  /// What a directed side does where no order applies; the mission puts it into its `Objectives.briefs`.
+  final SideBrief? brief;
 
   /// The technologies it knows; a side with any needs a library among its [pieces], else they are forgotten.
   final Set<String> techs;

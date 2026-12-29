@@ -28,7 +28,8 @@ Scenario _mission({int apart = 10, String? level = 'medium', SideBrief brief = c
       wars: const [War(['home', 'foe'])],
       start: PlacedStart(mapId: 'checks_sketch', rows: _rows, sides: [
         const Side(Seat.human('Home', id: 'home'), [Piece.unit(UnitType.soldierTroop, 0, 1)]),
-        Side(Seat.ai('Foe', id: 'foe', level: level), [Piece.unit(UnitType.soldierTroop, apart, 1)], stock: stock),
+        Side(Seat.ai('Foe', id: 'foe', level: level), [Piece.unit(UnitType.soldierTroop, apart, 1)],
+            role: SeatRole.directed, brief: brief, stock: stock),
       ]),
     );
 
@@ -49,6 +50,20 @@ void main() {
 
   group('the check finds', () {
     test('nothing in a sound mission', () => expect(orderProblems(_mission()), isEmpty));
+
+    test('a brief without a directed side, and a directed side without a brief', () {
+      Scenario with_(SeatRole role, Map<String, SideBrief> briefs, {SideBrief? brief}) => Scenario(
+            id: 'test.checks',
+            title: 'Checks',
+            objectives: Objectives(stages: const [Stage('one', [Goal('never', RoundReached(999))])], briefs: briefs),
+            start: PlacedStart(mapId: 'checks_sketch', rows: _rows, sides: [
+              const Side(Seat.human('Home', id: 'home'), []),
+              Side(const Seat.ai('Foe', id: 'foe', level: 'medium'), const [], role: role, brief: brief),
+            ]),
+          );
+      expect(orderProblems(with_(SeatRole.guard, const {'foe': SideBrief()})), [contains('no directed side')]);
+      expect(orderProblems(with_(SeatRole.directed, const {}, brief: const SideBrief())), [contains('has no brief')]);
+    });
 
     test('two orders with one id', () {
       const order = Order('foe', Stand(), id: 'x', until: RoundReached(9));

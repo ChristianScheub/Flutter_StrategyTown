@@ -72,7 +72,8 @@ void main() {
 
   test('no computer side that follows a script runs out of food before the round limit', () {
     for (final m in Campaign.missions) {
-      for (final side in (m.start as PlacedStart).sides.where((s) => s.role != null)) {
+      // (a directed side with an economy feeds itself)
+      for (final side in (m.start as PlacedStart).sides.where((s) => s.role != null && !(s.brief?.economy ?? false))) {
         final eaten = side.pieces.fold(0, (a, p) => a + (p.unit == null ? 0 : UnitSpecs.of(p.unit!).upkeep));
         final food = side.stock?[ResourceType.food] ?? 0;
         expect(food, greaterThanOrEqualTo(eaten * (m.objectives!.roundLimit ?? 80)), reason: '${m.id} ${side.seat.name}');

@@ -79,6 +79,7 @@ List<Side> inAge(int age, List<String> rows, List<Side> sides) {
             }(),
         ],
         role: side.role,
+        brief: side.brief,
         techs: knowledgeOf(age, side.techs),
         stock: side.stock,
       ),
