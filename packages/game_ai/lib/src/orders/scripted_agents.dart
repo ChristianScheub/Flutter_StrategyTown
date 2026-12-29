@@ -38,6 +38,8 @@ final class ScriptedAgent implements PlayerAgent {
     }
   }
 
+  /// (The executor of the orders flies the same way; this copy goes with the script AI, pull request 8.)
+  ///
   /// An aircraft does not move: it takes an order from its base. It strikes where it is sent to storm and can see
   /// something in its radius; else a fighter patrols over its base. A badly damaged one rests to be repaired.
   void _fly(PlayerSession session, Unit unit, {required bool strike}) {

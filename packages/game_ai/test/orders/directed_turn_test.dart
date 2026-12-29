@@ -1,6 +1,7 @@
 // The turn with its directive: who gets which one (`DirectiveReader`) and in which order it is taken (`DirectedTurn`).
 import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_core/src/ports/computer_round.dart';
 import 'package:test/test.dart';
 
 const _rows = [
@@ -12,7 +13,7 @@ const _rows = [
 const _foe = 'ai_player_1';
 
 /// A mission whose side `foe` is directed (or follows the script with [role]), ten tiles from the player.
-GameState _start({SideBrief brief = const SideBrief(), SeatRole role = SeatRole.directed}) {
+GameState _start({SideBrief brief = const SideBrief(), SeatRole role = SeatRole.directed, int player = 0}) {
   final mission = Objectives(
     stages: const [
       Stage('one', [Goal('never', RoundReached(999))])
@@ -27,7 +28,7 @@ GameState _start({SideBrief brief = const SideBrief(), SeatRole role = SeatRole.
             objectives: mission,
             wars: const [War(['home', 'foe'])],
             start: PlacedStart(mapId: 'turn_sketch', rows: _rows, sides: [
-              const Side(Seat.human('Home', id: 'home'), [Piece.unit(UnitType.soldierTroop, 0, 1)]),
+              Side(const Seat.human('Home', id: 'home'), [Piece.unit(UnitType.soldierTroop, player, 1)]),
               Side(const Seat.ai('Foe', id: 'foe', level: 'medium'), const [Piece.unit(UnitType.soldierTroop, 10, 1)],
                   role: role, brief: role == SeatRole.directed ? brief : null),
             ]),
@@ -39,13 +40,15 @@ GameState _start({SideBrief brief = const SideBrief(), SeatRole role = SeatRole.
 /// Writes down what it is told.
 final class _Told implements PlayerAgent {
   final List<String> log;
-  _Told(this.log);
+  _Told(this.log, {this.look});
   AiDirective? directive;
+  final void Function(PlayerSession)? look;
 
   @override
   void playTurn(PlayerSession session, AiDirective directive) {
     this.directive = directive;
     log.add('play${PathFinder.memoize ? ' remembering' : ''}');
+    look?.call(session);
   }
 }
 
@@ -93,45 +96,118 @@ void main() {
   });
 
   group('the turn', () {
+    final dials = AiDifficulty.medium.profile;
+
+    /// Whether the player is asked after the orders of [directive], and the session of that turn.
+    (bool, PlayerSession) asked(GameState state, AiDirective directive) {
+      final log = <String>[];
+      final session = PlayerSession(state, _foe);
+      DirectedTurn.play(_Told(log), session, directive, dials: dials);
+      return (log.isNotEmpty, session);
+    }
+
+    AiDirective told({bool economy = false, bool diplomacy = false, Map<String, Behaviour> orders = const {},
+            Behaviour otherwise = const Free(), Set<String> reserved = const {}}) =>
+        AiDirective(
+            economy: economy,
+            expansion: false,
+            diplomacy: diplomacy,
+            orders: orders,
+            otherwise: otherwise,
+            reserved: reserved);
+
+    String soldier(GameState state) => state.units.firstWhere((u) => u.ownerID == _foe).id;
+
     test('without orders the player is only asked', () {
       final log = <String>[];
       final agent = _Told(log);
-      DirectedTurn.play(agent, PlayerSession(GameState.initial(), 'ai_player_1'), AiDirective.free,
-          carryOut: (s, d) => log.add('orders'));
+      DirectedTurn.play(agent, PlayerSession(GameState.initial(), 'ai_player_1'), AiDirective.free, dials: dials);
       expect(log, ['play']);
       expect(agent.directive, same(AiDirective.free));
     });
 
-    test('orders are carried out first, with routes remembered for them alone', () {
+    test('orders are carried out first, and their units are locked before the player plays', () {
+      final state = _start(brief: const SideBrief(quietRounds: 0, otherwise: Assault(), economy: true));
+      final id = soldier(state);
       final log = <String>[];
-      final state = _start();
-      DirectedTurn.play(_Told(log), PlayerSession(state, _foe), DirectiveReader.of(state, _foe),
-          carryOut: (s, d) => log.add('orders${PathFinder.memoize ? ' remembering' : ''}'));
-      expect(log, ['orders remembering', 'play']);
-      expect(PathFinder.memoize, isFalse);
+      Position? then;
+      ActionError? error;
+      DirectedTurn.play(
+          _Told(log, look: (s) {
+            then = s.real.units.firstWhere((u) => u.id == id).position;
+            error = s.issue(MoveUnit(_foe, id, const Position(x: 11, y: 1))).error;
+          }),
+          PlayerSession(state, _foe),
+          DirectiveReader.of(state, _foe),
+          dials: dials);
+      // (no route of the orders is remembered any more when the player is asked)
+      expect(log, ['play']);
+      expect(then!.x, lessThan(10));
+      expect(error, ActionError.cannotAct);
     });
 
-    test('the units with an order and the reserved ones are locked before the player plays', () {
+    test('the reserved units are locked too', () {
       final state = _start();
-      final session = PlayerSession(state, _foe);
-      final directive = DirectiveReader.of(state, _foe);
-      final id = directive.orders.keys.single;
-      DirectedTurn.play(_Told([]), session, directive,
-          carryOut: (s, d) => expect(s.lock.isEmpty, isTrue, reason: 'the orders are still to be carried out'));
+      final id = soldier(state);
+      final (_, session) = asked(state, AiDirective.combat(reserved: {id}, defendOnly: false));
       expect(session.issue(MoveUnit(_foe, id, const Position(x: 11, y: 1))).error, ActionError.cannotAct);
-
-      final other = PlayerSession(state, _foe);
-      DirectedTurn.play(_Told([]), other, AiDirective.combat(reserved: {id}, defendOnly: false));
-      expect(other.issue(MoveUnit(_foe, id, const Position(x: 11, y: 1))).error, ActionError.cannotAct);
     });
 
-    test('until something can carry them out, orders are an error', () {
-      final log = <String>[];
+    test('a side whose units are all bound and that neither builds nor negotiates is not asked', () {
       final state = _start();
-      expect(() => DirectedTurn.play(_Told(log), PlayerSession(state, _foe), DirectiveReader.of(state, _foe)),
-          throwsUnimplementedError);
-      expect(log, isEmpty);
-      expect(PathFinder.memoize, isFalse);
+      final bound = {soldier(state): const Stand()};
+      expect(asked(state, told(orders: bound)).$1, isFalse);
+      expect(asked(state, told(orders: bound, otherwise: const Stand())).$1, isFalse);
+      expect(asked(state, told(orders: bound, economy: true)).$1, isTrue);
+      expect(asked(state, told(orders: bound, diplomacy: true)).$1, isTrue);
+      // A unit an order frees is not under one.
+      expect(asked(state, told(otherwise: const Stand())).$1, isTrue);
+    });
+
+    test('a side without orders that is free otherwise is always asked, whatever is reserved', () {
+      final state = _start();
+      expect(asked(state, told()).$1, isTrue);
+      expect(asked(state, told(reserved: {soldier(state)})).$1, isTrue);
+    });
+
+    test('a side without any unit is asked only when it is free otherwise', () {
+      final state = _start();
+      final none = state.copyWith(units: [for (final u in state.units) if (u.ownerID != _foe) u]);
+      expect(asked(none, told()).$1, isTrue);
+      expect(asked(none, told(otherwise: const Stand())).$1, isFalse);
+      expect(asked(none, told(otherwise: const Stand(), economy: true)).$1, isTrue);
+    });
+  });
+
+  group('the quiet start', () {
+    setUpAll(() => CentralPlayers.verbose = false);
+
+    GameState turn(GameState state) => ComputerRound.turn(state, CentralPlayers(), _foe, const AiSetting(AiDifficulty.medium));
+    Unit of(GameState state, String owner) => state.units.firstWhere((u) => u.ownerID == owner);
+    const home = 'human_player_1';
+
+    test('the standing units do not shoot while the player keeps away', () {
+      final state = _start(player: 4);
+      final after = turn(state);
+      expect(of(after, _foe).position, of(state, _foe).position);
+      expect(of(after, home).currentHealth, of(state, home).currentHealth);
+    });
+
+    test('once the player attacks, the side answers in its turn of the same round', () {
+      final state = _start(player: 9);
+      final attacked = executeCommand(state, Attack(home, of(state, home).id, of(state, _foe).position));
+      expect(attacked.ok, isTrue);
+      final after = turn(attacked.state);
+      expect(of(after, home).currentHealth, lessThan(of(attacked.state, home).currentHealth));
+    });
+
+    test('once the player comes near, the side answers in its turn of the same round', () {
+      final state = _start(brief: const SideBrief(near: 2), player: 6);
+      expect(of(turn(state), home).currentHealth, of(state, home).currentHealth);
+      final near = executeCommand(state, MoveUnit(home, of(state, home).id, const Position(x: 8, y: 1)));
+      expect(near.ok, isTrue, reason: near.error?.name);
+      final after = turn(near.state);
+      expect(of(after, home).currentHealth, lessThan(of(near.state, home).currentHealth));
     });
   });
 }

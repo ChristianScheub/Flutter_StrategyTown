@@ -84,7 +84,7 @@ void main() {
   for (final level in AiDifficulty.values.where((l) => !l.profile.neural)) {
     group(level.name, () {
       setUp(() => _level = level);
-        final mine = [const Piece.unit(_soldier, 5, 2)];
+      final mine = [const Piece.unit(_soldier, 5, 2)];
 
       group('Stand', () {
         test('strikes what it reaches from its tile and stays', () {

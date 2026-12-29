@@ -29,6 +29,7 @@ CombatSession playCombatTurn(
     }
   }
   final session = CombatSession(state, playerId, dispatch, reserved, defendOnly: defendOnly);
-  DirectedTurn.play(agent, session.session, AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly));
+  DirectedTurn.play(agent, session.session, AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly),
+      dials: agent.profile);
   return session;
 }

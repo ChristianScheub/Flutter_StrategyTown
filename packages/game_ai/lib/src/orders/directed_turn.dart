@@ -1,18 +1,21 @@
 import 'package:game_core/ai_support.dart';
 
+import '../dials/ai_profile.dart';
 import '../perception/ai_view.dart';
 import '../session/ai_directive.dart';
 import '../session/player_agent.dart';
+import 'order_executor.dart';
 
 /// One turn of a computer player with its directive, the same for every player and every directive: the orders are
 /// carried out first, their units are locked in the session, and then the player plays on. So no player has to know
 /// orders, and none can undo them. The reserved units are locked from the start. Without orders and reserved units it
 /// only asks the player.
 abstract final class DirectedTurn {
-  /// [carryOut] carries the orders out; until the executor of the orders is built there is none, and that is an error.
-  static void play(PlayerAgent agent, PlayerSession session, AiDirective directive,
-      {void Function(PlayerSession, AiDirective) carryOut = _noExecutor}) {
+  /// [dials] are those of the level the player plays on: they say how well an ordered unit chooses its target.
+  static void play(PlayerAgent agent, PlayerSession session, AiDirective directive, {required AiProfile dials}) {
     session.lock.lock(directive.reserved);
+    // Asked before the orders are carried out, which may cost the side a unit.
+    final busy = _allBusy(session, directive);
     if (directive.orders.isNotEmpty) {
       // Routes are remembered for the orders alone: a remembered route does not notice that a unit in the way has
       // fallen, and the player keeps a window of its own for what comes after.
@@ -20,16 +23,22 @@ abstract final class DirectedTurn {
       PathFinder.clearMemo();
       PathFinder.memoize = true;
       try {
-        carryOut(session, directive);
+        OrderExecutor(session, dials).run(directive);
       } finally {
         PathFinder.memoize = false;
         PathFinder.clearMemo();
       }
       session.lock.lock(directive.orders.keys);
     }
-    agent.playTurn(session, directive);
+    if (!busy) agent.playTurn(session, directive);
   }
 
-  static void _noExecutor(PlayerSession session, AiDirective directive) =>
-      throw UnimplementedError('nothing carries out the orders of a mission yet');
+  /// Whether the player has nothing left to decide: every unit of the side is under an order (of the mission, or by an
+  /// `otherwise` that is not free), and it neither builds nor negotiates. Never so for a side without orders that is
+  /// free otherwise, whatever is reserved: there the player's memory of the game must go on as always.
+  static bool _allBusy(PlayerSession session, AiDirective directive) =>
+      !directive.economy &&
+      !directive.diplomacy &&
+      (directive.orders.isNotEmpty || directive.otherwise is! Free) &&
+      session.state.units.every((u) => u.ownerID != session.playerId || directive.orders.containsKey(u.id));
 }
