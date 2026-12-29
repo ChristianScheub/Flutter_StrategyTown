@@ -21,16 +21,16 @@ final frederickHohenfriedberg = mission(
       unit(UnitType.commander, 6, 10),
       ...block(UnitType.musketeer, 8, 5, 10), ...block(UnitType.dragoon, 7, 16, 5), ...block(UnitType.rider, 6, 17, 3),
       ...block(UnitType.cannon, 6, 7, 2),
-    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3200)),
-    scripted('saxons', 'Saxons', SeatRole.guard, [
+     ...block(UnitType.cannon, 1, 4, 3),], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3200)),
+    directed('saxons', 'Saxons', [
       house(24, 4), house(25, 4),
       ...block(UnitType.musketeer, 17, 3, 9, tag: 'saxons'), ...block(UnitType.dragoon, 19, 5, 2, tag: 'saxons'),
       unit(UnitType.cannon, 19, 8, 'saxons'),
-    ], const {}, hostFood),
-    scripted('austria', 'Austrians', SeatRole.guard, [
+    ]),
+    directed('austria', 'Austrians', [
       ...block(UnitType.musketeer, 20, 17, 9, width: 6, tag: 'austrians'), ...block(UnitType.dragoon, 20, 19, 4, width: 6, tag: 'austrians'),
       ...block(UnitType.cannon, 22, 20, 2, width: 2, tag: 'austrians'),
-    ], const {}, hostFood),
+    ]),
   ],
   wars: warWith(['saxons', 'austria']),
   alliances: const [Alliance(['saxons', 'austria'])],
@@ -50,8 +50,6 @@ final frederickHohenfriedberg = mission(
     ],
     orders: [
       const Order('austria', Assault(), when: Fired('awake')),
-      ...sally('austria', 'austrians', 'austriansStruck', post: const Area(20, 17, 25, 21)),
-      ...sally('saxons', 'saxons', 'saxonsStruck', post: const Area(17, 3, 20, 12)),
     ],
     defeat: const [AllOf([RoundReached(16), InStage('saxons')]), Not(Units(min: 8))],
     roundLimit: 40,

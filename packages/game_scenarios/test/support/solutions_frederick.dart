@@ -10,10 +10,11 @@ final Map<String, Policy Function()> frederickSolutions = {
   'frederick_02': () => (bot) => stageOf(bot) == 'village' ? stand(bot, at(11, 9)) : against(bot, ['line', 'first'], at(22, 9)),
   // The Saxons and, later, the Austrians sally when shot at: turn on them early.
   'frederick_03': () => _near(11, (bot) => stageOf(bot) == 'saxons' ? against(bot, ['saxons'], at(18, 6)) : against(bot, ['austrians'], at(20, 9))),
-  'frederick_04': () => (bot) => stageOf(bot) == 'guns' && group(bot, 'field').length >= 4
+  // The Austrians are free to come: turn on them from farther off.
+  'frederick_04': () => _near(9, (bot) => stageOf(bot) == 'guns' && group(bot, 'field').length >= 4
       // The field army first, before it reaches the camp.
       ? against(bot, ['field'], at(24, 12))
-      : against(bot, ['battery', 'hussars', 'field'], at(20, 7)),
+      : against(bot, ['battery', 'hussars', 'field'], at(20, 7))),
   'frederick_05': () => (bot) => stageOf(bot) == 'relief' ? against(bot, ['column'], at(21, 9)) : against(bot, ['saxons'], at(8, 9)),
   // Stand at the ponds and let the wing come into the guns, then the army.
   'frederick_06': () => (bot) => stageOf(bot) == 'wing' ? stand(bot, at(21, 12)) : against(bot, ['reserve', 'army'], at(24, 12)),

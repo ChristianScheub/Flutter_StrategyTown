@@ -14,12 +14,12 @@ final frederickChotusitz = mission(
     player([
       city(8, 9, level: 2), library(7, 9), barracks(8, 7), farm(3, 13), farm(4, 13), farm(5, 13), house(9, 11), house(10, 8),
       ...block(UnitType.musketeer, 11, 6, 8), ...block(UnitType.dragoon, 9, 13, 2), ...block(UnitType.cannon, 10, 10, 1),
-    ], techs: powderTechs, stock: stock(wood: 300, stone: 100, iron: 100, food: 2300)),
-    scripted('austria', 'Austrians', SeatRole.guard, [
+     ...block(UnitType.cannon, 1, 3, 3),], techs: powderTechs, stock: stock(wood: 300, stone: 100, iron: 100, food: 2300)),
+    directed('austria', 'Austrians', [
       ...block(UnitType.musketeer, 19, 6, 6, tag: 'first'), ...block(UnitType.dragoon, 19, 13, 2, tag: 'first'),
       ...block(UnitType.musketeer, 23, 6, 6, tag: 'line'), ...block(UnitType.dragoon, 23, 13, 2, tag: 'line'),
       ...block(UnitType.cannon, 24, 9, 2, tag: 'line'),
-    ], const {}, hostFood),
+    ]),
   ],
   wars: warWith(['austria']),
   objectives: Objectives(
@@ -41,7 +41,6 @@ final frederickChotusitz = mission(
     orders: [
       const Order('austria', Assault(), groups: {'first'}),
       const Order('austria', Assault(), groups: {'line'}, when: AnyOf([InStage('flank'), RoundReached(10)])),
-      ...sally('austria', 'line', 'lineStruck', post: const Area(23, 6, 25, 14)),
     ],
     defeat: const [Not(HeldPlace(8, 9)), Not(Units(min: 6))],
     roundLimit: 35,
