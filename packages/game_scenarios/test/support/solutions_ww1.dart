@@ -183,19 +183,32 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
         }
         bot.strike();
       },
+  // The army stands beyond the river, before the villages, and breaks the first two waves there; then it takes the villages
+  // one after the other, and receives the last wave between them.
   'foch_07': () => (bot) {
         final army = fighters(bot);
+        final waves = foes(bot, {'eighteenth'});
         bot.train(UnitType.soldierTroop);
-        if (stageOf(bot) == 'villages') {
-          final target = bot.state.buildings.any((b) => b.position == at(22, 7) && b.ownerID == bot.me) ? at(22, 19) : at(22, 7);
-          final near = foes(bot, {'eighteenth'}).where((p) => p.x <= 20).toList();
-          hunt(bot, army, near.isNotEmpty ? near : [target]);
-          for (final id in army) {
-            if (near.isEmpty) bot.march(id, target);
+        // Stands at the column [x], the guns two tiles behind, and meets whoever comes as far as the column [reach].
+        void hold(int x, int reach) {
+          bot.strike();
+          final near = foes(bot, {'eighteenth', 'villages'}).where((p) => p.x <= reach).toList();
+          if (near.isNotEmpty) return hunt(bot, army, near);
+          for (final (i, id) in army.indexed) {
+            final u = bot.unit(id);
+            if (u != null) bot.march(id, at(u.type == UnitType.cannon ? x - 2 : x + i % 2, (u.position.y > 13 ? 17 : 5) + i % 5));
           }
-        } else {
-          hunt(bot, army, foes(bot, {'eighteenth'}));
+          bot.strike();
         }
+
+        if (stageOf(bot) != 'villages') return waves.length > 3 ? hold(20, 30) : hunt(bot, army, waves);
+        final second = bot.state.scenario!.objectives!.fired.contains('second');
+        if (bot.state.turn < 22 && (!second || waves.isNotEmpty)) return hold(16, 20);
+        final near = waves.where((p) => p.x <= 26).toList();
+        if (near.isNotEmpty) return hunt(bot, army, near);
+        final target = bot.state.buildings.any((b) => b.position == at(22, 7) && b.ownerID != bot.me) ? at(22, 7) : at(22, 19);
+        final garrison = foes(bot, {'villages'}).where((p) => Bot.distance(p, target) <= 6).toList();
+        hunt(bot, army, garrison.isEmpty ? [target] : garrison);
       },
   'foch_08': () => (bot) {
         final army = fighters(bot);
