@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 
 import 'bot.dart';
+import 'gunner.dart';
 
 Position at(int x, int y) => Position(x: x, y: y);
 
@@ -144,21 +145,43 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
                 : foes(bot, {'reserve'});
         hunt(bot, army, targets);
       },
+  // The guns draw the first line out onto the army, then everything storms what is left of it and goes into the village,
+  // where the army draws up; the commander waits south of it, out of the way of what comes from the north and the west.
   'foch_06': () => (bot) {
-        final army = guardHome(bot, fighters(bot));
-        if (stageOf(bot) == 'reach') {
-          hunt(bot, army, foes(bot, {'first'}).where((p) => p.x <= 19));
-          var post = 0;
-          for (final id in army) {
-            final u = bot.unit(id);
-            if (u != null && !(u.position.x >= 21 && u.position.x <= 27 && u.position.y >= 10 && u.position.y <= 16)) {
-              bot.march(id, at(21 + post % 2, const [10, 14, 15, 16][post++ % 4]));
-            }
+        final army = fighters(bot);
+        final commander = bot.mine(UnitType.commander).firstOrNull;
+        void drawUp() {
+          for (final (i, id) in army.indexed) {
+            bot.march(id, at(21 + i % 5, 10 + (i ~/ 5) % 7));
           }
-          bot.strike();
-        } else {
-          hunt(bot, army, foes(bot, {'second'}).where((p) => bot.state.turn > 0));
         }
+
+        bot.strike();
+        final line = foes(bot, {'first'}).where((p) => p.x <= 19).toList();
+        if (stageOf(bot) == 'reach') {
+          final close = foes(bot, {'first', 'second'}).where((p) => p.x <= 13).toList();
+          if (close.isNotEmpty) {
+            hunt(bot, army, close);
+          } else if (line.length > 2 && bot.state.turn < 20) {
+            sniper('first')(bot);
+          } else if (line.isNotEmpty) {
+            hunt(bot, army, line);
+            if (commander != null) bot.march(commander.id, at(5, 13));
+          } else {
+            drawUp();
+            if (commander != null) bot.march(commander.id, at(22, 21));
+          }
+        } else {
+          final left = foes(bot, {'second'});
+          final near = left.where((p) => Bot.distance(p, at(23, 13)) <= 12).toList();
+          if (near.isEmpty && (left.isEmpty || left.any((p) => p.x < 28))) {
+            drawUp();
+          } else {
+            hunt(bot, army, near.isEmpty ? left : near);
+          }
+          if (commander != null) bot.march(commander.id, at(22, 21));
+        }
+        bot.strike();
       },
   'foch_07': () => (bot) {
         final army = fighters(bot);
