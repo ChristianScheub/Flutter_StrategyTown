@@ -60,10 +60,16 @@ final class Engagement {
   /// Attacks the best target of [units] and [buildings] that [unit] can reach this turn, stepping to the tile it strikes
   /// from. [scan] is the caller's look at the map, with the tiles it avoids.
   ///
-  /// Without [mayStand] (a free unit) the best target is chosen first and then the tile; with none, there is no strike.
+  /// Without [mayStand] (a free unit) the best target is chosen first and then the tile; when there is none for it, the
+  /// best of the targets it has a tile for is struck instead (D-56).
   /// With it (an ordered unit) only a target counts that can be hit from a permitted tile, and a building in breach is
   /// struck by every unit that can, not left to a comrade, who may be under an order.
   Struck strike(Unit unit, List<Unit> units, List<Building> buildings,
+      {MapScan? scan, bool Function(Position)? mayStand}) =>
+      _strike(unit, units, buildings, scan: scan, mayStand: mayStand);
+
+  /// [strike]; with [reachableOnly] the second look of a free unit, at the targets it has a tile for.
+  Struck _strike(Unit unit, List<Unit> units, List<Building> buildings,
       {MapScan? scan, bool Function(Position)? mayStand, bool reachableOnly = false}) {
     final cap = unit.combatCapability;
     if (cap == null) return Struck.none;
@@ -199,9 +205,9 @@ final class Engagement {
 
     final stand = permitted == null ? standAt(target, scan) : bestStand;
     if (stand == null) {
-      // A free unit whose best target cannot be reached takes the best one that can.
-      if (mayStand != null || !AiExperiment.onFor('nextTarget', session.playerId)) return Struck.none;
-      return strike(unit, units, buildings, scan: scan, reachableOnly: true);
+      // A free unit whose best target cannot be reached takes the best one that can (only then: it costs a second look).
+      if (mayStand != null) return Struck.none;
+      return _strike(unit, units, buildings, scan: scan, reachableOnly: true);
     }
     if (stand != unit.position && !session.move(unit.id, stand)) return Struck.none;
     return session.attack(unit.id, target) ? Struck.hit : Struck.refused;

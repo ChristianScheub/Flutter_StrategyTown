@@ -648,6 +648,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-53 | 2026-12-29 | While a side is not free otherwise, an armed unit trained in this turn does nothing until the next one. | Else it acts under no order: in the quiet start fresh archers shot down the army of the player. | Decided (coordinator) |
 | D-54 | 2026-12-29 | On a side with an economy a unit without a weapon is only under an order that names its group. | Else the quiet start and `otherwise` stop every harvest and building, which 6.1 promises such a side. | Decided (coordinator) |
 | D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
+| D-56 | 2026-12-29 | A free unit takes the next target when it cannot get at the best: a second look at the targets it has a tile for, only where the first gives no strike. | Owner: a unit with an enemy beside it strikes. Measured against the old way, 4 players, radius 22, 1000 rounds, seats mirrored, share of the cities with and without fog: Very easy 52.8 ± 1.2 %, Easy 51.9 ± 0.6 %, Medium 51.8 ± 2.0 %, Hard 50.5 ± 1.5 %, Very hard 50.9 ± 2.0 %. Strikes on enemy units left out at the end of a turn (16 games of 300 rounds): Easy 653 → 369, Medium 2,775 → 35, Hard 3,516 → 388. Time per round +0.0 %. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -2236,7 +2237,7 @@ which the game itself never did.
   round with an enemy side that never moved or struck (script AI: 7). In 60 rounds against the idle player, 54 missions have a side that never does
   (script AI: 69).
 - Found by the trial and repaired before these figures: a ranged unit under an order left a building in breach to a melee unit that never came.
-- Not repaired, and the same in the free game: a unit of the central AI takes the best target it knows first and then a tile for it; when there is no
+- Repaired after the trial (D-56), and the same in the free game: a unit of the central AI takes the best target it knows first and then a tile for it; when there is no
   tile, it does not strike at all, although a weaker enemy stands beside it, and its stack copies that. At the end of a side's turn a free unit could
   still have struck 607 times (script AI: 26, all in the rival of `foundations_10`); ordered units 2 times. It shows in the free game too; changing it
   changes every free game.
