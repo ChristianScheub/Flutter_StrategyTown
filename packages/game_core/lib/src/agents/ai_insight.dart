@@ -1,3 +1,4 @@
+import '../models/ai/ai_setting.dart';
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
@@ -21,13 +22,18 @@ class AiInsight {
 
   final TurnOrchestrator? _players;
 
-  /// The level [playerId] plays on (Easy when not known).
+  /// The level [playerId] plays on: without computer players of our own the one the state records, else Easy.
   AiDifficulty levelOf(GameState state, String playerId) =>
-      _players?.profileOf(state, playerId).level ?? AiDifficulty.easy;
+      _players?.profileOf(state, playerId).level ?? _recorded(state, playerId)?.level ?? AiDifficulty.easy;
 
   /// What [playerId] remembers of the deeds of others (everything when not known).
   DiplomacyMemory memoryOf(GameState state, String playerId) =>
-      _players?.profileOf(state, playerId).diplomacyMemory ?? DiplomacyMemory.all;
+      _players?.profileOf(state, playerId).diplomacyMemory ??
+      _recorded(state, playerId)?.profile.diplomacyMemory ??
+      DiplomacyMemory.all;
+
+  static AiSetting? _recorded(GameState state, String playerId) =>
+      AiSetting.resolve(state.aiLevels[playerId], style: state.aiStyles[playerId]);
 
   /// What [ai] would answer if [from] offered [kind] now.
   AiForecast forecast(GameState state, String ai, String from, ProposalKind kind, {DealTerms? terms}) {
