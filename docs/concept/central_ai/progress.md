@@ -21,8 +21,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | 7 first half of the chapters (#906): Foundations, Hannibal, Genghis Khan, Frederick, Napoleon play on the central AI |
 | | 7 second half of the chapters (#908): Alexander, Caesar, Foch, Eisenhower, Elin Varga; all 100 missions play on the central AI, their texts read against the play; ships under an order (D-58) |
 | | A unit that cannot get at its best target strikes the next one (D-56, #909) |
-| **In work** | 8 the end: the script AI is deleted (#910); the overall acceptance |
-| **Next** | the rest of the overall acceptance, then pull request 8 is merged |
+| | 8 The end (#910, #911): the script AI is deleted and the overall acceptance is done; what it found is put right, what is left stands on the owner's list |
+| **In work** | nothing |
+| **Next** | nothing |
 | **Open decision** | none |
 
 ## Pull requests
@@ -41,7 +42,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 7 | Chapters, second half | merged | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | 74cdf8a2 |
 | – | Next target (D-56) | merged | [#909](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/909) | 566f4cf0 |
 | 8 | What the overall acceptance found: texts, D-59 | merged | [#911](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/911) | f7ab9f68 |
-| 8 | The end | in review | [#910](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/910) | |
+| 8 | The end | merged | [#910](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/910) | |
 
 ## Steps
 
@@ -139,7 +140,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 ## Findings of the acceptance
 
-The state on 2026-12-29 (concept 17); the rest follows.
+Measured on 2026-12-29 (concept 17).
 
 - **Manner of play:** 32 maps, seeds 8300 to 8331, 200 rounds, fog, four styles on Very hard, `8e4f6945` against `07ae7d48`. Round 50 is the same.
   Round 200, paired: cities rusher +0.5 ± 0.6, turtle +0.5 ± 0.7, raider -0.4 ± 0.8, no style +0.1 ± 0.9; army and income within the error too; the
@@ -153,14 +154,14 @@ The state on 2026-12-29 (concept 17); the rest follows.
   `3cf8bf33`: won 17 → 15, lost 1 → 1, open 6 → 8; within the noise.
 - **Outdated save:** seen in the real app (Austerlitz, saved with `8e4f6945`: "This mission was rebuilt ...").
 - **Texts:** 100 missions, both languages, 16 places corrected.
-- **Look and feel, first part:** 300 games searched for units that stand around; three missions put right (`foch_09`, `napoleon_05`, `napoleon_10`, D-59).
+- **Look and feel:** 300 games searched for units that stand around; three missions put right (`foch_09`, `napoleon_05`, `napoleon_10`, D-59).
 - **Look and feel in the web app:** one mission of every chapter, the player idle: no error in the log; attacks, losses and reinforcements are reported right.
 - **Last run over all missions** (300 games, on the code of b08ff317, the script AI deleted): all 100 model solutions win with at least the stars they had,
   the idle player never wins, no error of an agent. Against the state before the deletion only `varga_09` and `varga_10` change (D-59), with the same
   stars, rounds and losses. "Could strike and does not": 122 → 118 units, else the same. The longest computer turn of the finales takes 4.8 ms in Dart
   (4.7 before the deletion).
 - **README of the package:** all 120 names, folders and links looked up, one name corrected.
-- **Look and feel, last part:** one mission of all ten chapters played in the web app and a free game with "Full" (72 rounds): no message in the log.
+- **Look and feel in the app:** one mission of all ten chapters played in the web app and a free game with "Full" (72 rounds): no message in the log.
 
 ## For the owner's list
 
