@@ -610,6 +610,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-40 | 2026-12-29 | Sides allied with the player follow the same rule as enemies; an order where the story needs them in their place. | 32 missions have such sides and the document spoke of enemies only. No special case. | Proposed |
 | D-41 | 2026-12-29 | `economy` is on or off for a directed side; "from the release on" is dropped. | At most five sides have a city. It comes back when a mission needs it. | Proposed |
 | D-42 | 2026-12-29 | After the last merge other work on the AI and the missions goes on at once; nothing waits for the owner to have played. | Owner: several reverts are no problem, being fast, efficient and good matters more. | Decided (owner) |
+| D-43 | 2026-12-29 | Every pull request goes into `main` as soon as it is finished, the converted missions too; no long-lived branch that collects the campaign. Each still has its own branch and its review. The large ones keep their steps as commits on `main`. | Owner: the game online may be half-way or broken for a while, as long as everything is in the repository. Simpler: one place for every mission, no merge at the end. Replaces the branch in D-39. | Decided (owner) |
 
 ## 10. Alternatives considered
 
@@ -635,7 +636,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | A-18 | Change the side without a city for the free game too | One rule for all | In the free game such a side has 15 rounds to take a city, so storming is right (6.5, D-20) |
 | A-19 | Screens and autopilots reach the AI only through the port of the engine | Then the app would import `game_ai` at the start only | The engine would carry questions it never asks itself (forecast of a treaty, settler sites, the combat autopilot's limits). One file in the app does the same job (ADR-006) |
 | A-20 | Leave the screens as they are, asking the AI directly | No work | The border exists only on paper: 11 screens and widgets do it today, and the next one would follow |
-| A-21 | Convert missions on `main` beside their old definition, chosen by a constant that is off in a release | CI plays both from the first day; no large merge at the end | 100 missions, their tests and texts exist twice for ten chapters, and every correction has to be made in both. Comes back if the branch of stage 6 to 8 falls behind (16) |
+| A-21 | Convert missions on a branch of their own, or on `main` beside their old definition | Players see only the finished campaign | Every correction would have to be made in two places, and a large merge waits at the end (D-43) |
 | A-24 | One pull request per step (27) | Each is small, each has its own commit on `main`, a mistake is found and taken back quickly | 27 rounds of checks and reviews for sessions that work alone on it (D-38). The steps stay as commits, so most of the gain stays |
 | A-22 | Fix the level of the enemies in a mission (D-33) | Stars mean the same for everybody; the tuning holds | Who is stuck has no way on but to give up; the owner wants the way out |
 | A-23 | On Easy and Very easy enemies without an order stay on their posts (D-34) | A lower level would really help: 76 instead of 60 missions won in the trial | The owner wants nothing special for the switch. Can come later without touching anything else: one line in `DirectiveReader` |
@@ -1566,8 +1567,8 @@ flowchart TD
 | K-11 | The plan of the free units counts ordered ones and attacks too boldly | medium | low | Q-07; pilot missions with both kinds of units |
 | K-12 | A player loses a running game of a converted mission | certain for games in progress | low | known behaviour (D-18); say it in the release notes; it happens once, because the campaign goes into `main` as one piece (16) |
 | K-13 | A later change of the AI moves finished missions; tuning the free game becomes slower | high | medium | Measured: small steps of eight constants moved at most 1 win and 3 star results of 100 missions each. **A real change of tactics moves far more**: the central target choice instead of the old one turned 14 missions round (10 lost, 4 won) and changed the result of 26. Three commits of the last week changed nothing, but none of them was meant to change how land armies fight; the one that did much (air force) could not be tried. The mission tests run on every pull request already, so it is seen at once. Rule (proposal): who changes the AI repairs up to 3 missions in the same pull request, with orders, never by bending the AI towards a mission; more than 3, which a real change of tactics will cause, needs a decision of its own: rework the missions with it, or leave it out (the owner's; during the rebuild the coordinator's, D-39) |
-| K-14 | During the conversion, passive and reacting enemies alternate | certain | medium | only on the branch of stages 6 to 8 (16); players get the whole campaign at once |
-| K-15 | The owner plays the missions only at the end (D-26), so a wrong general choice (quiet start, guards, fire held) would show late and in all chapters | medium | medium | these choices are defaults in one place, the mission kit, not written into each mission: changing one is one line and a run of the test players. Each chapter comes with a short report: what became harder, what was adapted. The pilots can be played any time after stage 6. The last pull request is one commit on `main`, so it can be taken back, with several reverts when other work has been built on it (D-42) |
+| K-14 | During the conversion, passive and reacting enemies alternate from chapter to chapter in the web version | certain | low | accepted by the owner (D-43); it ends with the last chapter |
+| K-15 | The owner plays the missions only at the end (D-26), so a wrong general choice (quiet start, guards, fire held) would show late and in all chapters | medium | medium | these choices are defaults in one place, the mission kit, not written into each mission: changing one is one line and a run of the test players. Each chapter comes with a short report: what became harder, what was adapted. The pilots can be played any time after stage 6. Every chapter is a commit of its own on `main`, so it can be taken back alone, before the script AI is deleted, or together with that deletion (D-42, D-43) |
 | K-17 | The missions become easier or emptier without anybody noticing: every exit criterion can also be met by a weaker mission, a new model solution or a changed test | medium | high | the table per chapter and its limits (16) |
 | K-16 | The whole package and all orders are built before the first pilot shows anything (four of the eight pull requests), and the missions might then not play well | low | medium | the package is worth having on its own; the trial over 100 missions has shown that most can be won with the central AI |
 
@@ -1588,7 +1589,7 @@ one place:
 | Who changes the AI later repairs the missions it moves; more than 3 are the owner's decision (during the rebuild the coordinator's) | yes | K-13, D-39 |
 | The level of the enemies can be changed in a running mission | yes, exactly as today | D-37 (decided) |
 | Computer sides that fight **with** the player (32 missions) | the same rule as for enemies, an order where the story needs them | D-40 |
-| Converted missions reach the players all at once, or chapter by chapter | all at once after the overall acceptance, collected on a branch until then | 16, K-14, D-39 |
+| Converted missions reach the players all at once, or chapter by chapter | as they are finished, chapter by chapter | D-43 (decided) |
 | May the files under `agents/neural/` be moved, and one line pass the directive on? | yes, the network itself stays as it is | Q-01 |
 
 All questions:
@@ -1627,16 +1628,9 @@ One line of work (D-26). The owner plays the finished whole at the end, after th
 
 Stage 3 follows stage 2 at once: until then every AI pull request has to edit the table of file names.
 
-**Where stages 6 to 8 are merged.** Every push to `main` publishes the web version (`deploy-pages.yml`). A pilot merged there would be public at once,
-half-way and before the overall acceptance, and would end running games of that mission. So stages 6 to 8 are collected on a branch of their own,
-`campaign-central-ai`, with the same checks as `main`. It takes over `main` regularly, and goes into `main` as one piece after the overall acceptance
-(D-39). Stages 0 to 5 change nothing a player of a mission sees and go to `main` directly.
-
-**What keeps the branch true (K-07, K-13).** While it lives, the converted missions exist only there, so CI on `main` does not see what a change of
-the AI does to them. Therefore two rules until it is merged: a pull request on `main` that is meant to change how units fight (label `game-change`
-on `game_ai`) is merged into a copy of the branch first, and the mission tests run there; missions that break are listed in the pull request and
-repaired on the branch. And the branch takes over `main` at least after every second chapter. If it falls behind all the same, both definitions go
-to `main` side by side (A-21).
+**Everything goes into `main` as soon as it is finished (D-43)**, each time by a branch and a pull request of its own; nobody pushes to `main`. Every push to `main` publishes the web version (`deploy-pages.yml`), so players see the chapters as they are
+converted, and a running game of a converted mission ends with the message of D-18. That is accepted. `ci-ok` stays the gate: what is merged builds and
+passes its tests, even where the game is half-way. And CI on `main` then sees at once when a change of the AI moves a converted mission (K-13).
 
 **What the pilots need.** In the trial, without any adaptation and with enemies that still shoot during the quiet start (D-23 came later), the
 model solution ends like this:
@@ -1676,7 +1670,7 @@ The hard ones are first put to an independent strong reviewer. At the end the ow
 | the speed check is red | repaired in that step, never carried on |
 | a step has no green commit for a day | a stronger session takes over; after two days the smaller solution |
 | the UX expert does not answer within a day | the screen or the text stays as it is, the mission is adapted so that the text stays true, and the point goes on the owner's list |
-| another change on `main` breaks more than three converted missions | it waits until the campaign is merged |
+| another change on `main` breaks more than three converted missions | it waits until the last chapter is converted |
 | the acceptance finds a level clearly weaker or slower than allowed | the steps with a changed move are measured one by one and repaired; the package is not taken back |
 | something is not worth its price | the smaller solution, noted as a decision |
 
@@ -1692,10 +1686,10 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port | 2b levels and styles, then 2d inside of the AI; 3a screens last | `main` |
 | 3 The move | 3b, 3c | all | – | `main` |
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice, then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | `main` |
-| 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | branch |
-| 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | branch |
-| 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | branch |
-| 8 The end | 8 | overall acceptance (17), then the script AI is deleted, then the branch goes into `main` | – | `main` |
+| 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | `main` |
+| 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | `main` |
+| 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | `main` |
+| 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | `main` |
 
 - **Order inside 2 and 4.** The steps build on one another, so side by side only goes in waves. In 2: 2a with 2b, then 2c with 2d, then 3a and the
   removal of the old names (`aiProfileOf` stays until then, seven files of the diplomacy window call it). In 4: 4 with 5a, then 5b with `March`,
@@ -1727,10 +1721,9 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 - **Nobody is watching, so the work watches itself.** A log beside this document (`progress.md`: pull request, step, last green commit, who holds it,
   open decision) is updated with every step, so that a new coordinator can take over from the two files. A scheduled task wakes the coordinator
   several times a day; it reads the log and the checks and acts by the table above.
-- **Converted missions live in one place.** From the day a chapter is converted on the branch, its missions, tests and texts change only there. What
-  the public version cannot wait for is repaired in both places by the same session. No other work on the AI runs from the start of 2 to the merge
-  of 3.
-- **Steps stay reachable.** Merges are squashed, so the head of each branch gets a tag before the merge, named in the pull request.
+- **No other work on the AI** runs from the start of 2 to the merge of 3, and none on the missions of a chapter while it is being converted.
+- **Steps stay in the repository (D-43).** The pull requests with several steps are merged with a merge commit, not squashed, so each step is a commit on
+  `main` that can be read, compared and taken back alone.
 - **After the last merge** work goes on as usual (D-42).
 
 **The steps** (each small and, until the first behaviour change, behaviour-preserving):
@@ -1762,12 +1755,11 @@ in one release.
 
 Rollback: all stages but 6 and 7 are reverted as pull requests without effect on saves. A converted mission is reverted by restoring its
 old definition; its id and stars never changed, and a game started in between shows the message of D-18.
-After the last merge the old campaign can still be brought back, with one revert or, once other work has been built on it, with several (D-42).
+The old campaign can still be brought back later, with several reverts (D-42).
 
 ## 17. Test and validation plan
 
-**Overall acceptance (D-35).** Once, at the very end: when the AI is rebuilt **and** all missions are converted (first step of stage 8, before the branch
-goes into `main`). Until then the comparison in CI, the one measurement of a step with a changed move and the tests watch over the free game. What does not fit is repaired,
+**Overall acceptance (D-35).** Once, at the very end: when the AI is rebuilt **and** all missions are converted (first step of stage 8). Until then the comparison in CI, the one measurement of a step with a changed move and the tests watch over the free game. What does not fit is repaired,
 not taken back. It runs before the script AI is deleted, so that a mission can still go back; after the deletion all tests and the test players run once more. It proves that the game is right, not that it is fun
 or fair: no test player stands for a person, that is what the owner's playing is for. "It roughly fits" means:
 
@@ -1903,11 +1895,13 @@ final review changed the order, and D-26 changed it again.
 | 2026-12-29 | AI reviewer 7 | nobody watching | Rule that ends at the owner, nothing that wakes the work, exit criteria that a weaker mission meets too, gaps in the ladder, the revert | Accepted: ladder, log and wake-up, table per chapter, K-17, "After the last merge" (16) |
 | 2026-12-29 | AI reviewer 7, confirmation | the revised document | Approved for the Go in this form; all fourteen points solved; two parameters of `directed(...)` missing, one old sentence on the point of no return | Both corrected (21.5, 16) |
 | 2026-12-29 | Owner | after the last merge | No freeze until they have played; several reverts are fine | D-42; the freeze and the trial revert are gone (14, 16, 17) |
+| 2026-12-29 | Owner | where it is merged | Intermediate stages may go into `main` too, even if the game online is broken for a while | D-43; the branch for the missions and its rules are gone (16), K-14, A-21 |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | Everything goes into `main` as soon as it is finished, no branch for the missions (D-43). |
 | 2026-12-29 | Last review from the start worked in: allies, texts, autopilot, waves for the two sessions, a plan that watches itself. |
 | 2026-12-29 | After the Go nothing waits for the owner (D-39). |
 | 2026-12-29 | Eight pull requests, and who builds what (D-38). |
