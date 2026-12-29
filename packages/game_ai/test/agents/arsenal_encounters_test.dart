@@ -120,8 +120,9 @@ void main() {
       final session =
           PlayerSession(war ? field : field.copyWith(diplomacy: peace), land.me);
       final mem = AiMemory();
-      MilitaryModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(session.state, land.me), mem, level.profile)))
-          .strike(gun.id, enemy.position);
+      final profile = AiPlan.decide(AiView(session.state, land.me), mem, level.profile).profile;
+      landedStrike(Engagement(session, profile, mayBreak: (_) => false), gun.id, enemy.position,
+          view: () => AiView(session.state, land.me));
       final fired =
           session.real.units.firstWhere((u) => u.id == enemy.id).currentHealth <
               enemy.currentHealth;

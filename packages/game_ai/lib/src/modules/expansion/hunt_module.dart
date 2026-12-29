@@ -1277,10 +1277,7 @@ base class HuntModule extends AiModule {
       if (land.contains(_key(u.position.x, u.position.y))) continue;
       if (u.position.manhattanDistance(goal) > 20) continue;
       t.drafted.add(u.id);
-      landedStrike(s, u.id, goal,
-          view: () => t.view,
-          profile: plan.profile,
-          engage: (unit, units, buildings, scan) => engagement.strike(unit, units, buildings, scan: scan) == Struck.hit);
+      landedStrike(engagement, u.id, goal, view: () => t.view);
     }
   }
 }

@@ -4,6 +4,7 @@ library;
 
 export 'src/actions/build_helper.dart';
 export 'src/actions/engagement.dart';
+export 'src/actions/landed_strike.dart';
 export 'src/actions/march.dart';
 export 'src/agents/ai_forecast.dart';
 export 'src/agents/ai_insight.dart';

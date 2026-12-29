@@ -4,7 +4,6 @@ import 'package:game_core/ai_support.dart';
 
 import '../../actions/break_judge.dart';
 import '../../actions/engagement.dart';
-import '../../actions/landed_strike.dart';
 import '../../analysis/counter_picker.dart';
 import '../../analysis/tactics.dart';
 import '../../dials/ai_profile.dart';
@@ -934,12 +933,6 @@ base class MilitaryModule extends AiModule {
   List<Building>? _targetsFrom;
   String? _targetsBreach;
   (Building?, List<Building>) _targets = (null, const []);
-
-  /// The strike of a soldier that fights outside [run] (see [landedStrike]).
-  void strike(String id, Position goal) => landedStrike(s, id, goal,
-      view: _view,
-      profile: plan.profile,
-      engage: (unit, units, buildings, scan) => _engage(unit, units, buildings, scan: scan));
 
   /// [_anyAt] for the campaign target, which every unit asks: kept for the last list, place and owner.
   bool _campaignStands(List<Building> buildings, Position p, String owner) {
