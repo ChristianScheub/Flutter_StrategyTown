@@ -22,7 +22,7 @@ the rules are in `docs/concept/arsenal/ConceptArsenal.md` (6.2.2, 6.2.3, 6.5), t
 - **`AiMemory.stealthSeen`** is the round of the last sighting of a foreign stealth unit (one that the perception holds) or of a covert
   intrusion suffered. For 60 rounds a level from `basic` wishes for a destroyer (`FleetModule`, at most two) and the research moves
   `submarines`, `naval_mines`, `steel_hulls` and `sonar` into the list (place of `anti_air`); an `advanced` level moves `submarines` and
-  the two technologies it needs to the place of `navigation` without a sighting (`CovertModule.researchWish`). These technologies are not
+  the two technologies it needs to the place of `navigation` without a sighting (`ResearchWishes.covert`). These technologies are not
   on `ResearchModule.priority`, which the unlisted ones leave to the end, so a bonus on the score would not move them.
 - The module draws no random number.
 
