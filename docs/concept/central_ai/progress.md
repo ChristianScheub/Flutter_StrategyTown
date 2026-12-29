@@ -155,6 +155,12 @@ The state on 2026-12-29 (concept 17); the rest follows.
 - **Texts:** 100 missions, both languages, 16 places corrected.
 - **Look and feel, first part:** 300 games searched for units that stand around; three missions put right (`foch_09`, `napoleon_05`, `napoleon_10`, D-59).
 - **Look and feel in the web app:** one mission of every chapter, the player idle: no error in the log; attacks, losses and reinforcements are reported right.
+- **Last run over all missions** (300 games, on the code of b08ff317, the script AI deleted): all 100 model solutions win with at least the stars they had,
+  the idle player never wins, no error of an agent. Against the state before the deletion only `varga_09` and `varga_10` change (D-59), with the same
+  stars, rounds and losses. "Could strike and does not": 122 → 118 units, else the same. The longest computer turn of the finales takes 4.8 ms in Dart
+  (4.7 before the deletion).
+- **README of the package:** all 120 names, folders and links looked up, one name corrected.
+- **Look and feel, last part:** one mission of all ten chapters played in the web app and a free game with "Full" (72 rounds): no message in the log.
 
 ## For the owner's list
 
@@ -256,6 +262,8 @@ What is not a number, by chapter ("new plan" means a new model solution of the t
 - **Allies who fall before the player arrives** (known, not new): at the Somme (`foch_06`) the British and at Port Ambry (`varga_10`) the coast defence are all
   dead by about round 20 when the model solution plays, and it arrives later. Before the rebuild it was the same (8e4f6945: by round 18 and round 21). Only the
   texts are corrected, they name the place and no longer the men; the pieces stay as they are.
+- **Two model solutions lose more than the mark of the cookbook** (6.10: more than half and more than 4 units more): The Pyramids (`napoleon_03`) 10 → 17,
+  Lorraine (`foch_01`) 4 → 9. Both have more pieces (+4, +5) and keep their 3 stars; accepted (coordinator).
 - **Launchers and stacked tiles (D-59, not changed):** the computer player no longer wastes its turn on this, but the rule itself holds for the player too: a
   SAM launcher or mobile flak that has spent its shot at aircraft cannot attack a ship while an aircraft stands on the same tile. Whether that is meant is
   the owner's choice.
