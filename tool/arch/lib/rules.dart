@@ -325,3 +325,191 @@ List<String> blindSpots(Repo repo) => [
           if (file.underSrc.isEmpty && !known.contains(file.path.substring('${packages[name]}/lib/'.length)))
             '${file.path} is not one of publicLibraries',
     ]..sort();
+
+/// The layers inside the computer players, from the bottom up: each file (below `agents/`, without `.dart`) has one.
+/// A file imports its own layer and those below. The barrel `agents.dart` has none. `orders` and `empire` do not
+/// import each other: the executor of orders needs the fighting code and below, a side without a city never needs the
+/// economy code (concept of the central AI, 11.1).
+const aiLayers = <String, Set<String>>{
+  'dials': {
+    'rule_based/ai_profile', 'rule_based/ai_levels', 'rule_based/ai_difficulty', 'rule_based/deal_policy',
+    'rule_based/strategy_knobs',
+  },
+  'session': {
+    'agent_session', 'combat_session', 'player_agent', 'ai_timing', 'upgrade_batch', 'rule_based/build_helper',
+  },
+  'picture': {
+    'rule_based/ai_view', 'rule_based/unit_places', 'rule_based/cell_index',
+    'rule_based/land_parts', 'rule_based/land_set', 'rule_based/land_field', 'rule_based/land_reach',
+    'rule_based/ring_planner', 'rule_based/farm_work', 'rule_based/fort_memory', 'rule_based/counter_picker',
+  },
+  'mind': {
+    'rule_based/ai_memory', 'rule_based/air_intel', 'rule_based/ai_threat', 'rule_based/ai_plan',
+    'rule_based/idle_army', 'rule_based/doctrine',
+  },
+  'combat': {
+    'rule_based/tactics', 'rule_based/military_module', 'rule_based/front_builder', 'rule_based/siege_module',
+    'rule_based/fleet_module', 'rule_based/carrier_module', 'rule_based/air_module', 'rule_based/covert_module',
+    'rule_based/strike_module', 'rule_based/defence_module', 'rule_based/fortify_module', 'rule_based/event_response',
+    'rule_based/passage_exit',
+  },
+  'empire': {
+    'rule_based/economy_module', 'rule_based/expansion_module', 'rule_based/settle_water',
+    'rule_based/research_module', 'rule_based/training_module', 'rule_based/trade_module',
+    'rule_based/diplomacy_module', 'rule_based/diplomacy_texts', 'rule_based/upgrade_module',
+    'rule_based/unit_upgrade_module', 'rule_based/capital_module', 'rule_based/explore_module',
+    'rule_based/ruin_module', 'rule_based/hazard_module', 'rule_based/cyber_module', 'rule_based/hunt_module',
+  },
+  'orders': {
+    'scripted/scripted_agents',
+  },
+  'brains': {
+    'rule_based/rule_based_agent', 'combat_turn', 'erratic_agent', 'settler_pilot', 'turn_orchestrator',
+    'neural/neural_agent', 'neural/observation', 'neural/legacy_techs', 'neural/mlp', 'neural/hard_weights',
+  },
+  'training': {
+    'neural/game_env', 'neural/episode', 'neural/features', 'neural/extended_model',
+  },
+};
+
+/// Layers that do not import each other, though the order above would allow one direction.
+const aiStrangers = <(String, String)>{('orders', 'empire')};
+
+const _aiFolder = 'packages/game_core/lib/src/agents/';
+const _aiBarrel = '${_aiFolder}agents.dart';
+
+/// Every file of the computer players with the files of them it imports, the barrel left out.
+Map<String, Set<String>> _aiGraph(Repo repo) {
+  final files = {
+    for (final file in repo.filesOf('game_core'))
+      if (file.path.startsWith(_aiFolder) && file.path != _aiBarrel) file.path: file,
+  };
+  return {
+    for (final MapEntry(key: path, value: file) in files.entries)
+      path: {
+        for (final uri in file.uris)
+          if (repo.resolve(file, uri) case final target? when files.containsKey(target) || target == _aiBarrel) target,
+      },
+  };
+}
+
+String _aiName(String path) => path.substring(_aiFolder.length, path.length - '.dart'.length);
+
+/// Upward imports inside the computer players (see [aiLayers]), files without a layer and entries without a file.
+List<String> aiLayerViolations(Repo repo) {
+  final layerOf = <String, int>{};
+  final names = aiLayers.keys.toList();
+  for (var i = 0; i < names.length; i++) {
+    for (final name in aiLayers[names[i]]!) {
+      layerOf[name] = i;
+    }
+  }
+  final graph = _aiGraph(repo);
+  final found = <String>[];
+  for (final MapEntry(key: path, value: targets) in graph.entries) {
+    final own = layerOf[_aiName(path)];
+    if (own == null) {
+      found.add('$path has no layer in aiLayers');
+      continue;
+    }
+    for (final target in targets) {
+      // The barrel reaches every layer.
+      if (target == _aiBarrel) {
+        found.add('$path -> agents.dart');
+        continue;
+      }
+      final other = layerOf[_aiName(target)];
+      if (other == null) continue;
+      if (other > own || aiStrangers.contains((names[own], names[other])) || aiStrangers.contains((names[other], names[own]))) {
+        found.add('$path (${names[own]}) -> ${_aiName(target)} (${names[other]})');
+      }
+    }
+  }
+  final present = {for (final path in graph.keys) _aiName(path)};
+  for (final name in layerOf.keys) {
+    if (!present.contains(name)) found.add('aiLayers names $name, which does not exist');
+  }
+  return found..sort();
+}
+
+/// Import cycles inside the computer players: each line is one group of files that reach each other.
+List<String> aiImportCycles(Repo repo) {
+  final graph = _aiGraph(repo);
+  final index = <String, int>{}, low = <String, int>{};
+  final stack = <String>[];
+  final found = <String>[];
+  void visit(String v) {
+    index[v] = low[v] = index.length;
+    stack.add(v);
+    for (final w in graph[v] ?? const <String>{}) {
+      if (!index.containsKey(w)) {
+        visit(w);
+        if (low[w]! < low[v]!) low[v] = low[w]!;
+      } else if (stack.contains(w) && index[w]! < low[v]!) {
+        low[v] = index[w]!;
+      }
+    }
+    if (low[v] == index[v]) {
+      final group = stack.sublist(stack.indexOf(v));
+      stack.removeRange(stack.indexOf(v), stack.length);
+      if (group.length > 1) found.add((group.map(_aiName).toList()..sort()).join(' <-> '));
+    }
+  }
+
+  for (final v in graph.keys.toList()..sort()) {
+    if (!index.containsKey(v)) visit(v);
+  }
+  return found..sort();
+}
+
+/// The static variables of the computer players that can be assigned again. A new one is refused until it is named
+/// here, because what outlives a turn can make the same game come out differently (concept of the central AI, 11.4).
+const aiStaticState = <String, Set<String>>{
+  // Kept answers and tables keyed by what they were made from, and work areas reused from one search to the next.
+  'rule_based/ai_view': {
+    'AiView._lastOpponents', 'AiView._ownersSlot', 'AiView._partsSlot', 'AiView._groupedCities', 'AiView._cityGroups',
+    'AiView._breachGen', 'AiView._nearestOwnList', 'AiView._nearestOwnMap',
+  },
+  'rule_based/air_module': {'AirModule._airfieldsList', 'AirModule._airfieldsMap'},
+  'rule_based/cell_index': {'CellIndex._cxs', 'CellIndex._cys'},
+  'rule_based/front_builder': {'FrontBuilder._detours'},
+  'rule_based/hunt_module': {'HuntModule._landCell', 'HuntModule._landRuns', 'HuntModule._landsNext'},
+  'rule_based/idle_army': {'_Tiles._runs'},
+  'rule_based/land_field': {
+    'LandField._reachCell', 'LandField._reachSeedsX', 'LandField._reachSeedsY', 'LandField._reachRuns',
+    'LandField._reachSeeds', 'LandField._reachFound', 'LandField._cell', 'LandField._steps', 'LandField._runs',
+  },
+  'rule_based/military_module': {
+    'MilitaryModule._nearBuf', 'MilitaryModule._fieldsTurn', 'MilitaryModule._fieldsMap', 'MilitaryModule._searched',
+    'MilitaryModule._searchedBefore', 'MilitaryModule._searchedSince', 'MilitaryModule._searchMap',
+    'MilitaryModule._searchBuildings', 'MilitaryModule._searchDams', '_UnitGrid._found',
+  },
+  'rule_based/tactics': {'Tactics._hitBuf'},
+  // Set by a tool or a trainer, empty or off in play.
+  'ai_timing': {'AiTiming.measure'},
+  'neural/neural_agent': {'neuralOverride'},
+  'rule_based/ai_profile': {'AiExperiment.maxExtraRecruits'},
+  'rule_based/rule_based_agent': {'RuleBasedAgent.onTrainingReserved'},
+  'turn_orchestrator': {'TurnOrchestrator.verbose', 'TurnOrchestrator.agentErrors'},
+};
+
+/// Static variables of the computer players that [aiStaticState] does not name, and names without a variable.
+List<String> aiStaticStateViolations(Repo repo) {
+  final found = <String>[];
+  final present = <String>{};
+  for (final file in repo.filesOf('game_core')) {
+    if (!file.path.startsWith(_aiFolder)) continue;
+    final name = _aiName(file.path);
+    final allowed = aiStaticState[name] ?? const <String>{};
+    for (final field in file.mutableStatics) {
+      present.add('$name $field');
+      if (!allowed.contains(field)) found.add('${file.path} -> $field');
+    }
+  }
+  for (final MapEntry(key: name, value: fields) in aiStaticState.entries) {
+    for (final field in fields) {
+      if (!present.contains('$name $field')) found.add('aiStaticState names $name $field, which does not exist');
+    }
+  }
+  return found..sort();
+}
