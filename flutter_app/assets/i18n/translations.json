@@ -6882,7 +6882,7 @@
           "ally": "Ally with the Millers or the Traders",
           "wolves": "Be at peace with the Wolves",
           "time": "Keep it so until round 8",
-          "soon": "An alliance by round 20",
+          "soon": "Win by round 20",
           "peaceful": "Never declare war"
         },
         "hint": {
@@ -7683,7 +7683,7 @@
         "place": {
           "samarkand": "Samarkand"
         },
-        "brief": "You crossed the desert and Bukhara fell. Samarkand has elephants and walls. Show them a few riders at the gate and fall back to the reed beds.",
+        "brief": "You crossed the desert and Bukhara fell. Samarkand has elephants and walls. Show them a few riders at the gate, then fall back.",
         "when": "1220 · Khwarazm",
         "story": "Shah Muhammad rules Khwarazm, a great Muslim empire of Central Asia and Persia. You sought trade with it. But the governor of the border town Otrar had your merchants killed, and when you sent envoys for justice, one was put to death. So it came to war.",
         "goal": {
@@ -7961,7 +7961,7 @@
         },
         "brief": "This battle was lost, and you will not win it: save yourself and your army. You gave up the throne and came back from Elba. Wellington waits on the ridge, the Prussians are coming.",
         "goal": {
-          "farms": "Drive off the guard, put 8 units around Hougoumont",
+          "farms": "Drive off the garrison, put 8 units around Hougoumont",
           "centre": "Take La Haye Sainte, clear Plancenoit",
           "home": "Get the Emperor and 16 units to the inn",
           "saved": "Still have 26 units at the end",
@@ -8102,7 +8102,7 @@
         },
         "hint": {
           "leave": "Fall back over the stream in the middle. Your right wing holds.",
-          "bait": "They come if under 16 units hold your right, or if you shoot at them.",
+          "bait": "They come if you shoot, if under 16 units hold your right after you have left, or in round 8 if you stay.",
           "heights": "Go up at once: soon their centre will stand on the heights."
         },
         "lose": {
@@ -8121,7 +8121,7 @@
         "place": {
           "your_camp": "Your camp"
         },
-        "brief": "The Prussians march in two halves. Beat the first before the second hears the guns. Far away, Davout fights another Prussian army alone.",
+        "brief": "The Prussians march in two halves. Beat the first before the second joins it. Far away, Davout fights another Prussian army alone.",
         "goal": {
           "first": "Beat the first Prussian corps",
           "second": "Beat the second Prussian corps",
@@ -16418,7 +16418,7 @@
           "ally": "Verbünde dich mit den Müllern oder den Händlern",
           "wolves": "Lebe in Frieden mit den Wölfen",
           "time": "Halte das bis Runde 8",
-          "soon": "Ein Bündnis bis Runde 20",
+          "soon": "Siege bis Runde 20",
           "peaceful": "Erkläre nie den Krieg"
         },
         "hint": {
@@ -17219,7 +17219,7 @@
         "place": {
           "samarkand": "Samarkand"
         },
-        "brief": "Du hast die Wüste durchquert, und Buchara ist gefallen. Samarkand hat Elefanten und Mauern. Zeig ihnen ein paar Reiter am Tor und weich ins Schilf zurück.",
+        "brief": "Du hast die Wüste durchquert, und Buchara ist gefallen. Samarkand hat Elefanten und Mauern. Zeig ihnen ein paar Reiter am Tor, dann weich zurück.",
         "when": "1220 · Choresmien",
         "story": "Schah Mohammed herrscht über Choresmien, ein großes muslimisches Reich in Mittelasien und Persien. Du wolltest Handel. Doch der Statthalter der Grenzstadt Otrar ließ deine Kaufleute töten, und als du Gesandte um Sühne schicktest, wurde einer hingerichtet. So kam es zum Krieg.",
         "goal": {
@@ -17638,7 +17638,7 @@
         },
         "hint": {
           "leave": "Weich in der Mitte hinter den Bach. Dein rechter Flügel bleibt und hält.",
-          "bait": "Sie kommen, wenn rechts weniger als 16 Einheiten stehen oder du auf sie schießt.",
+          "bait": "Sie kommen, wenn du schießt, wenn nach dem Räumen rechts unter 16 Einheiten stehen oder du in Runde 8 noch oben bist.",
           "heights": "Geh sofort hinauf: Bald steht ihre Mitte auf der Höhe."
         },
         "lose": {
@@ -17657,7 +17657,7 @@
         "place": {
           "your_camp": "Dein Lager"
         },
-        "brief": "Die Preußen marschieren in zwei Teilen. Schlage den ersten, bevor der zweite die Kanonen hört. Weit entfernt kämpft Davout allein gegen ein zweites preußisches Heer.",
+        "brief": "Die Preußen marschieren in zwei Teilen. Schlage den ersten, bevor der zweite zu ihm stößt. Weit entfernt kämpft Davout allein gegen ein zweites preußisches Heer.",
         "goal": {
           "first": "Schlage das erste preußische Korps",
           "second": "Schlage das zweite preußische Korps",
