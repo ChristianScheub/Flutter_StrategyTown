@@ -18,7 +18,8 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | 5a to 5d: the order rules, the engagement and the march as actions, the lock at the session, the directive, the executor of the orders, the directed side. On the branch of pull request 4; no mission uses them |
 | | The second independent review of 4, 5b and 5d is worked off: ten points, all dealt with (D-53 to D-55, the fixes of the order path, two as text only) |
 | | 6 the pilot missions (#905): The Persian Gates, Prague, Vimy Ridge; the cookbook (concept 6.10) |
-| **In work** | 7 the chapters (pull requests 6 and 7) |
+| | 7 first half of the chapters (#906): Foundations, Hannibal, Genghis Khan, Frederick, Napoleon play on the central AI |
+| **In work** | 7 second half of the chapters (pull request 7): Alexander, Caesar, Foch, Eisenhower, Elin Varga; the next target in the free game (D-56, #909) |
 | **Next** | 8 the overall acceptance and the end of the script AI |
 | **Open decision** | none |
 
@@ -34,7 +35,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 3B | Architecture inside | merged | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | cbb388d4e |
 | 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
 | 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | |
-| 6 | Chapters, first half | review of Napoleon open | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | |
+| 6 | Chapters, first half | reviewed, merges as soon as CI is green | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | |
 | 7 | Chapters, second half | – | | |
 | 8 | The end | – | | |
 
@@ -44,7 +45,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
-| 2026-12-29 | 7, Napoleon: all ten on the central AI; sallies of Toulon and Waterloo stay, two garrisons stand (Borodino redoubts, far bank of the Berezina), the rest free; more pieces and some new model solutions. Waterloo's model solution loses 31 units instead of 12 (no way found to bring it down) (A) | 0853cee | game-scenarios, architecture green; determinism differs for `napoleon_01` to `_10` only | open |
+| 2026-12-29 | 7, Napoleon: all ten on the central AI; sallies of Toulon and Waterloo stay, two garrisons stand (Borodino redoubts, far bank of the Berezina), the rest free; more pieces and some new model solutions. Waterloo's model solution loses 31 units instead of 12 (no way found to bring it down) (A) | 0853cee, b9809f5 | game-scenarios, architecture green; determinism differs for `napoleon_01` to `_10` only | coordinator: measured again; Waterloo gets a new model solution in the second half |
 | 2026-12-29 | 7, Frederick: nine converted (`_06` was a pilot); Lobositz's star asks for at most 10 units lost (D-57) (A) | da34d15, 81c9079 | game-scenarios, architecture, app l10n green; determinism differs for the converted ones only | coordinator: no open point |
 | 2026-12-29 | 7, Genghis: all ten; more pieces for the player in eight (A) | d4586ea, 81c9079 | game-scenarios, architecture green; determinism differs for `genghis_01` to `_10` | coordinator: no open point |
 | 2026-12-29 | 7, Hannibal: all ten; field armies free or holding until hit, garrisons stand (A) | 8e53d79, 8627ec3 | game-scenarios, architecture green; determinism differs for Hannibal only | coordinator: no open point |

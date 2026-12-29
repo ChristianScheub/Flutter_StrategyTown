@@ -1975,7 +1975,7 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | **done** ([903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903)) |
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | **done** ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | **done** ([905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905)) |
-| 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | in review ([906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906)) |
+| 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | **done** ([906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906)) |
 | 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
 | 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | open |
 
