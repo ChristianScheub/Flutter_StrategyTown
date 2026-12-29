@@ -103,7 +103,7 @@ settler autopilot is `SettlerPilot`.
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
 | `actions/` | `BuildHelper`, `Engagement`, `March` |
 | `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
-| `orders/` | `DirectiveReader`, `DirectedTurn`, `ScriptedAgent` |
+| `orders/` | `DirectiveReader`, `DirectedTurn`, `OrderExecutor`, `ScriptedAgent` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |
 | `learning/` | `GameEnv`, episodes and features of the training |
 
