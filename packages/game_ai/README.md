@@ -88,7 +88,9 @@ what it needs of the `AiDirective` (economy, expansion, diplomacy) and when it r
 autopilot walks the same list with a directive that needs none of the three.
 
 A side that its mission directs is played like any other, after `DirectedTurn` has carried out its orders (`OrderExecutor`)
-and locked those units; with every unit bound and nothing to build or negotiate the player is not asked. A scripted side
+and locked those units (not one that is aboard: the boat stays free to land it). While the units without an order are not
+free, the lock also holds what is trained in the turn. With every unit bound and nothing to build or negotiate the player is
+not asked. A scripted side
 of a mission is played by `ScriptedAgent` in place of the rule-based one. The combat autopilot
 (`playCombatTurn`) plays the same agent through `DirectedTurn` with a `CombatSession`, which allows only fighting; the
 settler autopilot is `SettlerPilot`.

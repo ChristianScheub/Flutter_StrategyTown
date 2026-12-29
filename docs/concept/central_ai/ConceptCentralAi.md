@@ -279,11 +279,14 @@ the situation: the session of a directed side is opened by the engine with `Play
 
 A turn then runs in four steps, in every mode:
 
-1. **Read.** Resolve which order applies to each unit (`OrderRules`, engine) and build the directive. Reserved units are locked.
+1. **Read.** Resolve which order applies to each unit (`OrderRules`, engine) and build the directive. Reserved units are locked, and while
+   `otherwise` is not Free the lock also holds every armed unit that did not exist at this moment (D-53).
 2. **Execute the orders**, unit by unit, with the tactics of the central AI (6.2.2).
-3. **Lock** the units that have an order. From here on the session refuses every command for them.
+3. **Lock** the units that have an order. From here on the session refuses every command for them. A unit that is aboard a boat is the
+   exception: it is not locked, so that the boat stays free to land it, and its order applies from then on.
 4. **Play on.** The central AI makes its plan and runs its modules exactly as today, as far as the directive allows. So a side whose soldiers
-   all hold a wall can still build and train. A unit trained this turn gets its order next turn.
+   all hold a wall can still build and train, and on a side with an economy its farmers and architects keep working unless an order names
+   their group (D-54). A unit trained this turn gets its order next turn; an armed one does nothing until then where `otherwise` is not Free.
 
 One shortcut saves time in missions: when every unit of a side is taken by orders, or by an `otherwise` that is not Free, and the side has no
 economy and no diplomacy either, step 4 is left out. There is no half shortcut (fighting modules only): that would be a decision inside the brain,
