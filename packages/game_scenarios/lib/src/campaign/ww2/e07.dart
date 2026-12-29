@@ -29,7 +29,8 @@ final airWar = mission(
       Piece.unit(UnitType.destroyer, 11, 5), Piece.unit(UnitType.destroyer, 11, 12), Piece.unit(UnitType.destroyer, 11, 18),
       Piece.unit(UnitType.warship, 12, 8), Piece.unit(UnitType.warship, 12, 15),
     ], techs: ww2Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 9000)),
-    scripted('coast', 'Coast fighters', SeatRole.guard, [
+    // Fighters and flak stay by their fields.
+    directed('coast', 'Coast fighters', [
       for (final (x, y) in _fields) ...[
         Piece.building(BuildingType.airfield, x, y),
         Piece.building(BuildingType.flakTower, x + 2, y, level: 6),
@@ -38,12 +39,14 @@ final airWar = mission(
         // The flak stays by its field.
         ...block(UnitType.mobileFlak, x + 1, y, 1), ...block(UnitType.mobileFlak, x + 4, y < 12 ? y - 1 : y, 2, wide: 1),
       ],
-    ], ww2Techs, enemyFood),
-    scripted('battery', 'Coastal battery', SeatRole.guard, [
+    ], techs: ww2Techs, otherwise: const Stand(), near: 3),
+    // The battery never moves.
+    directed('battery', 'Coastal battery', [
       ...block(UnitType.howitzer, 17, 11, 6, wide: 2, tag: 'battery'),
       for (final (x, y) in const [(15, 12), (16, 12), (19, 11), (19, 12)]) Piece.unit(UnitType.machineGunTeam, x, y),
-    ], ww2Techs, enemyFood),
-    scripted('boats', 'Fast boats', SeatRole.assault, const [], ww2Techs, enemyFood),
+    ], techs: ww2Techs, otherwise: const Stand(), near: 3),
+    // The boats attack as soon as they are there.
+    directed('boats', 'Fast boats', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['coast', 'battery', 'boats']),
   objectives: Objectives(
