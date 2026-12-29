@@ -81,7 +81,7 @@ final class ParityScene {
                     role: directed ? SeatRole.directed : null, brief: brief, stock: const {ResourceType.food: 500}),
                 if (third.isNotEmpty)
                   Side(const Seat.ai('Third', id: 'third'), third,
-                      role: SeatRole.guard, stock: const {ResourceType.food: 500}),
+                      stock: const {ResourceType.food: 500}),
               ]),
             ).resolve(const GameSetup()),
             worldSeed: 1)

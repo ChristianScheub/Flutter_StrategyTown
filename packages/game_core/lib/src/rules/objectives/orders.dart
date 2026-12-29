@@ -14,7 +14,7 @@ final class Stand extends Behaviour {
 }
 
 /// Move into [area], then stand there and attack what is in reach. A unit may also stand up to [leash] tiles outside the
-/// area to strike, and goes back afterwards. The script AI does not use the leash.
+/// area to strike, and goes back afterwards.
 final class Hold extends Behaviour {
   const Hold(this.area, {this.leash = 0});
   final Area area;

@@ -61,7 +61,7 @@ void main() {
     final state = world();
     final allied = state.copyWith(
         diplomacy: state.diplomacy.withRelation('player', 'third', const Relation(DiplomaticStatus.alliance, since: 1)),
-        scenario: const ScenarioState(id: 'test.sides', factionOf: {}, seats: {'third': SeatRole.guard}));
+        scenario: const ScenarioState(id: 'test.sides', factionOf: {}, seats: {'third': SeatRole.directed}));
     expect(DiplomacyRules.propose(allied, 'player', 'other', ProposalKind.alliance).ok, isFalse);
   });
 }

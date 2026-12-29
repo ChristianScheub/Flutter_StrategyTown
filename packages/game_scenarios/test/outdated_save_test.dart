@@ -1,4 +1,4 @@
-// `Campaign.isOutdated`: a saved game of a mission that was converted since (or back) no longer loads.
+// `Campaign.isOutdated`: a saved game of a mission that was rebuilt since no longer loads.
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
@@ -24,7 +24,7 @@ Scenario _mission(Side foe) => mission(
       ]),
     );
 
-final _scripted = _mission(scripted('foe', 'Foe', SeatRole.guard, const [Piece.unit(UnitType.soldierTroop, 15, 1)]));
+final _rival = _mission(rival('foe', 'Foe', 'medium', const [Piece.unit(UnitType.soldierTroop, 15, 1)]));
 final _directed = _mission(directed('foe', 'Foe', const [Piece.unit(UnitType.soldierTroop, 15, 1)]));
 
 /// What a save of a game of [m] says about its scenario.
@@ -53,20 +53,30 @@ void main() {
   setUp(() => GameRng.seed(3));
 
   test('a save of today\'s mission is not outdated', () {
-    for (final m in [_scripted, _directed]) {
+    for (final m in [_rival, _directed]) {
       final saved = _saved(m);
       _inCampaign(m, () => expect(Campaign.isOutdated(saved), isFalse, reason: '$saved'));
     }
   });
 
-  test('old roles under a converted mission, and the other way round', () {
-    final old = _saved(_scripted), converted = _saved(_directed);
-    _inCampaign(_directed, () => expect(Campaign.isOutdated(old), isTrue));
-    _inCampaign(_scripted, () => expect(Campaign.isOutdated(converted), isTrue));
+  // A real save with the old roles is read in the app's `rebuilt_mission_save_test.dart`.
+  test('a save with an old role, whatever the mission says now', () {
+    for (final m in [_rival, _directed]) {
+      for (final role in [SeatRole.assault, SeatRole.guard]) {
+        final old = {..._saved(m), 'seats': {PlayerIds.ai(1): role.name}};
+        _inCampaign(m, () => expect(Campaign.isOutdated(old), isTrue, reason: '$old'));
+      }
+    }
+  });
+
+  test('a side that is directed now and was not, and the other way round', () {
+    final free = _saved(_rival), converted = _saved(_directed);
+    _inCampaign(_directed, () => expect(Campaign.isOutdated(free), isTrue));
+    _inCampaign(_rival, () => expect(Campaign.isOutdated(converted), isTrue));
   });
 
   test('a mission that is gone, and games that are no mission', () {
-    expect(Campaign.isOutdated(_saved(_scripted)), isTrue);
+    expect(Campaign.isOutdated(_saved(_rival)), isTrue);
     expect(Campaign.isOutdated(null), isFalse);
     expect(Campaign.isOutdated(const {'id': 'europe'}), isFalse);
   });

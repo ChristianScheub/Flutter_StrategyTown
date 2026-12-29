@@ -19,7 +19,8 @@ void main() {
         final mem = AiMemory();
         final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
         final allowed = war && skill == ArsenalSkill.advanced;
-        MilitaryModule(TurnContext.forPlan(session, mem, plan)).strike(gun.id, enemy.position);
+        final engagement = Engagement(session, plan.profile, mayBreak: (_) => false);
+        landedStrike(engagement, gun.id, enemy.position, view: () => AiView(session.state, me));
         expect(session.state.units.firstWhere((u) => u.id == enemy.id).currentHealth < enemy.currentHealth, allowed);
         TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
         if (!allowed) expect(session.trained, isNot(contains('gasArtillery@barracks')));

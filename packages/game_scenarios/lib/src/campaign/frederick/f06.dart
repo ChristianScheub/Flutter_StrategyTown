@@ -61,7 +61,7 @@ final frederickPrague = mission(
       const Order('schwerin', Advance(Area(20, 19, 23, 20))),
       const Order('army', Assault(), when: AllOf([InStage('army'), RoundReached(6)])),
       const Order('reserve', Assault(), when: InStage('army')),
-      ...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true),
+      ...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16)),
       // Army and reserve hold until they are hit, then they decide for themselves.
       const Order('army', Hold(Area(28, 6, 31, 20)), id: 'armyStands', until: GroupStruck({'army'})),
       const Order('reserve', Hold(Area(24, 23, 30, 24)), id: 'reserveStands', until: GroupStruck({'reserve'})),

@@ -13,7 +13,7 @@ const _rows = [
 const _foe = 'ai_player_1';
 
 /// A mission whose side `foe` is directed (or follows the script with [role]), ten tiles from the player.
-GameState _start({SideBrief brief = const SideBrief(), SeatRole role = SeatRole.directed, int player = 0}) {
+GameState _start({SideBrief brief = const SideBrief(), SeatRole? role = SeatRole.directed, int player = 0}) {
   final mission = Objectives(
     stages: const [
       Stage('one', [Goal('never', RoundReached(999))])
@@ -57,9 +57,9 @@ void main() {
   setUp(() => GameRng.seed(3));
 
   group('who is told what', () {
-    test('a free game and a side of the script play freely', () {
+    test('a free game and a side no mission directs play freely', () {
       expect(DirectiveReader.of(GameState.initial(), 'ai_player_1'), same(AiDirective.free));
-      expect(DirectiveReader.of(_start(role: SeatRole.guard), _foe), same(AiDirective.free));
+      expect(DirectiveReader.of(_start(role: null), _foe), same(AiDirective.free));
     });
 
     test('a directed side never negotiates and founds no city, whatever its brief says', () {
@@ -146,6 +146,42 @@ void main() {
       expect(log, ['play']);
       expect(then!.x, lessThan(10));
       expect(error, ActionError.cannotAct);
+    });
+
+    test('the orders are read once, so nobody changes their mind in the middle of the turn', () {
+      // Both march while nobody has arrived. The first arrives in this very turn: the second marches all the same.
+      const there = Area(9, 0, 9, 2);
+      const mission = Objectives(
+        stages: [
+          Stage('one', [Goal('never', RoundReached(999))])
+        ],
+        briefs: {'foe': SideBrief(quietRounds: 0, otherwise: Stand())},
+        orders: [Order('foe', Advance(there), when: Not(GroupIn({'march'}, there)))],
+      );
+      ObjectiveLibrary.register('test.once', mission);
+      final state = ScenarioStart.build(
+              Scenario(
+                id: 'test.once',
+                title: 'Once',
+                objectives: mission,
+                wars: const [War(['home', 'foe'])],
+                start: PlacedStart(mapId: 'turn_sketch', rows: _rows, sides: const [
+                  Side(Seat.human('Home', id: 'home'), [Piece.unit(UnitType.soldierTroop, 0, 1)]),
+                  Side(
+                      Seat.ai('Foe', id: 'foe', level: 'medium'),
+                      [
+                        Piece.unit(UnitType.soldierTroop, 10, 0, tag: 'march'),
+                        Piece.unit(UnitType.soldierTroop, 12, 2, tag: 'march'),
+                      ],
+                      role: SeatRole.directed,
+                      brief: SideBrief(quietRounds: 0, otherwise: Stand())),
+                ]),
+              ).resolve(const GameSetup()),
+              worldSeed: 1)
+          .state;
+      final after = CentralPlayers().runAiPlayers(state.copyWith(currentPlayerId: ScenarioStart.humanId));
+      final second = state.units.lastWhere((u) => u.ownerID == _foe);
+      expect(after.units.firstWhere((u) => u.id == second.id).position.x, lessThan(second.position.x));
     });
 
     test('the reserved units are locked too', () {

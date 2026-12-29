@@ -1,5 +1,10 @@
 # Campaign of lives: ten chapters, each a commander's life
 
+
+> Since the [central AI](../central_ai/ConceptCentralAi.md) the computer sides of a mission are no longer scripted: the computer players play them
+> (`directed(...)` in `mission_kit.dart`) under the orders of the mission, and `agents/scripted/` is gone. Where this document speaks of
+> scripted sides or of the roles `guard` and `assault`, it describes the state before that.
+
 > **ACCEPTED**: go of the owner on 2026-12-25 (section 16). The engine part is being built; the campaign screens are built as agreed with the UX expert (6.4).
 
 | | |

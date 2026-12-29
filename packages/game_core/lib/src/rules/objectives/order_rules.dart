@@ -9,11 +9,11 @@ import 'orders.dart';
 /// the side reads the same table, and it can be tested without one. It follows from the state of the game alone.
 abstract final class OrderRules {
   /// The behaviour of each unit of [playerId] that is under an order, by unit id; a unit that is not listed has none
-  /// (on a side with a [SideBrief] it is free then). For each unit the first order of the mission that applies counts.
-  /// Empty outside a mission.
+  /// and is free. For each unit the first order of the mission that applies counts. Empty outside a mission and for a
+  /// side without a [SideBrief], which takes no orders.
   ///
-  /// On a side with a brief, a unit without an order stands and holds its fire while the quiet start lasts, and does
-  /// what the brief says `otherwise` after it; an order to [Protect] a group without a living unit is passed over.
+  /// A unit without an order stands and holds its fire while the quiet start lasts, and does what the brief says
+  /// `otherwise` after it; an order to [Protect] a group without a living unit is passed over.
   /// On a side with an economy a unit without a weapon (farmer, architect) is under an order that names its group only,
   /// so that such a side can gather and build.
   static Map<String, Behaviour> of(GameState state, String playerId) {
@@ -23,6 +23,7 @@ abstract final class OrderRules {
     final mission = ObjectiveLibrary.of(scenario!.id);
     final side = scenario.factionOf[playerId];
     final brief = mission.briefs[side];
+    if (brief == null) return const {};
     final view = ObjectiveView(state, progress, state.turn);
     bool ended(Order o) => o.until != null && progress.fired.contains(ImpliedTriggers.until(o.id!));
     final active = [
@@ -30,20 +31,20 @@ abstract final class OrderRules {
         if (o.side == side && !ended(o) && (o.when?.holds(view) ?? true)) o,
     ];
     // What a unit no order applies to does.
-    final rest = brief == null ? null : otherwiseOf(state, playerId);
-    if (active.isEmpty && (rest == null || rest is Free)) return const {};
+    final rest = otherwiseOf(state, playerId);
+    if (active.isEmpty && rest is Free) return const {};
     final members = [
       for (final o in active) o.groups == null ? null : {for (final g in o.groups!) ...?progress.tags[g]},
     ];
     final result = <String, Behaviour>{};
     for (final u in state.units) {
       if (u.ownerID != playerId) continue;
-      final civilian = brief != null && brief.economy && !u.isCombatUnit;
+      final civilian = brief.economy && !u.isCombatUnit;
       var behaviour = civilian ? null : rest;
       for (var i = 0; i < active.length; i++) {
         if (members[i] == null ? civilian : !members[i]!.contains(u.id)) continue;
         final ordered = active[i].behaviour;
-        if (brief != null && ordered is Protect && wardOf(state, playerId, ordered.group, u.id) == null) continue;
+        if (ordered is Protect && wardOf(state, playerId, ordered.group, u.id) == null) continue;
         behaviour = ordered;
         break;
       }

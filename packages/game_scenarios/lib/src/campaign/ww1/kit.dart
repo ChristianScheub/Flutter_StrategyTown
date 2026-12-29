@@ -24,9 +24,6 @@ Condition gunsAlone(String tag, Area before) => AllOf([
       Not(Units(types: const {UnitType.soldierTroop, UnitType.machineGunTeam, UnitType.dragoon, UnitType.tank, UnitType.armouredCar}, min: 6, area: before)),
     ]);
 
-/// Food of the computer sides: they never starve before the round limit.
-const enemyFood = 99999;
-
 /// [count] units of [type] in rows of [wide] from ([x], [y]), row by row downwards.
 List<Piece> block(UnitType type, int x, int y, int count, {int wide = 4, String? tag}) =>
     [for (var i = 0; i < count; i++) Piece.unit(type, x + i % wide, y + i ~/ wide, tag: tag)];

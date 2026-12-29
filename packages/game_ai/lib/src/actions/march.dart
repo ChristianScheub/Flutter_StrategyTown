@@ -6,12 +6,9 @@ import '../perception/ai_view.dart';
 /// Gets a unit towards a place whatever is in the way: it breaches a wall, takes passages and sails to water it can fire
 /// from. The unit takes the farthest step along its way that the game accepts.
 ///
-/// [look] says which state it judges: what it sees there decides where it goes. A side of the script looks at the real
-/// state; whoever must not see hidden units hands in the session's.
+/// It judges the state of the session: it does not go for what its side cannot see.
 final class March {
-  const March({required this.look});
-
-  final GameState Function(PlayerSession session) look;
+  const March();
 
   /// How many targets, nearest first, a unit looks for a way to.
   static const int tries = 4;
@@ -21,7 +18,7 @@ final class March {
   /// lets it, near enough to attack what bars the way.
   void _sail(PlayerSession session, Unit boat, Set<Position> goals) {
     if (goals.isEmpty || goals.contains(boat.position)) return;
-    final state = look(session);
+    final state = session.state;
     final held = _held(state, boat);
     int short(Position p) => goals.map(p.manhattanDistance).reduce(math.min);
     // One flood over the water from the boat, nearest first, until a goal is met.
@@ -47,7 +44,7 @@ final class March {
 
   /// Moves [boat] as far along its way to [goal] as this turn reaches; false where there is no way.
   bool _towards(PlayerSession session, Unit boat, Position goal) {
-    final path = PathFinder.path(look(session), boat, goal);
+    final path = PathFinder.path(session.state, boat, goal);
     if (path == null) return false;
     for (var step = path.length - 1; step >= 0; step--) {
       if (session.move(boat.id, path[step])) break;
@@ -64,7 +61,7 @@ final class March {
   Position? toEnemy(PlayerSession session, String id) {
     final unit = _unit(session, id);
     if (unit == null || !unit.canAct) return null;
-    final state = look(session);
+    final state = session.state;
     // Nobody marches after what it cannot hit: troops under a parked plane would stand there for good.
     final targets = enemyPositions(state, session.playerId, hunter: unit).toList()
       ..sortSame((a, b) => nearerTile(unit.position, a, b));
@@ -123,7 +120,7 @@ final class March {
   Position? into(PlayerSession session, String id, Area area, {Position? near, bool breach = false}) {
     final unit = _unit(session, id);
     if (unit == null || !unit.canMove) return null;
-    final state = look(session);
+    final state = session.state;
     final from = near ?? unit.position;
     final goals = [
       for (var y = area.top; y <= area.bottom; y++)
@@ -163,7 +160,7 @@ final class March {
   }
 
   Unit? _unit(PlayerSession session, String id) {
-    for (final u in look(session).units) {
+    for (final u in session.state.units) {
       if (u.id == id) return u;
     }
     return null;
@@ -198,15 +195,15 @@ List<Position>? _wayTo(GameState state, Unit unit, Position goal) {
   return best;
 }
 
-/// Where the enemies' units and buildings stand (walls are no target of their own); with a [hunter], only the units it
-/// can hit, and for a ship only the buildings it can harm (a harbour is none, D-58).
-Iterable<Position> enemyPositions(GameState state, String me, {Unit? hunter}) sync* {
+/// Where the enemies' buildings and units stand that [hunter] may go for: the units it can hit and every building but a
+/// wall, which is no target of its own; for a ship only the buildings it can harm (a harbour is none, D-58).
+Iterable<Position> enemyPositions(GameState state, String me, {required Unit hunter}) sync* {
   bool enemy(String owner) => owner != me && DiplomacyRules.atWar(state, me, owner);
-  bool harmless(Building b) => hunter != null && hunter.isNaval && !hunter.isSiege && !CombatRules.fallsByDamage(b);
+  bool harmless(Building b) => hunter.isNaval && !hunter.isSiege && !CombatRules.fallsByDamage(b);
   for (final Building b in state.buildings) {
     if (b is! Wall && enemy(b.ownerID) && !harmless(b)) yield b.position;
   }
   for (final u in state.units) {
-    if (enemy(u.ownerID) && !state.isEmbarked(u.id) && (hunter == null || CombatSystem.canHit(hunter, u))) yield u.position;
+    if (enemy(u.ownerID) && !state.isEmbarked(u.id) && CombatSystem.canHit(hunter, u)) yield u.position;
   }
 }

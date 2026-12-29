@@ -1,5 +1,10 @@
 # Campaign mode
 
+
+> Since the [central AI](../central_ai/ConceptCentralAi.md) the computer sides of a mission are no longer scripted: the computer players play them
+> (`directed(...)` in `mission_kit.dart`) under the orders of the mission, and `agents/scripted/` is gone. Where this document speaks of
+> scripted sides or of the roles `guard` and `assault`, it describes the state before that.
+
 > **ACCEPTED**: this is a concept, not a specification. Nothing described here is implemented.
 
 | | |

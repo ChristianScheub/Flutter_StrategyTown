@@ -3,14 +3,16 @@ import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
 
+import '../../actions/break_judge.dart';
 import '../../actions/build_helper.dart';
+import '../../actions/engagement.dart';
+import '../../actions/landed_strike.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import '../../perception/land/land_set.dart';
 import '../../perception/unit_places.dart';
 import '../../planning/ai_plan.dart';
 import '../ai_module.dart';
-import '../army/military_module.dart';
 import 'settle_water.dart';
 
 /// The hunt for a rival that can only be reached over water ('overseas';
@@ -1268,13 +1270,14 @@ base class HuntModule extends AiModule {
   /// Soldiers on the rival's land (off mine) fight their way to [goal].
   void _strike(AiView v, Position goal) {
     final land = mem.hunt.land;
-    final military = MilitaryModule(t);
+    final judge = BreakJudge(() => t.view, plan.profile);
+    final engagement = Engagement(s, plan.profile, mayBreak: judge.mayBreak);
     for (final u in v.army) {
       if (u.isNaval || u.isAir || s.state.isEmbarked(u.id)) continue;
       if (land.contains(_key(u.position.x, u.position.y))) continue;
       if (u.position.manhattanDistance(goal) > 20) continue;
       t.drafted.add(u.id);
-      military.strike(u.id, goal);
+      landedStrike(engagement, u.id, goal, view: () => t.view);
     }
   }
 }

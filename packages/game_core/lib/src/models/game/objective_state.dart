@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 
-/// Who plays a computer side of a mission: the script AI with its behaviour (`assault`, `guard`, see `agents/scripted`),
-/// or the computer player, directed by the orders of the mission and the side's `SideBrief` (`directed`).
+/// What a mission says about a computer side: `directed` is played by the computer player under the orders of the
+/// mission and the side's `SideBrief`. `assault` and `guard` are only read: no mission gives them any more, and they stay
+/// so that an old save reaches the message "This mission was rebuilt" instead of failing to parse (concept 11.2).
 enum SeatRole { assault, guard, directed }
 
 /// Things that happened once and that a goal or a star may ask about later.

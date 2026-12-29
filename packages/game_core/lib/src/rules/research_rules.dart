@@ -235,7 +235,7 @@ class ResearchRules {
     // Asked in every fight and many AI checks: the technologies are looked up
     // once per set of completed ids (a state's sets are never changed), in
     // the order of the set.
-    // A scripted side of a mission without a library only has its era and looks from what it knows: its strength is
+    // A side of a mission without a library only has its era and looks from what it knows: its strength is
     // written in the mission itself, in its pieces and their numbers.
     if ((state.scenario?.seats.containsKey(playerId) ?? false) && !hasLibrary(state, playerId)) return const [];
     final completed = state.researchOf(playerId).completed;

@@ -28,7 +28,7 @@ final class ScenarioState extends Equatable {
   /// How many players an alliance may hold in this scenario (null: the default of the game).
   final int? allianceLimit;
 
-  /// The scripted sides of a mission (player id to behaviour).
+  /// The computer sides a mission says something about (player id to [SeatRole]).
   final Map<String, SeatRole> seats;
 
   /// The progress of a mission; null for every other game.

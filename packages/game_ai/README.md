@@ -1,8 +1,8 @@
 # game_ai: the computer players
 
-Everything that thinks for a side of the game: the computer players of the free game, the two autopilots of the app that
-think, and (until stage 8 of the [concept of the central AI](../../docs/concept/central_ai/ConceptCentralAi.md)) the
-scripted sides of the missions. It holds **no rules of the game** (they are in `game_core`), **no screen** and **no
+Everything that thinks for a side of the game: the computer players of the free game and of the missions (see the
+[concept of the central AI](../../docs/concept/central_ai/ConceptCentralAi.md)) and the two autopilots of the app that
+think. It holds **no rules of the game** (they are in `game_core`), **no screen** and **no
 missions** (`game_scenarios`). How the players think and how strong they are: [docs/ai](../../docs/ai/README.md).
 
 ## Who knows whom
@@ -60,8 +60,8 @@ one kind. A folder imports itself and the folders above it in this table.
 | `agents/` | puts a turn together: which steps in which order | hold rules of its own (`ErraticAgent` errs on purpose) |
 | `learning/` | trains the network; tools only, the only part with state management | be imported by anything else |
 
-One import between two topics of `modules/` is left: the hunt makes a military module for its landing. It was to go
-with stage 4 of the concept and is still there.
+No topic of `modules/` imports another: what two of them share lies in a layer above (the hunt and the army share the
+strike of one soldier, `actions/`).
 
 ## One turn
 
@@ -83,7 +83,8 @@ sequenceDiagram
   C-->>E: the turn is over
 ```
 
-The turn is one list in `RuleBasedAgent`: look, diplomacy, plan, then the modules in a fixed order. Each `Step` says
+The turn is one list in `RuleBasedAgent`: a decision an event asks for, look, diplomacy, leaving foreign land, the
+capital, the plan, then the modules in a fixed order. Each `Step` says
 what it needs of the `AiDirective` (economy, expansion, diplomacy) and when it runs (level, plan, events). The combat
 autopilot walks the same list with a directive that needs none of the three.
 
@@ -93,7 +94,7 @@ session permits, then the command is sent.
 A side that its mission directs is played like any other, after `DirectedTurn` has carried out its orders (`OrderExecutor`)
 and locked those units (not one that is aboard: the boat stays free to land it). While the units without an order are not
 free, the lock also holds what is trained in the turn. With every unit bound and nothing to build or negotiate the player is
-not asked. A scripted side of a mission is played by `ScriptedAgent` in place of the rule-based one. The combat autopilot
+not asked. The combat autopilot
 (`playCombatTurn`) plays the same agent through `DirectedTurn` with a `CombatSession`, which allows only fighting; the
 settler autopilot is `SettlerPilot`.
 
@@ -105,11 +106,11 @@ settler autopilot is `SettlerPilot`.
 | `perception/` (`grid/`, `land/`) | `AiView`, `UnitPlaces`, `CellIndex`, `LandField` |
 | `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `FarmWork`, `EventOutlook`, `ResearchWishes` |
 | `memory/` | `AiMemory` (one per player) with its parts `PlannerMemory`, `HuntMemory`, `FortMemory`, `AirIntel` |
-| `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
+| `planning/` | `AiPlan`, `ThreatModel`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
-| `actions/` | `BuildHelper`, `Engagement`, `March` |
+| `actions/` | `BuildHelper`, `Engagement`, `March`, `BreakJudge`, `landedStrike` |
 | `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
-| `orders/` | `DirectiveReader`, `DirectedTurn`, `OrderExecutor`, `ScriptedAgent` |
+| `orders/` | `DirectiveReader`, `DirectedTurn`, `OrderExecutor` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |
 | `learning/` | `GameEnv`, episodes and features of the training |
 
@@ -132,7 +133,7 @@ use lie in `test/support/`. Small worlds that tests of the engine use too are in
 engine that only play against the computer players stay in `game_core`.
 
 The job `architecture` (`tool/arch`) refuses: an import upwards between the folders, an import cycle, a file outside the
-folders, a new import between topics of `modules/` (the list only shrinks), a module used by `orders/`, an import of the
+folders, an import between topics of `modules/`, a module used by `orders/`, an import of the
 engine past `ai_support.dart`, a command or a state written past the session, a new static variable, a screen that
 imports this package.
 
