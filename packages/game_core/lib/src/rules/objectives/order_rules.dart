@@ -14,6 +14,8 @@ abstract final class OrderRules {
   ///
   /// On a side with a brief, a unit without an order stands and holds its fire while the quiet start lasts, and does
   /// what the brief says `otherwise` after it; an order to [Protect] a group without a living unit is passed over.
+  /// On a side with an economy a unit without a weapon (farmer, architect) is under an order that names its group only,
+  /// so that such a side can gather and build.
   static Map<String, Behaviour> of(GameState state, String playerId) {
     final scenario = state.scenario;
     final progress = scenario?.objectives;
@@ -36,9 +38,10 @@ abstract final class OrderRules {
     final result = <String, Behaviour>{};
     for (final u in state.units) {
       if (u.ownerID != playerId) continue;
-      var behaviour = rest;
+      final civilian = brief != null && brief.economy && !u.isCombatUnit;
+      var behaviour = civilian ? null : rest;
       for (var i = 0; i < active.length; i++) {
-        if (members[i] != null && !members[i]!.contains(u.id)) continue;
+        if (members[i] == null ? civilian : !members[i]!.contains(u.id)) continue;
         final ordered = active[i].behaviour;
         if (brief != null && ordered is Protect && wardOf(state, playerId, ordered.group, u.id) == null) continue;
         behaviour = ordered;

@@ -186,6 +186,21 @@ void main() {
   group('the quiet start', () {
     const brief = SideBrief();
 
+    test('on a side with an economy only an order for its group holds a unit without a weapon', () {
+      // (`b` becomes a farmer)
+      GameState farming(SideBrief brief, List<Order> orders) => _change(_start(_mission(briefs: {'foe': brief}, orders: orders)),
+          'b', (u) => UnitFactory.createUnit(UnitType.farmer, u.position, ownerID: u.ownerID).copyWith(id: u.id));
+      const busy = SideBrief(economy: true);
+      expect(_of(farming(busy, const []), 'b'), isNull, reason: 'quiet start');
+      expect(_of(farming(const SideBrief(economy: true, quietRounds: 0, otherwise: Stand()), const []), 'b'), isNull);
+      expect(_of(farming(busy, const [Order('foe', _storm)]), 'b'), isNull, reason: 'an order for the whole side');
+      expect(_of(farming(busy, const [Order('foe', _march, groups: {'b'})]), 'b'), same(_march));
+      expect(_of(farming(busy, const []), 'a'), isA<Stand>());
+      // Without an economy it is ordered like any other.
+      expect(_of(farming(brief, const []), 'b'), isA<Stand>());
+      expect(_of(farming(brief, const [Order('foe', _storm)]), 'b'), same(_storm));
+    });
+
     test('a unit without an order stands and holds its fire; an order counts all the same', () {
       final state = _start(_mission(briefs: const {'foe': brief}, orders: const [
         Order('foe', _storm, groups: {'a'}),

@@ -47,6 +47,19 @@ void main() {
     expect(plan.targetOwner, 'player');
   });
 
+  test('a side that may not expand wants no new city, so it trains no settler', () {
+    final state = _world(buildings: [
+      Building.create(BuildingType.cityCenter, pos(0, 3), ownerID: me),
+      Building.create(BuildingType.farm, pos(1, 3), ownerID: me),
+      Building.create(BuildingType.farm, pos(2, 3), ownerID: me),
+    ]);
+    final rich = state.updatePlayerResources(me, state.getPlayerResources(me).add(ResourceType.food, 2000));
+    bool wants(bool mayExpand) =>
+        AiPlan.decide(AiView(rich, me), AiMemory(), AiDifficulty.hardRules.profile, mayExpand: mayExpand).wantsExpansion;
+    expect(wants(true), isTrue);
+    expect(wants(false), isFalse);
+  });
+
   test('the nearest enemy of the army counts, with or without a city', () {
     final view = AiView(_world(), me);
     expect(view.weakestNeighbour(), isNull, reason: 'measured from cities of which there are none');

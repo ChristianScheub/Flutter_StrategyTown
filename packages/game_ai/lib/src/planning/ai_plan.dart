@@ -208,7 +208,8 @@ class AiPlan {
 
   /// With [fieldArmy] (the directive of a mission's side) a player that is nothing but an army (`AiView.fieldArmy`)
   /// judges from where the army stands, and weighs strength as a player with a city does instead of storming.
-  static AiPlan decide(AiView v, AiMemory mem, AiProfile profile, {bool fieldArmy = false}) {
+  /// Without [mayExpand] no new city is wanted, so no settler is trained for one.
+  static AiPlan decide(AiView v, AiMemory mem, AiProfile profile, {bool fieldArmy = false, bool mayExpand = true}) {
     final inTheField = fieldArmy && v.fieldArmy;
     final cities = v.myCities.length;
     final turn = v.turn;
@@ -404,7 +405,8 @@ class AiPlan {
         (mem.planner.lastPhase == AiPhase.attack.name &&
             _attackReady(v, targetOwner, profile, -bold + k.attackBoldness - urgency, (siegeNeed * 0.6).round(), campaign,
                 known: knownDefence));
-    final wantsExpansion = turn >= 6 &&
+    final wantsExpansion = mayExpand &&
+        turn >= 6 &&
         cities < citiesTarget &&
         // Two farms or farmers first, unless there are no fields for them.
         (farms + v.unitCount(UnitType.farmer) >= 2 ||

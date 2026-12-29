@@ -9,13 +9,22 @@ import '../rules/air/air_bases.dart';
 final class UnitLock {
   final Set<String> _locked = {};
 
-  bool get isEmpty => _locked.isEmpty;
+  /// The units there were when [holdNewcomers] was called, or null.
+  Set<String>? _known;
+
+  bool get isEmpty => _locked.isEmpty && _known == null;
+
+  /// Also holds every armed unit that is not in [state]: what is trained in this turn would else act under no order.
+  void holdNewcomers(GameState state) => _known = {for (final u in state.units) u.id};
 
   void lock(Iterable<String> unitIds) => _locked.addAll(unitIds);
 
   /// Whether [command] would move or use a locked unit in [state].
   bool refuses(GameState state, GameCommand command) =>
-      _locked.isNotEmpty && unitsMovedBy(state, command).any(_locked.contains);
+      !isEmpty && unitsMovedBy(state, command).any((id) => _locked.contains(id) || _newcomer(state, id));
+
+  bool _newcomer(GameState state, String id) =>
+      _known != null && !_known!.contains(id) && (GameState.unitById(state.units, id)?.isCombatUnit ?? false);
 }
 
 /// The units [command] moves or acts with, each with its group: what it carries, and the boat it is aboard. A carrier

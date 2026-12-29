@@ -14,6 +14,8 @@ abstract final class DirectedTurn {
   /// [dials] are those of the level the player plays on: they say how well an ordered unit chooses its target.
   static void play(PlayerAgent agent, PlayerSession session, AiDirective directive, {required AiProfile dials}) {
     session.lock.lock(directive.reserved);
+    // A side that is not free otherwise holds back what it trains now: it gets its orders from the next turn on.
+    if (directive.otherwise is! Free) session.lock.holdNewcomers(session.real);
     // Asked before the orders are carried out, which may cost the side a unit.
     final busy = _allBusy(session, directive);
     if (directive.orders.isNotEmpty) {
@@ -28,7 +30,8 @@ abstract final class DirectedTurn {
         PathFinder.memoize = false;
         PathFinder.clearMemo();
       }
-      session.lock.lock(directive.orders.keys);
+      // Who is aboard waits for the boat to land it, which therefore stays free: its order applies from then on.
+      session.lock.lock(directive.orders.keys.where((id) => !session.real.isEmbarked(id)));
     }
     if (!busy) agent.playTurn(session, directive);
   }

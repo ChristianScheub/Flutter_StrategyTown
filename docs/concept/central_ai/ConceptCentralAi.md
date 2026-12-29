@@ -308,6 +308,9 @@ the combat autopilot both go through it. No brain has to know orders or locks, s
 | `Free()` | No order: the central AI decides. As an order it frees a group early. | new |
 
 - For each unit the **first** order of the list that applies counts. Order of the list = priority, as today.
+- On a side with an economy a unit without a weapon (farmer, architect) is only under an order that names its group: neither the quiet start,
+  nor `otherwise`, nor an order for the whole side holds it (D-54). On a side without an economy such units are ordered like any other.
+- While `otherwise` is not `Free`, an armed unit trained in this turn does nothing: it is under its order from the next turn on (D-53).
 - A unit under an order fights with the same target choice as a free unit, but does not follow the habits that belong to free
   play: it does not go home when wounded, does not wait for reinforcements and does not avoid towers. A tower in its reach is a target,
   also when the army cannot bring it down or a comrade could take it over (a free unit then holds its fire).
@@ -509,7 +512,7 @@ This is the subject of the whole concept. What changes for whom:
 | Case | Rule |
 |---|---|
 | Fog missions (10) | A directed side sees the whole map (`Perception.conceal(real, player, real)`): stealth units stay hidden. The player's fog is untouched. This is the session's own parameter `ignoresFog`. The existing static switch `PerceptionTracker.seesAll` is something else (a static set of players for tools, which shows stealth units too) and stays a tool for simulations. |
-| Ordered unit in a group or on a ship | The lock looks at cargo and at aircraft on a carrier, as `CombatSession` does: a ship with an ordered passenger is locked too. |
+| Ordered unit in a group or on a ship | The lock looks at cargo and at aircraft on a carrier, as `CombatSession` does. An ordered unit that is aboard is the exception: it waits and is not locked, so that the boat can land it, and its order applies from then on. The player's reserved units stay locked, aboard or not. |
 | Unit with an order dies, is captured or joins later (spawn) | Orders name groups, not units: resolved anew each turn. |
 | Two orders with the same `id` | Refused by a test over all missions, and by an assertion when the mission is registered. |
 | Order edited after a release | Allowed as long as ids stay. Another map needs a new mission id, as today. |
@@ -634,6 +637,9 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-50 | 2026-12-29 | Layers and kinds are one thing: `dials` → `perception` → `analysis` → `memory` → `planning` → `session` → `actions` → `modules` → `orders` → `agents` → `learning` (11.1). Inside `modules/` eight topics, no `combat/` and `empire/` above them. | Architecture review, recounted by the coordinator: with whole files as they are no import points upwards. The session stands above everything that judges, so "who judges cannot command" is a matter of imports and needs no search in the text. `actions/` gives orders and modules the same small acts, so `orders/` needs no module. | Decided (coordinator) |
 | D-51 | 2026-12-29 | The engine opens the session of a turn and hands it to the port: `playTurn(PlayerSession session, AiSetting setting)`. The class (today `AgentSession`) and later the lock live in `ports/`, beside `ComputerRound`, which catches a player that throws. | Architecture review: before, the port gave back any state, and "only commands change the game" was a rule of another package. Now the type says it, the owner's "the same interface for the AI and me" is true by construction, and a bot or a language model needs nothing of `game_ai`. Cheap before the move, dear after it. | Decided (coordinator) |
 | D-52 | 2026-12-29 | The code is brought to the rules of the kinds in a pull request of its own after the move (3B in 16): one context of the turn, one base for the modules, one list of steps. What is **not** done, and why, stands in 11.1. | Architecture review. The two sessions would otherwise build the orders on the old shape. | Decided (coordinator) |
+| D-53 | 2026-12-29 | While a side is not free otherwise, an armed unit trained in this turn does nothing until the next one. | Else it acts under no order: in the quiet start fresh archers shot down the army of the player. | Decided (coordinator) |
+| D-54 | 2026-12-29 | On a side with an economy a unit without a weapon is only under an order that names its group. | Else the quiet start and `otherwise` stop every harvest and building, which 6.1 promises such a side. | Decided (coordinator) |
+| D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 

@@ -153,6 +153,33 @@ void main() {
       expect(session.issue(MoveUnit(_foe, id, const Position(x: 11, y: 1))).error, ActionError.cannotAct);
     });
 
+    test('what is trained in the turn is held back unless the side is free otherwise', () {
+      final state = _start();
+      for (final otherwise in const <Behaviour>[Stand(), Free()]) {
+        ActionError? error;
+        DirectedTurn.play(
+            _Told([], look: (s) {
+              final fresh = UnitFactory.createUnit(UnitType.soldierTroop, const Position(x: 14, y: 1), ownerID: _foe);
+              s.state = s.real.copyWith(units: [...s.real.units, fresh]);
+              error = s.issue(MoveUnit(_foe, fresh.id, const Position(x: 15, y: 1))).error;
+            }),
+            PlayerSession(state.copyWith(currentPlayerId: _foe), _foe),
+            told(otherwise: otherwise),
+            dials: dials);
+        expect(error == ActionError.cannotAct, otherwise is Stand, reason: '$otherwise');
+      }
+    });
+
+    test('an ordered unit aboard does not hold its boat', () {
+      final start = _start();
+      final id = soldier(start);
+      final boat = UnitFactory.createUnit(UnitType.galley, const Position(x: 14, y: 1), ownerID: _foe);
+      final state = start.copyWith(units: [...start.units, boat], cargo: {boat.id: [id]});
+      final (_, session) = asked(state, told(orders: {id: const Stand()}, economy: true));
+      expect(session.lock.refuses(session.real, MoveUnit(_foe, boat.id, const Position(x: 15, y: 1))), isFalse);
+      expect(session.lock.refuses(session.real, Disembark(_foe, id, const Position(x: 13, y: 1))), isFalse);
+    });
+
     test('a side whose units are all bound and that neither builds nor negotiates is not asked', () {
       final state = _start();
       final bound = {soldier(state): const Stand()};
