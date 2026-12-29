@@ -378,46 +378,48 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         hunt(bot, landed, relief.isNotEmpty ? relief : [...foes(bot, {'vichy'}), ...buildingsAt(bot, [(20, 12)])]);
       },
   'ike_05': () => (bot) {
-        // The paratroopers stay on the far side as the guard of the airfield and the commander.
-        final paras = [for (final id in group(bot, 'army')) if (bot.unit(id)!.type == UnitType.paratrooper) id];
-        final troops = [for (final id in ground(bot)) if (bot.unit(id)!.type == UnitType.marines || paras.take(6).contains(id)) id];
-        for (final id in ships(bot).where((id) => !group(bot, 'boat').contains(id))) {
-          hunt(bot, [id], [at(12, 12)]);
-        }
+        // Two paratroopers stay on the far side as the guard of the commander, the others cross with the marines.
+        final guard = [for (final id in group(bot, 'army')) if (bot.unit(id)!.type == UnitType.paratrooper) id].reversed.take(2).toList();
+        final troops = [for (final id in ground(bot)) if (!guard.contains(id)) id];
+        final fleet = [for (final id in ships(bot)) if (!group(bot, 'boat').contains(id)) id];
         ferry(bot, troops, load: 7, land: 10);
         final landed = ashore(bot, troops, 10);
         final counter = foes(bot, {'axis'});
-        final raiders = counter.where((p) => p.x <= 6).toList();
-        hunt(bot, [for (final id in ground(bot)) if (paras.skip(6).contains(id)) id], raiders.isNotEmpty ? raiders : [at(3, 11), at(3, 13)]);
-        final ashoreFoes = counter.where((p) => p.x > 6 && (stageOf(bot) == 'beach' || p.x > 10)).toList();
-        // The counter-attack is announced from the north and the south: half of the troops wait for each column, and once
-        // it is there they fire together with the ships.
+        if (counter.any((p) => p.x <= 6)) {
+          together(bot, guard, {'axis'}, at(3, 11), bold: true);
+        } else {
+          for (final (i, id) in guard.indexed) {
+            bot.march(id, at(2 + i, 11));
+          }
+        }
+        // The counter-attack comes from the north and the south: the troops draw up between, under the guns of the ships,
+        // and fire together with them.
         if (stageOf(bot) == 'beach') {
-          final fleet = ships(bot).where((id) => !group(bot, 'boat').contains(id)).toList();
-          if (ashoreFoes.isNotEmpty) {
-            together(bot, [...landed, ...fleet], {'axis'}, at(14, 8));
-            return;
-          }
-          for (final north in [true, false]) {
-            hunt(bot, [for (final (i, id) in landed.indexed) if (i.isEven == north) id], [at(19, north ? 8 : 15)]);
-          }
-          for (final id in fleet) {
-            hunt(bot, [id], [at(10, 12)]);
+          if (counter.any((p) => p.x > 6)) {
+            together(bot, [...landed, ...fleet], {'axis'}, at(14, 12), bold: true);
+          } else {
+            hunt(bot, landed, [at(14, 12)]);
+            hunt(bot, fleet, [at(10, 12)]);
           }
           return;
         }
-        // In the town they make straight for the harbour.
-        for (final id in landed) {
-          bot.run(Attack(bot.me, id, at(30, 12)));
+        // Then they close up inland and make straight for the harbour, before the paratroopers behind them matter.
+        final inland = landed.where((id) => bot.unit(id)!.position.x > 18).length;
+        if (inland < 12 && !bot.state.scenario!.objectives!.fired.contains('drop')) {
+          bot.strike(landed);
+          for (final id in landed) {
+            bot.march(id, at(19, 12));
+          }
+          return;
         }
-        for (final id in landed) {
-          bot.march(id, at(29, 12));
-          bot.run(Attack(bot.me, id, at(30, 12)));
+        for (var i = 0; i < 2; i++) {
+          for (final id in landed) {
+            bot.march(id, at(29, 12));
+            bot.run(Attack(bot.me, id, at(30, 12)));
+          }
         }
         bot.strike();
-        for (final id in ships(bot)) {
-          hunt(bot, [id], [...foes(bot, {'italy'}), ...buildingsAt(bot, [(30, 12)])]);
-        }
+        hunt(bot, ships(bot), counter);
       },
   'ike_09': nightDropPlayer,
   'ike_10': () => (bot) {

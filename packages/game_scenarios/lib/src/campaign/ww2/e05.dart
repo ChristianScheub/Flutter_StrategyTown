@@ -30,12 +30,14 @@ final sicily = mission(
       Piece.unit(UnitType.transportPlane, 3, 4), Piece.unit(UnitType.transportPlane, 3, 5),
       ...army(UnitType.paratrooper, 2, 6, 8, wide: 2),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
-    scripted('italy', 'Italian Sixth Army', SeatRole.guard, [
+    // The garrison of the town.
+    directed('italy', 'Italian Sixth Army', [
       house(_town.$1, _town.$2), tower(28, 11), tower(28, 14),
       ...block(UnitType.soldierTroop, 31, 8, 12, wide: 3, tag: 'town'), ...block(UnitType.machineGunTeam, 27, 9, 3, wide: 1, tag: 'town'),
       ...block(UnitType.antiTankGun, 29, 15, 3, wide: 3, tag: 'town'),
-    ], ww2Techs, enemyFood),
-    scripted('axis', 'Panzer counter-attack', SeatRole.assault, const [], ww2Techs, enemyFood),
+    ], techs: ww2Techs, otherwise: const Stand()),
+    // Columns and paratroopers attack as soon as they are there.
+    directed('axis', 'Panzer counter-attack', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['italy', 'axis']),
   objectives: Objectives(
@@ -49,9 +51,8 @@ final sicily = mission(
     triggers: [
       // With the army gone inland, German paratroopers come down behind it: on the airfield at home and on the beach.
       Trigger('drop', const GroupIn({'army'}, _inland, min: 4), [
-        Spawn('axis', [
-          ...wave(UnitType.paratrooper, 1, 6, 6, wide: 3), ...wave(UnitType.paratrooper, 14, 9, 8, wide: 2),
-        ], tag: 'drop'),
+        Spawn('axis', wave(UnitType.paratrooper, 1, 6, 6, wide: 3), tag: 'raid'),
+        Spawn('axis', wave(UnitType.paratrooper, 14, 9, 8, wide: 2), tag: 'drop'),
       ], warning: 2),
       // The counter-attack rolls in when the first troops stand on the far shore, at the latest in round 6.
       Trigger('landed', const AnyOf([GroupIn({'army'}, Area(11, 1, 23, 22)), RoundReached(6)]), [
@@ -60,6 +61,8 @@ final sicily = mission(
     ],
     orders: const [
       Order('italy', Assault(), when: GroupStruck({'town'})),
+      // Those who come down on the airfield go for the headquarters.
+      Order('axis', Advance(Area(1, 11, 4, 13)), groups: {'raid'}),
     ],
     defeat: const [Not(Units(min: 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 65,
