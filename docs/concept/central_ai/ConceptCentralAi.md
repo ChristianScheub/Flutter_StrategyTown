@@ -1,10 +1,10 @@
 # Concept: One computer player for everything (central AI)
 
-> **DRAFT**: this is a concept, not a specification. Nothing described here is implemented.
+> **PROPOSED**: this is a concept, not a specification. Only stage 0 is implemented; the rest waits for the Go.
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Proposed |
 | **Created** | 2026-12-28 |
 | **Last updated** | 2026-12-29 |
 | **Implementation** | Stage 0 merged (PR 895); stages 1 to 8 wait for the Go (section 16) |
@@ -1628,7 +1628,8 @@ One line of work (D-26). The owner plays the finished whole at the end, after th
 
 Stage 3 follows stage 2 at once: until then every AI pull request has to edit the table of file names.
 
-**Everything goes into `main` as soon as it is finished (D-43)**, each time by a branch and a pull request of its own; nobody pushes to `main`. Every push to `main` publishes the web version (`deploy-pages.yml`), so players see the chapters as they are
+**Everything goes into `main` as soon as it is finished (D-43)**, each time by a branch and a pull request of its own; nobody pushes to `main`. Every
+push to `main` publishes the web version (`deploy-pages.yml`), so players see the chapters as they are
 converted, and a running game of a converted mission ends with the message of D-18. That is accepted. `ci-ok` stays the gate: what is merged builds and
 passes its tests, even where the game is half-way. And CI on `main` then sees at once when a change of the AI moves a converted mission (K-13).
 
@@ -1759,9 +1760,11 @@ The old campaign can still be brought back later, with several reverts (D-42).
 
 ## 17. Test and validation plan
 
-**Overall acceptance (D-35).** Once, at the very end: when the AI is rebuilt **and** all missions are converted (first step of stage 8). Until then the comparison in CI, the one measurement of a step with a changed move and the tests watch over the free game. What does not fit is repaired,
-not taken back. It runs before the script AI is deleted, so that a mission can still go back; after the deletion all tests and the test players run once more. It proves that the game is right, not that it is fun
-or fair: no test player stands for a person, that is what the owner's playing is for. "It roughly fits" means:
+**Overall acceptance (D-35).** Once, at the very end: when the AI is rebuilt **and** all missions are converted (first step of stage 8). Until then
+the comparison in CI, the one measurement of a step with a changed move and the tests watch over the free game. What does not fit is repaired, not
+taken back. It runs before the script AI is deleted, so that a mission can still go back; after the deletion all tests and the test players run once
+more. It proves that the game is right, not that it is fun or fair: no test player stands for a person, that is what the owner's playing is for. "It
+roughly fits" means:
 
 | What | How | Fits when |
 |---|---|---|
