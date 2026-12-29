@@ -379,21 +379,10 @@ therefore reacts in the same round.
 | `otherwise` | `Free()` | `Free()`, `Stand()`, `Assault()`, or `Hold(area, leash: n)` |
 | `economy` | `Economy.never`, as today | `fromStart`, `fromRelease`, `never` |
 
-**The player may change the level in a running mission (D-34).** Whoever is stuck makes it easier. "More → AI difficulty" is offered in every game
-today, but in a mission it does nothing: the script AI knows no levels, only the four `rival` sides follow. With directed sides it works. Rules:
-
-- One side or all, at any time, from the next turn of that side on. The mission starts on the level its author chose.
-- Only the level changes. The style the mission chose stays; today "all" deletes the styles.
-- The Adaptive AI is not offered in a mission (D-30).
-- The choice counts for this running mission. It is not kept as the usual level for the next free game, as every choice is today.
-- Stars count on every level. There is no table to compare with others, and the best result per mission is kept as before.
-
-**A lower level has to help, and by itself it hardly does.** In the trial the model solution won 63 missions on Medium, 66 on Easy and on Very easy, 50 on
-Hard (all sides free, 21.1): the lower levels fight more plainly, but they still come. What helps is that they do not come: with the guards on their
-posts it won 76 instead of 60. So on Easy and Very easy a side that would go free after the quiet start **stays on its posts** and strikes what it
-reaches; orders of the mission hold on every level. It is one line in `DirectiveReader` (`otherwise` is `Stand()` instead of `Free()`), it bends
-no rule of fighting, and it works at once when the level is changed. A brief can switch it off where the story needs the attack. The pilots
-show whether it is enough: on Very easy the blunt test player has to win them.
+**The player may change the level in a running mission, exactly as today (D-37).** "More → AI difficulty" stays as it is: the same window, the same
+levels, the same function, no rule of its own for missions. Today it hardly does anything there, because the script AI knows no levels; with directed
+sides it works by itself. It counts from the next turn of a side on. In the trial the level alone moved little (63 missions won on Medium, 66 on Very
+easy, 50 on Hard, 21.1); that is accepted.
 
 Level and style sit where they sit today: at the seat, saved in `aiLevels` and `aiStyles`. The others form the `SideBrief` in the
 mission's `Objectives`. A directed side gets the *dials* of its level, not its **head start** (double resources, second settler):
@@ -515,7 +504,7 @@ This is the subject of the whole concept. What changes for whom:
 | Directed side without a library builds one | Today its technologies do not count without a library (`ResearchRules._done0`). When it builds one they do. Wanted; watch it in the pilot. |
 | Load a saved mission | Orders, quiet start and release go on exactly (they follow from the state). A *free* side has no memory after a load, like every computer player of the free game today. In 210 of 211 test games the result was the same with the memory wiped every round ([`trial_notes.md`](analysis/trial_notes.md)). |
 | Free units next to ordered ones | The plan sees the whole army of the side, ordered units included, and may judge an attack stronger than the free units are. The combat autopilot has the same effect today with the player's units. See Q-07 and K-11. |
-| Network level ("Adaptive AI") for a directed side | Refused by a test over all missions (D-30). |
+| Network level ("Adaptive AI") for a directed side | No mission may set it: refused by a test over all missions (D-30). If the player picks it in the window, it plays as in the free game (D-37). |
 | An error in the AI | Caught per player as today, the round goes on. |
 
 ### 6.7 Comparison matrix
@@ -610,9 +599,10 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-31 | 2026-12-28 | The AI writes nothing into the state by itself. Upgrades of several buildings become a function of the engine, applied by the session. | It is the only place that goes past the common way; ADR-005 would have missed it. | Proposed |
 | D-32 | 2026-12-29 | The port plays one turn of one player. Who moves when, who is skipped and the start of a turn stay in the engine, as `ComputerRound`. | These are rules of time, not thinking. Every other filler of the port (test double, bot of a multiplayer game, language model) would otherwise have to copy them, and the AI would still write a state outside its session. | Proposed |
 | D-33 | 2026-12-29 | Level and style of the sides of a mission are fixed while it runs. | Stars and the tuning of 100 missions rest on them (D-28); the Adaptive AI is not allowed there (D-30). | Superseded by D-34 the same day |
-| D-34 | 2026-12-29 | The player may change the level of the enemies in a running mission, but not to the Adaptive AI; the style stays. On Easy and Very easy the sides without an order stay on their posts. | Owner: it would be good to make a mission easier when one is stuck. Nothing serious speaks against it: there is nobody to compare stars with. The second half makes the lower level worth choosing (trial: 76 instead of 60 missions won, against 66 instead of 63 by the level alone). | First half: wish of the owner; second half proposed; both hold with the Go unless the owner says otherwise |
-| D-35 | 2026-12-29 | Single moves of the free game may change during the rebuild. What counts is an overall acceptance: the free game after stage 5, everything after stage 7. | Owner: small changes are fine, at the end it has to fit roughly. The comparison in CI stays, because it is there already and finds mistakes of a move of code at once. | Decided (owner) |
+| D-34 | 2026-12-29 | The player may change the level of the enemies in a running mission, but not to the Adaptive AI; the style stays. On Easy and Very easy the sides without an order stay on their posts. | Owner: it would be good to make a mission easier when one is stuck. Nothing serious speaks against it: there is nobody to compare stars with. The second half makes the lower level worth choosing (trial: 76 instead of 60 missions won, against 66 instead of 63 by the level alone). | Superseded by D-37 the same day |
+| D-35 | 2026-12-29 | Single moves of the free game may change during the rebuild. What counts is one overall acceptance at the very end, when the AI and all missions are converted (after stage 8). | Owner: small changes are fine, at the end it has to fit roughly. The comparison in CI stays, because it is there already and finds mistakes of a move of code at once. | Decided (owner) |
 | D-36 | 2026-12-29 | The limit for the speed is 15 %, not 3 %. | Owner: the machines of CI vary. | Decided (owner) |
+| D-37 | 2026-12-29 | "AI difficulty" in a running mission stays exactly as it is today. No rules of its own for missions: no other list of levels, no other behaviour of the units on Easy and Very easy, no new screen. | Owner: leave the switch as it is, nothing special for it now. | Decided (owner) |
 
 ## 10. Alternatives considered
 
@@ -640,6 +630,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | A-20 | Leave the screens as they are, asking the AI directly | No work | The border exists only on paper: 11 screens and widgets do it today, and the next one would follow |
 | A-21 | Convert missions on `main` beside their old definition, chosen by a constant that is off in a release | CI plays both from the first day; no large merge at the end | 100 missions, their tests and texts exist twice for ten chapters, and every correction has to be made in both. Comes back if the branch of stage 6 to 8 falls behind (16) |
 | A-22 | Fix the level of the enemies in a mission (D-33) | Stars mean the same for everybody; the tuning holds | Who is stuck has no way on but to give up; the owner wants the way out |
+| A-23 | On Easy and Very easy enemies without an order stay on their posts (D-34) | A lower level would really help: 76 instead of 60 missions won in the trial | The owner wants nothing special for the switch. Can come later without touching anything else: one line in `DirectiveReader` |
 
 ## 11. Software architecture
 
@@ -943,7 +934,6 @@ name of a level from the state.
 | `backend_service/bin/server.dart` (stage 3) | the same line. The backend installs nothing today (it only offers the free game). It has no tests either, its CI job only analyses and compiles. Stage 3 adds the first one: it starts `bin/server.dart` as a program, starts a game over the API and ends a round, so a forgotten line shows; `dart test` joins the job `backend-service` and `tool/check.sh` |
 | `GameStateNotifier.setAiProfile`, `setAiPlayerProfile` (29 test files, 19 tools) | New beside them: `setAiSetting(AiSetting)`, for the app. Hand-made dials land in `CentralPlayers.dialsOverride`, which wins over the setting and is empty in play (a test checks it). From stage 3 on the two old names are an extension in `game_ai`, so callers only change an import |
 | `GameStateNotifier.aiProfile`, `aiProfileOf`, `playSide(..., AiProfile)` | the first two leave: a screen reads the name of the level from the state and asks `AiInsight` for the rest; `playSide` takes an `AiSetting` and calls `playTurn` of the port |
-| `setAiSetting` | in a mission it changes the level only, keeps the style, refuses the Adaptive AI (D-34). A choice in a mission is not saved as the usual level (`SettingsService.saveAiDifficulty` in `more_pages.dart`) |
 | `GameStateNotifier.ruleAgents`, `allRuleLogic`, `aiPhases`, `aiDoctrines` | leave the engine; tools ask `CentralPlayers` |
 | `CombatRunner` | builds a directive (`economy`, `expansion` and `diplomacy` off, `reserved`, `defendOnly`) instead of relying on the session type, and plays through `DirectedTurn` |
 | `auto_travel_service`, `march_service`, `worker_autopilot` (app) | import the engine rule instead of a file below `src/agents/` (D-24) |
@@ -1539,7 +1529,7 @@ flowchart TD
 | Replays, commands, determinism | No new command, `rulesVersion` stays. Replays record commands, so they do not depend on the AI | extend the check first (stage 1) |
 | Backend / multiplayer | Backend installs the AI. Multiplayer concept: `TurnOrchestrator.playPlayer` becomes `playTurn` of the port, and the order of the computer players stays a rule of the engine | one line and the first test of the backend; note in that concept when it is built |
 | Language model opponent (concept) | It builds on `allRuleLogic`, `externalKnobs` and on the agent being discarded when the level changes. The first becomes a question to `CentralPlayers`, the other two stay. Its service in the app writes `externalKnobs`, so it will be a sixth file there that knows `game_ai`; the list of 11.1 grows by it then | note in that concept with stage 2 |
-| UI and rendering | 11 files change where they ask; new file `services/computer_players.dart`. On screen only "AI difficulty" in a running mission changes (D-34) | no UX approval needed for imports; Q-05 and Q-11 go to the UX expert |
+| UI and rendering | 11 files change where they ask; new file `services/computer_players.dart`. On screen nothing changes | no UX approval needed for imports; Q-05 goes to the UX expert |
 | Balance | Free game: only the correction of Very easy and Easy (stage 0). Campaign: 61 of 100 missions need rework by the trial, 46 with *all* `guard` sides on their posts, 59 with a leash of 3 for them | chapter by chapter with play tests; D-28, Q-08 |
 | Mission tests | `packages/game_scenarios/test` holds 1,410 tests (3,844 lines, 2,855 lines of helpers). They describe the missions against the script AI: no way past the army, no win without a plan, stars, saves. On the trial 146 fail, in at least 68 missions; 99 tests with all `guard` sides on their posts | part of the rework of each mission (stages 6 and 7) |
 | Autopilots of the app | Harvest, march and worker autopilots use `MapScan` and the flood question directly | engine rules (D-24), stage 2 |
@@ -1583,9 +1573,7 @@ one place:
 | Length of the quiet start and the distance that ends it | 8 rounds, 5 tiles | 6.3 |
 | Enemies hold their fire during the quiet start | yes | D-23 |
 | Who changes the AI later repairs the missions it moves; more than 3 are the owner's decision | yes | K-13 |
-| The level of the enemies can be changed in a running mission | yes, as in every other game; not to the Adaptive AI, and the style stays | D-34, 6.2.4 |
-| On Easy and Very easy enemies without an order stay on their posts | yes, or the lower level hardly helps | D-34, 6.2.4 |
-| Stars on a lower level | count like on any other | D-34 |
+| The level of the enemies can be changed in a running mission | yes, exactly as today | D-37 (decided) |
 | Converted missions reach the players all at once, after the owner has played them, or chapter by chapter | all at once, collected on a branch until then | 16, K-14 |
 | May the files under `agents/neural/` be moved, and one line pass the directive on? | yes, the network itself stays as it is | Q-01 |
 
@@ -1603,7 +1591,7 @@ All questions:
 | Q-08 | What do the sides do that only stand guard today, when their mission is converted? | (a) free after the quiet start / (b) free, but at most 3 tiles from their post / (c) on their post: they strike what they reach, but **do not step towards** an enemy one tile out of reach, as today | (a) as the rule, (c) where the story needs a garrison that stays or the mission becomes too hard. It follows what the owner said: enemies react as on the free map (D-02), harder missions are accepted, and more holding is the means to adapt them (D-28). Missions that need rework if *all* guards did the same: (a) 61, (b) 59, (c) 46. Whom a unit strikes, and how, is the same code in all of them | with the Go | Recommended; holds unless the owner objects |
 | Q-09 | Should the change for sides without a city (6.5, point 1) also hold in the free game? | missions only / everywhere | Missions only. An *enemy* without a city is attacked in the free game already: in 24 games 9 sides lost their last city while they still had an army; 8 were gone within 3 rounds, one when its 15 rounds were over. The change is about how a side *itself* plays without a city; in those games it made no difference | – | Answered by the owner: missions only, D-20 |
 | Q-10 | Very easy and Easy overlook an enemy beside them, far from their own buildings. What to do? | (a) missions from Medium up (D-21) / (b) correct it in the AI for every game: these levels also strike an enemy within 2 tiles | (b), as a small pull request of its own that needs no other stage (stage 0). The code describes this level as "hits the nearest enemy in reach", so it is a fault. Turns without an attack: in missions 58 and 56 % → 6 %, in the free game 7 and 8 % → 6 and 4 %. Easy did not get stronger against its old self (49.9 % of the cities, ± 1.6, 80 games). To be measured properly before it is merged. D-21 then only excludes the Adaptive AI | – | Answered by the owner: (b), D-30 |
-| Q-11 | How does "More → AI difficulty" look in a mission (D-34)? | the window as it is, without the Adaptive AI / the same, with the level the mission intends marked / offered on the defeat screen too ("try again, easier") | the second, and look at the third: the moment somebody needs it is the defeat. The UX expert decides with screens | stage 6 | Open |
+| Q-11 | How does "More → AI difficulty" look in a mission? | – | – | – | Decided: as today (D-37) |
 
 ## 16. Implementation plan
 
@@ -1616,10 +1604,10 @@ One line of work (D-26). The owner plays the finished whole at the end; the pilo
 | 2 Untangle | The port; engine data out of `agents/`; `MapScan`, floods, points, statistics and the end of a round down to the rules (D-24, D-29); one owner for settings; the six cuts inside the AI; layers in `tool/arch` (for the AI a table of file names for the time being); list of static state | the test in `tool/arch` finds no upward import and no cycle inside the AI; `models`, `rules` and `commands` import nothing from above; `default_players.dart` is the only engine file that imports `agents/` (the two public exports stay until stage 3); nothing under `neural/` has changed | any game | 1 |
 | 3 Package | `packages/game_ai` with everything of `agents/`, the script AI included; `ai_support.dart`; `services/computer_players.dart` in the app, screens ask it; tests and tools follow; `TurnOrchestrator` becomes `CentralPlayers`; install lines, CI, `docs/ai`, all rules of 11.1 in `tool/arch` | all jobs green; `agents/` and `default_players.dart` are gone; no screen imports `game_ai`; network golden test unchanged | any game; content of `neural/` | 2, Q-01 |
 | 4 Shared target choice | `Engagement` out of `MilitaryModule` | same moves, or few and explained (D-35); speed (N-04) | strength of any level | 3 |
-| 5 Orders | `OrderRules`, `until`, briefs, two conditions, `AiDirective`, `UnitLock`, the session as the only door (D-31), `DirectedTurn`, `OrderExecutor`, `March`, `fieldArmy`, `SeatRole.directed` (Medium by default, no head start, no economy), `Campaign.isOutdated`; `Land` goes. No mission uses them. The combat autopilot switches to the directive. | expectation tests, parity test, order table test, lock test; **overall acceptance of the free game** (17) | strength of any level | 4, 0 |
-| 6 Pilot | Three missions: The Persian Gates (`alexander_05`, fog, fortress with a city), Prague (`frederick_06`, sallies), Vimy Ridge (`foch_05`, fog, trenches) | model solutions win with the same stars; idle player never wins; all of `packages/game_scenarios/test` green, every changed test named in the pull request; N-03. Two of the three have fog: look at scouts and lookouts of a side that sees everything (`fogOfWar` stays on in the state). On Very easy the blunt test player wins each pilot (D-34). If orders and pieces (D-28) cannot save a pilot, the work stops and the owner is asked | free game, other missions | 5 |
-| 7 Chapters | One pull request per chapter, in the order of play, each with a short report of what became harder and what was adapted | as stage 6 for each mission; the 12 missions with an early attack (6.3) are looked at one by one; finales by N-03; at the end the **overall acceptance** of everything (17) | free game, finished chapters | 6 |
-| 8 Clean up | Delete `ScriptedAgent`, `SeatRole.assault/guard` as playable roles, `sally`, unused triggers | no reference left; old saves get the message; **the owner has played it** before it is released | any game | 7 |
+| 5 Orders | `OrderRules`, `until`, briefs, two conditions, `AiDirective`, `UnitLock`, the session as the only door (D-31), `DirectedTurn`, `OrderExecutor`, `March`, `fieldArmy`, `SeatRole.directed` (Medium by default, no head start, no economy), `Campaign.isOutdated`; `Land` goes. No mission uses them. The combat autopilot switches to the directive. | expectation tests, parity test, order table test, lock test | strength of any level | 4, 0 |
+| 6 Pilot | Three missions: The Persian Gates (`alexander_05`, fog, fortress with a city), Prague (`frederick_06`, sallies), Vimy Ridge (`foch_05`, fog, trenches) | model solutions win with the same stars; idle player never wins; all of `packages/game_scenarios/test` green, every changed test named in the pull request; N-03. Two of the three have fog: look at scouts and lookouts of a side that sees everything (`fogOfWar` stays on in the state). If orders and pieces (D-28) cannot save a pilot, the work stops and the owner is asked | free game, other missions | 5 |
+| 7 Chapters | One pull request per chapter, in the order of play, each with a short report of what became harder and what was adapted | as stage 6 for each mission; the 12 missions with an early attack (6.3) are looked at one by one; finales by N-03 | free game, finished chapters | 6 |
+| 8 Clean up | Delete `ScriptedAgent`, `SeatRole.assault/guard` as playable roles, `sally`, unused triggers | no reference left; old saves get the message; the **overall acceptance** of everything (17), at its end **the owner has played it**, before it is released | any game | 7 |
 
 "Any game" under "must not change" is the aim; single moves that change are weighed by D-35.
 
@@ -1697,21 +1685,21 @@ The point of no return is stage 8: after it a mission cannot go back to the scri
 
 ## 17. Test and validation plan
 
-**Overall acceptance (D-35).** Twice: the free game after stage 5, before the missions are touched, and everything after stage 7. "It roughly fits" means:
+**Overall acceptance (D-35).** Once, at the very end: when the AI is rebuilt **and** all missions are converted (after stage 8, before
+the branch goes into `main`). Until then the comparison in CI and the tests of each slice are the only watch over the free game. "It roughly fits" means:
 
 | What | How | Fits when |
 |---|---|---|
 | Strength | the state before stage 1 and the new one play the same 40 maps, level against level, with fog, 1000 rounds ([`docs/ai/measuring.md`](../../ai/measuring.md)) | the order of the levels is the same, and no gap has moved by more than the error of the measurement |
 | Manner of play | the same games: cities, technologies and wars at rounds 50, 100 and 200; one game each with Rusher, Turtle and Raider, Europe and the autopilot "Full" | no figure stands out; each noticeable one is explained |
 | Speed | N-04 against the state before stage 1 | at most 15 % slower |
-| Missions (second time only) | all model solutions, blunt and idle players; finales by N-03 | as stage 7 demands |
+| Missions | all model solutions, blunt and idle players; finales by N-03 | as stage 7 demands |
 | Feel | the owner plays | the owner says so |
 
 - Unit tests:
   - `OrderRules`: first match, groups, `when`, `until` before and after the latch (no AI needed).
   - Over all missions: ids of orders are unique; no implied trigger holds in the first state; every `Fired` names an existing trigger.
-  - Level in a running mission (D-34): one side and all; the style stays; the Adaptive AI is refused; on Easy a free side stands from the next turn on, on
-    Medium it goes free again; after loading the chosen level still holds.
+  - Level changed in a running mission (D-37): it holds from the next turn on, and after loading.
   - `SideStruck`, `EnemyNear`: own and foreign allies, stealth unit, damaged wall, own march into the enemy.
   - `OrderExecutor`: a table test, one small map per row of 6.2.2 and per special case of 21.3.
   - `UnitLock`: every command type with a locked unit, a locked passenger, a locked aircraft on a carrier; through `AgentSession`,
@@ -1731,14 +1719,15 @@ The point of no return is stage 8: after it a mission cannot go back to the scri
     technologies, the same `fieldArmy`. One more pair has technologies but no library and writes down the difference the engine makes (R-02). Both
     arms run the same code, so this test does not prove that the behaviour is right (the expectations do). It stops a later special case for missions.
   - Engine data: every offered level has dials; `allowsPlaystyle` and handicap agree with the profile.
-- Determinism and replay checks: three sets of today plus Hard with Very hard, missions and the combat autopilot; the same game twice; loading in the middle of a mission
+- Determinism and replay checks: three sets of today plus Hard with Very hard, missions and the combat autopilot; the same game twice; loading in the
+  middle of a mission
   gives the same directives; network golden tests (`features_golden_test.dart`, `tool/neural_golden.dart`); no unseeded randomness (it would
   show in "the same game twice").
 - Architecture (`tool/arch`, each rule of 11.1 with a test that breaks it on purpose): the layers of the engine, the AI's one library, the files of the
   app that may know the AI, the layers inside the AI. A test in the app draws the diplomacy window with made-up answers, without `game_ai`.
 - Balance and AI tournaments: stage 0 (done) and the overall acceptance above. Missions: the three
   test players of the trial (model solution, blunt, idle) before and after each conversion, and the whole suite of `packages/game_scenarios/test`.
-- UI checks (screenshots, devices): only "AI difficulty" in a mission (Q-11), with the UX expert. The app tests run in CI.
+- UI checks (screenshots, devices): none, no screen changes. The app tests run in CI.
 - Acceptance criteria (how we know the concept works in play):
   - The owner plays the finished campaign and finds the enemies react as on the free map.
   - No enemy opens the battle in the first 8 rounds while the player keeps away, unless an order says so.
@@ -1816,12 +1805,14 @@ final review changed the order, and D-26 changed it again.
 | 2026-12-29 | AI reviewer 6 | minor points | Backend without tests, install lines, `issue` as a door nobody can override, constant directive, folder of the port, fog flag, `EnemyNear`, `rival` sides, sixth app file | Accepted (6.1, 6.2.5, 11.3, 11.4, 13, 16) |
 | 2026-12-29 | AI reviewer 6, second look | revision | Ready for the Go; five wordings: who may change a level, `EnemyNear` against ADR-004, `ComputerRound` missing in the sequences, "never throws" | Accepted (6.2.4, 11.3, 11.4, 12.1, 12.3) |
 | 2026-12-29 | Owner | level in missions | It should stay possible to change it, so that a mission can be made easier when one is stuck; does anything speak against it? | Nothing serious. D-34 replaces D-33; looked up in the trial that the level alone hardly helps, so lower levels keep to their posts |
-| 2026-12-29 | Owner | proof that nothing broke | Small changes of moves are fine, an overall acceptance at the end is enough; 15 % for the speed, because the machines vary | D-35, D-36; stage 1 smaller, acceptance table in 17 |
+| 2026-12-29 | Owner | proof that nothing broke | Small changes of moves are fine, an overall acceptance at the end is enough; 15 % for the speed, because the machines vary | D-35, D-36; stage 1 smaller, one acceptance at the very end, when the AI and all missions are converted (17) |
+| 2026-12-29 | Owner | level in missions | The switch stays as it is today, nothing special for it | D-37 replaces D-34; Q-11 dropped; the idea with the posts is kept as A-23 |
 
 ## 19. History
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | "AI difficulty" in missions stays exactly as it is (D-37). |
 | 2026-12-29 | Overall acceptance instead of "not one move may change"; 15 % for the speed (D-35, D-36). |
 | 2026-12-29 | The level of the enemies stays changeable in a running mission, and a lower one really helps (D-34). |
 | 2026-12-29 | Review of the whole concept against the whole repository worked in: the port plays one turn, a wider safety net, a number for the speed, fixed levels in missions, rules for the branch, smaller slices for the package. |
