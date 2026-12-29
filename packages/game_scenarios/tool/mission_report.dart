@@ -164,10 +164,17 @@ List<Object> _play(String id, void Function(Bot) policy, int rounds, String piec
       var before = bot.state;
       var after = before;
       mover = null;
+      // With computer players in the game every step is the turn of one of them, and its line must have named it.
+      final computers = before.playerManager.allPlayers.any((p) => p.isAI && !before.isEliminated(p.id));
       for (final step in bot.orchestrator.runAiPlayersSteps(before)) {
         after = step;
         final issued = commands();
         final side = mover;
+        if (side == null && computers) {
+          throw StateError('$id, round ${before.turn}: a computer player moved, but no "[AI] turn" line of the engine '
+              'was recognised. The columns turns, beside and refused would silently be 0: adapt _turnLine of '
+              'tool/mission_report.dart to what TurnOrchestrator prints.');
+        }
         if (side != null && DiplomacyRules.atWar(before, me, side)) {
           turns++;
           if (_enemyBeside(before, side)) {

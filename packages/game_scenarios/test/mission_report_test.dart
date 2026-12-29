@@ -1,9 +1,21 @@
 import 'package:test/test.dart';
 
+import '../tool/mission_report.dart';
 import '../tool/mission_report_compare.dart';
 
-/// The comparison of two tables of the missions (`tool/mission_report.dart compare`).
+/// The table of the missions (`tool/mission_report.dart`): one mission played, and two tables compared.
 void main() {
+  // The turns and the refused commands come from the line the engine prints: a changed line must not go unnoticed.
+  test('a played mission has a line per test player, with the turns of the enemy and what was refused', () {
+    final rows = parseReport('${columns.join(',')}\n${playMission('foundations_03').join('\n')}\n')['foundations_03']!;
+    expect(rows.keys, ['solution', 'blunt', 'idle']);
+    for (final row in rows.values) {
+      expect(int.parse(row['turns']!), greaterThan(0));
+      expect(int.parse(row['turns_beside']!), greaterThan(0));
+      expect(int.parse(row['refused']!), greaterThan(0));
+    }
+  });
+
   String line(String mission, String player,
           {String result = 'won', int stars = 3, int? hit, int errors = 0, int ms = 100}) =>
       [mission, 'one', player, result, stars, 10, 2, hit ?? '', 9, 4, 1, 8, 3, errors, 5, 'you=4/0;foe=8/1', ms].join(',');
