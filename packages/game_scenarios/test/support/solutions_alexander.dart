@@ -24,7 +24,12 @@ final Map<String, Policy Function()> alexanderSolutions = {
         army(bot, stage == 'cross' ? at(17, 6) : stage == 'horse' ? (member(bot, 'horse') ?? at(19, 6)) : at(30, 11));
       },
   'alexander_03': () => (bot) {
-        army(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9));
+        // The army waits before the narrows for the first rounds, so that their line has to come through to it.
+        if (_stage(bot) == 'narrows' && bot.state.turn < 5) {
+          stand(bot, at(16, 9));
+        } else {
+          army(bot, _stage(bot) == 'narrows' ? (member(bot, 'line') ?? at(22, 9)) : at(31, 9));
+        }
       },
   'alexander_04': () => (bot) {
         bot.strike();

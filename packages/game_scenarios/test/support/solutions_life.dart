@@ -175,7 +175,7 @@ final Map<String, Policy Function()> lifeSolutions = {
         var goal = at(24, 20);
         if (o.stage == 'camp') {
           goal = at(40, 15);
-        } else if (o.fired.contains('bogud') && bot.state.turn > 10) {
+        } else if (o.fired.contains('bogud') && bot.state.turn > 14) {
           final foe = nearestFoe(bot, at(22, 15));
           if (foe != null) goal = foe;
         }
