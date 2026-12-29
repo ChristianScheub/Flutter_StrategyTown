@@ -24,11 +24,11 @@ final hannibalOxen = mission(
       ...block(UnitType.soldierTroop, 8, 6, 16, width: 4), ...block(UnitType.rider, 13, 6, 8, width: 2),
       ...block(UnitType.archer, 6, 6, 4), ...block(UnitType.farmer, 8, 13, 4, width: 2, tag: 'oxen'),
     ], techs: punicTechs, stock: stock(food: 4400)),
-    scripted('rome', 'Men of Fabius', SeatRole.guard, [
+    directed('rome', 'Men of Fabius', [
       library(36, 4), house(37, 11),
       ...block(UnitType.legionary, 26, 6, 6, width: 3, tag: 'pass'), ...block(UnitType.legionary, 30, 6, 8, width: 2, tag: 'pass'),
       ...block(UnitType.legionary, 29, 15, 6, width: 2, tag: 'second'),
-    ], romanTechs),
+    ], techs: romanTechs, otherwise: const Stand()),
   ],
   wars: warWith(['rome']),
   objectives: Objectives(

@@ -26,15 +26,15 @@ final hannibalAlps = mission(
       ...block(UnitType.soldierTroop, 5, 10, 12, width: 3), ...block(UnitType.rider, 8, 10, 4), ...block(UnitType.archer, 4, 10, 3),
       ...block(UnitType.warElephant, 2, 14, 4, width: 4), ...block(UnitType.farmer, 2, 9, 2, width: 2),
     ], techs: punicTechs, stock: stock(food: 5200)),
-    scripted('tribes', 'Mountain tribes', SeatRole.guard, [
+    directed('tribes', 'Mountain tribes', [
       house(24, 10),
       // Four ambushes, in sight from the start.
       troop(18, 11, 'first'), troop(18, 12, 'first'), troop(19, 11, 'first'), troop(19, 12, 'first'), bowman(20, 11, 'first'), bowman(20, 12, 'first'),
       troop(21, 4, 'long'), troop(21, 5, 'long'), troop(22, 4, 'long'), bowman(23, 4, 'long'),
       troop(30, 11, 'second'), troop(30, 12, 'second'), troop(30, 13, 'second'), troop(31, 11, 'second'), bowman(32, 12, 'second'), bowman(32, 13, 'second'),
       troop(37, 8, 'third'), troop(37, 9, 'third'), troop(37, 16, 'third'), troop(37, 17, 'third'), bowman(38, 8, 'third'), bowman(38, 17, 'third'),
-    ]),
-    scripted('town', 'Taurini', SeatRole.guard, [house(42, 12)]),
+    ], otherwise: const Stand()),
+    directed('town', 'Taurini', [house(42, 12)], otherwise: const Stand()),
   ],
   wars: warWith(['tribes']),
   objectives: Objectives(

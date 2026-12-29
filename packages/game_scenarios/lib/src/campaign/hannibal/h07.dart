@@ -23,11 +23,11 @@ final hannibalTrebia = mission(
       ...block(UnitType.soldierTroop, 14, 9, 12, width: 2), ...block(UnitType.rider, 17, 4, 6, width: 2),
       ...block(UnitType.archer, 13, 10, 4), ...block(UnitType.warElephant, 16, 11, 4),
     ], techs: punicTechs, stock: stock(food: 6500)),
-    scripted('rome', 'Army of Sempronius', SeatRole.guard, [
+    directed('rome', 'Army of Sempronius', [
       library(40, 4), house(38, 11),
       ...block(UnitType.legionary, 30, 8, 18, width: 3, tag: 'rome'), ...block(UnitType.archer, 34, 8, 6, width: 1, tag: 'rome'),
       ...block(UnitType.rider, 30, 3, 6, width: 3, tag: 'rome'),
-    ], romanTechs, 99999),
+    ], techs: romanTechs, otherwise: const Stand()),
   ],
   wars: warWith(['rome']),
   objectives: Objectives(

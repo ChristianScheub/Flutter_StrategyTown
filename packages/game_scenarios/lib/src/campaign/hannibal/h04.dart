@@ -22,11 +22,11 @@ final hannibalRhone = mission(
       ...block(UnitType.soldierTroop, 11, 11, 8, width: 2), ...block(UnitType.rider, 9, 3, 4, width: 2),
       ...block(UnitType.archer, 13, 12, 3), ...block(UnitType.warElephant, 7, 16, 4, width: 2),
     ], techs: punicTechs, stock: stock(food: 4600)),
-    scripted('volcae', 'Volcae', SeatRole.guard, [
+    directed('volcae', 'Volcae', [
       house(28, 13),
       ...block(UnitType.soldierTroop, 21, 11, 14, width: 2, tag: 'bank'), ...block(UnitType.archer, 23, 12, 4, tag: 'bank'),
       ...block(UnitType.soldierTroop, 25, 10, 6, tag: 'rear'),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['volcae']),
   objectives: Objectives(
@@ -50,7 +50,6 @@ final hannibalRhone = mission(
     ],
     orders: const [
       Order('volcae', Assault(), groups: {'rear'}, when: Fired('flank')),
-      Order('volcae', Hold(Area(20, 10, 24, 18)), groups: {'bank'}),
     ],
     defeat: const [commanderLost, Not(Units(types: {UnitType.warElephant}))],
     roundLimit: 60,

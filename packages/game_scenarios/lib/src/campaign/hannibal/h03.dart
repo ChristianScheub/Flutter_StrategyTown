@@ -25,12 +25,12 @@ final hannibalGaul = mission(
       ...block(UnitType.soldierTroop, 5, 7, 8, width: 2), ...block(UnitType.rider, 7, 9, 4), ...block(UnitType.archer, 4, 8, 3),
       ...block(UnitType.warElephant, 4, 13, 2),
     ], techs: punicTechs, stock: stock(food: 3800)),
-    scripted('hostile', 'Upper valley tribe', SeatRole.guard, [
+    directed('hostile', 'Upper valley tribe', [
       house(24, 4), ...block(UnitType.soldierTroop, 22, 5, 8, width: 4, tag: 'tribe'),
-    ]),
-    scripted('friend', 'Lower valley tribe', SeatRole.guard, [
+    ], otherwise: const Stand()),
+    directed('friend', 'Lower valley tribe', [
       house(_chief.x, _chief.y), ...block(UnitType.soldierTroop, 24, 16, 8, width: 4, tag: 'allies'),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['hostile']),
   objectives: Objectives(

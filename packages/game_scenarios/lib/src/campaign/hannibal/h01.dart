@@ -24,12 +24,12 @@ final hannibalOath = mission(
       unit(UnitType.commander, 6, 10),
       ...block(UnitType.soldierTroop, 7, 8, 8, width: 2), ...block(UnitType.rider, 9, 8, 3), ...block(UnitType.archer, 6, 7, 2, width: 2),
     ], techs: punicTechs, stock: stock(food: 700)),
-    scripted('near', 'Near hill village', SeatRole.guard, [
+    directed('near', 'Near hill village', [
       house(_near.x, _near.y), ...block(UnitType.soldierTroop, 11, 6, 6, width: 3, tag: 'near'),
-    ]),
-    scripted('far', 'Far hill village', SeatRole.guard, [
+    ], quietRounds: 0, otherwise: const Stand()),
+    directed('far', 'Far hill village', [
       house(_far.x, _far.y), ...block(UnitType.soldierTroop, 26, 12, 8, width: 4, tag: 'far'),
-    ]),
+    ], otherwise: const Stand()),
   ],
   wars: warWith(['near', 'far']),
   objectives: Objectives(

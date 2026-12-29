@@ -27,11 +27,11 @@ final hannibalTrasimene = mission(
       ...block(UnitType.soldierTroop, 29, 3, 6, width: 6), ...block(UnitType.archer, 16, 4, 3, width: 3),
       ...block(UnitType.archer, 26, 4, 3, width: 3), ...block(UnitType.rider, 2, 5, 8, width: 2),
     ], techs: punicTechs, stock: stock(food: 5200)),
-    scripted('rome', 'Army of Flaminius', SeatRole.guard, [
+    directed('rome', 'Army of Flaminius', [
       library(43, 4), tower(_west.x, _west.y), tower(_middle.x, _middle.y), tower(_east.x, _east.y),
       ...block(UnitType.legionary, 3, 12, 14, width: 7, tag: 'column'),
       ...block(UnitType.soldierTroop, 11, 12, 6, width: 3, tag: 'column'), ...block(UnitType.rider, 15, 12, 4, width: 2, tag: 'column'),
-    ], romanTechs, 99999),
+    ], techs: romanTechs, quietRounds: 0, otherwise: const Stand()),
   ],
   wars: warWith(['rome']),
   objectives: Objectives(

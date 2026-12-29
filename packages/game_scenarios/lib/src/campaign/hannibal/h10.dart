@@ -39,16 +39,16 @@ final hannibalCannae = mission(
       ...block(UnitType.rider, 16, 3, 12, width: 6), ...block(UnitType.rider, 16, 23, 10, width: 5),
       ...block(UnitType.archer, 13, 10, 6),
     ], techs: punicTechs, stock: stock(food: 14500)),
-    scripted('numidians', 'Numidians', SeatRole.assault, [
+    directed('numidians', 'Numidians', [
       ...block(UnitType.rider, 24, 23, 8, width: 4),
-    ], const {}, 99999),
-    scripted('rome', 'Paullus and Varro', SeatRole.guard, [
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('rome', 'Paullus and Varro', [
       library(43, 4), house(43, 13),
       ...block(UnitType.legionary, 24, 8, 48, width: 4, tag: _legions),
       ...block(UnitType.archer, 30, 8, 10, width: 1, tag: _bows),
       ...block(UnitType.rider, 28, 3, 3, width: 3, tag: _horse), ...block(UnitType.rider, 28, 24, 3, width: 3, tag: _horse),
       unit(UnitType.commander, 36, 13, _consul),
-    ], romanTechs, 99999),
+    ], techs: romanTechs, quietRounds: 0, otherwise: const Stand()),
   ],
   wars: const [War([you, 'rome']), War(['numidians', 'rome'])],
   alliances: const [Alliance([you, 'numidians'])],
