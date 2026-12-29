@@ -137,4 +137,12 @@ void main() {
     expect(session.issue(MoveUnit(me, 'soldier', pos(1, 2))).error, ActionError.borderClosed);
     expect(sent, 0);
   });
+
+  test('a stack of a session with permits of its own asks about each unit and ends at the refused one', () {
+    final session = PlayerSession(_world(), me,
+        permits: (s, command) => command is MoveUnit && command.unitId == 'rider2' ? ActionError.cannotAct : null);
+    expect(session.batches, isFalse);
+    expect(session.moveAlike(['rider1', 'rider2'], pos(2, 3)), 1);
+    expect(session.real.units.firstWhere((u) => u.id == 'rider2').position, pos(2, 2));
+  });
 }

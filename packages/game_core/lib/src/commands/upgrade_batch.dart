@@ -19,7 +19,7 @@ abstract interface class UpgradeHost {
   GameState get state;
   String get playerId;
 
-  /// Whether commands go straight into [real], so that a batch may write there.
+  /// Whether commands are permitted and sent as usual, so that a batch may write into [real].
   bool get batches;
   bool Function(GameCommand, String?)? get allowsPurchase;
   Map<String, int> get accepted;
@@ -33,8 +33,8 @@ abstract interface class UpgradeHost {
 /// recording as one [UpgradeBuilding] each, which copy the whole list (and patch
 /// the territory) every time.
 ///
-/// The way to it is [UpgradeHost], which the session of a turn is: a host whose commands go elsewhere ([batches] false)
-/// gets one command each.
+/// The way to it is [UpgradeHost], which the session of a turn is: a host that permits or sends its own way
+/// ([UpgradeHost.batches] false) gets one command each.
 ///
 /// [upgrade] pays at once (the session's stores are those after it), the
 /// buildings change at [commit]: until then ask [building] for one, not the

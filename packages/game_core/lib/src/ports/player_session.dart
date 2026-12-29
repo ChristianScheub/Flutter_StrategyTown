@@ -99,9 +99,10 @@ final class PlayerSession implements UpgradeHost {
     return result;
   }
 
-  /// Whether commands go straight into [real] ([usualSend]); only then may many be applied at once.
+  /// Whether commands are permitted and sent as usual ([usualPermits], [usualSend]); only then may many be applied at
+  /// once, without asking about each and writing straight into [real].
   @override
-  bool get batches => _send == null;
+  bool get batches => _permits == null && _send == null;
 
   /// The rule-based player may protect a research payment during its turn.
   /// Check before execution so a refused purchase consumes no ids.
@@ -115,7 +116,7 @@ final class PlayerSession implements UpgradeHost {
   /// have moved; the others are left to the caller.
   int moveAlike(List<String> unitIds, Position target) {
     if (unitIds.isEmpty) return 0;
-    // A session that sends its own way gets one command for each.
+    // A session that permits or sends its own way gets one command for each.
     if (!batches) {
       var sent = 0;
       while (sent < unitIds.length && move(unitIds[sent], target)) {
