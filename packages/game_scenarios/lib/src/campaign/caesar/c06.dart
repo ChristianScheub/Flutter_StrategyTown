@@ -22,7 +22,8 @@ final caesarRubicon = mission(
       unit(UnitType.commander, 3, 10), ...block(UnitType.legionary, 4, 7, 5), ...block(UnitType.legionary, 5, 7, 5),
       ...block(UnitType.rider, 6, 8, 4),
     ], techs: romanTechs, stock: stock(wood: 200, stone: 100, iron: 100, food: 2600)),
-    scripted('pompeians', 'Pompeians', SeatRole.guard, [
+    // Small posts in the towns: they do not march out.
+    directed('pompeians', 'Pompeians', [
       // Open towns of houses, walked into; Corfinium is a town centre with a garrison.
       house(14, 10), house(15, 10), house(20, 11), house(28, 8), house(34, 12),
       city(26, 13, level: 2), ...block(UnitType.soldierTroop, 24, 12, 4, width: 2, tag: 'corfinium'),
@@ -31,7 +32,7 @@ final caesarRubicon = mission(
       ...block(UnitType.soldierTroop, 30, 10, 2), ...block(UnitType.soldierTroop, 36, 10, 2),
       harbour(40, 10), ...block(UnitType.soldierTroop, 38, 9, 4, width: 2, tag: 'port'),
       // Enough for the garrisons; a taken town hands its store to the player.
-    ], const {}, 9999),
+    ], stock: const {ResourceType.food: 9999}, otherwise: const Stand()),
   ],
   wars: warWith(['pompeians']),
   objectives: Objectives(
