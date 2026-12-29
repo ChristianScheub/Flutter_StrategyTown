@@ -39,6 +39,8 @@ export 'src/learning/notifier_dials.dart';
 export 'src/memory/ai_memory.dart';
 export 'src/memory/air_intel.dart';
 export 'src/memory/fort_memory.dart';
+export 'src/memory/hunt_memory.dart';
+export 'src/memory/planner_memory.dart';
 export 'src/modules/ai_module.dart';
 export 'src/modules/army/front_builder.dart';
 export 'src/modules/army/military_module.dart';

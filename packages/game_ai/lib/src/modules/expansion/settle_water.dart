@@ -50,9 +50,9 @@ base class SettleWater extends AiModule {
   /// Whether the land my cities stand on is a small one without resources
   /// to live from (worked out again with the land).
   bool poor(LandSet land) {
-    if (mem.homePoorTurn == mem.huntLandTurn) return mem.homePoor;
-    mem.homePoorTurn = mem.huntLandTurn;
-    if (land.length > smallLand) return mem.homePoor = false;
+    if (mem.hunt.homePoorTurn == mem.hunt.landTurn) return mem.hunt.homePoor;
+    mem.hunt.homePoorTurn = mem.hunt.landTurn;
+    if (land.length > smallLand) return mem.hunt.homePoor = false;
     var wood = 0, ore = 0, all = 0;
     for (final k in land.keys) {
       final t = s.state.map.getTileAt(k ~/ 32768 - 16384, k % 32768 - 16384);
@@ -68,7 +68,7 @@ base class SettleWater extends AiModule {
       }
       all++;
     }
-    return mem.homePoor = all < minResources || wood == 0 || ore == 0;
+    return mem.hunt.homePoor = all < minResources || wood == 0 || ore == 0;
   }
 
   /// Settlers of mine on my land that have no site and no way to go (on
@@ -92,7 +92,7 @@ base class SettleWater extends AiModule {
       AiExperiment.on(name) &&
       ((_waiting(land) && idle(v, land).isNotEmpty) || _aboard(v));
 
-  bool _waiting(LandSet land) => poor(land) || mem.noSiteRounds(s.state.turn) >= waitRounds * mem.knobs.seaPace;
+  bool _waiting(LandSet land) => poor(land) || mem.hunt.noSiteRounds(s.state.turn) >= waitRounds * mem.knobs.seaPace;
 
   /// The free land over the water the settlers go to, or null when none
   /// waits or none is known. A site on land that can be walked to (a bridge
@@ -102,16 +102,16 @@ base class SettleWater extends AiModule {
     final expansion = ExpansionModule(t);
     bool ok(Position p) =>
         expansion.siteOk(p, v) &&
-        !mem.settleBad.any((q) => q.manhattanDistance(p) <= 2) &&
+        !mem.hunt.settleBad.any((q) => q.manhattanDistance(p) <= 2) &&
         !mem.settleTargets.values.any((t) => t.manhattanDistance(p) < ExpansionModule.minDistToOwnCity);
-    var site = mem.settleSite;
+    var site = mem.hunt.settleSite;
     if (site == null || !ok(site)) {
       site = null;
       final turn = s.state.turn;
-      if (turn - mem.settleSiteTurn < _every) return null;
-      mem.settleSiteTurn = turn;
+      if (turn - mem.hunt.settleSiteTurn < _every) return null;
+      mem.hunt.settleSiteTurn = turn;
       site = _nearest(v, land, ok);
-      mem.settleSite = site;
+      mem.hunt.settleSite = site;
     }
     if (site == null) return null;
     if (!land.contains(key(site.x, site.y))) {
@@ -122,8 +122,8 @@ base class SettleWater extends AiModule {
     // Land that can be walked to: the settlers walk there.
     for (final u in idle(v, land)) {
       if (PathFinder.path(s.state, u, site, maxNodes: 40000) == null) {
-        mem.settleBad.add(site);
-        mem.settleSite = null;
+        mem.hunt.settleBad.add(site);
+        mem.hunt.settleSite = null;
         return null;
       }
       mem.settleTargets[u.id] = site;

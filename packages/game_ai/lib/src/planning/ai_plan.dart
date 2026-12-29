@@ -289,13 +289,13 @@ class AiPlan {
         byLand ??
         (profile.coordination.atLeast(Coordination.gathered) && AiExperiment.on('campaign') && targetOwnerEarly != null
             ? campaignTargetOf(v, targetOwnerEarly,
-                keep: AiExperiment.on('stickyCampaign') ? mem.lastCampaign : null, skip: {...unreachable, ...shut})
+                keep: AiExperiment.on('stickyCampaign') ? mem.planner.lastCampaign : null, skip: {...unreachable, ...shut})
             : null);
     // Next logic: the city chosen stays the goal while it is still the rival's
     // and no other one is clearly better. The cost of each city is measured
     // from where the army stands, which moves as it marches: two cities of
     // about the same cost took turns as the goal, and the army walked to and fro.
-    mem.lastCampaign = campaign;
+    mem.planner.lastCampaign = campaign;
     final siegeTarget = (targetOwnerEarly == null || probe == null)
         ? null
         : campaign ?? v.attackTargetOf(targetOwnerEarly, probe.position);
@@ -304,14 +304,14 @@ class AiPlan {
     Building? breach;
     if (siegeTarget != null && probe != null) {
       final key = '${siegeTarget.x},${siegeTarget.y}';
-      final cached = mem.breachCache[key];
+      final cached = mem.planner.breachCache[key];
       final wall = cached?.$2 == null ? null : v.enemyBuildingById(cached!.$2!);
       final stillThere = cached?.$2 == null || wall != null;
       if (cached != null && v.turn - cached.$1 < 3 && stillThere) {
         breach = wall;
       } else {
         breach = v.findBreach(probe, siegeTarget);
-        mem.breachCache[key] = (v.turn, breach?.id);
+        mem.planner.breachCache[key] = (v.turn, breach?.id);
       }
     }
     final siegeNeed = siegeTarget == null ? 0 : v.siegeNeed(breach?.position ?? siegeTarget);
@@ -374,11 +374,11 @@ class AiPlan {
     // Once under way it goes on while 60% of it is left: stopping halfway
     // wastes everything already spent on the breach.
     final signature = v.myCities.length * 1000 + v.enemyCities.length;
-    if (signature != mem.citySignature) {
-      mem.citySignature = signature;
-      mem.citiesChangedTurn = turn;
+    if (signature != mem.planner.citySignature) {
+      mem.planner.citySignature = signature;
+      mem.planner.citiesChangedTurn = turn;
     }
-    final bold = mem.impatience(turn);
+    final bold = mem.planner.impatience(turn);
     // Next logic: an army out of sight is not gone. What was seen of the
     // rival's army is remembered and fades slowly; without this a big enemy
     // army that left the view made an attack look safe, the next sight of it
@@ -386,9 +386,9 @@ class AiPlan {
     double? knownDefence;
     if (AiExperiment.on('remember') && targetOwner != null) {
       final seen = v.defenceOf(targetOwner, towers: false);
-      final last = mem.seenDefence[targetOwner];
+      final last = mem.planner.seenDefence[targetOwner];
       final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
-      if (seen >= remembered) mem.seenDefence[targetOwner] = (turn, seen);
+      if (seen >= remembered) mem.planner.seenDefence[targetOwner] = (turn, seen);
       knownDefence = max(seen, remembered);
     }
     // Taking a capital back does not wait for the safest odds: the countdown runs.
@@ -397,7 +397,7 @@ class AiPlan {
     final attackReady = _attackReady(
             v, targetOwner, profile, mem.attackPenalty - bold + k.attackBoldness - urgency, need, campaign,
             known: knownDefence) ||
-        (mem.lastPhase == AiPhase.attack.name &&
+        (mem.planner.lastPhase == AiPhase.attack.name &&
             _attackReady(v, targetOwner, profile, -bold + k.attackBoldness - urgency, (siegeNeed * 0.6).round(), campaign,
                 known: knownDefence));
     final wantsExpansion = turn >= 6 &&
@@ -428,15 +428,15 @@ class AiPlan {
     // answered, only once it has lasted that many rounds (each signal is
     // asked every turn, so a break starts its count again).
     final counter = _counterStrike(v, profile, targetOwner, threatStrength);
-    final fieldWarNow = mem.held('fieldWar', fieldWar, turn, profile.reactionChance);
-    final defendNow = mem.held(
+    final fieldWarNow = mem.planner.held('fieldWar', fieldWar, turn, profile.reactionChance);
+    final defendNow = mem.planner.held(
         'defend',
         (threats.isNotEmpty || posture == Posture.defensive && threat.fightersClose) &&
             !(attackReady && v.armyPower > 2.0 * threatStrength) &&
             !counter,
         turn,
         profile.reactionDefence);
-    final attackNow = mem.held('attack', attackReady || counter, turn, profile.reactionChance);
+    final attackNow = mem.planner.held('attack', attackReady || counter, turn, profile.reactionChance);
 
     AiPhase phase;
     if (cities == 0) {
@@ -461,17 +461,17 @@ class AiPlan {
     // Calm phases do not flip every turn: a phase lasts at least a few turns,
     // unless something urgent (no city, enemies close) decides.
     const urgent = {AiPhase.found, AiPhase.defend};
-    final previous = AiPhase.values.where((p) => p.name == mem.lastPhase).firstOrNull;
+    final previous = AiPhase.values.where((p) => p.name == mem.planner.lastPhase).firstOrNull;
     if (previous != null &&
         previous != phase &&
         !urgent.contains(phase) &&
         !urgent.contains(previous) &&
-        turn - mem.phaseSince < 4) {
+        turn - mem.planner.phaseSince < 4) {
       phase = previous;
     }
-    if (phase.name != mem.lastPhase) {
-      mem.lastPhase = phase.name;
-      mem.phaseSince = turn;
+    if (phase.name != mem.planner.lastPhase) {
+      mem.planner.lastPhase = phase.name;
+      mem.planner.phaseSince = turn;
     }
 
     // A small army must not walk into tower fire: each tower in sight takes
@@ -520,12 +520,12 @@ class AiPlan {
   /// minimum length of a phase, again and again, so it never arrived.
   static bool _keepAttacking(AiMemory mem, AiProfile profile, bool attackReady) {
     if (!AiExperiment.on('stickyAttack')) return false;
-    if (attackReady || mem.lastPhase != AiPhase.attack.name) {
-      mem.attackNotReady = 0;
+    if (attackReady || mem.planner.lastPhase != AiPhase.attack.name) {
+      mem.planner.attackNotReady = 0;
       return false;
     }
-    mem.attackNotReady++;
-    return mem.attackNotReady < stickyRounds;
+    mem.planner.attackNotReady++;
+    return mem.planner.attackNotReady < stickyRounds;
   }
 
   static const stickyRounds = 3;
@@ -541,12 +541,12 @@ class AiPlan {
       counts[u.ownerID] = (counts[u.ownerID] ?? 0) + 1;
     }
     var largest = 0.0;
-    for (final owner in {...counts.keys, ...mem.seenArmies.keys}) {
+    for (final owner in {...counts.keys, ...mem.planner.seenArmies.keys}) {
       if (v.state.diplomacy.status(v.me, owner) == DiplomaticStatus.alliance) continue;
       final seen = (counts[owner] ?? 0).toDouble();
-      final last = mem.seenArmies[owner];
+      final last = mem.planner.seenArmies[owner];
       final remembered = last == null ? 0.0 : last.$2 * pow(rememberFade, turn - last.$1);
-      if (seen >= remembered) mem.seenArmies[owner] = (turn, seen);
+      if (seen >= remembered) mem.planner.seenArmies[owner] = (turn, seen);
       largest = max(largest, max(seen, remembered));
     }
     return largest;
@@ -778,20 +778,20 @@ class AiPlan {
   /// out anew every [landReachEvery] rounds, or when the army moved far.
   static Set<Position> _unreachableCities(AiView v, AiMemory mem, String owner, Position from) {
     final cities = v.citiesOf(owner);
-    final stale = v.turn - mem.landReachTurn >= landReachEvery ||
-        mem.landReachFrom == null ||
-        mem.landReachFrom!.manhattanDistance(from) > 12 ||
-        cities.any((c) => !mem.landReach.containsKey(LandField.tileKey(c.position)));
+    final stale = v.turn - mem.planner.landReachTurn >= landReachEvery ||
+        mem.planner.landReachFrom == null ||
+        mem.planner.landReachFrom!.manhattanDistance(from) > 12 ||
+        cities.any((c) => !mem.planner.landReach.containsKey(LandField.tileKey(c.position)));
     if (stale) {
-      mem.landReachTurn = v.turn;
-      mem.landReachFrom = from;
-      mem.landReach
+      mem.planner.landReachTurn = v.turn;
+      mem.planner.landReachFrom = from;
+      mem.planner.landReach
         ..clear()
         ..addAll(LandField.landReachable(v, from, [for (final c in cities) c.position]));
     }
     return {
       for (final c in cities)
-        if (mem.landReach[LandField.tileKey(c.position)] == false) c.position,
+        if (mem.planner.landReach[LandField.tileKey(c.position)] == false) c.position,
     };
   }
 
@@ -801,10 +801,10 @@ class AiPlan {
   /// can be reached by land (of the [landReachOthers] nearest), worked out
   /// as often as the cities.
   static Position? _reachableBuilding(AiView v, AiMemory mem, String owner, Position from) {
-    if (v.turn - mem.landOtherTurn < landReachEvery && mem.landOtherFrom != null &&
-        mem.landOtherFrom!.manhattanDistance(from) <= 12 &&
-        (mem.landOther == null || v.enemyBuildingsOf(owner).any((b) => b.position == mem.landOther))) {
-      return mem.landOther;
+    if (v.turn - mem.planner.landOtherTurn < landReachEvery && mem.planner.landOtherFrom != null &&
+        mem.planner.landOtherFrom!.manhattanDistance(from) <= 12 &&
+        (mem.planner.landOther == null || v.enemyBuildingsOf(owner).any((b) => b.position == mem.planner.landOther))) {
+      return mem.planner.landOther;
     }
     final others = [
       for (final b in v.enemyBuildingsOf(owner))
@@ -812,10 +812,10 @@ class AiPlan {
     ]..sortSame((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
     final near = others.take(landReachOthers).toList();
     final reach = LandField.landReachable(v, from, near);
-    mem.landOtherTurn = v.turn;
-    mem.landOtherFrom = from;
-    mem.landOther = near.where((p) => reach[LandField.tileKey(p)] == true).firstOrNull;
-    return mem.landOther;
+    mem.planner.landOtherTurn = v.turn;
+    mem.planner.landOtherFrom = from;
+    mem.planner.landOther = near.where((p) => reach[LandField.tileKey(p)] == true).firstOrNull;
+    return mem.planner.landOther;
   }
 
   static const landReachOthers = 30;
