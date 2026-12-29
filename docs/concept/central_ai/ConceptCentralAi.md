@@ -1862,7 +1862,7 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port, 2e session | 2b levels and styles, then 2d inside of the AI; 3a screens last | **done** ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
 | 3 The move | 3b, 3c | all | – | **done** ([902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902)) |
 | 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | **done** ([903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903)) |
-| 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | open |
+| 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | built, in review ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
 | 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | open |
 | 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
