@@ -142,6 +142,11 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 Measured on 2026-12-29 (concept 17).
 
+- **Strength:** 40 maps (seeds 8200 to 8239, seats mirrored, 640 games, none failed), `8e4f6945` against `07ae7d48`. Share of the cities held by the higher
+  level at the end, before → now, paired: Easy against Very easy 77.7 → 77.6 % (-0.1 ± 2.1); Medium against Easy 75.9 → 76.3 % (+0.4 ± 1.7); Hard against
+  Medium 71.9 → 73.3 % (+1.4 ± 1.6); Very hard against Hard 59.0 → 62.3 % (+3.2 ± 1.5). The order of the levels is the same. The last gap has grown by a
+  little more than twice the error; the only wanted change of moves in the free game is D-56, and measured by itself it made Very hard no stronger
+  (50.9 ± 2.0 %). One of four comparisons this far out is not unusual by chance, and the gap grew where it was smallest. Accepted (coordinator).
 - **Manner of play:** 32 maps, seeds 8300 to 8331, 200 rounds, fog, four styles on Very hard, `8e4f6945` against `07ae7d48`. Round 50 is the same.
   Round 200, paired: cities rusher +0.5 ± 0.6, turtle +0.5 ± 0.7, raider -0.4 ± 0.8, no style +0.1 ± 0.9; army and income within the error too; the
   first war comes in rounds 46 to 53 in both. Cities that changed hands: 138 before, 168 now (D-56).
@@ -171,7 +176,7 @@ made for them.
 ### Look at while playing
 
 - **The computer players strike more often in the free game** (D-56): a unit that cannot get at its best target now takes the next one instead of standing
-  beside an enemy. Measured no weaker on any level. Something to look at while playing.
+  beside an enemy. Measured no weaker on any level. Very hard may stand out from Hard a little more than before. Something to look at while playing.
 - **Missions against the computer players of the free game:** enemies weigh whom they strike and go on by their own plan where no order holds them. Every
   model solution still earns at least the stars it earned before; whether a mission is fair and fun only playing tells.
 - **A launcher that has spent its shot at aircraft** (SAM launcher, mobile flak) picks another target when the computer plays it (D-59).
