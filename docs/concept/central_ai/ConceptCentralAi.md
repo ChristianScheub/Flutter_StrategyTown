@@ -616,6 +616,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-46 | 2026-12-29 | Commit `8e4f6945`, the merge of pull request 1, is the state before the rebuild; there is no tag. | The sessions may push branches but no tags, and a tag would only be a second name for the commit. Replaces the tag in D-45, the point in time stays. | Decided (coordinator) |
 | D-47 | 2026-12-29 | The package gets a folder for every layer and every topic in it, tests in the same folders, and a README as its map (11.1, "Folders"). One architecture review by an independent strong reviewer comes before the move. | Owner: a clean build-up and a clear, sensible folder structure, not the chaos of before. Before the move a change of the tree costs nothing, afterwards it is a second move. | Decided (owner); the tree is the coordinator's |
 | D-48 | 2026-12-29 | Inside the package the first level of folders is the **kind** of building block (model, session, perception, memory, analysis, planner, module, agent), the topic comes second. Every kind has one job, a way to be named and things it must not do (11.1, "Kinds of building blocks"). The code is brought to these rules after the move, in commits of its own. | Owner: folders by topic alone are not yet an architecture. Counted at `f23985af`: sorted by kind, one import of all files points upwards, so the kinds are in the code already, only unnamed and mixed. | Decided (owner: by kind); the kinds are the coordinator's proposal until the review |
+| D-49 | 2026-12-29 | `packages/game_ai/README.md` describes the architecture for somebody who has never read this concept (contents in 11.1). It begins with the move and is brought up to the final state in stage 8; the overall acceptance checks it against the code. | Owner: a README that fits, at the end, with the architecture. | Decided (owner); contents by the coordinator |
 
 ## 10. Alternatives considered
 
@@ -828,6 +829,17 @@ packages/game_ai/
 ```
 
 All 70 files of today sorted into this tree: no import points upwards.
+
+**The README of the package** (D-49), short and with links to `docs/ai/` instead of copies of it:
+
+1. What the package is for, and what it is not for (no rules of the game, no screen, no missions).
+2. Picture of the packages: who knows whom, and the one port to the engine.
+3. How to use it: register it at the start, play a turn, level and style; a few lines of code that a test runs.
+4. The kinds of building blocks, with their one job and what they must not do.
+5. One turn from beginning to end, as a sequence diagram: free game, side of a mission, autopilot.
+6. The map of the folders, with the main classes.
+7. Recipes: a new module, a new order for missions, a new style or level, a new question from a screen.
+8. The rules that CI checks, and how to test, compare moves and measure the speed.
 
 - Nothing lies loose in `src/`, no folder holds more than about ten files, a file is called like its main class, tests mirror `lib/src/`.
 - `orders/` imports `modules/combat/` and below, never `modules/empire/`.
@@ -1875,6 +1887,7 @@ roughly fits" means:
 | Missions | all 100: model solutions, blunt and idle players, the tables of all chapters; one save and load in the middle with the same directives after it; no error of an agent; finales by N-03 in the release web build; the message for an outdated save seen once in the real app | as stage 7 demands; the idle player never wins |
 | Texts | briefing, hints and notices of every mission read against its play, in both languages | none says something that does not happen |
 | Look and feel | the coordinator lets converted missions of every chapter play in the real app and looks at the course round by round | enemies strike what stands beside them, nobody stands around without a reason, no error in the log |
+| README of the package | every folder, class, command and rule it names is looked up in the code; its example runs as a test | nothing in it is out of date (D-49) |
 
 - Unit tests:
   - `OrderRules`: first match, groups, `when`, `until` before and after the latch (no AI needed).
@@ -2006,6 +2019,7 @@ final review changed the order, and D-26 changed it again.
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | What the README of the package has to say (D-49). |
 | 2026-12-29 | Kinds of building blocks inside the package, with their rules, what breaks them today and where the idea comes from (D-48, ADR-007). |
 | 2026-12-29 | Folders of the package, and an architecture review before the move (D-47). |
 | 2026-12-29 | The historian is asked when a mission changes what happened (D-44). |
