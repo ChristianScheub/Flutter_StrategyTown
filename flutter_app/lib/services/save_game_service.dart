@@ -250,6 +250,7 @@ class SaveGameService {
         // Written by an app that knows its worlds: whether it still loads is then told without reading it.
         'current': true,
         if (gameState.scenario case final scenario? when scenario.objectives != null) 'mission': scenario.id,
+        if (gameState.scenario?.seats.containsValue(SeatRole.directed) ?? false) 'directed': true,
         'players': gameState.playerManager.playerIds.length,
         if ((levelSummary?.call() ?? '').isNotEmpty) 'level': levelSummary!.call(),
         if (gameState.fogOfWar) 'fog': true,
@@ -296,7 +297,7 @@ class SaveGameService {
       final explored = (gameStateJson['explored'] as List?)?.cast<int>();
       final viewed = switch (gameStateJson['viewed']) { final List<dynamic> v when v.every((n) => n is int) => v.cast<int>(), _ => null };
       // Checked first: reading such a save fails at its map, which says nothing to the player.
-      if (_isRemovedMission(gameStateJson['scenario'])) {
+      if (Campaign.isOutdated(gameStateJson['scenario'])) {
         lastLoadProblem = LoadProblem.removedMission;
         return null;
       }
@@ -321,10 +322,6 @@ class SaveGameService {
     }
   }
   
-  /// Whether [scenario] (of a save) is a mission the campaign no longer has.
-  static bool _isRemovedMission(Object? scenario) =>
-      scenario is Map<String, dynamic> && scenario['objectives'] != null && Campaign.byId(scenario['id'] as String) == null;
-
   /// [jsonDecode], with one `String` for all equal values. The decoder makes a new one for every occurrence, so the
   /// owner of each unit and building was a string of its own, and telling two owners apart meant reading them letter
   /// by letter: a loaded Europe 2020 game played its computer turns about a fifth slower than the same game never
@@ -437,7 +434,9 @@ class SaveGameService {
     final full = FullVersion.access.full;
     if (save['current'] == true && full) {
       final mission = save['mission'];
-      return mission is String && Campaign.byId(mission) == null;
+      if (mission is! String) return false;
+      final now = Campaign.byId(mission);
+      return now == null || Campaign.directedPlayers(now).isNotEmpty != (save['directed'] == true);
     }
     final key = save['key'] as String;
     // (what the full version may play differs, so each is remembered for itself)
@@ -448,7 +447,7 @@ class SaveGameService {
       final stored = await (await SaveStore.instance()).read(key);
       if (stored == null) return false;
       final json = await compute(_decodeStored, stored);
-      var gone = _isRemovedMission(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
+      var gone = Campaign.isOutdated(json['scenario']) || TileMap.isRemovedWorld(json['map'] as Map<String, dynamic>);
       // Nor one that waits for the full version: it was promised to stay.
       gone = gone || (!full && !FullVersion.access.savedGame(GameState.fromJson(json)));
       return _readBefore[seen] = gone;

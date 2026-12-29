@@ -432,6 +432,32 @@ void main() {
       expect([for (final s in (await tester.runAsync(SaveGameService.getSaveList))!) s['key']], contains(old));
     });
 
+    // A mission whose sides have been converted to directed ones keeps its id: the roles of the save tell.
+    testWidgets('holds for a mission that was converted since, and keeps its autosave', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final state = alesiaStart();
+      final seats = state.scenario!.seats.map((id, role) => MapEntry(id, SeatRole.directed));
+      final converted = state.copyWith(
+          scenario: ScenarioState(
+              id: state.scenario!.id,
+              regions: state.scenario!.regions,
+              factionOf: state.scenario!.factionOf,
+              allianceLimit: state.scenario!.allianceLimit,
+              seats: seats,
+              objectives: state.scenario!.objectives));
+      // (saved as directed, under the definition of today, which is not: the same as the other way round)
+      final old = (await tester.runAsync(() async {
+        expect(await SaveGameService.saveGame(converted, name: SaveGameService.autoSaveName), isTrue);
+        return (await SaveGameService.getSaveList()).last['key'] as String;
+      }))!;
+      for (var i = 0; i < SaveGameService.autoSavesKept + 1; i++) {
+        expect(await tester.runAsync(() => SaveGameService.autoSave(state)), isTrue);
+      }
+      expect([for (final s in (await tester.runAsync(SaveGameService.getSaveList))!) s['key']], contains(old));
+      expect(await tester.runAsync(() => SaveGameService.loadGame(old)), isNull);
+      expect(SaveGameService.lastLoadProblem, LoadProblem.removedMission);
+    });
+
     testWidgets('leads there from the load window of a running game, which is saved first', (tester) async {
       final container = await open(tester);
       await tester.runAsync(() => saveOfARemovedMission(alesiaStart()));
