@@ -15,17 +15,20 @@ const _rows = [
   '............',
 ];
 
+/// The same with the sea in the west.
+final _coast = [for (final row in _rows) '~~~${row.substring(3)}'];
+
 /// The player id of the side that strikes.
 const _me = 'ai_player_1';
 
 const _post = Position(x: 5, y: 3);
 
-GameState _start(List<Piece> mine, List<Piece> foe) => ScenarioStart.build(
+GameState _start(List<Piece> mine, List<Piece> foe, {List<String> rows = _rows}) => ScenarioStart.build(
         Scenario(
           id: 'test.engagement',
           title: 'Engagement',
           wars: const [War(['foe', 'me'])],
-          start: PlacedStart(mapId: 'engagement_sketch', rows: _rows, sides: [
+          start: PlacedStart(mapId: rows == _rows ? 'engagement_sketch' : 'engagement_coast', rows: rows, sides: [
             Side(const Seat.human('Foe', id: 'foe'), foe),
             Side(const Seat.ai('Me', id: 'me'), mine),
           ]),
@@ -73,7 +76,10 @@ GameState _hurt(GameState state, int x, int y, double share) => state.copyWith(
 bool _onPost(Position p) => p == _post;
 
 void main() {
-  setUpAll(() => Maps.register('engagement_sketch', SketchWorld(_rows)));
+  setUpAll(() {
+    Maps.register('engagement_sketch', SketchWorld(_rows));
+    Maps.register('engagement_coast', SketchWorld(_coast));
+  });
   setUp(() => GameRng.seed(3));
 
   const soldier = Piece.unit(UnitType.soldierTroop, 5, 3);
@@ -85,6 +91,33 @@ void main() {
         7, 3, 0.05);
     expect(_strike(state, _post).$2, const Position(x: 7, y: 3));
     expect(_strike(state, _post, mayStand: _onPost), (Struck.hit, const Position(x: 4, y: 3)));
+  });
+
+  test('a launcher that has spent its shot at aircraft hits the ship in reach instead', () {
+    final state = _start(const [Piece.unit(UnitType.samLauncher, 5, 3)],
+        const [Piece.unit(UnitType.fighter, 7, 3), Piece.unit(UnitType.destroyer, 2, 3)], rows: _coast);
+    // The aircraft is nearly down: with its shot the launcher prefers it.
+    final fresh = _hurt(state, 7, 3, 0.05);
+    final launcher = fresh.units.firstWhere((u) => u.ownerID == _me);
+    final spent = fresh.copyWith(shotsUsed: {launcher.id: 1});
+    for (final mayStand in [null, _onPost]) {
+      expect(_strike(fresh, _post, mayStand: mayStand), (Struck.hit, const Position(x: 7, y: 3)));
+      expect(_strike(spent, _post, mayStand: mayStand), (Struck.hit, const Position(x: 2, y: 3)));
+    }
+  });
+
+  test('and it leaves a ship alone that lies under an aircraft', () {
+    final state = _hurt(
+        _start(const [Piece.unit(UnitType.samLauncher, 5, 3)],
+            const [Piece.unit(UnitType.fighter, 7, 3), Piece.unit(UnitType.destroyer, 2, 3), Piece.unit(UnitType.destroyer, 2, 5)],
+            rows: _coast),
+        2, 3, 0.05);
+    // The attack on that tile would go at the aircraft, so the ship beside it is the one to hit.
+    final launcher = state.units.firstWhere((u) => u.ownerID == _me);
+    final stacked = state.copyWith(shotsUsed: {launcher.id: 1}, units: [
+      for (final u in state.units) u.type == UnitType.fighter ? u.copyWith(position: const Position(x: 2, y: 3)) : u,
+    ]);
+    expect(_strike(stacked, _post, mayStand: _onPost), (Struck.hit, const Position(x: 2, y: 5)));
   });
 
   test('a free unit that cannot get at the best target strikes the next', () {

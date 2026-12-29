@@ -38,8 +38,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
 | 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | |
 | 6 | Chapters, first half | merged | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | 1e650c9f |
-| 7 | Chapters, second half | reviewed, merges as soon as CI is green | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | |
+| 7 | Chapters, second half | merged | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | 74cdf8a2 |
 | – | Next target (D-56) | merged | [#909](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/909) | 566f4cf0 |
+| 8 | What the overall acceptance found: texts, D-59 | open | [#911](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/911) | |
 | 8 | The end | – | | |
 
 ## Steps
@@ -48,6 +49,8 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 8, D-59: a unit that has spent its shot at aircraft (SAM launcher, mobile flak) picks a target it can still attack; `CombatRules.spentOnAircraft` is the one place of that rule; two new tests in `engagement_test.dart` | (this commit) | game-core, game-ai, game-scenarios, architecture green; determinism differs in `missions` for `varga_10` only (300 games of all missions: `varga_09` and `varga_10`, same stars, rounds and losses). Refused attacks of this kind: 9 before, none now | open |
+| 2026-12-29 | 8, texts of Foundations to Napoleon read against the play (B), checked in the code (D): five corrected in `foundations_07`, `genghis_09`, `napoleon_05`, `_06` (en, de) and `napoleon_10` (en); historian and UX expert agreed | (this commit) | l10n and campaign tests of the app green | open |
 | 2026-12-29 | 7, texts of Alexander, Caesar, Foch, Eisenhower and Varga read against the play (17, "Texts"): ten corrected in `alexander_04`, `_06`, `_08`, `caesar_03`, `_07`, `_08`, `_10`, `foch_06`, `_10`, `varga_10` (en, de); historian and UX expert agreed (D) | (this commit) | l10n and campaign tests of the app green | open |
 | 2026-12-29 | 7, `ike_05`: the briefing tells the player to guard the commander (en, de); UX expert agreed (D) | (this commit) | l10n tests of the app green | open |
 | 2026-12-29 | 7, `ike_05` directed: the town stands and keeps its order, the counter-attack attacks at once, the paratroopers on the home airfield go for the headquarters; no piece added; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 4 losses (before: round 27, 7); blunt, idle and the plan-less plays never win | open |
@@ -173,3 +176,6 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - **Allies who fall before the player arrives** (known, not new): at the Somme (`foch_06`) the British and at Port Ambry (`varga_10`) the coast defence are all
   dead by about round 20 when the model solution plays, and it arrives later. Before the rebuild it was the same (8e4f6945: by round 18 and round 21). Only the
   texts are corrected, they name the place and no longer the men; the pieces stay as they are.
+- **Launchers and stacked tiles (D-59, not changed):** the computer player no longer wastes its turn on this, but the rule itself holds for the player too: a
+  SAM launcher or mobile flak that has spent its shot at aircraft cannot attack a ship while an aircraft stands on the same tile. Whether that is meant is
+  the owner's choice.
