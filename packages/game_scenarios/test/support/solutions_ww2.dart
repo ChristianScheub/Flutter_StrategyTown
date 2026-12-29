@@ -350,6 +350,8 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         }
       },
   'ike_08': () => decide(1),
+  // Everybody lands and closes up, then all of them go straight at the fort: the garrison changes sides with most of its
+  // men alive. The relief column is received west of the fort.
   'ike_01': () => (bot) {
         final troops = ground(bot);
         for (final id in ships(bot).where((id) => !group(bot, 'boat').contains(id))) {
@@ -357,25 +359,30 @@ final Map<String, void Function(Bot bot) Function()> ww2Solutions = {
         }
         ferry(bot, troops, load: 7, land: 10);
         final landed = ashore(bot, troops, 10);
-        final relief = foes(bot, {'axis'});
-        // The column storms on by itself: it is met together at the fort, not one by one on the road.
-        if (stageOf(bot) == 'road' && !relief.any((p) => Bot.distance(p, at(20, 12)) <= 7)) {
-          bot.strike(landed);
-          for (final (i, id) in landed.indexed) {
-            bot.march(id, at(19 + i % 3, 9 + i % 7));
+        if (stageOf(bot) == 'harbour') {
+          if (landed.length < troops.length) {
+            bot.strike(landed);
+            for (final id in landed) {
+              bot.march(id, at(13, 12));
+            }
+            return;
           }
-          bot.strike(landed);
-          return;
-        }
-        // Ashore they close up before they go at the fort.
-        if (stageOf(bot) == 'harbour' && landed.length < 14) {
-          bot.strike(landed);
           for (final id in landed) {
-            bot.march(id, at(15, 12));
+            if (bot.run(Attack(bot.me, id, at(20, 12)))) continue;
+            bot.march(id, at(19, 12));
+            bot.run(Attack(bot.me, id, at(20, 12)));
           }
+          bot.strike(landed);
           return;
         }
-        hunt(bot, landed, relief.isNotEmpty ? relief : [...foes(bot, {'vichy'}), ...buildingsAt(bot, [(20, 12)])]);
+        final relief = foes(bot, {'axis'});
+        final near = relief.any((p) => landed.any((id) => Bot.distance(p, bot.unit(id)!.position) <= 5));
+        if (near || (relief.isNotEmpty && relief.length <= 3)) return hunt(bot, landed, relief);
+        bot.strike(landed);
+        for (final (i, id) in landed.indexed) {
+          bot.march(id, at(15 + i % 3, 9 + i % 7));
+        }
+        bot.strike(landed);
       },
   'ike_05': () => (bot) {
         // The paratroopers stay on the far side as the guard of the airfield and the commander.
