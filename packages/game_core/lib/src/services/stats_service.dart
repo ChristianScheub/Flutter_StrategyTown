@@ -1,11 +1,11 @@
 import '../models/resource/resources_collection.dart';
-import 'package:game_core/src/agents/rule_based/ai_view.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/research/technology.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/rules/era_rules.dart';
+import 'package:game_core/src/rules/unit_strength.dart';
 import 'package:game_core/src/rules/upkeep_rules.dart';
 import '../models/same_sort.dart';
 
@@ -204,7 +204,7 @@ abstract final class StatsService {
       unitsByType[u.type] = (unitsByType[u.type] ?? 0) + 1;
       if (u.isCombatUnit && u.type != UnitType.commander) {
         military++;
-        strength += AiView.strengthOf(u);
+        strength += UnitStrength.strengthOf(u);
       } else {
         civilians++;
       }
