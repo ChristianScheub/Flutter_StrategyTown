@@ -2213,7 +2213,9 @@ committed) turns every `scripted(...)` side into `directed(...)`, `quietRounds: 
 `otherwise: Assault()`, orders unchanged. The second column does the same with `guard` → `otherwise: Stand()`. Tool:
 `packages/game_scenarios/tool/mission_report.dart`. Results: [`trial2_free.csv`](analysis/trial2_free.csv),
 [`trial2_stand.csv`](analysis/trial2_stand.csv), by chapter [`trial2_chapters.csv`](analysis/trial2_chapters.csv); the script AI on the same code,
-[`trial2_today.csv`](analysis/trial2_today.csv), differs from `missions_before.csv` in four lines of `foundations_07` and `_10` only.
+[`trial2_today.csv`](analysis/trial2_today.csv), differs from `missions_before.csv` in four lines of `foundations_07` and `_10` only. That is no fault: since step 2c the
+round reads level **and** style from the state; before, the bot of the tool passed over the style of these two missions (the only ones with `style:`),
+which the game itself never did.
 
 | | Script AI | `guard` free | `guard` stands |
 |---|---|---|---|
