@@ -44,6 +44,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 7, Varga, first part: `varga_02` to `_09` directed; pieces: `_04` +2 destroyers, `_06` +1 marines; `_01b`, `_10` open; no test changed (B) | 228e44f1c | game-scenarios (all), architecture green. Model solutions 3 stars; idle never wins | open |
 | 2026-12-29 | 7, Eisenhower, first part: `ike_02`, `_03`, `_04`, `_06`, `_07`, `_10` directed; pieces: `_02` +2 tanks, `_04` +4 tanks, `_06` +3 motorised infantry, +3 anti-tank guns; `_01`, `_05`, `_08`, `_09` open; no test changed (B) | 901a7836a | game-scenarios (all), architecture green. Model solutions 3 stars; idle never wins | open |
 | 2026-12-29 | 7, Foch, first part: `foch_01`, `_03`, `_04`, `_08`, `_10` directed; pieces: `_01` +5 soldiers, +2 howitzers, `_03` +2 cannons, `_10` +4 howitzers; `_02`, `_06`, `_07`, `_09` open; no test changed (B) | 8aaea530a | game-scenarios (all), architecture green. Model solutions 3 stars; idle never wins | open |
 | 2026-12-29 | 7, Caesar complete: `caesar_07` (free but for its orders, guard and general stand), `_10` (line holds until hit, falls back into a wider ground; the model solution waits at the lower ford), `_05` (relief waits by part; 6 more German riders); no test changed (B) | 5fed4d782 | game-scenarios (all), architecture green. Model solutions: 3 stars each (`_05` 2 before); idle never wins, plain play loses | open |
