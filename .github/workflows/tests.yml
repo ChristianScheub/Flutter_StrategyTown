@@ -9,7 +9,7 @@ name: tests
 #  - determinism:    fixed AI games on the base and on the head of a pull request must give
 #                    byte-identical results (a refactoring must not move the game); the sets are listed
 #                    in packages/game_core/tool/determinism_sets.sh;
-#  - backend-service: the HTTP backend compiles against the engine (nothing else tests it);
+#  - backend-service: the HTTP backend compiles against the engine, and a round with a computer player ends over its API;
 #  - architecture:    the rules of the pure Dart packages (`tool/arch`): no Flutter, package and layer
 #                     boundaries, nothing nondeterministic in the engine, the barrels compile to JavaScript.
 #  - web-build:        the web version builds (pull requests only: on main deploy-pages.yml builds it).
@@ -295,6 +295,10 @@ jobs:
       - name: Compile the server
         working-directory: backend_service
         run: dart compile kernel bin/server.dart -o "${RUNNER_TEMP}/server.dill"
+      # Starts the server as a program and ends a round over the API.
+      - name: Tests
+        working-directory: backend_service
+        run: dart test
 
   # The one check a merge waits for. A skipped job counts as passed, a failed or cancelled one does not.
   ci-ok:

@@ -76,6 +76,7 @@ job_backend_service() {
   dart pub get
   dart analyze --fatal-infos
   dart compile kernel bin/server.dart -o "${TMPDIR:-/tmp}/server.dill"
+  dart test
 }
 
 if [ $# -gt 0 ]; then selected=("$@"); else selected=("${jobs[@]}"); fi
