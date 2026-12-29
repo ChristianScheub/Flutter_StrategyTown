@@ -102,6 +102,14 @@ void main() {
     expect(_strike(state, _post, mayStand: (_) => true), (Struck.hit, const Position(x: 7, y: 3)));
   });
 
+  test('a ranged unit under an order shoots a building in breach, which a free one leaves to a melee unit', () {
+    final state = _hurt(
+        _start(const [Piece.unit(UnitType.archer, 5, 3)], const [Piece.building(BuildingType.defensiveTower, 7, 3)]),
+        7, 3, 0.1);
+    expect(_strike(state, _post).$1, Struck.none);
+    expect(_strike(state, _post, mayStand: _onPost), (Struck.hit, const Position(x: 7, y: 3)));
+  });
+
   test('a tower that is not worth breaking is left alone', () {
     final state = _start(const [soldier], const [Piece.building(BuildingType.defensiveTower, 6, 3)]);
     expect(_strike(state, _post, mayStand: _onPost, breaks: false), (Struck.none, null));

@@ -61,8 +61,8 @@ final class Engagement {
   /// from. [scan] is the caller's look at the map, with the tiles it avoids.
   ///
   /// Without [mayStand] (a free unit) the best target is chosen first and then the tile; with none, there is no strike.
-  /// With it (an ordered unit) only a target counts that can be hit from a permitted tile, and no tower is left to a
-  /// comrade, who may be under an order.
+  /// With it (an ordered unit) only a target counts that can be hit from a permitted tile, and a building in breach is
+  /// struck by every unit that can, not left to a comrade, who may be under an order.
   Struck strike(Unit unit, List<Unit> units, List<Building> buildings,
       {MapScan? scan, bool Function(Position)? mayStand}) {
     final cap = unit.combatCapability;
@@ -163,7 +163,7 @@ final class Engagement {
         if (CombatRules.inBreach(b)) {
           if (CombatRules.isMeleeCapturer(unit)) {
             score = 9.0;
-          } else if (!unit.isSiege && !unit.isAir) {
+          } else if (mayStand == null && !unit.isSiege && !unit.isAir) {
             continue;
           } else if (mayStand == null && _breachFirst && _meleeNear(b)) {
             continue; // a melee unit takes it over (levels halved) rather than losing it

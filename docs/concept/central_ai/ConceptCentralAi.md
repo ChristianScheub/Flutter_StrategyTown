@@ -343,7 +343,8 @@ flies.
 `expansion` is always false for a directed side: it founds no city (R-08), and its brief has no field for it.
 
 As built (`orders/order_executor.dart`): units act in the order of the state's list. A unit on its way (`Hold`, `Protect`) strikes from where it stands
-or from a permitted tile, then marches, then may strike from where it arrived. An ordered unit takes every tower in reach and leaves none to a comrade.
+or from a permitted tile, then marches, then may strike from where it arrived. An ordered unit takes every tower in reach and leaves none to a comrade: a ranged unit shoots a
+building in breach too, which a free one leaves to a melee unit.
 An unarmed unit marches under `Hold`, `Advance`, `Flee` and `Protect` and does nothing under `Stand` and `Assault`.
 
 Where a directed side differs from a side of the script, on purpose: target and tile are weighed (`Engagement`) instead of the first target in reach
