@@ -28,13 +28,15 @@ final radarIsland = mission(
       Piece.unit(UnitType.attackHelicopter, 4, 12), Piece.unit(UnitType.attackHelicopter, 4, 13),
       Piece.unit(UnitType.stealthFighter, 4, 11), Piece.unit(UnitType.stealthFighter, 4, 10),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
-    scripted('garrison', 'Island garrison', SeatRole.guard, [
+    // Holds its place; whatever moves has an order.
+    directed('garrison', 'Island garrison', [
       house(_station.$1, _station.$2),
       ...block(UnitType.motorizedInfantry, 25, 8, 9, wide: 3, tag: 'garrison'), ...block(UnitType.motorizedInfantry, 25, 14, 3, wide: 3, tag: 'garrison'),
       for (final y in const [10, 12]) Piece.unit(UnitType.samLauncher, 29, y, tag: 'garrison'),
       Piece.unit(UnitType.mobileFlak, 27, 11, tag: 'garrison'), Piece.unit(UnitType.mobileFlak, 29, 9, tag: 'garrison'),
-    ], modernTechs, enemyFood),
-    scripted('korr', "Korr's fleet", SeatRole.assault, const [], modernTechs, enemyFood),
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Attacks as soon as it is there.
+    directed('korr', "Korr's fleet", const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['garrison', 'korr']),
   objectives: Objectives(

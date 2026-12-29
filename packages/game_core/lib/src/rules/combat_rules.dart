@@ -413,8 +413,7 @@ class CombatRules {
     if (!cap.canAttackAt(attacker.position, target)) return false;
     if (attacker.spec.nuclearBlast) return state.map.isValidPosition(target);
     if (targetAt(state, attacker, target) case final defender?) {
-      // A unit that fired at passing aircraft has no shot left for them.
-      return !(defender.isAir && AirDefence.units.contains(attacker.type) && (state.shotsUsed[attacker.id] ?? 0) > 0);
+      return !(defender.isAir && spentOnAircraft(state, attacker));
     }
     if (attacker.spec.role == CombatRole.gas) return false;
     final building = hostileBuildingAt(state, attacker.ownerID, target);
@@ -424,6 +423,11 @@ class CombatRules {
             attacker.isSiege ||
             (attacker.canCapture && !_isRanged(attacker)));
   }
+
+  /// Whether [attacker] has no shot left for aircraft this round: a unit that fires at passing aircraft has one, whether it
+  /// takes it on the way or with an attack. It then cannot attack a tile where [targetAt] is an aircraft.
+  static bool spentOnAircraft(GameState state, Unit attacker) =>
+      AirDefence.units.contains(attacker.type) && (state.shotsUsed[attacker.id] ?? 0) > 0;
 
   /// The buildings that fall by damage: every combat unit hurts them, they are
   /// taken over by a melee unit once in breach and demolished at 0 health by
@@ -484,9 +488,8 @@ class CombatRules {
 
     GameState next;
     final defender = targetAt(state, unit, target, hidden: hidden);
-    // A unit that fires at passing aircraft has one shot a round, whether it takes it on the way or with this attack.
-    final flak = defender != null && defender.isAir && AirDefence.units.contains(unit.type);
-    if (flak && (state.shotsUsed[unitId] ?? 0) > 0) return ActionResult.fail(state, ActionError.cannotAct);
+    final atAircraft = defender != null && defender.isAir;
+    if (atAircraft && spentOnAircraft(state, unit)) return ActionResult.fail(state, ActionError.cannotAct);
     if (defender != null) {
       next = CombatSystem.performAttack(state, unit, defender, spentId: unit.spec.expendable ? null : unit.id, hidden: hidden);
       if (unit.spec.expendable) return ActionResult.ok(_consume(next, unit));
@@ -495,7 +498,7 @@ class CombatRules {
       }
       // The attacker is spent in the same copy (unless nothing happened).
       if (!identical(next, state)) {
-        if (flak) next = next.copyWith(shotsUsed: {...next.shotsUsed, unitId: 1});
+        if (atAircraft && AirDefence.units.contains(unit.type)) next = next.copyWith(shotsUsed: {...next.shotsUsed, unitId: 1});
         return ActionResult.ok(_exposedBy(next, unit));
       }
     } else {

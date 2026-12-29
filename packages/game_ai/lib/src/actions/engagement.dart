@@ -89,6 +89,8 @@ final class Engagement {
         ? tac.standFor(unit, target, cap.attackRange, danger: from.danger)
         : from.tileToAttackFrom(unit, target, cap.attackRange);
     final hitsAir = unit.spec.hitsAir;
+    // It fired at an aircraft that passed: no shot at one is left, nor at what stands under one (D-59).
+    final spent = CombatRules.spentOnAircraft(session.state, unit);
     final ux = unit.position.x, uy = unit.position.y;
     // The best score wins; of equal ones the first in the list (the place is
     // compared, so the cells of a long list can be looked at in any order).
@@ -98,6 +100,7 @@ final class Engagement {
       final d = (ux - e.position.x).abs() + (uy - e.position.y).abs();
       if (d > reach) return;
       if (!hitsAir && e.isAir) return; // e.g. aircraft (see CombatSystem.canHit)
+      if (spent && (CombatRules.targetAt(session.state, unit, e.position)?.isAir ?? false)) return;
       if (d > open && !overOwnLand(unit, e.position, cap.attackRange)) return;
       var score = tac != null
           ? tac.attackValue(unit, e)

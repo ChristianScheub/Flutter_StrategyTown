@@ -24,10 +24,16 @@ final depths = mission(
       Piece.unit(UnitType.attackHelicopter, 2, 8), Piece.unit(UnitType.attackHelicopter, 2, 7), Piece.unit(UnitType.attackHelicopter, 2, 9),
       Piece.unit(UnitType.cruiser, 6, 11),
       for (final y in const [8, 10, 12, 14]) Piece.unit(UnitType.fishingBoat, 5, y, tag: 'supply'),
+      // The enemy hits harder than it used to: more men for the player.
+      Piece.unit(UnitType.destroyer, 6, 5),
+      Piece.unit(UnitType.destroyer, 6, 8),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
-    scripted('pack', 'Submarine pack', SeatRole.assault, const [], modernTechs, enemyFood),
-    scripted('boomer', 'Missile sub', SeatRole.guard, const [], modernTechs, enemyFood),
-    scripted('boats', 'Drone boats', SeatRole.assault, const [], modernTechs, enemyFood),
+    // Attacks as soon as it is there.
+    directed('pack', 'Submarine pack', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
+    // Holds its place; whatever moves has an order.
+    directed('boomer', 'Missile sub', const [], techs: modernTechs, otherwise: const Stand()),
+    // Attacks as soon as it is there.
+    directed('boats', 'Drone boats', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['pack', 'boomer', 'boats']),
   objectives: Objectives(

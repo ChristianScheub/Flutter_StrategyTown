@@ -28,18 +28,22 @@ final wrongStrike = mission(
       for (final x in const [4, 5, 6, 7]) Piece.unit(UnitType.attackHelicopter, x, 17),
       ...army(UnitType.motorizedInfantry, 8, 5, 6, wide: 2),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 7000)),
-    scripted('town', 'Market town', SeatRole.guard, [
+    // Holds its place; whatever moves has an order.
+    directed('town', 'Market town', [
       house(16, 11), Piece.unit(UnitType.farmer, 15, 10), Piece.unit(UnitType.farmer, 17, 12),
-    ], modernTechs, enemyFood),
-    scripted('launchers', 'Launcher group', SeatRole.guard, [
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Holds its place; whatever moves has an order.
+    directed('launchers', 'Launcher group', [
       for (final (x, y) in [(18, 4), (18, 19), (19, 7), (19, 16)]) Piece.unit(UnitType.rocketLauncher, x, y, tag: 'launchers'),
       Piece.unit(UnitType.samLauncher, 19, 4, tag: 'airdefence'), Piece.unit(UnitType.samLauncher, 19, 19, tag: 'airdefence'),
       Piece.unit(UnitType.mobileFlak, 20, 11, tag: 'airdefence'),
-    ], modernTechs, enemyFood),
-    scripted('screen', 'Guard detail', SeatRole.guard, [
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Holds its place; whatever moves has an order.
+    directed('screen', 'Guard detail', [
       ...block(UnitType.mainBattleTank, 25, 9, 3, wide: 1), ...block(UnitType.motorizedInfantry, 26, 9, 3, wide: 1),
-    ], modernTechs, enemyFood),
-    scripted('flank', 'Flank column', SeatRole.assault, const [], modernTechs, enemyFood),
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Attacks as soon as it is there.
+    directed('flank', 'Flank column', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'launchers']), War([you, 'screen']), War([you, 'flank'])],
   objectives: Objectives(

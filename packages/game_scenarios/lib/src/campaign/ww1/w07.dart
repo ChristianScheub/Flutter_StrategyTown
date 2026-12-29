@@ -29,16 +29,20 @@ final amiens = mission(
       ...army(UnitType.dragoon, 9, 17, 3, wide: 1),
       ...army(UnitType.armouredCar, 9, 10, 2, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 6000)),
-    scripted('british', 'British Fifth Army', SeatRole.guard, [
+    // They stay on their flank.
+    directed('british', 'British Fifth Army', [
       house(18, 24), ...block(UnitType.soldierTroop, 16, 22, 10, wide: 5), Piece.unit(UnitType.cannon, 16, 24), Piece.unit(UnitType.cannon, 17, 24),
-    ], ww1Techs, enemyFood),
-    scripted('australians', 'Australians', SeatRole.guard, const [], ww1Techs, enemyFood),
-    scripted('villages', 'Village garrisons', SeatRole.guard, [
+    ], techs: ww1Techs, quietRounds: 0, otherwise: const Stand()),
+    // They hold before the town.
+    directed('australians', 'Australians', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Stand()),
+    // The garrisons stay in the villages; the British stand three tiles from the southern one, so only who comes nearer wakes them.
+    directed('villages', 'Village garrisons', [
       for (final (x, y) in _villages) house(x, y),
       ...block(UnitType.soldierTroop, 23, 6, 5, wide: 1, tag: 'garrisons'), ...block(UnitType.soldierTroop, 23, 18, 5, wide: 1, tag: 'garrisons'),
       for (final (x, y) in _villages) ...[Piece.unit(UnitType.machineGunTeam, x + 2, y - 1, tag: 'garrisons'), Piece.unit(UnitType.machineGunTeam, x + 2, y + 1, tag: 'garrisons')],
-    ], ww1Techs, enemyFood),
-    scripted('eighteenth', 'Eighteenth Army', SeatRole.assault, const [], ww1Techs, enemyFood),
+    ], techs: ww1Techs, near: 2, otherwise: const Stand()),
+    // Every wave attacks as soon as it is there.
+    directed('eighteenth', 'Eighteenth Army', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [
     War([you, 'villages']), War([you, 'eighteenth']), War(['british', 'villages']), War(['british', 'eighteenth']),

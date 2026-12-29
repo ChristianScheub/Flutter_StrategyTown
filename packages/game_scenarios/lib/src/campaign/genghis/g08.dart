@@ -19,8 +19,9 @@ final genghisGrain = mission(
       library(3, 14),
       unit(UnitType.commander, 5, 14),
       ...block(UnitType.rider, 8, 10, 10, width: 2), ...block(UnitType.archer, 11, 11, 8), ...block(UnitType.knight, 7, 16, 4, width: 2),
+      ...block(UnitType.knight, 13, 6, 4),
     ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3600)),
-    scripted('zhongdu', 'Zhongdu', SeatRole.guard, [
+    directed('zhongdu', 'Zhongdu', [
       for (var x = 21; x <= 29; x++) wall(x, 10),
       for (var x = 21; x <= 29; x++) wall(x, 18),
       for (var y = 11; y <= 17; y++) wall(29, y),
@@ -29,12 +30,12 @@ final genghisGrain = mission(
       tower(20, 13), tower(20, 15), house(26, 12), house(26, 16), house(27, 14),
       ...block(UnitType.soldierTroop, 23, 12, 4, tag: 'sally'), ...block(UnitType.soldierTroop, 24, 12, 4, tag: 'walls'),
       ...block(UnitType.archer, 27, 11, 3, tag: 'walls'), ...block(UnitType.archer, 27, 15, 3, tag: 'walls'), ...block(UnitType.archer, 22, 11, 2, tag: 'walls'),
-    ]),
-    scripted('grain', 'Grain columns', SeatRole.guard, [
+    ], otherwise: const Stand()),
+    directed('grain', 'Grain columns', [
       ...block(UnitType.farmer, 36, 1, 3, width: 3, tag: 'grain1'), ...block(UnitType.soldierTroop, 36, 2, 2, width: 2, tag: 'escort1'),
       unit(UnitType.archer, 38, 2, 'escort1'),
     ]),
-    scripted('jin', 'Jin relief', SeatRole.assault),
+    directed('jin', 'Jin relief', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['zhongdu', 'grain', 'jin']),
   alliances: const [Alliance(['zhongdu', 'grain', 'jin'])],

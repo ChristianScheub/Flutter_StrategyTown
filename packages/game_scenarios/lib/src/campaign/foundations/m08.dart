@@ -19,7 +19,7 @@ final acrossTheWater = mission(
       city(8, 8, level: 3), library(7, 8), farm(6, 7), farm(6, 8), farm(6, 9), const Piece.building(BuildingType.harbour, 10, 8),
       unit(UnitType.settler, 9, 9), unit(UnitType.soldierTroop, 9, 7),
     ], techs: {'tools', 'sawmilling', 'seafaring'}, stock: stock(wood: 700, stone: 300, iron: 200, food: 500)),
-    scripted('islanders', 'Islanders', SeatRole.guard, [unit(UnitType.soldierTroop, 25, 7)]),
+    directed('islanders', 'Islanders', [unit(UnitType.soldierTroop, 25, 7)], otherwise: const Stand()),
   ],
   wars: warWith(['islanders']),
   ruins: [(26, 6)],
