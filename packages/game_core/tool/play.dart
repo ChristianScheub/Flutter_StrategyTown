@@ -336,7 +336,7 @@ void main(List<String> args) {
         if (owner != null) destroyed[logName(owner)] = (destroyed[logName(owner)] ?? 0) + 1;
       }
     }
-    final agents = notifier.ruleAgents;
+    final agents = notifier.centralPlayers.ruleAgents;
     final players = <String, Object>{};
     for (final id in s.playerManager.playerIds) {
       final units = s.units.where((u) => u.ownerID == id).toList();
@@ -399,8 +399,8 @@ void main(List<String> args) {
       final techs = s.researchOf(id).completed.length;
       final lib = s.buildings.any((b) => b.ownerID == id && b.type == BuildingType.library) ? 'L' : '-';
       final towers = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.defensiveTower).length;
-      final phase = notifier.aiPhases[id];
-      final doctrine = notifier.aiDoctrines[id];
+      final phase = notifier.centralPlayers.phases[id];
+      final doctrine = notifier.centralPlayers.doctrines[id];
       parts.add('${logName(id)}:${cities}c/${army}a/${techs}t/$towers' 'T$lib${s.isEliminated(id) ? '/out' : ''}'
           '${phase == null ? '' : '[$phase${doctrine == null ? '' : '/$doctrine'}]'}');
     }
@@ -653,7 +653,7 @@ commands (units/buildings by the short names from "show"):
           final lib = s.buildings.where((b) => b.ownerID == id && b.type == BuildingType.library).firstOrNull;
           final mine = s.units.where((u) => u.ownerID == id && u.isCombatUnit).toList();
           final foes = s.units.where((u) => u.ownerID == me && u.isCombatUnit).toList();
-          print('spy ${w[1]}: phase ${notifier.aiPhases[id]} fighters ${mine.length}; my fighters ${foes.length}');
+          print('spy ${w[1]}: phase ${notifier.centralPlayers.phases[id]} fighters ${mine.length}; my fighters ${foes.length}');
           if (lib != null) {
             int near(List<Unit> us, int r) => us.where((u) => u.position.manhattanDistance(lib.position) <= r).length;
             print('  library @${p(lib.position)} L${lib.level}: own fighters within 2/5/10: ${near(mine, 2)}/${near(mine, 5)}/${near(mine, 10)}; '

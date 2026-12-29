@@ -158,7 +158,7 @@ void playstyleTests() {
       );
       expect(c.read(initGameForGuiServiceProvider).initSinglePlayerGame(setup: setup), isTrue);
       final notifier = c.read(gameStateProvider.notifier);
-      String? style(int i) => notifier.aiProfileOf('ai_player_$i').fixedDoctrine;
+      String? style(int i) => notifier.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_$i').fixedDoctrine;
       expect(style(1), 'rusher', reason: 'Hard');
       expect(style(2), 'rusher', reason: 'Easy plays one style all game');
       expect(style(3), 'turtle', reason: 'Very hard');

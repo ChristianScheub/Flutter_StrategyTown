@@ -182,8 +182,8 @@ void main(List<String> args) {
       print('  saved round ${s.turn} to $savePath');
     }
     if (s.turn % every == 0) {
-      final phases = notifier.aiPhases;
-      final doctrines = notifier.aiDoctrines;
+      final phases = notifier.centralPlayers.phases;
+      final doctrines = notifier.centralPlayers.doctrines;
       for (final id in s.activePlayerIds) {
         final army = s.units.where((u) => u.ownerID == id && u.isCombatUnit && u.type != UnitType.commander).toList();
         final strength = army.fold(0.0, (a, u) => a + AiView.strengthOf(u));

@@ -1046,7 +1046,9 @@ final computerPlayersProvider = Provider<AiInsight>((ref) => AiInsight.of(ref.re
 
 The file also hands on the few type names a screen needs (`export ... show`, for example the occasions of a leader's words). The seven files of the
 diplomacy window ask this provider instead of `DiplomacyModule` and `ruleAgents[...].memory`. `army_overview.dart` takes the strength of a unit from
-the engine rule, `game_screen.dart` the name of a level from the state.
+the engine rule, `game_screen.dart` asks the provider for the name of a level (a seat without one plays the default, which the state does not record).
+Tools and tests reach the computer players themselves through `notifier.centralPlayers` (until stage 3 in the engine); `setAiProfile` and
+`setAiPlayerProfile` stay on the notifier until then, the other AI names have left it.
 
 **Entry points that change**
 

@@ -187,7 +187,7 @@ void main() {
       expect(seen, [0, europeNations.length]);
       expect(c.read(gameGenerationProvider), 1);
       final n = c.read(gameStateProvider.notifier);
-      expect(n.aiProfileOf('ai_player_1').level, AiDifficulty.hardRules);
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_1').level, AiDifficulty.hardRules);
     });
 
     test('start loads what the scenario needs, calls onBuilding between loading and building, and returns when it is done', () async {
@@ -235,7 +235,7 @@ void main() {
       final outcome = await c.read(gameStarterProvider).loadText(text);
       expect(outcome, isA<GameStarted>(), reason: outcome is StartFailed ? '${outcome.error}' : '');
       expect(c.read(gameStateProvider).regionLayer?.id, FixtureWorld.layerAId);
-      expect(c.read(gameStateProvider.notifier).aiProfileOf('ai_player_1').level, AiDifficulty.medium);
+      expect(c.read(gameStateProvider.notifier).centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_1').level, AiDifficulty.medium);
       expect(c.read(gameGenerationProvider), 1);
     });
 

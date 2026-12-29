@@ -161,9 +161,9 @@ void main() {
       addTearDown(c.dispose);
       c.read(gameStateProvider.notifier).loadGameState(GameState.fromJson(saved));
       final n = c.read(gameStateProvider.notifier);
-      expect(n.aiProfileOf('ai_player_1').fixedDoctrine, 'turtle');
-      expect(n.aiProfileOf('ai_player_2').fixedDoctrine, 'raider');
-      expect(n.aiProfileOf('ai_player_1').level, AiDifficulty.hardRules);
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_1').fixedDoctrine, 'turtle');
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_2').fixedDoctrine, 'raider');
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_1').level, AiDifficulty.hardRules);
       expect(c.read(gameStateProvider).aiStyles, {'ai_player_1': 'turtle', 'ai_player_2': 'raider'});
     });
   });
@@ -179,9 +179,9 @@ void main() {
       final game = AiSeat.recordIn(startFree(setup: const GameSetup(levels: ['easy', 'easy'])).live, {'ai_player_1': profile.setting});
       n.adoptGame(started(game));
       expect(c.read(gameStateProvider), game);
-      expect(n.aiProfileOf('ai_player_1').fixedDoctrine, 'turtle');
-      expect(n.aiProfileOf('ai_player_1').level, AiDifficulty.hardRules);
-      expect((n.aiProfileOf('ai_player_2')).level, AiDifficulty.easy, reason: 'the level the state records');
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_1').fixedDoctrine, 'turtle');
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_1').level, AiDifficulty.hardRules);
+      expect((n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_2')).level, AiDifficulty.easy, reason: 'the level the state records');
     });
 
     test('clears the profiles of the game before and keeps the default profile', () {
@@ -191,10 +191,10 @@ void main() {
       n.setAiPlayerProfile('ai_player_1', AiDifficulty.hardRules.profile.copyWith(fixedDoctrine: 'rusher'));
       c.read(gameControllerProvider).setAiDifficulty('medium'); // clears them and sets the default
       n.setAiPlayerProfile('ai_player_3', AiDifficulty.hardRules.profile);
-      final defaultBefore = n.aiProfile;
+      final defaultBefore = n.centralPlayers.profile;
       n.adoptGame(started(startFree().live));
-      expect(n.aiProfileOf('ai_player_3'), defaultBefore, reason: 'the profile of the game before is gone');
-      expect(n.aiProfile, defaultBefore, reason: 'the default stays');
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_3'), defaultBefore, reason: 'the profile of the game before is gone');
+      expect(n.centralPlayers.profile, defaultBefore, reason: 'the default stays');
     });
 
     test('does not touch aiLevels (the notifier\'s setAiProfile would rewrite them)', () {
@@ -262,9 +262,9 @@ void main() {
       final n = c.read(gameStateProvider.notifier);
       n.setAiPlayerProfile('ai_player_1', AiDifficulty.hardRules.profile.copyWith(fixedDoctrine: 'rusher'));
       n.loadGameState(_roundTrip(saved));
-      expect(n.aiProfileOf('ai_player_1').level, AiDifficulty.medium);
-      expect(n.aiProfileOf('ai_player_1').fixedDoctrine, isNull, reason: 'the stale profile of the game before is gone');
-      expect(n.aiProfileOf('ai_player_2').level, AiDifficulty.veryEasy);
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_1').level, AiDifficulty.medium);
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_1').fixedDoctrine, isNull, reason: 'the stale profile of the game before is gone');
+      expect(n.centralPlayers.profileOf(c.read(gameStateProvider), 'ai_player_2').level, AiDifficulty.veryEasy);
     });
 
     test('does not emit the empty state (as it never did): a loaded game is one change of state', () {

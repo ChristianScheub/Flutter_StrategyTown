@@ -1,3 +1,5 @@
+import 'package:game_core/src/models/ai/ai_difficulty.dart';
+import 'package:game_core/src/models/ai/ai_handicap.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/ai/ai_setting.dart';
 import 'package:game_core/src/ports/computer_players.dart';
@@ -84,15 +86,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
     return result;
   }
 
-  /// Phase each AI player chose in its latest turn (for debugging).
-  Map<String, String> get aiPhases => _turnService.aiPhases;
-  Map<String, String> get aiDoctrines => _turnService.aiDoctrines;
-  /// The rule-based agents with their latest plan (for analysing games).
-  Map<String, RuleBasedAgent> get ruleAgents => _turnService.ruleAgents;
-
-  /// The rule logic of every computer player, network players included (for the simulation tools).
-  Map<String, RuleBasedAgent> get allRuleLogic => _turnService.allRuleLogic;
-
   /// The computer players of the running game.
   ComputerPlayers get computerPlayers => _turnService.computerPlayers;
 
@@ -115,8 +108,16 @@ class GameStateNotifier extends StateNotifier<GameState> {
     GameRecorder.active?.levels(state);
   }
 
-  /// Difficulty of the rule-based AI players.
-  AiProfile get aiProfile => _turnService.aiProfile;
+  /// The level and style of computer players whose seat has none.
+  AiSetting get defaultAiSetting => _turnService.defaultSetting;
+
+  /// The level [playerId] plays on.
+  AiDifficulty aiLevelOf(String playerId) => _turnService.aiProfileOf(playerId).level;
+
+  /// What [playerId] gets on top of the rules at the start.
+  AiHandicap aiHandicapOf(String playerId) => _turnService.aiProfileOf(playerId).handicap;
+
+  /// Gives every computer player hand-made dials (tools and tests; the app uses [setAiSetting]).
   void setAiProfile(AiProfile profile) {
     _turnService.setAiProfile(profile);
     final name = profile.level.name;
@@ -141,8 +142,6 @@ class GameStateNotifier extends StateNotifier<GameState> {
     }
     return next;
   }
-
-  AiProfile aiProfileOf(String playerId) => _turnService.aiProfileOf(playerId);
 
   void setAiPlayerProfile(String playerId, AiProfile profile) {
     _turnService.setAiPlayerProfile(playerId, profile);

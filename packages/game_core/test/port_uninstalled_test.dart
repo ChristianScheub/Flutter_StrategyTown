@@ -36,7 +36,7 @@ void main() {
     expect(c.read(initGameForGuiServiceProvider).initSinglePlayerGame(), isTrue);
     final notifier = c.read(gameStateProvider.notifier);
     final me = c.read(gameStateProvider).currentPlayerId;
-    notifier.aiProfileOf(me);
+    notifier.aiLevelOf(me);
     final players = _Recorder();
     ComputerPlayers.install(() => players);
 
@@ -52,6 +52,6 @@ void main() {
     // Somebody else fills the port: the level is still the one the state records.
     final ai = c.read(gameStateProvider).playerManager.allPlayers.firstWhere((p) => p.isAI).id;
     notifier.setAiPlayerSetting(ai, const AiSetting(AiDifficulty.hardRules));
-    expect(notifier.aiProfileOf(ai).sameDials(AiDifficulty.hardRules.profile), isTrue);
+    expect(notifier.aiLevelOf(ai), AiDifficulty.hardRules);
   });
 }

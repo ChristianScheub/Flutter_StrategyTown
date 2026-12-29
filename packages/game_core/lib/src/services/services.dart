@@ -23,3 +23,4 @@ export 'controlService/player_control_service.dart';
 export '../rules/rules.dart';
 export '../commands/commands.dart';
 export '../agents/agents.dart';
+export 'game/central_players_access.dart';

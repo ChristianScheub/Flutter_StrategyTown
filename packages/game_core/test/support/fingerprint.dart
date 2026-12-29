@@ -42,7 +42,7 @@ Map<String, Object?> startFingerprint(Game game) {
     ],
     'currentPlayer': state.currentPlayerId,
     'profiles': profileTable(game),
-    'default profile': _profileText(notifier.aiProfile),
+    'default profile': _profileText(notifier.centralPlayers.profile),
     'settlers': [
       for (final u in state.units.where((u) => u.type == UnitType.settler)) '${u.ownerID}@${u.position.x},${u.position.y}',
     ],
@@ -60,7 +60,7 @@ Map<String, String> profileTable(Game game) {
   final notifier = game.container.read(gameStateProvider.notifier);
   return {
     for (final p in state.playerManager.allPlayers)
-      if (p.isAI) p.id: '${state.aiLevels[p.id] ?? '-'} => ${_profileText(notifier.aiProfileOf(p.id))}',
+      if (p.isAI) p.id: '${state.aiLevels[p.id] ?? '-'} => ${_profileText(notifier.centralPlayers.profileOf(state, p.id))}',
   };
 }
 

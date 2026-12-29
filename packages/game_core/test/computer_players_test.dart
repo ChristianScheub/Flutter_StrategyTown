@@ -74,7 +74,7 @@ void main() {
     final ai = [for (final p in c.read(gameStateProvider).playerManager.allPlayers) if (p.isAI) p.id];
     c.read(gameControllerProvider).endTurn();
     for (final id in ai) {
-      expect(notifier.aiProfileOf(id), same(custom));
+      expect(notifier.centralPlayers.profileOf(c.read(gameStateProvider), id), same(custom));
     }
   });
 

@@ -38,7 +38,7 @@ void main(List<String> args) {
 
   void report() {
     final s = c.read(gameStateProvider);
-    final phases = notifier.aiPhases;
+    final phases = notifier.centralPlayers.phases;
     print('--- turn ${s.turn}');
     for (final id in s.playerManager.playerIds) {
       final u = s.units.where((x) => x.ownerID == id).toList();

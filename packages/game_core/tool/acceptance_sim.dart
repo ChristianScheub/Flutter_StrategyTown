@@ -276,7 +276,7 @@ void _lostCity(GameState s, GameStateNotifier notifier, List<String> ids, List<S
   ];
   final walls = s.buildings.where((b) => b.ownerID == from && b.type == BuildingType.wall && near(b.position, 3)).length;
   final army = s.units.where((u) => u.ownerID == from && u.isCombatUnit).length;
-  final plan = notifier.allRuleLogic[from]?.lastPlan;
+  final plan = notifier.centralPlayers.allRuleLogic[from]?.lastPlan;
   final i = ids.indexOf(from), j = ids.indexOf(to);
   stderr.writeln('  r${s.turn} LOST ($x,$y) #${i + 1} ${i >= 0 ? names[i] : from} -> #${j + 1}: '
       '${plan?.phase.name}/${plan?.posture.name} target ${plan?.armyTarget}, near mine $mine theirs $theirs, '
@@ -437,7 +437,7 @@ Map<String, Object?> _play({
           for (final o in ids)
             o == id ? '-' : s.isEliminated(o) ? 'x' : s.diplomacy.status(id, o).name[0].toUpperCase().replaceFirst('P', s.diplomacy.status(id, o) == DiplomaticStatus.pact ? 'N' : 'P'),
         ].join();
-        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands, ${_economy(s, id)}${_mind(notifier.allRuleLogic[id])}');
+        stderr.writeln('  r$round #${i + 1} ${names[i]}: cities ${_cities(s, id)}, army ${army.round()}, $stands, ${_economy(s, id)}${_mind(notifier.centralPlayers.allRuleLogic[id])}');
       }
     }
     final now = {for (final e in s.diplomacy.relations.entries) e.key: e.value.status};

@@ -8,7 +8,6 @@ import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/models/ai/ai_difficulty.dart';
 import 'package:game_core/src/models/ai/ai_setting.dart';
-import 'package:game_core/src/services/game/default_players.dart';
 import 'package:game_core/src/scenario/kit.dart';
 import 'package:game_core/src/models/engine_log.dart';
 
@@ -114,11 +113,11 @@ class GameActionService {
   }
   
   /// The AI level in play, by name (veryEasy, easy, ...).
-  String get aiDifficulty => _gameNotifier.aiProfile.level.name;
+  String get aiDifficulty => _gameNotifier.defaultAiSetting.level.name;
 
   /// The level one AI player plays on, by name.
   String aiDifficultyOf(String playerId) =>
-      _gameNotifier.aiProfileOf(playerId).level.name;
+      _gameNotifier.aiLevelOf(playerId).name;
 
   /// Gives one AI player its own level. Levels that are not built yet are refused.
   bool setAiDifficultyFor(String playerId, String name) {

@@ -37,7 +37,7 @@ void main(List<String> args) {
       final g = c.read(gameStateProvider);
       if (g.isGameOver) break;
       ctl.endTurn();
-      if (Platform.environment['DEBUG_AI'] == '1' && (c.read(gameStateProvider).turn % 10 == 0)) { final vv = AiView(c.read(gameStateProvider), ai); print('PHASE t${c.read(gameStateProvider).turn} ${notifier.aiPhases} army=${vv.army.length} siege=${vv.siegeSize} knownTowers=${vv.knownEnemyTowers.length} visTowers=${vv.visibleEnemyTowers.length} cities=${vv.enemyCities.length}'); }
+      if (Platform.environment['DEBUG_AI'] == '1' && (c.read(gameStateProvider).turn % 10 == 0)) { final vv = AiView(c.read(gameStateProvider), ai); print('PHASE t${c.read(gameStateProvider).turn} ${notifier.centralPlayers.phases} army=${vv.army.length} siege=${vv.siegeSize} knownTowers=${vv.knownEnemyTowers.length} visTowers=${vv.visibleEnemyTowers.length} cities=${vv.enemyCities.length}'); }
       for (; read < GameEventLog.entries.length; read++) {
         final e = GameEventLog.entries[read];
         if (e.contains('KILLED') && e.contains('of $ai') && e.contains('by tower')) lost++;
