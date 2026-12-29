@@ -968,7 +968,7 @@ abstract interface class ComputerPlayers {
   void reset();
 
   /// Filled once at start-up, like `ObjectiveLibrary` and `Maps`. Returns what was installed before, so that a test can put it back.
-  static ComputerPlayers Function()? install(ComputerPlayers Function() create) { ... }
+  static ComputerPlayers Function()? install(ComputerPlayers Function()? create) { ... }
 }
 ```
 
@@ -1831,8 +1831,8 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | Pull request | Stages | Session A | Session B | Status |
 | --- | --- | --- | --- | --- |
 | 1 Preparation | 1 | comparison of moves: Hard, Very hard, missions, both autopilots | check of the speed, the tool for the table per chapter | **done** ([898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898)) |
-| 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port, 2e session | 2b levels and styles, then 2d inside of the AI; 3a screens last | in work ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
-| 3 The move | 3b, 3c | all | – | open |
+| 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port, 2e session | 2b levels and styles, then 2d inside of the AI; 3a screens last | **done** ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
+| 3 The move | 3b, 3c | all | – | in work |
 | 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | open |
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | open |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
@@ -2069,6 +2069,7 @@ final review changed the order, and D-26 changed it again.
 
 | Date | Change |
 |---|---|
+| 2026-12-29 | Pull request 2 done (stages 2 and 3a): the engine no longer asks the AI. |
 | 2026-12-29 | Architecture review worked in: one table of layers and kinds, the session opened by the engine, a step for the cleaning (D-50 to D-52). |
 | 2026-12-29 | What the README of the package has to say (D-49). |
 | 2026-12-29 | Kinds of building blocks inside the package, with their rules, what breaks them today and where the idea comes from (D-48, ADR-007). |
