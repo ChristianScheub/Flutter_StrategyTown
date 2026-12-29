@@ -2,6 +2,8 @@ export 'combat_session.dart';
 export 'combat_turn.dart';
 export 'settler_pilot.dart';
 export 'agent_session.dart';
+export 'central_ai.dart';
+export 'notifier_dials.dart';
 export 'ai_forecast.dart' show AiForecast;
 export 'ai_insight.dart' show AiInsight;
 export 'ai_timing.dart';

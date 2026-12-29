@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 import 'support/games.dart';
 
 void main() {
+  CentralAi.install();
   group('EraPresets', () {
     test('a start in era 1 knows nothing', () {
       expect(EraPresets.techsFor(1), isEmpty);

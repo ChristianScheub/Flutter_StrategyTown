@@ -23,6 +23,7 @@ GameState play({
 }
 
 void main() {
+  CentralAi.install();
   group('rule-based AI', () {
     // Seeds 2, 3 and 7: whether a 3-player game of 250 rounds is decided is path dependent (the usual end is an alliance that wins
     // together, a stalemate of two big rivals is the other). Seed 4 ended in round 69 before the build and settle rules of the

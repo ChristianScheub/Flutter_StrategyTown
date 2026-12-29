@@ -20,6 +20,7 @@ String _row(String stateLevel, String level, {String doctrine = '-', String hand
 typedef _Starter = Game Function(ProviderContainer? into);
 
 void main() {
+  CentralAi.install();
   group('the profile table of a free game', () {
     test('each opponent plays its own level; a play style only on the levels that play doctrines', () {
       final game = startFree(

@@ -32,6 +32,7 @@ const determinismModes = ['free', 'combat', 'full', 'missions'];
 /// that start with `players` or `mission`, so no comparison sees it; the agent reads it to decide which determinism
 /// sets a content pull request can reach (section 16 of docs/concept/arsenal/ConceptArsenal.md).
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

@@ -46,6 +46,7 @@ GameState world({
 
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   Unit mk(UnitType t, int x, int y, String owner) => UnitFactory.createUnit(t, pos(x, y), ownerID: owner);

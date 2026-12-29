@@ -11,6 +11,7 @@ import 'support/games.dart';
 Map<String, Object?> _free(GameSetup setup, {int seed = 1}) => startFingerprint(startFree(setup: setup, seed: seed));
 
 void main() {
+  CentralAi.install();
   const base = GameSetup(levels: ['easy', 'medium'], distance: StartDistance.near);
 
   group('the start fingerprint', () {

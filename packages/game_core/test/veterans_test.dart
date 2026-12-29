@@ -35,6 +35,7 @@ Unit unitIn(GameState s, Unit u) => s.units.firstWhere((x) => x.id == u.id);
 Unit? maybeIn(GameState s, Unit u) => s.units.where((x) => x.id == u.id).firstOrNull;
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('ranks', () {

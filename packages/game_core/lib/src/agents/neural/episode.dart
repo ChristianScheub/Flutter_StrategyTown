@@ -1,3 +1,5 @@
+import '../central_ai.dart';
+import '../notifier_dials.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../../models/buildings/building.dart';
@@ -106,6 +108,8 @@ EpisodeResult playEpisode({
   int maxTurns = 500,
   StartDistance distance = StartDistance.near,
 }) {
+  // Also in an isolate of its own, which knows nothing of what the program installed.
+  CentralAi.install();
   TurnOrchestrator.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();

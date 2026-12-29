@@ -10,6 +10,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 void main() {
+  CentralAi.install();
   test('has scenarios with unique ids, and the free game is not among them', () {
     final ids = [for (final s in ScenarioCatalog.all) s.id];
     expect(ids, isNotEmpty);

@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 /// The start options of the new-game screen used together: near start, a city
 /// gap of 12, three computer players on Medium.
 void main() {
+  CentralAi.install();
   test('near start, city gap 12 run through 150 rounds', () {
     GameRng.seed(5);
     TurnOrchestrator.verbose = false;

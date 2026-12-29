@@ -31,6 +31,7 @@ import 'mission_report_compare.dart';
 /// `agent_errors`, `refused` (commands of computer players the rules refused); `pieces` (units/orders per side in the
 /// mission's definition, not counting what arrives later).
 Future<void> main(List<String> args) async {
+  CentralAi.install();
   String? opt(String name) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : null;
@@ -90,6 +91,7 @@ const besideTiles = 2;
 
 /// The CSV lines of [id], one per test player.
 List<String> playMission(String id) {
+  CentralAi.install();
   Campaign.install();
   // The engine prints one line per computer turn: it names the side and what was refused.
   TurnOrchestrator.verbose = true;

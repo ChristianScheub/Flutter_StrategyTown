@@ -46,6 +46,7 @@ AiPlan planOf(GameState s) =>
     AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.easy.profile);
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   test('Easy keeps the latest fighters and bombers in the original slots', () {

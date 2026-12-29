@@ -76,6 +76,7 @@ int foodOf(GameState s, String p) => s.getPlayerResources(p).getAmount(ResourceT
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('TileMap.withTiles', () {

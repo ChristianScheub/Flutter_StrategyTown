@@ -53,6 +53,7 @@ import 'overseas_layout.dart';
 /// several processes can share the work. `--levels` names the level of each
 /// slot (the last is repeated).
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

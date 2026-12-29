@@ -168,10 +168,10 @@ void main() {
         hasLength(5));
   });
 
-  test('the computer players are imported by default_players and the barrels only', () {
+  test('the computer players are imported by the barrels only', () {
     expect(
         run(computerPlayerImports, {
-          '$_core/services/game/default_players.dart': "import '../../agents/a.dart';",
+          '$_core/services/services.dart': "export '../agents/a.dart';",
           '$_core/services/game/b.dart': "import '../../agents/a.dart';",
           '$_core/rules/c.dart': "import 'package:game_core/src/agents/a.dart';",
           '$_core/agents/d.dart': "import 'a.dart';",
@@ -184,6 +184,7 @@ void main() {
       '$_core/agents/neural/episode.dart': "import '../../services/s.dart';",
       '$_core/agents/neural/features.dart': '',
       '$_core/agents/neural/game_env.dart': '',
+      '$_core/agents/notifier_dials.dart': '',
       '$_core/agents/a.dart': "import 'package:game_core/ai_support.dart';\nimport 'b.dart';",
       '$_core/agents/b.dart': '',
     };

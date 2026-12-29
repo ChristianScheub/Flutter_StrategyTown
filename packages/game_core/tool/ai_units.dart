@@ -45,6 +45,7 @@ final legacyRoles = {for (final t in legacyTypes) UnitSpecs.of(t).role};
 const double band = 10.0;
 
 void main(List<String> args) {
+  CentralAi.install();
   if (args.contains('--mix')) {
     exit(mix(args));
   }

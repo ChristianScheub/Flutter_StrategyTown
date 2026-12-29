@@ -13,6 +13,7 @@ import 'overseas_layout.dart';
 ///   dart run tool/overseas_save.dart [--seed 7] [--island ai|human] [--layout ring|damring]
 ///       [--water 20] [--level mediumEnhanced] [--fog] > tool/overseas_demo.json
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

@@ -167,6 +167,7 @@ void sample(
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('the factors give the answer of the written rules, plus the opinion', () {

@@ -14,6 +14,7 @@ import 'support/games.dart';
 GameState _roundTrip(GameState state) => GameState.fromJson(jsonDecode(jsonEncode(state.toJson())) as Map<String, dynamic>);
 
 void main() {
+  CentralAi.install();
   group('save and load of a started game gives the same game', () {
     final starts = <String, Game Function()>{
       'a free game': () => startFree(setup: const GameSetup(levels: ['medium', 'easy'], fogOfWar: true, citySpacing: CitySpacing.wide), seed: 4),

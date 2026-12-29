@@ -33,6 +33,7 @@ import 'package:test/test.dart';
 }
 
 void main() {
+  CentralAi.install();
   group('recording and replay', () {
     test('a replay of a recorded AI game comes out exactly the same', () {
       final (recorder, finalState) = record(seed: 3, turns: 70);

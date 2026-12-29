@@ -8,6 +8,7 @@ import 'package:riverpod/riverpod.dart';
 ///   dart compile js -O1 --no-minify tool/ai_prof.dart -o /tmp/ai_prof.js
 ///   node --cpu-prof /tmp/ai_prof.js
 void main() {
+  CentralAi.install();
   TurnOrchestrator.verbose = false;
   GameRng.seed(7);
   final c = ProviderContainer();

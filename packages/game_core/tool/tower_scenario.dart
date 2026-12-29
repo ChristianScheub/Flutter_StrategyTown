@@ -191,6 +191,7 @@ void breachTables() {
 }
 
 void main(List<String> args) {
+  CentralAi.install();
   if (!args.contains('--breach-only')) {
     costTable();
     for (final mode in ['stack', 'two stacks', 'spread']) {

@@ -33,6 +33,7 @@ import 'package:riverpod/riverpod.dart';
 /// switches the seat the following commands are for (default 1). Every seat
 /// moves in each round before the AI players.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

@@ -7,6 +7,7 @@ import 'package:riverpod/riverpod.dart';
 /// does against the human's defences.
 /// Usage: `dart run tool/benchmark.dart <save.json> [turns] [seeds]`
 void main(List<String> args) {
+  CentralAi.install();
   TurnOrchestrator.verbose = false;
   final file = args.isNotEmpty ? args[0] : 'tool/saves/benchmark_unbesiegbar.json';
   final turns = args.length > 1 ? int.parse(args[1]) : 80;

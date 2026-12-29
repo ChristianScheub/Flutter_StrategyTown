@@ -17,6 +17,7 @@ import 'package:riverpod/riverpod.dart';
 /// Level names: any AI level, `erratic` (Medium logic, no handicap, noise) and
 /// `erraticEasy` (Easy logic with noise). Prints one JSON line per game.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

@@ -25,6 +25,7 @@ import 'package:riverpod/riverpod.dart';
 /// recorded commands and id counters and never asks an agent, so an AI-only change leaves it green (the AI is pinned by
 /// `determinism_base_vs_head.sh` and `bench.dart golden`). `rulesVersion` is not raised by the stages of that concept.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

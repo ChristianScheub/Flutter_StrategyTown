@@ -45,6 +45,7 @@ GameState play(GameState s, AiProfile profile, {String me = 'a', AiMemory? memor
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('recording', () {

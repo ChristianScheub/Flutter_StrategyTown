@@ -10,6 +10,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 void main() {
+  CentralAi.install();
   final start = europeMedieval.start as SiteStart;
   final layer = Maps.layerOf(start.regions);
   final factions = start.factionsOn(layer);

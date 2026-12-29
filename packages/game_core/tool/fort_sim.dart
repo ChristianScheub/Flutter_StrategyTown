@@ -7,6 +7,7 @@ import 'package:riverpod/riverpod.dart';
 /// `walls` closes the fortress in a ring of level-20 walls; `alltech` gives the AI every
 /// technology once it has a library (so it can fly paratroopers over the walls).
 void main(List<String> args) {
+  CentralAi.install();
   TurnOrchestrator.verbose = false;
   final seed = args.isNotEmpty ? int.parse(args[0]) : 1;
   final turns = args.length > 1 ? int.parse(args[1]) : 120;

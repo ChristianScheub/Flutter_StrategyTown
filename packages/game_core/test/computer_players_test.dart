@@ -16,6 +16,7 @@ final class _Broken implements PlayerAgent {
 
 /// The port of the computer players: who fills it, and that a game plays on the settings its state records.
 void main() {
+  CentralAi.install();
   setUp(() => TurnOrchestrator.verbose = false);
 
   ProviderContainer game({int seed = 4, List<String> levels = const ['easy', 'medium']}) {
@@ -156,6 +157,8 @@ void main() {
     notifier.setAiPlayerProfile(id, AiDifficulty.easy.profile.copyWith(noise: 0.000001));
     ctl.endTurn();
     notifier.setAiPlayerSetting(id, const AiSetting(AiDifficulty.easy));
+    // Choosing a level does not drop hand-made dials; who gave them does.
+    notifier.forgetDials(id);
     ctl.endTurn();
     // The noisy agent is wrapped and not listed; the new one is the plain rule agent.
     expect(players.ruleAgents[id], isNotNull);

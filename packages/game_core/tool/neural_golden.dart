@@ -107,6 +107,7 @@ String render(Object? value, [String indent = '']) {
 }
 
 void main(List<String> args) {
+  CentralAi.install();
   final json = render(neuralGolden());
   if (args.isEmpty) {
     print(json);

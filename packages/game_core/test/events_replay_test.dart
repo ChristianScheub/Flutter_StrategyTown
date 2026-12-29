@@ -27,6 +27,7 @@ import 'package:test/test.dart';
 }
 
 void main() {
+  CentralAi.install();
   test('a game with events replays exactly, round by round', () {
     final (recorder, live) = record(seed: 5);
     expect(live.events.log, isNotEmpty, reason: 'events happened');

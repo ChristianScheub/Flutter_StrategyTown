@@ -27,6 +27,7 @@ final _root = Zone.root;
 void _out(String text) => _root.print(text);
 
 Future<void> main() async {
+  CentralAi.install();
   await runZonedGuarded(_run, (error, stack) => _out('FAILED: $error\n$stack'),
       zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) {}));
 }

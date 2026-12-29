@@ -24,6 +24,7 @@ GameState played(int rounds, {bool fog = true}) {
 }
 
 void main() {
+  CentralAi.install();
   const me = 'ai_player_1', rival = 'ai_player_2';
 
   test('both give the fixed count of finite numbers, early and later', () {

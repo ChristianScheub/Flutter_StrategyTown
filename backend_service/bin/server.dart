@@ -6,6 +6,7 @@ import 'package:shelf/shelf_io.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'package:backend_service/game_api_service.dart';
+import 'package:game_core/game_core.dart' show CentralAi;
 
 
 shelf.Middleware customLogMiddleware() {
@@ -35,6 +36,7 @@ shelf.Middleware customLogMiddleware() {
 }
 
 void main(List<String> args) async {
+  CentralAi.install();
   print('Initializing Game Backend Server...');
   
   // Use any available port

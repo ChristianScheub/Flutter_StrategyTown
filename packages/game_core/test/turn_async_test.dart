@@ -50,6 +50,7 @@ Future<(int, List<(int pauses, int computers)>)> play({required bool async}) asy
 }
 
 void main() {
+  CentralAi.install();
   final slice = TurnService.slice, breath = TurnService.breath, firstBreath = TurnService.firstBreath;
   setUp(() {
     TurnOrchestrator.verbose = false;

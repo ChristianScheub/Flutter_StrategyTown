@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 import 'city_area_test.dart' show city, land, pos;
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('the distance between cities', () {

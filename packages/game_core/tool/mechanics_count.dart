@@ -16,6 +16,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 /// The output is one JSON object: counts (summed over all players and games) and `players`, the number of player-games.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

@@ -41,6 +41,7 @@ final _root = Zone.root;
 void _out(String text) => _root.print(text);
 
 Future<void> main() async {
+  CentralAi.install();
   // What the game prints (event lines, `[AI]` lines) is counted, not shown, so that the report stays readable.
   await runZonedGuarded(_run, (error, stack) {
     _out('FAILED: $error\n$stack');

@@ -31,6 +31,7 @@ import 'start_era.dart';
 /// require, and research goes on (see start_era.dart); a save made with them (`--save-at`) holds the seeded research, so
 /// the saves of the late-era scenarios of the benchmark (`tool/bench/README.md`) are made this way.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

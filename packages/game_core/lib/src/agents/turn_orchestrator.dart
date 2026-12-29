@@ -30,7 +30,8 @@ class TurnOrchestrator implements ComputerPlayers {
   AiProfile _profile;
 
   /// Hand-made dials of single players (see [setPlayerProfile]), for tools and tests: they win over the setting the
-  /// engine names. Empty in play.
+  /// engine names, until [reset] (a new or loaded game), [handBack] for the player, or a tool drops them with
+  /// [forgetDials], [setProfile] or [setDefaultProfile]. Choosing a level does not. Empty in play.
   final Map<String, AiProfile> dialsOverride = {};
 
   TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile? profile})

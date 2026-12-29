@@ -8,6 +8,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 ///   `dart run tool/perf_bench.dart <save.json> [repeats]`
 void main(List<String> args) {
+  CentralAi.install();
   TurnOrchestrator.verbose = false;
   final file = args.isNotEmpty ? args[0] : 'tool/saves/big.json';
   final reps = args.length > 1 ? int.parse(args[1]) : 20;

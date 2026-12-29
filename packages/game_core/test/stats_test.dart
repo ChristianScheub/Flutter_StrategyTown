@@ -16,6 +16,7 @@ GameState world({List<Unit> units = const [], List<Building> buildings = const [
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('statistics', () {

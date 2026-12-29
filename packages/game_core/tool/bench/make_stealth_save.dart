@@ -17,6 +17,7 @@ import 'package:game_core/game_core.dart';
 const subs = 4, destroyers = 2;
 
 void main() {
+  CentralAi.install();
   final src = File('tool/bench/saves/mid_r125.json.gz');
   if (!src.existsSync()) {
     stderr.writeln('run from packages/game_core (tool/bench/saves/mid_r125.json.gz not found)');

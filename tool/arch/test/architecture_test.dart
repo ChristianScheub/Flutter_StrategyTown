@@ -63,8 +63,7 @@ void main() {
         'models/, rules/ and commands/ sit below agents/, services/, providers/ and the scenario kit. Move the logic '
         'down, or call it from the upper layer.');
     rule('the computer players only behind their port', computerPlayerImports,
-        'Ask through ports/computer_players.dart; services/game/default_players.dart is the one file that knows who '
-        'fills it.');
+        'Ask through ports/computer_players.dart.');
     rule('no Riverpod below services and agents', riverpodInEngineCore,
         'Read the providers in services/ or agents/ and hand the values to the engine.');
     rule('no DateTime.now or unordered collection, no timer below services', nondeterminism,

@@ -22,6 +22,7 @@ final _root = Zone.root;
 void _out(String text) => _root.print(text);
 
 void main() {
+  CentralAi.install();
   runZonedGuarded(_run, (e, s) => _out('FAILED: $e\n$s'),
       zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) {}));
 }

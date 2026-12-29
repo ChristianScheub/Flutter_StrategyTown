@@ -25,6 +25,7 @@ import 'package:test/test.dart';
 }
 
 void main() {
+  CentralAi.install();
   test('a handed-over human side grows: cities, buildings and units appear', () {
     final (end, mine) = playHandedOver(seed: 4);
     final me = end.playerManager.playerIds.firstWhere((id) => end.isHumanPlayer(id));

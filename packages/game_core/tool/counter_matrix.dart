@@ -58,6 +58,7 @@ String renderTable(List<UnitRow> rows) {
 }
 
 void main(List<String> args) {
+  CentralAi.install();
   exit(run(args));
 }
 

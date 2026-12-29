@@ -1,6 +1,7 @@
 // The app still builds on Flutter releases before material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart' show CentralAi;
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,6 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppTexts.load();
   Campaign.install();
+  CentralAi.install();
   await FullVersion.startStore();
   runApp(ProviderScope(overrides: appOverrides, child: const StrategyTown3DApp()));
 }

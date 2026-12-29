@@ -29,6 +29,7 @@ GameState moved(GameState state, Unit u, Position to) {
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('without fog of war', () {

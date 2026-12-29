@@ -31,6 +31,7 @@ void _expectSame(TileMap back) {
 }
 
 void main() {
+  CentralAi.install();
   test('a game on a drawn map is saved whole and loads without the map being known anywhere', () {
     expect(Maps.has(_map().id), isFalse);
     _expectSame(GameState.fromJson(_saved()).map);

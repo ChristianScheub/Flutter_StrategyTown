@@ -74,10 +74,9 @@ const publicLibraries = <String, Set<String>>{
   'game_scenarios': {'game_scenarios.dart'},
 };
 
-/// The only file of the engine outside `agents/` that imports the computer players: it fills the port. The two
-/// barrels export them until they are a package of their own.
+/// The two barrels export the computer players until they are a package of their own; no other file of the engine
+/// imports them.
 const mayImportAgents = {
-  'packages/game_core/lib/src/services/game/default_players.dart',
   'packages/game_core/lib/src/services/services.dart',
   'packages/game_core/lib/game_core.dart',
 };
@@ -311,6 +310,8 @@ List<String> computerPlayerImports(Repo repo) {
 /// environment of the network is the exception: it starts its games through the services.
 const aiEngineExceptions = {
   'packages/game_core/lib/src/agents/neural/episode.dart',
+  // For tools and tests: it extends the notifier of the services.
+  'packages/game_core/lib/src/agents/notifier_dials.dart',
   'packages/game_core/lib/src/agents/neural/features.dart',
   'packages/game_core/lib/src/agents/neural/game_env.dart',
 };
@@ -413,12 +414,12 @@ const aiLayers = <String, Set<String>>{
     'scripted/scripted_agents',
   },
   'brains': {
-    'ai_insight', 'ai_forecast',
+    'ai_insight', 'ai_forecast', 'central_ai',
     'rule_based/rule_based_agent', 'combat_turn', 'erratic_agent', 'settler_pilot', 'turn_orchestrator',
     'neural/neural_agent', 'neural/observation', 'neural/legacy_techs', 'neural/mlp', 'neural/hard_weights',
   },
   'training': {
-    'neural/game_env', 'neural/episode', 'neural/features', 'neural/extended_model',
+    'neural/game_env', 'neural/episode', 'neural/features', 'neural/extended_model', 'notifier_dials',
   },
 };
 

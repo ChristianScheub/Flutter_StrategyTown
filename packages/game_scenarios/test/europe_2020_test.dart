@@ -5,6 +5,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 void main() {
+  CentralAi.install();
   setUp(() => TurnOrchestrator.verbose = false);
 
   test('every country starts in the modern age and keeps it, with something left to research and food to live on', () {

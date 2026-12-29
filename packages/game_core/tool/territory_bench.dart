@@ -13,6 +13,7 @@ import 'package:riverpod/riverpod.dart';
 ///   dart compile exe tool/territory_bench.dart -o /tmp/territory_bench && /tmp/territory_bench [--rounds 50] [--scale 10000]
 ///   dart compile js tool/territory_bench.dart -o /tmp/territory_bench.js && node /tmp/territory_bench.js
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

@@ -7,7 +7,6 @@ import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/ports/computer_players.dart';
 import 'package:game_core/src/ports/missing_computer_players.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
-import 'package:game_core/src/services/game/default_players.dart';
 import 'package:game_core/src/services/game/selection.dart';
 
 /// Ends a round: AI players act, towers fire, then the round advances
@@ -23,53 +22,16 @@ class TurnService extends BaseGameService {
   ComputerPlayers get computerPlayers {
     final kept = _players;
     if (kept != null) return kept;
-    final made = createComputerPlayers();
+    final made = ComputerPlayers.create();
     if (made is! MissingComputerPlayers) _players = made;
     return made;
-  }
-
-  /// What the tools ask of them; null when there are none yet or somebody else fills the port. Asking makes none.
-  TurnOrchestrator? get _central {
-    final players = _players;
-    return players is TurnOrchestrator ? players : null;
-  }
-
-  TurnOrchestrator? _made() {
-    computerPlayers;
-    return _central;
   }
 
   /// The level and style of computer players whose seat has none; not saved.
   AiSetting defaultSetting = const AiSetting(AiDifficulty.easy);
 
-  /// Phase each AI player chose in its latest turn (for debugging).
-  Map<String, String> get aiPhases => _central?.phases ?? const {};
-  Map<String, String> get aiDoctrines => _central?.doctrines ?? const {};
-  Map<String, RuleBasedAgent> get ruleAgents => _central?.ruleAgents ?? const {};
-  Map<String, RuleBasedAgent> get allRuleLogic => _central?.allRuleLogic ?? const {};
-
-  AiProfile get aiProfile => _central?.profile ?? defaultSetting.profile;
-
-  void setAiProfile(AiProfile profile) {
-    defaultSetting = profile.setting;
-    _made()?.setProfile(profile);
-  }
-
-  /// The default setting from now on. A computer player is made anew only if its level or style differ then.
-  void setAiSetting(AiSetting setting) {
-    defaultSetting = setting;
-    _central?.setDefaultProfile(setting.profile);
-  }
-
-  /// [playerId] plays what the state records for it again, whatever dials a tool had given it.
-  void forgetDials(String playerId) => _central?.forgetDials(playerId);
-
-  /// The dials [playerId] plays with; without computer players of our own, those of the level the state records.
-  AiProfile aiProfileOf(String playerId) =>
-      _central?.profileOf(state, playerId) ??
-      (AiSetting.resolve(state.aiLevels[playerId], style: state.aiStyles[playerId]) ?? defaultSetting).profile;
-
-  void setAiPlayerProfile(String playerId, AiProfile profile) => _made()?.setPlayerProfile(playerId, profile);
+  /// The default setting from now on.
+  void setAiSetting(AiSetting setting) => defaultSetting = setting;
 
   /// Forget agent memory (new game or loaded game).
   void reset() => _players?.reset();

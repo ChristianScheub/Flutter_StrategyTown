@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 /// Lets N rule-based AI players play against each other, no human.
 /// Usage: dart run tool/ai_sim.dart [turns] [reportEvery] [seed] [players] [veryEasy|easy] [alltech]
 void main(List<String> args) {
+  CentralAi.install();
   TurnOrchestrator.verbose = false;
   GameEventLog.enabled = true;
   GameEventLog.entries.clear();

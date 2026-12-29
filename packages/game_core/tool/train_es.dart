@@ -24,6 +24,7 @@ import 'package:game_core/src/agents/neural/mlp.dart';
 ///   dart run tool/train_es.dart --eval [--games 20] [--turns 1000] [--weights file]
 ///       [--eval-opponents veryEasy,easy,medium,mediumRich]
 Future<void> main(List<String> args) async {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

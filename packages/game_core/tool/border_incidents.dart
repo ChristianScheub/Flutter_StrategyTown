@@ -11,6 +11,7 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
 void main(List<String> args) {
+  CentralAi.install();
   String option(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

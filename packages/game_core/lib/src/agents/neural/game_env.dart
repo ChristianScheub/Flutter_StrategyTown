@@ -1,3 +1,4 @@
+import '../notifier_dials.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../../models/game/game_setup.dart';

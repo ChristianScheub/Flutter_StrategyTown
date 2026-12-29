@@ -21,6 +21,7 @@ import 'package:test/test.dart';
 String _idOf(GameState s, String name) => s.playerManager.allPlayers.firstWhere((p) => p.name == name).id;
 
 void main() {
+  CentralAi.install();
   late ProviderContainer c;
   late GameState state;
   setUpAll(() {

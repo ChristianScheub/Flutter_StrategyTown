@@ -24,6 +24,7 @@ String _play(AiProfile second, {int turns = 80, int seed = 9}) {
 }
 
 void main() {
+  CentralAi.install();
   group('erratic opponents', () {
     test('a player with noise plays, and the same seed gives the same game', () {
       final erratic = AiDifficulty.medium.profile.copyWith(handicap: AiHandicap.none, noise: 1.0);

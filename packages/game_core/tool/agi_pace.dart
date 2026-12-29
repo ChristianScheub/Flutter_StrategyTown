@@ -12,6 +12,7 @@ import 'start_era.dart';
 /// economy separately) and --long (20 starts in era I). The historical
 /// --reference cold start is diagnostic only (D-118).
 void main(List<String> args) {
+  CentralAi.install();
   const tree = TechTree.standard;
   for (final id in ['agi_1', ResearchRules.victoryTech]) {
     print('$id ${tree.byId(id)!.cost}');

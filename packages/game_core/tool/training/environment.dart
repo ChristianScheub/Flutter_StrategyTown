@@ -100,6 +100,8 @@ class StallWatch {
 ///
 /// Uses global settings of the engine: one game at a time per isolate.
 Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
+  // Also in an isolate of its own, which knows nothing of what the program installed.
+  CentralAi.install();
   final clock = Stopwatch()..start();
   final limit = roundsFor(spec.seats.length, maxRounds);
   TurnOrchestrator.verbose = false;

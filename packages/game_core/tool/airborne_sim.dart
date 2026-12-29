@@ -18,6 +18,7 @@ import 'package:riverpod/riverpod.dart';
 ///
 /// `--trial` lets the AI play the improvements on trial (see AiExperiment.trial).
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

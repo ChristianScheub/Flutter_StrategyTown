@@ -17,6 +17,7 @@ import 'game_mix.dart';
 ///   `dart run tool/training/check.dart --net <dir or weights file>`
 ///       [--games 20] [--rounds 600] [--workers 7]
 Future<void> main(List<String> args) async {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

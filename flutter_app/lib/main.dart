@@ -30,6 +30,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppTexts.load();
   Campaign.install();
+  CentralAi.install();
   await DeveloperMode.load();
   await FullVersion.startStore();
   runApp(

@@ -9,6 +9,7 @@ import 'package:game_core/src/agents/neural/mlp.dart';
 import 'environment.dart';
 import 'es.dart';
 import 'game_mix.dart';
+import 'package:game_core/game_core.dart' show CentralAi;
 
 /// Trains the network of the Adaptive AI with an evolution strategy. See
 /// README.md in this folder.
@@ -24,6 +25,7 @@ import 'game_mix.dart';
 /// Starts from the built-in weights; a run in an existing `<dir>` goes on where
 /// it stopped.
 Future<void> main(List<String> args) async {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

@@ -17,6 +17,7 @@ GameState twoPlayers({bool library = true}) => GameState.empty().copyWith(
     );
 
 void main() {
+  CentralAi.install();
   group('the options', () {
     test('without --start-era and --tech there is no seed', () {
       expect(SeededResearch.fromArgs(const []), isNull);

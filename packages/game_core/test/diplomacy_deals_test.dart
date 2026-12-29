@@ -73,6 +73,7 @@ GameState agreed(GameState s, DealTerms terms, {ProposalKind kind = ProposalKind
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
   final medium = AiDifficulty.medium.profile;
   final easy = AiDifficulty.easy.profile;

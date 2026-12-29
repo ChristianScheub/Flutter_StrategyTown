@@ -1,8 +1,10 @@
 import 'counter_matrix_passes.dart';
 import 'counter_matrix_rows.dart';
 import 'counter_matrix_strikes.dart';
+import 'package:game_core/game_core.dart' show CentralAi;
 
 void main() {
+  CentralAi.install();
   final rows = {for (final row in unitRows()) row.type.name: row};
   for (final hunter in ['destroyer', 'nuclearSubmarine']) {
     final a = rows[hunter]!;

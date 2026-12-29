@@ -25,6 +25,7 @@ double averagePairDistance(List<Position> ps) {
 }
 
 void main() {
+  CentralAi.install();
   group('game setup', () {
     test('up to eight opponents, each with a settler, and at least the minimum distance apart', () {
       final (c, settlers) = start(const GameSetup(levels: ['easy', 'veryEasy', 'easy', 'easy', 'veryEasy', 'easy', 'easy', 'veryEasy']));

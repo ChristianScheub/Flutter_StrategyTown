@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'baseline_plan.dart' show score;
+import 'package:game_core/game_core.dart' show CentralAi;
 
 const pairs = {
   've-e': ['veryEasy', 'easy'],
@@ -44,6 +45,7 @@ double mean(Iterable<double> values) =>
     values.reduce((a, b) => a + b) / values.length;
 
 void main() {
+  CentralAi.install();
   print('| Stage | Pair | n | Base % | Head % | Change (pp) | L | U |');
   print('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |');
   for (final stage in [12, 14, 16]) {

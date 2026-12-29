@@ -13,6 +13,7 @@ DrawnMap _map() => MapShapes.generate(const MapRecipe(shape: MapShape.island, se
 }
 
 void main() {
+  CentralAi.install();
   final map = _map();
   final frame = map.frame;
   final closed = TileMap.drawn(map, seed: 42), endless = TileMap.drawn(map, seed: 42, endless: true);

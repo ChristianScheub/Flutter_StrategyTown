@@ -5,6 +5,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 void main() {
+  CentralAi.install();
   group('realistic world: terrain', () {
     test('the same seed gives the same water, in any order and far from the origin', () {
       for (final seed in [3, 8, 123456789]) {

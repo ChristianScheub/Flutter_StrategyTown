@@ -28,6 +28,7 @@ CirclePlan _plan(DrawnMap map, {GameSetup setup = const GameSetup()}) =>
     CirclePlan.free(setup, defaultSetting: const AiSetting(AiDifficulty.easy), drawn: map);
 
 void main() {
+  CentralAi.install();
   group('the check of a map', () {
     test('finds nothing wrong with a fair map', () {
       expect(MapCheck.check(_map()), isEmpty);

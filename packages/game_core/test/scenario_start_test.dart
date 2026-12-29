@@ -37,6 +37,7 @@ final _fixtureScenario = Scenario(
 );
 
 void main() {
+  CentralAi.install();
   setUp(WorldCatalog.reset);
   tearDown(WorldCatalog.reset);
 
