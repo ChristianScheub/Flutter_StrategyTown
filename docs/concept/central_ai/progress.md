@@ -43,6 +43,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 6, Prague: four directed sides, orders kept, `sally` stays with a plain `Hold` after it (`Hold` with a leash does not replace it, concept 6.2.5); 3 cannons and 4 musketeers more for the player; new model solution (stand at the ponds in the first stage), the only changed test file `test/support/solutions_frederick.dart`; no text changed (A) | 7d7d21f | game-scenarios (all), architecture green; determinism differs in `missions` for `frederick_06` only. Model solution 3 stars, round 22, 12 losses (before: round 19, 11); blunt 1 star (before 3); idle never wins | open |
 | 2026-12-29 | 6, The Persian Gates: `gates` is one directed side with `otherwise: Stand()`, no order; no test changed, no text changed (A) | 0765faa | game-scenarios (all), architecture green; determinism differs in `missions` for `alexander_05` only. Model solution 3 stars, round 20, 2 losses (before: round 20, 1); blunt 3 stars (before 3); idle never wins; units that never acted 4 (4) | open |
 | 2026-12-29 | 6, start of the pilot pull request: this log | (this commit) | text only | – |
 | 2026-12-29 | 4, the end: the whole branch with all fixes of both reviews | 294dc9514 | determinism identical to 8e4f6945 (123 games); speed `--no-slower 15` against 8e4f6945: +2.1 % (measured on 08e742001, the same code); architecture, game-core, game-ai, game-scenarios green | coordinator: no open point |
