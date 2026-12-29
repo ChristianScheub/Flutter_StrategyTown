@@ -31,17 +31,20 @@ final vimy = mission(
       ...army(UnitType.howitzer, 10, 11, 3, wide: 1),
       ...army(UnitType.dragoon, 12, 20, 2, wide: 2),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 7000)),
-    scripted('line', 'Line', SeatRole.guard, [
+    // Dug in: the pillboxes, the wire and the machine guns stay where they are and fire from there.
+    directed('line', 'Line', [
       for (final (x, y) in _pillboxes) tower(x, y),
       ...wallLine(25, 6, 18, gaps: {8, 12, 15}),
       for (final y in const [7, 8, 11, 14, 15, 17]) Piece.unit(UnitType.machineGunTeam, 28, y, tag: 'line'),
       ...block(UnitType.soldierTroop, 30, 7, 6, wide: 1, tag: 'line'), ...block(UnitType.soldierTroop, 31, 14, 6, wide: 1, tag: 'line'),
-    ], ww1Techs, enemyFood),
-    scripted('battery', 'Battery', SeatRole.guard, [
+    ], techs: ww1Techs, otherwise: const Stand()),
+    // The guns behind the ridge fire from where they stand and neither come forward nor get away.
+    directed('battery', 'Battery', [
       for (final y in const [8, 14, 19]) Piece.unit(UnitType.howitzer, 34, y, tag: 'battery'),
       ...block(UnitType.soldierTroop, 33, 12, 2, wide: 1),
-    ], ww1Techs, enemyFood),
-    scripted('reserve', 'Reserve', SeatRole.assault, [house(41, 3)], ww1Techs, enemyFood),
+    ], techs: ww1Techs, otherwise: const Stand()),
+    // What comes by rail or round through the woods attacks as soon as it is there.
+    directed('reserve', 'Reserve', [house(41, 3)], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['line', 'battery', 'reserve']),
   objectives: Objectives(
@@ -60,10 +63,10 @@ final vimy = mission(
     triggers: [
       // The second pillbox brings the reserves in by rail, to this side of the ridge: into the flank and the back.
       Trigger('train', const AllOf([Not(Buildings(BuildingType.defensiveTower, min: 2, side: 'line'))]), warning: 2, [
-        Spawn('reserve', [...wave(UnitType.soldierTroop, 16, 1, 12, wide: 6), ...wave(UnitType.dragoon, 16, 3, 2, wide: 2)], tag: 'rail'),
+        Spawn('reserve', [...wave(UnitType.soldierTroop, 16, 1, 12, wide: 6), ...wave(UnitType.dragoon, 16, 3, 3, wide: 6)], tag: 'rail'),
       ]),
       // The reserves do not all come by rail: horse slips round through the southern woods.
-      Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', [...wave(UnitType.dragoon, 1, 26, 6, wide: 6), ...wave(UnitType.dragoon, 1, 25, 2, wide: 2)], tag: 'raid')]),
+      Trigger('raid', const RoundReached(18), warning: 2, [Spawn('reserve', [...wave(UnitType.dragoon, 1, 26, 6, wide: 6), ...wave(UnitType.dragoon, 1, 25, 6, wide: 6)], tag: 'raid')]),
     ],
     orders: [Order('line', const Assault(), when: gunsAlone('line', const Area(18, 1, 42, 26)))],
     defeat: const [Not(GroupLeft({'army'}, min: 12)), Not(Units(types: {UnitType.commander}))],
