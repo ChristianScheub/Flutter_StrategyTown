@@ -39,6 +39,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 5d-1: the marching of the script AI is `March` (`game_ai` `actions/march.dart`), with the state it looks at as its one new parameter (B) | 60a31321c | game-core, game-ai, game-scenarios, architecture green; determinism identical to the step before (123 games); speed `--no-slower 15`: -0.6 % | open |
 | 2026-12-29 | 5d-2a: `SeatRole.directed`, `directed(...)`, `Campaign.isOutdated` in both places; the player's allies listed (`analysis/allies.md`) (B) | ef6c10e42..c6924dd7f | game-core, game-scenarios, flutter-app, architecture, backend-service green; determinism identical to the step before (123 games) | coordinator: no open point |
 | 2026-12-29 | 5a: `Land` goes, `Stand`, `Free`, the leash; `OrderRules` (the script AI asks it); `until:` and the quiet start as implied triggers, `SideBrief`, `SideStruck`, `EnemyNear`; tests of the orders of every mission (B) | 955e2718a..d8a6f3eb6 | game-core, game-scenarios, flutter-app, architecture, backend-service green; determinism identical to the state before (123 games) | coordinator: no open point |
 | 2026-12-29 | 3c: 39 tests about the computer players to `packages/game_ai/test`; those that share a world with engine tests stay | f7df94b31 | all jobs of `tool/check.sh` green; determinism identical to `main` and to 8e4f6945 (123 games); speed `--no-slower 15` against `main`: +3.6 % | – |
