@@ -121,3 +121,6 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - **The Decision (`ike_08`):** the player has 4 destroyers more, and the model solution is new: the fleet draws up in the lane and meets the boats as one.
 - **Sicily (`ike_05`):** the paratroopers who come down on the home airfield make for the headquarters and no longer for whatever stands nearest: who leaves the
   commander alone at home loses. The model solution is new: draw up on the beach between the two columns, then straight for the harbour.
+- **Allies who fall before the player arrives** (known, not new): at the Somme (`foch_06`) the British and at Port Ambry (`varga_10`) the coast defence are all
+  dead by about round 20 when the model solution plays, and it arrives later. Before the rebuild it was the same (8e4f6945: by round 18 and round 21). Only the
+  texts are corrected, they name the place and no longer the men; the pieces stay as they are.
