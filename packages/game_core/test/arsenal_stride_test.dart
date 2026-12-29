@@ -58,8 +58,8 @@ void main() {
           ),
           me);
       final memory = AiMemory()
-        ..huntSearch = pos(5, 0)
-        ..huntWalker = walker.id;
+        ..hunt.search = pos(5, 0)
+        ..hunt.walker = walker.id;
       final drafted = <String>{};
       final end = hunt.hunt(hidden, memory, drafted: drafted);
       expect(drafted, contains(walker.id));
@@ -95,8 +95,8 @@ void main() {
             me);
         final mem = AiMemory();
         final end = hunt.hunt(s, mem);
-        expect(mem.huntGoal, pos(12, 0));
-        expect(portCity ? mem.huntBuilder : mem.huntSettler, worker.id);
+        expect(mem.hunt.goal, pos(12, 0));
+        expect(portCity ? mem.hunt.builder : mem.hunt.settler, worker.id);
         expect(
             GameState.unitById(end.units, worker.id)!
                 .position

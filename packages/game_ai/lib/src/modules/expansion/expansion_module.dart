@@ -70,7 +70,7 @@ base class ExpansionModule extends AiModule {
     if (target == null || !siteOk(target, v)) {
       target = _bestSite(unit, v, scan);
       if (target == null) {
-        mem.settlerFoundNoSite(s.state.turn);
+        mem.hunt.settlerFoundNoSite(s.state.turn);
         mem.settleTargets.remove(unit.id);
         return;
       }

@@ -612,7 +612,7 @@ base class ResearchModule extends AiModule {
       if (score < 0) score = 1000 + t.cost.values.fold(0, (a, b) => a + b);
       if (plan.posture != Posture.calm && _martial.contains(t.id)) score -= 12;
       // What another module needs now comes first (the hunt over the water).
-      if (mem.urgentTechs.contains(t.id)) score -= 10000;
+      if (mem.hunt.urgentTechs.contains(t.id)) score -= 10000;
       // The cyber branch (stage 4): the counter against a rival's hack first, the attack early for the levels that hack.
       score -= ResearchWishes.cyberBonus(s.state, s.playerId, plan.profile.arsenal, t.id);
       // Submarines for a level that crosses covertly, `sonar` and the way to it for a level that has seen a stealth unit (stage 2): the list

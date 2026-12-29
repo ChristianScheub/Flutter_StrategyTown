@@ -95,7 +95,7 @@ void main() {
         s = s.copyWith(units: [for (final u in s.units) if (u.type != UnitType.architect) u]);
       }
       if (Platform.environment.containsKey('TRACE')) {
-        print('${s.turn} ${[for (final u in s.units) if (u.ownerID == me) '${u.type.name}@${u.position.x},${u.position.y}${s.isEmbarked(u.id) ? "*" : ""}'].join(' ')} goal=${mem.huntGoal} site=${mem.settleSite} port=${mem.huntPortSite} sail=${mem.huntSailing}');
+        print('${s.turn} ${[for (final u in s.units) if (u.ownerID == me) '${u.type.name}@${u.position.x},${u.position.y}${s.isEmbarked(u.id) ? "*" : ""}'].join(' ')} goal=${mem.hunt.goal} site=${mem.hunt.settleSite} port=${mem.hunt.portSite} sail=${mem.hunt.sailing}');
       }
     }
     expect(s.buildings.where((b) => b.type == BuildingType.harbour && b.ownerID == me), isNotEmpty);
@@ -151,7 +151,7 @@ void main() {
       for (var i = 0; i < 80 && myCities(s).length < 2; i++) {
         s = round(s, mem);
         if (Platform.environment.containsKey('TRACE')) {
-          print('${s.turn} ${[for (final u in s.units) if (u.ownerID == me) '${u.type.name}@${u.position.x},${u.position.y}'].join(' ')} site=${mem.settleSite} held=${mem.settleHeld} poor=${mem.homePoor} land=${mem.huntLand.length} lt=${mem.huntLandTurn} dams=${s.buildings.where((b) => b.type == BuildingType.dam).length}');
+          print('${s.turn} ${[for (final u in s.units) if (u.ownerID == me) '${u.type.name}@${u.position.x},${u.position.y}'].join(' ')} site=${mem.hunt.settleSite} held=${mem.settleHeld} poor=${mem.hunt.homePoor} land=${mem.hunt.land.length} lt=${mem.hunt.landTurn} dams=${s.buildings.where((b) => b.type == BuildingType.dam).length}');
         }
         if (s.buildings.any((b) => b.type == BuildingType.harbour)) {
           s = s.copyWith(units: [for (final u in s.units) if (u.type != UnitType.architect) u]);

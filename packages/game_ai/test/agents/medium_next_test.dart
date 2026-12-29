@@ -38,7 +38,7 @@ GameState world({List<Building> buildings = const [], List<Unit> units = const [
 }
 
 AiPlan planOf(GameState s, AiDifficulty level) {
-  final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+  final mem = AiMemory()..planner.lastPhase = AiPhase.attack.name;
   return AiPlan.decide(AiView(s, me), mem, level.profile);
 }
 
@@ -489,7 +489,7 @@ void main() {
     final s = world(units: [...army, ...raiders, ...rest]);
     AiPhase phase(AiDifficulty level) {
       final mem = AiMemory()
-        ..lastPhase = AiPhase.defend.name
+        ..planner.lastPhase = AiPhase.defend.name
         ..attackPenalty = 3.0;
       return AiPlan.decide(AiView(s, me), mem, level.profile).phase;
     }
@@ -510,7 +510,7 @@ void main() {
       final plan = AiPlan.decide(
           AiView(s, me),
           AiMemory()
-            ..lastPhase = AiPhase.defend.name
+            ..planner.lastPhase = AiPhase.defend.name
             ..attackPenalty = 3.0,
           level.profile);
       expect(plan.phase, AiPhase.defend);
@@ -547,7 +547,7 @@ void main() {
       final plan = AiPlan.decide(
           AiView(s, me),
           AiMemory()
-            ..lastPhase = AiPhase.defend.name
+            ..planner.lastPhase = AiPhase.defend.name
             ..attackPenalty = 3.0,
           level.profile);
       expect(plan.phase, AiPhase.defend);
@@ -569,8 +569,8 @@ void main() {
     ]);
     List<AiPhase> rounds(AiDifficulty level) {
       final mem = AiMemory()
-        ..lastPhase = AiPhase.attack.name
-        ..phaseSince = 150;
+        ..planner.lastPhase = AiPhase.attack.name
+        ..planner.phaseSince = 150;
       return [for (var i = 0; i < 4; i++) AiPlan.decide(AiView(s, me), mem, level.profile).phase];
     }
 
@@ -589,7 +589,7 @@ void main() {
       for (var i = 0; i < 20; i++) unit(UnitType.soldierTroop, 10 + i % 5, 2 + i ~/ 5),
     ]);
     bool readyAfter(AiDifficulty level) {
-      final mem = AiMemory()..lastPhase = AiPhase.armUp.name;
+      final mem = AiMemory()..planner.lastPhase = AiPhase.armUp.name;
       AiPlan.decide(AiView(seen, me), mem, level.profile);
       return AiPlan.decide(AiView(gone, me), mem, level.profile).attackReady;
     }
@@ -634,7 +634,7 @@ void main() {
     final start = armyAt(15, 13);
     final later = armyAt(13, 15);
     Position? goalLater(AiDifficulty level) {
-      final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+      final mem = AiMemory()..planner.lastPhase = AiPhase.attack.name;
       final first = AiPlan.decide(AiView(start, me), mem, level.profile).campaignTarget;
       expect(first, pos(30, 0));
       return AiPlan.decide(AiView(later, me), mem, level.profile).campaignTarget;
@@ -908,7 +908,7 @@ void main() {
     s = s.updatePlayerResources(me, res);
     Position? walkedTo;
     List<Building> siegeTowers(AiDifficulty level) {
-      final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+      final mem = AiMemory()..planner.lastPhase = AiPhase.attack.name;
       final plan = AiPlan.decide(AiView(s, me), mem, level.profile);
       expect(plan.phase, AiPhase.attack);
       final session = PlayerSession(s, me);
@@ -944,7 +944,7 @@ void main() {
     ];
     var s = world(buildings: [enemy], units: [...architects, ...army]);
     int crew(AiDifficulty level) {
-      final mem = AiMemory()..lastPhase = AiPhase.attack.name;
+      final mem = AiMemory()..planner.lastPhase = AiPhase.attack.name;
       final plan = AiPlan.decide(AiView(s, me), mem, level.profile);
       SiegeModule(TurnContext.forPlan(PlayerSession(s, me), mem, plan)).claim();
       return mem.siegeArchitects.length;

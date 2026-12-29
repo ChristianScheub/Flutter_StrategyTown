@@ -115,9 +115,9 @@ class ThreatModel {
     // [AiProfile.reactionDefence] rounds, a growing danger after
     // [AiProfile.reactionChance]. The level itself stays the true one.
     final turn = v.turn;
-    final close = mem.held('fightersClose', fightersClose, turn, profile.reactionDefence);
-    final high = mem.held('threatHigh', level >= 0.55, turn, profile.reactionChance);
-    final watched = mem.held('threatWary', level >= 0.25 || commanderAlert, turn, profile.reactionChance);
+    final close = mem.planner.held('fightersClose', fightersClose, turn, profile.reactionDefence);
+    final high = mem.planner.held('threatHigh', level >= 0.55, turn, profile.reactionChance);
+    final watched = mem.planner.held('threatWary', level >= 0.25 || commanderAlert, turn, profile.reactionChance);
 
     final Posture posture;
     if (!economyGate) {

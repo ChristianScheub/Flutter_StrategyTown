@@ -60,7 +60,8 @@ one kind. A folder imports itself and the folders above it in this table.
 | `agents/` | puts a turn together: which steps in which order | hold rules of its own (`ErraticAgent` errs on purpose) |
 | `learning/` | trains the network; tools only, the only part with state management | be imported by anything else |
 
-Some files do not follow their kind yet; bringing them to it is stage 3d of the concept.
+One import between two topics of `modules/` is left: the hunt makes a military module for its landing. It goes with
+stage 4 of the concept.
 
 ## One turn
 
@@ -97,7 +98,7 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 | `dials/` | `AiProfile`, `AiLevels`, `AiDials`, `DoctrineDials`, `ArsenalDials`, `FortDials`, `DealPolicy`, `StrategyKnobs` |
 | `perception/` (`grid/`, `land/`) | `AiView`, `UnitPlaces`, `CellIndex`, `LandField` |
 | `analysis/` | `Tactics`, `CounterPicker`, `RingPlanner`, `FarmWork`, `EventOutlook`, `ResearchWishes` |
-| `memory/` | `AiMemory`, `AirIntel`, `FortMemory` |
+| `memory/` | `AiMemory` (one per player) with its parts `PlannerMemory`, `HuntMemory`, `FortMemory`, `AirIntel` |
 | `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
 | `actions/` | `BuildHelper`, `UpgradeBatch` |
