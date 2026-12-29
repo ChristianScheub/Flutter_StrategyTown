@@ -4,10 +4,11 @@ import '../dials/ai_profile.dart';
 import '../memory/ai_memory.dart';
 import '../perception/ai_view.dart';
 import '../planning/ai_plan.dart';
+import 'ai_directive.dart';
 
 /// Everything one turn of one player works with. Made once per turn and handed to every module.
 final class TurnContext {
-  TurnContext(this.session, this.memory, this.profile, {this.plan});
+  TurnContext(this.session, this.memory, this.profile, {this.plan, this.directive = AiDirective.free});
 
   /// A turn with a plan that is made already, with the dials it was made with (for tests and tools that run one module).
   TurnContext.forPlan(PlayerSession session, AiMemory memory, AiPlan plan)
@@ -20,6 +21,9 @@ final class TurnContext {
 
   /// The dials as this turn bends them.
   final AiProfile profile;
+
+  /// What the player is told for this turn.
+  final AiDirective directive;
 
   /// The plan of the turn: null until the step that plans has run. A module that plans by it is made after that.
   AiPlan? plan;

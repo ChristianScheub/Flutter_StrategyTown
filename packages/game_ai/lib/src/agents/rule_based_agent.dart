@@ -1,8 +1,9 @@
 import '../modules/economy/capital_module.dart';
 import '../session/combat_session.dart';
 import '../session/turn_context.dart';
+import '../session/ai_directive.dart';
+import '../session/turn_step.dart';
 import 'package:game_core/ai_support.dart';
-import '../session/ai_timing.dart';
 import '../session/player_agent.dart';
 import '../memory/ai_memory.dart';
 import '../planning/ai_plan.dart';
@@ -87,10 +88,20 @@ class RuleBasedAgent implements PlayerAgent {
   }
 
   void _playTurn(PlayerSession session) {
-    final combat = session is CombatSession ? session : null;
+    final directive = session is CombatSession
+        ? AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly)
+        : AiDirective.free;
     _memory.forgetMissing(session.state.units);
-    AiView.visionBonus[session.playerId] = combat == null ? profile.handicap.visionBonus : 0;
-    // The dials of the moment, and the profile they bend.
+    AiView.visionBonus[session.playerId] = directive.headStart ? profile.handicap.visionBonus : 0;
+    // Everything the modules of this turn work with.
+    final t = TurnContext(session, _memory, _bend(session), directive: directive);
+    for (final step in _steps(t)) {
+      step.take(directive);
+    }
+  }
+
+  /// The dials of the moment, and the profile they bend.
+  AiProfile _bend(PlayerSession session) {
     if (profile.doctrines) {
       // A doctrine: the one picked for this player, or one for the situation,
       // looked at again every few rounds. A fixed style keeps the one it has
@@ -118,149 +129,153 @@ class RuleBasedAgent implements PlayerAgent {
     final eventBoost = EventResponse.on(session.state, session.playerId, 'evWar')
         ? EventResponse.aggression(session.state, session.playerId, AiView(session.state, session.playerId).opponents)
         : 0.0;
-    final effective = profile.copyWith(
+    return profile.copyWith(
       aggressiveness: (profile.aggressiveness + 0.4 * knobs.aggression + eventBoost).clamp(0.05, 1.0),
       caution: (profile.caution + 0.4 * knobs.caution).clamp(0.05, 1.0),
     );
+  }
 
-    // A coming drought (events): trade for food if a market stands, else sit it out.
-    if (combat == null && session.real.eventFrequency.isOn) {
-      final due = EventRules.pendingDecision(session.real, session.playerId);
-      if (due != null) {
+  /// One turn from its first step to its last. There is no second list for the combat autopilot: each step says what it
+  /// needs of the directive.
+  List<Step> _steps(TurnContext t) {
+    final session = t.session, directive = t.directive, effective = t.profile;
+    // Modules that act at two places of the turn are made once, when the plan stands.
+    late final air = AirModule(t);
+    late final fleet = FleetModule(t);
+    SiegeModule? siege;
+    bool events() => session.real.eventFrequency.isOn;
+    return [
+      // A coming drought (events): trade for food if a market stands, else sit it out.
+      Step('eventChoice', needs: Needs.economy, when: events, timed: false, () {
+        final due = EventRules.pendingDecision(session.real, session.playerId);
+        if (due == null) return;
         final market = session.real.buildings.any((b) => b.ownerID == session.playerId && b.type == BuildingType.market);
         session.issue(ChooseEventOption(session.playerId, due.keyFor(session.playerId), market ? 'buyFood' : 'sitOut'));
-      }
-    }
-
-    final view = AiView(session.state, session.playerId);
-    _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
-    _memory.air.note(view);
-
-    // Everything the modules of this turn work with.
-    final t = TurnContext(session, _memory, effective);
-
-    // Who is a friend and who an enemy is settled before the rest is planned.
-    if (combat == null) AiTiming.timed('diplomacy', () => DiplomacyModule(t).run());
-    // A right of passage that ends soon: the units leave the land of the partner (again at the end of the turn).
-    PassageExit.leave(session);
-    // A captured capital: name another one as soon as it can be paid for.
-    if (combat == null) CapitalModule(t).run();
-    final decided = AiTiming.timed('plan', () => AiPlan.decide(t.view, _memory, effective));
-    // "AI defends" of the Combat AI: the same reading of the game, but no campaign.
-    final plan = combat != null && combat.defendOnly
-        ? decided.defendingOnly(threatened: t.view.homeThreats(7).isNotEmpty)
-        : decided;
-    t.plan = plan;
-    // All training, construction and building upgrades pass through the session,
-    // including the modules which normally decide using only a food floor.
-    final capitalReserve =
-        combat == null ? CapitalRules.reserve(session.state, session.playerId) : const <ResourceType, int>{};
-    if (combat == null &&
-        (capitalReserve.isNotEmpty || AiPlan.agiReserve(t.view, effective).isNotEmpty)) {
-      var reported = false;
-      session.allowsPurchase = (command, against) {
-        final state = session.state;
-        final me = session.playerId;
-        Map<ResourceType, int> cost;
-        if (command is TrainUnit) {
-          final at = RuleLookup.placeOfBuilding(state.buildings, command.buildingId);
-          final b = at < 0 ? null : state.buildings[at];
-          if (b is! UnitTrainer) return true;
-          cost = ResearchRules.trainingCost(state, me, b as UnitTrainer, command.unitType);
-        } else if (command is UpgradeBuilding) {
-          final at = RuleLookup.placeOfBuilding(state.buildings, command.buildingId);
-          final b = at < 0 ? null : state.buildings[at];
-          if (b == null) return true;
-          cost = ResearchRules.upgradeCost(state, me, b);
-        } else if (command is BuildWithUnit) {
-          cost = ResearchRules.buildCost(state, me, command.buildingType);
-        } else if (command is BuildAt) {
-          cost = ResearchRules.buildCost(state, me, command.buildingType);
-        } else if (command is BuildOnWater) {
-          cost = ResearchRules.buildCost(state, me, command.buildingType);
-        } else {
-          return true;
-        }
+      }),
+      Step('look', timed: false, () {
         final view = t.view;
-        // The price of a new capital is held back while it can be saved up in time.
-        final keepsCapital = capitalReserve.entries
-            .every((e) => (cost[e.key] ?? 0) == 0 || view.amount(e.key) - (cost[e.key] ?? 0) >= e.value);
-        final allowed = keepsCapital && plan.canSpend(view, cost, against: against);
-        if (!allowed && command is TrainUnit && !reported && onTrainingReserved != null &&
-            !plan.savingForBarracks && view.canAfford(cost)) {
-          reported = true;
-          onTrainingReserved!(state.turn, me);
-        }
-        return allowed;
-      };
-    }
-    lastPlan = plan;
-    lastPhase = plan.phase;
-
-    _memory.homeBusy.clear();
-    _memory.drafted.clear();
-    if (combat != null) _memory.drafted.addAll(combat.reserved);
-    // Research and its buildings come before training: soldiers would eat the
-    // iron the library, universities and airfields need.
-    final air = AirModule(t);
-    final fleet = FleetModule(t);
-    // Idle stock is turned into what is short (at the market research brings).
-    if (combat == null && profile.researches && AiExperiment.on('trade')) {
-      AiTiming.timed('trade', () => TradeModule(t,
-        reserve: {
-          if (plan.phase != AiPhase.defend) ...AiPlan.agiReserve(t.view, effective),
+        _memory.trackFighters(view.army.map((u) => u.id).toSet(), view.turn);
+        _memory.air.note(view);
+      }),
+      // Who is a friend and who an enemy is settled before the rest is planned.
+      Step('diplomacy', needs: Needs.diplomacy, () => DiplomacyModule(t).run()),
+      // A right of passage that ends soon: the units leave the land of the partner (again at the end of the turn).
+      Step('passage', timed: false, () => PassageExit.leave(session)),
+      // A captured capital: name another one as soon as it can be paid for.
+      Step('capital', needs: Needs.economy, timed: false, () => CapitalModule(t).run()),
+      Step('plan', () {
+        final decided = AiPlan.decide(t.view, _memory, effective);
+        // "AI defends" of the Combat AI: the same reading of the game, but no campaign.
+        t.plan = directive.defendOnly
+            ? decided.defendingOnly(threatened: t.view.homeThreats(7).isNotEmpty)
+            : decided;
+      }),
+      Step('guard', needs: Needs.economy, timed: false, () => _guardPurchases(t)),
+      Step('start', timed: false, () {
+        lastPlan = t.plan;
+        lastPhase = t.plan!.phase;
+        _memory.homeBusy.clear();
+        _memory.drafted.clear();
+        _memory.drafted.addAll(directive.reserved);
+      }),
+      // Research and its buildings come before training: soldiers would eat the iron the library, universities and
+      // airfields need. Idle stock is turned into what is short (at the market research brings).
+      Step('trade', needs: Needs.economy, when: () => effective.researches && AiExperiment.on('trade'), () {
+        TradeModule(t, reserve: {
+          if (t.plan!.phase != AiPhase.defend) ...AiPlan.agiReserve(t.view, effective),
           // What is saved for a new capital is not sold either.
-          ...capitalReserve,
-        }).run());
-    }
-    // Every level: the hunt for a rival that only the water leads to (before
-    // the research side, which would take its architect). What needs research
-    // (harbours, dams) only a level that researches gets.
-    // An overseas hunt can reserve a fleet while waiting for a port or
-    // bridge. Selective combat cannot build either, so use normal sea lift.
-    if (combat == null && AiExperiment.on(HuntModule.name)) {
-      AiTiming.timed('hunt', () => HuntModule(t).run());
-    }
-    if (combat == null) AiTiming.timed('research', () => ResearchModule(t).run());
-    // The hack of the levels that have it (stage 4): after the research, which comes first for the stores.
-    if (combat == null) AiTiming.timed('cyber', () => CyberModule(t).run());
-    AiTiming.timed('strike', () => StrikeModule(t).run(combatOnly: combat != null));
-    // The covert moves of the level that has them (stage 2), and what it remembers of stealth units seen (every level from `basic` reads it).
-    AiTiming.timed('covert', () => CovertModule(t).run(combatOnly: combat != null));
-    if (combat == null && plan.strategicArmy) AiTiming.timed('defence', () => DefenceModule(t).run());
-    // A player whose doctrine is turtle (fixed or adaptive) walls itself in.
-    if (combat == null && profile.doctrines && _memory.doctrine == Doctrine.turtle) {
-      AiTiming.timed('fortify', () => FortifyModule(t).run());
-    }
-    if (combat == null) AiTiming.timed('air.train', air.train);
-    AiTiming.timed('fleet', () => fleet.run(combatOnly: combat != null));
-    if (combat == null) AiTiming.timed('training', () => TrainingModule(t).run());
-    if (combat == null) AiTiming.timed('expansion', () => ExpansionModule(t).run());
-    if (combat == null) AiTiming.timed('economy', () => EconomyModule(t).run());
-    final siege = plan.gathers && !plan.defendOnly && AiExperiment.on('siegeTower') ? SiegeModule(t) : null;
-    siege?.claim();
-    // With fog of war and no enemy city known: someone goes to look (before
-    // the army, which then leaves the scout alone).
-    if (combat == null) AiTiming.timed('explore', () => ExploreModule(t).run());
-    // Random events: units out of the rings of meteorites and the reach of a flood.
-    if (session.real.eventFrequency.isOn) AiTiming.timed('hazard', () => HazardModule(t).run());
-    // Random events: the wounded go home in a plague, a fighter to a ruin seen, dams.
-    if (session.real.eventFrequency.isOn) AiTiming.timed('events', () => EventResponseModule(t).run());
-    // Random events (on trial): one light fighter goes for the ruin.
-    if (combat == null && session.real.eventFrequency.isOn && AiExperiment.trial(session.playerId, 'ruins')) {
-      AiTiming.timed('ruin', () => RuinModule(t).run());
-    }
-    AiTiming.timed('military', () => MilitaryModule(t).run());
-    if (siege != null) AiTiming.timed('siege', siege.run);
-    AiTiming.timed('air.fly', air.fly);
-    PassageExit.leave(session);
-    if (combat != null) return;
-    // A strategic player upgrades by payback, far beyond level 3; the others
-    // upgrade with their surplus up to level 3.
-    AiTiming.timed('upgrade', () => plan.strategicArmy ? UpgradeModule(t).run() : _upgradeWithSurplus(session, plan));
-    if (plan.profile.arsenal.upgradesUnits) {
-      UnitUpgradeModule(t, reserveIron: _memory.reserveIron).run();
-    }
+          ...CapitalRules.reserve(session.state, session.playerId),
+        }).run();
+      }),
+      // Every level: the hunt for a rival that only the water leads to (before the research side, which would take its
+      // architect). What needs research (harbours, dams) only a level that researches gets. An overseas hunt can reserve
+      // a fleet while waiting for a port or bridge. Selective combat cannot build either, so use normal sea lift.
+      Step('hunt', needs: Needs.expansion, when: () => AiExperiment.on(HuntModule.name), () => HuntModule(t).run()),
+      Step('research', needs: Needs.economy, () => ResearchModule(t).run()),
+      // The hack of the levels that have it (stage 4): after the research, which comes first for the stores.
+      Step('cyber', needs: Needs.economy, () => CyberModule(t).run()),
+      Step('strike', () => StrikeModule(t).run(combatOnly: directive.fightingOnly)),
+      // The covert moves of the level that has them (stage 2), and what it remembers of stealth units seen (every level
+      // from `basic` reads it).
+      Step('covert', () => CovertModule(t).run(combatOnly: directive.fightingOnly)),
+      Step('defence', needs: Needs.economy, when: () => t.plan!.strategicArmy, () => DefenceModule(t).run()),
+      // A player whose doctrine is turtle (fixed or adaptive) walls itself in.
+      Step('fortify', needs: Needs.economy, when: () => effective.doctrines && _memory.doctrine == Doctrine.turtle,
+          () => FortifyModule(t).run()),
+      Step('air.train', needs: Needs.economy, () => air.train()),
+      Step('fleet', () => fleet.run(combatOnly: directive.fightingOnly)),
+      Step('training', needs: Needs.economy, () => TrainingModule(t).run()),
+      Step('expansion', needs: Needs.expansion, () => ExpansionModule(t).run()),
+      Step('economy', needs: Needs.economy, () => EconomyModule(t).run()),
+      Step('siege.claim', timed: false, () {
+        final plan = t.plan!;
+        siege = plan.gathers && !plan.defendOnly && AiExperiment.on('siegeTower') ? SiegeModule(t) : null;
+        siege?.claim();
+      }),
+      // With fog of war and no enemy city known: someone goes to look (before the army, which then leaves the scout
+      // alone).
+      Step('explore', needs: Needs.expansion, () => ExploreModule(t).run()),
+      // Random events: units out of the rings of meteorites and the reach of a flood.
+      Step('hazard', when: events, () => HazardModule(t).run()),
+      // Random events: the wounded go home in a plague, a fighter to a ruin seen, dams.
+      Step('events', when: events, () => EventResponseModule(t).run()),
+      // Random events (on trial): one light fighter goes for the ruin.
+      Step('ruin', needs: Needs.expansion, when: () => events() && AiExperiment.trial(session.playerId, 'ruins'),
+          () => RuinModule(t).run()),
+      Step('military', () => MilitaryModule(t).run()),
+      Step('siege', when: () => siege != null, () => siege!.run()),
+      Step('air.fly', () => air.fly()),
+      Step('passage.end', timed: false, () => PassageExit.leave(session)),
+      // A strategic player upgrades by payback, far beyond level 3; the others upgrade with their surplus up to level 3.
+      Step('upgrade', needs: Needs.economy,
+          () => t.plan!.strategicArmy ? UpgradeModule(t).run() : _upgradeWithSurplus(session, t.plan!)),
+      Step('unitUpgrade', needs: Needs.economy, when: () => t.plan!.profile.arsenal.upgradesUnits, timed: false,
+          () => UnitUpgradeModule(t, reserveIron: _memory.reserveIron).run()),
+    ];
+  }
+
+  /// All training, construction and building upgrades pass through the session, including the modules which normally
+  /// decide using only a food floor.
+  void _guardPurchases(TurnContext t) {
+    final session = t.session, plan = t.plan!, effective = t.profile;
+    final capitalReserve = CapitalRules.reserve(session.state, session.playerId);
+    if (capitalReserve.isEmpty && AiPlan.agiReserve(t.view, effective).isEmpty) return;
+    var reported = false;
+    session.allowsPurchase = (command, against) {
+      final state = session.state;
+      final me = session.playerId;
+      Map<ResourceType, int> cost;
+      if (command is TrainUnit) {
+        final at = RuleLookup.placeOfBuilding(state.buildings, command.buildingId);
+        final b = at < 0 ? null : state.buildings[at];
+        if (b is! UnitTrainer) return true;
+        cost = ResearchRules.trainingCost(state, me, b as UnitTrainer, command.unitType);
+      } else if (command is UpgradeBuilding) {
+        final at = RuleLookup.placeOfBuilding(state.buildings, command.buildingId);
+        final b = at < 0 ? null : state.buildings[at];
+        if (b == null) return true;
+        cost = ResearchRules.upgradeCost(state, me, b);
+      } else if (command is BuildWithUnit) {
+        cost = ResearchRules.buildCost(state, me, command.buildingType);
+      } else if (command is BuildAt) {
+        cost = ResearchRules.buildCost(state, me, command.buildingType);
+      } else if (command is BuildOnWater) {
+        cost = ResearchRules.buildCost(state, me, command.buildingType);
+      } else {
+        return true;
+      }
+      final view = t.view;
+      // The price of a new capital is held back while it can be saved up in time.
+      final keepsCapital = capitalReserve.entries
+          .every((e) => (cost[e.key] ?? 0) == 0 || view.amount(e.key) - (cost[e.key] ?? 0) >= e.value);
+      final allowed = keepsCapital && plan.canSpend(view, cost, against: against);
+      if (!allowed && command is TrainUnit && !reported && onTrainingReserved != null &&
+          !plan.savingForBarracks && view.canAfford(cost)) {
+        reported = true;
+        onTrainingReserved!(state.turn, me);
+      }
+      return allowed;
+    };
   }
 
   /// What an upgrade must leave behind, so upgrading never starves other plans.
