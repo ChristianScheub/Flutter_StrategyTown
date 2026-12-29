@@ -65,7 +65,8 @@ final class Spawn implements Brings {
 }
 
 /// Units of the side [side] come over the sea: a boat of type [boat] appears on the water at each of [places] that is
-/// needed, filled in the order of [cargo]; [tag] names the passengers, [boatTag] the boats. [places] must have room for everybody ([boat]'s capacity each).
+/// needed, filled in the order of [cargo]; [tag] names the passengers, [boatTag] the boats. [places] must have room for
+/// everybody ([boat]'s capacity each).
 final class SpawnAboard implements Brings {
   const SpawnAboard(this.side, {required this.boat, required this.places, required this.cargo, required this.tag, required this.boatTag});
   @override
