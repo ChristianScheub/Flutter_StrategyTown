@@ -26,6 +26,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 
 | # | Name | Status | Pull request | Merged as |
 |---|---|---|---|---|
+| 2026-12-29 | 7, `ike_05`: the briefing tells the player to guard the commander (en, de); UX expert agreed (D) | (this commit) | l10n tests of the app green | open |
 | 2026-12-29 | 7, `ike_05` directed: the town stands and keeps its order, the counter-attack attacks at once, the paratroopers on the home airfield go for the headquarters; no piece added; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 4 losses (before: round 27, 7); blunt, idle and the plan-less plays never win | open |
 | 2026-12-29 | 7, `ike_08` directed: the boats attack at once, the battery stands and keeps its order; +4 destroyers; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 2 losses (before: round 24, 2), the late order wins too; blunt and idle never win | open |
 | 2026-12-29 | 7, a ship under an order does not make for a building it cannot harm (D-58): `enemyPositions` leaves it out for a ship, so `March.toEnemy` and the water it fires from ask the same rule; test in `march_test.dart` (D) | (this commit) | game-ai green, game-scenarios green but for the two tests of the model solution of `ike_08` (still on the script, it loses; converted next); in `mission_report` over all missions no other result or star changes | open |
