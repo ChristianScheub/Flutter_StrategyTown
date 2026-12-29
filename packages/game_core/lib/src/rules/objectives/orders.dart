@@ -7,19 +7,18 @@ sealed class Behaviour {
   const Behaviour();
 }
 
-/// Move into [area], then stand there and attack what is in reach.
-final class Hold extends Behaviour {
-  const Hold(this.area);
-  final Area area;
+/// Stay on the own tile and attack what is in reach from there; with [holdFire] do nothing.
+final class Stand extends Behaviour {
+  const Stand({this.holdFire = false});
+  final bool holdFire;
 }
 
-/// For boats with passengers: sail to where they can step onto a free tile of [beach] and put them ashore there. Each
-/// passenger needs a tile of its own, so give the beach as many as they are, or order them inland. While the beach is
-/// full the boats wait beside it, attacking what they reach; their passengers can only be beaten by sinking them. An
-/// empty boat stays where it is; a unit of the order that carries nobody follows its side's role.
-final class Land extends Behaviour {
-  const Land(this.beach);
-  final Area beach;
+/// Move into [area], then stand there and attack what is in reach. A unit may also stand up to [leash] tiles outside the
+/// area to strike, and goes back afterwards. The script AI does not use the leash.
+final class Hold extends Behaviour {
+  const Hold(this.area, {this.leash = 0});
+  final Area area;
+  final int leash;
 }
 
 /// Attack what is in reach, else move towards [area]; for unarmed units (carts) too.
@@ -46,6 +45,11 @@ final class Flee extends Behaviour {
 /// role is another.
 final class Assault extends Behaviour {
   const Assault();
+}
+
+/// No order: the computer player decides for the unit. As an order it frees a group before a later order applies to it.
+final class Free extends Behaviour {
+  const Free();
 }
 
 /// An order for the units of the side [side] (its faction id), of one of [groups] (the whole side when null), while
