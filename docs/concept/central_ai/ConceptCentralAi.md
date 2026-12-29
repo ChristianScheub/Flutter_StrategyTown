@@ -589,6 +589,16 @@ In all three the idle player never wins, and no text changed.
 
 #### Patterns
 
+**The rule.** `Stand()` is only for a real garrison: behind a wall, in a tower, a fort, a town or a castle, or at a ford it guards. A side that
+stands does nothing when it is shot from afar, and that is what the rebuild is meant to end. Everything else, in this order:
+
+1. no order: free, as in the free game;
+2. where the table or history does not allow that: `Hold(post), until: GroupStruck(...)`, free afterwards;
+3. then `sally`;
+4. `Stand()` for a field army only with one sentence that says what was measured otherwise.
+
+If the losses of the model solution rise by more than half **and** by more than 4 units, the player gets more pieces.
+
 **Garrison** (behind a wall, in a tower, fort, ford or city): it stays and strikes what it reaches.
 
 ```dart
