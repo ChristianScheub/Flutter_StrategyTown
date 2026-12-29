@@ -24,19 +24,19 @@ final napoleonLeipzig = mission(
       ...block(UnitType.musketeer, 26, 9, 9, tag: 'army'), ...block(UnitType.dragoon, 15, 18, 8, width: 8, tag: 'army'),
       ...block(UnitType.cannon, 17, 11, 4, width: 4, tag: 'army'),
     ], techs: powderTechs, stock: stock(wood: 600, stone: 300, iron: 300, food: 8600)),
-    scripted('saxons', 'Saxons', SeatRole.guard, [
+    directed('saxons', 'Saxons', [
       ...block(UnitType.musketeer, 14, 19, 10, width: 5), ...block(UnitType.cannon, 21, 19, 3, width: 3),
-    ], const {}, hostFood),
-    scripted('austrians', 'Austrians', SeatRole.assault, [
+    ]),
+    directed('austrians', 'Austrians', [
       ...block(UnitType.musketeer, 2, 8, 12, width: 2, tag: 'a1'), ...block(UnitType.dragoon, 4, 9, 4, tag: 'a1'),
-    ], const {}, hostFood),
-    scripted('prussians', 'Prussians', SeatRole.assault, [
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('prussians', 'Prussians', [
       ...block(UnitType.musketeer, 15, 1, 10, width: 5, tag: 'p1'), ...block(UnitType.cannon, 25, 1, 3, width: 3, tag: 'p1'),
-    ], const {}, hostFood),
-    scripted('russians', 'Russians', SeatRole.assault, [
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('russians', 'Russians', [
       ...block(UnitType.musketeer, 36, 8, 10, width: 2, tag: 'r1'), ...block(UnitType.dragoon, 34, 9, 4, tag: 'r1'),
-    ], const {}, hostFood),
-    scripted('raiders', 'Raiders', SeatRole.assault, const [], const {}, hostFood),
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('raiders', 'Raiders', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['austrians', 'prussians', 'russians', 'raiders']),
   alliances: const [Alliance([you, 'saxons']), Alliance(['austrians', 'prussians', 'russians', 'raiders'])],

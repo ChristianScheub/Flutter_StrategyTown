@@ -23,15 +23,17 @@ final napoleonBerezina = mission(
       ...block(UnitType.farmer, 13, 10, 8, width: 1, tag: 'carts'),
       ...block(UnitType.musketeer, 15, 4, 10), ...block(UnitType.musketeer, 8, 6, 10),
       ...block(UnitType.dragoon, 16, 14, 6), ...block(UnitType.cannon, 17, 8, 4),
+      unit(UnitType.musketeer, 12, 1), unit(UnitType.musketeer, 11, 2), unit(UnitType.musketeer, 11, 1), unit(UnitType.musketeer, 10, 2),
+      unit(UnitType.musketeer, 10, 1),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 5400)),
-    scripted('wittgenstein', 'Wittgenstein', SeatRole.assault, [
+    directed('wittgenstein', 'Wittgenstein', [
       ...block(UnitType.musketeer, 2, 6, 12, width: 2), ...block(UnitType.rider, 1, 12, 8, width: 2),
-    ], const {}, hostFood),
-    scripted('chichagov', 'Chichagov', SeatRole.guard, [
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('chichagov', 'Chichagov', [
       ...block(UnitType.musketeer, 33, 6, 10, tag: 'far'), ...block(UnitType.dragoon, 35, 8, 4, tag: 'far'),
       ...block(UnitType.cannon, 27, 10, 3), unit(UnitType.cannon, 25, 4, 'more'), unit(UnitType.cannon, 25, 19, 'more'),
-    ], const {}, hostFood),
-    scripted('cossacks', 'Cossacks', SeatRole.assault, const [], const {}, hostFood),
+    ], otherwise: const Stand()),
+    directed('cossacks', 'Cossacks', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['wittgenstein', 'chichagov', 'cossacks']),
   alliances: const [Alliance(['wittgenstein', 'chichagov', 'cossacks'])],

@@ -20,16 +20,19 @@ final napoleonJena = mission(
       unit(UnitType.commander, 6, 9),
       ...block(UnitType.musketeer, 9, 3, 28, width: 2), ...block(UnitType.dragoon, 12, 4, 10),
       ...block(UnitType.cannon, 8, 6, 4),
-    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 7200)),
-    scripted('first', 'First Prussian corps', SeatRole.assault, [
+      unit(UnitType.musketeer, 1, 10), unit(UnitType.musketeer, 3, 12), unit(UnitType.musketeer, 1, 8), unit(UnitType.musketeer, 2, 11),
+      unit(UnitType.musketeer, 2, 7), unit(UnitType.musketeer, 18, 9), unit(UnitType.musketeer, 2, 6), unit(UnitType.dragoon, 3, 5),
+      unit(UnitType.dragoon, 3, 13), unit(UnitType.dragoon, 1, 11), unit(UnitType.cannon, 1, 7),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 8500)),
+    directed('first', 'First Prussian corps', [
       ...block(UnitType.musketeer, 24, 2, 16, width: 2, tag: 'first'), ...block(UnitType.dragoon, 26, 3, 5, tag: 'first'),
       ...block(UnitType.cannon, 27, 3, 3, tag: 'first'),
-    ], const {}, hostFood),
-    scripted('second', 'Second Prussian corps', SeatRole.guard, [
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('second', 'Second Prussian corps', [
       ...block(UnitType.musketeer, 52, 16, 14, width: 4, tag: 'second'), ...block(UnitType.dragoon, 50, 16, 4, tag: 'second'),
       ...block(UnitType.cannon, 51, 16, 3, tag: 'second'),
-    ], const {}, hostFood),
-    scripted('ruechel', "Ruechel's corps", SeatRole.assault, const [], const {}, hostFood),
+    ]),
+    directed('ruechel', "Ruechel's corps", const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['first', 'second', 'ruechel']),
   alliances: const [Alliance(['first', 'second', 'ruechel'])],

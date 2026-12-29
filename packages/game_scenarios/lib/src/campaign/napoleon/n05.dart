@@ -38,18 +38,21 @@ final napoleonAusterlitz = mission(
       ...block(UnitType.musketeer, 21, 9, 14, width: 2, tag: 'centre'), ...block(UnitType.cannon, 20, 11, 4, tag: 'centre'),
       ...block(UnitType.dragoon, 20, 16, 2, width: 2, tag: 'centre'),
       ...block(UnitType.musketeer, 19, 22, 10, width: 5, tag: 'wing'), ...block(UnitType.dragoon, 12, 20, 6, width: 2, tag: 'army'),
-    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 7200)),
-    scripted('davout', 'Davout', SeatRole.guard, const [], const {}, hostFood),
-    scripted('allies', 'Russians and Austrians', SeatRole.guard, [
+      unit(UnitType.musketeer, 15, 15, 'centre'), unit(UnitType.musketeer, 14, 15, 'centre'), unit(UnitType.musketeer, 25, 18, 'centre'), unit(UnitType.musketeer, 26, 17, 'centre'),
+      unit(UnitType.musketeer, 27, 16, 'centre'), unit(UnitType.musketeer, 26, 18, 'centre'), unit(UnitType.cannon, 27, 17, 'centre'), unit(UnitType.dragoon, 28, 16, 'centre'),
+      unit(UnitType.dragoon, 28, 15, 'centre'),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 8700)),
+    directed('davout', 'Davout', const []),
+    directed('allies', 'Russians and Austrians', [
       ...block(UnitType.musketeer, 34, 14, 18, width: 3, tag: _columns), ...block(UnitType.dragoon, 37, 14, 4, width: 1, tag: _columns),
       ...block(UnitType.cannon, 38, 14, 2, width: 1, tag: _columns),
       ...block(UnitType.musketeer, 34, 6, 12, width: 2, tag: _centre), ...block(UnitType.cannon, 36, 6, 2, width: 1, tag: _centre),
       unit(UnitType.commander, 42, 10, _general), ...block(UnitType.musketeer, 41, 8, 8, width: 1, tag: _guard),
-    ], const {}, hostFood),
+    ]),
     // Behind their lines from the start; it marches in the last act.
-    scripted('russian', 'Russian Guard', SeatRole.guard, [
+    directed('russian', 'Russian Guard', [
       ...block(UnitType.dragoon, 18, 1, 8, width: 4, tag: 'russian'), ...block(UnitType.musketeer, 22, 1, 6, width: 3, tag: 'russian'),
-    ], const {}, hostFood),
+    ]),
   ],
   wars: const [War([you, 'allies']), War([you, 'russian']), War(['davout', 'allies']), War(['davout', 'russian'])],
   alliances: const [Alliance([you, 'davout']), Alliance(['allies', 'russian'])],

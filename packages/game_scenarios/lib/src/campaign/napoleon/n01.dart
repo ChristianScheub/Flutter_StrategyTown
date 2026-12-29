@@ -22,12 +22,13 @@ final napoleonToulon = mission(
       unit(UnitType.commander, 5, 10),
       ...block(UnitType.musketeer, 8, 7, 7), ...block(UnitType.soldierTroop, 10, 8, 7),
       ...block(UnitType.cannon, 7, 8, 3),
+      unit(UnitType.musketeer, 6, 3),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 2700)),
-    scripted('fort', 'Fort Mulgrave', SeatRole.guard, [
+    directed('fort', 'Fort Mulgrave', [
       fortress(19, 5), ...block(UnitType.musketeer, 17, 6, 6, width: 6, tag: 'fort'),
       unit(UnitType.cannon, 17, 5, 'fort'), unit(UnitType.cannon, 21, 5, 'fort'),
-    ], const {}, hostFood),
-    scripted('landing', 'British landing', SeatRole.assault, const [], const {}, hostFood),
+    ]),
+    directed('landing', 'British landing', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['fort', 'landing']),
   alliances: const [Alliance(['fort', 'landing'])],
@@ -51,7 +52,7 @@ final napoleonToulon = mission(
       // Shot at from below, the garrison comes out of its fort.
       Trigger('fortStruck', GroupStruck({'fort'}), []),
     ],
-    orders: [...sally('fort', 'fort', 'fortStruck', post: const Area(17, 5, 22, 6), near: const Area(12, 1, 26, 12))],
+    orders: [...sally('fort', 'fort', 'fortStruck', post: const Area(17, 5, 22, 6), near: const Area(12, 1, 26, 12), fromStart: true)],
     defeat: const [Not(Units(types: {UnitType.cannon}, min: 2))],
     roundLimit: 50,
     stars: const [Goal('keepGuns', LostAtMost(0, units: {UnitType.cannon})), Goal('fast', ByRound(38))],
