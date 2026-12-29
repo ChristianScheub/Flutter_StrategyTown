@@ -25,8 +25,8 @@ final alexanderSpitamenes = mission(
     ], techs: macedonTechs, stock: stock(wood: 500, stone: 300, iron: 200, food: 3600)),
     // Every raid rides for the villages as soon as it is there.
     directed('raiders', 'Raiders', [], quietRounds: 0, otherwise: const Assault()),
-    // He waits at his camp.
-    directed('spitamenes', 'Spitamenes', [...block(UnitType.rider, 32, 9, 6, tag: 'spit'), house(33, 12)], otherwise: const Stand()),
+    // He stays at his camp until he is attacked.
+    directed('spitamenes', 'Spitamenes', [...block(UnitType.rider, 32, 9, 6, tag: 'spit'), house(33, 12)]),
   ],
   wars: warWith(['raiders', 'spitamenes']),
   alliances: const [Alliance(['raiders', 'spitamenes'])],
@@ -50,6 +50,7 @@ final alexanderSpitamenes = mission(
       Trigger('raid2', RoundReached(3), [Spawn('raiders', [(UnitType.rider, 20, 23), (UnitType.rider, 20, 24), (UnitType.rider, 21, 23), (UnitType.rider, 21, 24), (UnitType.rider, 22, 23), (UnitType.rider, 22, 24)], tag: 'raid2')], warning: 2),
       Trigger('raid3', RoundReached(5), [Spawn('raiders', [(UnitType.rider, 25, 1), (UnitType.rider, 25, 2), (UnitType.rider, 26, 1), (UnitType.rider, 26, 2), (UnitType.rider, 27, 1), (UnitType.rider, 27, 2)], tag: 'raid3')], warning: 2),
     ],
+    orders: const [Order('spitamenes', Hold(Area(32, 9, 32, 14)), id: 'campWaits', until: GroupStruck({'spit'}))],
     defeat: const [Not(HeldPlace(5, 12)), commanderLost, Not(Units(min: 6))],
     roundLimit: 60,
     stars: const [Goal('towers', LostAtMost(0, buildings: {BuildingType.defensiveTower})), Goal('fast', ByRound(35))],
