@@ -109,9 +109,9 @@ final napoleonWaterloo = mission(
       const Order('ney', Hold(Area(30, 14, 31, 19)), when: InStage('centre')),
       const Order('guard', Advance(Area(35, 12, 37, 16)), when: InStage('home')),
       const Order('wellington', Assault(), groups: {'ridge'}, when: InStage('home')),
-      ...sally('wellington', 'hougoumont', 'hougoumontStruck', post: const Area(29, 4, 30, 8), near: const Area(23, 1, 35, 13), fromStart: true),
-      ...sally('wellington', 'lahaye', 'lahayeStruck', post: const Area(32, 15, 34, 18), near: const Area(27, 10, 39, 23), fromStart: true),
-      ...sally('wellington', 'ridge', 'ridgeStruck', post: const Area(36, 6, 42, 19), near: const Area(35, 2, 46, 23), fromStart: true),
+      ...sally('wellington', 'hougoumont', 'hougoumontStruck', post: const Area(29, 4, 30, 8), near: const Area(23, 1, 35, 13)),
+      ...sally('wellington', 'lahaye', 'lahayeStruck', post: const Area(32, 15, 34, 18), near: const Area(27, 10, 39, 23)),
+      ...sally('wellington', 'ridge', 'ridgeStruck', post: const Area(36, 6, 42, 19), near: const Area(35, 2, 46, 23)),
       // For the town itself, not for the houses before it.
       const Order('prussians', Advance(Area(14, 25, 14, 25)), when: Not(InStage('home'))),
     ],

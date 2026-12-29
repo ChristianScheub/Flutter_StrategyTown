@@ -68,15 +68,13 @@ Side rival(String id, String name, String level, List<Piece> pieces,
 /// A body that holds its [post] and does not let itself be shot from afar: once the trigger [struck] has fired (give the
 /// mission `Trigger(struck, GroupStruck({group}), [])`) it goes for the enemy while a unit of the player stands [near]
 /// (left out: as far around its post as no gun shoots), and goes back to its post when none does.
-///
-/// On a `directed` side a group without an order goes free after the quiet start: with [fromStart] it holds its post
-/// before [struck] too. A scripted side does that by its role, and would march to the post instead.
-List<Order> sally(String side, String group, String struck, {required Area post, Area? near, bool fromStart = false}) => [
+/// It holds the post from the first round: without that it would go free after the quiet start.
+List<Order> sally(String side, String group, String struck, {required Area post, Area? near}) => [
       Order(side, const Assault(), groups: {group}, when: AllOf([
         Fired(struck),
         Units(area: near ?? Area(post.left - _beyondGuns, post.top - _beyondGuns, post.right + _beyondGuns, post.bottom + _beyondGuns)),
       ])),
-      Order(side, Hold(post), groups: {group}, when: fromStart ? null : Fired(struck)),
+      Order(side, Hold(post), groups: {group}),
     ];
 
 const _beyondGuns = 8;

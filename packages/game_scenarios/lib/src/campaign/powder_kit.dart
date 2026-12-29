@@ -12,6 +12,3 @@ const powderTechs = {
 
 /// The chapters are set in the third era: what comes after it stays closed, training and building stay open.
 final Locks powderAge = ageLocks(3, powderTechs);
-
-/// Food of the computer sides: they never starve before the round limit.
-const hostFood = 99999;

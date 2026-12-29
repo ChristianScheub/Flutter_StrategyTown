@@ -427,7 +427,7 @@ directed('army', 'Austrians', [...]);
 Order('army', Hold(post), groups: {'army'}, id: 'armyStands', until: GroupStruck({'army'}));
 
 // A body whose story promises a counter-charge (the wing: "After a few losses it charges") keeps sally.
-...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true);
+...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16));
 ```
 
 Which style fits which task (a guide for authors, no rule in the code):
@@ -453,7 +453,7 @@ The starting point of every conversion. It gives a playable mission without any 
 | `SeatRole.assault` | `otherwise: Assault()`: the quiet start, then it storms. A side that has to storm at once: `quietRounds: 0` | 79 |
 | `Order(..., Hold / Advance / Flee / Protect / Assault)` | unchanged; `Hold` may now step inside its area to strike | 237 orders |
 | Trigger without effect + `when: Fired(...)` / `Not(Fired(...))` | `until:` on the first order; the trigger goes when nothing else names it | 105 triggers |
-| `sally(...)` | first try `Order(Hold(post), id: ..., until: GroupStruck(...))` and nothing after it: the body is free once hit (pilot Prague, army and reserve). Keep `sally(..., fromStart: true)` where the story promises a counter-charge or the model solution needs it (the wing of Prague: free, it does not come forward, and the model solution never wins). `Hold(post, leash: n)` is no replacement: a body under a leash lets itself be shot from afar (8 cannons four tiles off, leash 8: the army loses 14 of 22 and takes 2 of the guns; free once hit it loses 1 and takes all 8) | the helper stays, revisit at stage 8 |
+| `sally(...)` | first try `Order(Hold(post), id: ..., until: GroupStruck(...))` and nothing after it: the body is free once hit (pilot Prague, army and reserve). Keep `sally(...)` where the story promises a counter-charge or the model solution needs it (the wing of Prague: free, it does not come forward, and the model solution never wins). `Hold(post, leash: n)` is no replacement: a body under a leash lets itself be shot from afar (8 cannons four tiles off, leash 8: the army loses 14 of 22 and takes 2 of the guns; free once hit it loses 1 and takes all 8) | the helper stays |
 | `Rout`, `ChangeSide`, spawns, goals, stars | unchanged | – |
 | Briefing, hints, notices | read against the new behaviour (6.4) | all |
 | `rival(...)`: played by the central AI already, with a city, economy and treaties (three sides in `foundations/m07.dart`, one in `m10.dart`) | stays as it is: a free computer player, no directed side | 4 |
@@ -583,7 +583,7 @@ What the three pilots taught. Start from here, not from the mission that happens
 | Mission | Before | After | Model solution: stars, round, losses |
 |---|---|---|---|
 | `alexander_05` The Persian Gates | `gates`: `scripted(..., guard)` | `directed(..., otherwise: const Stand())` | 3, 20, 1 → 3, 20, 2 |
-| `frederick_06` Prague | four `guard` sides, `sally` for the three Austrian groups | wing: `sally(..., fromStart: true)`; army and reserve: `Hold` until hit, then free; Schwerin's orders unchanged; player +3 cannons, +4 musketeers; new model solution | 3, 19, 11 → 3, 22, 12 |
+| `frederick_06` Prague | four `guard` sides, `sally` for the three Austrian groups | wing: `sally(...)`; army and reserve: `Hold` until hit, then free; Schwerin's orders unchanged; player +3 cannons, +4 musketeers; new model solution | 3, 19, 11 → 3, 22, 12 |
 | `foch_05` Vimy Ridge | `guard` line and battery, `assault` reserve | line and battery `otherwise: Stand()`; reserve `quietRounds: 0, otherwise: Assault()`; raid +4 dragoons, train +1 | 3, 32, 11 → 3, 32, 12 |
 
 In all three the idle player never wins, and no text changed.
@@ -619,10 +619,10 @@ Order('army', Hold(post), groups: {'army'}, id: 'armyStands', until: GroupStruck
 
 ```dart
 Trigger('wingStruck', GroupBroken({'wing'}, fewerThan: 13), []),
-...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16), fromStart: true),
+...sally('wing', 'wing', 'wingStruck', post: const Area(22, 5, 23, 16)),
 ```
 
-`fromStart` belongs to every `sally` of a directed side: without it the group goes free after the quiet start. It is off for scripted sides, which would march to the post (`frederick_01` and `_10` play differently with it).
+`sally` holds the post from the first round: without that the group would go free after the quiet start.
 
 4. **`Hold` with a leash** only as an exception: where a group must never leave its place and the player has no weapon that reaches past the leash.
 
@@ -661,7 +661,7 @@ Level Medium, no style, `quietRounds: 8` and `near: 5` untouched, no leash anywh
 #### Mistakes to expect
 
 - **The table looks fine and the mission is too easy.** Central target choice let two plan-less plays of Vimy win; only `ww1_test` ("is not won by stupid play") saw it.
-- **A group without an order goes free** after the quiet start, also between two conditional orders (`sally` without `fromStart`).
+- **A group without an order goes free** after the quiet start, also between two conditional orders.
 - **The enemy hits harder** than the script did: focused fire on the weakest. Count on more losses for the player.
 - **`until` makes a new trigger** (`until:<id>`); tests that name the old trigger change with it.
 - **Shot from afar without a reply.** A body under `Hold` cannot reach long guns. Check with `support/sniper.dart` where the player has them.

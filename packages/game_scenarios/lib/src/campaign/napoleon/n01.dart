@@ -52,7 +52,7 @@ final napoleonToulon = mission(
       // Shot at from below, the garrison comes out of its fort.
       Trigger('fortStruck', GroupStruck({'fort'}), []),
     ],
-    orders: [...sally('fort', 'fort', 'fortStruck', post: const Area(17, 5, 22, 6), near: const Area(12, 1, 26, 12), fromStart: true)],
+    orders: [...sally('fort', 'fort', 'fortStruck', post: const Area(17, 5, 22, 6), near: const Area(12, 1, 26, 12))],
     defeat: const [Not(Units(types: {UnitType.cannon}, min: 2))],
     roundLimit: 50,
     stars: const [Goal('keepGuns', LostAtMost(0, units: {UnitType.cannon})), Goal('fast', ByRound(38))],

@@ -22,8 +22,7 @@ final class OrderExecutor {
   /// An ordered unit takes every tower in reach: nothing is left to a comrade, who may be under an order too.
   final Engagement _engagement;
 
-  static const March _march = March(look: _seen);
-  static GameState _seen(PlayerSession session) => session.state;
+  static const March _march = March();
 
   /// A side keeps one fighter up over each of its bases; the others wait parked until they are sent to storm.
   static const int standingPatrol = 1;
