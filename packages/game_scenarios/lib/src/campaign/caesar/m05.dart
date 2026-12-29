@@ -5,9 +5,6 @@ import '../mission_kit.dart';
 /// Where the two gaps of the inner ring are, each beside a tower.
 const _gaps = [(29, 11), (29, 18)];
 
-/// Food of the computer sides: they never starve before the round limit.
-const _food = 99999;
-
 /// The relief army by section, and everything that leaves with it when it breaks.
 const _front = 'relief.front', _upper = 'relief.upper', _lower = 'relief.lower', _general = 'relief.general';
 
@@ -82,10 +79,12 @@ final alesia = mission(
       unit(UnitType.architect, 22, 12), unit(UnitType.architect, 22, 17),
       unit(UnitType.commander, 22, 15),
     ], techs: {...romanTechs, 'quarrying', 'masonry'}.difference({'writing', 'mathematics'}), stock: stock(wood: 900, stone: 900, iron: 500, food: 8000)),
-    scripted('germans', 'German riders', SeatRole.guard, [
-      for (final x in const [24, 25, 26]) ...[unit(UnitType.rider, x, 2), unit(UnitType.rider, x, 3)],
-    ], const {}, _food),
-    scripted('alesia', 'Vercingetorix', SeatRole.guard, [
+    // The German riders wait until the alarm and fight with the player.
+    directed('germans', 'German riders', [
+      for (final x in const [21, 22, 23, 24, 25, 26]) ...[unit(UnitType.rider, x, 2), unit(UnitType.rider, x, 3)],
+    ], quietRounds: 0, otherwise: const Hold(Area(24, 2, 26, 3), leash: 2)),
+    // The town has its garrison; what comes out of it has an order.
+    directed('alesia', 'Vercingetorix', [
       city(36, 14, level: 3), tower(33, 13), tower(33, 16),
       troop(35, 13), troop(35, 15), bowman(37, 13), bowman(37, 15), bowman(36, 12), bowman(36, 16),
       for (final y in const [11, 12, 17, 18]) ...[troop(31, y, 'sally'), troop(32, y, 'sally')],
@@ -93,8 +92,9 @@ final alesia = mission(
       unit(UnitType.commander, 38, 14, 'last'),
       for (final y in const [10, 11, 12, 17, 18]) ...[troop(37, y, 'last'), troop(38, y, 'last')],
       unit(UnitType.rider, 39, 12, 'last'), unit(UnitType.rider, 39, 16, 'last'),
-    ], const {}, _food),
-    scripted('relief', 'The relief army', SeatRole.guard, [
+    ], otherwise: const Stand(), near: 4),
+    // Each part waits until its time or until it is hit; the general stays at the back with his guard.
+    directed('relief', 'The relief army', [
       unit(UnitType.commander, 1, 14, _general),
       for (var y = 12; y <= 18; y++) ...[troop(5, y, _front), troop(6, y, _front)],
       // His guard: foot round him.
@@ -109,7 +109,7 @@ final alesia = mission(
       for (var x = 10; x <= 12; x++) troop(x, 25, _lower),
       bowman(7, 26, _lower), bowman(7, 27, _lower),
       for (final y in const [26, 27, 28]) unit(UnitType.rider, 5, y, _lower),
-    ], const {}, _food),
+    ], near: 3),
   ],
   wars: const [War([you, 'alesia']), War([you, 'relief']), War(['germans', 'alesia']), War(['germans', 'relief'])],
   alliances: const [Alliance([you, 'germans']), Alliance(['alesia', 'relief'])],
@@ -142,6 +142,10 @@ final alesia = mission(
       Order('relief', Protect(_general), groups: {_guard}),
       Order('relief', Assault(), groups: {_front}, when: Fired('alarm')),
       Order('relief', Assault(), groups: {_upper, _lower}, when: Fired('wings')),
+      Order('relief', Hold(Area(4, 11, 7, 18)), groups: {_front}, id: 'frontWaits', until: AnyOf([GroupStruck({_front}), Fired('alarm')])),
+      Order('relief', Hold(Area(5, 1, 12, 4)), groups: {_upper}, id: 'upperWaits', until: AnyOf([GroupStruck({_upper}), Fired('wings')])),
+      Order('relief', Hold(Area(5, 25, 12, 28)), groups: {_lower}, id: 'lowerWaits', until: AnyOf([GroupStruck({_lower}), Fired('wings')])),
+      Order('relief', Stand(), groups: {_general}),
       Order('alesia', Assault(), groups: {'sally'}, when: Fired('sally')),
       Order('alesia', Assault(), when: Fired('lastSally')),
       Order('germans', Assault(), when: Fired('lastSally')),
