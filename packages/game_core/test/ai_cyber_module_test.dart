@@ -324,7 +324,7 @@ void main() {
     test('the bonus is 200 for cryptography and 100 for firewalls once a rival can hack, 3 for cyber_warfare at the level that hacks', () {
       final quiet = world(mine: known, theirs: const {'foe': {'networks'}});
       final threat = world(mine: known, theirs: const {'foe': {'networks', 'cyber_warfare'}});
-      int bonus(GameState s, ArsenalSkill skill, String id) => CyberModule.researchBonus(s, me, skill, id);
+      int bonus(GameState s, ArsenalSkill skill, String id) => ResearchWishes.cyberBonus(s, me, skill, id);
       expect([for (final id in ['cryptography', 'firewalls', 'cyber_warfare', 'robotics']) bonus(quiet, ArsenalSkill.advanced, id)], [0, 0, 3, 0]);
       expect([for (final id in ['cryptography', 'firewalls', 'cyber_warfare', 'robotics']) bonus(threat, ArsenalSkill.advanced, id)], [200, 100, 3, 0]);
       expect([for (final id in ['cryptography', 'firewalls', 'cyber_warfare']) bonus(threat, ArsenalSkill.basic, id)], [200, 100, 0]);
@@ -383,11 +383,11 @@ void main() {
 
     test('one is enough: with a data centre standing the module wants none, and wantsDataCentre follows the rule', () {
       final s = world(mine: known, dataCentre: true);
-      expect(CyberModule.wantsDataCentre(s, me, ArsenalSkill.advanced), isFalse);
+      expect(ResearchWishes.wantsDataCentre(s, me, ArsenalSkill.advanced), isFalse);
       final none = world(mine: known, dataCentre: false);
-      expect(CyberModule.wantsDataCentre(none, me, ArsenalSkill.advanced), isTrue);
-      expect(CyberModule.wantsDataCentre(none, me, ArsenalSkill.basic), isFalse);
-      expect(CyberModule.wantsDataCentre(world(mine: {'cyber_warfare'}, dataCentre: false), me, ArsenalSkill.advanced), isFalse,
+      expect(ResearchWishes.wantsDataCentre(none, me, ArsenalSkill.advanced), isTrue);
+      expect(ResearchWishes.wantsDataCentre(none, me, ArsenalSkill.basic), isFalse);
+      expect(ResearchWishes.wantsDataCentre(world(mine: {'cyber_warfare'}, dataCentre: false), me, ArsenalSkill.advanced), isFalse,
           reason: 'computers opens the building');
     });
   });

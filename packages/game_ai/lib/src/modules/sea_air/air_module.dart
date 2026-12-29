@@ -1,9 +1,9 @@
 import '../ai_module.dart';
+import '../../memory/ai_memory.dart';
 import 'package:game_core/ai_support.dart';
 import '../../session/ai_timing.dart';
 import '../../planning/ai_plan.dart';
 import '../../perception/ai_view.dart';
-import '../arsenal/covert_module.dart';
 import '../../analysis/counter_picker.dart';
 import 'carrier_module.dart';
 import '../../dials/ai_profile.dart';
@@ -73,7 +73,7 @@ base class AirModule extends AiModule {
     final have = v.airForce.length;
     final want = _wantedCount(v);
     final needRadar = plan.profile.arsenal.wantsDetectors &&
-        CovertModule.recent(mem, v.turn) && v.unitCount(UnitType.awacs) == 0 &&
+        mem.sawStealthRecently(v.turn) && v.unitCount(UnitType.awacs) == 0 &&
         ResearchRules.canTrain(s.state, s.playerId, UnitType.awacs);
     final needDroneCounter = plan.profile.arsenal.atLeast(ArsenalSkill.basic) &&
         v.roleCount(CombatRole.fighter) == 0 && v.enemyDronesSeen;
@@ -503,7 +503,7 @@ base class AirModule extends AiModule {
     if (!plan.profile.arsenal.wantsDetectors) return;
     final seen = mem.submarineSeen;
     final v = AiView(s.state, s.playerId);
-    if (seen == null || s.state.turn - seen.$2 >= CovertModule.memoryRounds) return;
+    if (seen == null || s.state.turn - seen.$2 >= AiMemory.stealthRounds) return;
     if (v.visibleEnemyUnits.any((e) => e.spec.stealth?.medium == StealthMedium.submerged)) return;
     for (final plane in [...v.unitsOf(UnitType.patrolBomber), ...v.unitsOf(UnitType.aswHelicopter)]) {
       final p = _unit(plane.id);
@@ -517,7 +517,7 @@ base class AirModule extends AiModule {
       if (!result.ok || report!.shotDown.contains(p.id)) continue;
       if (!s.issue(AirPatrol(s.playerId, [p.id], at)).ok) continue;
       mem.submarineSeen = null;
-      CovertModule(t).note();
+      mem.noteStealth(s.state, s.playerId);
       return;
     }
   }

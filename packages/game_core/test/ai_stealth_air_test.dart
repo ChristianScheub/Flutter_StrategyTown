@@ -47,10 +47,10 @@ void main() {
         'counter_intelligence',
       ]) {
         expect(
-          CovertModule.researchWish(skill, true, id),
+          ResearchWishes.covert(skill, true, id),
           skill.wantsDetectors
-              ? CovertModule.wishSighted
-              : CovertModule.wishNone,
+              ? ResearchWishes.wishSighted
+              : ResearchWishes.wishNone,
         );
       }
     }

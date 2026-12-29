@@ -1,10 +1,10 @@
 import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+import '../../analysis/event_outlook.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import '../../actions/build_helper.dart';
-import '../safety/event_response.dart';
 import '../../perception/unit_places.dart';
 
 /// Farmers, lumberjacks and miners: build the economy's buildings (which
@@ -123,9 +123,9 @@ base class EconomyModule extends AiModule {
         !taken.contains(t.position) &&
         !scan.hostileUnitAt(t.position, s.playerId) &&
         BuildRules.zoneError(s.state, s.playerId, type, t.position) == null &&
-        !EventResponse.floodSite(s.state, s.playerId, t.position);
-    final mud = type == BuildingType.farm && EventResponse.mudFirst(s.state, s.playerId);
-    final crater = type == BuildingType.mine && EventResponse.craterFirst(s.state, s.playerId);
+        !EventOutlook.floodSite(s.state, s.playerId, t.position);
+    final mud = type == BuildingType.farm && EventOutlook.mudFirst(s.state, s.playerId);
+    final crater = type == BuildingType.mine && EventOutlook.craterFirst(s.state, s.playerId);
 
     // Try the city that has the least of this building first, then the others,
     // so every city grows instead of only the capital.
@@ -133,9 +133,9 @@ base class EconomyModule extends AiModule {
       // Events: the mud of a flood, the iron of a crater.
       final special = mud
           ? scan.nearestReachable(unit, city.position, 9,
-              (t) => t.canBuildFarm() && EventResponse.mud(s.state, t) && free(t))
+              (t) => t.canBuildFarm() && EventOutlook.mud(s.state, t) && free(t))
           : crater
-              ? scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildMine() && EventResponse.crater(t) && free(t))
+              ? scan.nearestReachable(unit, city.position, 14, (t) => t.canBuildMine() && EventOutlook.crater(t) && free(t))
               : null;
       if (special != null) return special;
       final Position? site;

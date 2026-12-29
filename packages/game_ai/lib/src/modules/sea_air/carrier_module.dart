@@ -17,11 +17,8 @@ base class CarrierModule extends AiModule {
   /// How far behind its nearest ship a carrier stays, and how near an enemy ship makes a tile unsafe.
   static const int behindFleet = 2, shipReach = 4;
 
-  /// Whether this module moves the carriers: else they are ships like the others.
-  static bool commands(AiPlan plan) => plan.wantsResearch && !plan.defendOnly;
-
   void run() {
-    if (!commands(plan)) return;
+    if (!plan.commandsCarriers) return;
     final carriers = [for (final u in AiView(s.state, s.playerId).myUnits) if (u.spec.hangar > 0) u.id];
     for (final id in carriers) {
       _bringUp(id);

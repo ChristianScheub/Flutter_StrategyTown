@@ -24,6 +24,7 @@ import '../modules/arsenal/covert_module.dart';
 import '../modules/arsenal/cyber_module.dart';
 import '../modules/arsenal/strike_module.dart';
 import '../modules/safety/event_response.dart';
+import '../analysis/event_outlook.dart';
 import '../modules/defence/fortify_module.dart';
 import '../modules/economy/economy_module.dart';
 import '../modules/expansion/explore_module.dart';
@@ -97,8 +98,8 @@ class RuleBasedAgent implements PlayerAgent {
   /// The dials of the moment, and the profile they bend.
   AiProfile _bend(PlayerSession session) {
     // Events: an enemy whose army an event has just hurt is attacked sooner.
-    final eventBoost = EventResponse.on(session.state, session.playerId, 'evWar')
-        ? EventResponse.aggression(session.state, session.playerId, AiView(session.state, session.playerId).opponents)
+    final eventBoost = EventOutlook.on(session.state, session.playerId, 'evWar')
+        ? EventOutlook.aggression(session.state, session.playerId, AiView(session.state, session.playerId).opponents)
         : 0.0;
     final dials = chooseDials(session.state, session.playerId, profile, _memory,
         current: knobs, offset: dialOffset, eventBoost: eventBoost);

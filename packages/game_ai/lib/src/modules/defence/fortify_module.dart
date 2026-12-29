@@ -36,9 +36,8 @@ base class FortifyModule extends AiModule {
     ResourceType.food: 80,
   };
 
-  /// Architects that work on the walls at once, and how many more a turtle
-  /// trains while a ring is still to be built.
-  static const crewSize = 3, extraArchitects = 2;
+  /// Architects that work on the walls at once.
+  static const crewSize = 3;
 
   /// Cities that lie this near each other (tiles) share a ring.
   static const groupGap = 8;

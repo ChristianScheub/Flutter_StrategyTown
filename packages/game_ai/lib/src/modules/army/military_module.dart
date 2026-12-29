@@ -2,16 +2,14 @@ import '../ai_module.dart';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
+import '../../analysis/event_outlook.dart';
 import '../../dials/ai_levels.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart' show Posture;
 import '../../perception/ai_view.dart';
 import '../../analysis/counter_picker.dart';
-import '../sea_air/carrier_module.dart';
-import '../sea_air/fleet_module.dart';
 import '../../perception/grid/cell_index.dart';
-import '../safety/event_response.dart';
 import 'front_builder.dart';
 import '../../perception/land/land_parts.dart';
 import '../../analysis/tactics.dart';
@@ -61,8 +59,8 @@ base class MilitaryModule extends AiModule {
         if (u.type != UnitType.gasArtillery || (plan.profile.arsenal.usesGas && view.opponents.isNotEmpty)) u,
       // Carriers are not sent into the fight (see [CarrierModule]).
       for (final u in view.navy)
-        if ((u.type != UnitType.missileSubmarine || FleetModule.canUseMissileSubmarine(view, plan)) &&
-            !(u.spec.hangar > 0 && CarrierModule.commands(plan)))
+        if ((u.type != UnitType.missileSubmarine || plan.canUseMissileSubmarine(view)) &&
+            !(u.spec.hangar > 0 && plan.commandsCarriers))
           u,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
     ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
@@ -1236,7 +1234,7 @@ base class MilitaryModule extends AiModule {
           : 10.0 - (e.combatCapability?.currentHealth ?? 0) / 10;
       if (tac == null && e.combatCapability == null) score += 5;
       score -= d * 0.1;
-      score += EventResponse.targetBonus(s.state, s.playerId, e);
+      score += EventOutlook.targetBonus(s.state, s.playerId, e);
       if (score > bestScore || (score == bestScore && i < bestAt)) {
         bestScore = score;
         bestAt = i;

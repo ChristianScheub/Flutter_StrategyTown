@@ -1,15 +1,14 @@
 import '../ai_module.dart';
 import 'dart:math' show max, min;
 import 'package:game_core/ai_support.dart';
+import '../../analysis/event_outlook.dart';
+import '../../dials/fort_dials.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart';
 import '../../perception/ai_view.dart';
-import '../arsenal/covert_module.dart';
 import '../../analysis/counter_picker.dart';
-import '../defence/fortify_module.dart';
 import '../../planning/idle_army.dart';
-import '../safety/event_response.dart';
 import '../../analysis/farm_work.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
@@ -72,7 +71,7 @@ base class TrainingModule extends AiModule {
     final v = AiView(s.state, s.playerId);
     if (v.myCities.isEmpty) return;
     var trained = 0;
-    if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, v.turn) &&
+    if (plan.profile.arsenal.wantsDetectors && mem.sawStealthRecently(v.turn) &&
         v.unitCount(UnitType.mobileRadar) == 0 && ResearchRules.canTrain(s.state, s.playerId, UnitType.mobileRadar) &&
         _train(UnitType.mobileRadar)) {
       trained++;
@@ -155,7 +154,7 @@ base class TrainingModule extends AiModule {
 
     // (_need keeps a round's wishes small; a strategic player may wish for more.)
     // Events: food a drought would spoil, or a rich harvest brings, becomes soldiers.
-    final extra = EventResponse.extraSoldiers(s.state, s.playerId);
+    final extra = EventOutlook.extraSoldiers(s.state, s.playerId);
     // No enemy in reach and soldiers enough for every border: no more of them.
     final enough = hasBarracks && wantsArmy && IdleArmy.enoughSoldiers(v, mem, plan.profile, plan.posture);
     final shortfall = (enough
@@ -179,7 +178,7 @@ base class TrainingModule extends AiModule {
                 v.amount(ResourceType.stone) >= 100 &&
                 v.unitCount(UnitType.architect) < _architectsWanted(v)) ||
             // Events: an architect for a dam against the flood.
-            EventResponseModule.wantsArchitect(s.state, s.playerId))
+            EventOutlook.wantsArchitect(s.state, s.playerId))
         ? [UnitType.architect]
         : <UnitType>[];
 
@@ -196,7 +195,7 @@ base class TrainingModule extends AiModule {
   bool get _siegeCrew => plan.allFronts && AiExperiment.on('siegeCrew') && plan.targetOwner != null;
 
   int _architectsWanted(AiView v) =>
-      (_siegeCrew ? _crewExtra : 0) + _architectsBase(v) + (mem.fort.job.isEmpty ? 0 : FortifyModule.extraArchitects);
+      (_siegeCrew ? _crewExtra : 0) + _architectsBase(v) + (mem.fort.job.isEmpty ? 0 : FortDials.extraArchitects);
 
   /// Settlers on the way at once: one, and with the improved logic ('expandMax')
   /// two once the stores are full (the land goes to whoever gets there first).
@@ -391,7 +390,7 @@ base class TrainingModule extends AiModule {
           : v.economyCities(anchor);
     }
     // Events: food that a drought would spoil anyway may go below the floor.
-    final floor = choices != null && EventResponse.spendFood(s.state, s.playerId) ? 0 : _foodFloor;
+    final floor = choices != null && EventOutlook.spendFood(s.state, s.playerId) ? 0 : _foodFloor;
     for (final candidate in choices ?? [type]) {
       // The air force is saving iron for an aircraft.
       if (choices != null &&

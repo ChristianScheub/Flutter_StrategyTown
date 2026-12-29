@@ -356,20 +356,7 @@ const aiLayers = [
 /// The imports from one topic of `modules/` into another: "importing file -> imported file", without `.dart`. **This
 /// list can only shrink**: what two topics share moves down, or the step that calls both hands it over.
 const aiTopicImports = <String>{
-  'army/military_module -> safety/event_response',
-  'army/military_module -> sea_air/carrier_module',
-  'army/military_module -> sea_air/fleet_module',
-  'economy/economy_module -> safety/event_response',
-  'economy/research_module -> arsenal/covert_module',
-  'economy/research_module -> arsenal/cyber_module',
-  'economy/research_module -> arsenal/strike_module',
-  'economy/research_module -> safety/event_response',
-  'economy/training_module -> arsenal/covert_module',
-  'economy/training_module -> defence/fortify_module',
-  'economy/training_module -> safety/event_response',
   'expansion/hunt_module -> army/military_module',
-  'sea_air/air_module -> arsenal/covert_module',
-  'sea_air/fleet_module -> arsenal/covert_module',
 };
 
 const _aiSrc = 'packages/game_ai/lib/src/';

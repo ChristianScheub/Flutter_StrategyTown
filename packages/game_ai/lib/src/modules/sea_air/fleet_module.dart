@@ -4,7 +4,6 @@ import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import '../../analysis/counter_picker.dart';
-import '../arsenal/covert_module.dart';
 import '../../perception/unit_places.dart';
 
 /// The AI at sea: fishing boats feed it from the water, and a few warships
@@ -101,7 +100,7 @@ base class FleetModule extends AiModule {
       _trainOne(v, harbours, UnitType.carrier);
     }
     // A detector once a stealth unit has been seen, or was found on our land (6.5, from `basic`): one destroyer, then a second when it keeps coming.
-    if (plan.profile.arsenal.wantsDetectors && CovertModule.recent(mem, s.state.turn) && v.unitCount(UnitType.destroyer) < 2) {
+    if (plan.profile.arsenal.wantsDetectors && mem.sawStealthRecently(s.state.turn) && v.unitCount(UnitType.destroyer) < 2) {
       _trainOne(v, harbours, UnitType.destroyer);
     }
     // A full surface fleet must not crowd out the first covert scout.
@@ -109,7 +108,7 @@ base class FleetModule extends AiModule {
       _trainOne(v, harbours, UnitType.submarine);
     }
     // A full fleet can still add one long-range ship during a war.
-    if (canUseMissileSubmarine(v, plan) && v.unitCount(UnitType.missileSubmarine) == 0) {
+    if (plan.canUseMissileSubmarine(v) && v.unitCount(UnitType.missileSubmarine) == 0) {
       _trainOne(v, harbours, UnitType.missileSubmarine);
     }
     // A small fleet once the army is real: ships can wreck buildings on the coast.
@@ -120,9 +119,6 @@ base class FleetModule extends AiModule {
       }
     }
   }
-
-  static bool canUseMissileSubmarine(AiView view, AiPlan plan) =>
-      plan.profile.arsenal.usesStrategicStrikes && view.opponents.isNotEmpty;
 
   /// The armed ships that this AI may train, best first. The arsenal concept (stage 1, 6.5): at `ArsenalSkill.none` (Very easy and
   /// Easy) exactly the list of before, the galleon and then the warship; from `basic` the types of today first and then the other armed

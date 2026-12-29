@@ -173,7 +173,7 @@ void main() {
           done = {...done, id};
         }
         expect(picks.toSet().length, picks.length, reason: 'no technology twice');
-        // The levels that hack (stage 4) take `cyber_warfare` before `robotics`: it is their tenth pick (`CyberModule.researchBonus`).
+        // The levels that hack (stage 4) take `cyber_warfare` before `robotics`: it is their tenth pick (`ResearchWishes.cyberBonus`).
         expect(picks, e.value.profile.arsenal.hacks ? [...eraSixOrder.take(9), 'cyber_warfare'] : eraSixOrder);
       });
     }

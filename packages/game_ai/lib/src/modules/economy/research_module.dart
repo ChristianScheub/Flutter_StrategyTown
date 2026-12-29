@@ -1,13 +1,12 @@
 import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+import '../../analysis/event_outlook.dart';
+import '../../analysis/research_wishes.dart';
+import '../../dials/arsenal_dials.dart';
 import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../planning/ai_threat.dart';
 import '../../perception/ai_view.dart';
-import '../arsenal/covert_module.dart';
-import '../arsenal/cyber_module.dart';
-import '../arsenal/strike_module.dart';
-import '../safety/event_response.dart';
 import '../../actions/build_helper.dart';
 
 /// The research side of the AI: an architect builds the library, universities
@@ -52,7 +51,7 @@ base class ResearchModule extends AiModule {
     'main_battle_tank', 'space_programme',
   ];
 
-  /// The places of the list that the technologies of the stealth line take (`CovertModule.researchWish`).
+  /// The places of the list that the technologies of the stealth line take (`ResearchWishes.covert`).
   static final int _planned = priority.indexOf('navigation'), _sighted = priority.indexOf('anti_air');
 
   /// Technologies that matter more when the AI feels threatened.
@@ -138,7 +137,7 @@ base class ResearchModule extends AiModule {
       return BuildingType.flakTower;
     }
     // The data centre of a level that hacks, once `cyber_warfare` is known (stage 4, `CyberModule`).
-    if (CyberModule.wantsDataCentre(s.state, s.playerId, plan.profile.arsenal)) return BuildingType.dataCentre;
+    if (ResearchWishes.wantsDataCentre(s.state, s.playerId, plan.profile.arsenal)) return BuildingType.dataCentre;
     // A landmark for every big city with room for one, once the stores allow.
     final landmark = _nextLandmark(v);
     if (landmark != null) return landmark;
@@ -595,15 +594,15 @@ base class ResearchModule extends AiModule {
     Technology? best;
     var bestScore = 1 << 30;
     // Events: a plague is announced or runs; Medicine makes it hurt less.
-    final medicine = EventResponse.wantsMedicine(s.state, s.playerId);
+    final medicine = EventOutlook.wantsMedicine(s.state, s.playerId);
     // Events: a flood threatens and a river runs near: dams.
-    final hydraulics = EventResponse.wantsHydraulics(s.state, s.playerId);
+    final hydraulics = EventOutlook.wantsHydraulics(s.state, s.playerId);
     for (final t in available) {
       // AGI I grants global sight even in conquest games. AGI II only wins.
       if (!v.state.researchVictory && t.id == ResearchRules.victoryTech) continue;
       var score = priority.indexOf(t.id);
-      if ((plan.profile.arsenal.usesMissiles && StrikeModule.research.contains(t.id)) ||
-          (plan.profile.arsenal.usesStrategicStrikes && StrikeModule.advancedResearch.contains(t.id))) {
+      if ((plan.profile.arsenal.usesMissiles && ArsenalDials.missileResearch.contains(t.id)) ||
+          (plan.profile.arsenal.usesStrategicStrikes && ArsenalDials.strategicResearch.contains(t.id))) {
         score = priority.indexOf('nuclear_propulsion');
       }
       if (medicine && (t.id == 'medicine' || t.id == 'modern_medicine')) score -= 60;
@@ -615,13 +614,13 @@ base class ResearchModule extends AiModule {
       // What another module needs now comes first (the hunt over the water).
       if (mem.urgentTechs.contains(t.id)) score -= 10000;
       // The cyber branch (stage 4): the counter against a rival's hack first, the attack early for the levels that hack.
-      score -= CyberModule.researchBonus(s.state, s.playerId, plan.profile.arsenal, t.id);
+      score -= ResearchWishes.cyberBonus(s.state, s.playerId, plan.profile.arsenal, t.id);
       // Submarines for a level that crosses covertly, `sonar` and the way to it for a level that has seen a stealth unit (stage 2): the list
       // leaves them to the end, so they take the place of a technology of the list (after the army, or soon after a sighting).
-      switch (CovertModule.researchWish(plan.profile.arsenal, CovertModule.recent(mem, s.state.turn), t.id)) {
-        case CovertModule.wishPlanned:
+      switch (ResearchWishes.covert(plan.profile.arsenal, mem.sawStealthRecently(s.state.turn), t.id)) {
+        case ResearchWishes.wishPlanned:
           score = score < _planned ? score : _planned;
-        case CovertModule.wishSighted:
+        case ResearchWishes.wishSighted:
           score = score < _sighted ? score : _sighted;
       }
       // The dials move whole branches up or down the order.

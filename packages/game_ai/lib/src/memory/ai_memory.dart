@@ -8,6 +8,37 @@ import '../perception/land/land_reach.dart';
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.
 class AiMemory {
+  /// How long a stealth unit that was seen keeps the wish for detectors, in rounds.
+  static const int stealthRounds = 60;
+
+  /// Whether a stealth unit was seen recently, at [turn].
+  bool sawStealthRecently(int turn) => stealthSeen > 0 && turn - stealthSeen < stealthRounds;
+
+  /// Remembers that a stealth unit of another player was seen: one that the perception holds (it is exposed or found), or a covert intrusion
+  /// that this player suffered (it has a detector at work, and the intruder was found).
+  void noteStealth(GameState state, String me) {
+    for (final u in StealthRules.stealthUnits(state.units)) {
+      if (u.spec.stealth?.medium == StealthMedium.submerged && DiplomacyRules.atWar(state, me, u.ownerID)) {
+        submarineSeen = (u.position, state.turn);
+        break;
+      }
+    }
+    for (final u in StealthRules.stealthUnits(state.units)) {
+      if (u.ownerID != me &&
+          !Vision.sideOf(state, me).contains(u.ownerID)) {
+        stealthSeen = state.turn;
+        return;
+      }
+    }
+    for (final i in state.diplomacy.incidents) {
+      if ((i.kind == IncidentKind.covertIntrusion || i.kind == IncidentKind.espionage) &&
+          i.victim == me &&
+          state.turn - i.turn < stealthRounds) {
+        stealthSeen = i.turn > stealthSeen ? i.turn : stealthSeen;
+      }
+    }
+  }
+
   /// The doctrine a Medium player plays now, and since when.
   Doctrine? doctrine;
   int doctrineTurn = -1000;

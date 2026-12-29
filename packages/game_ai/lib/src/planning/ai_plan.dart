@@ -142,6 +142,12 @@ class AiPlan {
   /// "AI defends" of the Combat AI (see [defendingOnly]); never set for a computer player.
   final bool defendOnly;
 
+  /// Whether the carriers follow the fleet on their own (`CarrierModule`): else they are ships like the others.
+  bool get commandsCarriers => wantsResearch && !defendOnly;
+
+  /// Whether a missile submarine is of use in [view].
+  bool canUseMissileSubmarine(AiView view) => profile.arsenal.usesStrategicStrikes && view.opponents.isNotEmpty;
+
   /// Whether a building at [p] may be chosen as a target: always, except when only defending, where it has to stand on my land.
   bool mayTarget(GameState state, String me, Position p) => !defendOnly || Territory.of(state).claimedBy(me, p);
 

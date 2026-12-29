@@ -11,16 +11,6 @@ base class StrikeModule extends AiModule {
   final PlayerSession session;
   final AiPlan plan;
 
-  static const research = {
-    'liquid_rockets',
-    'rocketry',
-    'missile_defence',
-    'hypersonics',
-    'intercontinental_missiles',
-  };
-
-  static const advancedResearch = {'nuclear_weapons', 'submarine_launched_missiles'};
-
   /// An advanced AI retaliates only against a current enemy that hit it.
   bool mayLaunchNuclear(GameState state, String enemy) {
     final me = session.playerId;
