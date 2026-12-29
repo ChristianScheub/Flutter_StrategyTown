@@ -166,6 +166,17 @@ void main() {
         hasLength(4));
   });
 
+  test('the computer players are imported by default_players and the barrels only', () {
+    expect(
+        run(computerPlayerImports, {
+          '$_core/services/game/default_players.dart': "import '../../agents/a.dart';",
+          '$_core/services/game/b.dart': "import '../../agents/a.dart';",
+          '$_core/rules/c.dart': "import 'package:game_core/src/agents/a.dart';",
+          '$_core/agents/d.dart': "import 'a.dart';",
+        }),
+        hasLength(2));
+  });
+
   test('Riverpod below services', () {
     expect(run(riverpodInEngineCore, {'$_core/models/a.dart': "import 'package:riverpod/riverpod.dart';"}),
         hasLength(1));

@@ -51,7 +51,7 @@ void main() {
       // The engine (models, rules, commands, agents, providers) never imports the kit; the kit never imports the
       // services. (The frozen façade edge of agents/ goes into the services, which may use the kit: a direct import
       // rule does not follow it.)
-      const engine = {'agents', 'commands', 'models', 'providers', 'rules'};
+      const engine = {'agents', 'commands', 'models', 'ports', 'providers', 'rules'};
       final offenders = [
         for (final (from, to) in graph.fileEdges)
           if (engine.contains(ImportGraph.folderOf(from)) && ImportGraph.folderOf(to) == _kit)

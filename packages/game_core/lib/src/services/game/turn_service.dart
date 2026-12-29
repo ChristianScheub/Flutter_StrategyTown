@@ -1,8 +1,12 @@
-import 'package:game_core/src/agents/agents.dart';
+import 'package:game_core/src/commands/computer_round.dart';
 import 'package:game_core/src/commands/end_of_round.dart';
 import 'package:game_core/src/commands/game_recorder.dart';
+import 'package:game_core/src/models/ai/ai_difficulty.dart';
+import 'package:game_core/src/models/ai/ai_setting.dart';
 import 'package:game_core/src/models/game/game_state.dart';
+import 'package:game_core/src/ports/computer_players.dart';
 import 'package:game_core/src/services/game/base_game_service.dart';
+import 'package:game_core/src/services/game/default_players.dart';
 import 'package:game_core/src/services/game/selection.dart';
 
 /// Ends a round: AI players act, towers fire, then the round advances
@@ -11,37 +15,63 @@ import 'package:game_core/src/services/game/selection.dart';
 class TurnService extends BaseGameService {
   TurnService(super.notifier);
 
-  final TurnOrchestrator _orchestrator = TurnOrchestrator();
+  /// The computer players of this game, made when they are first needed.
+  late final ComputerPlayers computerPlayers = createComputerPlayers();
+
+  /// What the tools ask of them; null when somebody else fills the port.
+  TurnOrchestrator? get _central {
+    final players = computerPlayers;
+    return players is TurnOrchestrator ? players : null;
+  }
+
+  /// The level and style of computer players whose seat has none; not saved.
+  AiSetting defaultSetting = const AiSetting(AiDifficulty.easy);
 
   /// Phase each AI player chose in its latest turn (for debugging).
-  Map<String, String> get aiPhases => _orchestrator.phases;
-  Map<String, String> get aiDoctrines => _orchestrator.doctrines;
-  Map<String, RuleBasedAgent> get ruleAgents => _orchestrator.ruleAgents;
-  Map<String, RuleBasedAgent> get allRuleLogic => _orchestrator.allRuleLogic;
+  Map<String, String> get aiPhases => _central?.phases ?? const {};
+  Map<String, String> get aiDoctrines => _central?.doctrines ?? const {};
+  Map<String, RuleBasedAgent> get ruleAgents => _central?.ruleAgents ?? const {};
+  Map<String, RuleBasedAgent> get allRuleLogic => _central?.allRuleLogic ?? const {};
 
-  AiProfile get aiProfile => _orchestrator.profile;
+  AiProfile get aiProfile => _central?.profile ?? defaultSetting.profile;
 
-  void setAiProfile(AiProfile profile) => _orchestrator.setProfile(profile);
-  AiProfile aiProfileOf(String playerId) => _orchestrator.profileOf(playerId);
-  void setAiPlayerProfile(String playerId, AiProfile profile) =>
-      _orchestrator.setPlayerProfile(playerId, profile);
+  void setAiProfile(AiProfile profile) {
+    defaultSetting = profile.setting;
+    _central?.setProfile(profile);
+  }
+
+  /// The default setting from now on. A computer player is made anew only if its level or style differ then.
+  void setAiSetting(AiSetting setting) {
+    defaultSetting = setting;
+    _central?.setDefaultProfile(setting.profile);
+  }
+
+  /// [playerId] plays what the state records for it again, whatever dials a tool had given it.
+  void forgetDials(String playerId) => _central?.dialsOverride.remove(playerId);
+
+  AiProfile aiProfileOf(String playerId) => _central?.profileOf(state, playerId) ?? defaultSetting.profile;
+  void setAiPlayerProfile(String playerId, AiProfile profile) => _central?.setPlayerProfile(playerId, profile);
 
   /// Forget agent memory (new game or loaded game).
-  void reset() => _orchestrator.reset();
+  void reset() => computerPlayers.reset();
 
-  /// The computer logic [profile] plays the side of [playerId] for this round's
+  /// A computer player of [setting] plays the side of [playerId] for this round's
   /// turn (a human who handed over their side). Changes the state like any turn.
-  void playSide(String playerId, AiProfile profile) {
+  void playSide(String playerId, AiSetting setting) {
     if (state.isGameOver) return;
-    updateState(_orchestrator.playPlayer(state, playerId, profile: profile));
+    // A person's turn began with the round: handing the side over must not end the patrols they just ordered.
+    final begun = state.playerManager.getPlayer(playerId)?.isAI ?? false ? ComputerRound.beginTurn(state, playerId) : state;
+    updateState(computerPlayers.playTurn(begun, playerId, setting));
   }
 
   /// The human plays [playerId] again.
-  void releaseSide(String playerId) => _orchestrator.releasePlayer(playerId);
+  void releaseSide(String playerId) => computerPlayers.handBack(playerId);
+
+  Iterable<GameState> _computerRound(GameState start) => ComputerRound.steps(start, computerPlayers, defaultSetting);
 
   void nextTurn() {
     if (state.isGameOver) return;
-    final next = finishRound(_orchestrator.runAiPlayers(state), recordRound: true);
+    final next = finishRound(_computerRound(state).last, recordRound: true);
     updateState(next);
     setSelection(Selection.none);
   }
@@ -72,7 +102,7 @@ class TurnService extends BaseGameService {
     await Future<void>.delayed(firstBreath);
     final worked = Stopwatch()..start();
     var current = start;
-    for (final step in _orchestrator.runAiPlayersSteps(start)) {
+    for (final step in _computerRound(start)) {
       current = step;
       if (worked.elapsed >= slice) {
         await Future<void>.delayed(breath);

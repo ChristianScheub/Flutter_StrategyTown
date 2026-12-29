@@ -65,13 +65,21 @@ Iterable<String> _inBrowser(Directive directive) {
 
 /// The folders under `game_core/lib/src`. A new folder, or a file directly in `lib/src`, has no place in the layers
 /// yet, so it is refused until it is given one here.
-const engineFolders = {'agents', 'commands', 'models', 'providers', 'rules', 'scenario', 'services'};
+const engineFolders = {'agents', 'commands', 'models', 'ports', 'providers', 'rules', 'scenario', 'services'};
 
 /// The libraries directly in `lib/` of the game packages: each is a way into the package, so a new one is declared.
 const publicLibraries = <String, Set<String>>{
   'game_world': {'game_world.dart', 'io.dart'},
   'game_core': {'game_core.dart'},
   'game_scenarios': {'game_scenarios.dart'},
+};
+
+/// The only file of the engine outside `agents/` that imports the computer players: it fills the port. The two
+/// barrels export them until they are a package of their own.
+const mayImportAgents = {
+  'packages/game_core/lib/src/services/game/default_players.dart',
+  'packages/game_core/lib/src/services/services.dart',
+  'packages/game_core/lib/game_core.dart',
 };
 
 /// The folders of [engineFolders] and those each of them must never import. `models`, `rules` and `commands` are the
@@ -81,11 +89,12 @@ const forbiddenImports = <String, Set<String>>{
   'models': {'agents', 'commands', 'providers', 'scenario', 'services'},
   'rules': {'agents', 'providers', 'scenario', 'services'},
   'commands': {'agents', 'providers', 'scenario', 'services'},
+  'ports': {'agents', 'providers', 'scenario', 'services'},
   'scenario': {'providers', 'services'},
 };
 
 /// The folders under `game_core/lib/src` that stay free of state management.
-const withoutRiverpod = {'models', 'rules', 'commands', 'scenario'};
+const withoutRiverpod = {'models', 'rules', 'commands', 'ports', 'scenario'};
 
 const _gamePackages = ['game_world', 'game_core', 'game_scenarios'];
 
@@ -279,6 +288,20 @@ List<String> importsBetweenScenarios(Repo repo) {
       if (target != null && target.startsWith('${packages['game_scenarios']}/') && !target.startsWith(own)) {
         found.add('${file.path} -> $uri');
       }
+    }
+  }
+  return found..sort();
+}
+
+/// The engine asks the computer players only through the port, see [mayImportAgents].
+List<String> computerPlayerImports(Repo repo) {
+  final found = <String>[];
+  final src = '${packages['game_core']}/lib/src/';
+  for (final file in repo.filesOf('game_core')) {
+    if (mayImportAgents.contains(file.path) || file.underSrc.firstOrNull == 'agents') continue;
+    for (final uri in file.uris) {
+      final target = repo.resolve(file, uri);
+      if (target != null && target.startsWith('${src}agents/')) found.add('${file.path} -> $uri');
     }
   }
   return found..sort();

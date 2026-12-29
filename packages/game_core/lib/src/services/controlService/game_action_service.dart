@@ -6,7 +6,9 @@ import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
-import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
+import 'package:game_core/src/models/ai/ai_difficulty.dart';
+import 'package:game_core/src/models/ai/ai_setting.dart';
+import 'package:game_core/src/services/game/default_players.dart';
 import 'package:game_core/src/scenario/kit.dart';
 import 'package:game_core/src/models/engine_log.dart';
 
@@ -122,7 +124,7 @@ class GameActionService {
   bool setAiDifficultyFor(String playerId, String name) {
     final level = AiDifficulty.byName(name);
     if (level == null || !level.available) return false;
-    _gameNotifier.setAiPlayerProfile(playerId, level.profile);
+    _gameNotifier.setAiPlayerSetting(playerId, AiSetting(level));
     return true;
   }
 
@@ -130,7 +132,7 @@ class GameActionService {
   bool setAiDifficulty(String name) {
     final level = AiDifficulty.byName(name);
     if (level == null || !level.available) return false;
-    _gameNotifier.setAiProfile(level.profile);
+    _gameNotifier.setAiSetting(AiSetting(level));
     return true;
   }
 
@@ -170,7 +172,7 @@ class GameActionService {
   bool playSide(String playerId, String levelName, {String? doctrine}) {
     final setting = AiSeat.resolve(levelName, style: doctrine);
     if (setting == null) return false;
-    _gameNotifier.playSide(playerId, setting.profile);
+    _gameNotifier.playSide(playerId, setting);
     return true;
   }
 

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:game_world/game_world.dart' show MapBytesLoader, Maps;
 import 'package:riverpod/riverpod.dart';
 
-import '../../agents/rule_based/ai_difficulty.dart' show AiProfileLevel;
+import '../game/default_players.dart' show AiProfileLevel;
 import '../../models/game_rng.dart' show GameRng;
 import '../../models/game/game_setup.dart';
 import '../../models/game/game_state.dart';

@@ -1,10 +1,10 @@
-import '../commands/command_executor.dart';
-import '../commands/game_command.dart';
-import '../rules/air/air_orders.dart';
 import '../models/buildings/building.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
 import '../models/units/unit.dart';
+import '../models/ai/ai_setting.dart';
+import '../commands/computer_round.dart';
+import '../ports/computer_players.dart';
 import 'dart:math';
 
 import 'agent_session.dart';
@@ -17,10 +17,9 @@ import 'neural/neural_agent.dart';
 import 'rule_based/rule_based_agent.dart';
 import 'package:game_core/src/models/engine_log.dart';
 
-/// Lets every AI player take its turn. All AI players act in the same round
-/// with the same action points as a human; the order rotates each round so
-/// nobody always moves first.
-class TurnOrchestrator {
+/// The computer players: they fill the port [ComputerPlayers]. One agent with a memory of its own for each player,
+/// made with the dials of the level and play style the engine names.
+class TurnOrchestrator implements ComputerPlayers {
   /// Prints one line per AI player and turn (phase, commands, empire size).
   /// The app switches it on only with `--dart-define=EVENT_LOG=true`.
   static bool verbose = true;
@@ -28,50 +27,67 @@ class TurnOrchestrator {
   /// How many times an agent threw while playing its turn (for the tournament tool).
   static int agentErrors = 0;
 
-  late final PlayerAgent Function(String playerId) _agentFactory;
+  late final PlayerAgent Function(String playerId, AiProfile dials) _agentFactory;
   final Map<String, PlayerAgent> _agents = {};
 
-  /// Difficulty of agents created from now on (see [setProfile]).
+  /// The dials each kept agent was made with.
+  final Map<String, AiProfile> _agentDials = {};
+
+  /// The dials of players without a level (see [setProfile]).
   AiProfile _profile;
 
-  /// Players with a difficulty of their own (see [setPlayerProfile]).
-  final Map<String, AiProfile> _playerProfiles = {};
+  /// Hand-made dials of single players (see [setPlayerProfile]), for tools and tests: they win over the setting the
+  /// engine names. Empty in play.
+  final Map<String, AiProfile> dialsOverride = {};
 
   TurnOrchestrator({PlayerAgent Function(String playerId)? agentFactory, AiProfile? profile})
       : _profile = profile ?? AiDifficulty.easy.profile {
-    _agentFactory = agentFactory ??
-        ((id) {
-          final p = profileOf(id);
-          final PlayerAgent agent = p.neural ? NeuralAgent(profile: p) : RuleBasedAgent(profile: p);
-          if (p.noise <= 0) return agent;
-          // The seed depends on the player only, so the same game plays out the same.
-          var seed = 17;
-          for (final c in id.codeUnits) {
-            seed = (seed * 31 + c) & 0x7fffffff;
-          }
-          return ErraticAgent(agent, Random(seed), p.noise);
-        });
+    _agentFactory = agentFactory != null
+        ? (id, _) => agentFactory(id)
+        : (id, p) {
+            final PlayerAgent agent = p.neural ? NeuralAgent(profile: p) : RuleBasedAgent(profile: p);
+            if (p.noise <= 0) return agent;
+            // The seed depends on the player only, so the same game plays out the same.
+            var seed = 17;
+            for (final c in id.codeUnits) {
+              seed = (seed * 31 + c) & 0x7fffffff;
+            }
+            return ErraticAgent(agent, Random(seed), p.noise);
+          };
   }
 
   /// The difficulty of players without one of their own.
   AiProfile get profile => _profile;
 
-  /// The difficulty [playerId] plays with.
-  AiProfile profileOf(String playerId) => _playerProfiles[playerId] ?? _profile;
+  /// The dials [playerId] plays with in [state].
+  AiProfile profileOf(GameState state, String playerId) =>
+      _dials(state, playerId, AiSetting.resolve(state.aiLevels[playerId], style: state.aiStyles[playerId]) ?? _profile.setting);
+
+  AiProfile _dials(GameState state, String playerId, AiSetting setting) {
+    final own = dialsOverride[playerId];
+    if (own != null) return own;
+    // A side without a level plays the default dials, which a tool may have made by hand.
+    if (AiSetting.resolve(state.aiLevels[playerId]) == null && setting == _profile.setting) return _profile;
+    return setting.profile;
+  }
 
   /// Changes the difficulty of every AI player. The agents are recreated, so
   /// they start with fresh memory but play on from the current game state.
   void setProfile(AiProfile profile) {
     _profile = profile;
-    _playerProfiles.clear();
-    _appliedLevels.clear();
-    _agents.clear();
+    dialsOverride.clear();
+    _forget();
   }
 
-  /// Gives one AI player its own difficulty.
+  /// Changes the dials of players without a level. Who is there keeps its memory unless its dials differ now.
+  void setDefaultProfile(AiProfile profile) {
+    _profile = profile;
+    dialsOverride.clear();
+  }
+
+  /// Gives one AI player hand-made dials.
   void setPlayerProfile(String playerId, AiProfile profile) {
-    _playerProfiles[playerId] = profile;
-    _appliedLevels[playerId] = profile.level.name;
+    dialsOverride[playerId] = profile;
     _agents.remove(playerId);
   }
 
@@ -102,12 +118,17 @@ class TurnOrchestrator {
             e.key: (e.value as RuleBasedAgent).memory.doctrine!.name,
       };
 
-  /// Forgets agent memory, e.g. when a new game starts or a game is loaded.
-  void reset() => _agents.clear();
+  /// Forgets agent memory and hand-made dials of single players, e.g. when a new game starts or a game is loaded.
+  @override
+  void reset() {
+    dialsOverride.clear();
+    _forget();
+  }
 
-  /// The level each player was last given from a game state (so a loaded game
-  /// plays on the levels it was saved with).
-  final Map<String, String> _appliedLevels = {};
+  void _forget() {
+    _agents.clear();
+    _agentDials.clear();
+  }
 
   GameState runAiPlayers(GameState state) {
     var last = state;
@@ -117,82 +138,54 @@ class TurnOrchestrator {
     return last;
   }
 
-  /// The same round as [runAiPlayers], one state after each computer player
-  /// has moved (the state given when there is none), so that a caller can
-  /// leave the screen time to draw between two of them.
-  Iterable<GameState> runAiPlayersSteps(GameState state) sync* {
-    state.aiLevels.forEach((id, name) {
-      if (_appliedLevels[id] == name) return;
-      final level = AiDifficulty.byName(name);
-      if (level == null || !level.available) return;
-      _appliedLevels[id] = name;
-      setPlayerProfile(id, level.profile);
-    });
-    final ids = state.playerManager.allPlayers
-        .where((p) => p.isAI && !state.isEliminated(p.id))
-        .map((p) => p.id)
-        .toList();
-    if (ids.isEmpty) {
-      yield state;
-      return;
-    }
-    final start = state.turn % ids.length;
-    var current = state;
-    for (var i = 0; i < ids.length; i++) {
-      final id = ids[(start + i) % ids.length];
-      current = _beginTurn(current, id);
-      final session = AgentSession(current, id);
-      // A scripted side of a mission has no memory: it is not kept among the agents.
-      final role = current.scenario?.seats[id];
-      try {
-        (role != null ? scriptedAgentFor(role) : _agents.putIfAbsent(id, () => _agentFactory(id))).playTurn(session);
-      } catch (e, st) {
-        // A broken agent must never block the round for everyone else.
-        agentErrors++;
-        engineLog('AI player $id failed: $e\n$st');
-      }
-      if (verbose) _log(session, _agents[id]);
-      current = session.real;
-      yield current;
-    }
-  }
+  /// The round of [ComputerRound] with these computer players, one state after each of them has moved.
+  Iterable<GameState> runAiPlayersSteps(GameState state) => ComputerRound.steps(state, this, _profile.setting);
 
-  /// The patrols and reveals of [id] end as its turn begins (a command, so that a replay ends them here too).
-  GameState _beginTurn(GameState state, String id) =>
-      AirOrders.hasSomethingToEnd(state, id) ? executeCommand(state, BeginTurn(id)).state : state;
-
-  /// The profile each side played by [playPlayer] was last given.
-  final Map<String, AiProfile> _sides = {};
-
-  /// Lets [playerId] take its turn with the logic of a computer player, whoever
-  /// the player is (the same agent, the same rules as for the computer players;
-  /// used when a human hands their side to the computer). The agent keeps its
-  /// memory from round to round; a different [profile] starts a fresh one.
-  GameState playPlayer(GameState state, String playerId, {AiProfile? profile}) {
-    final was = _sides[playerId];
-    if (profile != null && (was == null || !was.sameDials(profile) || was.fixedDoctrine != profile.fixedDoctrine)) {
-      _sides[playerId] = profile;
-      setPlayerProfile(playerId, profile);
-    }
-    // A person's turn began with the round: handing the side over must not end the patrols they just ordered.
-    final begun = state.playerManager.getPlayer(playerId)?.isAI ?? false ? _beginTurn(state, playerId) : state;
-    final session = AgentSession(begun, playerId);
+  @override
+  GameState playTurn(GameState state, String playerId, AiSetting setting) {
+    final dials = _dials(state, playerId, setting);
+    final was = _agentDials[playerId];
+    if (was != null && (!was.sameDials(dials) || was.fixedDoctrine != dials.fixedDoctrine)) _agents.remove(playerId);
+    final session = AgentSession(state, playerId);
+    // A scripted side of a mission has no memory: it is not kept among the agents.
+    final role = state.scenario?.seats[playerId];
     try {
-      _agents.putIfAbsent(playerId, () => _agentFactory(playerId)).playTurn(session);
+      (role != null
+              ? scriptedAgentFor(role)
+              : _agents.putIfAbsent(playerId, () {
+                  _agentDials[playerId] = dials;
+                  return _agentFactory(playerId, dials);
+                }))
+          .playTurn(session);
     } catch (e, st) {
+      // A broken agent must never block the round for everyone else.
       agentErrors++;
-      engineLog('Side $playerId failed: $e\n$st');
+      engineLog('AI player $playerId failed: $e\n$st');
     }
     if (verbose) _log(session, _agents[playerId]);
     return session.real;
   }
 
-  /// Forgets that [playerId] was played by a computer logic (the human plays again).
-  void releasePlayer(String playerId) {
-    _sides.remove(playerId);
+  /// Lets [playerId] take its turn with the logic of a computer player, whoever
+  /// the player is (for the tools and tests; the game asks [playTurn]). With [profile] the player keeps these dials.
+  GameState playPlayer(GameState state, String playerId, {AiProfile? profile}) {
+    if (profile != null) {
+      final was = dialsOverride[playerId];
+      if (was == null || !was.sameDials(profile) || was.fixedDoctrine != profile.fixedDoctrine) {
+        setPlayerProfile(playerId, profile);
+      }
+    }
+    // A person's turn began with the round: handing the side over must not end the patrols they just ordered.
+    final begun = state.playerManager.getPlayer(playerId)?.isAI ?? false ? ComputerRound.beginTurn(state, playerId) : state;
+    return playTurn(begun, playerId,
+        AiSetting.resolve(state.aiLevels[playerId], style: state.aiStyles[playerId]) ?? _profile.setting);
+  }
+
+  @override
+  void handBack(String playerId) {
     _agents.remove(playerId);
-    _playerProfiles.remove(playerId);
-    _appliedLevels.remove(playerId);
+    _agentDials.remove(playerId);
+    dialsOverride.remove(playerId);
   }
 
   /// The `[AI]` line of a computer turn: one pass over the units and one over the buildings.

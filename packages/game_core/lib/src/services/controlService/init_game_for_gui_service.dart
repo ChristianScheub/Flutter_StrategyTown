@@ -1,7 +1,7 @@
 import 'package:game_world/game_world.dart' show DrawnMap;
 import 'package:riverpod/riverpod.dart';
 
-import '../../agents/rule_based/ai_difficulty.dart' show AiProfileLevel;
+import '../game/default_players.dart' show AiProfileLevel;
 import '../../models/ai/ai_handicap.dart';
 import '../../models/game/game_setup.dart';
 import '../../models/game_rng.dart';

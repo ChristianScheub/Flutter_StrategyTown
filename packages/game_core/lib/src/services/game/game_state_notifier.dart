@@ -1,7 +1,7 @@
-import 'package:game_core/src/agents/rule_based/ai_difficulty.dart';
-import 'package:game_core/src/agents/rule_based/ai_profile.dart';
-import 'package:game_core/src/agents/rule_based/rule_based_agent.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_core/src/models/ai/ai_setting.dart';
+import 'package:game_core/src/ports/computer_players.dart';
+import 'package:game_core/src/services/game/default_players.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/game/game_events.dart';
@@ -93,6 +93,28 @@ class GameStateNotifier extends StateNotifier<GameState> {
   /// The rule logic of every computer player, network players included (for the simulation tools).
   Map<String, RuleBasedAgent> get allRuleLogic => _turnService.allRuleLogic;
 
+  /// The computer players of the running game.
+  ComputerPlayers get computerPlayers => _turnService.computerPlayers;
+
+  /// Every computer player plays [setting] from its next turn on.
+  void setAiSetting(AiSetting setting) {
+    _turnService.setAiSetting(setting);
+    final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
+    state = state.copyWith(
+        aiLevels: {for (final id in ai) id: setting.level.name}, aiStyles: _stylesWith(state.aiStyles, ai, setting.style));
+    GameRecorder.active?.levels(state);
+  }
+
+  /// [playerId] plays [setting] from its next turn on.
+  void setAiPlayerSetting(String playerId, AiSetting setting) {
+    _turnService.forgetDials(playerId);
+    state = state.copyWith(
+      aiLevels: {...state.aiLevels, playerId: setting.level.name},
+      aiStyles: _stylesWith(state.aiStyles, [playerId], setting.style),
+    );
+    GameRecorder.active?.levels(state);
+  }
+
   /// Difficulty of the rule-based AI players.
   AiProfile get aiProfile => _turnService.aiProfile;
   void setAiProfile(AiProfile profile) {
@@ -101,6 +123,12 @@ class GameStateNotifier extends StateNotifier<GameState> {
     final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
     // No player has a profile of its own after this, so none has a play style of its own either.
     state = state.copyWith(aiLevels: {for (final id in ai) id: name}, aiStyles: _stylesWith(state.aiStyles, ai, null));
+    // Hand-made dials are no level: the state cannot name them, so each player keeps them as its own.
+    if (!identical(profile, profile.level.profile)) {
+      for (final id in ai) {
+        _turnService.setAiPlayerProfile(id, profile);
+      }
+    }
     GameRecorder.active?.levels(state);
   }
 
@@ -155,17 +183,14 @@ class GameStateNotifier extends StateNotifier<GameState> {
     state = newState;
   }
 
-  /// The one way a game enters the notifier: a start, a load, a replay. It forgets the agents and every per-player profile of
-  /// the game before (through the turn service, which keeps the default profile and does not touch `aiLevels`: the
-  /// notifier's own [setAiProfile] would rewrite them), installs the profile table of [game], sets the state and raises
-  /// the [gameGenerationProvider]. The selection of the game before is dropped (it lives apart from the state and would
-  /// name a unit of the old game). With [emitEmpty] the empty state comes first, as [startNewGame] does it: the listeners
-  /// that tell a restart of the same players from a round by the number of players (the autopilot hub) need it; the
-  /// screens listen to the generation and do not. A load has never emitted it.
+  /// The one way a game enters the notifier: a start, a load, a replay. It forgets the agents of the game before (the
+  /// computer players read their levels and play styles from the state; the default setting stays), sets the state and
+  /// raises the [gameGenerationProvider]. The selection of the game before is dropped (it lives apart from the state and
+  /// would name a unit of the old game). With [emitEmpty] the empty state comes first, as [startNewGame] does it: the
+  /// listeners that tell a restart of the same players from a round by the number of players (the autopilot hub) need it;
+  /// the screens listen to the generation and do not. A load has never emitted it.
   void adoptGame(StartedGame game, {bool emitEmpty = false}) {
     _turnService.reset();
-    _turnService.setAiProfile(_turnService.aiProfile);
-    AiSeat.tableOf(game.state).forEach((id, setting) => _turnService.setAiPlayerProfile(id, setting.profile));
     setSelection(Selection.none);
     if (emitEmpty) state = GameState.empty();
     state = game.state;
@@ -195,7 +220,7 @@ class GameStateNotifier extends StateNotifier<GameState> {
   ActionResult trainUnitIn(String buildingId, UnitType unitType) =>
       _unitTrainingService.trainUnitIn(buildingId, unitType);
   
-  void playSide(String playerId, AiProfile profile) => _turnService.playSide(playerId, profile);
+  void playSide(String playerId, AiSetting setting) => _turnService.playSide(playerId, setting);
   void releaseSide(String playerId) => _turnService.releaseSide(playerId);
 
   void nextTurn() {

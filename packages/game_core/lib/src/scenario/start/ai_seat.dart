@@ -12,14 +12,8 @@ abstract final class AiSeat {
     return level != null && level.allowsPlaystyle;
   }
 
-  /// The level [levelName], with the fixed play style [style] (a doctrine name) when the level plays doctrines.
-  /// Null when the level does not resolve: an unknown name, or a level that is not built yet; the seat then keeps the
-  /// default setting of the game and has no level in the state.
-  static AiSetting? resolve(String? levelName, {String? style}) {
-    final level = AiDifficulty.byName(levelName ?? '');
-    if (level == null || !level.available) return null;
-    return AiSetting(level, style: level.allowsPlaystyle ? style : null);
-  }
+  /// [AiSetting.resolve]; where it is null the seat keeps the default setting of the game and has no level in the state.
+  static AiSetting? resolve(String? levelName, {String? style}) => AiSetting.resolve(levelName, style: style);
 
   /// The settings of a game as its state records them: every computer player that has a level in `aiLevels`, with
   /// its saved play style (`aiStyles`). Used when a game enters the notifier.
