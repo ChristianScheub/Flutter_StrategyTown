@@ -223,30 +223,45 @@ final Map<String, void Function(Bot bot) Function()> ww1Solutions = {
           hunt(bot, army, near.isNotEmpty ? near : [for (final id in group(bot, 'gas')) bot.unit(id)!.position]);
         }
       },
+  // The whole army strikes the spearhead in the flank while it fights the allies, then takes the airfield, and receives the
+  // relief west of the crossing. Tanks go last, and a hurt one stays back; three men guard the commander.
   'foch_09': () {
         List<String>? guard;
         return (bot) {
-        // Infantry stays at home with the commander for whoever comes from the west.
-        guard ??= [for (final u in bot.mine(UnitType.soldierTroop)) u.id].take(10).toList();
-        final home = {...guard!, for (final c in bot.mine(UnitType.commander)) c.id};
-        final army = [for (final id in fighters(bot)) if (!home.contains(id)) id];
-        final stage = stageOf(bot);
-        if (stage == 'flank') {
-          final near = foes(bot, {'spear'}).where((p) => p.x <= 24).toList();
-          hunt(bot, army, near.isNotEmpty ? near : [at(36, 7), ...foes(bot, {'field'})]);
-          for (final id in army) {
-            final u = bot.unit(id);
-            if (near.isEmpty && u != null && foes(bot, {'field'}).isEmpty) bot.march(id, at(36, 7));
+          guard ??= [for (final u in bot.mine(UnitType.soldierTroop)) u.id].take(3).toList();
+          final raid = foes(bot, {'relief'}).where((p) => p.x <= 14).toList();
+          hunt(bot, guard!, raid.isEmpty ? [at(4, 15)] : raid);
+          for (final c in bot.mine(UnitType.commander)) {
+            bot.march(c.id, at(4, 14));
           }
-        } else if (stage == 'cut') {
-          hunt(bot, army, [at(29, 14)]);
-          for (final id in army) {
-            bot.march(id, at(29, 14));
+          bool tank(String id) => bot.unit(id)!.type == UnitType.tank;
+          bool hurt(String id) => tank(id) && bot.unit(id)!.currentHealth * 2 < bot.unit(id)!.maxHealth;
+          final rest = [for (final id in fighters(bot)) if (!guard!.contains(id)) id];
+          final back = rest.where(hurt).toList(), able = rest.where((id) => !hurt(id)).toList();
+          final army = [...able.where((id) => !tank(id)), ...able.where(tank)];
+          bot.strike(rest);
+          for (final id in back) {
+            bot.march(id, at(9, 14));
           }
-        } else {
-          hunt(bot, army, [for (final id in group(bot, 'spear')) bot.unit(id)!.position]);
-        }
-      };
+          final spear = foes(bot, {'spear'}), field = foes(bot, {'field'}), stage = stageOf(bot);
+          if (stage == 'flank') {
+            hunt(bot, army, spear.isNotEmpty ? spear : field.isNotEmpty ? field : [at(36, 7)]);
+          } else if (stage == 'cut') {
+            for (final (i, id) in army.indexed) {
+              bot.march(id, at(i < 8 ? 29 : 27 + i % 2, 12 + i % 5));
+            }
+            bot.strike(army);
+          } else {
+            final relief = foes(bot, {'relief'}).where((p) => p.x > 14);
+            final near = [...spear, ...relief, ...field].where((p) => p.x <= 33).toList(), far = [...spear, ...relief];
+            if (near.isNotEmpty || far.length <= 6) return hunt(bot, army, near.isNotEmpty ? near : far);
+            for (final (i, id) in army.indexed) {
+              final u = bot.unit(id);
+              if (u != null) bot.march(id, at(u.type == UnitType.cannon ? 24 : 26 + i % 2, 11 + i % 7));
+            }
+            bot.strike(army);
+          }
+        };
       },
   'foch_10': () => (bot) {
         final all = fighters(bot).where((id) => !bot.unit(id)!.isAir).toList();
