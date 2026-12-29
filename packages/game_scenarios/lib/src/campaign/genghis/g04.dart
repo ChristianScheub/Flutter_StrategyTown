@@ -21,13 +21,13 @@ final genghisNight = mission(
       library(2, 10),
       unit(UnitType.commander, 3, 9),
       ...block(UnitType.rider, 4, 7, 4, width: 2), ...block(UnitType.archer, 3, 10, 6, width: 3), ...block(UnitType.knight, 6, 9, 6, width: 2),
-    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 1600)),
-    scripted('camps', 'Kereit camps', SeatRole.guard, [
+    ...block(UnitType.archer, 1, 5, 4),], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 1600)),
+    directed('camps', 'Kereit camps', [
       house(14, 12), ...block(UnitType.rider, 13, 11, 3, width: 3, tag: 'campA'), unit(UnitType.soldierTroop, 16, 11, 'campA'),
       house(21, 6), ...block(UnitType.rider, 20, 7, 3, width: 3, tag: 'campB'), unit(UnitType.soldierTroop, 23, 7, 'campB'),
       house(27, 12), ...block(UnitType.rider, 26, 11, 2, width: 2, tag: 'campC'), ...block(UnitType.soldierTroop, 28, 11, 2, width: 2, tag: 'campC'),
     ]),
-    scripted('kereit', "Toghrul's guard", SeatRole.guard, [
+    directed('kereit', "Toghrul's guard", [
       house(36, 8),
       ...block(UnitType.knight, 34, 7, 3, width: 1, tag: 'guard'), ...block(UnitType.soldierTroop, 35, 7, 3, width: 1, tag: 'guard'),
       ...block(UnitType.archer, 37, 7, 3, tag: 'guard'),

@@ -21,16 +21,16 @@ final genghisPass = mission(
       library(3, 13),
       unit(UnitType.commander, 5, 13),
       ...block(UnitType.rider, 8, 9, 10, width: 2), ...block(UnitType.archer, 11, 9, 10), ...block(UnitType.knight, 6, 10, 6),
-    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3800)),
-    scripted('jebe', 'Jebe', SeatRole.assault, [...block(UnitType.rider, 12, 6, 5, width: 5), ...block(UnitType.knight, 12, 7, 2, width: 2)]),
-    scripted('jincentre', 'Jin centre', SeatRole.assault, [
+    ...block(UnitType.archer, 1, 6, 4),], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3800)),
+    directed('jebe', 'Jebe', [...block(UnitType.rider, 12, 6, 5, width: 5), ...block(UnitType.knight, 12, 7, 2, width: 2)], quietRounds: 0, otherwise: const Assault()),
+    directed('jincentre', 'Jin centre', [
       ...block(UnitType.soldierTroop, 24, 9, 10, width: 1, tag: 'centre'), ...block(UnitType.pikeman, 23, 10, 8, tag: 'centre'),
-    ]),
-    scripted('jinwings', 'Jin wings', SeatRole.guard, [
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('jinwings', 'Jin wings', [
       ...block(UnitType.archer, 25, 6, 6, width: 3, tag: 'wings'), ...block(UnitType.knight, 25, 8, 4, width: 2, tag: 'wings'),
       ...block(UnitType.archer, 25, 20, 6, width: 3, tag: 'wings'), ...block(UnitType.knight, 25, 18, 4, width: 2, tag: 'wings'),
     ]),
-    scripted('general', 'Jin general', SeatRole.guard, [
+    directed('general', 'Jin general', [
       house(34, 13), unit(UnitType.commander, 33, 13, 'general'), ...block(UnitType.knight, 32, 12, 3, tag: 'guard'),
     ]),
   ],
