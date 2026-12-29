@@ -745,6 +745,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
 | D-57 | 2026-12-29 | Where no test player can earn a bonus star for few losses any more with the central AI: first up to 6 more units or a new model solution; if that does not help, the number of the star rises to the best measured value plus 1 (text in every language). The model solution must win; idle and blunt players must not. | No mission stays on the script AI (stage 8 deletes it). | Decided (coordinator) |
 | D-58 | 2026-12-29 | A ship under an order does not make for a building it cannot harm (harbour, library and the like). | It would lie beside it for good: the six submarines of `ike_08` lay at the harbour from round 12 to the end. | Decided (coordinator) |
+| D-59 | 2026-12-29 | A unit that has spent its shot at aircraft this round (a SAM launcher, mobile flak that fired at one passing) does not choose an aircraft as its target, nor a unit that shares its tile with one. | The rules let it aim at the aircraft of a tile first and refuse the attack then, and the unit let its turn pass: 9 times in 300 games of all missions. The rules are asked, not copied (`CombatRules.spentOnAircraft`, `targetAt`). | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
