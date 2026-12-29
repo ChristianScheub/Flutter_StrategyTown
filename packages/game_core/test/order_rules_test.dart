@@ -22,7 +22,8 @@ const _march = Advance(Area(10, 0, 12, 7));
 const _storm = Assault();
 
 /// The side `foe` with a unit `a` and a unit `b`, far from the player's soldier.
-GameState _start(Objectives mission, {SeatRole role = SeatRole.guard, List<War> wars = const [War(['home', 'foe'])]}) {
+/// The side `foe` is directed; with a [role] of the script it is one of those instead.
+GameState _start(Objectives mission, {SeatRole role = SeatRole.directed, List<War> wars = const [War(['home', 'foe'])]}) {
   ObjectiveLibrary.register('test.orders', mission);
   return ScenarioStart.build(
           Scenario(
@@ -36,7 +37,10 @@ GameState _start(Objectives mission, {SeatRole role = SeatRole.guard, List<War> 
               Side(const Seat.ai('Foe', id: 'foe'), const [
                 Piece.unit(UnitType.soldierTroop, 1, 2, tag: 'a'),
                 Piece.unit(UnitType.soldierTroop, 1, 4, tag: 'b'),
-              ], role: role, stock: const {ResourceType.food: 500}),
+              ],
+                  role: role,
+                  brief: role == SeatRole.directed ? mission.briefs['foe'] ?? const SideBrief(quietRounds: 0) : null,
+                  stock: const {ResourceType.food: 500}),
             ]),
           ).resolve(const GameSetup()),
           worldSeed: 1)
@@ -44,7 +48,10 @@ GameState _start(Objectives mission, {SeatRole role = SeatRole.guard, List<War> 
 }
 
 /// A mission with the one goal nobody reaches.
-Objectives _mission({List<Order> orders = const [], Map<String, SideBrief> briefs = const {}, List<Trigger> triggers = const []}) =>
+Objectives _mission(
+        {List<Order> orders = const [],
+        Map<String, SideBrief> briefs = const {'foe': SideBrief(quietRounds: 0)},
+        List<Trigger> triggers = const []}) =>
     Objectives(
       stages: const [
         Stage('one', [Goal('never', RoundReached(999))])

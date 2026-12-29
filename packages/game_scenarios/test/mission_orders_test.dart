@@ -86,7 +86,7 @@ void main() {
     test('nothing in a sound mission', () => expect(orderProblems(_mission()), isEmpty));
 
     test('a brief without a directed side, and a directed side without a brief', () {
-      Scenario with_(SeatRole role, Map<String, SideBrief> briefs, {SideBrief? brief}) => Scenario(
+      Scenario with_(SeatRole? role, Map<String, SideBrief> briefs, {SideBrief? brief}) => Scenario(
             id: 'test.checks',
             title: 'Checks',
             objectives: Objectives(stages: const [Stage('one', [Goal('never', RoundReached(999))])], briefs: briefs),
@@ -95,7 +95,7 @@ void main() {
               Side(const Seat.ai('Foe', id: 'foe', level: 'medium'), const [], role: role, brief: brief),
             ]),
           );
-      expect(orderProblems(with_(SeatRole.guard, const {'foe': SideBrief()})), [contains('no directed side')]);
+      expect(orderProblems(with_(null, const {'foe': SideBrief()})), [contains('no directed side')]);
       expect(orderProblems(with_(SeatRole.directed, const {}, brief: const SideBrief())), [contains('has no brief')]);
     });
 
@@ -149,7 +149,7 @@ void main() {
       expect(orderProblems(_atSea(missile, orders: const [Order('foe', Free(), groups: {'it'})], otherwise: const Stand())), isEmpty);
     });
 
-    test('an economy on the stock of a scripted side', () {
+    test('an economy on the endless stock of a side without one', () {
       const economy = SideBrief(economy: true);
       expect(orderProblems(_mission(brief: economy)), [contains('economy')]);
       expect(orderProblems(_mission(brief: economy, stock: const {ResourceType.food: 99999})), [contains('economy')]);

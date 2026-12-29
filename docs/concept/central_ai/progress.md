@@ -45,6 +45,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 8b: the tests that only used a side of the script use directed sides (game_core 7 files, game_ai 2, game_scenarios 3); new tests for the special cases of 21.3 at directed sides (one patrol per base, a damaged aircraft rests, a unit aboard waits, each unit breaches its own way, the orders are read once). What only describes the script AI is listed below for part 2 (A) | (this commit) | game-ai, game-scenarios, architecture green, game-core green (`europe_start_test` run alone: it timed out once under load) | open |
 | 2026-12-29 | Next target (D-56): a free unit that has no tile for its best target strikes the best it has one for. Share of the cities against the old way, 1000 rounds, with and without fog: Very easy 52.8 ± 1.2 %, Easy 51.9 ± 0.6 %, Medium 51.8 ± 2.0 %, Hard 50.5 ± 1.5 %, Very hard 50.9 ± 2.0 %. One seed of `ai_test` swapped (8 for 7: the game now stays open) (A) Missions: the model solution of `frederick_04` turns on the enemy at radius 10 instead of 9 (3 stars again, round 22, 6 losses); no other mission test changed. | (branch `claude/central-ai-next-target`) | before the merge of `main`: architecture, game-ai, game-core, game-scenarios green; speed `--no-slower 3`: +0.0 %. **Moves of the free game change** (label `game-change`) | coordinator: accepted |
 | 2026-12-29 | 7, Napoleon: all ten on the central AI; sallies of Toulon and Waterloo stay, two garrisons stand (Borodino redoubts, far bank of the Berezina), the rest free; more pieces and some new model solutions. Waterloo's model solution loses 31 units instead of 12 (no way found to bring it down) (A) | 0853cee, b9809f5 | game-scenarios, architecture green; determinism differs for `napoleon_01` to `_10` only | coordinator: measured again; Waterloo gets a new model solution in the second half |
 | 2026-12-29 | 7, Frederick: nine converted (`_06` was a pilot); Lobositz's star asks for at most 10 units lost (D-57) (A) | da34d15, 81c9079 | game-scenarios, architecture, app l10n green; determinism differs for the converted ones only | coordinator: no open point |
@@ -97,6 +98,16 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | 2026-12-29 | 1: label `mission-change` (A) | 75710d422 | game-core, game-scenarios, flutter-app, architecture, determinism green; a changed script AI is red in `missions` only and passes with `MISSION_CHANGE=1`, a changed rule AI stays red with it | coordinator: no open point |
 | 2026-12-29 | 1: determinism sets `hard`, `missions`, `combat`, `full` (A) | e98bf09ec | as above; head twice identical (123 games); `missions`, `combat`, `full` are compared from the next pull request on | coordinator: no open point |
 | 2026-12-29 | 1: turn of the combat autopilot in `game_core` (A) | 254f33ec5 | as above | coordinator: no open point |
+
+## For stage 8, part 2: tests that only describe the script AI
+
+Removed with the script AI, each with what replaces it:
+
+| Test | Replacement |
+|---|---|
+| `game_ai/test/orders/scripted_air_test.dart` (both) | `order_executor_test.dart`: a fighter patrols unless sent to storm; one fighter patrols over a base; a badly damaged aircraft rests |
+| `order_rules_test.dart`: 'stays for a side of the script, which falls back to its role' (and the `role` parameter of its `_start`) | the same group: 'passes on to the next order on a side with a brief' |
+| `outdated_save_test.dart`: the cases that write a mission with `scripted(...)` | a test that loads a real saved game of an old mission (8d) |
 
 ## For the owner's list
 

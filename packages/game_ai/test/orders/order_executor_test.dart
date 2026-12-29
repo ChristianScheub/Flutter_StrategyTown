@@ -216,6 +216,45 @@ void main() {
           final stormed = _carryOut(state, _at(2), const Assault());
           expect(_harmed(state, stormed, _at(8)) || stormed.patrols.isNotEmpty, isTrue);
         });
+
+        test('one fighter patrols over a base, the others wait', () {
+          final state = _start(
+              const [Piece.building(BuildingType.airfield, 2, 2), Piece.unit(UnitType.fighter, 2, 2)],
+              const [Piece.unit(_soldier, 8, 2)]);
+          final first = state.units.firstWhere((u) => u.ownerID == _me);
+          final second = UnitFactory.createUnit(UnitType.fighter, _at(2), ownerID: _me);
+          final both = state.copyWith(units: [...state.units, second]);
+          final session = PlayerSession(both, _me);
+          OrderExecutor(session, _level.profile).run(AiDirective(
+              economy: false,
+              expansion: false,
+              diplomacy: false,
+              orders: {first.id: const Stand(), second.id: const Stand()}));
+          expect(session.real.patrols.map((p) => p.unitId), [first.id]);
+        });
+
+        test('a badly damaged aircraft rests, under Assault too', () {
+          final state = _start(
+              const [Piece.building(BuildingType.airfield, 2, 2), Piece.unit(UnitType.fighter, 2, 2)],
+              const [Piece.unit(_soldier, 8, 2)]);
+          final hurt = state.copyWith(units: [
+            for (final u in state.units)
+              u.ownerID == _me ? u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: u.maxHealth ~/ 3)) : u,
+          ]);
+          final after = _carryOut(hurt, _at(2), const Assault());
+          expect(after.patrols, isEmpty);
+          expect(_harmed(hurt, after, _at(8)), isFalse);
+        });
+
+        test('a unit aboard waits for its boat', () {
+          final state = _start(const [Piece.unit(_soldier, 1, 2)], const [Piece.unit(_soldier, 8, 2)]);
+          final id = state.units.firstWhere((u) => u.ownerID == _me).id;
+          final boat = UnitFactory.createUnit(UnitType.galley, _at(1), ownerID: _me);
+          final aboard = state.copyWith(units: [...state.units, boat], cargo: {boat.id: [id]});
+          final after = _carryOut(aboard, _at(1), const Assault());
+          expect(after.units.firstWhere((u) => u.id == id).position, _at(1));
+          expect(after.cargo[boat.id], [id]);
+        });
       });
     });
   }
@@ -241,6 +280,35 @@ void main() {
         expect(after.units.where((u) => u.ownerID == _me && u.position.x > 8), isNotEmpty);
       });
     }
+
+    test('each unit breaches the wall in its own way', () {
+      // Two lanes, each barred by a wall of its own.
+      final state = _start(const [
+        Piece.unit(_soldier, 5, 0),
+        Piece.unit(_soldier, 5, 4),
+      ], [
+        far,
+        for (var x = 3; x <= 12; x++) Piece.building(BuildingType.wall, x, 2),
+        Piece.building(BuildingType.wall, 8, 0),
+        Piece.building(BuildingType.wall, 8, 1),
+        Piece.building(BuildingType.wall, 8, 3),
+        Piece.building(BuildingType.wall, 8, 4),
+      ]);
+      var game = state;
+      for (var round = 0; round < 40; round++) {
+        final session = PlayerSession(game, _me);
+        OrderExecutor(session, _level.profile).run(AiDirective(
+            economy: false,
+            expansion: false,
+            diplomacy: false,
+            orders: {for (final u in game.units) if (u.ownerID == _me) u.id: const Assault()}));
+        game = TurnService.finishRound(session.real);
+      }
+      final broken = [
+        for (final y in [0, 4]) game.buildings.where((b) => b.position == Position(x: 8, y: y)).isEmpty,
+      ];
+      expect(broken, [true, true]);
+    });
 
     test('at its goal a unit with nothing else to strike strikes the wall in reach', () {
       final state =

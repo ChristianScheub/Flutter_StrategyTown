@@ -40,7 +40,7 @@ void main() {
   });
 
   test('a mission without directed sides keeps its objectives', () {
-    final m = _mission(scripted('foe', 'Foe', SeatRole.guard, pieces));
+    final m = _mission(rival('foe', 'Foe', 'medium', pieces));
     expect(m.objectives!.briefs, isEmpty);
   });
 

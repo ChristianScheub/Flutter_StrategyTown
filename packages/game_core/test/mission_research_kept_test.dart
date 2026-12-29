@@ -24,11 +24,11 @@ final _scenario = Scenario(
   wars: const [War(['home', 'foe'])],
   start: PlacedStart(mapId: 'library_sketch', rows: _rows, sides: const [
     Side(Seat.human('Home', id: 'home'), [Piece.building(BuildingType.library, 1, 1)], techs: {'writing', 'bronze_weapons'}),
-    Side(Seat.ai('Foe', id: 'foe'), [Piece.unit(UnitType.soldierTroop, 6, 2)], role: SeatRole.guard, techs: {'writing', 'bronze_weapons'}),
+    Side(Seat.ai('Foe', id: 'foe'), [Piece.unit(UnitType.soldierTroop, 6, 2)], role: SeatRole.directed, brief: SideBrief(), techs: {'writing', 'bronze_weapons'}),
   ]),
 );
 
-/// A side without a library keeps what it knew at the start of a mission: a scripted side never has one, and a player
+/// A side without a library keeps what it knew at the start of a mission: a computer side of a mission may have none, and a player
 /// whose only one falls is not thrown back into an older era in the middle of the battle. A free game forgets (see the
 /// research tests).
 void main() {
@@ -37,7 +37,7 @@ void main() {
     CentralPlayers.verbose = false;
   });
 
-  test('what a scripted side without a library knows adds nothing to its strength', () {
+  test('what a side of a mission without a library knows adds nothing to its strength', () {
     ObjectiveLibrary.register('test.library', _objectives);
     final state = ScenarioStart.build(_scenario.resolve(const GameSetup()), worldSeed: 1).state;
     final foe = state.playerManager.players.keys.firstWhere((p) => p != ScenarioStart.humanId);

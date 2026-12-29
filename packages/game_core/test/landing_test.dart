@@ -35,8 +35,11 @@ const _landing = SpawnAboard('foe',
 
 const _mission = Objectives(
   stages: [Stage('one', [Goal('never', _Never())], triggers: [Trigger('ashore', _Always(), [_landing])])],
+  briefs: {'foe': _brief},
   roundLimit: 40,
 );
+
+const _brief = SideBrief(quietRounds: 0, otherwise: Stand());
 
 GameState _start() {
   ObjectiveLibrary.register('test.landing', _mission);
@@ -48,7 +51,7 @@ GameState _start() {
             wars: const [War(['home', 'foe'])],
             start: PlacedStart(mapId: 'landing_sketch', rows: _rows, sides: const [
               Side(Seat.human('Home', id: 'home'), [Piece.unit(UnitType.soldierTroop, 17, 1)], stock: {ResourceType.food: 500}),
-              Side(Seat.ai('Foe', id: 'foe'), [], role: SeatRole.guard, stock: {ResourceType.food: 500}),
+              Side(Seat.ai('Foe', id: 'foe'), [], role: SeatRole.directed, brief: _brief, stock: {ResourceType.food: 500}),
             ]),
           ).resolve(const GameSetup()),
           worldSeed: 1)

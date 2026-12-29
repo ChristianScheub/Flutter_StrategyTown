@@ -104,7 +104,7 @@ void main() {
     state = state.copyWith(
         scenario: ScenarioState(
             id: 'test.limit',
-            seats: const {'ai': SeatRole.guard},
+            seats: const {'ai': SeatRole.directed},
             objectives: const ObjectiveState(
                 side: _side,
                 stage: 'one',

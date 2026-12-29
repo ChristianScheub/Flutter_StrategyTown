@@ -19,7 +19,11 @@ class _Never implements Condition {
   bool holds(ObjectiveView view) => false;
 }
 
-const _objectives = Objectives(stages: [Stage('hold', [Goal('never', _Never())])], roundLimit: 40);
+const _objectives =
+    Objectives(stages: [Stage('hold', [Goal('never', _Never())])], briefs: {'raiders': _brief}, roundLimit: 40);
+
+/// The raiders storm from the first round on.
+const _brief = SideBrief(quietRounds: 0, otherwise: Assault());
 
 final _scenario = Scenario(
   id: 'test.placed',
@@ -35,7 +39,7 @@ final _scenario = Scenario(
     Side(Seat.ai('Raiders', id: 'raiders'), [
       Piece.unit(UnitType.soldierTroop, 12, 3, tag: 'wave'),
       Piece.unit(UnitType.soldierTroop, 12, 2, tag: 'wave'),
-    ], role: SeatRole.assault),
+    ], role: SeatRole.directed, brief: _brief),
   ]),
 );
 
@@ -58,13 +62,13 @@ void main() {
     expect(state.map.seed, 1);
     expect(state.buildings.length, 2);
     expect(state.getPlayerResources(ScenarioStart.humanId).getAmount(ResourceType.food), 77);
-    expect(state.scenario!.seats, {'ai_player_1': SeatRole.assault});
+    expect(state.scenario!.seats, {'ai_player_1': SeatRole.directed});
     expect(state.scenario!.objectives!.tags['wave'], hasLength(2));
     expect(state.events.sites.single.player, ScenarioStart.humanId);
     expect(state.researchVictory, isFalse);
   });
 
-  test('the assault side marches, breaks the wall and the mission moves on; the game survives saving', () {
+  test('a side that storms marches, breaks the wall and the mission moves on; the game survives saving', () {
     var state = start();
     final orchestrator = CentralPlayers();
     final wallHealth = state.buildings.firstWhere((b) => b.type == BuildingType.wall).currentHealth;

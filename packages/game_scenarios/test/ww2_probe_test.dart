@@ -192,7 +192,9 @@ void main() {
                 (o.groups == null || o.groups!.any((g) => progress.tags[g]?.contains(unit.id) ?? false)) &&
                 (o.when?.holds(view) ?? true))
             .firstOrNull;
-        final answers = switch (order?.behaviour) {
+        // Without an order, what the mission says for the side.
+        final otherwise = m.objectives!.briefs[side]?.otherwise;
+        final answers = switch (order?.behaviour ?? otherwise) {
           null => role == SeatRole.assault,
           Assault() || Flee() || Advance() || Free() => true,
           Stand() || Hold() || Protect() => false,

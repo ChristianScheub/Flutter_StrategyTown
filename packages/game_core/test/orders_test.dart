@@ -26,15 +26,20 @@ class _Never implements Condition {
 const _goal = [Goal('never', _Never())];
 const _home = Area(2, 1, 3, 6), _far = Area(16, 1, 17, 6);
 
-Objectives _objectives({List<Order> orders = const [], List<Trigger> triggers = const [], List<Trigger> stageTriggers = const []}) =>
+Objectives _objectives({List<Order> orders = const [], List<Trigger> triggers = const [], List<Trigger> stageTriggers = const [],
+        Behaviour otherwise = const Stand()}) =>
     Objectives(
         stages: [Stage('one', _goal, triggers: stageTriggers), const Stage('two', _goal)],
         orders: orders,
         triggers: triggers,
+        briefs: {'foe': _brief(otherwise), 'friend': _brief(const Stand())},
         roundLimit: 40);
 
+/// What a side does without an order, from the first round on.
+SideBrief _brief(Behaviour otherwise) => SideBrief(quietRounds: 0, otherwise: otherwise);
+
 /// A mission of [objectives]: the player far left, a computer side on the right with a general and two groups.
-Scenario _scenario(Objectives objectives, {SeatRole role = SeatRole.guard, bool lake = false}) => Scenario(
+Scenario _scenario(Objectives objectives, {bool lake = false}) => Scenario(
       id: 'test.orders',
       title: 'Orders',
       objectives: objectives,
@@ -47,15 +52,15 @@ Scenario _scenario(Objectives objectives, {SeatRole role = SeatRole.guard, bool 
           Piece.unit(UnitType.soldierTroop, 14, 1, tag: 'left'),
           Piece.unit(UnitType.soldierTroop, 14, 5, tag: 'right'),
           Piece.unit(UnitType.farmer, 16, 5, tag: 'cart'),
-        ], role: role, stock: const {ResourceType.food: 500}),
-        const Side(Seat.ai('Friend', id: 'friend'), [Piece.unit(UnitType.soldierTroop, 2, 5, tag: 'friend')],
-            role: SeatRole.guard, stock: {ResourceType.food: 500}),
+        ], role: SeatRole.directed, brief: objectives.briefs['foe'], stock: const {ResourceType.food: 500}),
+        Side(const Seat.ai('Friend', id: 'friend'), const [Piece.unit(UnitType.soldierTroop, 2, 5, tag: 'friend')],
+            role: SeatRole.directed, brief: objectives.briefs['friend'], stock: const {ResourceType.food: 500}),
       ]),
     );
 
-GameState _start(Objectives objectives, {SeatRole role = SeatRole.guard, bool lake = false}) {
+GameState _start(Objectives objectives, {bool lake = false}) {
   ObjectiveLibrary.register('test.orders', objectives);
-  return ScenarioStart.build(_scenario(objectives, role: role, lake: lake).resolve(const GameSetup()), worldSeed: 1).state;
+  return ScenarioStart.build(_scenario(objectives, lake: lake).resolve(const GameSetup()), worldSeed: 1).state;
 }
 
 GameState _round(GameState state) => TurnService.finishRound(CentralPlayers().runAiPlayers(state));
@@ -75,7 +80,7 @@ void main() {
   });
   setUp(() => GameRng.seed(3));
 
-  test('hold marches into its area and stays; a guard without an order stays put', () {
+  test('hold marches into its area and stays; a unit that stands without an order stays put', () {
     var state = _start(_objectives(orders: const [Order('foe', Hold(Area(12, 1, 12, 2)), groups: {'left'})]));
     final right = _of(state, 'right').position;
     for (var i = 0; i < 6; i++) {
@@ -86,7 +91,7 @@ void main() {
   });
 
   test('a ship whose nearest targets all lie inland sails for one it can shoot', () {
-    var state = _start(_objectives(), role: SeatRole.assault, lake: true);
+    var state = _start(_objectives(otherwise: const Assault()), lake: true);
     final foe = _of(state, 'left').ownerID, me = ScenarioStart.humanId;
     // Four of the player's lie out of reach of the water, a fifth, further from the ship, near it.
     const boat = Position(x: 3, y: 1), shore = Position(x: 2, y: 7);
@@ -103,7 +108,7 @@ void main() {
   });
 
   test('an assault marches past a parked plane it cannot hit', () {
-    var state = _start(_objectives(), role: SeatRole.assault);
+    var state = _start(_objectives(otherwise: const Assault()));
     // A plane of the player between the two: nearer to the attackers than anything they can fight.
     final home = _of(state, 'own').ownerID;
     state = state.copyWith(
@@ -116,13 +121,13 @@ void main() {
     expect(_distance(_of(state, 'left').position, const Position(x: 3, y: 2)), lessThanOrEqualTo(3));
   });
 
-  test('advance moves unarmed carts, the role alone does not', () {
+  test('advance moves unarmed carts, the brief alone does not', () {
     var state = _start(_objectives(orders: const [Order('foe', Advance(_far), groups: {'cart'})]));
     for (var i = 0; i < 4; i++) {
       state = _round(state);
     }
     expect(_far.contains(_of(state, 'cart').position), isTrue);
-    var still = _start(_objectives(), role: SeatRole.assault);
+    var still = _start(_objectives(otherwise: const Assault()));
     final at = _of(still, 'cart').position;
     still = _round(still);
     expect(_of(still, 'cart').position, at);
@@ -141,7 +146,7 @@ void main() {
     expect(_of(state, 'left').position.x, lessThan(10));
   });
 
-  test('protect stays near its ward and leaves the ward itself to its role', () {
+  test('protect stays near its ward and leaves the ward itself to the brief', () {
     var state = _start(_objectives(orders: const [
       Order('foe', Advance(_home), groups: {'general'}),
       Order('foe', Protect('general')),
@@ -238,14 +243,14 @@ void main() {
       [Order('foe', Assault())],
       [Order('foe', Protect('gone'))],
     ]) {
-      var state = _start(_objectives(orders: orders), role: SeatRole.assault);
+      var state = _start(_objectives(orders: orders, otherwise: const Assault()));
       final at = _of(state, 'cart').position;
       state = _round(state);
       expect(_of(state, 'cart').position, at);
     }
   });
 
-  test('assault sends one group of a guard at the enemy, the rest stays', () {
+  test('assault sends one group at the enemy, the rest stands', () {
     var state = _start(_objectives(orders: const [Order('foe', Assault(), groups: {'left'})]));
     final from = _of(state, 'left').position, right = _of(state, 'right').position;
     state = _round(state);
@@ -255,7 +260,7 @@ void main() {
 
   test('an allied computer side fights the common enemy', () {
     var state = _start(_objectives(orders: const [Order('friend', Advance(Area(13, 5, 15, 5)))]),
-        role: SeatRole.guard);
+        );
     final health = _of(state, 'right').currentHealth;
     for (var i = 0; i < 8; i++) {
       state = _round(state);
@@ -270,8 +275,7 @@ void main() {
         _objectives(orders: const [
           Order('foe', Hold(Area(12, 1, 12, 2)), groups: {'left'}),
           Order('foe', Advance(_home), groups: {'right'}),
-        ]),
-        role: SeatRole.assault);
+        ], otherwise: const Assault()));
     state = _round(state);
     var loaded = GameState.fromJson(state.toJson());
     for (var i = 0; i < 4; i++) {
