@@ -477,11 +477,12 @@ Nothing else is a new number. All other values are those of the central AI.
 
 ### 6.4 User interface and interaction
 
-No screen changes. The player sees the effect: enemies react. Texts of converted missions (briefing, hints) can change with the mission; such texts
+One screen change, in the diplomacy window (below). Else the player sees the effect: enemies react. Texts of converted missions (briefing, hints) can change with the mission; such texts
 and any change on a screen go to the UX expert first (`CLAUDE.md`). Several texts say what an enemy does ("Fabius will not fight, and his men hold
 the pass", "let them walk into your fire"). A model solution that wins does not prove that they are still true, so each converted mission is read
-against its own play, in both languages; the mission is adapted to the text rather than the text to the mission. One place needs a look during the
-pilot: the diplomacy window forecasts an answer for computer sides; a directed side never negotiates (Q-05).
+against its own play, in both languages; the mission is adapted to the text rather than the text to the mission. A side of a mission with a role
+never negotiates, so nothing can be offered to it (`DiplomacyRules.negotiates`, asked by `propose` and by the screens), and the
+diplomacy window says so instead of forecasting an answer (Q-05).
 
 ### 6.5 Computer players and AI behaviour
 
@@ -1871,7 +1872,7 @@ All questions:
 | Q-02 | Which comes first: the package or the missions? | (a) missions, package after the pilot / (b) package first / (c) no package (A-01) | (b). For and against: end of section 16 | – | Answered by the owner: (b), D-26 |
 | Q-03 | "Near" when armies start close together | smaller `near` written in the mission / only when attacked | the first, one tile less than the start distance; tried out (6.3) | stage 6 | Answered by the trial, look again in the pilot |
 | Q-04 | Should a side that loses its last ordered goal (post taken) stay under its order? | yes / free it | yes: the mission says it with `until` if it wants more | stage 5 | Open |
-| Q-05 | What does the diplomacy window show for a directed side? | as today / "does not negotiate" | look in the pilot; a new text goes to the UX expert | stage 6 | Open |
+| Q-05 | What does the diplomacy window show for a side of a mission? | as today / "does not negotiate" | "does not negotiate": no forecast, no offer by any way, nothing about its opinion; war, leaving an alliance and the history stay (UX expert) | stage 6 | Answered |
 | Q-06 | Do blunt test players need to win as often as today (27 of 100)? | yes / fewer is fine | fewer is fine (17 in the trial): the model solution is the yardstick | stage 7 | Open |
 | Q-07 | Should the plan of the free units leave ordered units out when it weighs strength? | yes, for directed sides / as the autopilot does today | yes, by a list handed to the view that is empty in the free game; the autopilot stays as it is (C-01) | stage 5 | Open |
 | Q-08 | What do the sides do that only stand guard today, when their mission is converted? | (a) free after the quiet start / (b) free, but at most 3 tiles from their post / (c) on their post: they strike what they reach, but **do not step towards** an enemy one tile out of reach, as today | (a) as the rule, (c) where the story needs a garrison that stays or the mission becomes too hard. It follows what the owner said: enemies react as on the free map (D-02), harder missions are accepted, and more holding is the means to adapt them (D-28). Missions that need rework if *all* guards did the same: (a) 61, (b) 59, (c) 46. Whom a unit strikes, and how, is the same code in all of them | with the Go | Recommended; holds unless the owner objects |

@@ -187,10 +187,20 @@ class Diplomacy3D extends ConsumerStatefulWidget {
   }
 
   /// What a war on [other] would cost [me]: the numbers the computer players use.
-  static WarOutlook warOutlook(WidgetRef ref, GameState state, String me, String other) => WarOutlook.of(state, me, other,
-      memoryOf: (id) => state.playerManager.isHumanPlayer(id)
-          ? DiplomacyMemory.all
-          : ref.read(computerPlayersProvider).memoryOf(state, id));
+  static WarOutlook warOutlook(WidgetRef ref, GameState state, String me, String other) {
+    final all = WarOutlook.of(state, me, other,
+        memoryOf: (id) => state.playerManager.isHumanPlayer(id)
+            ? DiplomacyMemory.all
+            : ref.read(computerPlayersProvider).memoryOf(state, id));
+    return WarOutlook(
+      breaksTreaty: all.breaksTreaty,
+      hasCause: all.hasCause,
+      reputationChange: all.reputationChange,
+      reputationWithoutCause: all.reputationWithoutCause,
+      // What a side that never negotiates thinks leads to nothing.
+      opinions: [for (final o in all.opinions) if (DiplomacyRules.negotiates(state, o.player)) o],
+    );
+  }
 
   /// The consequences of a war (a4): reputation, what a missing
   /// reason costs, and what the others will think. Numbers from [WarOutlook],

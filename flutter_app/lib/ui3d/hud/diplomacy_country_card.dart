@@ -60,7 +60,9 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
     final r = d.relation(me, other);
     final left = state.diplomacy.alliesOf(me).contains(other) && DiplomacyRules.canLeaveEarly(state, me)
         ? 0 : DiplomacyRules.roundsLeft(state, me, other);
-    final sent = d.proposals.where((p) => p.from == me && p.to == other).map((p) => p.kind).toSet();
+    // A side of a mission never answers: it is offered nothing, and an offer still lying there is not spoken of.
+    final negotiates = DiplomacyRules.negotiates(state, other);
+    final sent = d.proposals.where((p) => negotiates && p.from == me && p.to == other).map((p) => p.kind).toSet();
     final lock = r.status == DiplomaticStatus.peace && state.turn < r.lockUntil ? r.lockUntil - state.turn : 0;
     final cities = state.buildings.where((b) => b.ownerID == other && b.type == BuildingType.cityCenter).length;
     // Their army as far as the player's side has found it (6.2.2 rule 7).
@@ -91,11 +93,12 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
         sent.contains(kind) ? null : () => Diplomacy3D.send(context, ref, Propose(me, other, kind), context.t(done)));
 
     final actions = <Widget>[
-      if (r.status == DiplomaticStatus.war)
+      if (negotiates && r.status == DiplomaticStatus.war)
         offer(ProposalKind.peace, 'offer-peace', Icons.spa_outlined, 'diplomacy:offerPeace', 'diplomacy:peaceOffered'),
-      if (r.status == DiplomaticStatus.peace)
+      if (negotiates && r.status == DiplomaticStatus.peace)
         offer(ProposalKind.pact, 'offer-pact', Icons.handshake_outlined, 'diplomacy:offerPact', 'diplomacy:pactOffered'),
-      if ((r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact) &&
+      if (negotiates &&
+          (r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact) &&
           !DiplomacyRules.allianceEndsGame(state, me, other))
         offer(ProposalKind.alliance, 'offer-alliance', Icons.shield_outlined, 'diplomacy:offerAlliance',
             'diplomacy:allianceOffered'),
@@ -107,7 +110,7 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
             left == 0
                 ? () => Diplomacy3D.send(context, ref, LeaveAlliance(me), context.t('diplomacy:leftAlliance'))
                 : null),
-      action(
+      if (negotiates) action(
           'make-deal',
           r.status == DiplomaticStatus.war ? context.t('diplomacy:peaceWithPayment') : context.t('diplomacy:makeDeal'),
           Icons.swap_horiz,
@@ -216,7 +219,7 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
             }),
           ),
         ),
-        if (!human)
+        if (!human && negotiates)
           Padding(
             key: ValueKey('opinion-bar-$other'),
             padding: const EdgeInsets.only(top: 2, bottom: 4),
@@ -240,8 +243,21 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(n, style: const TextStyle(color: HudStyle.muted, fontSize: 12)),
           ),
+        if (!negotiates)
+          Padding(
+            key: ValueKey('no-talks-$other'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.info_outline, size: 15, color: HudStyle.muted),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(context.t('diplomacy:noTalksInMission'),
+                    style: const TextStyle(color: HudStyle.muted, fontSize: 12.5)),
+              ),
+            ]),
+          ),
         // How the AI would answer each offer that can be made now.
-        for (final kind in [
+        if (negotiates) for (final kind in [
           if (r.status == DiplomaticStatus.war) ProposalKind.peace,
           if (r.status == DiplomaticStatus.peace) ProposalKind.pact,
           if ((r.status == DiplomaticStatus.peace || r.status == DiplomaticStatus.pact) &&
@@ -319,7 +335,12 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
       BuildContext context, GameState state, DiplomaticStatus status, bool human, List<Deal> deals) {
     final me = widget.me, other = widget.other, name = widget.name;
     // A person answers for themselves: there is nothing to explain.
-    final parts = [_About.era, _About.deals, if (!human) ...[_About.reasons, _About.offers, _About.history]];
+    final negotiates = DiplomacyRules.negotiates(state, other);
+    final parts = [
+      _About.era,
+      _About.deals,
+      if (!human) ...[if (negotiates) ...[_About.reasons, _About.offers], _About.history],
+    ];
     final about = parts.contains(_about) ? _about : _About.era;
     String label(_About a) => context.t(switch (a) {
           _About.era => 'diplomacy:tabEra',
@@ -344,7 +365,7 @@ class _DiplomacyCountryCardState extends ConsumerState<DiplomacyCountryCard> {
             me: me,
             other: other,
             otherName: name(other),
-            canDeal: status != DiplomaticStatus.war,
+            canDeal: negotiates && status != DiplomaticStatus.war,
             onDeal: (id) =>
                 DealBuilder.show(context, me: me, other: other, otherName: name(other), initial: DealTerms(techGet: id)),
             onTree: (id) => TechTree3D.show(context, focus: id),
