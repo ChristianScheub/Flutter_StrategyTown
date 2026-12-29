@@ -1,16 +1,17 @@
-import '../ai_module.dart';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
-import '../../planning/ai_plan.dart';
+
+import '../../actions/build_helper.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
-import '../../actions/build_helper.dart';
 import '../../perception/land/land_set.dart';
+import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 import '../army/military_module.dart';
 import 'settle_water.dart';
-import '../../perception/unit_places.dart';
 
 /// The hunt for a rival that can only be reached over water ('overseas';
 /// every level plays it, see RuleBasedAgent). A game ends only when the last rival is beaten, and a rival

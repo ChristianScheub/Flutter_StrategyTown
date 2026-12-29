@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:game_core/ai_support.dart';
-import '../session/player_agent.dart';
+
 import '../perception/ai_view.dart';
+import '../session/player_agent.dart';
 
 /// The one place that turns a seat role of a mission into its behaviour. Scripted agents keep no memory, so a loaded
 /// game plays on exactly as it would have.

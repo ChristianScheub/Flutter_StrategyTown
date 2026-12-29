@@ -1,10 +1,11 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../planning/ai_plan.dart';
+
+import '../../analysis/counter_picker.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
-import '../../analysis/counter_picker.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// The AI at sea: fishing boats feed it from the water, and a few warships
 /// from the harbour bombard what stands near the coast (the military module

@@ -1,10 +1,11 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../planning/ai_plan.dart';
-import '../../dials/ai_profile.dart';
-import '../../planning/ai_threat.dart';
-import '../../perception/ai_view.dart';
+
 import '../../actions/build_helper.dart';
+import '../../dials/ai_profile.dart';
+import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/ai_threat.dart';
+import '../ai_module.dart';
 
 /// Protects what matters (Medium): every city gets a tower of its own, and
 /// the cities that are most exposed to a rival get more. An architect that the

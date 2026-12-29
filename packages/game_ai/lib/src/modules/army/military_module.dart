@@ -1,20 +1,21 @@
-import '../ai_module.dart';
 import 'dart:typed_data';
 
 import 'package:game_core/ai_support.dart';
-import '../../analysis/event_outlook.dart';
-import '../../dials/ai_levels.dart';
-import '../../planning/ai_plan.dart';
-import '../../dials/ai_profile.dart';
-import '../../planning/ai_threat.dart' show Posture;
-import '../../perception/ai_view.dart';
+
 import '../../analysis/counter_picker.dart';
-import '../../perception/grid/cell_index.dart';
-import 'front_builder.dart';
-import '../../perception/land/land_parts.dart';
+import '../../analysis/event_outlook.dart';
 import '../../analysis/tactics.dart';
-import '../../perception/unit_places.dart';
+import '../../dials/ai_levels.dart';
+import '../../dials/ai_profile.dart';
+import '../../perception/ai_view.dart';
+import '../../perception/grid/cell_index.dart';
 import '../../perception/land/land_field.dart';
+import '../../perception/land/land_parts.dart';
+import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/ai_threat.dart' show Posture;
+import '../ai_module.dart';
+import 'front_builder.dart';
 
 /// Army, commanders (barracks) and architects (towers): defend, attack or
 /// hold depending on the phase.

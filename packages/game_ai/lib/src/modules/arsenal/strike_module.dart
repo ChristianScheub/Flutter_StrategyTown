@@ -1,7 +1,8 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
-import '../../planning/ai_plan.dart';
+
 import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// Uses missiles through the same build, train and attack rules
 /// as the player. All target and threat choices use the AI's observed state.

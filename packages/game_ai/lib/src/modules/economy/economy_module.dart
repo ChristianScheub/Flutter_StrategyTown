@@ -1,11 +1,12 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
+import '../../actions/build_helper.dart';
 import '../../analysis/event_outlook.dart';
-import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
-import '../../actions/build_helper.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// Farmers, lumberjacks and miners: build the economy's buildings (which
 /// uses the worker up) and otherwise harvest resources from the map.

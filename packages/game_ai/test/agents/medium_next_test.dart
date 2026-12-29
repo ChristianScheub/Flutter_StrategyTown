@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// Scenarios for the parts the dials switch on (Very hard has them all, Medium only some).

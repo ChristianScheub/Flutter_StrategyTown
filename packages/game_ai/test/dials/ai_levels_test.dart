@@ -1,5 +1,5 @@
-import 'package:test/test.dart';
 import 'package:game_ai/internals.dart';
+import 'package:test/test.dart';
 
 /// The arsenal skill of every level (arsenal concept, 6.5, stage 0, PR 0.4, D-27): one dial per level, and nothing reads it
 /// yet. Very easy and Easy `none`, Medium `basic`, Hard and Very hard `advanced`; the Adaptive AI and the development level

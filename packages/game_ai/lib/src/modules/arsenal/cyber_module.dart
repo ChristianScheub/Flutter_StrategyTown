@@ -1,8 +1,9 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
+import '../../perception/ai_view.dart';
 import '../../planning/ai_plan.dart';
 import '../../planning/ai_threat.dart' show Posture;
-import '../../perception/ai_view.dart';
+import '../ai_module.dart';
 
 /// The AI's use of the hack (arsenal concept 6.5, stage 4). From the level `advanced` (`ArsenalSkill.hacks`) it researches
 /// `cyber_warfare` early, builds the data centre once the technology is done and pays for one hack per round at the rival that leads in

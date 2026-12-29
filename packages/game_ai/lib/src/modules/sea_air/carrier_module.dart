@@ -1,10 +1,11 @@
-import '../ai_module.dart';
 import 'dart:math' as math;
 
 import 'package:game_core/ai_support.dart';
-import '../../planning/ai_plan.dart';
+
 import '../../perception/ai_view.dart';
 import '../../perception/unit_places.dart';
+import '../../planning/ai_plan.dart';
+import '../ai_module.dart';
 
 /// The AI's aircraft carriers (concept "Air force with home bases", 6.5): each is brought up behind its own ships where
 /// that leaves the target within reach of its aircraft, else only as far as they need, out of tower fire and away from enemy ships. It does not charge with the

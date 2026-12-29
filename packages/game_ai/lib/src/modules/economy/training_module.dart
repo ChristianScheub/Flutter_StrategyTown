@@ -1,15 +1,17 @@
-import '../ai_module.dart';
 import 'dart:math' show max, min;
+
 import 'package:game_core/ai_support.dart';
-import '../../analysis/event_outlook.dart';
-import '../../dials/fort_dials.dart';
-import '../../planning/ai_plan.dart';
-import '../../dials/ai_profile.dart';
-import '../../planning/ai_threat.dart';
-import '../../perception/ai_view.dart';
+
 import '../../analysis/counter_picker.dart';
-import '../../planning/idle_army.dart';
+import '../../analysis/event_outlook.dart';
 import '../../analysis/farm_work.dart';
+import '../../dials/ai_profile.dart';
+import '../../dials/fort_dials.dart';
+import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/ai_threat.dart';
+import '../../planning/idle_army.dart';
+import '../ai_module.dart';
 
 /// Decides what to train this turn and where. Workers and settlers come from
 /// the safest, least built-up city; soldiers from a barracks.

@@ -1,8 +1,9 @@
-import 'package:game_core/ai_support.dart';
 import 'dart:math';
 
-import '../session/player_agent.dart';
+import 'package:game_core/ai_support.dart';
+
 import '../perception/ai_view.dart';
+import '../session/player_agent.dart';
 
 /// An opponent that does not behave like our own AI: it plays like the agent it
 /// wraps, but now and then does what a person or a language model might: declares

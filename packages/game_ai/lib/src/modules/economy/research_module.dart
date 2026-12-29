@@ -1,13 +1,14 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
+import '../../actions/build_helper.dart';
 import '../../analysis/event_outlook.dart';
 import '../../analysis/research_wishes.dart';
-import '../../dials/arsenal_dials.dart';
-import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
-import '../../planning/ai_threat.dart';
+import '../../dials/arsenal_dials.dart';
 import '../../perception/ai_view.dart';
-import '../../actions/build_helper.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/ai_threat.dart';
+import '../ai_module.dart';
 
 /// The research side of the AI: an architect builds the library, universities
 /// and the bonus buildings in a safe city, and idle universities get a

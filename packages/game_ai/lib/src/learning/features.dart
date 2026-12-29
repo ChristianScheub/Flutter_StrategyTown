@@ -1,8 +1,9 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import '../perception/ai_view.dart';
+
 import '../agents/network/legacy_techs.dart';
+import '../perception/ai_view.dart';
 
 /// The inputs of the extended network, on top of `Observation`: more about the
 /// own empire ([EmpireFeatures]) and a description of every single rival

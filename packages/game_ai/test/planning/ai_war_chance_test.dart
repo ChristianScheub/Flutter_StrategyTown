@@ -1,6 +1,6 @@
+import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'package:game_ai/internals.dart';
 
 /// Whether computer player 'a' sees a chance against 'b' in [turn] of an
 /// unbroken peace ([mine] soldiers stand [from] tiles from the city of 'b').

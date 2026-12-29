@@ -1,5 +1,5 @@
-import 'package:game_core/game_core.dart';
 import 'package:game_ai/internals.dart';
+import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 /// The strength comparisons of the counter AI (`CounterPicker.matchupPower`, read by `ThreatModel.assess` and `MilitaryModule._allocate`) and

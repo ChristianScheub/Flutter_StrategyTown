@@ -1,5 +1,6 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
+import '../ai_module.dart';
 
 /// What a computer player does about its captured capital (see
 /// [CapitalRules]): it names another city its capital as soon as it can pay

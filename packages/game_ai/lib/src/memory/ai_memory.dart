@@ -1,10 +1,11 @@
 import 'package:game_core/ai_support.dart';
+
+import '../dials/strategy_knobs.dart';
+import '../perception/land/land_reach.dart';
 import 'air_intel.dart';
 import 'fort_memory.dart';
 import 'hunt_memory.dart';
 import 'planner_memory.dart';
-import '../dials/strategy_knobs.dart';
-import '../perception/land/land_reach.dart';
 
 /// What the AI remembers between turns. Everything here can be rebuilt from
 /// the game state, so losing it (new game, load) only costs a little time.

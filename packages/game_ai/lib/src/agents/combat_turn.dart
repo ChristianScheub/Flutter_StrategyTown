@@ -1,6 +1,7 @@
 import 'package:game_core/ai_support.dart';
-import '../session/combat_session.dart';
+
 import '../dials/ai_difficulty.dart';
+import '../session/combat_session.dart';
 import 'rule_based_agent.dart';
 
 /// The computer logic that gives the combat autopilot's orders. It keeps a tactical memory: one for each game and player.

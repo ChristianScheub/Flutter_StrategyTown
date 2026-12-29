@@ -1,10 +1,11 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
+import '../../actions/build_helper.dart';
+import '../../perception/ai_view.dart';
+import '../../perception/unit_places.dart';
 import '../../planning/ai_plan.dart';
 import '../../planning/ai_threat.dart';
-import '../../perception/ai_view.dart';
-import '../../actions/build_helper.dart';
-import '../../perception/unit_places.dart';
+import '../ai_module.dart';
 
 /// Commanders and architects: build barracks, towers and walls where they are
 /// needed. Barracks go to the front city (short way for the soldiers, but not

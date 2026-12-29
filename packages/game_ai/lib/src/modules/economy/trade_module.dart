@@ -1,6 +1,7 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
 import '../../perception/ai_view.dart';
+import '../ai_module.dart';
 
 /// Trading at the market (improved logic). The economy of a grown empire
 /// makes far more food than it can use (stocks of a hundred thousand and

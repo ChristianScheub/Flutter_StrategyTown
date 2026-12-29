@@ -1,5 +1,6 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
+import '../ai_module.dart';
 
 /// Random events: units that stand in the ring of a meteorite (announced two
 /// rounds ahead) or on land the flood stands on or reaches next round go to

@@ -1,10 +1,11 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
 import '../../actions/upgrade_batch.dart';
-import '../../planning/ai_plan.dart';
 import '../../dials/ai_profile.dart';
-import '../../planning/ai_threat.dart';
 import '../../perception/ai_view.dart';
+import '../../planning/ai_plan.dart';
+import '../../planning/ai_threat.dart';
+import '../ai_module.dart';
 
 /// Upgrades for a player that plays strategically (Medium): every producing
 /// building is judged by how fast its upgrade pays back, and upgraded as far as

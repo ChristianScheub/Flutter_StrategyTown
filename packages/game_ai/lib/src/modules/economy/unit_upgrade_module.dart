@@ -1,8 +1,9 @@
-import '../ai_module.dart';
 import 'package:game_core/ai_support.dart';
+
+import '../../perception/ai_view.dart';
 import '../../planning/ai_plan.dart';
 import '../../planning/ai_threat.dart';
-import '../../perception/ai_view.dart';
+import '../ai_module.dart';
 
 /// Spend the surplus after recruitment. A galley keeps its ferry role.
 base class UnitUpgradeModule extends AiModule {

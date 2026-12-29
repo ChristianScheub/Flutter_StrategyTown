@@ -1,8 +1,9 @@
 
 import 'package:game_core/game_core.dart';
+
+import '../agents/central_players.dart';
 import '../dials/ai_difficulty.dart';
 import '../dials/ai_profile.dart';
-import '../agents/central_players.dart';
 
 /// For tools and tests, which reach the computer players of the running game through the notifier: what they think and
 /// which hand-made dials they play with. The app names a level ([GameStateNotifier.setAiSetting]).
