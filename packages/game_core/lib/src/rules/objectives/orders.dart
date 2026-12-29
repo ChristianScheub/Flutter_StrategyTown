@@ -1,7 +1,7 @@
 import 'conditions.dart';
 import 'objectives.dart';
 
-/// What the units of a computer side do while an [Order] applies to them (see `agents/scripted`). Everything follows
+/// What the units of a computer side do while an [Order] applies to them (see `OrderRules`). Everything follows
 /// from the state of the game, so a loaded game plays on exactly as it would have.
 sealed class Behaviour {
   const Behaviour();

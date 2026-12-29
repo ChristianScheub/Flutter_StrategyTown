@@ -17,8 +17,7 @@ import '../../models/units/unit.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/objectives/conditions.dart';
-import '../../rules/objectives/objective_library.dart';
-import '../../rules/objectives/objectives.dart';
+import '../../rules/objectives/order_rules.dart';
 import '../../rules/objectives/orders.dart';
 import '../../rules/path_finder.dart';
 import '../agent_session.dart';
@@ -40,7 +39,7 @@ final class ScriptedAgent implements PlayerAgent {
   @override
   void playTurn(AgentSession session) {
     // The orders are read once, so the units of a side do not change their minds in the middle of its turn.
-    final orders = _orders(session);
+    final orders = OrderRules.of(session.real, session.playerId);
     final fighters = _fighters(session);
     for (final id in _units(session, orders)) {
       if (session.real.isEmbarked(id)) continue;
@@ -128,7 +127,7 @@ final class ScriptedAgent implements PlayerAgent {
       case Flee(:final area):
         _moveInto(session, id, area);
       case Protect(:final group, :final reach):
-        final ward = _ward(session, group, id);
+        final ward = OrderRules.wardOf(session.real, session.playerId, group, id);
         if (ward == null) return _byRole(session, id);
         if (_attackInReach(session, id)) return;
         final at = ward.position;
@@ -180,33 +179,6 @@ final class ScriptedAgent implements PlayerAgent {
 
   /// How many water tiles a boat looks over for its way to a beach.
   static const int _flood = 4000;
-
-  /// The order that applies to each unit of the side that has one.
-  Map<String, Behaviour> _orders(AgentSession session) {
-    final state = session.real;
-    final scenario = state.scenario;
-    final progress = scenario?.objectives;
-    if (progress == null) return const {};
-    final all = ObjectiveLibrary.of(scenario!.id).orders;
-    final side = scenario.factionOf[session.playerId];
-    final view = ObjectiveView(state, progress, state.turn);
-    final active = [for (final o in all) if (o.side == side && (o.when?.holds(view) ?? true)) o];
-    if (active.isEmpty) return const {};
-    final members = [
-      for (final o in active) o.groups == null ? null : {for (final g in o.groups!) ...?progress.tags[g]},
-    ];
-    final result = <String, Behaviour>{};
-    for (final u in state.units) {
-      if (u.ownerID != session.playerId) continue;
-      for (var i = 0; i < active.length; i++) {
-        if (members[i] == null || members[i]!.contains(u.id)) {
-          result[u.id] = active[i].behaviour;
-          break;
-        }
-      }
-    }
-    return result;
-  }
 
   /// The units that act, in the order of the state: the fighters and everybody with an order.
   List<String> _units(AgentSession session, Map<String, Behaviour> orders) => [
@@ -314,16 +286,6 @@ final class ScriptedAgent implements PlayerAgent {
       for (final b in state.buildings)
         if (enemy(b.ownerID) && (!unit.canCapture || b is Wall || CombatRules.fallsByDamage(b))) b.position,
     };
-  }
-
-  /// The first living unit of [group] of this side other than [id].
-  Unit? _ward(AgentSession session, String group, String id) {
-    for (final member in session.real.scenario!.objectives!.tags[group] ?? const <String>[]) {
-      if (member == id) continue;
-      final unit = _unit(session, member);
-      if (unit != null && unit.ownerID == session.playerId) return unit;
-    }
-    return null;
   }
 }
 
