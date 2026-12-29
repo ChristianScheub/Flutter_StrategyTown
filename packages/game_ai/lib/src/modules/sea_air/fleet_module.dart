@@ -378,7 +378,7 @@ base class FleetModule extends AiModule {
     var boarded = 0;
     for (final soldier in soldiers) {
       if (boarded >= room) break;
-      mem.drafted.add(soldier.id);
+      t.drafted.add(soldier.id);
       var u = UnitPlaces.find(s.state.units, soldier.id);
       if (u == null) continue;
       if (u.position.manhattanDistance(boat.position) > 1) {

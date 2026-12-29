@@ -72,7 +72,7 @@ base class ExploreModule extends AiModule {
       if (unit == null || unit.ownerID != s.playerId) {
         final candidates = [
           for (final u in v.army)
-            if (!u.isNaval && !u.isAir && !u.isSiege && u.actionsLeft > 0 && !mem.drafted.contains(u.id) &&
+            if (!u.isNaval && !u.isAir && !u.isSiege && u.actionsLeft > 0 && !t.drafted.contains(u.id) &&
                 !busy.contains(u.id))
               u,
         ]..sortSame((a, b) => a.position.manhattanDistance(post).compareTo(b.position.manhattanDistance(post)));
@@ -85,7 +85,7 @@ base class ExploreModule extends AiModule {
         final next = MapScan(state).stepToward(unit, post);
         if (next != null && next != unit.position) s.move(unit.id, next);
       }
-      mem.drafted.add(unit.id);
+      t.drafted.add(unit.id);
     }
   }
 
@@ -97,7 +97,7 @@ base class ExploreModule extends AiModule {
     if (kept != null && kept.ownerID == s.playerId) return kept;
     final candidates = [
       for (final u in v.army)
-        if (!u.isNaval && !u.isAir && u.actionsLeft > 0 && !mem.drafted.contains(u.id)) u,
+        if (!u.isNaval && !u.isAir && u.actionsLeft > 0 && !t.drafted.contains(u.id)) u,
     ]..sortSame((a, b) => a.maxActions != b.maxActions ? b.maxActions.compareTo(a.maxActions) : a.id.compareTo(b.id));
     final scout = candidates.firstOrNull;
     mem.scoutId = scout?.id;
@@ -187,7 +187,7 @@ base class ExploreModule extends AiModule {
     final taken = mem.scouts.values.toSet();
     final candidates = [
       for (final u in v.army)
-        if (!u.isNaval && !u.isAir && u.actionsLeft > 0 && !mem.drafted.contains(u.id) && !taken.contains(u.id)) u,
+        if (!u.isNaval && !u.isAir && u.actionsLeft > 0 && !t.drafted.contains(u.id) && !taken.contains(u.id)) u,
     ]..sortSame((a, b) => a.maxActions != b.maxActions ? b.maxActions.compareTo(a.maxActions) : a.id.compareTo(b.id));
     final scout = candidates.firstOrNull;
     if (scout == null) {

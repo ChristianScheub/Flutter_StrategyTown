@@ -88,7 +88,7 @@ base class DefenceModule extends AiModule {
         if (_towersNear(v, c) < _wanted(v, c)) c,
     ]..sortSame((a, b) => v.citySafety(a).compareTo(v.citySafety(b)));
     if (lacking.isEmpty) return;
-    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return;
     if (v.visibleEnemyUnits.any((u) =>
         u.isCombatUnit && u.position.manhattanDistance(architect.position) <= 6)) {
@@ -110,7 +110,7 @@ base class DefenceModule extends AiModule {
       tiles.sortSame((a, b) => a.manhattanDistance(from).compareTo(b.manhattanDistance(from)));
     }
     final site = tiles.first;
-    mem.homeBusy.add(architect.id);
+    t.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, site);
   }
 
@@ -127,7 +127,7 @@ base class DefenceModule extends AiModule {
         .where((b) => b.type == BuildingType.defensiveTower && b.position.manhattanDistance(library.position) <= 2)
         .length;
     if (have >= libraryTowers) return false;
-    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return false;
     final scan = MapScan(s.state);
     final sites = [
@@ -136,7 +136,7 @@ base class DefenceModule extends AiModule {
           if (scan.canPlace(s.playerId, BuildingType.defensiveTower, p, spareCityRoom: true)) p,
     ]..sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     if (sites.isEmpty) return false;
-    mem.homeBusy.add(architect.id);
+    t.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
     return true;
   }
@@ -149,7 +149,7 @@ base class DefenceModule extends AiModule {
     if (library == null) return false;
     final cost = ResearchRules.buildCost(s.state, s.playerId, BuildingType.wall);
     if (!cost.entries.every((e) => v.amount(e.key) - e.value >= (_keep[e.key] ?? 0))) return false;
-    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return false;
     final scan = MapScan(s.state);
     final free = [
@@ -160,7 +160,7 @@ base class DefenceModule extends AiModule {
     ];
     if (free.isEmpty) return false;
     free.sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
-    mem.homeBusy.add(architect.id);
+    t.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.wall, free.first);
     return true;
   }
@@ -183,7 +183,7 @@ base class DefenceModule extends AiModule {
           b,
     ]..sortSame((a, b) => b.level.compareTo(a.level));
     if (unguarded.isEmpty) return false;
-    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).firstOrNull;
+    final architect = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).firstOrNull;
     if (architect == null) return false;
     final work = unguarded.first;
     final scan = MapScan(s.state);
@@ -193,7 +193,7 @@ base class DefenceModule extends AiModule {
           if (scan.canPlace(s.playerId, BuildingType.defensiveTower, p, spareCityRoom: true)) p,
     ]..sortSame((a, b) => a.manhattanDistance(architect.position).compareTo(b.manhattanDistance(architect.position)));
     if (sites.isEmpty) return false;
-    mem.homeBusy.add(architect.id);
+    t.homeBusy.add(architect.id);
     BuildHelper.goAndBuild(s, architect, BuildingType.defensiveTower, sites.first);
     return true;
   }

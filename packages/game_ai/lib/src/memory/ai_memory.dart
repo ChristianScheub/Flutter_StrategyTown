@@ -70,10 +70,6 @@ class AiMemory {
   /// What each research architect is building (see ResearchModule).
   final Map<String, BuildingType> homeProject = {};
 
-  /// Architects busy with the research side this turn; the front builder
-  /// leaves them alone.
-  final Set<String> homeBusy = {};
-
   /// The walls a turtle is building (see FortifyModule).
   final FortMemory fort = FortMemory();
 
@@ -178,9 +174,6 @@ class AiMemory {
   /// ring around the capital it has walked to (see RuinModule).
   String? ruinSeeker;
   int ruinLeg = 0;
-
-  /// Soldiers drafted onto a transport boat this turn; the army leaves them be.
-  final Set<String> drafted = {};
 
   /// Cyber warfare (stage 4): the players that hacked this one and were seen doing it (the victim has `cryptography`,
   /// so the hack left the incident `cyberAttack`), with the round of the last hack. For `CyberModule.grudgeRounds` the

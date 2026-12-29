@@ -146,9 +146,6 @@ class RuleBasedAgent implements PlayerAgent {
       Step('start', timed: false, () {
         lastPlan = t.plan;
         lastPhase = t.plan!.phase;
-        _memory.homeBusy.clear();
-        _memory.drafted.clear();
-        _memory.drafted.addAll(directive.reserved);
       }),
       // Research and its buildings come before training: soldiers would eat the iron the library, universities and
       // airfields need. Idle stock is turned into what is short (at the market research brings).

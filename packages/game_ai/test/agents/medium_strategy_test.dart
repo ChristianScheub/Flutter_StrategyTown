@@ -98,7 +98,6 @@ void main() {
       // The architect walks to the site and builds when it has the points: a few rounds.
       for (var round = 0; round < 4; round++) {
         DefenceModule(TurnContext.forPlan(session, mem, planOf(session.state))).run();
-        mem.homeBusy.clear();
         session.state = session.state.copyWith(units: session.state.units.map((u) => u.resetActions()).toList());
       }
       final towers = session.state.buildings.where((b) => b.type == BuildingType.defensiveTower).toList();

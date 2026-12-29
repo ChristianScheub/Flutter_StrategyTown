@@ -424,7 +424,7 @@ base class ResearchModule extends AiModule {
     // A project already under way (the architect is walking to its site).
     // The architect the hunt over water is using is left to it (taken and walked away each round, it never built
     // the harbour).
-    final busy = plan.playsToWin && AiExperiment.onFor('seaScout', s.playerId) ? mem.homeBusy : const <String>{};
+    final busy = plan.playsToWin && AiExperiment.onFor('seaScout', s.playerId) ? t.homeBusy : const <String>{};
     final architects = v.unitsOf(UnitType.architect).where((a) => a.canAct && !busy.contains(a.id)).toList();
     if (architects.isEmpty) return;
     final Unit builder = architects.firstWhere(
@@ -440,7 +440,7 @@ base class ResearchModule extends AiModule {
       return; // not now
     }
 
-    mem.homeBusy.add(builder.id);
+    t.homeBusy.add(builder.id);
     var site = mem.buildSites[builder.id];
     final scan = MapScan(s.state);
     if (!underway || site == null || !scan.canPlace(s.playerId, type, site)) {

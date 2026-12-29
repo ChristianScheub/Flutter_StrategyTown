@@ -39,7 +39,7 @@ base class EventResponseModule extends AiModule {
     Unit? builder;
     var bestD = 1 << 30;
     for (final u in state.units) {
-      if (u.ownerID != me || u.type != UnitType.architect || !u.canAct || u.actionsLeft <= 0 || mem.homeBusy.contains(u.id)) continue;
+      if (u.ownerID != me || u.type != UnitType.architect || !u.canAct || u.actionsLeft <= 0 || t.homeBusy.contains(u.id)) continue;
       final d = u.position.manhattanDistance(site);
       if (d < bestD) {
         bestD = d;
@@ -47,7 +47,7 @@ base class EventResponseModule extends AiModule {
       }
     }
     if (builder == null) return;
-    mem.homeBusy.add(builder.id);
+    t.homeBusy.add(builder.id);
     if (bestD == 1) {
       s.issue(BuildOnWater(me, builder.id, BuildingType.dam, site));
       return;
@@ -110,7 +110,7 @@ base class EventResponseModule extends AiModule {
     if (seeker == null) return;
     mem.ruinSeeker = seeker.id;
     if (!seeker.canAct || seeker.actionsLeft <= 0) return;
-    mem.drafted.add(seeker.id);
+    t.drafted.add(seeker.id);
     final route = PathFinder.path(s.state, seeker, target);
     if (route == null || route.isEmpty) {
       mem.ruinSeeker = null;
@@ -149,7 +149,7 @@ base class EventResponseModule extends AiModule {
       if (u == null) continue;
       final to = _home(u, cities, housed);
       if (to == null) continue;
-      mem.drafted.add(u.id);
+      t.drafted.add(u.id);
       final route = PathFinder.path(s.state, u, to);
       if (route == null || route.isEmpty) continue;
       final leg = MovementRules.legEnd(s.state, u, route);

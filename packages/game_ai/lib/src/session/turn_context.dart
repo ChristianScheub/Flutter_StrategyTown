@@ -8,7 +8,9 @@ import 'ai_directive.dart';
 
 /// Everything one turn of one player works with. Made once per turn and handed to every module.
 final class TurnContext {
-  TurnContext(this.session, this.memory, this.profile, {this.plan, this.directive = AiDirective.free});
+  TurnContext(this.session, this.memory, this.profile, {this.plan, this.directive = AiDirective.free}) {
+    drafted.addAll(directive.reserved);
+  }
 
   /// A turn with a plan that is made already, with the dials it was made with (for tests and tools that run one module).
   TurnContext.forPlan(PlayerSession session, AiMemory memory, AiPlan plan)
@@ -27,6 +29,13 @@ final class TurnContext {
 
   /// The plan of the turn: null until the step that plans has run. A module that plans by it is made after that.
   AiPlan? plan;
+
+  /// Soldiers a module has drafted for something of its own this turn (a transport boat, the hunt, a ruin); the army
+  /// leaves them be. The units somebody else steers are among them from the start.
+  final Set<String> drafted = {};
+
+  /// Architects a module has given work this turn; the others leave them alone.
+  final Set<String> homeBusy = {};
 
   AiView? _view;
 

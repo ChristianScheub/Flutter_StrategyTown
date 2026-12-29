@@ -51,7 +51,6 @@ GameState world({
 
 GameState round(GameState s, AiMemory mem) {
   s = s.copyWith(turn: s.turn + 1, units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
-  mem.homeBusy.clear();
   final session = PlayerSession(s, me);
   final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
   FortifyModule(TurnContext.forPlan(session, mem, plan)).run();

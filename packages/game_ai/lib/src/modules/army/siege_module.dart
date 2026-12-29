@@ -132,7 +132,7 @@ base class SiegeModule extends AiModule {
     if (_front(v, sheltered, from: sorted.first.position) == null) return;
     for (final a in sorted.take(count)) {
       mem.siegeArchitects.add(a.id);
-      mem.homeBusy.add(a.id);
+      t.homeBusy.add(a.id);
     }
   }
 

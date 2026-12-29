@@ -267,7 +267,7 @@ base class FortifyModule extends AiModule {
       }
       _fort.site[a.id] = site;
       taken.add(site);
-      mem.homeBusy.add(a.id);
+      t.homeBusy.add(a.id);
       final built = BuildHelper.goAndBuild(s, a, BuildingType.wall, site);
       if (built) {
         _fort.site.remove(a.id);
@@ -324,7 +324,7 @@ base class FortifyModule extends AiModule {
   /// The architects for the walls: those that have the job already, then the
   /// nearest free ones, [crewSize] at most.
   List<Unit> _crewFor(AiView v, Position centre) {
-    final all = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).toList();
+    final all = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).toList();
     final alive = {for (final a in v.unitsOf(UnitType.architect)) a.id};
     _fort.crew.removeWhere((id) => !alive.contains(id));
     // One architect stays free for the front and the siege (unless it is the only one).
@@ -355,13 +355,13 @@ base class FortifyModule extends AiModule {
           .toList();
       if (sites.isEmpty) continue;
       final site = sites.first;
-      final free = v.unitsOf(UnitType.architect).where((a) => a.canAct && !mem.homeBusy.contains(a.id)).toList()
+      final free = v.unitsOf(UnitType.architect).where((a) => a.canAct && !t.homeBusy.contains(a.id)).toList()
         ..sortSame((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
       if (free.isEmpty) return;
       final a = free.first;
       if (!_affordable(BuildingType.defensiveTower)) return;
       if (v.visibleEnemyUnits.any((u) => u.isCombatUnit && u.position.manhattanDistance(a.position) <= 6)) return;
-      mem.homeBusy.add(a.id);
+      t.homeBusy.add(a.id);
       if (!BuildHelper.goAndBuild(s, a, BuildingType.defensiveTower, site)) _watch(a, site, turn);
       return;
     }

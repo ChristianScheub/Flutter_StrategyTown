@@ -51,8 +51,6 @@ GameState world({required int shore, int west = -14, bool city = true, bool reso
 /// (which carries the settlers over the water) and the settlers go.
 GameState round(GameState s, AiMemory mem) {
   s = s.copyWith(turn: s.turn + 1, units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
-  mem.homeBusy.clear();
-  mem.drafted.clear();
   final session = PlayerSession(s, me);
   final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
   HuntModule(TurnContext.forPlan(session, mem, plan)).run();

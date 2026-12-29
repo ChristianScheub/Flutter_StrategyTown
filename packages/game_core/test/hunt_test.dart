@@ -46,10 +46,12 @@ GameState world({List<Unit> units = const [], bool island = true, int rivalX = 8
 
 AiPlan planOf(GameState s) => AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
 
-/// One run of the hunt; the state after it.
-GameState hunt(GameState s, AiMemory mem) {
+/// One run of the hunt; the state after it. Whom it drafts goes into [drafted].
+GameState hunt(GameState s, AiMemory mem, {Set<String>? drafted}) {
   final session = PlayerSession(s, me);
-  HuntModule(TurnContext.forPlan(session, mem, planOf(s))).run();
+  final turn = TurnContext.forPlan(session, mem, planOf(s));
+  HuntModule(turn).run();
+  drafted?.addAll(turn.drafted);
   return session.state;
 }
 

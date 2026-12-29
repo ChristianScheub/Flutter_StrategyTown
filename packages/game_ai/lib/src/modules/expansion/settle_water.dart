@@ -179,7 +179,7 @@ base class SettleWater extends AiModule {
             !u.isSiege &&
             u.canAct &&
             !s.state.isEmbarked(u.id) &&
-            !mem.drafted.contains(u.id) &&
+            !t.drafted.contains(u.id) &&
             mem.scouts.values.every((id) => id != u.id) &&
             land.contains(key(u.position.x, u.position.y)))
           u,

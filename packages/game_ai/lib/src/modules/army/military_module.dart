@@ -51,7 +51,7 @@ base class MilitaryModule extends AiModule {
     _gathered.clear();
     _stack.clear();
     _lookoutsStrike();
-    FrontBuilder(t, skip: mem.homeBusy).run();
+    FrontBuilder(t, skip: t.homeBusy).run();
     final view = _view();
     // Commanders defend too when the city is under threat.
     final ids = [
@@ -63,7 +63,7 @@ base class MilitaryModule extends AiModule {
             !(u.spec.hangar > 0 && plan.commandsCarriers))
           u,
       if (plan.phase == AiPhase.defend) ...view.unitsOf(UnitType.commander),
-    ].map((u) => u.id).where((id) => !mem.drafted.contains(id)).toList();
+    ].map((u) => u.id).where((id) => !t.drafted.contains(id)).toList();
     // Paratroopers belong to the airlift (they wait at the airfield for the
     // plane, and after a drop fight for its target), not to the army: with it
     // they walked into the towers of the city the plane could not reach.

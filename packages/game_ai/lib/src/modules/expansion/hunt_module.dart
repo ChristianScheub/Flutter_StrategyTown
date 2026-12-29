@@ -225,7 +225,7 @@ base class HuntModule extends AiModule {
     mem.huntGoal = null;
     mem.huntWater = null;
     for (final id in mem.huntBoats) {
-      mem.drafted.remove(id);
+      t.drafted.remove(id);
     }
   }
 
@@ -522,7 +522,7 @@ base class HuntModule extends AiModule {
               !u.isAir &&
               !u.isSiege &&
               u.canAct &&
-              !mem.drafted.contains(u.id) &&
+              !t.drafted.contains(u.id) &&
               mem.scouts.values.every((id) => id != u.id) &&
               land.contains(_key(u.position.x, u.position.y)))
             u,
@@ -533,7 +533,7 @@ base class HuntModule extends AiModule {
       mem.huntWalker = walker?.id;
     }
     if (walker == null) return null;
-    mem.drafted.add(walker.id);
+    t.drafted.add(walker.id);
     if (!walker.canAct || walker.position == spot) return true;
     final route = PathFinder.path(s.state, walker, spot, maxNodes: _landLimit ~/ 2);
     if (route == null) {
@@ -613,7 +613,7 @@ base class HuntModule extends AiModule {
     }
     var builder = _architect(v, stand);
     if (builder == null) return true;
-    mem.homeBusy.add(builder.id);
+    t.homeBusy.add(builder.id);
     if (!builder.canAct) return true;
     if (builder.position != stand) {
       final route = PathFinder.path(state, builder, stand, maxNodes: _landLimit ~/ 2);
@@ -791,13 +791,13 @@ base class HuntModule extends AiModule {
     for (final dam in dams.take(1)) {
       final soldiers = [
         for (final u in v.army)
-          if (!u.isNaval && !u.isAir && !u.isSiege && u.canAct && !mem.drafted.contains(u.id) && !used.contains(u.id))
+          if (!u.isNaval && !u.isAir && !u.isSiege && u.canAct && !t.drafted.contains(u.id) && !used.contains(u.id))
             u,
       ]..sortSame(
           (a, b) => a.position.manhattanDistance(dam.position).compareTo(b.position.manhattanDistance(dam.position)));
       for (final u in soldiers.take(damColumn)) {
         used.add(u.id);
-        mem.drafted.add(u.id);
+        t.drafted.add(u.id);
         final step = scan.stepToward(u, dam.position);
         if (step != null && step != u.position) s.move(u.id, step);
       }
@@ -885,7 +885,7 @@ base class HuntModule extends AiModule {
     final cost = ResearchRules.buildCost(s.state, me, BuildingType.harbour);
     var builder = _architect(v, site);
     if (builder == null) return;
-    mem.homeBusy.add(builder.id);
+    t.homeBusy.add(builder.id);
     if (!builder.canAct) return;
     final enough = cost.entries.every((e) => v.amount(e.key) >= e.value);
     if (builder.position.manhattanDistance(site) > 1 || !enough) {
@@ -916,7 +916,7 @@ base class HuntModule extends AiModule {
     if (kept != null && kept.ownerID == me) return kept;
     final free = [
       for (final a in v.unitsOf(UnitType.architect))
-        if (!mem.homeBusy.contains(a.id) && !mem.buildSites.containsKey(a.id) && !mem.siegeArchitects.contains(a.id)) a,
+        if (!t.homeBusy.contains(a.id) && !mem.buildSites.containsKey(a.id) && !mem.siegeArchitects.contains(a.id)) a,
     ]..sortSame((a, b) => a.position.manhattanDistance(site).compareTo(b.position.manhattanDistance(site)));
     final city = v.nearestCity(site);
     final cityNear = city != null && city.position.manhattanDistance(site) <= _builderReach;
@@ -1057,7 +1057,7 @@ base class HuntModule extends AiModule {
     mem.huntBoats
       ..clear()
       ..addAll(boats.map((b) => b.id));
-    mem.drafted.addAll(mem.huntBoats);
+    t.drafted.addAll(mem.huntBoats);
     final defenders = v.enemyUnits.where((u) => u.isCombatUnit && u.position.manhattanDistance(goal) <= 6).length;
     // Against a real army a handful landing at a time only feeds it: a third
     // of the army (up to [maxForce]) goes over at once.
@@ -1218,7 +1218,7 @@ base class HuntModule extends AiModule {
             !u.isSiege &&
             u.canAct &&
             !s.state.isEmbarked(u.id) &&
-            !mem.drafted.contains(u.id) &&
+            !t.drafted.contains(u.id) &&
             mem.scouts.values.every((id) => id != u.id) &&
             land.contains(_key(u.position.x, u.position.y)))
           u,
@@ -1248,7 +1248,7 @@ base class HuntModule extends AiModule {
     for (final soldier in soldiers) {
       if (left <= 0) break;
       left--;
-      mem.drafted.add(soldier.id);
+      t.drafted.add(soldier.id);
       var u = soldier;
       if (!boats.any((b) => b.position.manhattanDistance(u.position) <= 1)) {
         final pier = piers.reduce((a, b) => a.manhattanDistance(u.position) <= b.manhattanDistance(u.position) ? a : b);
@@ -1272,7 +1272,7 @@ base class HuntModule extends AiModule {
       if (u.isNaval || u.isAir || s.state.isEmbarked(u.id)) continue;
       if (land.contains(_key(u.position.x, u.position.y))) continue;
       if (u.position.manhattanDistance(goal) > 20) continue;
-      mem.drafted.add(u.id);
+      t.drafted.add(u.id);
       military.strike(u.id, goal);
     }
   }

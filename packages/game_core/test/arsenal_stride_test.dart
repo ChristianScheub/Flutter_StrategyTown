@@ -60,8 +60,9 @@ void main() {
       final memory = AiMemory()
         ..huntSearch = pos(5, 0)
         ..huntWalker = walker.id;
-      final end = hunt.hunt(hidden, memory);
-      expect(memory.drafted, contains(walker.id));
+      final drafted = <String>{};
+      final end = hunt.hunt(hidden, memory, drafted: drafted);
+      expect(drafted, contains(walker.id));
       // Its own land goes twice as far.
       expect(GameState.unitById(end.units, walker.id)!.position,
           pos(-10 + 2 * stride, 0));

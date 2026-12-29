@@ -1029,7 +1029,6 @@ void main() {
         final mem = AiMemory();
         for (var round = 0; round < 6; round++) {
           ResearchModule(TurnContext.forPlan(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile))).run();
-          mem.homeBusy.clear();
           session.state = session.state.copyWith(units: session.state.units.map((u) => u.resetActions()).toList());
         }
         return session.state.buildings.any((b) => b.type == BuildingType.market);

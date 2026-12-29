@@ -94,12 +94,12 @@ void main() {
       var s = EventRules.forceStart(world(units: [weak, fit, fighting, enemy]), EventKind.plague);
       expect(EventRules.plagueActive(s, 'c'), isTrue);
       final session = PlayerSession(s, 'c');
-      final mem = AiMemory();
-      EventResponseModule(TurnContext(session, mem, AiProfile.balanced)).run();
+      final turn = TurnContext(session, AiMemory(), AiProfile.balanced);
+      EventResponseModule(turn).run();
       Position at(Unit u) => GameState.unitById(session.real.units, u.id)!.position;
       final city = pos(-12, 9);
       expect(at(weak).manhattanDistance(city), lessThan(weak.position.manhattanDistance(city)));
-      expect(mem.drafted, contains(weak.id));
+      expect(turn.drafted, contains(weak.id));
       expect(at(fit), fit.position);
       expect(at(fighting), fighting.position);
 
@@ -223,12 +223,12 @@ void main() {
       }
       final seen = world(units: [fighter]).copyWith(events: GameEvents.none.copyWith(sites: [ruin(true)]));
       final session = PlayerSession(seen, 'c');
-      final mem = AiMemory();
-      EventResponseModule(TurnContext(session, mem, AiProfile.balanced)).run();
+      final turn = TurnContext(session, AiMemory(), AiProfile.balanced);
+      EventResponseModule(turn).run();
       final now = GameState.unitById(session.real.units, fighter.id)?.position;
       // It went (or took the ruin on the way, which ends the site).
       expect(now == null || now.manhattanDistance(ruinAt) < fighter.position.manhattanDistance(ruinAt), isTrue);
-      expect(mem.drafted, contains(fighter.id));
+      expect(turn.drafted, contains(fighter.id));
     });
   });
 
