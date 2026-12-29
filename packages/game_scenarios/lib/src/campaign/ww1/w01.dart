@@ -43,15 +43,19 @@ final lorraine = mission(
       ...army(UnitType.soldierTroop, 11, 8, 14),
       ...army(UnitType.cannon, 11, 13, 5, wide: 5),
       ...army(UnitType.dragoon, 11, 16, 3, wide: 3),
+      // The enemy hits harder than it used to: more men for the player.
+      for (final (x, y) in const [(10, 7), (11, 7), (12, 7), (13, 7), (10, 8)]) Piece.unit(UnitType.soldierTroop, x, y, tag: 'army'),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 3000)),
-    scripted('ridge', 'Ridge guard', SeatRole.guard, [
+    // Dug in behind the wire: it goes out only by its orders.
+    directed('ridge', 'Ridge guard', [
       ...wallLine(29, 5, 18, gaps: {11, 12}),
       for (final y in const [8, 10, 13, 15]) Piece.unit(UnitType.machineGunTeam, 31, y, tag: 'mg'),
       ...block(UnitType.soldierTroop, 32, 7, 5, wide: 2, tag: 'ridge'),
       ...block(UnitType.soldierTroop, 32, 14, 5, wide: 2, tag: 'sortie'),
       Piece.unit(UnitType.cannon, 34, 10, tag: 'ridge'), Piece.unit(UnitType.cannon, 34, 13, tag: 'ridge'),
-    ], ww1Techs, enemyFood),
-    scripted('flank', 'Flank corps', SeatRole.assault, const [], ww1Techs, enemyFood),
+    ], techs: ww1Techs, otherwise: const Stand()),
+    // The corps attacks as soon as it is there.
+    directed('flank', 'Flank corps', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['ridge', 'flank']),
   objectives: Objectives(

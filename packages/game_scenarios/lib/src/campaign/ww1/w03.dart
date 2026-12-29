@@ -31,10 +31,15 @@ final saintGond = mission(
       ...army(UnitType.machineGunTeam, 16, 19, 2, wide: 1),
       ...army(UnitType.cannon, 14, 8, 2, wide: 1), ...army(UnitType.cannon, 14, 15, 2, wide: 1),
       ...army(UnitType.dragoon, 9, 14, 3, wide: 3),
+      // The enemy hits harder than it used to: more men for the player.
+      for (final (x, y) in const [(13, 9), (14, 10)]) Piece.unit(UnitType.cannon, x, y, tag: 'army'),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
-    scripted('second', 'Second Army', SeatRole.assault, const [], ww1Techs, enemyFood),
-    scripted('guard', 'Guard division', SeatRole.assault, const [], ww1Techs, enemyFood),
-    scripted('village', 'Village garrison', SeatRole.guard, [
+    // The columns attack as soon as they are there.
+    directed('second', 'Second Army', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
+    // The Guard attacks as soon as it is there.
+    directed('guard', 'Guard division', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
+    // Posts and garrison behind the marsh.
+    directed('village', 'Village garrison', [
       house(_village.$1, _village.$2),
       // Posts where the causeways come out of the marsh: whoever runs over one of them runs into their fire.
       for (final y in const [5, 12, 19]) ...[
@@ -44,7 +49,7 @@ final saintGond = mission(
       ...block(UnitType.soldierTroop, 31, 10, 4, wide: 1),
       ...block(UnitType.soldierTroop, 35, 11, 2, wide: 1),
       Piece.unit(UnitType.machineGunTeam, 32, 9), Piece.unit(UnitType.machineGunTeam, 32, 15),
-    ], ww1Techs, enemyFood),
+    ], techs: ww1Techs, otherwise: const Stand()),
   ],
   wars: warWith(['second', 'guard', 'village']),
   objectives: Objectives(

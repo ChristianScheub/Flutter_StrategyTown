@@ -27,10 +27,13 @@ final chemin = mission(
       ...army(UnitType.cannon, 19, 14, 4, wide: 1),
       ...army(UnitType.dragoon, 23, 12, 3, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6500)),
-    scripted('americans', 'Americans', SeatRole.guard, const [], ww1Techs, enemyFood),
-    scripted('seventh', 'Seventh Army', SeatRole.assault, const [], ww1Techs, enemyFood),
+    // They help at the river.
+    directed('americans', 'Americans', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Stand()),
+    // The pursuit attacks as soon as it is there.
+    directed('seventh', 'Seventh Army', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
     // The gas guns follow the army: they are not on the field before it is back over the river.
-    scripted('gas', 'Gas battery', SeatRole.guard, const [], ww1Techs, enemyFood),
+    // The gas guns fire from where they are once they have come up.
+    directed('gas', 'Gas battery', const [], techs: ww1Techs, otherwise: const Stand()),
   ],
   wars: const [
     War([you, 'seventh']), War([you, 'gas']), War(['americans', 'seventh']), War(['americans', 'gas']),

@@ -45,14 +45,19 @@ final lastOffensive = mission(
       ...army(UnitType.cannon, 6, 19, 6, wide: 2),
       ...army(UnitType.howitzer, 6, 22, 4, wide: 2),
       ...army(UnitType.dragoon, 8, 24, 4),
+      // The enemy hits harder than it used to: more men for the player.
+      for (final (x, y) in const [(5, 21), (5, 20), (5, 22), (6, 24)]) Piece.unit(UnitType.howitzer, x, y, tag: 'army'),
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
-    scripted('british', 'British', SeatRole.guard, [
+    // They advance only after the visit to their headquarters.
+    directed('british', 'British', [
       house(_haig.$1, _haig.$2), ...block(UnitType.soldierTroop, 11, 1, 14, wide: 7), ...block(UnitType.tank, 18, 1, 3), ...block(UnitType.cannon, 11, 3, 2),
-    ], ww1Techs, enemyFood),
-    scripted('americans', 'Americans', SeatRole.guard, [
+    ], techs: ww1Techs, quietRounds: 0, otherwise: const Stand()),
+    // They advance only after the visit to their headquarters.
+    directed('americans', 'Americans', [
       house(_pershing.$1, _pershing.$2), ...block(UnitType.soldierTroop, 11, 27, 18, wide: 9), ...block(UnitType.machineGunTeam, 9, 28, 2, wide: 2),
-    ], ww1Techs, enemyFood),
-    scripted('army', 'Army Group', SeatRole.guard, [
+    ], techs: ww1Techs, quietRounds: 0, otherwise: const Stand()),
+    // The line and the fortress are held; whatever moves has an order.
+    directed('army', 'Army Group', [
       for (final (x, y) in _pillboxes) tower(x, y),
       for (final (x, y) in _pillboxes) ...[Piece.unit(UnitType.machineGunTeam, x + 1, y - 1, tag: 'amiens'), Piece.unit(UnitType.machineGunTeam, x + 1, y + 1, tag: 'amiens')],
       ...block(UnitType.soldierTroop, 24, 8, 16, wide: 2, tag: 'amiens'),
@@ -69,7 +74,7 @@ final lastOffensive = mission(
       ...block(UnitType.soldierTroop, 30, 1, 16, wide: 4, tag: 'argonne'),
       ...block(UnitType.machineGunTeam, 31, 6, 3, wide: 3, tag: 'argonne'),
       ...block(UnitType.dragoon, 30, 7, 4, tag: 'argonne'),
-    ], ww1Techs, enemyFood),
+    ], techs: ww1Techs, otherwise: const Stand()),
   ],
   wars: const [War([you, 'army']), War(['british', 'army']), War(['americans', 'army'])],
   alliances: const [Alliance([you, 'british']), Alliance([you, 'americans']), Alliance(['british', 'americans'])],
