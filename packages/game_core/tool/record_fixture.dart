@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Records the replay fixture of the arsenal concept (stage 1, PR 1.6): a seeded game between computer players, played with the
 /// code at hand and written as a `GameRecorder` recording that `test/replay_fixture_test.dart` plays again and expects to come out

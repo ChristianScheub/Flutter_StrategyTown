@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// The shared shell of the benchmark and the behaviour lock: sets a game up
 /// from a [GameSpec] and plays it, either to time it (`timing`, `profile`) or

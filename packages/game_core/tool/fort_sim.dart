@@ -1,6 +1,6 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// A passive human fortress (level-20 towers and walls around the capital)
 /// against one rule-based AI. Reports how many AI fighters the towers killed

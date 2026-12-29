@@ -1,3 +1,7 @@
+import '../models/units/unit_spec.dart';
+import 'air/air_patrols.dart';
+import 'air/air_report.dart';
+import '../models/same_entry.dart';
 import 'dart:typed_data';
 
 import '../commands/game_command.dart';
@@ -5,14 +9,10 @@ import '../models/buildings/building.dart';
 import '../models/game/fog_memory.dart';
 import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
+import '../models/map/position.dart';
 import '../models/id_table.dart';
 import '../models/list_changes.dart';
-import '../models/map/position.dart';
-import '../models/same_entry.dart';
 import '../models/units/unit.dart';
-import '../models/units/unit_spec.dart';
-import 'air/air_patrols.dart';
-import 'air/air_report.dart';
 import 'combat_rules.dart';
 import 'rule_helpers.dart';
 import 'stealth_rules.dart';

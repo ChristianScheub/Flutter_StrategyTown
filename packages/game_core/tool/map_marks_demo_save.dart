@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Builds a save to look at the strategic buildings, sea mines, a ruin and the magic sword on the map: takes
 /// tool/saves/benchmark_unbesiegbar.json and puts them around the human player's first city (or around a city near water,

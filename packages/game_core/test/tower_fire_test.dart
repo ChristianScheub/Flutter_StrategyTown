@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 import 'package:game_core/src/models/units/capabilities/combat_capability.dart';
 import 'package:test/test.dart';
 

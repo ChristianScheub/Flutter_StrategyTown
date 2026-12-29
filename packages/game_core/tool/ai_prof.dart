@@ -1,6 +1,6 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays AI-only rounds (no files, so it also compiles with dart2js and runs
 /// under node, where `node --cpu-prof` shows where the computer players spend

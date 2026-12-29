@@ -1,5 +1,5 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'missile_strike_test.dart' show at, silo, unit, world;

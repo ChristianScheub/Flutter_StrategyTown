@@ -2,12 +2,12 @@
 // compare, so it must see what matters: these tests show that it is stable for the same
 // start and that every kind of difference moves it. A blind fingerprint would make the
 // oracle useless.
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 Map<String, Object?> _free(GameSetup setup, {int seed = 1}) => startFingerprint(startFree(setup: setup, seed: seed));
 

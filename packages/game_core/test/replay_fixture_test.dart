@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// The replay fixture of the arsenal concept (stage 1, PR 1.6): `test/fixtures/stage1_replay.jsonl` is a seeded game of three computer
 /// players (Medium, Hard rules, Medium enhanced) of 60 rounds, recorded with `GameRecorder` by `tool/record_fixture.dart` on the head of

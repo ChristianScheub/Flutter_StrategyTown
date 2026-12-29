@@ -1,9 +1,9 @@
 import '../../map/position.dart';
-import '../capabilities/building_capability.dart';
-import '../capabilities/combat_capability.dart';
-import '../capabilities/harvesting_capability.dart';
-import '../civilian/unit_base_classes.dart';
 import '../unit.dart';
+import '../civilian/unit_base_classes.dart';
+import '../capabilities/combat_capability.dart';
+import '../capabilities/building_capability.dart';
+import '../capabilities/harvesting_capability.dart';
 
 /// Eine virtuelle Einheit, die den Angriffsbereich eines Turms repräsentiert
 class VirtualUnit extends MilitaryUnit {

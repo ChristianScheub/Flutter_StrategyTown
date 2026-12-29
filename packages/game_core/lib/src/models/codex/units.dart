@@ -2,9 +2,9 @@
 /// small view-models, read from the game's own tables and objects.
 library;
 
+import '../../rules/stealth_rules.dart';
 import '../../rules/espionage_rules.dart';
 import '../../rules/fog_of_war.dart';
-import '../../rules/stealth_rules.dart';
 import '../../rules/unit_upgrade_rules.dart';
 import '../buildings/airfield.dart';
 import '../buildings/barracks.dart';

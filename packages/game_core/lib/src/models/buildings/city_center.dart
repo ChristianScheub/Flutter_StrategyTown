@@ -1,9 +1,9 @@
 import '../game_rng.dart';
+import 'building.dart';
+import 'building_abilities.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
 import '../units/unit.dart';
-import 'building.dart';
-import 'building_abilities.dart';
 
 class CityCenter extends Building implements UnitTrainer {
   final Map<UnitType, int> unitCosts;

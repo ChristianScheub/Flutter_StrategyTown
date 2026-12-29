@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// 48 x 48 of grass with [places] as starts, and wood, stone, wheat and iron beside each; [change] draws over it.
 DrawnMap _map({List<(int, int)> places = const [(-12, 0), (12, 0)], Map<(int, int), String> change = const {}}) {

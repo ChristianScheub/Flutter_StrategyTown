@@ -1,11 +1,11 @@
 import 'package:equatable/equatable.dart';
+import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/map/tile.dart';
 import 'package:game_core/src/models/units/unit.dart';
 import 'package:game_core/src/services/game/game_state_notifier.dart';
-import 'package:riverpod/riverpod.dart';
 
 /// What the player currently has selected. This is interaction state, not
 /// game state: it is not saved, not part of rule evaluation, and different

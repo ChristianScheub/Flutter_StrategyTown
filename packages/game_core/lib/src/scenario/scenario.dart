@@ -1,5 +1,6 @@
 import 'package:game_world/game_world.dart' show DrawnMap, RegionLayer;
 
+import 'leaders.dart';
 import '../models/ai/ai_difficulty.dart';
 import '../models/ai/ai_setting.dart';
 import '../models/buildings/building.dart';
@@ -12,12 +13,11 @@ import '../rules/objectives/objectives.dart';
 import '../rules/objectives/orders.dart';
 import 'city_count.dart';
 import 'faction.dart';
-import 'leaders.dart';
+import 'start/player_ids.dart';
 import 'presets/start_profile.dart';
 import 'relations.dart';
 import 'setup_option.dart';
 import 'setup_policy.dart';
-import 'start/player_ids.dart';
 import 'start/start_options.dart';
 
 part 'placed_start.dart';

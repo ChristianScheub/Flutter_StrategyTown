@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
-import 'ai_counter_picker_test.dart' as land;
 import 'ai_covert_module_test.dart' as sea;
+import 'ai_counter_picker_test.dart' as land;
 import 'missile_strike_test.dart' as missiles;
 
 // Bounded encounters exercise actual commands with guaranteed opportunities.

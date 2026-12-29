@@ -1,9 +1,8 @@
 import 'package:equatable/equatable.dart';
-
 import '../map/position.dart';
-import 'capabilities/building_capability.dart';
 import 'capabilities/combat_capability.dart';
 import 'capabilities/harvesting_capability.dart';
+import 'capabilities/building_capability.dart';
 import 'unit_spec.dart';
 
 enum UnitType {

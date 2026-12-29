@@ -2,13 +2,13 @@
 // AiSeat, the option functions, and `adoptGame`, which a loaded game enters through.
 import 'dart:convert';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 GameState _roundTrip(GameState s) => GameState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
 

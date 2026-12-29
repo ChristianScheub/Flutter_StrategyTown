@@ -1,22 +1,21 @@
 import 'dart:collection';
 
-import 'package:game_world/game_world.dart' show RegionLayer;
-
+import 'city_growth.dart';
+import 'city_names.dart';
+import 'combat_rules.dart';
+import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/buildings_by_owner.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_state.dart';
+import 'package:game_world/game_world.dart' show RegionLayer;
 import '../models/list_changes.dart';
 import '../models/map/position.dart';
-import '../models/map/tile.dart';
 import '../models/map/tile_map.dart';
+import '../models/map/tile.dart';
 import '../models/resource/resource.dart';
 import '../models/same_sort.dart';
-import 'city_growth.dart';
-import 'city_names.dart';
-import 'combat_rules.dart';
 import 'objectives/objectives.dart';
-import 'terrain_events.dart';
 
 /// The land of the cities: every city owns the tiles of its core (its
 /// "city tiles"), and around the core lies its countryside.

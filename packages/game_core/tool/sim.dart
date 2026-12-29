@@ -1,8 +1,7 @@
 import 'dart:convert';
-
-import 'package:game_ai/internals.dart';
-import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Headless simulation: a passive human and one AI player for N turns.
 /// Usage: dart run tool/sim.dart [turns] [reportEvery] [seed]

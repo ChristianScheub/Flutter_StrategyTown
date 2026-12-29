@@ -1,5 +1,5 @@
-import 'dart:math';
 import 'dart:typed_data';
+import 'dart:math';
 
 /// Central source of randomness for the game.
 ///

@@ -1,12 +1,11 @@
+import 'package:game_core/src/services/game/selection.dart';
+import 'package:riverpod/riverpod.dart';
 import 'package:game_core/src/models/buildings/building.dart';
-import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/models/map/tile.dart';
 import 'package:game_core/src/models/resource/resource.dart';
 import 'package:game_core/src/models/units/unit.dart';
+import 'package:game_core/src/models/map/position.dart';
 import 'package:game_core/src/services/controlService/game_controller.dart';
-import 'package:game_core/src/services/game/selection.dart';
-import 'package:riverpod/riverpod.dart';
-
 import '../../models/same_sort.dart';
 
 /// Terminal Interface für das Spiel

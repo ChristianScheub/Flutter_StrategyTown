@@ -5,13 +5,13 @@
 // records it (`aiLevels`, `aiStyles`), and these tests read it through the notifier, as the orchestrator holds it. They
 // characterise the start (PR 1) and keep it through the rewrite: since PR 4 every start goes through `adoptGame`, which clears
 // the profiles of the game before (the stale-profile leak B1); the one test left skipped is a design choice, not a leak.
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 /// The level, doctrine and handicap of a computer player as the table writes them.
 String _row(String stateLevel, String level, {String doctrine = '-', String handicap = '1.0/0/0/0'}) =>

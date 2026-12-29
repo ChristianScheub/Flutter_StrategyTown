@@ -1,11 +1,11 @@
 import '../../game_rng.dart';
 import '../../map/position.dart';
-import '../capabilities/building_capability.dart';
-import '../capabilities/combat_capability.dart';
-import '../capabilities/harvesting_capability.dart';
-import '../civilian/unit_base_classes.dart';
 import '../unit.dart';
 import '../unit_spec.dart';
+import '../civilian/unit_base_classes.dart';
+import '../capabilities/combat_capability.dart';
+import '../capabilities/building_capability.dart';
+import '../capabilities/harvesting_capability.dart';
 
 /// A fighting unit whose values come from [UnitSpecs]: riders, mercenaries,
 /// musketeers, dragoons, tanks, rams, cannons and the armed ships. A new

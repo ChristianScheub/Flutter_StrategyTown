@@ -1,6 +1,6 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// Players a, b, c and d. d is far ahead: eight cities against three each. Everybody has ten soldiers.
 GameState world({

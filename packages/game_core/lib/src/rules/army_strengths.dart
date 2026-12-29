@@ -1,6 +1,6 @@
+import '../models/same_entry.dart';
 import '../models/game/game_state.dart';
 import '../models/research/player_research.dart';
-import '../models/same_entry.dart';
 import '../models/units/unit.dart';
 import 'unit_strength.dart';
 

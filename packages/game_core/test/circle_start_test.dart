@@ -2,7 +2,6 @@
 // (`placeSettlerCircle`), the helper of the backend, and what a failed start leaves behind.
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/rules/start/settler_circle.dart';
 import 'package:riverpod/riverpod.dart';
@@ -10,6 +9,7 @@ import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   CentralAi.install();

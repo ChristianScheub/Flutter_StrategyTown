@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays the Europe scenario with computer players only and prints the time of a round and the
 /// state of the world, to see how the scenario behaves (it measures, it changes nothing):

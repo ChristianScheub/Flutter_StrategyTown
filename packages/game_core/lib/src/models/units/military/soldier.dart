@@ -1,13 +1,14 @@
-import '../../buildings/building.dart';
 import '../../game_rng.dart';
+
+import '../../buildings/building.dart';
 import '../../map/position.dart';
 import '../../map/tile.dart';
-import '../capabilities/building_capability.dart';
-import '../capabilities/combat_capability.dart';
-import '../capabilities/harvesting_capability.dart';
-import '../civilian/unit_base_classes.dart';
 import '../unit.dart';
 import '../unit_abilities.dart';
+import '../civilian/unit_base_classes.dart';
+import '../capabilities/combat_capability.dart';
+import '../capabilities/building_capability.dart';
+import '../capabilities/harvesting_capability.dart';
 
 /// Der Commander ist eine Hybrid-Einheit mit Kampffähigkeiten und Baufertigkeiten
 class Commander extends MilitaryUnit implements BuilderUnit {

@@ -2,15 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import '../tool/player_spec.dart';
 import '../tool/training/environment.dart';
-import '../tool/training/es.dart';
 import '../tool/training/fixed_opponents.dart';
+import '../tool/training/es.dart';
 import '../tool/training/game_mix.dart';
 import '../tool/training/train.dart';
 

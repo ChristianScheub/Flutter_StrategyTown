@@ -1,13 +1,14 @@
-import '../../buildings/building.dart';
 import '../../game_rng.dart';
+
+import '../../buildings/building.dart';
 import '../../map/position.dart';
 import '../../map/tile.dart';
-import '../capabilities/building_capability.dart';
-import '../capabilities/combat_capability.dart';
-import '../capabilities/harvesting_capability.dart';
 import '../unit.dart';
 import '../unit_abilities.dart';
 import 'unit_base_classes.dart';
+import '../capabilities/building_capability.dart';
+import '../capabilities/combat_capability.dart';
+import '../capabilities/harvesting_capability.dart';
 
 class Architect extends CivilianUnit implements BuilderUnit {
   static const int buildRange = 2;

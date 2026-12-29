@@ -1,8 +1,7 @@
-import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/models/game/game_state.dart';
 import 'package:game_core/src/models/units/unit.dart';
+import 'package:game_core/src/models/buildings/building.dart';
 import 'package:game_core/src/rules/stats.dart';
-
 import '../models/same_sort.dart';
 
 /// The score. What a player has now is counted by [StatsService] (economy,

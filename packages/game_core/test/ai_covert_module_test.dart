@@ -1,5 +1,5 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The AI minimum of the stealth core (arsenal concept 6.5, stage 2, D-14): the covert move at `advanced` and at no other level, the destroyer

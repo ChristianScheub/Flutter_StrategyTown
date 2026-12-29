@@ -1,11 +1,12 @@
 import '../../game_rng.dart';
+
 import '../../map/position.dart';
-import '../capabilities/building_capability.dart';
-import '../capabilities/combat_capability.dart';
-import '../capabilities/harvesting_capability.dart';
 import '../unit.dart';
 import '../unit_abilities.dart';
 import 'unit_base_classes.dart';
+import '../capabilities/combat_capability.dart';
+import '../capabilities/building_capability.dart';
+import '../capabilities/harvesting_capability.dart';
 
 /// Siedler - eine spezialisierte Zivileinheit, die neue Städte gründen kann
 class Settler extends CivilianUnit implements SettlerCapable {

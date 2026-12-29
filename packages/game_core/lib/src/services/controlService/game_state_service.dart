@@ -1,12 +1,12 @@
-import 'package:game_core/src/models/buildings/building.dart';
-import 'package:game_core/src/models/game/game_state.dart';
-import 'package:game_core/src/models/game/player.dart';
-import 'package:game_core/src/models/resource/resource.dart';
-import 'package:game_core/src/models/units/unit.dart';
-import 'package:game_core/src/rules/score.dart';
-import 'package:game_core/src/services/game/game_state_notifier.dart';
 import 'package:game_core/src/services/game/selection.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_core/src/models/game/game_state.dart';
+import 'package:game_core/src/models/buildings/building.dart';
+import 'package:game_core/src/models/units/unit.dart';
+import 'package:game_core/src/models/resource/resource.dart';
+import 'package:game_core/src/models/game/player.dart';
+import 'package:game_core/src/services/game/game_state_notifier.dart';
+import 'package:game_core/src/rules/score.dart';
 
 /// Service für den Zugriff auf den Spielzustand
 /// Stellt eine vereinfachte API für das Lesen von Spielinformationen zur Verfügung

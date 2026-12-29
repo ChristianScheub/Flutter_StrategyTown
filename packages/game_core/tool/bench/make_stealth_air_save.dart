@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// N-02b. Reuse the fixed four-player position without playing another game.
 /// Place a supported wing on each side so every scan has airborne targets.

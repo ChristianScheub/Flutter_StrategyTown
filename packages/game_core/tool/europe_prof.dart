@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Profiles what the player waits for when the computer plays their side in Europe 2020: every round is the one the
 /// app plays (the computer logic plays the human's country, then every computer country moves in turn, then the round

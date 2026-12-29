@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import '../game_rng.dart';
-import '../map/position.dart';
-import '../resource/resource.dart';
 import 'building.dart';
 import 'building_abilities.dart';
+import '../map/position.dart';
+import '../resource/resource.dart';
 
 class Warehouse extends Building implements ResourceStorage {
   final int baseStorage;

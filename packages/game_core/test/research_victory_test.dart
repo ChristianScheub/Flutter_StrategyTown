@@ -1,7 +1,6 @@
+import 'ai_cyber_module_test.dart' as multiplayer show world;
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'ai_cyber_module_test.dart' as multiplayer show world;
 import 'era_rules_test.dart' show world;
 
 void main() {

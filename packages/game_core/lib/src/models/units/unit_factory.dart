@@ -1,20 +1,20 @@
 import '../map/position.dart';
-import 'capabilities/combat_capability.dart';
-import 'civilian/architect.dart';
-import 'civilian/civilian_boat.dart';
+import 'unit.dart';
+import 'military/archer.dart';
 import 'civilian/farmer.dart';
+import 'military/knight.dart';
+import 'civilian/civilian_boat.dart';
+import 'military/spec_unit.dart';
+import 'unit_spec.dart';
 import 'civilian/lumberjack.dart';
 import 'civilian/miner.dart';
-import 'civilian/settler.dart';
 import 'civilian/unit_base_classes.dart';
-import 'military/archer.dart';
-import 'military/knight.dart';
+import 'civilian/settler.dart';
 import 'military/soldier.dart';
 import 'military/soldier_troop.dart';
-import 'military/spec_unit.dart';
+import 'civilian/architect.dart';
 import 'military/virtual_tower.dart';
-import 'unit.dart';
-import 'unit_spec.dart';
+import 'capabilities/combat_capability.dart';
 
 /// Factory-Klasse für die Erstellung von Einheiten
 ///

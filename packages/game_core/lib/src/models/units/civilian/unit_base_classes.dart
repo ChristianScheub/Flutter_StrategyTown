@@ -1,8 +1,8 @@
 import '../../map/position.dart';
-import '../capabilities/building_capability.dart';
-import '../capabilities/combat_capability.dart';
-import '../capabilities/harvesting_capability.dart';
 import '../unit.dart';
+import '../capabilities/combat_capability.dart';
+import '../capabilities/building_capability.dart';
+import '../capabilities/harvesting_capability.dart';
 
 /// Basisklasse für alle zivilen Einheiten im Spiel
 abstract class CivilianUnit extends Unit {

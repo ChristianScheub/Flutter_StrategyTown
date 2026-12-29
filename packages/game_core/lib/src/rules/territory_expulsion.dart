@@ -1,4 +1,4 @@
-import '../models/game/diplomacy.dart' show Diplomacy, DiplomaticStatus;
+import 'swim_rules.dart';
 import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
 import '../models/list_changes.dart';
@@ -6,8 +6,8 @@ import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';
 import 'air/air_bases.dart';
+import '../models/game/diplomacy.dart' show Diplomacy, DiplomaticStatus;
 import 'nearest_tile.dart';
-import 'swim_rules.dart';
 import 'territory.dart';
 import 'territory_rules.dart';
 

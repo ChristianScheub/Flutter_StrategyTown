@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/list_changes.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Measures what the territory costs (concept ConceptBorder.md, 11.4) on the Europe scenario: the rebuild from scratch, the
 /// reuse of an earlier territory for a new list of buildings (nothing changed, one entry replaced, the pattern of the computer

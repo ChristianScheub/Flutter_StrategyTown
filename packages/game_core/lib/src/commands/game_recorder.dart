@@ -5,11 +5,11 @@ import 'dart:typed_data';
 import '../models/buildings/building.dart';
 import '../models/game/fog_memory.dart';
 import '../models/game/game_state.dart';
-import '../models/game_rng.dart';
 import '../models/units/unit.dart';
+import '../models/game_rng.dart';
+import 'end_of_round.dart';
 import 'command_codec.dart';
 import 'command_executor.dart';
-import 'end_of_round.dart';
 import 'fnv_step.dart' if (dart.library.js_interop) 'fnv_step_web.dart';
 import 'game_command.dart';
 

@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Counts which mechanics the computer players really use in played games: every command they give (by kind, with the
 /// unit, building or technology it names), and the unit and building types they ever had. One level per run, all slots

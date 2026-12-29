@@ -1,14 +1,14 @@
+import 'capital_rules.dart';
+import 'strike_rules.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/city_center.dart';
 import '../models/game/game_events.dart';
 import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
 import '../models/resource/resources_collection.dart';
-import 'capital_rules.dart';
+import 'score.dart';
 import 'city_area.dart';
 import 'diplomacy_rules.dart';
-import 'score.dart';
-import 'strike_rules.dart';
 
 /// What the fall of a city does (see docs/city-fall.md):
 ///

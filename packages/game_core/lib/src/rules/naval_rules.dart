@@ -1,6 +1,6 @@
 import '../models/buildings/building.dart';
-import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
+import '../models/game/diplomacy.dart';
 import '../models/map/position.dart';
 import '../models/map/tile.dart';
 import '../models/units/unit.dart';

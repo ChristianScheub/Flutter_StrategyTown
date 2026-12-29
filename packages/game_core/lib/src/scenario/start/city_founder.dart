@@ -1,12 +1,11 @@
-import 'package:game_world/game_world.dart' show RegionSite;
-
 import '../../models/game/game_state.dart';
 import '../../models/map/position.dart';
-import '../../models/same_sort.dart';
 import '../../models/units/unit.dart';
 import '../../models/units/unit_factory.dart';
 import '../../rules/build_rules.dart';
+import 'package:game_world/game_world.dart' show RegionSite;
 import '../faction.dart';
+import '../../models/same_sort.dart';
 
 /// Founds the start cities of a faction on the land that is its own (moved from the Europe start, unchanged).
 abstract final class CityFounder {

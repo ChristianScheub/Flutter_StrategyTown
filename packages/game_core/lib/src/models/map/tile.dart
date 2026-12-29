@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
-
+import 'position.dart';
 import '../buildings/building.dart';
 import '../resource/resource.dart';
-import 'position.dart';
 
 enum TileType {
   grass,

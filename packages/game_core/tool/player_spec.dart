@@ -1,5 +1,5 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Who sits in one seat of a simulated game, written as
 /// `name[@style][~noise][+head|+res][^arsenal]`:

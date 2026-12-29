@@ -1,7 +1,7 @@
-import '../same_sort.dart';
-import '../units/unit_spec.dart';
 import 'combat_role.dart';
 import 'counter_table.dart';
+import '../units/unit_spec.dart';
+import '../same_sort.dart';
 
 /// The display name of a role (the badge of the unit panel, arsenal concept 6.4).
 extension CombatRoleLabel on CombatRole {

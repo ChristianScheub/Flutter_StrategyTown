@@ -1,10 +1,10 @@
 import '../models/buildings/farm.dart';
 import '../models/buildings/lumber_camp.dart';
 import '../models/buildings/mine.dart';
-import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/research/technology.dart';
 import '../models/resource/resource.dart';
+import '../models/game/diplomacy.dart';
 import 'city_area.dart';
 import 'event_rules.dart';
 import 'research_rules.dart';

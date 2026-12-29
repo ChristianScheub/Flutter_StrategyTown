@@ -1,16 +1,16 @@
+import 'capital_rules.dart';
 import '../models/game/deal.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_events.dart' show Expulsion;
-import '../models/game/game_state.dart';
 import '../models/units/unit.dart';
+import '../models/game/game_state.dart';
 import 'action_result.dart';
-import 'capital_rules.dart';
-import 'covert_rules.dart';
-import 'diplomacy_deals.dart';
-import 'fog_of_war.dart';
 import 'research_rules.dart';
-import 'stealth_rules.dart';
+import 'diplomacy_deals.dart';
 import 'territory.dart';
+import 'covert_rules.dart';
+import 'fog_of_war.dart';
+import 'stealth_rules.dart';
 import 'territory_expulsion.dart';
 import 'territory_rules.dart';
 

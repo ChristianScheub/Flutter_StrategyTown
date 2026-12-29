@@ -1,7 +1,7 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// Starts a game with [setup] and returns the container and the settlers' positions.
 (ProviderContainer, List<Position>) start(GameSetup setup, {int seed = 1}) {

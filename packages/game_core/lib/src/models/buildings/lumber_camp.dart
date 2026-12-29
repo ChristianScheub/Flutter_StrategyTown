@@ -1,8 +1,8 @@
-import '../../rules/economy_rules.dart';
 import '../game_rng.dart';
+import 'building.dart';
 import '../map/position.dart';
 import '../resource/resource.dart';
-import 'building.dart';
+import '../../rules/economy_rules.dart';
 
 class LumberCamp extends Building {
   final int woodPerTurn;

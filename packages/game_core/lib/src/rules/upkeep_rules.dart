@@ -1,12 +1,12 @@
-import '../models/buildings/buildings_by_owner.dart';
-import '../models/buildings/farm.dart';
-import '../models/game/game_state.dart';
 import '../models/game/type_counts.dart';
-import '../models/research/technology.dart';
+import '../models/buildings/buildings_by_owner.dart';
+import '../models/game/game_state.dart';
 import '../models/resource/resource.dart';
-import '../models/units/civilian/unit_base_classes.dart';
+import '../models/buildings/farm.dart';
+import '../models/research/technology.dart';
 import '../models/units/unit.dart';
 import '../models/units/unit_spec.dart';
+import '../models/units/civilian/unit_base_classes.dart';
 import 'city_area.dart';
 import 'event_rules.dart';
 import 'research_rules.dart';

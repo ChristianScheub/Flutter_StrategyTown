@@ -4,8 +4,8 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Trains the network that plays "Hard" with an evolution strategy: every
 /// generation it tries many slightly changed copies of the weights against rule

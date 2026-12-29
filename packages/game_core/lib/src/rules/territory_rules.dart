@@ -1,7 +1,7 @@
-import '../models/buildings/building.dart';
 import '../models/game/diplomacy.dart';
 import '../models/game/game_state.dart';
 import '../models/map/position.dart';
+import '../models/buildings/building.dart';
 import 'territory.dart';
 import 'territory_source.dart';
 

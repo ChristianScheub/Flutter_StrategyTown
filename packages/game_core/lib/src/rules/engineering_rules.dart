@@ -1,3 +1,4 @@
+import 'terrain_events.dart';
 import '../models/buildings/building.dart';
 import '../models/buildings/wall.dart';
 import '../models/game/game_state.dart';
@@ -9,7 +10,6 @@ import 'action_result.dart';
 import 'build_rules.dart';
 import 'research_rules.dart';
 import 'rule_helpers.dart';
-import 'terrain_events.dart';
 
 /// Mines, sea barriers and dams: shaping the water.
 class EngineeringRules {

@@ -1,5 +1,5 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// 100 tanks walk up to one tower (or two stacks of 50), the tower fires at the end of each round.
 ///   dart run tool/tower_scenario.dart [--breach-only]

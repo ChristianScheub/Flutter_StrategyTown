@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 /// [Territory.of] makes a territory from a kept one when the building list differs in a few entries (one added, gone, taken
 /// over or grown); it has to answer everything like [Territory.uncached] does.

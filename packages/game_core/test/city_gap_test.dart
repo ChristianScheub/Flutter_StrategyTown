@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'city_area_test.dart' show city, land, pos;
+import 'package:game_ai/internals.dart';
 
 void main() {
   CentralAi.install();

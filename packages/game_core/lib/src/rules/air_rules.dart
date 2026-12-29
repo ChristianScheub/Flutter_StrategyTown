@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
+import 'air/air_bases.dart';
 import '../models/game/game_state.dart';
-import '../models/same_sort.dart';
 import '../models/units/civilian/unit_base_classes.dart';
 import '../models/units/unit.dart';
-import 'air/air_bases.dart';
 import 'mastery_rules.dart';
+import '../models/same_sort.dart';
 
 /// What the round end does for aircraft, and the carriers as their bases. Where aircraft live and fly from is
 /// [AirBases] and the air orders (concept ConceptAirBases.md).

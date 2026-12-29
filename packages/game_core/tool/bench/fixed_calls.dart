@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 
 import 'sim.dart';
+import 'package:game_ai/internals.dart';
 
 /// The fixed calls of the performance gate (arsenal concept, N-02 (2), PR 0.3c).
 ///

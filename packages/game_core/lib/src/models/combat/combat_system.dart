@@ -1,26 +1,26 @@
+import '../../rules/fog_of_war.dart';
+import '../../rules/laser_defence_rules.dart';
+import '../list_changes.dart';
+import '../buildings/building.dart';
+import '../map/position.dart';
+import '../resource/resource.dart';
+import '../units/civilian/unit_base_classes.dart';
+import '../units/unit.dart';
+import '../game/game_state.dart';
 import '../../rules/air/air_ground.dart';
 import '../../rules/combat_rules.dart';
 import '../../rules/diplomacy_rules.dart';
 import '../../rules/era_rules.dart';
 import '../../rules/event_rules.dart';
-import '../../rules/fog_of_war.dart';
 import '../../rules/garrison_rules.dart';
-import '../../rules/laser_defence_rules.dart';
 import '../../rules/research_rules.dart';
-import '../../rules/score.dart';
 import '../../rules/stealth_rules.dart';
 import '../../rules/strike_rules.dart';
 import '../../rules/veteran_rules.dart';
-import '../buildings/building.dart';
-import '../game/game_state.dart';
-import '../list_changes.dart';
-import '../map/position.dart';
-import '../resource/resource.dart';
-import '../same_sort.dart';
-import '../units/civilian/unit_base_classes.dart';
-import '../units/unit.dart';
 import 'attack_breakdown.dart';
 import 'counter_table.dart';
+import '../../rules/score.dart';
+import '../same_sort.dart';
 
 /// One unit hit by a shot at a stack: the damage it takes (at most its
 /// health) and whether it falls.

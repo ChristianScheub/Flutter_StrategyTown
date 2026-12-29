@@ -1,6 +1,6 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// An open field with a lake in the middle.
 const _rows = [

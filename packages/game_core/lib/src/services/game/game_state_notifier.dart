@@ -1,24 +1,24 @@
-import 'package:game_core/src/commands/commands.dart';
 import 'package:game_core/src/models/ai/ai_difficulty.dart';
 import 'package:game_core/src/models/ai/ai_handicap.dart';
-import 'package:game_core/src/models/ai/ai_setting.dart';
-import 'package:game_core/src/models/buildings/building.dart';
-import 'package:game_core/src/models/game/game_events.dart';
-import 'package:game_core/src/models/game/game_setup.dart';
-import 'package:game_core/src/models/game/game_state.dart';
-import 'package:game_core/src/models/map/position.dart';
-import 'package:game_core/src/models/resource/resource.dart';
-import 'package:game_core/src/models/units/unit.dart';
-import 'package:game_core/src/ports/computer_players.dart';
-import 'package:game_core/src/rules/rules.dart';
-import 'package:game_core/src/scenario/kit.dart';
-import 'package:game_core/src/services/game/building_service.dart';
-import 'package:game_core/src/services/game/camera_service.dart';
-import 'package:game_core/src/services/game/selection.dart';
-import 'package:game_core/src/services/game/selection_service.dart';
-import 'package:game_core/src/services/game/turn_service.dart';
-import 'package:game_core/src/services/game/unit_training_service.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_core/src/models/ai/ai_setting.dart';
+import 'package:game_core/src/ports/computer_players.dart';
+import 'package:game_core/src/models/resource/resource.dart';
+import 'package:game_core/src/models/game/game_state.dart';
+import 'package:game_core/src/models/game/game_events.dart';
+import 'package:game_core/src/models/map/position.dart';
+import 'package:game_core/src/models/buildings/building.dart';
+import 'package:game_core/src/models/units/unit.dart';
+import 'package:game_core/src/services/game/selection_service.dart';
+import 'package:game_core/src/services/game/building_service.dart';
+import 'package:game_core/src/services/game/unit_training_service.dart';
+import 'package:game_core/src/services/game/turn_service.dart';
+import 'package:game_core/src/services/game/camera_service.dart';
+import 'package:game_core/src/commands/commands.dart';
+import 'package:game_core/src/rules/rules.dart';
+import 'package:game_core/src/services/game/selection.dart';
+import 'package:game_core/src/models/game/game_setup.dart';
+import 'package:game_core/src/scenario/kit.dart';
 
 
 /// True while a round is being ended in steps ([GameStateNotifier.nextTurnAsync]).

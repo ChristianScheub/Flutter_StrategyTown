@@ -6,9 +6,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:game_ai/internals.dart';
-
 import 'baseline_plan.dart' show score;
+import 'package:game_ai/internals.dart';
 
 const pairs = {
   've-e': ['veryEasy', 'easy'],

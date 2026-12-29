@@ -1,5 +1,5 @@
-import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// What the computer players do with the hack (arsenal concept 6.5, stage 4): `CyberModule` hacks at `advanced` only, at the enemy that
