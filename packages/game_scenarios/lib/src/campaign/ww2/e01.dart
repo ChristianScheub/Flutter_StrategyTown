@@ -27,13 +27,15 @@ final torch = mission(
       for (final y in const [13, 16]) Piece.unit(UnitType.cruiser, 7, y, tag: 'boat'),
       for (final y in const [5, 12, 18]) Piece.unit(UnitType.warship, 9, y),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 8000)),
-    scripted('vichy', 'Vichy garrison', SeatRole.guard, [
+    // The garrison of the town and its fort: it goes out only by its order.
+    directed('vichy', 'Vichy garrison', [
       fortress(_fort.$1, _fort.$2),
       ...block(UnitType.soldierTroop, 17, 8, 8, wide: 2, tag: 'garrison'), ...block(UnitType.soldierTroop, 18, 15, 6, wide: 2, tag: 'garrison'),
       for (final y in const [10, 14]) Piece.unit(UnitType.machineGunTeam, 16, y, tag: 'garrison'),
       Piece.unit(UnitType.antiTankGun, 19, 11, tag: 'garrison'), Piece.unit(UnitType.antiTankGun, 19, 13, tag: 'garrison'),
-    ], ww2Techs, enemyFood),
-    scripted('axis', 'Relief column', SeatRole.assault, const [], ww2Techs, enemyFood),
+    ], techs: ww2Techs, otherwise: const Stand()),
+    // The column attacks as soon as it is there.
+    directed('axis', 'Relief column', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'vichy']), War([you, 'axis'])],
   objectives: Objectives(

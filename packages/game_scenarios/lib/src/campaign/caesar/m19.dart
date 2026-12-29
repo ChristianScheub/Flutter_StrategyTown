@@ -36,10 +36,12 @@ final gergovia = mission(
       legion(10, 8), legion(10, 9), legion(10, 10), legion(10, 11), legion(10, 12), legion(11, 9), legion(11, 10), legion(11, 11),
       bowman(9, 9), bowman(9, 11), unit(UnitType.rider, 11, 8), unit(UnitType.commander, 9, 10),
     ], techs: romanTechs, stock: stock(wood: 300, stone: 200, iron: 300, food: 1500)),
-    scripted('heights', 'Arverni on the heights', SeatRole.guard, [
+    // They hold the heights.
+    directed('heights', 'Arverni on the heights', [
       tower(22, 10), troop(21, 9), troop(21, 11), bowman(23, 10), city(27, 7, level: 3), troop(26, 8),
-    ]),
-    scripted('aedui', 'Aedui', SeatRole.guard, [troop(13, 8), troop(13, 12), troop(12, 8), troop(12, 12), bowman(17, 8), bowman(17, 12)]),
+    ], otherwise: const Stand()),
+    // They stand along the short way, friends at first.
+    directed('aedui', 'Aedui', [troop(13, 8), troop(13, 12), troop(12, 8), troop(12, 12), bowman(17, 8), bowman(17, 12)], quietRounds: 0, otherwise: const Hold(Area(12, 8, 17, 12), leash: 2)),
   ],
   wars: warWith(['heights']),
   alliances: const [Alliance([you, 'aedui'])],

@@ -3,8 +3,9 @@ import 'package:game_core/game_core.dart';
 import 'army_plays.dart';
 import 'army_tactics.dart';
 import 'bot.dart';
-import 'solutions.dart';
+import 'solutions.dart' hide hunt;
 import 'solutions_caesar.dart';
+import 'solutions_ww1.dart' show foes, hunt;
 
 final Map<String, Policy Function()> napoleonSolutions = {
   'napoleon_01': () => (bot) {
@@ -119,52 +120,94 @@ final Map<String, Policy Function()> napoleonSolutions = {
         }
       }),
   'napoleon_09': () => (bot) => stageOf(bot) == 'storm' ? stand(bot, at(19, 12)) : walk(bot, at(19, 26)),
+  // The guns draw the guard of Hougoumont out onto the line; then the whole army meets the Prussians before Plancenoit.
+  // Only when they are gone and 17 men stand at the inn with the Emperor does the rest take La Haye Sainte and leave.
   'napoleon_10': () => (bot) {
-        /// The [count] units nearest to Plancenoit guard it against the Prussians; the others are returned.
-        List<String> guardTown(int count) {
-          final men = fighters(bot)..sort((a, b) => Bot.distance(bot.unit(a)!.position, at(14, 25)).compareTo(Bot.distance(bot.unit(b)!.position, at(14, 25))));
-          final prussians = [...group(bot, 'bulow'), ...group(bot, 'blucher')];
-          for (final id in men.take(count)) {
-            final from = bot.unit(id)?.position;
-            if (from == null) continue;
-            bot.strike([id]);
-            final foe = nearest(prussians.where((p) => Bot.distance(p, at(14, 25)) <= 9), from);
-            bot.march(id, foe ?? at(15, 24));
-            bot.strike([id]);
+        const town = (18, 23);
+        bool isType(String id, UnitType type) => bot.unit(id)?.type == type;
+        bool gun(String id) => isType(id, UnitType.cannon);
+        List<String> nearestTo(Position place, Iterable<String> ids) => [...ids]
+          ..sort((a, b) => Bot.distance(bot.unit(a)!.position, place).compareTo(Bot.distance(bot.unit(b)!.position, place)));
+        // In line at ([x], [y]), two deep and [rows] long, the guns behind it.
+        void line(List<String> ids, int x, int y, {int rows = 6}) {
+          bot.strike(ids);
+          final guns = ids.where(gun).toList(), men = [for (final id in ids) if (!gun(id)) id];
+          for (final (i, id) in guns.indexed) {
+            bot.march(id, at(x - 1, y - 1 + i % 3));
           }
-          return men.skip(count).toList();
+          for (final (i, id) in men.indexed) {
+            bot.march(id, at(x + i % 2, y - rows ~/ 2 + (i ~/ 2) % rows));
+          }
+          bot.strike(ids);
         }
 
+        void toInn(Iterable<String> ids) {
+          for (final (i, id) in ids.indexed) {
+            bot.march(id, at(2 + i % 4, 14 + (i ~/ 4) % 5));
+          }
+          for (final u in bot.mine(UnitType.commander)) {
+            bot.march(u.id, at(3, 15));
+          }
+        }
+
+        final all = fighters(bot);
         switch (stageOf(bot)) {
           case 'farms':
-            // The rearguard for Plancenoit stays behind from the start.
-            for (final id in guardTown(12)) {
-              bot.march(id, at(28, 7));
-              bot.strike([id]);
+            final guard = group(bot, 'hougoumont');
+            if (guard.length >= 6 && bot.state.turn < 14) {
+              final out = guard.where((p) => p.x <= 26).toList();
+              if (out.isNotEmpty) return hunt(bot, all, out);
+              line([for (final id in all) if (!gun(id)) id], 23, 6);
+              hunt(bot, all.where(gun).toList(), guard);
+            } else {
+              hunt(bot, all, guard.isEmpty ? [at(26, 6)] : guard);
+              if (guard.length < 4) {
+                for (final id in all.take(20)) {
+                  bot.march(id, at(25, 6));
+                }
+              }
             }
           case 'centre':
-            final others = guardTown(bot.state.scenario!.objectives!.tags['bulow'] != null && group(bot, 'bulow').isEmpty ? 0 : 12);
-            final farm = group(bot, 'lahaye');
-            if (farm.length < 3 && bot.state.getBuildingAt(at(33, 17))?.ownerID == null) {
-              // The farm is taken: out of reach of the ridge.
-              for (final id in others) {
-                bot.strike([id]);
-                bot.march(id, at(14, 20));
-              }
-              return;
+            final bulow = group(bot, 'bulow');
+            final arrived = bot.state.scenario!.objectives!.tags['bulow'] != null;
+            if (!arrived || bulow.isNotEmpty) {
+              // Not too far out: their horse would be in the town behind the army's back.
+              final near = bulow.where((p) => Bot.distance(p, at(town.$1, town.$2)) <= (bulow.length < 6 ? 14 : 10)).toList();
+              final post = nearestTo(at(14, 25), all.where((id) => isType(id, UnitType.musketeer))).take(6).toList();
+              final field = [for (final id in all) if (!post.contains(id)) id];
+              final close = bulow.where((p) => Bot.distance(p, at(14, 25)) <= 4).toList();
+              close.isEmpty ? line(post, 14, 25, rows: 3) : hunt(bot, post, close);
+              return near.isEmpty ? line(field, town.$1, town.$2) : hunt(bot, field, near);
             }
-            bot.assault(others, farm.firstOrNull ?? at(33, 17));
-            for (final id in others) {
-              bot.run(Attack(bot.me, id, at(33, 17)));
+            final foot = nearestTo(at(14, 25), all.where((id) => isType(id, UnitType.musketeer)));
+            final guard = foot.take(4).toList(), home = nearestTo(at(4, 16), foot.skip(4)).take(17).toList();
+            final rest = [for (final id in all) if (!guard.contains(id) && !home.contains(id)) id];
+            toInn(home);
+            line(guard, 14, 25, rows: 2);
+            final there = home.where((id) => bot.unit(id)!.position.x <= 6 && (bot.unit(id)!.position.y - 16).abs() <= 3);
+            if (there.length < 16) return line(rest, 20, 18);
+            // Fire only at the farm and at who comes out: a shot at the ridge brings all of it down.
+            final farm = group(bot, 'lahaye');
+            final out = foes(bot, {'wellington'}).where((p) => p.x <= 31 && !farm.contains(p)).toList();
+            void fire(String id) {
+              while (bot.unit(id) != null && [...out, ...farm, at(33, 17)].any((p) => bot.run(Attack(bot.me, id, p)))) {}
+            }
+
+            for (final id in [...rest.where(gun), ...rest.where((id) => !gun(id))]) {
+              fire(id);
+              final from = bot.unit(id)?.position;
+              if (from == null) continue;
+              final to = nearest(out.isNotEmpty ? out : farm, from) ?? at(33, 17);
+              if (!gun(id) || Bot.distance(from, to) > 4) bot.march(id, to);
+              fire(id);
             }
           default:
-            for (final id in guardTown(16)) {
-              bot.strike([id]);
-              bot.march(id, at(3, 16));
-            }
-            for (final u in bot.mine(UnitType.commander)) {
-              bot.march(u.id, at(3, 15));
-            }
+            final guard = nearestTo(at(14, 25), all).where((id) => Bot.distance(bot.unit(id)!.position, at(14, 25)) <= 3).take(5).toList();
+            final near = foes(bot, {'wellington', 'prussians'}).where((p) => Bot.distance(p, at(14, 25)) <= 5).toList();
+            near.isEmpty ? line(guard, 14, 25, rows: 2) : hunt(bot, guard, near);
+            bot.strike();
+            toInn([for (final id in all) if (!guard.contains(id)) id]);
+            bot.strike();
         }
       },
 };

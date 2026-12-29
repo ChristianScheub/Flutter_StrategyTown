@@ -26,19 +26,24 @@ final blindSky = mission(
       ...army(UnitType.marines, 7, 15, 6, wide: 2),
       ...army(UnitType.mainBattleTank, 9, 9, 6, wide: 2),
       ...army(UnitType.antiTankGun, 6, 8, 4, wide: 1),
+      // The enemy hits harder than it used to: more men for the player.
+      Piece.unit(UnitType.marines, 6, 14, tag: 'army'),
     ], techs: modernTechs, stock: stock(wood: 0, stone: 0, iron: 0, food: 11000)),
-    scripted('ambush', 'Ambush teams', SeatRole.guard, [
+    // Holds its place; whatever moves has an order.
+    directed('ambush', 'Ambush teams', [
       tower(_relay.$1, _relay.$2),
       ...block(UnitType.motorizedInfantry, 17, 4, 5, wide: 1, tag: 'ambushers'),
       ...block(UnitType.motorizedInfantry, 17, 15, 5, wide: 1, tag: 'ambushers'),
       ...block(UnitType.antiTankGun, 21, 5, 4, wide: 2, tag: 'ambushers'),
-    ], modernTechs, enemyFood),
-    scripted('jammer', 'Jamming post', SeatRole.guard, [
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Holds its place; whatever moves has an order.
+    directed('jammer', 'Jamming post', [
       ...block(UnitType.motorizedInfantry, 33, 10, 6, wide: 2, tag: 'post'),
       ...block(UnitType.samLauncher, 34, 13, 2, wide: 1, tag: 'post'),
       ...block(UnitType.mobileRadar, 35, 11, 2, wide: 1, tag: 'post'),
-    ], modernTechs, enemyFood),
-    scripted('brigade', 'Armoured brigade', SeatRole.assault, const [], modernTechs, enemyFood),
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Attacks as soon as it is there.
+    directed('brigade', 'Armoured brigade', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['ambush', 'jammer', 'brigade']),
   objectives: Objectives(

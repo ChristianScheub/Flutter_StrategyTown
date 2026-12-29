@@ -21,15 +21,18 @@ final caesarPirates = mission(
     player([
       city(6, 12, level: 3), library(5, 12), farm(3, 11), farm(3, 12), harbour(13, 12),
       unit(UnitType.commander, 8, 12), ...block(UnitType.soldierTroop, 9, 10, 4), ...block(UnitType.archer, 10, 11, 2),
-      unit(UnitType.galley, 15, 11), unit(UnitType.galley, 15, 13),
+      ...block(UnitType.galley, 15, 9, 6, width: 1),
     ], techs: {...romanTechs, 'sawmilling', 'seafaring'}.difference({'writing', 'mathematics'}), stock: stock(wood: 600, stone: 200, iron: 100, food: 900)),
-    scripted('friends', 'Friendly harbours', SeatRole.guard, [harbour(13, 4), house(12, 4), harbour(13, 20), house(12, 20)]),
-    scripted('pirates', 'Pirates', SeatRole.guard, [
+    // Friendly harbours: they never fight.
+    directed('friends', 'Friendly harbours', [harbour(13, 4), house(12, 4), harbour(13, 20), house(12, 20)], quietRounds: 0, otherwise: const Stand(holdFire: true)),
+    // The squadron waits at its station until it is hit; the men of the haven are its garrison.
+    directed('pirates', 'Pirates', [
       unit(UnitType.galley, 24, 10, 'squadron'), unit(UnitType.galley, 24, 12, 'squadron'), unit(UnitType.galley, 24, 14, 'squadron'),
       tower(32, 12),
       ...block(UnitType.soldierTroop, 30, 9, 2), ...block(UnitType.soldierTroop, 30, 14, 2), unit(UnitType.archer, 33, 11),
     ]),
-    scripted('raiders', 'Pirate raiders', SeatRole.assault),
+    // The raiders attack as soon as they are there.
+    directed('raiders', 'Pirate raiders', [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['pirates', 'raiders']),
   alliances: const [Alliance([you, 'friends']), Alliance(['pirates', 'raiders'])],
@@ -51,6 +54,10 @@ final caesarPirates = mission(
     ],
     // The ships of the two harbours lie there from the start.
     waiting: const [Waiting('first', UnitType.galley, 15, 4, goal: 'harbours'), Waiting('second', UnitType.galley, 15, 20, goal: 'harbours')],
+    orders: const [
+      Order('pirates', Hold(Area(24, 10, 24, 14)), groups: {'squadron'}, id: 'squadronWaits', until: GroupStruck({'squadron'})),
+      Order('pirates', Stand()),
+    ],
     defeat: const [Not(HeldPlace(6, 12)), commanderLost, Not(Units(min: 3))],
     // (room for the fight with the announced raiders)
     roundLimit: 75,

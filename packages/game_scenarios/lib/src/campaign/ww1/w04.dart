@@ -30,24 +30,28 @@ final yser = mission(
       Piece.unit(UnitType.warship, 4, 6), Piece.unit(UnitType.warship, 4, 11), Piece.unit(UnitType.warship, 4, 16),
       house(10, 3),
     ], techs: ww1Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 4000)),
-    scripted('belgians', 'Belgian army', SeatRole.guard, [
+    // They hold the river line.
+    directed('belgians', 'Belgian army', [
       ...block(UnitType.soldierTroop, 16, 8, 14, wide: 2), ...block(UnitType.machineGunTeam, 18, 9, 3, wide: 1),
-    ], ww1Techs, enemyFood),
-    scripted('british', 'British corps', SeatRole.guard, [
+    ], techs: ww1Techs, quietRounds: 0, otherwise: const Stand()),
+    // They hold their ground.
+    directed('british', 'British corps', [
       ...block(UnitType.soldierTroop, 16, 3, 14, wide: 5), Piece.unit(UnitType.cannon, 18, 6), Piece.unit(UnitType.cannon, 20, 6),
-    ], ww1Techs, enemyFood),
-    scripted('fourth', 'Fourth Army', SeatRole.assault, [
+    ], techs: ww1Techs, quietRounds: 0, otherwise: const Stand()),
+    // The Fourth Army attacks from the first round.
+    directed('fourth', 'Fourth Army', [
       ...block(UnitType.soldierTroop, 32, 3, 30, wide: 3, tag: 'fourth'),
       ...block(UnitType.machineGunTeam, 36, 6, 4, wide: 1, tag: 'fourth'),
       ...block(UnitType.cannon, 36, 12, 3, wide: 1, tag: 'fourth'),
-    ], ww1Techs, enemyFood),
-    scripted('dike', 'Dike battery', SeatRole.guard, [
+    ], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
+    // The battery on the dike and the post at the sluice stay where they are.
+    directed('dike', 'Dike battery', [
       for (final x in const [31, 33, 35, 37]) Piece.unit(UnitType.howitzer, x, 18, tag: 'dike'),
       ...block(UnitType.soldierTroop, 32, 16, 4), ...block(UnitType.machineGunTeam, 31, 17, 4, wide: 8),
       // Storm troops of theirs have got to the sluice house first; the flood does not reach them.
       ...block(UnitType.machineGunTeam, 9, 6, 3, wide: 4, tag: 'post'),
       ...block(UnitType.soldierTroop, 9, 7, 8, wide: 4, tag: 'post'),
-    ], ww1Techs, enemyFood),
+    ], techs: ww1Techs, near: 3, otherwise: const Stand()),
   ],
   wars: const [
     War([you, 'fourth']), War([you, 'dike']), War(['belgians', 'fourth']), War(['belgians', 'dike']),

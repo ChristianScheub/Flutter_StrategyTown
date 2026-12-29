@@ -25,11 +25,13 @@ final caesarCliffs = mission(
       ...block(UnitType.archer, 14, 25, 3, width: 3), ...block(UnitType.rider, 18, 25, 2), unit(UnitType.ram, 12, 24),
       ...block(UnitType.galley, 10, 17, 4, width: 1),
     ], techs: {...romanTechs, 'sawmilling', 'seafaring', 'siege_engineering'}.difference({'archery'}), stock: stock(wood: 500, stone: 200, iron: 100, food: 1500)),
-    scripted('britons', 'Britons', SeatRole.guard, [
+    // The men at the beach hold it until they are hit; the fort has its garrison.
+    directed('britons', 'Britons', [
       ...block(UnitType.soldierTroop, 9, 6, 4, width: 4, tag: 'beach'), ...block(UnitType.archer, 9, 5, 2, width: 2, tag: 'beach'),
       fortress(24, 3), ...block(UnitType.soldierTroop, 22, 4, 6, width: 3, tag: 'fort'), ...block(UnitType.archer, 25, 2, 2, width: 2, tag: 'fort'),
     ]),
-    scripted('chariots', 'British chariots', SeatRole.assault),
+    // The chariots attack as soon as they are there.
+    directed('chariots', 'British chariots', [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['britons', 'chariots']),
   alliances: const [Alliance(['britons', 'chariots'])],
@@ -48,6 +50,11 @@ final caesarCliffs = mission(
         ], warning: 2),
       ]),
       Stage('fort', [Goal('fort', Not(HeldPlace(24, 3, side: 'britons')))]),
+    ],
+    orders: const [
+      Order('britons', Stand(), groups: {'fort'}),
+      // Free they leave the beach, and the model solution never takes the fort.
+      Order('britons', Hold(Area(9, 5, 12, 6)), groups: {'beach'}, id: 'beachWaits', until: GroupStruck({'beach'})),
     ],
     defeat: const [Not(HeldPlace(12, 25)), commanderLost, Not(Units(min: 3))],
     roundLimit: 70,

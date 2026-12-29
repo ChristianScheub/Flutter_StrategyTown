@@ -28,15 +28,19 @@ final taskForce = mission(
       ...army(UnitType.mainBattleTank, 6, 17, 4, wide: 2),
       for (final y in const [15, 17, 19]) Piece.unit(UnitType.cruiser, 12, y, tag: 'boat'),
     ], techs: modernTechs, stock: stock(wood: 900, stone: 600, iron: 1500, food: 14000)),
-    scripted('militia', 'Harbour militia', SeatRole.guard, [...block(UnitType.motorizedInfantry, 9, 18, 7, wide: 2)], modernTechs, enemyFood),
-    scripted('base', 'League base', SeatRole.guard, [
+    // An ally: it keeps to its orders.
+    directed('militia', 'Harbour militia', [...block(UnitType.motorizedInfantry, 9, 18, 7, wide: 2)], techs: modernTechs, quietRounds: 0, otherwise: const Stand()),
+    // Holds its place; whatever moves has an order.
+    directed('base', 'League base', [
       Piece.building(BuildingType.harbour, _harbour.$1 - 5, _harbour.$2),
       for (final y in const [10, 12, 14]) Piece.unit(UnitType.warship, 23, y, tag: 'baseShips'),
       ...block(UnitType.samLauncher, 28, 9, 3, wide: 1, tag: 'baseGuard'), ...block(UnitType.mobileFlak, 28, 14, 2, wide: 1, tag: 'baseGuard'),
       ...block(UnitType.motorizedInfantry, 27, 9, 8, wide: 1, tag: 'baseGuard'),
-    ], modernTechs, enemyFood),
-    scripted('fleet', 'League fleet', SeatRole.assault, const [], modernTechs, enemyFood),
-    scripted('landing', 'Landing force', SeatRole.assault, const [], modernTechs, enemyFood),
+    ], techs: modernTechs, otherwise: const Stand()),
+    // Attacks as soon as it is there.
+    directed('fleet', 'League fleet', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
+    // Attacks as soon as it is there.
+    directed('landing', 'Landing force', const [], techs: modernTechs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'base']), War([you, 'fleet']), War([you, 'landing'])],
   alliances: const [Alliance([you, 'militia'])],

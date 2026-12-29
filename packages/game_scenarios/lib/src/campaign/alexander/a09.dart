@@ -24,11 +24,13 @@ final alexanderForts = mission(
       // The camp on the Hydaspes, where the march ends: it stands there to be seen.
       house(35, 9), house(37, 9), house(35, 13), house(37, 13),
     ], techs: {...macedonTechs, 'siege_engineering'}, stock: stock(wood: 500, stone: 200, iron: 200, food: 4800)),
-    scripted('hills', 'Hill peoples', SeatRole.guard, [
+    // Garrisons of their forts.
+    directed('hills', 'Hill peoples', [
       fortress(20, 5), ...block(UnitType.soldierTroop, 19, 3, 4, width: 1), ...block(UnitType.soldierTroop, 21, 3, 4), ...block(UnitType.archer, 22, 4, 4),
       fortress(20, 16), ...block(UnitType.soldierTroop, 19, 15, 4), ...block(UnitType.soldierTroop, 21, 15, 4), ...block(UnitType.archer, 22, 16, 4),
-    ]),
-    scripted('sally', 'Hill warriors', SeatRole.assault),
+    ], otherwise: const Stand()),
+    // The sally attacks as soon as it is there.
+    directed('sally', 'Hill warriors', [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['hills', 'sally']),
   alliances: const [Alliance(['hills', 'sally'])],

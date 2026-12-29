@@ -169,13 +169,13 @@ final Map<String, Policy Function()> lifeSolutions = {
         army(bot, stage == 'camp' ? at(33, 12) : (elephant ?? at(22, 7)));
       },
   'caesar_10': () => (bot) {
-        // Holds at the upper ford until Bogud is in the camp, then goes for whoever stands nearest the middle.
+        // Holds at the lower ford until Bogud is in the camp, then goes for whoever stands nearest the middle.
         final o = bot.state.scenario!.objectives!;
         bot.strike();
-        var goal = at(24, 9);
+        var goal = at(24, 20);
         if (o.stage == 'camp') {
           goal = at(40, 15);
-        } else if (o.fired.contains('bogud') && bot.state.turn > 10) {
+        } else if (o.fired.contains('bogud') && bot.state.turn > 14) {
           final foe = nearestFoe(bot, at(22, 15));
           if (foe != null) goal = foe;
         }

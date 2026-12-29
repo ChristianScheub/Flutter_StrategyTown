@@ -27,18 +27,23 @@ final raceForTunis = mission(
       ...army(UnitType.antiTankGun, 10, 16, 2, wide: 2),
       ...army(UnitType.howitzer, 10, 9, 2, wide: 1),
       Piece.unit(UnitType.fighter, 7, 14), Piece.unit(UnitType.fighter, 7, 15),
+      // The enemy hits harder than it used to: more men for the player.
+      for (final (x, y) in const [(14, 8), (14, 9)]) Piece.unit(UnitType.tank, x, y, tag: 'army'),
     ], techs: ww2Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 7000)),
-    scripted('corps', 'Panzer corps', SeatRole.guard, [
+    // The corps holds beyond the pass until it is hit or the army crosses it.
+    directed('corps', 'Panzer corps', [
       tower(28, 10), tower(28, 15),
       ...block(UnitType.motorizedInfantry, 30, 8, 14, wide: 2, tag: 'corps'),
       ...block(UnitType.tank, 33, 9, 4, wide: 1, tag: 'corps'),
       Piece.unit(UnitType.antiTankGun, 29, 11, tag: 'guns'), Piece.unit(UnitType.antiTankGun, 29, 14, tag: 'guns'),
-    ], ww2Techs, enemyFood),
-    scripted('field', 'Airfield guard', SeatRole.guard, [
+    ], techs: ww2Techs, otherwise: const Stand()),
+    // The guard of the airfield.
+    directed('field', 'Airfield guard', [
       Piece.building(BuildingType.airfield, _theirField.$1, _theirField.$2),
       ...block(UnitType.soldierTroop, 36, 10, 4, wide: 1, tag: 'field'), Piece.unit(UnitType.antiTankGun, 37, 14, tag: 'field'),
-    ], ww2Techs, enemyFood),
-    scripted('paras', 'Paratroopers', SeatRole.assault, const [], ww2Techs, enemyFood),
+    ], techs: ww2Techs, otherwise: const Stand()),
+    // They attack as soon as they have landed.
+    directed('paras', 'Paratroopers', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['corps', 'field', 'paras']),
   objectives: Objectives(
@@ -64,6 +69,8 @@ final raceForTunis = mission(
       Order('corps', Assault(), when: AnyOf([Fired('pass'), GroupStruck({'corps'})])),
       Order('corps', Assault(), groups: {'guns'}, when: GroupStruck({'guns'})),
       Order('field', Assault(), when: GroupStruck({'field'})),
+      // Until then they hold their ground beyond the pass.
+      Order('corps', Hold(Area(29, 8, 34, 14)), id: 'corpsWaits', until: GroupStruck({'corps'})),
     ],
     defeat: const [Not(HeldPlace(5, 12)), Not(Units(types: {UnitType.commander}))],
     roundLimit: 55,

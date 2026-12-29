@@ -39,8 +39,10 @@ final nightDrop = mission(
       Piece.unit(UnitType.bomber, 6, 14), Piece.unit(UnitType.bomber, 6, 15), Piece.unit(UnitType.bomber, 6, 16),
       Piece.unit(UnitType.fighter, 6, 17), Piece.unit(UnitType.fighter, 6, 18),
     ], techs: ww2Techs, stock: stock(wood: 0, stone: 0, iron: 0, food: 6000)),
-    scripted('sea', 'Seaborne troops', SeatRole.guard, const [], ww2Techs, enemyFood),
-    scripted('division', 'Coastal division', SeatRole.guard, [
+    // They march to the towers by their order.
+    directed('sea', 'Seaborne troops', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Stand()),
+    // The guards of the towers; they go out only by their orders.
+    directed('division', 'Coastal division', [
       // Strong towers: a few bombs do not fell them.
       for (final (x, y) in _towers) Piece.building(BuildingType.defensiveTower, x, y, level: 4),
       ...block(UnitType.soldierTroop, 22, 7, 4, wide: 1, tag: 'north'), ...block(UnitType.soldierTroop, 22, 14, 4, wide: 1, tag: 'south'),
@@ -49,8 +51,9 @@ final nightDrop = mission(
       for (final (x, y) in const [(20, 17), (24, 15)]) Piece.unit(UnitType.machineGunTeam, x, y, tag: 'south'),
       for (final y in const [8, 10]) Piece.unit(UnitType.antiTankGun, 26, y, tag: 'north'),
       for (final y in const [14, 16]) Piece.unit(UnitType.antiTankGun, 26, y, tag: 'south'),
-    ], ww2Techs, enemyFood),
-    scripted('panzer', 'Panzer reserve', SeatRole.assault, const [], ww2Techs, enemyFood),
+    ], techs: ww2Techs, otherwise: const Stand()),
+    // The reserve attacks as soon as it is there.
+    directed('panzer', 'Panzer reserve', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'division']), War([you, 'panzer']), War(['sea', 'panzer']), War(['sea', 'division'])],
   alliances: const [Alliance([you, 'sea'])],
@@ -86,7 +89,8 @@ final nightDrop = mission(
       // Only while the towers are still theirs to defend: afterwards the guards stay back.
       Order('division', Assault(), groups: {'north'}, when: AllOf([InStage('take'), GroupStruck({'north'})])),
       Order('division', Assault(), groups: {'south'}, when: AllOf([InStage('take'), GroupStruck({'south'})])),
-      Order('sea', Advance(_atTowers)),
+      // They stay once they are there: advancing, they fought their way past the towers and were never counted.
+      Order('sea', Hold(_atTowers)),
     ],
     defeat: [
       const Not(Units(types: {UnitType.paratrooper}, min: 6)),

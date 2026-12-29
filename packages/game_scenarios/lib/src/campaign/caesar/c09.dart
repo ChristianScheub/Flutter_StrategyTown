@@ -19,16 +19,18 @@ final caesarThapsus = mission(
       unit(UnitType.commander, 8, 12),
       ...block(UnitType.legionary, 19, 5, 4), ...block(UnitType.legionary, 19, 16, 4),
       ...block(UnitType.legionary, 8, 6, 5), ...block(UnitType.legionary, 8, 14, 5),
-      ...block(UnitType.archer, 9, 2+3, 4, width: 1), ...block(UnitType.archer, 9, 18, 4),
+      ...block(UnitType.archer, 9, 2+3, 4, width: 1), ...block(UnitType.archer, 9, 18, 4), ...block(UnitType.archer, 6, 9, 8),
       ...block(UnitType.rider, 7, 10, 4),
     ], techs: {...romanTechs, 'composite_bows'}, stock: stock(wood: 200, stone: 100, iron: 200, food: 5600)),
-    scripted('scipio', 'Scipio', SeatRole.guard, [
+    // The elephants come out; Scipio's foot holds before the camp until it is hit.
+    directed('scipio', 'Scipio', [
       fortress(33, 12), wall(31, 10), wall(31, 11), wall(31, 13), wall(31, 14),
       ...block(UnitType.warElephant, 25, 9, 8, tag: 'elephants'),
       ...block(UnitType.soldierTroop, 28, 6, 12, tag: 'foot'), ...block(UnitType.soldierTroop, 29, 6, 12, tag: 'foot'),
       ...block(UnitType.archer, 30, 8, 6, tag: 'foot'),
     ]),
-    scripted('juba', 'King Juba', SeatRole.assault),
+    // Juba attacks as soon as he is there.
+    directed('juba', 'King Juba', [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['scipio', 'juba']),
   alliances: const [Alliance(['scipio', 'juba'])],
@@ -50,6 +52,7 @@ final caesarThapsus = mission(
     ],
     orders: const [
       Order('scipio', Assault(), groups: {'elephants'}, when: RoundReached(3)),
+      Order('scipio', Hold(Area(28, 6, 30, 17)), groups: {'foot'}, id: 'footWaits', until: GroupStruck({'foot'})),
     ],
     defeat: const [AnyOf([Not(HeldPlace(12, 7)), Not(HeldPlace(12, 17))]), commanderLost, Not(Units(min: 10))],
     roundLimit: 60,

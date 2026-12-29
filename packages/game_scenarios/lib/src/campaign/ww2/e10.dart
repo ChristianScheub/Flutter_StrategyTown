@@ -43,21 +43,26 @@ final normandy = mission(
       for (final y in const [3, 8, 13, 18]) Piece.unit(UnitType.cruiser, 8, y, tag: 'boat'),
       for (final y in const [23, 28]) Piece.unit(UnitType.scoutBoat, 8, y, tag: 'boat'),
     ], techs: ww2Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 20000)),
-    scripted('british', 'British and Canadians', SeatRole.assault, [
+    // Every unit of theirs is under an order.
+    directed('british', 'British and Canadians', [
       // None of them stands beside a bunker: they wait for the order to advance.
       ...block(UnitType.motorizedInfantry, 12, 19, 8, wide: 2),
       for (final (x, y) in const [(12, 23), (12, 24), (12, 25), (13, 25), (12, 26), (13, 26)]) Piece.unit(UnitType.motorizedInfantry, x, y),
       Piece.unit(UnitType.tank, 12, 27), Piece.unit(UnitType.tank, 12, 28), ...block(UnitType.tank, 12, 29, 4, wide: 2),
-    ], ww2Techs, enemyFood),
-    scripted('french', 'French armour', SeatRole.guard, const [], ww2Techs, enemyFood),
-    scripted('polish', 'Polish armour', SeatRole.guard, const [], ww2Techs, enemyFood),
-    scripted('beach', 'Coast defence', SeatRole.guard, [
+    ], techs: ww2Techs, quietRounds: 0, otherwise: const Assault()),
+    // They move to the gap.
+    directed('french', 'French armour', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Stand()),
+    // They move to the gap.
+    directed('polish', 'Polish armour', const [], techs: ww2Techs, quietRounds: 0, otherwise: const Stand()),
+    // The bunkers and their crews.
+    directed('beach', 'Coast defence', [
       for (final (x, y) in _bunkers) tower(x, y),
       for (final (x, y) in _bunkers) Piece.unit(UnitType.machineGunTeam, x + 1, y, tag: 'coast'),
       Piece.unit(UnitType.antiTankGun, 16, 6, tag: 'coast'), Piece.unit(UnitType.antiTankGun, 16, 15, tag: 'coast'),
       Piece.unit(UnitType.antiTankGun, 16, 25, tag: 'coast'),
-    ], ww2Techs, enemyFood),
-    scripted('seventh', 'Seventh Army', SeatRole.guard, [
+    ], techs: ww2Techs, otherwise: const Stand(), near: 2),
+    // Fortress and hedgerows are held; the armour and the general have their orders.
+    directed('seventh', 'Seventh Army', [
       ...block(UnitType.motorizedInfantry, 21, 5, 6, wide: 1, tag: 'hedge'),
       ...block(UnitType.motorizedInfantry, 21, 13, 8, wide: 1, tag: 'hedge'),
       ...block(UnitType.motorizedInfantry, 21, 23, 6, wide: 1, tag: 'hedge'),
@@ -66,10 +71,11 @@ final normandy = mission(
       fortress(_port.$1, _port.$2),
       Piece.unit(UnitType.commander, 27, 16, tag: 'general'),
       ...block(UnitType.soldierTroop, 28, 3, 6, wide: 3, tag: 'garrison'), ...block(UnitType.antiTankGun, 24, 4, 2, wide: 1, tag: 'garrison'),
-    ], ww2Techs, enemyFood),
-    scripted('columns', 'Retreating columns', SeatRole.guard, [
+    ], techs: ww2Techs, otherwise: const Stand()),
+    // They wait, and flee or fight by their orders.
+    directed('columns', 'Retreating columns', [
       house(38, 23), ...block(UnitType.motorizedInfantry, 30, 16, 14, wide: 2, tag: 'columns'),
-    ], ww2Techs, enemyFood),
+    ], techs: ww2Techs, otherwise: const Stand()),
   ],
   wars: const [
     War([you, 'beach']), War([you, 'seventh']), War([you, 'columns']),

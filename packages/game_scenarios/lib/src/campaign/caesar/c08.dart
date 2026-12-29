@@ -24,12 +24,15 @@ final caesarAlexandria = mission(
       ...block(UnitType.archer, 11, 12, 3),
       unit(UnitType.galley, 8, 5), unit(UnitType.galley, 9, 5), unit(UnitType.galley, 10, 5),
     ], techs: {...romanTechs, 'sawmilling', 'seafaring', 'quarrying', 'masonry'}.difference({'writing', 'mathematics', 'archery', 'horseback_riding'}), stock: stock(wood: 700, stone: 400, iron: 200, food: 3400)),
-    scripted('fleet', 'Egyptian fleet', SeatRole.guard, [
+    // The lighthouse has its garrison, and the fleet keeps its water: free, it is not sunk and the model solution is lost.
+    directed('fleet', 'Egyptian fleet', [
       unit(UnitType.galley, 14, 3, 'fleet'), unit(UnitType.galley, 15, 3, 'fleet'), unit(UnitType.galley, 16, 4, 'fleet'), unit(UnitType.galley, 17, 4, 'fleet'),
       tower(22, 4), ...block(UnitType.soldierTroop, 23, 5, 2, width: 2),
     ]),
-    scripted('ptolemy', 'Army of Ptolemy', SeatRole.assault),
-    scripted('mithridates', 'Mithridates', SeatRole.assault),
+    // Every wave attacks as soon as it is there.
+    directed('ptolemy', 'Army of Ptolemy', [], quietRounds: 0, otherwise: const Assault()),
+    // The relief goes for Ptolemy's men as soon as it is there.
+    directed('mithridates', 'Mithridates', [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'fleet']), War([you, 'ptolemy']), War(['mithridates', 'ptolemy'])],
   alliances: const [Alliance(['fleet', 'ptolemy']), Alliance([you, 'mithridates'])],
@@ -61,6 +64,9 @@ final caesarAlexandria = mission(
           (UnitType.legionary, 26, 21), (UnitType.legionary, 25, 21), (UnitType.legionary, 24, 21), (UnitType.legionary, 23, 21),
           (UnitType.rider, 30, 22), (UnitType.rider, 29, 22), (UnitType.rider, 28, 22), (UnitType.rider, 27, 22), (UnitType.rider, 26, 22), (UnitType.rider, 25, 22)], tag: 'relief'),
       ], warning: 2),
+    ],
+    orders: const [
+      Order('fleet', Stand()),
     ],
     defeat: const [Not(HeldPlace(10, 13)), commanderLost],
     roundLimit: 70,
