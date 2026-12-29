@@ -195,7 +195,7 @@ void main() {
       for (var i = 0; i < 120; i++) {
         s = s.copyWith(turn: s.turn + 1, units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
         final session = PlayerSession(s, me);
-        agent.playTurn(session);
+        agent.playTurn(session, AiDirective.free);
         s = session.state;
       }
       expect(mine(s, BuildingType.wall).length, greaterThanOrEqualTo(5));

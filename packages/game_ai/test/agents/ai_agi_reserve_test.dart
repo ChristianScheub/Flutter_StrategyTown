@@ -9,20 +9,20 @@ import '../support/cyber.dart' show planOf, turn;
 
 /// Exercise the purchase policy installed by the real turn pipeline, before
 /// the first module can change the treasury or the set of available trainers.
-class _PurchaseProbe extends PlayerSession {
-  final List<GameCommand> requests;
-  final decisions = <bool>[];
-  _PurchaseProbe(GameState state, this.requests) : super(state, me);
-
-  @override
-  set allowsPurchase(bool Function(GameCommand, String?)? check) {
-    super.allowsPurchase = check;
-    if (check == null) return;
-    for (final request in requests) {
-      decisions.add(check(request, null));
-    }
-  }
-}
+/// A session that asks the policy about [requests] at the first command it is in force for; the answers go to
+/// [decisions].
+PlayerSession _purchaseProbe(GameState state, List<GameCommand> requests, List<bool> decisions) =>
+    PlayerSession(state, me, permits: (session, command) {
+      if (decisions.isEmpty) {
+        final check = session.allowsPurchase;
+        if (check != null) {
+          for (final request in requests) {
+            decisions.add(check(request, null));
+          }
+        }
+      }
+      return PlayerSession.usualPermits(session, command);
+    });
 
 void main() {
   final ordinary = TechTree.standard.technologies.where((t) => t.era == 6 && t.tradable).map((t) => t.id).toSet();
@@ -48,15 +48,16 @@ void main() {
       BuildOnWater(me, architect.id, BuildingType.dam, const Position(x: 0, y: 2)),
     ];
     final agent = RuleBasedAgent(profile: AiDifficulty.hardRules.profile);
-    final session = _PurchaseProbe(state, requests);
-    agent.playTurn(session);
+    final decisions = <bool>[];
+    final session = _purchaseProbe(state, requests, decisions);
+    agent.playTurn(session, AiDirective.free);
     expect(agent.lastPhase, isNot(AiPhase.defend));
-    expect(session.decisions, List.filled(requests.length, false));
+    expect(decisions, List.filled(requests.length, false));
     expect(session.allowsPurchase, isNull);
     for (final resource in TechTree.standard.byId('agi_1')!.cost.keys) {
       expect(session.real.getPlayerResources(me).getAmount(resource), greaterThanOrEqualTo(10000), reason: resource.name);
     }
-    final defence = fixture.planOf(fixture.Recording(state, me), ArsenalSkill.advanced, phase: AiPhase.defend);
+    final defence = fixture.planOf(fixture.recording(state, me), ArsenalSkill.advanced, phase: AiPhase.defend);
     expect(defence.canSpend(AiView(state, me), const {ResourceType.wood: 20}), isTrue);
   });
 

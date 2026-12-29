@@ -1,6 +1,6 @@
 import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/testing/counter_picker.dart' show Recording, building, me, unit, world;
+import 'package:game_core/testing/counter_picker.dart' show Trained, building, me, recording, unit, world;
 import 'package:test/test.dart';
 
 void main() {
@@ -15,7 +15,7 @@ void main() {
           buildings: [building(BuildingType.barracks, -8, 3)],
           done: {'chemical_weapons'},
         );
-        final session = Recording(war ? state : state.copyWith(diplomacy: Diplomacy().copyWith(defaultStatus: DiplomaticStatus.peace)), me);
+        final session = recording(war ? state : state.copyWith(diplomacy: Diplomacy().copyWith(defaultStatus: DiplomaticStatus.peace)), me);
         final mem = AiMemory();
         final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
         final allowed = war && skill == ArsenalSkill.advanced;

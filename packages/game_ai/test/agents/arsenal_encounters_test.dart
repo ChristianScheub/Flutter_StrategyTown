@@ -49,7 +49,7 @@ void main() {
             Tile(position: sea.pos(x, y), type: TileType.grass),
       ]));
       final session =
-          sea.Recording(StealthRules.expose(game, [sub.id]), sea.me);
+          sea.recording(StealthRules.expose(game, [sub.id]), sea.me);
       final mem = AiMemory();
       final plan = sea.planOf(session, ArsenalSkill.advanced,
           phase: AiPhase.grow, target: null);
@@ -60,7 +60,7 @@ void main() {
           .where((u) => u.ownerID == sea.me)
           .map((u) => u.type);
       final turn = PlayerSession(StealthRules.expose(game, [sub.id]), sea.me);
-      RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(turn);
+      RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(turn, AiDirective.free);
       final built =
           turn.real.units.where((u) => u.ownerID == sea.me).map((u) => u.type);
       expect(built, containsAll([UnitType.destroyer, UnitType.mobileFlak]),
@@ -83,7 +83,7 @@ void main() {
       expect(plan.profile.arsenal, ArsenalSkill.advanced);
       expect(StealthRules.strikeFactor(session.real, sub),
           StealthRules.stealthStrikeFactor);
-      RuleBasedAgent(profile: plan.profile).playTurn(session);
+      RuleBasedAgent(profile: plan.profile).playTurn(session, AiDirective.free);
       final after = session.real.units.firstWhere((u) => u.id == sub.id);
       expect(StealthRules.isExposed(session.real, after), isTrue);
       print(
@@ -128,9 +128,9 @@ void main() {
       expect(fired, war && skill == ArsenalSkill.advanced,
           reason: 'gas seed $seed');
       if (fired) gas++;
-      final fieldTurn = sea.Recording(
+      final fieldTurn = sea.recording(
           war ? field : field.copyWith(diplomacy: peace), land.me);
-      RuleBasedAgent(profile: level.profile).playTurn(fieldTurn);
+      RuleBasedAgent(profile: level.profile).playTurn(fieldTurn, AiDirective.free);
       final gasOrders =
           fieldTurn.issued.whereType<Attack>().where((a) => a.unitId == gun.id);
       if (!war || skill != ArsenalSkill.advanced) {
@@ -164,7 +164,7 @@ void main() {
                     ? prior && skill == ArsenalSkill.advanced
                     : skill.usesMissiles),
             reason: 'nuclear=$nuclear seed $seed');
-        final full = sea.Recording(
+        final full = sea.recording(
             state.copyWith(
                 diplomacy: diplomacy,
                 buildings: [
@@ -172,7 +172,7 @@ void main() {
                   CityCenter.create(missiles.at(-2), ownerID: 'a')
                 ]),
             'a');
-        RuleBasedAgent(profile: level.profile).playTurn(full);
+        RuleBasedAgent(profile: level.profile).playTurn(full, AiDirective.free);
         final ordered =
             full.issued.whereType<Attack>().any((a) => a.unitId == shot.id);
         expect(ordered, accepted,

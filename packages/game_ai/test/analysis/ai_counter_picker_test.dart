@@ -1,6 +1,6 @@
 import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/testing/counter_picker.dart' show Recording, building, me, pos, soldiers, unit, world;
+import 'package:game_core/testing/counter_picker.dart' show Trained, building, me, pos, recording, soldiers, unit, world;
 import 'package:test/test.dart';
 
 /// The golden choices of Very easy and Easy (arsenal concept, 6.5, stage 0, PR 0.3d): **the only frozen record of
@@ -165,7 +165,7 @@ Map<String, List<String>> choices(GameState state, AiDifficulty level) {
   GameRng.seed(1);
   final out = <String, List<String>>{};
   for (final module in const ['fleet', 'air', 'land']) {
-    final session = Recording(state, me);
+    final session = recording(state, me);
     final plan = AiPlan.decide(AiView(session.state, me), AiMemory(), level.profile);
     final mem = AiMemory();
     switch (module) {
@@ -188,7 +188,7 @@ void main() {
       buildings: [building(BuildingType.barracks, -8, 3)],
       done: {...base, 'legions', 'war_elephants'},
     );
-    final session = Recording(s, me);
+    final session = recording(s, me);
     final mem = AiMemory();
     final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.easy.profile);
     TrainingModule(TurnContext.forPlan(session, mem, plan)).run();
@@ -204,7 +204,7 @@ void main() {
       done: {...base, 'guerrilla_warfare'},
     );
     for (final skill in ArsenalSkill.values) {
-      final session = Recording(s, me);
+      final session = recording(s, me);
       final mem = AiMemory();
       final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
       TrainingModule(TurnContext.forPlan(session, mem, plan)).run();

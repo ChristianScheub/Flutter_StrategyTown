@@ -1,4 +1,5 @@
 import '../../models/game/game_state.dart';
+import 'implied_triggers.dart';
 import 'objectives.dart';
 
 /// The definitions of the missions by scenario id. Filled once by the content package before a game is started
@@ -6,7 +7,21 @@ import 'objectives.dart';
 abstract final class ObjectiveLibrary {
   static final Map<String, Objectives> _byId = {};
 
-  static void register(String id, Objectives objectives) => _byId[id] = objectives;
+  static final Map<String, List<Trigger>> _implied = {};
+
+  static void register(String id, Objectives objectives) {
+    assert(_uniqueOrderIds(objectives), 'the mission "$id" has two orders with the same id');
+    _byId[id] = objectives;
+    _implied[id] = ImpliedTriggers.of(objectives);
+  }
+
+  static bool _uniqueOrderIds(Objectives objectives) {
+    final ids = [for (final o in objectives.orders) if (o.id != null) o.id];
+    return ids.length == ids.toSet().length;
+  }
+
+  /// The triggers [id] has without writing them down (see [ImpliedTriggers]); made when it is registered.
+  static List<Trigger> impliedOf(String id) => _implied[id] ?? const [];
 
   /// The definition of [id], or null when it is not registered: for what is only shown.
   static Objectives? find(String id) => _byId[id];

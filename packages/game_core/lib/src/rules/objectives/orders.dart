@@ -1,25 +1,24 @@
 import 'conditions.dart';
 import 'objectives.dart';
 
-/// What the units of a computer side do while an [Order] applies to them (see `agents/scripted`). Everything follows
+/// What the units of a computer side do while an [Order] applies to them (see `OrderRules`). Everything follows
 /// from the state of the game, so a loaded game plays on exactly as it would have.
 sealed class Behaviour {
   const Behaviour();
 }
 
-/// Move into [area], then stand there and attack what is in reach.
-final class Hold extends Behaviour {
-  const Hold(this.area);
-  final Area area;
+/// Stay on the own tile and attack what is in reach from there; with [holdFire] do nothing.
+final class Stand extends Behaviour {
+  const Stand({this.holdFire = false});
+  final bool holdFire;
 }
 
-/// For boats with passengers: sail to where they can step onto a free tile of [beach] and put them ashore there. Each
-/// passenger needs a tile of its own, so give the beach as many as they are, or order them inland. While the beach is
-/// full the boats wait beside it, attacking what they reach; their passengers can only be beaten by sinking them. An
-/// empty boat stays where it is; a unit of the order that carries nobody follows its side's role.
-final class Land extends Behaviour {
-  const Land(this.beach);
-  final Area beach;
+/// Move into [area], then stand there and attack what is in reach. A unit may also stand up to [leash] tiles outside the
+/// area to strike, and goes back afterwards. The script AI does not use the leash.
+final class Hold extends Behaviour {
+  const Hold(this.area, {this.leash = 0});
+  final Area area;
+  final int leash;
 }
 
 /// Attack what is in reach, else move towards [area]; for unarmed units (carts) too.
@@ -48,12 +47,41 @@ final class Assault extends Behaviour {
   const Assault();
 }
 
+/// No order: the computer player decides for the unit. As an order it frees a group before a later order applies to it.
+final class Free extends Behaviour {
+  const Free();
+}
+
 /// An order for the units of the side [side] (its faction id), of one of [groups] (the whole side when null), while
-/// [when] holds (always when null). For each unit the first order that applies counts; without one the side's role does.
+/// [when] holds (always when null). For each unit the first order that applies counts; without one the side's role does,
+/// or its [SideBrief].
+///
+/// With [until] the order ends for good once that condition has held, for which the order needs an [id] that no other
+/// order of the mission has (see `ImpliedTriggers`).
 final class Order {
-  const Order(this.side, this.behaviour, {this.groups, this.when});
+  const Order(this.side, this.behaviour, {this.groups, this.when, this.id, this.until})
+      : assert(until == null || id != null, 'an order with until needs an id');
   final String side;
   final Behaviour behaviour;
   final Set<String>? groups;
   final Condition? when;
+  final String? id;
+  final Condition? until;
+}
+
+/// What a mission sets for a side whose units are played by the computer player: what applies to a unit no [Order]
+/// applies to.
+final class SideBrief {
+  const SideBrief({this.quietRounds = 8, this.near = 5, this.otherwise = const Free(), this.economy = false});
+
+  /// The quiet start: the units without an order stand and hold their fire until the side is struck, an enemy comes
+  /// within [near] tiles, or this many rounds have passed. 0: no quiet start.
+  final int quietRounds;
+  final int near;
+
+  /// The behaviour of a unit without an order, after the quiet start.
+  final Behaviour otherwise;
+
+  /// Whether the side builds and researches.
+  final bool economy;
 }

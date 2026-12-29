@@ -19,16 +19,20 @@ Scenario mission({
   List<(int, int)> ruins = const [],
   bool fogOfWar = false,
   int age = 1,
-}) =>
-    Scenario(
-      id: id,
-      title: title,
-      group: 'Campaign',
-      objectives: objectives,
-      wars: wars,
-      alliances: alliances,
-      start: PlacedStart(mapId: id, rows: rows, sides: inAge(age, rows, sides), ruins: ruins, fogOfWar: fogOfWar),
-    );
+}) {
+  // What the directed sides say for themselves belongs to the objectives.
+  final briefs = {for (final side in sides) if (side.brief case final brief?) side.seat.id!: brief};
+  assert(!briefs.keys.any(objectives.briefs.containsKey), '$id writes a brief twice');
+  return Scenario(
+    id: id,
+    title: title,
+    group: 'Campaign',
+    objectives: briefs.isEmpty ? objectives : objectives.withBriefs({...objectives.briefs, ...briefs}),
+    wars: wars,
+    alliances: alliances,
+    start: PlacedStart(mapId: id, rows: rows, sides: inAge(age, rows, sides), ruins: ruins, fogOfWar: fogOfWar),
+  );
+}
 
 /// The player's side.
 Side player(List<Piece> pieces, {Set<String> techs = const {}, Map<ResourceType, int>? stock}) =>
@@ -39,6 +43,28 @@ Side player(List<Piece> pieces, {Set<String> techs = const {}, Map<ResourceType,
 Side scripted(String id, String name, SeatRole role,
         [List<Piece> pieces = const [], Set<String> techs = const {}, int food = 99999]) =>
     Side(Seat.ai(name, id: id), pieces, role: role, techs: techs, stock: {ResourceType.food: food});
+
+/// A side the computer player plays for the mission: it follows the orders of the mission, and where none applies its
+/// brief (see `SideBrief`). It gets the dials of its [level] but no head start, and never negotiates. Without an
+/// [economy] and a [stock] of its own it never runs out of food, like a scripted side.
+Side directed(
+  String id,
+  String name,
+  List<Piece> pieces, {
+  String level = 'medium',
+  String? style,
+  int quietRounds = 8,
+  int near = 5,
+  Behaviour otherwise = const Free(),
+  bool economy = false,
+  Set<String> techs = const {},
+  Map<ResourceType, int>? stock,
+}) =>
+    Side(Seat.ai(name, id: id, level: level, style: style), pieces,
+        role: SeatRole.directed,
+        brief: SideBrief(quietRounds: quietRounds, near: near, otherwise: otherwise, economy: economy),
+        techs: techs,
+        stock: stock ?? (economy ? null : const {ResourceType.food: 99999}));
 
 /// A side played by the computer player, with its level and play style (names of `AiDifficulty` and `Doctrine`).
 Side rival(String id, String name, String level, List<Piece> pieces,

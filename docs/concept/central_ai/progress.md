@@ -13,10 +13,12 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | 2 Untangling: the engine no longer asks the AI. It knows a port (`ComputerPlayers`) and opens the session in which a computer player gives its commands; levels, styles and all rules lie in the engine; the screens ask one place (`services/computer_players.dart`) |
 | | History of the computer sides for all 100 missions (`analysis/history_of_missions.md`) |
 | | 3 The move: the computer players are the package `packages/game_ai`, in the folders of 11.1; the engine knows them only through the port. 39 of their tests moved with them |
-| | 3B the cleaning inside `game_ai` (#903) |
-| | Test library (after 3B, a pull request of its own): no test imports another; the tests about the computer players lie in `packages/game_ai/test` |
-| **In work** | 5b to 5d, on the branch of pull request 4 |
-| **Next** | 6 the pilot missions |
+| | 3B the cleaning inside `game_ai` (#903), merged as cbb388d4e |
+| | Test library (after 3B, a pull request of its own, #904), merged as 32ac99fb2: no test imports another; the tests about the computer players lie in `packages/game_ai/test` |
+| | 5a to 5d: the order rules, the engagement and the march as actions, the lock at the session, the directive, the executor of the orders, the directed side. On the branch of pull request 4; no mission uses them |
+| | The second independent review of 4, 5b and 5d is worked off: ten points, all dealt with (D-53 to D-55, the fixes of the order path, two as text only) |
+| **In work** | 6 the pilot missions |
+| **Next** | the chapters (pull requests 6 and 7) |
 | **Open decision** | none |
 
 ## Pull requests
@@ -27,9 +29,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
 | 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | f849c9c52 |
-| 3 | The move | done | [#902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902) | |
-| 3B | Architecture inside | done | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | |
-| 4 | Orders | – | | |
+| 3 | The move | merged | [#902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902) | 104205e56 |
+| 3B | Architecture inside | merged | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | cbb388d4e |
+| 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
 | 5 | Pilots | – | | |
 | 6 | Chapters, first half | – | | |
 | 7 | Chapters, second half | – | | |
@@ -41,7 +43,19 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
-| 2026-12-29 | Test library: the worlds that test files share are `game_core/lib/testing/` (for `test/` and `tool/` only, `tool/arch`), 27 more test files about the computer players move to `packages/game_ai/test`; no test imports another. Tests: game_core 2171 -> 1905, game_ai 418 -> 684, the same 2589 names (B) | (this pull request) | all jobs of `tool/check.sh` but determinism, which is not needed: under `lib/` only `testing/` is new | open |
+| 2026-12-29 | 4, the end: the whole branch with all fixes of both reviews | 294dc9514 | determinism identical to 8e4f6945 (123 games); speed `--no-slower 15` against 8e4f6945: +2.1 % (measured on 08e742001, the same code); architecture, game-core, game-ai, game-scenarios green | coordinator: no open point |
+| 2026-12-29 | 4, second review, the order path: an ordered ranged unit shoots a building in breach, gas picks no building it may not attack (free game too), a unit that dies on its way, walls beside the road (D-55); the trial of 21.1 with the finished code (A) | 6b7676bbb, 6047019ab, 08e742001; trial up to 294dc9514 | as the line above | coordinator: no open point |
+| 2026-12-29 | 4, second review: recruits held back (D-53), the unarmed of a side with an economy (D-54), no settler for a side that may not expand, an ordered unit aboard does not lock its boat (B) | a5f371ada | architecture, game-core, game-ai, game-scenarios green; determinism identical to the step before (123 games); comparison with 8e4f6945 and speed follow on the state with the fixes of the order path | coordinator: no open point, D-53 to D-55 agreed |
+| 2026-12-29 | 4, the whole branch with `main` (#904) merged in: the played directed side tested in `game_ai`, its world in the test library; progress and concept brought up to date (B) | 1aa16cdef | determinism identical to 8e4f6945, the start of all comparisons (123 games); speed `--no-slower 15` against 8e4f6945: +1.2 % | coordinator: no open point |
+| 2026-12-29 | 5d-3: `OrderExecutor` (`orders/`), called by `DirectedTurn`, which takes the dials of the level; the player is left out only when every unit is bound and there is nothing to build or negotiate; a directed side is played; parity scenes and test in `game_ai` (A) | 46d698367, 14a964dab, b09a096c8 | architecture, game-core, game-scenarios, game-ai, flutter-app, backend-service green and determinism identical to the step before (123 games), speed `--no-slower 15` +3.5 % against the step before and +0.0 % against 8e4f6945, all before the rebase on 5d-2b; after it game-ai, game-core analyse and the shared tests green | coordinator and a second reviewer |
+| 2026-12-29 | 5d-2b: `fieldArmy` in `AiView`, `AiPlan` and `RuleBasedAgent` (a side with no city, told so by its directive, looks for its enemy from its army); `ignoresFog` on the session of a directed side (B) | 0135db35a | architecture, game-core, game-ai, game-scenarios, flutter-app, backend-service, web-build green; determinism identical to the step before (123 games); speed `--no-slower 15`: -2.2 % against the step before, +0.3 % against 8e4f6945 | coordinator and a second reviewer |
+| 2026-12-29 | Test library: the worlds that test files share are `game_core/lib/testing/` (for `test/` and `tool/` only, `tool/arch`), 27 more test files about the computer players move to `packages/game_ai/test`; no test imports another. Tests: game_core 2171 -> 1905, game_ai 418 -> 684, the same 2589 names (B) | 32ac99fb2 (#904) | all jobs of `tool/check.sh` but determinism, which is not needed: under `lib/` only `testing/` is new | coordinator: no open point |
+| 2026-12-29 | 5b: `PlayerSession` final with `permits` and `send`, `UnitLock` at its door (`ports/`), `actorOf`, `UpgradeBatch` in `commands/`; `DirectedTurn` locks the ordered units (B) | e57d22dad | all jobs of `tool/check.sh` but game-world green before the rebase on step 4; determinism identical to the step before (123 games); speed `--no-slower 15`: -0.6 % against the step before, -1.5 % against 8e4f6945 | coordinator and a second reviewer |
+| 2026-12-29 | 4: `Engagement` (`game_ai` `actions/engagement.dart`) out of `MilitaryModule._engage`; a free unit runs the same lines, `mayStand` is the one extra branch; the grids and `Tactics` moved with it (A) | a0296bd71 | architecture, game-ai, game-core, game-scenarios green; determinism identical to the step before (123 games); speed `--no-slower 15`: -2.0 % against the step before, -3.8 % against 8e4f6945 | coordinator and a second reviewer |
+| 2026-12-29 | 5c: `playTurn(session, directive)`, `AiDirective` with orders, otherwise and fieldArmy, `DirectiveReader`, `DirectedTurn`; the combat autopilot builds its own directive; 3B (341c6c417) merged before (B) | 03ae4449e | all jobs of `tool/check.sh` but game-world green; determinism identical to the merge commit (123 games, `combat` included); speed `--no-slower 15`: -0.1 % | coordinator and a second reviewer |
+| 2026-12-29 | 5d-1: the marching of the script AI is `March` (`game_ai` `actions/march.dart`), with the state it looks at as its one new parameter (B) | 60a31321c | game-core, game-ai, game-scenarios, architecture green; determinism identical to the step before (123 games); speed `--no-slower 15`: -0.6 % | coordinator and a second reviewer |
+| 2026-12-29 | 5d-2a: `SeatRole.directed`, `directed(...)`, `Campaign.isOutdated` in both places; the player's allies listed (`analysis/allies.md`) (B) | ef6c10e42..c6924dd7f | game-core, game-scenarios, flutter-app, architecture, backend-service green; determinism identical to the step before (123 games) | coordinator: no open point |
+| 2026-12-29 | 5a: `Land` goes, `Stand`, `Free`, the leash; `OrderRules` (the script AI asks it); `until:` and the quiet start as implied triggers, `SideBrief`, `SideStruck`, `EnemyNear`; tests of the orders of every mission (B) | 955e2718a..d8a6f3eb6 | game-core, game-scenarios, flutter-app, architecture, backend-service green; determinism identical to the state before (123 games) | coordinator: no open point |
 | 2026-12-29 | 3d, review: `fightingOnly` and `headStart` leave the directive (`levelSight` on the session), `late final` plan, imports ordered (`directives_ordering`) | the last commits of #903 | jobs of `tool/check.sh` green; determinism identical to 8e4f6945 | coordinator |
 | 2026-12-29 | 3d 6: `HuntMemory` and `PlannerMemory` as parts of `AiMemory` | de40b561d | game-ai, game-core, architecture, flutter-app green; determinism identical to the step before and to 8e4f6945 (123 games) | coordinator: no open point |
 | 2026-12-29 | 3d 5: `drafted` and `homeBusy` in the `TurnContext` | 9266594ee | game-ai, game-core, architecture green; determinism identical to the step before | coordinator: no open point |

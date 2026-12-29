@@ -16,5 +16,7 @@ export 'src/dials/ai_levels.dart' show AiLevels;
 export 'src/dials/ai_profile.dart' show AiProfile;
 export 'src/dials/deal_policy.dart' show DealPolicy, DealWeights;
 export 'src/dials/doctrine_dials.dart' show DoctrineDials;
+export 'src/orders/directed_turn.dart' show DirectedTurn;
+export 'src/session/ai_directive.dart' show AiDirective;
 export 'src/session/combat_session.dart' show CombatSession;
 export 'src/session/player_agent.dart' show PlayerAgent;

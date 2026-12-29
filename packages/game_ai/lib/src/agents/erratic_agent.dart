@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:game_core/ai_support.dart';
 
 import '../perception/ai_view.dart';
+import '../session/ai_directive.dart';
 import '../session/player_agent.dart';
 
 /// An opponent that does not behave like our own AI: it plays like the agent it
@@ -27,10 +28,10 @@ class ErraticAgent implements PlayerAgent {
   bool _chance(double p) => rng.nextDouble() < p * noise;
 
   @override
-  void playTurn(PlayerSession s) {
+  void playTurn(PlayerSession s, AiDirective directive) {
     final me = s.playerId;
     final others = [for (final id in s.state.activePlayerIds) if (id != me) id];
-    if (others.isNotEmpty && s.state.turn >= 15) {
+    if (directive.diplomacy && others.isNotEmpty && s.state.turn >= 15) {
       final other = others[rng.nextInt(others.length)];
       // Diplomacy on a whim.
       if (_chance(0.03)) s.issue(DeclareWar(me, other));
@@ -48,7 +49,7 @@ class ErraticAgent implements PlayerAgent {
         s.issue(DeclareWar(me, other));
       }
     }
-    inner.playTurn(s);
+    inner.playTurn(s, directive);
     final v = AiView(s.state, me);
     if (raidLeft > 0) {
       raidLeft--;

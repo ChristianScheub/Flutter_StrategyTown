@@ -61,7 +61,7 @@ void main() {
       final s = world(buildings: [farm]);
       final session = PlayerSession(s, me);
       // Easy plays through the agent; one turn of it does not upgrade past 3.
-      RuleBasedAgent(profile: AiDifficulty.easy.profile).playTurn(session);
+      RuleBasedAgent(profile: AiDifficulty.easy.profile).playTurn(session, AiDirective.free);
       expect(session.state.buildings.firstWhere((b) => b.id == farm.id).level, 3);
     });
 

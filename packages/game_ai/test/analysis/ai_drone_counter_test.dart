@@ -1,6 +1,6 @@
 import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/testing/covert.dart' show Recording, me, other, pos, unit, world;
+import 'package:game_core/testing/covert.dart' show me, other, pos, recording, unit, world;
 import 'package:test/test.dart';
 
 import '../support/covert.dart' show planOf;
@@ -16,7 +16,7 @@ void main() {
       done: {'anti_air'},
       war: true,
     );
-    final session = Recording(s, me);
+    final session = recording(s, me);
     TrainingModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.basic)))
         .run();
     expect(
@@ -39,7 +39,7 @@ void main() {
       war: true,
     );
     for (final skill in ArsenalSkill.values) {
-      final session = Recording(s, me);
+      final session = recording(s, me);
       AirModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).train();
       expect(
           session.real.units

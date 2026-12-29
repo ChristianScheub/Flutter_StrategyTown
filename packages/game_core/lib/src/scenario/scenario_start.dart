@@ -350,9 +350,11 @@ abstract final class ScenarioStart {
     state = AirBases.station(state, [for (final u in state.units) u.id]);
     state = _relate(state, scenario, playerOf);
 
-    // The head start of the level, as in every game.
+    // The head start of the level, as in every game; not for a directed side, whose strength is written in its pieces.
     for (final e in settings.entries) {
-      if (!e.value.level.handicap.isNone) state = AiHandicap.applyAtStart(state, e.key, e.value.level.handicap);
+      if (seats[e.key] != SeatRole.directed && !e.value.level.handicap.isNone) {
+        state = AiHandicap.applyAtStart(state, e.key, e.value.level.handicap);
+      }
     }
 
     if (start.ruins.isNotEmpty) {

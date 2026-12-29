@@ -46,7 +46,7 @@ Position pos(int x, int y) => Position(x: x, y: y);
       for (final e in state.playerManager.players.entries) e.key: e.value.copyWith(resources: rich),
     }));
     final session = PlayerSession(state, 'a');
-    agent.playTurn(session);
+    agent.playTurn(session, AiDirective.free);
     state = session.real;
     final now = state.buildings.where((b) => b.id == city.id).firstOrNull;
     if (now == null || now.ownerID != 'b') break;

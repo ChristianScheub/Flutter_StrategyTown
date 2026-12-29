@@ -46,18 +46,23 @@ Building building(BuildingType t, int x, int y, [String owner = me]) => Building
 
 List<Unit> soldiers(int n) => [for (var i = 0; i < n; i++) unit(UnitType.soldierTroop, -12 - i % 3, -4 + i ~/ 3)];
 
-/// A session that notes every accepted `TrainUnit`: type at building.
-class Recording extends PlayerSession {
-  final List<String> trained = [];
-  Recording(super.real, super.playerId);
-
-  @override
-  ActionResult issue(GameCommand command) {
-    final result = super.issue(command);
+/// A session that writes down what it trains, and where ([Trained.trained]).
+PlayerSession recording(GameState real, String playerId) {
+  final trained = <String>[];
+  final session = PlayerSession(real, playerId, send: (session, command) {
+    final result = PlayerSession.usualSend(session, command);
     if (command is TrainUnit && result.ok) {
-      final at = real.buildings.firstWhere((b) => b.id == command.buildingId).type.name;
+      final at = session.real.buildings.firstWhere((b) => b.id == command.buildingId).type.name;
       trained.add('${command.unitType.name}@$at');
     }
     return result;
-  }
+  });
+  _trained[session] = trained;
+  return session;
+}
+
+final _trained = Expando<List<String>>();
+
+extension Trained on PlayerSession {
+  List<String> get trained => _trained[this]!;
 }

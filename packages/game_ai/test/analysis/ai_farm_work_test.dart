@@ -26,7 +26,7 @@ void main() {
   int farmersTrained(GameState s) {
     final session = PlayerSession(s, me);
     final agent = RuleBasedAgent(profile: AiDifficulty.hardRules.profile);
-    agent.playTurn(session);
+    agent.playTurn(session, AiDirective.free);
     return session.real.units.where((u) => u.ownerID == me && u.type == UnitType.farmer).length;
   }
 

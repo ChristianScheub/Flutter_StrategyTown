@@ -60,8 +60,8 @@ one kind. A folder imports itself and the folders above it in this table.
 | `agents/` | puts a turn together: which steps in which order | hold rules of its own (`ErraticAgent` errs on purpose) |
 | `learning/` | trains the network; tools only, the only part with state management | be imported by anything else |
 
-One import between two topics of `modules/` is left: the hunt makes a military module for its landing. It goes with
-stage 4 of the concept.
+One import between two topics of `modules/` is left: the hunt makes a military module for its landing. It was to go
+with stage 4 of the concept and is still there.
 
 ## One turn
 
@@ -73,7 +73,7 @@ sequenceDiagram
   participant M as modules
   participant S as PlayerSession (engine)
   E->>C: playTurn(session, setting)
-  C->>A: playTurn(session) with the dials of the level
+  C->>A: DirectedTurn: playTurn(session, directive) with the dials of the level
   A->>A: dials, TurnContext and AiDirective of the turn
   loop one list of steps
     A->>M: the step runs if the directive allows it and its moment has come
@@ -87,9 +87,15 @@ The turn is one list in `RuleBasedAgent`: look, diplomacy, plan, then the module
 what it needs of the `AiDirective` (economy, expansion, diplomacy) and when it runs (level, plan, events). The combat
 autopilot walks the same list with a directive that needs none of the three.
 
-A scripted side of a mission is played by `ScriptedAgent` in place of the rule-based one. The combat autopilot
-(`playCombatTurn`) plays the same agent through a `CombatSession`, which allows only fighting; the settler autopilot is
-`SettlerPilot`.
+Every command, of a module or of an order, goes the one way of `PlayerSession.issue`: the lock is asked, then what the
+session permits, then the command is sent.
+
+A side that its mission directs is played like any other, after `DirectedTurn` has carried out its orders (`OrderExecutor`)
+and locked those units (not one that is aboard: the boat stays free to land it). While the units without an order are not
+free, the lock also holds what is trained in the turn. With every unit bound and nothing to build or negotiate the player is
+not asked. A scripted side of a mission is played by `ScriptedAgent` in place of the rule-based one. The combat autopilot
+(`playCombatTurn`) plays the same agent through `DirectedTurn` with a `CombatSession`, which allows only fighting; the
+settler autopilot is `SettlerPilot`.
 
 ## Map of the folders
 
@@ -101,9 +107,9 @@ A scripted side of a mission is played by `ScriptedAgent` in place of the rule-b
 | `memory/` | `AiMemory` (one per player) with its parts `PlannerMemory`, `HuntMemory`, `FortMemory`, `AirIntel` |
 | `planning/` | `AiPlan`, `AiThreat`, `IdleArmy`, `DoctrineChooser`, `chooseDials`, `PurchaseGuard` |
 | `session/` | `TurnContext`, `AiDirective`, `Step`, `CombatSession`, `PlayerAgent`, `AiTiming` |
-| `actions/` | `BuildHelper`, `UpgradeBatch` |
+| `actions/` | `BuildHelper`, `Engagement`, `March` |
 | `modules/` | `AiModule` (the base), `army/`, `sea_air/`, `arsenal/`, `safety/`, `economy/`, `expansion/`, `defence/`, `diplomacy/` |
-| `orders/` | `ScriptedAgent` |
+| `orders/` | `DirectiveReader`, `DirectedTurn`, `OrderExecutor`, `ScriptedAgent` |
 | `agents/` (`network/`) | `CentralAi`, `CentralPlayers`, `AiInsight`, `RuleBasedAgent`, `ErraticAgent`, `SettlerPilot`, `NeuralAgent` |
 | `learning/` | `GameEnv`, episodes and features of the training |
 

@@ -1,6 +1,6 @@
 import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/testing/covert.dart' show Recording, me, other, pos, unit, world;
+import 'package:game_core/testing/covert.dart' show Issued, me, other, pos, recording, unit, world;
 import 'package:test/test.dart';
 
 import '../../support/covert.dart' show planOf;
@@ -12,7 +12,7 @@ void main() {
     final s = world(units: [radar, unit(UnitType.fighter, 1, -1, other)], war: true,
         mine: [Building.create(BuildingType.cityCenter, pos(1, 1), ownerID: me)]);
     for (final skill in ArsenalSkill.values) {
-      final session = Recording(s, me);
+      final session = recording(s, me);
       CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).run();
       expect(GameState.unitById(session.real.units, radar.id)!.position != radar.position, skill.wantsDetectors);
     }
@@ -28,7 +28,7 @@ void main() {
       done: {'flight', 'radar', 'aesa_radar'},
     );
     for (final skill in ArsenalSkill.values) {
-      final session = Recording(s, me);
+      final session = recording(s, me);
       final mem = AiMemory()..stealthSeen = s.turn;
       final plan = planOf(session, skill);
       AirModule(TurnContext.forPlan(session, mem, plan)).train();
@@ -72,7 +72,7 @@ void main() {
           war: war,
         );
         for (final skill in ArsenalSkill.values) {
-          final session = Recording(s, me);
+          final session = recording(s, me);
           CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, skill))).run();
           final hp = session.real.buildings
                   .where((b) => b.id == target.id)
@@ -104,7 +104,7 @@ void main() {
       ownerID: other,
     );
     final s = world(units: [squad], mine: [tower], war: true);
-    final session = Recording(s, me);
+    final session = recording(s, me);
 
     CovertModule(TurnContext.forPlan(session, AiMemory(), planOf(session, ArsenalSkill.advanced))).run();
 

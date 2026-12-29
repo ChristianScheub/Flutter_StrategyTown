@@ -190,6 +190,7 @@ final class Objectives {
     this.notices = const [],
     this.triggers = const [],
     this.orders = const [],
+    this.briefs = const {},
     this.battle,
     this.waiting = const [],
     this.named = const {},
@@ -218,6 +219,9 @@ final class Objectives {
   /// What the computer sides do, the first order that applies to a unit counting.
   final List<Order> orders;
 
+  /// The sides whose units are played by the computer player, by faction id (see [SideBrief]).
+  final Map<String, SideBrief> briefs;
+
   /// Set for a great battle (null: any other mission).
   final Battle? battle;
 
@@ -232,6 +236,25 @@ final class Objectives {
 
   /// Cities that carry a name of their own instead of one of the engine's.
   final List<CityName> cityNames;
+
+  /// This mission with [briefs] instead of its own: whoever builds a mission takes them from its directed sides.
+  Objectives withBriefs(Map<String, SideBrief> briefs) => Objectives(
+        stages: stages,
+        defeat: defeat,
+        roundLimit: roundLimit,
+        stars: stars,
+        locks: locks,
+        hints: hints,
+        notices: notices,
+        triggers: triggers,
+        orders: orders,
+        briefs: briefs,
+        battle: battle,
+        waiting: waiting,
+        named: named,
+        places: places,
+        cityNames: cityNames,
+      );
 
   /// The triggers of every stage and of the whole mission.
   Iterable<Trigger> get allTriggers => [for (final s in stages) ...s.triggers, ...triggers];

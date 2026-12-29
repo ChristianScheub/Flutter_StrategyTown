@@ -45,24 +45,30 @@ GameState world({Unit? lookout, List<Unit> units = const [], List<Building> citi
 
 /// One turn of 'ai_player': whom [who] struck and where it stands then.
 (List<Position>, Position) play(GameState start, AiProfile profile, {String who = 'lookout'}) {
-  final session = _Watched(start, me);
-  RuleBasedAgent(profile: profile).playTurn(session);
+  final session = _watched(start, me);
+  RuleBasedAgent(profile: profile).playTurn(session, AiDirective.free);
   return (
     [for (final a in session.attacks) if (a.unitId == who) a.target],
     session.real.units.firstWhere((u) => u.id == who).position,
   );
 }
 
-class _Watched extends PlayerSession {
-  _Watched(super.real, super.playerId);
+/// A session that writes down the attacks that went through ([_Watched.attacks]).
+PlayerSession _watched(GameState real, String playerId) {
   final attacks = <Attack>[];
-
-  @override
-  ActionResult issue(GameCommand command) {
-    final result = super.issue(command);
+  final session = PlayerSession(real, playerId, send: (session, command) {
+    final result = PlayerSession.usualSend(session, command);
     if (result.ok && command is Attack) attacks.add(command);
     return result;
-  }
+  });
+  _attacks[session] = attacks;
+  return session;
+}
+
+final _attacks = Expando<List<Attack>>();
+
+extension _Watched on PlayerSession {
+  List<Attack> get attacks => _attacks[this]!;
 }
 
 void main() {

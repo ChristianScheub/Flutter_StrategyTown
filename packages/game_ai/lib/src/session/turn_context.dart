@@ -10,7 +10,9 @@ import 'ai_directive.dart';
 final class TurnContext {
   TurnContext(this.session, this.memory, this.profile, {AiPlan? plan, this.directive = AiDirective.free}) {
     if (plan != null) this.plan = plan;
+    // Units a module cannot move are not planned with.
     drafted.addAll(directive.reserved);
+    drafted.addAll(directive.orders.keys);
   }
 
   /// A turn with a plan that is made already, with the dials it was made with (for tests and tools that run one module).

@@ -279,11 +279,14 @@ the situation: the session of a directed side is opened by the engine with `Play
 
 A turn then runs in four steps, in every mode:
 
-1. **Read.** Resolve which order applies to each unit (`OrderRules`, engine) and build the directive. Reserved units are locked.
+1. **Read.** Resolve which order applies to each unit (`OrderRules`, engine) and build the directive. Reserved units are locked, and while
+   `otherwise` is not Free the lock also holds every armed unit that did not exist at this moment (D-53).
 2. **Execute the orders**, unit by unit, with the tactics of the central AI (6.2.2).
-3. **Lock** the units that have an order. From here on the session refuses every command for them.
+3. **Lock** the units that have an order. From here on the session refuses every command for them. A unit that is aboard a boat is the
+   exception: it is not locked, so that the boat stays free to land it, and its order applies from then on.
 4. **Play on.** The central AI makes its plan and runs its modules exactly as today, as far as the directive allows. So a side whose soldiers
-   all hold a wall can still build and train. A unit trained this turn gets its order next turn.
+   all hold a wall can still build and train, and on a side with an economy its farmers and architects keep working unless an order names
+   their group (D-54). A unit trained this turn gets its order next turn; an armed one does nothing until then where `otherwise` is not Free.
 
 One shortcut saves time in missions: when every unit of a side is taken by orders, or by an `otherwise` that is not Free, and the side has no
 economy and no diplomacy either, step 4 is left out. There is no half shortcut (fighting modules only): that would be a decision inside the brain,
@@ -308,6 +311,9 @@ the combat autopilot both go through it. No brain has to know orders or locks, s
 | `Free()` | No order: the central AI decides. As an order it frees a group early. | new |
 
 - For each unit the **first** order of the list that applies counts. Order of the list = priority, as today.
+- On a side with an economy a unit without a weapon (farmer, architect) is only under an order that names its group: neither the quiet start,
+  nor `otherwise`, nor an order for the whole side holds it (D-54). On a side without an economy such units are ordered like any other.
+- While `otherwise` is not `Free`, an armed unit trained in this turn does nothing: it is under its order from the next turn on (D-53).
 - A unit under an order fights with the same target choice as a free unit, but does not follow the habits that belong to free
   play: it does not go home when wounded, does not wait for reinforcements and does not avoid towers. A tower in its reach is a target,
   also when the army cannot bring it down or a comrade could take it over (a free unit then holds its fire).
@@ -329,9 +335,25 @@ The orders differ in four values only. So there is **one** executor and a table,
 | Protect | tiles around the ward | within `reach` of it | everything reachable from there | follows the ward |
 
 Special kinds of units follow the table with the rules they have today (they must not get lost, see 21.3): unarmed carts only
-march; aircraft fly a strike under Assault and else keep one patrol over their base; ships that are ordered onto land take the
-nearest water they can fire from; units aboard a boat wait. When the ward of `Protect` is gone, the order no longer applies and the
-next one counts.
+march; aircraft fly a strike under Assault and else keep one patrol over their base; a ship under Assault takes the
+nearest water it can fire from; units aboard a boat wait. When the ward of `Protect` is gone, the order no longer applies and the
+next one counts. Units of the quiet start hold their fire; a fighter still patrols over its base, which only answers what the player
+flies.
+
+`expansion` is always false for a directed side: it founds no city (R-08), and its brief has no field for it.
+
+As built (`orders/order_executor.dart`): units act in the order of the state's list. A unit on its way (`Hold`, `Protect`) strikes from where it stands
+or from a permitted tile, then marches, then may strike from where it arrived. An ordered unit takes every tower in reach and leaves none to a comrade: a ranged unit shoots a
+building in breach too, which a free one leaves to a melee unit.
+A unit with a way ahead passes walls by; a wall counts only when it bars the way (the breach `March` names) or when the unit stands at its goal with
+nothing else to strike (D-55). Gas never strikes a building, under an order or not. Ships take the nearest water they can fire from only under
+`Assault`; `Hold`, `Advance` and `Flee` need an area with water for a ship (as in the script). A missile in its silo does nothing under an order: whoever
+wants it fired leaves its group under `Free()`.
+An unarmed unit marches under `Hold`, `Advance`, `Flee` and `Protect` and does nothing under `Stand` and `Assault`.
+
+Where a directed side differs from a side of the script, on purpose: target and tile are weighed (`Engagement`) instead of the first target in reach
+being taken from the own tile; a unit may step to strike as its order allows (`Hold` inside its area and leash, `Advance` and `Assault` anywhere,
+`Protect` within reach of the ward); `Protect` without a living ward does not fall back to a role (21.3).
 
 #### 6.2.3 While, until, quiet start, release: one latch
 
@@ -364,6 +386,9 @@ The **quiet start** thus has no code of its own in the AI: while it lasts, `othe
 
 Conditions are checked after every command and at the end of a round, as today. A side that is attacked in the player's turn
 therefore reacts in the same round.
+
+The triggers the engine adds are made by `ImpliedTriggers` when the mission is registered; `ObjectiveLibrary` keeps them beside the definition, so
+`Objectives.triggers` holds only what the mission wrote down. A trigger of a mission may not use the names `until:` and `quiet:`.
 
 #### 6.2.4 What a mission sets for a side
 
@@ -495,11 +520,11 @@ This is the subject of the whole concept. What changes for whom:
 | Case | Rule |
 |---|---|
 | Fog missions (10) | A directed side sees the whole map (`Perception.conceal(real, player, real)`): stealth units stay hidden. The player's fog is untouched. This is the session's own parameter `ignoresFog`. The existing static switch `PerceptionTracker.seesAll` is something else (a static set of players for tools, which shows stealth units too) and stays a tool for simulations. |
-| Ordered unit in a group or on a ship | The lock looks at cargo and at aircraft on a carrier, as `CombatSession` does: a ship with an ordered passenger is locked too. |
+| Ordered unit in a group or on a ship | The lock looks at cargo and at aircraft on a carrier, as `CombatSession` does. An ordered unit that is aboard is the exception: it waits and is not locked, so that the boat can land it, and its order applies from then on. The player's reserved units stay locked, aboard or not. |
 | Unit with an order dies, is captured or joins later (spawn) | Orders name groups, not units: resolved anew each turn. |
 | Two orders with the same `id` | Refused by a test over all missions, and by an assertion when the mission is registered. |
 | Order edited after a release | Allowed as long as ids stay. Another map needs a new mission id, as today. |
-| Running game of a mission that has been converted since | Refused with the message that exists ("This mission was rebuilt ..."): the roles in the save (`seats`) are not those of the mission (D-18). One function, `Campaign.isOutdated(savedScenario)`, answers it for both places that ask: the load, and the clean-up of automatic saves, which must not throw such a save away (`SaveGameService._isNoLongerLoadable`; it reads saves of missions with directed sides once, because the list entry does not name the roles). |
+| Running game of a mission that has been converted since | Refused with the message that exists ("This mission was rebuilt ..."): a side is directed in the save (`seats`) and not in the mission, or the other way round (D-18). Only this difference counts: a role changed from `guard` to `assault` in an older release must not refuse a save that loads today. One function, `Campaign.isOutdated(savedScenario)`, answers it for both places that ask: the load, and the clean-up of automatic saves, which must not throw such a save away (`SaveGameService._isNoLongerLoadable`). The clean-up does not read the save: the list entry of a game with directed sides says so (`directed`), and no older entry can belong to one. |
 | `until` or quiet start that is already true at the start | Refused by a test over all missions (6.2.3). A negative condition about a group that has not appeared yet is the usual cause. |
 | Side changes sides (`ChangeSide`, five missions) | Only who is its enemy changes: the units keep their owner, the side keeps its seat, its orders and its brief. A side that turns against the player beside the player's units ends its quiet start at once (`EnemyNear`). |
 | Directed side with an economy | `Locks` of a mission close technologies, units and buildings for the player's side only. A side that may build and research gets its limits from the technologies and stocks the mission gives it; test it in the pilot (only 5 script sides own a city, among them the pilot `alexander_05`). |
@@ -590,7 +615,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-20 | 2026-12-28 | The change for sides without a city applies to directed sides only (`fieldArmy`). | The free game then does not change at all, and needs no tournament. A rival of the free game that has lost its last city plays on as today. | Decided (owner, after Q-09) |
 | D-21 | 2026-12-28 | Directed sides play Medium, Hard or Very hard. A test over all missions refuses the others. | Narrows D-07. Measured: the two lower levels ignore an enemy beside them in more than half of the turns when they own no building (6.5). The Adaptive AI has never been trained on such a game. | Superseded by D-30 |
 | D-22 | 2026-12-28 | A directed side has no economy by default and never founds a city. | Faithful to today and to D-06: the central AI would otherwise train settlers and expand, on 99,999 food. | Proposed |
-| D-23 | 2026-12-28 | Units of the quiet start hold their fire. | D-04: the enemy does not open the battle. Without this, ranged units would fire first where armies start close together. | Proposed |
+| D-23 | 2026-12-28 | Units of the quiet start hold their fire; a fighter still patrols over its base, which only answers what the player flies. | D-04: the enemy does not open the battle. Without this, ranged units would fire first where armies start close together. | Proposed |
 | D-24 | 2026-12-28 | `MapScan` (steps towards a place) and the question "is this tile flooded" become rules of the engine. | Three autopilots of the app use them (harvest, march, worker), and `MapScan` imports nothing of the AI already. | Proposed |
 | D-25 | 2026-12-28 | Two tracks with a Go of their own: A, one AI for all missions; B, the AI as a package. B is decided after the pilot, with everything that only serves it (port, settings, cuts). | The pilot answers whether the idea works in play and needs of B nothing but the one parameter in `neural/` (Q-01). The package brings nothing the player sees. Files still move only once. | Superseded by D-26 |
 | D-26 | 2026-12-28 | One line of work: the package first, then the missions. The owner plays the finished whole at the end; there are no trial builds before. | Owner. Nothing is built twice, the large move can be proved to change nothing, and after it there is a clean place to stop (table in 16). | Decided (owner) |
@@ -620,6 +645,9 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-50 | 2026-12-29 | Layers and kinds are one thing: `dials` → `perception` → `analysis` → `memory` → `planning` → `session` → `actions` → `modules` → `orders` → `agents` → `learning` (11.1). Inside `modules/` eight topics, no `combat/` and `empire/` above them. | Architecture review, recounted by the coordinator: with whole files as they are no import points upwards. The session stands above everything that judges, so "who judges cannot command" is a matter of imports and needs no search in the text. `actions/` gives orders and modules the same small acts, so `orders/` needs no module. | Decided (coordinator) |
 | D-51 | 2026-12-29 | The engine opens the session of a turn and hands it to the port: `playTurn(PlayerSession session, AiSetting setting)`. The class (today `AgentSession`) and later the lock live in `ports/`, beside `ComputerRound`, which catches a player that throws. | Architecture review: before, the port gave back any state, and "only commands change the game" was a rule of another package. Now the type says it, the owner's "the same interface for the AI and me" is true by construction, and a bot or a language model needs nothing of `game_ai`. Cheap before the move, dear after it. | Decided (coordinator) |
 | D-52 | 2026-12-29 | The code is brought to the rules of the kinds in a pull request of its own after the move (3B in 16): one context of the turn, one base for the modules, one list of steps. What is **not** done, and why, stands in 11.1. | Architecture review. The two sessions would otherwise build the orders on the old shape. | Decided (coordinator) |
+| D-53 | 2026-12-29 | While a side is not free otherwise, an armed unit trained in this turn does nothing until the next one. | Else it acts under no order: in the quiet start fresh archers shot down the army of the player. | Decided (coordinator) |
+| D-54 | 2026-12-29 | On a side with an economy a unit without a weapon is only under an order that names its group. | Else the quiet start and `otherwise` stop every harvest and building, which 6.1 promises such a side. | Decided (coordinator) |
+| D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -799,7 +827,7 @@ packages/game_ai/
       memory/         ai_memory  air_intel  fort_memory  (hunt, planner, stealth sightings)
       planning/       ai_threat  idle_army  doctrine -> doctrine_chooser  ai_plan  (purchase_guard)
       session/        combat_session  player_agent  ai_timing  (turn_context, ai_directive)
-      actions/        build_helper  upgrade_batch, until it is a rule (D-31)  (engagement, march)
+      actions/        build_helper  march  (engagement)
       modules/        (ai_module, the base)
         army/         military_module  front_builder  siege_module
         sea_air/      fleet_module  air_module  carrier_module
@@ -896,13 +924,13 @@ final class Step {
 |---|---|---|---|
 | `Engagement` | actions | "Strike the best target this unit can reach", and among which targets, from which tiles. Target choice, tile choice, command. | the target search of `MilitaryModule._engage` with its helpers; `MilitaryModule` calls it too |
 | `March` | actions | "Get this unit towards a place whatever is in the way": breach a wall, take passages, sail to water it can fire from. The marching code of the script AI, moved without a change but for one parameter, the state it looks at (the script AI hands in the real one, the executor the session's, or a directed side would see stealth units): next target or a breach when there is no way, farthest step the game accepts. The script AI calls it too until it goes, so missions that are not converted play on move for move and the code exists once from the start. It shares the search for ways (`PathFinder`) with the central AI, not its steps (`MapScan.stepToward` walks to the nearest tile instead). | the marching parts of the script AI |
-| `DirectedTurn` | orders | `play(agent, session, directive)`: locks reserved units, runs the executor, locks ordered units, calls the brain. The executor runs in a window of its own in which routes are remembered (`PathFinder.memoize`, `AiView.forgetLists`); the brain keeps its own, as today, so it never uses a route from before the executor's strikes. Without orders and reserved units it only calls the brain. | the start of `RuleBasedAgent.playTurn`, `CombatRunner` |
+| `DirectedTurn` | orders | `play(agent, session, directive, dials:)` (the dials of the level, which the executor chooses targets with): locks reserved units, runs the executor, locks ordered units, calls the brain. The executor runs in a window of its own in which routes are remembered (`PathFinder.memoize`, `AiView.forgetLists`); the brain keeps its own, as today, so it never uses a route from before the executor's strikes. Without orders and reserved units it only calls the brain. | the start of `RuleBasedAgent.playTurn`, `CombatRunner` |
 | `OrderExecutor` | orders | The table of 6.2.2: chooses goal and limits, calls the two above | replaces `ScriptedAgent` |
 | `DirectiveReader` | orders | State → `AiDirective` for free game and mission | new |
 | `UnitLock` | engine, `ports/` | Knows for each command which units it moves (with cargo and carriers) and refuses it when one is locked. Filled from the directive: `reserved` at the start of the turn, the ordered units after the executor has run. So the executor needs no special right, and `CombatSession` keeps no list of its own. | taken out of `CombatSession` |
 | `CentralPlayers` | agents | Implements the port: one turn of one player; agents and their memory, errors, log | `TurnOrchestrator`. The class keeps that name until stage 3, because two files of `neural/` use it; this document says `CentralPlayers` throughout |
 | `AiInsight` | agents | What a screen may ask about a computer player: forecast of an answer, present style. `AiInsight.of(players)` takes the port and answers "not known" when somebody else than `CentralPlayers` fills it. | `DiplomacyModule.prognosis`, `ruleAgents` |
-| `OrderRules` | engine, `rules/objectives/` | State → which behaviour applies to which unit | `ScriptedAgent._orders` |
+| `OrderRules` | engine, `rules/objectives/` | State → which behaviour applies to which unit; lists only units under an order, a free one is not in it | `ScriptedAgent._orders` |
 | `ComputerRound` | engine, `ports/` | The round of the computer players: order, who is skipped, start of each turn (D-32) | `TurnOrchestrator.runAiPlayersSteps` |
 | `SideBrief` | engine, `rules/objectives/` | Parameters of a directed side | new |
 | `SideStruck`, `EnemyNear` | engine, `rules/objectives/conditions.dart` | The two conditions of the quiet start; missions may use them too | `GroupStruck`, `Units` as patterns |
@@ -934,7 +962,9 @@ final class Engagement {
   searches for a tile (`MapScan.tileToAttackFrom`, `Tactics.standFor`) already take a filter of forbidden tiles (`danger`); `mayStand` goes
   in there, and nothing changes in them. The rule that siege units spare a breached tower for a comrade counts for free units only: the
   comrade may be under an order.
-- What the module keeps for itself (`_struck`, `_stack`, grids of the last lists) stays there; `Struck` tells it what happened.
+- What the module keeps of its own turn (`_struck`, `_stack`) stays there; `Struck` (none, refused, hit) tells it what happened. The grids of the last
+  lists and the battlefield arithmetic (`Tactics`, which the module also asks to keep a unit out of reach) are used by the strike, so they live in
+  `Engagement`.
 
 It is a move plus one branch the free game never takes, not a pure move. The slice needs the determinism check **and** the check of the speed (N-04),
 because this is one of the hottest places of the AI. `MilitaryModule` and `OrderExecutor` then differ in *which* targets and tiles they
@@ -1027,10 +1057,14 @@ what it sees.)
 | `MoveUnit` | the unit, its cargo, aircraft based on it |
 | `Attack`, `Harvest`, `FoundCity`, `BuildWithUnit`, `BuildOnWater`, `UpgradeUnit`, `LayMine`, `Demolish`, `StealTechnology` (the spy) | the unit and its cargo |
 | `Embark` | the unit, its cargo, the boat and who is aboard already |
-| `Disembark` | the unit |
+| `Disembark` | the unit (and, as for every unit aboard, its boat) |
 | `AirAttack`, `AirLift` | all aircraft, escorts and passengers |
 | `AirScout`, `AirPatrol`, `AirRelocate`, `AirJump` | the aircraft |
 | all others (buildings, research, treaties, ...) | none |
+
+Every named unit counts with its group: what it carries and the boat it is aboard. So a free passenger does not step off a locked boat, as on
+autopilot today. The computation of several upgrades at once is `UpgradeBatch` in `commands/`; it writes into a session through `UpgradeHost`,
+and a session with a `send` of its own gets one command for each.
 
 Two things, not one: `actorOf(command)` names the single unit that acts, exactly the cases `executeCommand` has today (it refuses them for a unit
 aboard a boat, so `Disembark` must not be added there). The lock takes its single-unit rows from it and has the rows with several units and aircraft
@@ -1842,7 +1876,7 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port, 2e session | 2b levels and styles, then 2d inside of the AI; 3a screens last | **done** ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
 | 3 The move | 3b, 3c | all | – | **done** ([902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902)) |
 | 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | **done** ([903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903)) |
-| 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | open |
+| 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | **done** ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
 | 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | open |
 | 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
@@ -2172,6 +2206,47 @@ the three pilots are fog missions; units of the quiet start still struck what th
 calls the target search of `MilitaryModule` as it is, without permitted tiles, and holds ordered units back with a leash of its own; the model
 solutions are written against the script AI and break easily, so a lost one does not always mean an unfair mission; nobody has played it.
 
+#### The same with the finished code
+
+Run again on 2026-12-29 with the executor, the lock, the full view of a directed side and `fieldArmy` as built: a throw-away change (never
+committed) turns every `scripted(...)` side into `directed(...)`, `quietRounds: 8`, `near: 5`, `guard` → `otherwise: Free()`, `assault` →
+`otherwise: Assault()`, orders unchanged. The second column does the same with `guard` → `otherwise: Stand()`. Tool:
+`packages/game_scenarios/tool/mission_report.dart`. Results: [`trial2_free.csv`](analysis/trial2_free.csv),
+[`trial2_stand.csv`](analysis/trial2_stand.csv), by chapter [`trial2_chapters.csv`](analysis/trial2_chapters.csv); the script AI on the same code,
+[`trial2_today.csv`](analysis/trial2_today.csv), differs from `missions_before.csv` in four lines of `foundations_07` and `_10` only. That is no fault: since step 2c the
+round reads level **and** style from the state; before, the bot of the tool passed over the style of these two missions (the only ones with `style:`),
+which the game itself never did.
+
+| | Script AI | `guard` free | `guard` stands |
+|---|---|---|---|
+| Model solution wins / same or better / fewer stars / loses | 100 / 100 / 0 / 0 | 59 / 33 / 26 / 41 | 70 / 47 / 23 / 30 |
+| Blunt attacker wins | 27 | 18 | 20 |
+| Idle first hurt by round 8 / 9–15 / 16+ / never | 26 / 12 / 10 / 52 | 20 / 26 / 24 / 30 | 15 / 24 / 11 / 50 |
+| Turns beside an enemy without any attack | 182 of 4,788 | 91 of 4,852 | 180 of 4,707 |
+| Units of enemy sides never given a command | 2,623 of 10,355 | 1,069 of 10,254 | 2,673 of 10,309 |
+
+- No agent error in any game; two runs give the same files (but for the time column).
+- A game saved and loaded in the middle gives the same directives: 2,054 loads in all 300 games, no difference.
+- Time of one turn of one side, on one machine: 0.47 ms with the script AI, 0.69 ms directed (longest 77 and 67 ms).
+- The ten fog missions, the full view for the first time, model solution with `guard` free: same stars in `hannibal_08` and `varga_08`; 2 of 3 in
+  `alexander_05`, `varga_03`, `_05`, `_06`; lost in `foch_05`, `ike_09`, `varga_01b`, `_04`. With `guard` standing, `alexander_05` and `foch_05` keep
+  3 stars too.
+- The idle player wins only in `foundations_03` (round 17), as in the first trial: it needs an order.
+- A free side without a city on Medium does not attack of its own accord before round 25 (6.3). In 9 missions the model solution ends before that
+  round with an enemy side that never moved or struck (script AI: 7). In 60 rounds against the idle player, 54 missions have a side that never does
+  (script AI: 69).
+- Found by the trial and repaired before these figures: a ranged unit under an order left a building in breach to a melee unit that never came.
+- Not repaired, and the same in the free game: a unit of the central AI takes the best target it knows first and then a tile for it; when there is no
+  tile, it does not strike at all, although a weaker enemy stands beside it, and its stack copies that. At the end of a side's turn a free unit could
+  still have struck 607 times (script AI: 26, all in the rival of `foundations_10`); ordered units 2 times. It shows in the free game too; changing it
+  changes every free game.
+
+**Right without any adaptation** (model solution with the same or more stars, the idle player does not win, the blunt one only where it already did):
+
+- Both variants (27), where pull requests 6 and 7 start: `foundations_01`, `foundations_02`, `foundations_04`, `foundations_05`, `foundations_07`, `foundations_09`, `foundations_10`, `alexander_08`, `alexander_10`, `hannibal_02`, `hannibal_03`, `hannibal_07`, `hannibal_08`, `hannibal_09`, `caesar_19`, `genghis_02`, `genghis_10`, `frederick_05`, `frederick_07`, `frederick_10`, `foch_04`, `ike_07`, `ike_10`, `varga_02`, `varga_07`, `varga_08`, `varga_09`.
+- `guard` free only (5): `alexander_06`, `caesar_05`, `caesar_07`, `caesar_10`, `foch_10`.
+- `guard` standing only (19): `foundations_06`, `foundations_08`, `alexander_04`, `alexander_05`, `alexander_07`, `alexander_09`, `hannibal_01`, `hannibal_05`, `caesar_03`, `caesar_06`, `caesar_09`, `genghis_01`, `genghis_06`, `napoleon_07`, `napoleon_08`, `foch_05`, `foch_06`, `ike_05`, `varga_10`.
+
 ### 21.2 Checked and not checked
 
 - Checked by script: all counts in 2.1, layers and cuts (11.1), trial figures (21.1). Single figures of earlier runs are in
@@ -2188,7 +2263,7 @@ solutions are written against the script AI and break easily, so a lost one does
 | Each unit finds its own wall to breach | `findBreach` per unit | `March` |
 | Ships ordered onto land take water they can fire from | `_firingWater` | `March` |
 | Aircraft: one patrol per base, strike under Assault, rest when badly damaged | `_fly`, `_strikeByAir` | executor |
-| Protect without a living ward falls back | to the role of the side | the order no longer applies, so the next one or `otherwise` counts (a wanted change: there is no role any more) |
+| Protect without a living ward falls back | to the role of the side | on a side with a brief the order no longer applies, so the next one or `otherwise` counts (a wanted change); a side of the script AI keeps falling back to its role until stage 8 |
 | Orders are read once per turn | `_orders` | `OrderRules`, called once |
 | Units aboard are left alone | `isEmbarked` | executor and lock |
 

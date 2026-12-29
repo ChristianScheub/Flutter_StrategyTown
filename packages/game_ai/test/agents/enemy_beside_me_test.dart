@@ -56,28 +56,33 @@ GameState world({
 }
 
 /// The attacks and moves of a computer player in one turn.
-class Watched extends PlayerSession {
-  Watched(super.real, super.playerId);
+/// A session that writes down the commands that went through ([Watched.given]).
+PlayerSession watched(GameState real, String playerId) {
   final given = <GameCommand>[];
-
-  @override
-  ActionResult issue(GameCommand command) {
-    final result = super.issue(command);
+  final session = PlayerSession(real, playerId, send: (session, command) {
+    final result = PlayerSession.usualSend(session, command);
     if (result.ok) given.add(command);
     return result;
-  }
+  });
+  _given[session] = given;
+  return session;
+}
 
+final _given = Expando<List<GameCommand>>();
+
+extension Watched on PlayerSession {
+  List<GameCommand> get given => _given[this]!;
   Set<Position> get attacked => {for (final c in given) if (c is Attack) c.target};
 }
 
 /// [rounds] turns of a computer player with [profile], the enemy standing still; the last turn is given back.
-Watched play(GameState start, AiProfile profile, {int rounds = 1}) {
+PlayerSession play(GameState start, AiProfile profile, {int rounds = 1}) {
   final agent = RuleBasedAgent(profile: profile);
   var state = start;
-  late Watched turn;
+  late PlayerSession turn;
   for (var i = 0; i < rounds; i++) {
-    turn = Watched(state, me);
-    agent.playTurn(turn);
+    turn = watched(state, me);
+    agent.playTurn(turn, AiDirective.free);
     state = turn.real.copyWith(
       turn: turn.real.turn + 1,
       units: [for (final u in turn.real.units) u.ownerID == me ? u.copyWith(actionsLeft: u.maxActions) : u],

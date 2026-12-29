@@ -34,7 +34,6 @@ import '../planning/ai_plan.dart';
 import '../planning/purchase_guard.dart';
 import '../planning/turn_dials.dart';
 import '../session/ai_directive.dart';
-import '../session/combat_session.dart';
 import '../session/player_agent.dart';
 import '../session/turn_context.dart';
 import '../session/turn_step.dart';
@@ -68,14 +67,14 @@ class RuleBasedAgent implements PlayerAgent {
   AiPhase lastPhase = AiPhase.found;
 
   @override
-  void playTurn(PlayerSession session) {
+  void playTurn(PlayerSession session, AiDirective directive) {
     // Old lists of the turns before are not held on to.
     AiView.forgetLists();
     // Routes are remembered for this turn only.
     PathFinder.clearMemo();
     PathFinder.memoize = true;
     try {
-      _playTurn(session);
+      _playTurn(session, directive);
     } finally {
       session.allowsPurchase = null;
       PathFinder.memoize = false;
@@ -83,10 +82,7 @@ class RuleBasedAgent implements PlayerAgent {
     }
   }
 
-  void _playTurn(PlayerSession session) {
-    final directive = session is CombatSession
-        ? AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly)
-        : AiDirective.free;
+  void _playTurn(PlayerSession session, AiDirective directive) {
     _memory.forgetMissing(session.state.units);
     AiView.visionBonus[session.playerId] = session.levelSight ? profile.handicap.visionBonus : 0;
     // Everything the modules of this turn work with.
@@ -137,7 +133,10 @@ class RuleBasedAgent implements PlayerAgent {
       // A captured capital: name another one as soon as it can be paid for.
       Step('capital', needs: Needs.economy, timed: false, () => CapitalModule(t).run()),
       Step('plan', () {
-        final decided = AiPlan.decide(t.view, _memory, effective);
+        final decided = AiPlan.decide(t.view, _memory, effective,
+            fieldArmy: directive.fieldArmy,
+            // A side that builds but founds no city. (Without an economy nothing is trained, and the plan stays as it was.)
+            mayExpand: directive.expansion || !directive.economy);
         // "AI defends" of the Combat AI: the same reading of the game, but no campaign.
         t.plan = directive.defendOnly
             ? decided.defendingOnly(threatened: t.view.homeThreats(7).isNotEmpty)

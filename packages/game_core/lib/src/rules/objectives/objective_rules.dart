@@ -109,7 +109,7 @@ abstract final class ObjectiveRules {
           fire(trigger);
         }
       }
-      for (final trigger in [...stage.triggers, ...mission.triggers]) {
+      for (final trigger in [...stage.triggers, ...mission.triggers, ...ObjectiveLibrary.impliedOf(state.scenario!.id)]) {
         if (progress().fired.contains(trigger.id) || progress().due.containsKey(trigger.id) || !trigger.when.holds(view())) {
           continue;
         }

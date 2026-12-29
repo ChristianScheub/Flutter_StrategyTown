@@ -58,7 +58,7 @@ bool breaksThrough(List<Building> walls, List<Unit> army, {bool Function(Positio
       for (final e in state.playerManager.players.entries) e.key: e.value.copyWith(resources: rich),
     }));
     final session = PlayerSession(state, 'a');
-    agent.playTurn(session);
+    agent.playTurn(session, AiDirective.free);
     state = session.real;
     if (state.buildings.where((b) => watchedIds.contains(b.id)).length < watchedIds.length) return true;
     do {

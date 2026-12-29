@@ -1,6 +1,5 @@
 import 'package:game_core/ai_support.dart';
 
-import '../../actions/upgrade_batch.dart';
 import '../../dials/ai_profile.dart';
 import '../../perception/ai_view.dart';
 import '../../planning/ai_plan.dart';

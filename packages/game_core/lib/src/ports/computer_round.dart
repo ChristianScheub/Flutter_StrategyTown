@@ -3,6 +3,7 @@ import '../commands/game_command.dart';
 import '../models/ai/ai_setting.dart';
 import '../models/engine_log.dart';
 import '../models/game/game_state.dart';
+import '../models/game/objective_state.dart';
 import '../rules/air/air_orders.dart';
 import 'computer_players.dart';
 import 'missing_computer_players.dart';
@@ -40,7 +41,8 @@ abstract final class ComputerRound {
   /// One turn of [id]: opens its session, asks [players] to play it and returns the game after it. A player that throws
   /// never blocks the round for everyone else: what it has done so far stays. Only a missing installation throws.
   static GameState turn(GameState state, ComputerPlayers players, String id, AiSetting setting) {
-    final session = PlayerSession(state, id);
+    // A side its mission directs plays without fog.
+    final session = PlayerSession(state, id, ignoresFog: state.scenario?.seats[id] == SeatRole.directed);
     try {
       players.playTurn(session, setting);
     } catch (e, st) {

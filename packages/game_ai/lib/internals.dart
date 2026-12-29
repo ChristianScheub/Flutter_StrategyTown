@@ -3,7 +3,8 @@
 library;
 
 export 'src/actions/build_helper.dart';
-export 'src/actions/upgrade_batch.dart';
+export 'src/actions/engagement.dart';
+export 'src/actions/march.dart';
 export 'src/agents/ai_forecast.dart';
 export 'src/agents/ai_insight.dart';
 export 'src/agents/central_ai.dart';
@@ -71,6 +72,9 @@ export 'src/modules/safety/passage_exit.dart';
 export 'src/modules/sea_air/air_module.dart';
 export 'src/modules/sea_air/carrier_module.dart';
 export 'src/modules/sea_air/fleet_module.dart';
+export 'src/orders/directed_turn.dart';
+export 'src/orders/directive_reader.dart';
+export 'src/orders/order_executor.dart';
 export 'src/orders/scripted_agents.dart';
 export 'src/perception/ai_view.dart';
 export 'src/perception/grid/cell_index.dart';

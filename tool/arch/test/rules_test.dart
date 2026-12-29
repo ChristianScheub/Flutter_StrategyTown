@@ -261,9 +261,7 @@ void main() {
   });
 
   test('a computer player that moves past the session', () {
-    List<String> news(String source) => run(aiOwnMoves, {'$ai/agents/a.dart': source})
-        .where((l) => !l.startsWith('aiStateWriters names'))
-        .toList();
+    List<String> news(String source) => run(aiOwnMoves, {'$ai/agents/a.dart': source});
     expect(news('void f(S s) { if (s.real == s.state) return; final state = s.state; }'), isEmpty);
     for (final code in [
       'var a = executeCommand(s, c);',
@@ -274,7 +272,6 @@ void main() {
     ]) {
       expect(news(code), hasLength(1), reason: code);
     }
-    expect(run(aiOwnMoves, {}), contains(contains('upgrade_batch.dart, which writes nothing')));
   });
 
   test('a screen, the backend API and a service that import the computer players', () {

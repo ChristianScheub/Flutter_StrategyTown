@@ -1,6 +1,6 @@
 import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/testing/covert.dart' show Recording, me, other, pos, unit, world;
+import 'package:game_core/testing/covert.dart' show Issued, me, other, pos, recording, unit, world;
 import 'package:game_core/testing/covert_crossing.dart' as border;
 import 'package:game_core/testing/cyber.dart' as lab;
 import 'package:game_core/testing/espionage.dart' show setupSpy;
@@ -15,7 +15,7 @@ void main() {
   test('ordinary Hard can use spies, combat orders cannot', () {
     final spy = border.unit(UnitType.spy, -5, 0, border.me);
     for (final combat in [false, true]) {
-      final s = Recording(setupSpy(spy), border.me);
+      final s = recording(setupSpy(spy), border.me);
       CovertModule(TurnContext.forPlan(s, AiMemory(), planOf(s, ArsenalSkill.advanced)))
           .run(combatOnly: combat);
       expect(s.real.researchOf(border.me).completed.contains('tools'), !combat);
@@ -31,7 +31,7 @@ void main() {
         Building.create(BuildingType.missileSilo, pos(54, 0), ownerID: lab.me);
     final state = base.copyWith(buildings: [...base.buildings, silo]);
     for (final combat in [false, true]) {
-      final s = Recording(state, lab.me);
+      final s = recording(state, lab.me);
       StrikeModule(TurnContext.forPlan(s, AiMemory(), lab.planOf(state, AiDifficulty.hardRules)))
           .run(combatOnly: combat);
       expect(s.issued.whereType<TrainUnit>().isNotEmpty, !combat);
@@ -67,7 +67,7 @@ void main() {
         ])),
         [sub.id]);
     for (final combat in [false, true]) {
-      final s = Recording(game, me);
+      final s = recording(game, me);
       final mem = AiMemory();
       final plan = planOf(s, ArsenalSkill.advanced);
       CovertModule(TurnContext.forPlan(s, mem, plan)).note();
@@ -80,11 +80,11 @@ void main() {
       live = result.state;
       return result;
     }, {});
-    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session);
+    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session.session, AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly));
     expect(AiView.visionBonus[me], 0);
     expect(session.accepted.containsKey('trainUnit'), isFalse);
-    final full = Recording(game, me);
-    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(full);
+    final full = recording(game, me);
+    RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(full, AiDirective.free);
     expect(full.issued.whereType<TrainUnit>(), isNotEmpty);
   });
 
@@ -102,7 +102,7 @@ void main() {
     }, {held.id});
     session.issue(Embark(me, squad.id, ship.id));
     expect(sent, isEmpty);
-    session.move(squad.id, pos(-1, 0), covert: true);
+    session.session.move(squad.id, pos(-1, 0), covert: true);
     expect((sent.single as MoveUnit).covert, isFalse);
   });
 }

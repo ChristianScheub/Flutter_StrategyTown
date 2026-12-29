@@ -6,7 +6,10 @@ import '../../models/map/position.dart';
 import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../city_area.dart';
+import '../diplomacy_rules.dart';
+import '../fog_of_war.dart';
 import '../income_statement.dart';
+import '../stealth_rules.dart';
 import '../territory.dart';
 import 'objectives.dart';
 
@@ -171,6 +174,46 @@ final class GroupStruck implements Condition {
       alive++;
     }
     return alive < ids.length;
+  }
+}
+
+/// A unit or building of [side] is wounded, damaged or has been lost. Healing and repair take the first two back: what
+/// should stay true fires a trigger.
+final class SideStruck implements Condition {
+  const SideStruck(this.side);
+  final String side;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final owner = playerOfSide(view, side);
+    return (view.progress.lost[owner]?.isNotEmpty ?? false) ||
+        view.state.units.any((u) => u.ownerID == owner && u.currentHealth < u.maxHealth) ||
+        view.state.buildings.any((b) => b.ownerID == owner && b.currentHealth < b.maxHealth);
+  }
+}
+
+/// A unit at war with [side], and not hidden from it by stealth, stands within [tiles] tiles (|dx| + |dy|) of one of
+/// its units. It does not matter who came closer.
+final class EnemyNear implements Condition {
+  const EnemyNear(this.side, this.tiles);
+  final String side;
+  final int tiles;
+
+  @override
+  bool holds(ObjectiveView view) {
+    final state = view.state;
+    final owner = playerOfSide(view, side);
+    final mine = [for (final u in state.units) if (u.ownerID == owner) u.position];
+    if (mine.isEmpty) return false;
+    Set<String>? sight;
+    for (final u in state.units) {
+      if (u.ownerID == owner || !DiplomacyRules.atWar(state, owner, u.ownerID)) continue;
+      final at = u.position;
+      if (!mine.any((p) => p.manhattanDistance(at) <= tiles)) continue;
+      // (asked only for an enemy that is close enough: most are far away)
+      if (!StealthRules.isConcealed(state, u, sight ??= Vision.sideOf(state, owner))) return true;
+    }
+    return false;
   }
 }
 

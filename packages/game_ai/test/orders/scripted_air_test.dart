@@ -21,7 +21,7 @@ Unit unit(UnitType t, int x, int y, [String owner = me]) => UnitFactory.createUn
 
 GameState played(GameState state, SeatRole role) {
   final session = PlayerSession(state, me);
-  scriptedAgentFor(role).playTurn(session);
+  scriptedAgentFor(role).playTurn(session, AiDirective.free);
   return session.real;
 }
 

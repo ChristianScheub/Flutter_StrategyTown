@@ -121,6 +121,32 @@ abstract final class Campaign {
   /// the two.
   static const Map<String, String> formerIds = {'caesar_05': 'caesar_20', 'varga_01b': 'varga_01'};
 
+  /// The players of [mission] that are directed (see `SeatRole.directed`): computer sides are numbered in the order of
+  /// the sides, as the start of the game does.
+  static Set<String> directedPlayers(Scenario mission) {
+    var ai = 0;
+    return {
+      for (final side in (mission.start as PlacedStart).sides)
+        if (side.seat.isAi)
+          if ((PlayerIds.ai(++ai), side.role) case (final id, SeatRole.directed)) id,
+    };
+  }
+
+  /// Whether [savedScenario] (the `scenario` of a saved game, as its JSON reads) is a game of a mission that has been
+  /// removed or rebuilt since: a side is directed in the save and not in the mission, or the other way round. Such a
+  /// save no longer loads: the script and the computer player do not play each other's sides.
+  static bool isOutdated(Object? savedScenario) {
+    if (savedScenario is! Map<String, dynamic> || savedScenario['objectives'] == null) return false;
+    final mission = byId(savedScenario['id'] as String);
+    if (mission == null) return true;
+    final saved = {
+      for (final MapEntry(:key, :value) in (savedScenario['seats'] as Map<String, dynamic>? ?? const {}).entries)
+        if (value == SeatRole.directed.name) key,
+    };
+    final now = directedPlayers(mission);
+    return saved.length != now.length || !saved.containsAll(now);
+  }
+
   /// The mission played after [id] in its chapter, or the first of the next chapter.
   static Scenario? after(String id) {
     final all = missions.toList();

@@ -15,7 +15,7 @@ import 'package:test/test.dart';
     }
     return result;
   }, const {}, defendOnly: defendOnly);
-  RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session);
+  RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(session.session, AiDirective.combat(reserved: session.reserved, defendOnly: session.defendOnly));
   return (state: live, orders: orders);
 }
 

@@ -1,6 +1,6 @@
 import 'package:game_ai/internals.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/testing/counter_picker.dart' show Recording, building, me, soldiers, unit, world;
+import 'package:game_core/testing/counter_picker.dart' show Trained, building, me, recording, soldiers, unit, world;
 import 'package:test/test.dart';
 
 void main() {
@@ -18,7 +18,7 @@ void main() {
             buildings: [building(BuildingType.harbour, 0, 0)],
             done: {'naval_aviation'},
           );
-          final session = Recording(state, me);
+          final session = recording(state, me);
           final mem = AiMemory();
           final plan = AiPlan.decide(AiView(session.state, me), mem, AiDifficulty.hard.profile.copyWith(arsenal: skill));
           FleetModule(TurnContext.forPlan(session, mem, plan)).run();

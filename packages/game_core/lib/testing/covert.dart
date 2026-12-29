@@ -34,14 +34,19 @@ GameState world({List<Unit> units = const [], List<Building> mine = const [], Se
   return war ? s.withEveryoneAtWar() : s;
 }
 
-/// The commands that the module issues, in order.
-class Recording extends PlayerSession {
-  final List<GameCommand> issued = [];
-  Recording(super.real, super.playerId);
-
-  @override
-  ActionResult issue(GameCommand command) {
+/// A session that writes down every command it is asked about ([Issued.issued]).
+PlayerSession recording(GameState real, String playerId) {
+  final issued = <GameCommand>[];
+  final session = PlayerSession(real, playerId, permits: (session, command) {
     issued.add(command);
-    return super.issue(command);
-  }
+    return PlayerSession.usualPermits(session, command);
+  });
+  _issued[session] = issued;
+  return session;
+}
+
+final _issued = Expando<List<GameCommand>>();
+
+extension Issued on PlayerSession {
+  List<GameCommand> get issued => _issued[this]!;
 }
