@@ -1,7 +1,7 @@
 import 'package:game_core/game_core.dart';
-// The AI's own check of a flood: a site the water reaches next is no site.
+// The engine's check of a flood: a site the water reaches next is no site.
 // ignore: implementation_imports
-import 'package:game_core/src/agents/rule_based/event_response.dart';
+import 'package:game_core/src/rules/event_report.dart';
 
 import 'auto_harvest_service.dart';
 import '../../l10n/app_texts.dart';
@@ -130,7 +130,7 @@ class AutoWorkerService {
         state.getBuildingAt(p) == null &&
         BuildRules.zoneError(state, playerId, type, p) == null &&
         !AutoHarvestService.inEnemyReach(p, enemies, state: state, viewer: unit.ownerID) &&
-        !EventResponse.floodSite(state, playerId, p);
+        !EventReport.floodSite(state, playerId, p);
 
     if (available(unit.position)) return unit.position;
     var previous = 0;

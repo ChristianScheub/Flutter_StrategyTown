@@ -9,6 +9,7 @@ import '../../models/resource/resource.dart';
 import '../../models/units/unit.dart';
 import '../../rules/build_rules.dart';
 import '../../rules/city_area.dart';
+import '../../rules/event_report.dart';
 import '../../rules/event_rules.dart';
 import '../../rules/path_finder.dart';
 import '../../rules/terrain_events.dart';
@@ -53,21 +54,9 @@ class EventResponse {
       state.eventFrequency.isOn &&
       (adopted.contains(name) ? AiExperiment.on(name) : AiExperiment.trial(player, name));
 
-  static final Map<String, (int, List<EventForecast>)> _reports = {};
-
-  /// The weather report of [player] this round (worked out once a round).
-  static List<EventForecast> report(GameState state, String player) {
-    final kept = _reports[player];
-    final key = state.turn ^ (state.map.seed << 12);
-    if (kept != null && kept.$1 == key) return kept.$2;
-    final r = EventRules.upcoming(state, player);
-    _reports[player] = (key, r);
-    return r;
-  }
-
   /// An event of [kind] that may still come (announced, not called off).
   static EventForecast? coming(GameState state, String player, EventKind kind) {
-    for (final f in report(state, player)) {
+    for (final f in EventReport.of(state, player)) {
       if (f.kind == kind && f.affected && (!f.certain || f.happens)) return f;
     }
     return null;
@@ -93,7 +82,7 @@ class EventResponse {
   /// next round would spoil (no granary), or the surplus of a rich harvest.
   static int extraSoldiers(GameState state, String player) {
     if (!on(state, player, 'evFood')) return 0;
-    for (final f in report(state, player)) {
+    for (final f in EventReport.of(state, player)) {
       if (f.kind != EventKind.drought || !f.certain || !f.happens || f.mild || !f.affected) continue;
       final spoil = EventRules.spoilEstimate(state, player);
       if (spoil >= 60) return (spoil ~/ 60).clamp(1, 4);
@@ -105,7 +94,7 @@ class EventResponse {
   /// The food the trainer keeps back may be spent when it would spoil anyway.
   static bool spendFood(GameState state, String player) {
     if (!on(state, player, 'evFood')) return false;
-    for (final f in report(state, player)) {
+    for (final f in EventReport.of(state, player)) {
       if (f.kind == EventKind.drought && f.certain && f.happens && !f.mild && f.affected) {
         return EventRules.spoilEstimate(state, player) > 0;
       }
@@ -115,30 +104,9 @@ class EventResponse {
 
   // ---- flood -----------------------------------------------------------------
 
-  static final Map<String, (int, Set<int>)> _flood = {};
-
-  /// Tiles an announced flood of [player] will cover (or covers now).
-  static Set<int> floodLand(GameState state, String player) {
-    final kept = _flood[player];
-    final key = state.turn ^ (state.map.seed << 12) ^ (state.buildings.length << 40);
-    if (kept != null && kept.$1 == key) return kept.$2;
-    final out = <int>{};
-    for (final f in report(state, player)) {
-      if (f.kind != EventKind.flood || !f.affected || (f.certain && !f.happens)) continue;
-      for (final (p, _) in TerrainEvents.planFor(state, player, f.start).tiles) {
-        out.add(TerrainEvents.key(p.x, p.y));
-      }
-    }
-    for (final c in state.events.terrain) {
-      if (c.kind == TerrainKind.flood) out.add(TerrainEvents.key(c.x, c.y));
-    }
-    _flood[player] = (key, out);
-    return out;
-  }
-
-  /// Whether a building of [player] at [p] would stand in the water soon.
+  /// [EventReport.floodSite], where [player] plays the answer at all.
   static bool floodSite(GameState state, String player, Position p) =>
-      on(state, player, 'evFlood') && floodLand(state, player).contains(TerrainEvents.key(p.x, p.y));
+      on(state, player, 'evFlood') && EventReport.floodSite(state, player, p);
 
   /// Farms: the fertile mud of a flood first.
   static bool mudFirst(GameState state, String player) =>
