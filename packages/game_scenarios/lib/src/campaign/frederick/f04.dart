@@ -21,7 +21,8 @@ final frederickSoor = mission(
       library(3, 14), house(3, 16), house(4, 17),
       unit(UnitType.commander, 6, 14),
       ...block(UnitType.musketeer, 8, 9, 11), ...block(UnitType.dragoon, 9, 4, 6), ...block(UnitType.cannon, 7, 11, 3),
-     ...block(UnitType.musketeer, 1, 3, 4),], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3600)),
+      ...block(UnitType.musketeer, 1, 3, 4),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3600)),
     directed('battery', 'Austrian battery', [
       ...block(UnitType.cannon, 20, 5, 3, width: 1, tag: 'battery'), ...block(UnitType.musketeer, 19, 5, 3, tag: 'battery'),
       unit(UnitType.musketeer, 18, 7, 'battery'),
@@ -46,10 +47,6 @@ final frederickSoor = mission(
           ], tag: 'hussars'),
         ], warning: 2),
       ]),
-    ],
-    triggers: const [
-      Trigger('batteryStruck', GroupStruck({'battery'}), []),
-      Trigger('fieldStruck', GroupStruck({'field'}), []),
     ],
     orders: [
       const Order('austria', Assault(), when: RoundReached(12)),

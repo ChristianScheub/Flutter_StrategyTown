@@ -21,7 +21,8 @@ final genghisNight = mission(
       library(2, 10),
       unit(UnitType.commander, 3, 9),
       ...block(UnitType.rider, 4, 7, 4, width: 2), ...block(UnitType.archer, 3, 10, 6, width: 3), ...block(UnitType.knight, 6, 9, 6, width: 2),
-    ...block(UnitType.archer, 1, 5, 4),], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 1600)),
+      ...block(UnitType.archer, 1, 5, 4),
+    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 1600)),
     directed('camps', 'Kereit camps', [
       house(14, 12), ...block(UnitType.rider, 13, 11, 3, width: 3, tag: 'campA'), unit(UnitType.soldierTroop, 16, 11, 'campA'),
       house(21, 6), ...block(UnitType.rider, 20, 7, 3, width: 3, tag: 'campB'), unit(UnitType.soldierTroop, 23, 7, 'campB'),

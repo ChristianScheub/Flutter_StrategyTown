@@ -19,7 +19,8 @@ final genghisGrain = mission(
       library(3, 14),
       unit(UnitType.commander, 5, 14),
       ...block(UnitType.rider, 8, 10, 10, width: 2), ...block(UnitType.archer, 11, 11, 8), ...block(UnitType.knight, 7, 16, 4, width: 2),
-    ...block(UnitType.knight, 13, 6, 4),], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3600)),
+      ...block(UnitType.knight, 13, 6, 4),
+    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3600)),
     directed('zhongdu', 'Zhongdu', [
       for (var x = 21; x <= 29; x++) wall(x, 10),
       for (var x = 21; x <= 29; x++) wall(x, 18),

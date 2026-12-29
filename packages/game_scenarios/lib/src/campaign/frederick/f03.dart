@@ -21,7 +21,8 @@ final frederickHohenfriedberg = mission(
       unit(UnitType.commander, 6, 10),
       ...block(UnitType.musketeer, 8, 5, 10), ...block(UnitType.dragoon, 7, 16, 5), ...block(UnitType.rider, 6, 17, 3),
       ...block(UnitType.cannon, 6, 7, 2),
-     ...block(UnitType.cannon, 1, 4, 3),], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3200)),
+      ...block(UnitType.cannon, 1, 4, 3),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3200)),
     directed('saxons', 'Saxons', [
       house(24, 4), house(25, 4),
       ...block(UnitType.musketeer, 17, 3, 9, tag: 'saxons'), ...block(UnitType.dragoon, 19, 5, 2, tag: 'saxons'),
@@ -43,8 +44,6 @@ final frederickHohenfriedberg = mission(
       Stage('austrians', [Goal('austrians', GroupBroken({'austrians'}, fewerThan: 5))]),
     ],
     triggers: const [
-      Trigger('saxonsStruck', GroupBroken({'saxons'}, fewerThan: 9), []),
-      Trigger('austriansStruck', GroupStruck({'austrians'}), []),
       Trigger('dawn', AllOf([GroupBroken({'saxons'}, fewerThan: 3), ByRound(13)]), []),
       Trigger('awake', AnyOf([InStage('austrians'), RoundReached(16)]), []),
     ],

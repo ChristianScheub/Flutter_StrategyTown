@@ -743,6 +743,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-53 | 2026-12-29 | While a side is not free otherwise, an armed unit trained in this turn does nothing until the next one. | Else it acts under no order: in the quiet start fresh archers shot down the army of the player. | Decided (coordinator) |
 | D-54 | 2026-12-29 | On a side with an economy a unit without a weapon is only under an order that names its group. | Else the quiet start and `otherwise` stop every harvest and building, which 6.1 promises such a side. | Decided (coordinator) |
 | D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
+| D-57 | 2026-12-29 | Where no test player can earn a bonus star for few losses any more with the central AI: first up to 6 more units or a new model solution; if that does not help, the number of the star rises to the best measured value plus 1 (text in every language). The model solution must win; idle and blunt players must not. | No mission stays on the script AI (stage 8 deletes it). | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -1954,6 +1955,7 @@ The hard ones are first put to an independent strong reviewer. At the end the ow
 | the speed check is red | repaired in that step, never carried on |
 | a step has no green commit for a day | a stronger session takes over; after two days the smaller solution |
 | the UX expert does not answer within a day | the screen or the text stays as it is, the mission is adapted so that the text stays true, and the point goes on the owner's list |
+| no test player can earn a bonus star for few losses any more | up to 6 more units or a new model solution, then the number in the star rises to the best measured value plus 1 (D-57) |
 | the historian does not answer within a day | the research in the repository decides; what it leaves open stays as the mission has it today, and the point goes on the owner's list |
 | another change on `main` breaks more than three converted missions | it waits until the last chapter is converted |
 | the acceptance finds a level clearly weaker or slower than allowed | the steps with a changed move are measured one by one and repaired; the package is not taken back |

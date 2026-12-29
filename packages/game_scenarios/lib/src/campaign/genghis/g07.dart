@@ -21,7 +21,8 @@ final genghisPass = mission(
       library(3, 13),
       unit(UnitType.commander, 5, 13),
       ...block(UnitType.rider, 8, 9, 10, width: 2), ...block(UnitType.archer, 11, 9, 10), ...block(UnitType.knight, 6, 10, 6),
-    ...block(UnitType.archer, 1, 6, 4),], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3800)),
+      ...block(UnitType.archer, 1, 6, 4),
+    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 3800)),
     directed('jebe', 'Jebe', [...block(UnitType.rider, 12, 6, 5, width: 5), ...block(UnitType.knight, 12, 7, 2, width: 2)], quietRounds: 0, otherwise: const Assault()),
     directed('jincentre', 'Jin centre', [
       ...block(UnitType.soldierTroop, 24, 9, 10, width: 1, tag: 'centre'), ...block(UnitType.pikeman, 23, 10, 8, tag: 'centre'),

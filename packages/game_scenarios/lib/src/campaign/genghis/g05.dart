@@ -21,7 +21,8 @@ final genghisFires = mission(
       library(3, 13),
       unit(UnitType.commander, 4, 12),
       ...block(UnitType.rider, 6, 9, 8, width: 2), ...block(UnitType.archer, 8, 8, 9), ...block(UnitType.knight, 5, 13, 6, width: 2),
-    ...block(UnitType.rider, 1, 6, 4), ...block(UnitType.archer, 2, 6, 4),], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 4200)),
+      ...block(UnitType.rider, 1, 6, 4), ...block(UnitType.archer, 2, 6, 4),
+    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 4200)),
     directed('jebe', 'Jebe', [...block(UnitType.rider, 8, 18, 4, width: 4), ...block(UnitType.archer, 8, 19, 2, width: 2)]),
     directed('subutai', 'Subutai', [...block(UnitType.rider, 10, 5, 4, width: 4), ...block(UnitType.archer, 10, 6, 2, width: 2)]),
     directed('naimans', 'Naimans', [

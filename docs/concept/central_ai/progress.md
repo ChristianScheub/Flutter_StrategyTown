@@ -108,3 +108,5 @@ What the owner gets to read at the end: decisions made for them, missions that s
   stay. A task of its own; ask the UX expert again with pictures before building it.
 - **Pieces changed in the pilots:** Prague (`frederick_06`): the player has 3 cannons and 4 musketeers more, and the model solution is new. Vimy Ridge
   (`foch_05`): the raid brings 4 more dragoons and the train 1 more.
+- **A star became easier to reach (D-57):** `frederick_05` asks for "at most 10" units lost instead of 6 (best measured with the central AI: 9). The model
+  solutions of `frederick_05` and `_08` are new; `_08` has 6 cannons more for the player, so that its star "at most 7" holds.

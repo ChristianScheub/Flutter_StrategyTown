@@ -44,11 +44,6 @@ final frederickKolin = mission(
       // The cavalry has its ride before anybody counts as home.
       Stage('home', [Goal('home', AllOf([StageAge(4), GroupIn({'army'}, Area(1, 1, 5, 22), min: 12)]))]),
     ],
-    triggers: const [
-      Trigger('batteryStruck', GroupStruck({'battery'}), []),
-      Trigger('ridgeStruck', GroupStruck({'ridge'}), []),
-      Trigger('horseStruck', GroupStruck({'horse'}), []),
-    ],
     orders: [
       const Order('cavalry', Assault(), when: InStage('home')),
     ],

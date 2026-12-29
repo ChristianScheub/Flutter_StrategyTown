@@ -62,10 +62,6 @@ final frederickLeuthen = mission(
       Stage('village', [Goal('village', AllOf([Fired('break'), Not(HeldPlace(36, 17, side: 'austria'))]))]),
     ],
     triggers: [
-      Trigger('leftStruck', GroupStruck({_left}), []),
-      Trigger('centreStruck', GroupStruck({_centre}), []),
-      Trigger('rightStruck', GroupStruck({_right}), []),
-      Trigger('horseStruck', GroupStruck({_horse}), []),
       // The general's fall counts once the last act has begun and the army is shaken.
       Trigger('break', AnyOf([
         AllOf([InStage('village'), GroupBeaten(_general), GroupBroken(_sections, fewerThan: _shaken)]), GroupBroken(_sections, fewerThan: _fleesBelow),
@@ -91,10 +87,10 @@ final frederickLeuthen = mission(
       const Order('austria', Advance(Area(29, 3, 32, 9)), groups: {_right}, when: InStage('march')),
       const Order('zieten', Assault(), when: AnyOf([InStage('village'), AllOf([Fired('strike'), Not(Fired('headOn'))])])),
       const Order('driesen', Assault(), when: AllOf([Fired('strike'), Not(Fired('headOn'))])),
-      const Order('austria', Hold(Area(33, 25, 35, 31)), groups: {_left}, id: 'leftStays', until: Fired('leftStruck')),
-      const Order('austria', Hold(Area(33, 13, 35, 20)), groups: {_centre}, id: 'centreStays', until: Fired('centreStruck')),
-      const Order('austria', Hold(Area(33, 3, 36, 8)), groups: {_right}, id: 'rightStays', until: Fired('rightStruck')),
-      const Order('austria', Hold(Area(41, 6, 42, 11)), groups: {_horse}, id: 'horseStays', until: Fired('horseStruck')),
+      const Order('austria', Hold(Area(33, 25, 35, 31)), groups: {_left}, id: 'leftStays', until: GroupStruck({_left})),
+      const Order('austria', Hold(Area(33, 13, 35, 20)), groups: {_centre}, id: 'centreStays', until: GroupStruck({_centre})),
+      const Order('austria', Hold(Area(33, 3, 36, 8)), groups: {_right}, id: 'rightStays', until: GroupStruck({_right})),
+      const Order('austria', Hold(Area(41, 6, 42, 11)), groups: {_horse}, id: 'horseStays', until: GroupStruck({_horse})),
     ],
     defeat: const [commanderLost, Not(Units(min: 14))],
     roundLimit: 60,

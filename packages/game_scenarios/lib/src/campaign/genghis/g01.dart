@@ -22,7 +22,8 @@ final genghisBride = mission(
       library(3, 17), house(2, 16),
       unit(UnitType.commander, 4, 16),
       ...block(UnitType.rider, 6, 14, 5, width: 5), ...block(UnitType.archer, 6, 15, 3, width: 3),
-    ...block(UnitType.archer, 1, 12, 4),], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 1400)),
+      ...block(UnitType.archer, 1, 12, 4),
+    ], techs: steppeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 1400)),
     directed('toghrul', "Toghrul's riders", [...block(UnitType.rider, 11, 14, 3, width: 3)], quietRounds: 0, otherwise: const Assault()),
     directed('merkit', 'Merkit camp', [
       house(26, 3), house(27, 4),

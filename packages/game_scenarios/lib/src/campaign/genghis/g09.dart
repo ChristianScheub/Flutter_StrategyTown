@@ -21,7 +21,8 @@ final genghisSamarkand = mission(
       unit(UnitType.commander, 5, 12),
       ...block(UnitType.rider, 8, 8, 8, width: 2), ...block(UnitType.archer, 10, 8, 10), ...block(UnitType.knight, 7, 12, 8, width: 2),
       ...block(UnitType.catapult, 4, 10, 2, width: 2),
-    ...block(UnitType.knight, 1, 14, 4),], techs: siegeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 6400)),
+      ...block(UnitType.knight, 1, 14, 4),
+    ], techs: siegeTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 6400)),
     directed('samarkand', 'Samarkand', [
       for (var y = 6; y <= 9; y++) wall(30, y),
       for (var y = 14; y <= 17; y++) wall(30, y),
