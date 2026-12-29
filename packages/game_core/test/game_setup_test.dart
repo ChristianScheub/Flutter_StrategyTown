@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// Starts a game with [setup] and returns the container and the settlers' positions.
 (ProviderContainer, List<Position>) start(GameSetup setup, {int seed = 1}) {
@@ -25,6 +26,7 @@ double averagePairDistance(List<Position> ps) {
 }
 
 void main() {
+  CentralAi.install();
   group('game setup', () {
     test('up to eight opponents, each with a settler, and at least the minimum distance apart', () {
       final (c, settlers) = start(const GameSetup(levels: ['easy', 'veryEasy', 'easy', 'easy', 'veryEasy', 'easy', 'easy', 'veryEasy']));

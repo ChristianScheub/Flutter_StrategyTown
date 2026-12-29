@@ -16,3 +16,5 @@ dev_dependencies:
   test: ^1.24.3
   lints: ^6.0.0
   riverpod: ^2.3.6
+  game_ai:
+    path: ../game_ai

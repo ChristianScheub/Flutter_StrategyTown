@@ -21,7 +21,7 @@ starting a measurement or an idea; most cheap ideas have already been tried.
   the favourite mode and weighs most; a change must not get worse with fog.
 - One brain for all levels. Levels differ only by the dials in `ai_levels.dart`. A fix or an
   improvement applies to every level and is on directly, not behind a trial switch.
-- Do not change the economy formulas. Do not touch `lib/src/agents/neural/`, `tool/train_es.dart`,
+- Do not change the economy formulas. Do not touch `packages/game_ai/lib/src/agents/network/`, `packages/game_ai/lib/src/learning/`, `tool/train_es.dart`,
   `tool/saves/*` or the training watchdog. The interface of the network stays as it is.
 - Winners are merged when CI (`dart test` in `packages/game_core`) is green. The app tests
   (`flutter test`) are not part of CI on purpose. After a merge a confirmation run may follow; revert

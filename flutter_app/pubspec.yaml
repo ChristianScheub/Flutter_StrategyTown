@@ -18,6 +18,8 @@ dependencies:
     path: ../packages/game_core
   game_scenarios:
     path: ../packages/game_scenarios
+  game_ai:
+    path: ../packages/game_ai
   # HTTP server related
   shelf: ^1.4.1
   shelf_router: ^1.1.4

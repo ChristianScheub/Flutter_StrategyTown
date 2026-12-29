@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/test_world.dart';
+import 'package:game_ai/internals.dart';
 
 GameState battle() => world(
   testMap(),

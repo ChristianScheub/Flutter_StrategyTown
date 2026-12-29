@@ -4,13 +4,14 @@ import 'package:test/test.dart';
 
 import 'support/bot.dart';
 import 'support/solutions.dart';
+import 'package:game_ai/internals.dart';
 
 /// The great battle at the end of a life must not be taken in full by a player without a plan: every round the whole army marches,
 /// side by side, at whoever of the enemy is nearest to its middle. The commander stays at home; nothing is trained.
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

@@ -7,7 +7,7 @@ void main() {
       () {
     final root = Directory.current;
     final directories = [
-      Directory('${root.path}/lib/src/agents'),
+      Directory('${root.path}/../game_ai/lib/src'),
       Directory('${root.path}/lib/src/rules'),
       Directory('${root.path}/../../flutter_app/lib/services'),
       Directory('${root.path}/../../flutter_app/lib/ui3d'),

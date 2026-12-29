@@ -3,7 +3,7 @@
 Since stage 1 of the arsenal concept (`docs/concept/arsenal/ConceptArsenal.md`, 6.5 and ADR-004) the computer players choose the type of the units
 they train by what the enemy has in sight. The numbers that make a unit type good or bad against another are in the counter table
 (`models/combat/counter_table.dart`, 52 entries over 19 roles, `matchup = min(2.5, domain factor x role factor)`); the AI reads it with
-`agents/rule_based/counter_picker.dart`. The balance of the table is checked by `tool/counter_matrix.dart`
+`packages/game_ai/lib/src/analysis/counter_picker.dart`. The balance of the table is checked by `tool/counter_matrix.dart`
 (`docs/concept/arsenal/analysis/counter-matrix-stage-1.md`).
 
 ## What decides how much of it a level uses

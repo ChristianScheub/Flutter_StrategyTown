@@ -1,5 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/event_response.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -93,7 +93,7 @@ void main() {
       final enemy = unit(UnitType.soldierTroop, spots[2].x + 1, spots[2].y, owner: 'h');
       var s = EventRules.forceStart(world(units: [weak, fit, fighting, enemy]), EventKind.plague);
       expect(EventRules.plagueActive(s, 'c'), isTrue);
-      final session = AgentSession(s, 'c');
+      final session = PlayerSession(s, 'c');
       final mem = AiMemory();
       EventResponseModule(session, mem).run();
       Position at(Unit u) => GameState.unitById(session.real.units, u.id)!.position;
@@ -105,7 +105,7 @@ void main() {
 
       // Announced: they go already. Without a plague nobody moves.
       final warned = world(units: [weak]);
-      final early = AgentSession(warned.copyWith(turn: roundBefore(warned, EventKind.plague)), 'c');
+      final early = PlayerSession(warned.copyWith(turn: roundBefore(warned, EventKind.plague)), 'c');
       EventResponseModule(early, AiMemory()).run();
       expect(GameState.unitById(early.real.units, weak.id)!.position, isNot(weak.position));
       final quiet = world(units: [weak]);
@@ -113,7 +113,7 @@ void main() {
       while (EventResponse.coming(quiet.copyWith(turn: calmTurn), 'c', EventKind.plague) != null) {
         calmTurn++;
       }
-      final calm = AgentSession(quiet.copyWith(turn: calmTurn), 'c');
+      final calm = PlayerSession(quiet.copyWith(turn: calmTurn), 'c');
       EventResponseModule(calm, AiMemory()).run();
       expect(GameState.unitById(calm.real.units, weak.id)!.position, weak.position);
     });
@@ -217,12 +217,12 @@ void main() {
       final unseen = world(units: [fighter]).copyWith(events: GameEvents.none.copyWith(sites: [ruin(false)]));
       // In sight of the fighter it counts as seen as well: put it out of sight for this one.
       if (EventRules.visibleSites(unseen, 'c').isEmpty) {
-        final session = AgentSession(unseen, 'c');
+        final session = PlayerSession(unseen, 'c');
         EventResponseModule(session, AiMemory()).run();
         expect(GameState.unitById(session.real.units, fighter.id)!.position, fighter.position);
       }
       final seen = world(units: [fighter]).copyWith(events: GameEvents.none.copyWith(sites: [ruin(true)]));
-      final session = AgentSession(seen, 'c');
+      final session = PlayerSession(seen, 'c');
       final mem = AiMemory();
       EventResponseModule(session, mem).run();
       final now = GameState.unitById(session.real.units, fighter.id)?.position;
@@ -266,7 +266,7 @@ void main() {
             [1, 2, 3, 4].every((r) => s.map.getTile(pos(site.x + r * d.$1, site.y + r * d.$2)).isWalkable));
         Position away(int n) => pos(site.x + n * direction.$1, site.y + n * direction.$2);
         final builder = unit(UnitType.architect, away(4).x, away(4).y).copyWith(actionsLeft: 1);
-        final approach = AgentSession(s.copyWith(units: [builder], research: {
+        final approach = PlayerSession(s.copyWith(units: [builder], research: {
           'c': PlayerResearch(completed: {'hydraulics', if (stride == 2) 'exoskeletons'}),
         }), 'c');
         EventResponseModule(approach, AiMemory()).run();
@@ -282,7 +282,7 @@ void main() {
       }
       expect(shore, isNotNull);
       final architect = unit(UnitType.architect, shore!.x, shore.y);
-      final session = AgentSession(s.copyWith(units: [architect]), 'c');
+      final session = PlayerSession(s.copyWith(units: [architect]), 'c');
       EventResponseModule(session, AiMemory()).run();
       expect(session.real.buildings.any((b) => b.type == BuildingType.dam && b.position == site), isTrue);
       // Now they are dry: no second dam for them.

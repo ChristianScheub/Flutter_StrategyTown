@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 
 import 'support/bot.dart';
 import 'support/solutions_ww2.dart';
+import 'package:game_ai/internals.dart';
 
 /// Chapter 9: a test player wins each mission and waiting wins none.
 void main() {
@@ -14,7 +15,7 @@ void main() {
       final start = m.start as PlacedStart;
       Maps.register(start.mapId, SketchWorld(start.rows));
     }
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

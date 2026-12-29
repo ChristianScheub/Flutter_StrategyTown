@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/episode.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// The overseas hunt: can a computer player find, reach and take the last
@@ -33,6 +33,7 @@ import 'package:riverpod/riverpod.dart';
 /// up and prints where the island is. `--trace N` writes every N rounds what
 /// the computer player has (cities, army, ships, harbours, where its units are).
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -57,7 +58,7 @@ void main(List<String> args) {
   AiExperiment.off.addAll([for (final s in opt('off', '').split(',')) if (s.isNotEmpty) s]);
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = true;
   GameEventLog.echo = false;
   GameEventLog.includeMoves = false;

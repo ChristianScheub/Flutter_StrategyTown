@@ -7,8 +7,10 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
+  CentralAi.install();
   group('EraPresets', () {
     test('a start in era 1 knows nothing', () {
       expect(EraPresets.techsFor(1), isEmpty);
@@ -156,7 +158,7 @@ void main() {
     late GameState s;
     late GameState late;
     setUpAll(() {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       resetGlobals(seed: 5);
       final c = ProviderContainer();
       expect(c.read(gameStarterProvider).startNow(medieval, const GameSetup(levels: ['easy']), faction: 'DEU'), isA<GameStarted>());

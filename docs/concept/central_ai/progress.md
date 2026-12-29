@@ -12,8 +12,9 @@ Updated with every step, and by each pull request before it is merged: what is d
 | **Done** | 1 Preparation: the comparison of moves plays Hard, Very hard, all missions, the combat autopilot and "Full"; the check of the speed; the table of the missions with the state before the rebuild (`analysis/missions_before.csv`) |
 | | 2 Untangling: the engine no longer asks the AI. It knows a port (`ComputerPlayers`) and opens the session in which a computer player gives its commands; levels, styles and all rules lie in the engine; the screens ask one place (`services/computer_players.dart`) |
 | | History of the computer sides for all 100 missions (`analysis/history_of_missions.md`) |
-| **In work** | 3 The move into `packages/game_ai`, into the folders of 11.1; one session, branch `claude/central-ai-3-move`. Its commit "transitions go" also takes the getters of `turn_service.dart` that nobody uses any more (`aiPhases`, `aiDoctrines`, `ruleAgents`, `allRuleLogic`, `aiProfile`) |
-| **Next** | 3B the cleaning (D-52) in one session; 5a the order rules in a second one, on the branch of pull request 4 |
+| | 3 The move: the computer players are the package `packages/game_ai`, in the folders of 11.1; the engine knows them only through the port. 39 of their tests moved with them |
+| **In work** | 5a the order rules, on the branch of pull request 4 |
+| **Next** | 3B the cleaning (D-52) in one session. After 3B a small pull request of its own (coordinator): the small worlds that AI tests and engine tests share go into a test library of the engine (`package:game_core/testing.dart`, for `test/` and `tool/` only, checked by `tool/arch`), then the other tests about the computer players move to `packages/game_ai/test` |
 | **Open decision** | none |
 
 ## Pull requests
@@ -23,8 +24,8 @@ Updated with every step, and by each pull request before it is merged: what is d
 | – | Stage 0, low levels | merged | #895 | |
 | 1 | Preparation | merged | [#898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898) | 8e4f6945, **the state all comparisons start from** |
 | – | History of the computer sides in all missions (D-44) | merged | [#900](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/900) | 213a9051 |
-| 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | the merge commit of #899 |
-| 3 | The move | in work | | |
+| 2 | Untangling | merged | [#899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899) | f849c9c52 |
+| 3 | The move | done | [#902](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/902) | |
 | 3B | Architecture inside | – | | |
 | 4 | Orders | – | | |
 | 5 | Pilots | – | | |
@@ -38,6 +39,11 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 3c: 39 tests about the computer players to `packages/game_ai/test`; those that share a world with engine tests stay | f7df94b31 | all jobs of `tool/check.sh` green; determinism identical to `main` and to 8e4f6945 (123 games); speed `--no-slower 15` against `main`: +3.6 % | – |
+| 2026-12-29 | 3b: the first test of the backend; `score_service.dart` and `stats_service.dart` go | 755b8d389, ec99637 | as above | – |
+| 2026-12-29 | 3b: the move into `packages/game_ai` by `analysis/move.py`; in 75 moved files only imports and the two names | 2dcc65bd4 | as above; `move.py verify`: no other change | – |
+| 2026-12-29 | 3b: the engine stops naming the computer players (install lines, hand-made dials as an extension) | d57f0a6b6 | game-core, game-scenarios, flutter-app, architecture green; determinism identical to the state before (123 games) | – |
+| 2026-12-29 | 3b: `ai_support.dart` | cefc3a681 | architecture green, game_core analysed, its structure tests green | – |
 | 2026-12-29 | 3a: the screens ask `services/computer_players.dart` (`AiInsight`); `aiProfile`, `aiProfileOf`, `ruleAgents`, `allRuleLogic`, `aiPhases` and `aiDoctrines` leave the notifier (B) | 1f26de6c5, 27ce9715e | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green; determinism identical to the step before (123 games) | coordinator: points of 2026-12-29 worked in |
 | 2026-12-29 | 2e: the engine opens the session (`ports/player_session.dart`) and hands it to the port; `ComputerRound` beside the port catches a player that throws (A) | 14b6dd167, f11181bb5, 0fc372c42 | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green on top of 3a; determinism identical to the step before (123 games); speed `--no-slower 15` against cb4353003, before the rebase on 3a: -2.5 % | coordinator: no open point |
 | 2026-12-29 | 2d: the six cuts inside the AI (`ai_timing`, `land_reach`, `land_field`); `tool/arch` keeps its layers, no import cycle and its static variables (B) | 723c6c0b4..4a8596ada | game-core, game-scenarios, flutter-app, web-build, architecture, backend-service green; determinism identical to the step before (123 games); speed -2.0 % (limit 15 %) | coordinator: no open point |

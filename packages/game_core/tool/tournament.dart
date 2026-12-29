@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/episode.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'early_call.dart';
@@ -98,6 +98,7 @@ String towerLine(GameState s, String id) {
 }
 
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -160,7 +161,7 @@ void main(List<String> args) {
     }
   }
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   AiTiming.measure = true;
   PathFinder.measure = true;
   GameEventLog.enabled = true;
@@ -180,7 +181,7 @@ void main(List<String> args) {
   // What changed hands or fell, summed over the games (see [_BuildingChanges]).
   final totals = _BuildingChanges();
   final decisionRounds = <int>[];
-  final startErrors = TurnOrchestrator.agentErrors;
+  final startErrors = CentralPlayers.agentErrors;
 
   print('Tournament: $games games, $players players, up to $turns turns, distance ${distance.name}, '
       'levels $levelsGiven${swap ? ' (swapped every second game)' : ''}${shards > 1 ? ', shard $shard/$shards' : ''}${handicaps.isEmpty ? '' : ', handicaps $spec'}${allTech ? ', all technologies' : ''}${seeded == null ? '' : ', ${seeded.description}'}');
@@ -228,7 +229,7 @@ void main(List<String> args) {
       ]));
     }
     final water = waterShare(c.read(gameStateProvider));
-    final errorsBefore = TurnOrchestrator.agentErrors;
+    final errorsBefore = CentralPlayers.agentErrors;
     final gameClock = Stopwatch()..start();
 
     var planes = 0, ships = 0, paras = 0;
@@ -404,7 +405,7 @@ void main(List<String> args) {
         if (seeded != null) 'seeded': seeded.description,
         'water': double.parse(water.toStringAsFixed(3)),
         'styles': [for (final id in ids) notifier.centralPlayers.doctrines[id]],
-        'errors': TurnOrchestrator.agentErrors - errorsBefore,
+        'errors': CentralPlayers.agentErrors - errorsBefore,
         if (args.contains('--covert-opening')) ...{
           'opening': 'specialForces',
           'firstStrikes': GameEventLog.entries.where((e) => e.contains('[stealth strike]')).toList(),
@@ -504,7 +505,7 @@ void main(List<String> args) {
     print('ranks at round $r: units ${all.total}, Veteran ${pc(all.share(UnitRank.veteran))}, Elite ${pc(all.share(UnitRank.elite))}; by slot '
         '${[for (var i = 0; i < players; i++) '#${i + 1} ${sums[i].total} units V ${pc(sums[i].share(UnitRank.veteran))} E ${pc(sums[i].share(UnitRank.elite))}'].join(' | ')}');
   }
-  print('agent errors: ${TurnOrchestrator.agentErrors - startErrors}');
+  print('agent errors: ${CentralPlayers.agentErrors - startErrors}');
   exit(0);
 }
 

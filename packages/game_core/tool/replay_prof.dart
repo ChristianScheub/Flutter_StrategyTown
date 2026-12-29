@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// What carrying out the computer players' commands costs, without any deciding: WARMUP rounds are played as in
 /// `europe_prof.dart` (side and countries `hardRules`), then the commands of ROUNDS rounds are recorded and applied
@@ -22,19 +23,20 @@ final _root = Zone.root;
 void _out(String text) => _root.print(text);
 
 void main() {
+  CentralAi.install();
   runZonedGuarded(_run, (e, s) => _out('FAILED: $e\n$s'),
       zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) {}));
 }
 
 void _run() {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = false;
   GameRng.seed(_seed);
   final c = ProviderContainer();
   c.read(gameStarterProvider).startNow(europe2020, const GameSetup(levels: [_level]), faction: 'DEU');
   var s = c.read(gameStateProvider);
   final human = s.playerManager.humanPlayers.single.id;
-  final orch = TurnOrchestrator();
+  final orch = CentralPlayers();
   GameState play(GameState s) {
     s = orch.playPlayer(s, human, profile: AiSeat.resolve(_level)?.profile);
     for (final step in orch.runAiPlayersSteps(s)) {

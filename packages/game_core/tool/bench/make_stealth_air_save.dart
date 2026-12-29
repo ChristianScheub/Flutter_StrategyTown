@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// N-02b. Reuse the fixed four-player position without playing another game.
 /// Place a supported wing on each side so every scan has airborne targets.
 void main() {
+  CentralAi.install();
   const dir = 'tool/bench/saves';
   final bytes = File('$dir/mid_r125.json.gz').readAsBytesSync();
   final start = GameState.fromJson(jsonDecode(utf8.decode(gzip.decode(bytes))) as Map<String, dynamic>);

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
 import '../auto_harvest/test_world.dart';
+import 'package:game_ai/internals.dart';
 
 const me = 'player';
 const cityAt = Position(x: 10, y: 10);
@@ -110,7 +111,7 @@ Rig game({List<Unit> units = const [], List<Building> more = const [], TileMap? 
 }
 
 void main() {
-  setUpAll(() => TurnOrchestrator.verbose = false);
+  setUpAll(() => CentralPlayers.verbose = false);
 
   test('a unit trained in a building with a point walks there and waits', () {
     final rig = game();

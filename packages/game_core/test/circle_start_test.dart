@@ -9,8 +9,10 @@ import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
+  CentralAi.install();
   group('Scenario.free', () {
     test('is a circle start, has no faction, and is not a scenario of a game', () {
       expect(Scenario.free.start, isA<CircleStart>());

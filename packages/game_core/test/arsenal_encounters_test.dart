@@ -1,12 +1,7 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/covert_module.dart';
-import 'package:game_core/src/agents/rule_based/fleet_module.dart';
-import 'package:game_core/src/agents/rule_based/military_module.dart';
-import 'package:game_core/src/agents/rule_based/strike_module.dart';
-import 'package:game_core/src/agents/rule_based/training_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'ai_covert_module_test.dart' as sea;
@@ -63,7 +58,7 @@ void main() {
       final trained = session.real.units
           .where((u) => u.ownerID == sea.me)
           .map((u) => u.type);
-      final turn = AgentSession(StealthRules.expose(game, [sub.id]), sea.me);
+      final turn = PlayerSession(StealthRules.expose(game, [sub.id]), sea.me);
       RuleBasedAgent(profile: AiDifficulty.hardRules.profile).playTurn(turn);
       final built =
           turn.real.units.where((u) => u.ownerID == sea.me).map((u) => u.type);
@@ -80,7 +75,7 @@ void main() {
       final sub = land.unit(UnitType.missileSubmarine, 1, 0);
       final ship = land.unit(
           UnitType.cruiser, 3 + Random(seed).nextInt(10), 0, 'player');
-      final session = AgentSession(land.world(units: [sub, ship]), land.me);
+      final session = PlayerSession(land.world(units: [sub, ship]), land.me);
       final mem = AiMemory();
       final plan = AiPlan.decide(
           AiView(session.state, land.me), mem, AiDifficulty.hardRules.profile);
@@ -122,7 +117,7 @@ void main() {
           land.unit(UnitType.soldierTroop, -4 + random.nextInt(2), 0, 'player');
       final field = land.world(units: [gun, enemy], done: {'chemical_weapons'});
       final session =
-          AgentSession(war ? field : field.copyWith(diplomacy: peace), land.me);
+          PlayerSession(war ? field : field.copyWith(diplomacy: peace), land.me);
       final mem = AiMemory();
       MilitaryModule(session, mem,
               AiPlan.decide(AiView(session.state, land.me), mem, level.profile))
@@ -156,7 +151,7 @@ void main() {
         final diplomacy = (war ? state.diplomacy : peace).copyWith(incidents: [
           if (prior) Incident(IncidentKind.nuclearStrike, 'b', 'a', 1),
         ]);
-        final launch = AgentSession(
+        final launch = PlayerSession(
             state.copyWith(diplomacy: diplomacy), 'a');
         StrikeModule(
                 launch,

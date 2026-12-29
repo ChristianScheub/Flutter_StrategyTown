@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Makes `tool/bench/saves/stealth_r125.json.gz`, the save of the scenarios `save-stealth` and `calls-stealth` (arsenal concept N-02b):
 /// the round-125 save of the benchmark (`mid_r125`, which holds no ship of any kind: the computer players of that game never built a
@@ -17,6 +18,7 @@ import 'package:game_core/game_core.dart';
 const subs = 4, destroyers = 2;
 
 void main() {
+  CentralAi.install();
   final src = File('tool/bench/saves/mid_r125.json.gz');
   if (!src.existsSync()) {
     stderr.writeln('run from packages/game_core (tool/bench/saves/mid_r125.json.gz not found)');

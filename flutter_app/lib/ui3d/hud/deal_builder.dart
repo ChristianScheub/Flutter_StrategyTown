@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:game_core/game_core.dart';
 
+import '../../services/computer_players.dart';
 import '../../l10n/app_texts.dart';
 import '../../l10n/engine_labels.dart';
 import 'deal_tech.dart';

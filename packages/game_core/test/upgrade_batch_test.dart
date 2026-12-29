@@ -1,5 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/upgrade_batch.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'ai_covert_module_test.dart' show unit, pos, me, other;
@@ -47,9 +47,9 @@ void main() {
       final tower = start.buildings[0].id, farm = start.buildings[1].id;
       final ids = [for (var i = 0; i < times; i++) tower, farm];
 
-      (GameState, List<String>, Map<String, int>, List<String>) play(void Function(AgentSession) run) {
+      (GameState, List<String>, Map<String, int>, List<String>) play(void Function(PlayerSession) run) {
         final recorder = GameRecorder.start(start);
-        final session = AgentSession(start, me);
+        final session = PlayerSession(start, me);
         run(session);
         recorder.stop();
         final known = session.state.buildings.map((b) => '${b.id}:${b.level}').toList();
@@ -81,7 +81,7 @@ void main() {
   test('the upgrades wait over a step while no claim grows, and go in with the list when one does', () {
     final start = world();
     final tower = start.buildings[0].id;
-    final session = AgentSession(start, me);
+    final session = PlayerSession(start, me);
     final batch = UpgradeBatch(session);
     int listLevel() => session.real.buildings[0].level;
 

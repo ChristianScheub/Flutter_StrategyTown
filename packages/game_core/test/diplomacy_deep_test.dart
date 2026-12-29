@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
@@ -39,12 +40,13 @@ final easy = AiDifficulty.easy.profile;
 final medium = AiDifficulty.medium.profile;
 
 GameState play(GameState s, AiProfile profile, {String me = 'a', AiMemory? memory}) {
-  final session = AgentSession(s, me);
+  final session = PlayerSession(s, me);
   DiplomacyModule(session, memory ?? AiMemory(), profile).run();
   return session.state;
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('recording', () {
@@ -351,7 +353,7 @@ void main() {
   group('games', () {
     /// Plays [turns] rounds of an all-AI game; returns the final state and the checksum of every round.
     (GameState, List<int>) run(int seed, int players, List<String> levels, int turns) {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       GameRng.seed(seed);
       final c = ProviderContainer();
       addTearDown(c.dispose);

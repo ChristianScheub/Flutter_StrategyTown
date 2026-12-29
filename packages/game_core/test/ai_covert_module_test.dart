@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/covert_module.dart';
-import 'package:game_core/src/agents/rule_based/fleet_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The AI minimum of the stealth core (arsenal concept 6.5, stage 2, D-14): the covert move at `advanced` and at no other level, the destroyer
@@ -38,7 +36,7 @@ GameState world({List<Unit> units = const [], List<Building> mine = const [], Se
 }
 
 /// The commands that the module issues, in order.
-class Recording extends AgentSession {
+class Recording extends PlayerSession {
   final List<GameCommand> issued = [];
   Recording(super.real, super.playerId);
 

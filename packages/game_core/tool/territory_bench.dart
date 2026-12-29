@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'package:game_core/src/models/list_changes.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Measures what the territory costs (concept ConceptBorder.md, 11.4) on the Europe scenario: the rebuild from scratch, the
 /// reuse of an earlier territory for a new list of buildings (nothing changed, one entry replaced, the pattern of the computer
@@ -13,6 +14,7 @@ import 'package:riverpod/riverpod.dart';
 ///   dart compile exe tool/territory_bench.dart -o /tmp/territory_bench && /tmp/territory_bench [--rounds 50] [--scale 10000]
 ///   dart compile js tool/territory_bench.dart -o /tmp/territory_bench.js && node /tmp/territory_bench.js
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -22,7 +24,7 @@ void main(List<String> args) {
   final scale = int.parse(opt('scale', '10000'));
   final reps = int.parse(opt('reps', '20'));
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(1);
   final c = ProviderContainer();
   final outcome = c.read(gameStarterProvider).startNow(europe2020, GameSetup(levels: ['easy']), faction: 'DEU');

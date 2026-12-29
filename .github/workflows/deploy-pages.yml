@@ -13,6 +13,7 @@ on:
       - 'packages/game_core/**'
       - 'packages/game_world/**'
       - 'packages/game_scenarios/**'
+      - 'packages/game_ai/**'
       - '.github/workflows/deploy-pages.yml'
       - 'tool/sdk_versions.env'
   workflow_dispatch:

@@ -1,6 +1,7 @@
 // Reinforcements that come over the sea: they appear aboard, sail to a beach and step ashore.
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 const _rows = [
   '~~~~~~~~~~~~~~~~~~~~',
@@ -56,12 +57,12 @@ GameState _start() {
       .state;
 }
 
-GameState _round(GameState state) => TurnService.finishRound(TurnOrchestrator().runAiPlayers(state));
+GameState _round(GameState state) => TurnService.finishRound(CentralPlayers().runAiPlayers(state));
 
 void main() {
   setUpAll(() {
     Maps.register('landing_sketch', SketchWorld(_rows));
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(3));
 

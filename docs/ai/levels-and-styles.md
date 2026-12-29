@@ -1,7 +1,7 @@
 # Levels and styles
 
 Every switch and its value per level: [../ai_levels.md](../ai_levels.md). The values themselves live in
-`lib/src/agents/rule_based/ai_levels.dart`.
+`packages/game_ai/lib/src/dials/ai_levels.dart`.
 
 ## Measured gaps between levels (fog, share of the stronger level)
 

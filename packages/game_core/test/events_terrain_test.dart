@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/hazard_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -76,6 +76,7 @@ int foodOf(GameState s, String p) => s.getPlayerResources(p).getAmount(ResourceT
 }
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('TileMap.withTiles', () {
@@ -967,14 +968,14 @@ void main() {
       final e = s.events.effects.firstWhere((x) => x.kind == EventKind.meteor);
       final c = unit(UnitType.soldierTroop, e.x, e.y, owner: 'c');
       s = s.copyWith(units: [c]);
-      final session = AgentSession(s, 'c');
+      final session = PlayerSession(s, 'c');
       HazardModule(session).run();
       final moved = GameState.unitById(session.real.units, c.id)!;
       expect(moved.position, isNot(pos(e.x, e.y)));
       expect(TerrainEvents.hazardAt(session.real, moved.position), isFalse);
       // A unit that is safe stays.
       final calm = unit(UnitType.soldierTroop, e.x + 5, e.y, owner: 'c');
-      final s2 = AgentSession(s.copyWith(units: [calm]), 'c');
+      final s2 = PlayerSession(s.copyWith(units: [calm]), 'c');
       HazardModule(s2).run();
       expect(GameState.unitById(s2.real.units, calm.id)!.position, calm.position);
     });
@@ -982,7 +983,7 @@ void main() {
 
   group('an AI game with every event', () {
     test('plays 150 rounds without a fault', () {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       GameRng.seed(21);
       final c = ProviderContainer();
       addTearDown(c.dispose);

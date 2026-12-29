@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 DrawnMap _map() => MapShapes.generate(const MapRecipe(shape: MapShape.island, seed: 5, water: 60), places: 3);
 
@@ -13,6 +14,7 @@ DrawnMap _map() => MapShapes.generate(const MapRecipe(shape: MapShape.island, se
 }
 
 void main() {
+  CentralAi.install();
   final map = _map();
   final frame = map.frame;
   final closed = TileMap.drawn(map, seed: 42), endless = TileMap.drawn(map, seed: 42, endless: true);
@@ -114,7 +116,7 @@ void main() {
   });
 
   test('a game starts on the places of the map and the computer players play on it', () {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     addTearDown(GameRng.unseed);
     GameRng.seed(2);
     final container = ProviderContainer();
@@ -137,7 +139,7 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 4)));
 
   test('a recorded endless game replays as an endless game', () {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     addTearDown(GameRng.unseed);
     GameRng.seed(4);
     final container = ProviderContainer();

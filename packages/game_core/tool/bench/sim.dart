@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// The shared shell of the benchmark and the behaviour lock: sets a game up
 /// from a [GameSpec] and plays it, either to time it (`timing`, `profile`) or
@@ -138,7 +139,7 @@ class SimGame {
 /// Sets the game of [spec] up exactly like `tool/determinism_check.dart` does,
 /// so the lines of both tools agree for the same arguments.
 SimGame setup(GameSpec spec) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = spec.eventLog;
   GameEventLog.echo = false;
   GameEventLog.entries.clear();
@@ -193,7 +194,7 @@ enum Mode {
 /// `tool/determinism_check.dart` for the same game); `commands` and `trail`
 /// only come with [Mode.verify].
 Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
-  TurnOrchestrator.agentErrors = 0;
+  CentralPlayers.agentErrors = 0;
   final g = setup(spec);
   GameRecorder? rec;
   final trail = Hash64();
@@ -267,7 +268,7 @@ Map<String, dynamic> playGame(GameSpec spec, Mode mode) {
       'ids': GameRng.idCalls,
       // A computer player that crashed is caught and skipped by the game; a
       // crash must never pass for "faster".
-      'agentErrors': TurnOrchestrator.agentErrors,
+      'agentErrors': CentralPlayers.agentErrors,
     },
     'roundMs': [for (final u in roundUs) double.parse((u / 1000).toStringAsFixed(3))],
     'totalMs': double.parse((roundUs.fold<int>(0, (a, b) => a + b) / 1000).toStringAsFixed(3)),

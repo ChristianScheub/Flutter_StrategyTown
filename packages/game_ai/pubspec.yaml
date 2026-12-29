@@ -1,0 +1,24 @@
+name: game_ai
+description: The computer players of the game. Depends on the engine (game_core), never the other way round at run time.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  game_core:
+    path: ../game_core
+  # The plan of a turn is a value.
+  equatable: ^2.0.5
+  # Used by the training environment of the network only (lib/src/learning).
+  riverpod: ^2.3.6
+
+dev_dependencies:
+  test: ^1.24.3
+  lints: ^6.0.0
+  # The tests play missions and maps.
+  game_scenarios:
+    path: ../game_scenarios
+  game_world:
+    path: ../game_world

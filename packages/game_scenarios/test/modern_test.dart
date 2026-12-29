@@ -7,6 +7,7 @@ import 'support/bot.dart';
 import 'support/solutions_modern.dart';
 import 'support/solutions_ww1.dart';
 import 'support/solutions_ww2.dart';
+import 'package:game_ai/internals.dart';
 
 /// Chapter 10, proven the same way as the others: a test player wins each mission with all stars, waiting wins none.
 void main() {
@@ -17,7 +18,7 @@ void main() {
       final start = m.start as PlacedStart;
       Maps.register(start.mapId, SketchWorld(start.rows));
     }
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

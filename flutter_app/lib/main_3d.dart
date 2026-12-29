@@ -9,6 +9,7 @@ import 'services/map_assets.dart';
 import 'services/store/full_version.dart';
 import 'theme/app_theme.dart';
 import 'ui3d/widgets/game_3d_screen.dart';
+import 'package:game_ai/game_ai.dart';
 
 /// Starts the game with the 3D map: `flutter run -t lib/main_3d.dart`.
 /// The normal entry point (`lib/main.dart`) is unchanged.
@@ -16,6 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppTexts.load();
   Campaign.install();
+  CentralAi.install();
   await FullVersion.startStore();
   runApp(ProviderScope(overrides: appOverrides, child: const StrategyTown3DApp()));
 }

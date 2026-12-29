@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 /// The level, doctrine and handicap of a computer player as the table writes them.
 String _row(String stateLevel, String level, {String doctrine = '-', String handicap = '1.0/0/0/0'}) =>
@@ -20,6 +21,7 @@ String _row(String stateLevel, String level, {String doctrine = '-', String hand
 typedef _Starter = Game Function(ProviderContainer? into);
 
 void main() {
+  CentralAi.install();
   group('the profile table of a free game', () {
     test('each opponent plays its own level; a play style only on the levels that play doctrines', () {
       final game = startFree(

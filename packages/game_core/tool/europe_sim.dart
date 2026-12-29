@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays the Europe scenario with computer players only and prints the time of a round and the
 /// state of the world, to see how the scenario behaves (it measures, it changes nothing):
@@ -14,6 +15,7 @@ import 'package:riverpod/riverpod.dart';
 /// mediumEnhanced, hard); every computer player plays on it. Compile it
 /// (`dart compile exe tool/europe_sim.dart`) for times that mean something.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -24,7 +26,7 @@ void main(List<String> args) {
   final every = int.parse(opt('every', '10'));
   final level = AiDifficulty.byName(opt('level', 'easy')) ?? AiDifficulty.easy;
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   final start = Stopwatch()..start();
@@ -56,7 +58,7 @@ void main(List<String> args) {
       final cities = s.buildings.where((b) => b.type == BuildingType.cityCenter).length;
       final wars = s.diplomacy.relations.values.where((r) => r.status.name == 'war').length;
       print('round ${s.turn}: ${((ms - lastMs) / (t - lastRound)).toStringAsFixed(0)} ms a round  players ${s.activePlayerIds.length}  '
-          'cities $cities  buildings ${s.buildings.length}  units ${s.units.length}  wars $wars  agent errors ${TurnOrchestrator.agentErrors}');
+          'cities $cities  buildings ${s.buildings.length}  units ${s.units.length}  wars $wars  agent errors ${CentralPlayers.agentErrors}');
       lastMs = ms;
       lastRound = t;
     }

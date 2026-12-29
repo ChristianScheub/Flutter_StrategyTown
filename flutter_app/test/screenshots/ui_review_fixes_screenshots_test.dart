@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'era_ui_scenario.dart';
 import 'scenario.dart';
 import 'shot_tools.dart';
+import 'package:game_ai/internals.dart';
 
 const enabled = bool.fromEnvironment('SCREENSHOTS');
 

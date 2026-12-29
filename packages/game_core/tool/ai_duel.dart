@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'start_era.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays one game between AI levels and prints a timeline to study it: every
 /// change of diplomacy, every city that changes hands, eliminations, and every
@@ -31,6 +32,7 @@ import 'start_era.dart';
 /// require, and research goes on (see start_era.dart); a save made with them (`--save-at`) holds the seeded research, so
 /// the saves of the late-era scenarios of the benchmark (`tool/bench/README.md`) are made this way.
 void main(List<String> args) {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
@@ -52,7 +54,7 @@ void main(List<String> args) {
     exit(64);
   }
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = true;
   GameEventLog.echo = false;
   GameEventLog.includeMoves = false;

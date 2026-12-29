@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// A field with a wall of mountains and one gap, closed by a wall of the player.
 const _rows = [
@@ -65,7 +66,7 @@ void main() {
 
   test('the assault side marches, breaks the wall and the mission moves on; the game survives saving', () {
     var state = start();
-    final orchestrator = TurnOrchestrator();
+    final orchestrator = CentralPlayers();
     final wallHealth = state.buildings.firstWhere((b) => b.type == BuildingType.wall).currentHealth;
     for (var round = 0; round < 6 && !state.isGameOver; round++) {
       state = TurnService.finishRound(orchestrator.runAiPlayers(state));

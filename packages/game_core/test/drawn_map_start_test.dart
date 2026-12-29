@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// 48 x 48 of grass with [places] as starts, and wood, stone, wheat and iron beside each; [change] draws over it.
 DrawnMap _map({List<(int, int)> places = const [(-12, 0), (12, 0)], Map<(int, int), String> change = const {}}) {
@@ -28,6 +29,7 @@ CirclePlan _plan(DrawnMap map, {GameSetup setup = const GameSetup()}) =>
     CirclePlan.free(setup, defaultSetting: const AiSetting(AiDifficulty.easy), drawn: map);
 
 void main() {
+  CentralAi.install();
   group('the check of a map', () {
     test('finds nothing wrong with a fair map', () {
       expect(MapCheck.check(_map()), isEmpty);
@@ -178,7 +180,7 @@ void main() {
     });
 
     test('computer players play on it', () {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       addTearDown(GameRng.unseed);
       GameRng.seed(3);
       final (starter, container) = _starter();

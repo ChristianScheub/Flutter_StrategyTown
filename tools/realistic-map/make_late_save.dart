@@ -27,7 +27,7 @@ void main(List<String> args) {
   final distance = StartDistance.values.firstWhere((d) => d.name == opt('distance', 'near'));
   final out = opt('out', 'late_save.json');
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(

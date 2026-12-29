@@ -1,11 +1,12 @@
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays [turns] rounds of an AI-only game with events while recording it.
 (GameRecorder, GameState) record(
     {required int seed, int players = 3, int turns = 90, EventFrequency events = EventFrequency.wild, EventFrequency sky = EventFrequency.off, bool fog = false}) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   addTearDown(c.dispose);
@@ -27,6 +28,7 @@ import 'package:test/test.dart';
 }
 
 void main() {
+  CentralAi.install();
   test('a game with events replays exactly, round by round', () {
     final (recorder, live) = record(seed: 5);
     expect(live.events.log, isNotEmpty, reason: 'events happened');

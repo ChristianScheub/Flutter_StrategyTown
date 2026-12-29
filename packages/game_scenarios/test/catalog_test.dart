@@ -8,8 +8,10 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:game_world/io.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
+  CentralAi.install();
   test('has scenarios with unique ids, and the free game is not among them', () {
     final ids = [for (final s in ScenarioCatalog.all) s.id];
     expect(ids, isNotEmpty);
@@ -82,7 +84,7 @@ void main() {
       test('starts for every faction, and the computer players play the first rounds', () {
         final layer = Maps.layerOf(start.regions);
         final factions = start.factions ?? Factions.perRegion(layer);
-        TurnOrchestrator.verbose = false;
+        CentralPlayers.verbose = false;
         // Every faction is started once (the human plays it); only the default one is played on.
         for (final f in factions) {
           GameRng.seed(5);

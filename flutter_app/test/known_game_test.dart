@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 import 'package:flutter_city_frontend/services/known_game.dart';
+import 'package:game_ai/internals.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
@@ -56,7 +57,7 @@ void main() {
     // Every followed answer is also compared inside game_core.
     PerceptionTracker.check = true;
     addTearDown(() => PerceptionTracker.check = false);
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     GameRng.seed(5);
     final c = ProviderContainer();
     addTearDown(c.dispose);

@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 /// [Territory.of] makes a territory from a kept one when the building list differs in a few entries (one added, gone, taken
 /// over or grown); it has to answer everything like [Territory.uncached] does.
@@ -141,7 +142,7 @@ void main() {
       final watch = _Watch();
       GameRecorder.active = watch;
       final before = Territory.patched;
-      final orchestrator = TurnOrchestrator();
+      final orchestrator = CentralPlayers();
       for (var round = 0; round < 45 && !game.live.isGameOver; round++) {
         var last = game.live;
         for (final step in orchestrator.runAiPlayersSteps(last)) {

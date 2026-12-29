@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 import 'ai_cyber_module_test.dart' as cyber;
 import 'ai_diplomacy_test.dart' show world, play, step;
 import 'era_rules_test.dart' as human;
+import 'package:game_ai/internals.dart';
 
 void main() {
   setUp(() => GameRng.seed(15));

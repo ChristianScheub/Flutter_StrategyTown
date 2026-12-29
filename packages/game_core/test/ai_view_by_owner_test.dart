@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 /// [AiView] answers what it knows about one player (where to attack it, its cities, its fighters, its barracks) from the
 /// enemy lists grouped by owner. The answers must be those of a look through the whole lists, which is written out here
@@ -194,7 +195,7 @@ void main() {
     test('the answers by owner are those of the whole lists in a game, round after round, fog $fog', () {
       final game = startAiOnly(players: 5, seed: 3);
       expect(game.ok, isTrue);
-      final orchestrator = TurnOrchestrator();
+      final orchestrator = CentralPlayers();
       var state = game.live.copyWith(fogOfWar: fog);
       final found = _Found();
       for (var round = 1; round <= 90; round++) {

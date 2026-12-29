@@ -53,7 +53,7 @@ start network (`gain`, with its standard error).
 ## Still to do
 
 The network trained is the current one (54 inputs, 14 outputs). The inputs
-(`lib/src/agents/neural/features.dart`) and the shape of the extended network
+(`packages/game_ai/lib/src/learning/features.dart`) and the shape of the extended network
 with a second net per rival (`extended_model.dart`) exist and are tested; what
 its new outputs do in the game is still to be built, so no player uses it yet.
 

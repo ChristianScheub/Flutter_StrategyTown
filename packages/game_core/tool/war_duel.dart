@@ -10,8 +10,10 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'package:game_ai/internals.dart';
 
 Future<void> main(List<String> args) async {
+  CentralAi.install();
   String opt(String name, String fallback) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;

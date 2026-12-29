@@ -1,8 +1,6 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/fortify_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:game_core/src/rules/map_scan.dart';
-import 'package:game_core/src/agents/rule_based/ring_planner.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -54,7 +52,7 @@ GameState world({
 GameState round(GameState s, AiMemory mem) {
   s = s.copyWith(turn: s.turn + 1, units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
   mem.homeBusy.clear();
-  final session = AgentSession(s, me);
+  final session = PlayerSession(s, me);
   final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
   FortifyModule(session, mem, plan).run();
   return session.state;
@@ -248,7 +246,7 @@ void main() {
       final agent = RuleBasedAgent(profile: profile);
       for (var i = 0; i < 120; i++) {
         s = s.copyWith(turn: s.turn + 1, units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
-        final session = AgentSession(s, me);
+        final session = PlayerSession(s, me);
         agent.playTurn(session);
         s = session.state;
       }

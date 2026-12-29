@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/observation.dart';
-import 'package:game_core/src/agents/rule_based/tactics.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -35,6 +34,7 @@ Unit unitIn(GameState s, Unit u) => s.units.firstWhere((x) => x.id == u.id);
 Unit? maybeIn(GameState s, Unit u) => s.units.where((x) => x.id == u.id).firstOrNull;
 
 void main() {
+  CentralAi.install();
   setUp(() => GameRng.seed(1));
 
   group('ranks', () {
@@ -459,20 +459,20 @@ void main() {
     });
 
     test('a short game of computer players runs, fights and promotes units without errors', () {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       GameRng.seed(3);
       final c = ProviderContainer();
       addTearDown(c.dispose);
       c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2, distance: StartDistance.near);
       c.read(gameStateProvider.notifier).setAiProfile(AiDifficulty.medium.profile);
       final ctl = c.read(gameControllerProvider);
-      final before = TurnOrchestrator.agentErrors;
+      final before = CentralPlayers.agentErrors;
       var promoted = 0;
       for (var i = 0; i < 160 && !c.read(gameStateProvider).isGameOver; i++) {
         ctl.endTurn();
         promoted += c.read(gameStateProvider).events.promotions.where((p) => p.round == c.read(gameStateProvider).turn - 1).length;
       }
-      expect(TurnOrchestrator.agentErrors, before);
+      expect(CentralPlayers.agentErrors, before);
       final s = c.read(gameStateProvider);
       expect(s.units.any((u) => u.xp > 0) || promoted > 0, isTrue, reason: 'fights give experience');
       // Everything is consistent: every unit of a rank above Recruit has the XP for it.
