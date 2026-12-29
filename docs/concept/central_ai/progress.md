@@ -13,8 +13,10 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | 2 Untangling: the engine no longer asks the AI. It knows a port (`ComputerPlayers`) and opens the session in which a computer player gives its commands; levels, styles and all rules lie in the engine; the screens ask one place (`services/computer_players.dart`) |
 | | History of the computer sides for all 100 missions (`analysis/history_of_missions.md`) |
 | | 3 The move: the computer players are the package `packages/game_ai`, in the folders of 11.1; the engine knows them only through the port. 39 of their tests moved with them |
-| **In work** | 5a the order rules, on the branch of pull request 4 |
-| **Next** | 3B the cleaning is done (#903). In a pull request of its own after it (coordinator): the small worlds that AI tests and engine tests share go into a test library of the engine (`package:game_core/testing.dart`, for `test/` and `tool/` only, checked by `tool/arch`), then the other tests about the computer players move to `packages/game_ai/test` |
+| | 3B the cleaning inside `game_ai` (#903) |
+| | Test library (after 3B, a pull request of its own): no test imports another; the tests about the computer players lie in `packages/game_ai/test` |
+| **In work** | 5b to 5d, on the branch of pull request 4 |
+| **Next** | 6 the pilot missions |
 | **Open decision** | none |
 
 ## Pull requests
@@ -40,6 +42,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
 | 2026-12-29 | 5d-2b: `fieldArmy` in `AiView`, `AiPlan` and `RuleBasedAgent` (a side with no city, told so by its directive, looks for its enemy from its army); `ignoresFog` on the session of a directed side (B) | 0135db35a | architecture, game-core, game-ai, game-scenarios, flutter-app, backend-service, web-build green; determinism identical to the step before (123 games); speed `--no-slower 15`: -2.2 % against the step before, +0.3 % against 8e4f6945 | open |
+| 2026-12-29 | Test library: the worlds that test files share are `game_core/lib/testing/` (for `test/` and `tool/` only, `tool/arch`), 27 more test files about the computer players move to `packages/game_ai/test`; no test imports another. Tests: game_core 2171 -> 1905, game_ai 418 -> 684, the same 2589 names (B) | (this pull request) | all jobs of `tool/check.sh` but determinism, which is not needed: under `lib/` only `testing/` is new | open |
 | 2026-12-29 | 5b: `PlayerSession` final with `permits` and `send`, `UnitLock` at its door (`ports/`), `actorOf`, `UpgradeBatch` in `commands/`; `DirectedTurn` locks the ordered units (B) | e57d22dad | all jobs of `tool/check.sh` but game-world green before the rebase on step 4; determinism identical to the step before (123 games); speed `--no-slower 15`: -0.6 % against the step before, -1.5 % against 8e4f6945 | open (second review asked) |
 | 2026-12-29 | 4: `Engagement` (`game_ai` `actions/engagement.dart`) out of `MilitaryModule._engage`; a free unit runs the same lines, `mayStand` is the one extra branch; the grids and `Tactics` moved with it (A) | a0296bd71 | architecture, game-ai, game-core, game-scenarios green; determinism identical to the step before (123 games); speed `--no-slower 15`: -2.0 % against the step before, -3.8 % against 8e4f6945 | open (second review) |
 | 2026-12-29 | 5c: `playTurn(session, directive)`, `AiDirective` with orders, otherwise and fieldArmy, `DirectiveReader`, `DirectedTurn`; the combat autopilot builds its own directive; 3B (341c6c417) merged before (B) | 03ae4449e | all jobs of `tool/check.sh` but game-world green; determinism identical to the merge commit (123 games, `combat` included); speed `--no-slower 15`: -0.1 % | open |

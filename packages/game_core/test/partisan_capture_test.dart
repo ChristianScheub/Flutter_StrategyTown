@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'covert_crossing_test.dart' show world, me, owner, pos;
+import 'package:game_core/testing/covert_crossing.dart' show me, owner, pos, world;
 
 GameState field(List<Unit> units, {bool war = false, List<Building> extra = const []}) {
   final s = world(units: units, extra: extra, war: war);

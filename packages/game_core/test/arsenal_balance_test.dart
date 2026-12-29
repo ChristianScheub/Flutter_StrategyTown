@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 import '../tool/counter_matrix_passes.dart';
 import '../tool/counter_matrix_rows.dart';
 import '../tool/counter_matrix_strikes.dart';
-import 'missile_strike_test.dart' show world, at, battery, silo, unit;
+import 'package:game_core/testing/missile_strike.dart' show at, battery, silo, unit, world;
 
 void main() {
   test('both hunters retain at least 60 percent against missile submarines',

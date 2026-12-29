@@ -120,8 +120,10 @@ settler autopilot is `SettlerPilot`.
 
 ## Rules that CI checks, and how to test
 
-The tests lie in `test/`, in the folders of `lib/src`. Tests of the engine and the computer players together stay in
-`game_core`.
+The tests lie in `test/`, in the folders of `lib/src`; helpers that need the computer players and that several of them
+use lie in `test/support/`. Small worlds that tests of the engine use too are in the engine's test library
+(`package:game_core/testing/<name>.dart`, for `test/` and `tool/` only). No test imports another test. Tests of the
+engine that only play against the computer players stay in `game_core`.
 
 The job `architecture` (`tool/arch`) refuses: an import upwards between the folders, an import cycle, a file outside the
 folders, a new import between topics of `modules/` (the list only shrinks), a module used by `orders/`, an import of the

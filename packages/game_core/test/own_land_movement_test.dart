@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'ai_counter_picker_test.dart' show world, unit, me, pos;
+import 'package:game_core/testing/counter_picker.dart' show me, pos, unit, world;
 
 /// A step onto land of the unit's owner costs half the movement of any other step; half a point that is left stays with the unit.
 void main() {

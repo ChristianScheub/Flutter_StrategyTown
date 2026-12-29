@@ -1,42 +1,12 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_core/testing/rocket_launcher.dart' show healthOf, pos, unit, world;
 
 /// The rocket launcher and the area attack (arsenal concept 6.2.1 rule 10, stage 12; checklist 12 "`rocketLauncher` splash test"):
 /// `UnitSpec.splash` is the radius, in Manhattan tiles, of an area attack. The attack is aimed at one target as ever; then every other
 /// unit within the radius of the target tile that belongs to a player the attacker's owner is at war with takes half of the damage
 /// that `CombatSystem.attackDamage` gives for that unit. Own, allied and peaceful units and units aboard a boat are never hit,
 /// buildings are never damaged by it, and the preview and the attack call one function (`CombatSystem.splashHits`).
-
-Position pos(int x, int y) => Position(x: x, y: y);
-
-/// Players a (the attacker), b (the enemy), c (an ally of a), d (at peace with a). Open land from -10 to 10 with a strip of water at x = 4.
-GameState world({List<Unit> units = const [], List<Building> buildings = const [], Map<String, List<String>> cargo = const {}}) {
-  var map = GameState.empty().map;
-  for (var x = -10; x <= 10; x++) {
-    for (var y = -10; y <= 10; y++) {
-      map = map.withTile(Tile(position: pos(x, y), type: x == 4 ? TileType.water : TileType.grass));
-    }
-  }
-  var diplomacy = Diplomacy().copyWith(defaultStatus: DiplomaticStatus.war);
-  diplomacy = diplomacy.withRelation('a', 'c', const Relation(DiplomaticStatus.alliance, since: 0));
-  diplomacy = diplomacy.withRelation('a', 'd', const Relation(DiplomaticStatus.peace, since: 0));
-  return GameState.empty().copyWith(
-    map: map,
-    units: units,
-    buildings: buildings,
-    cargo: cargo,
-    diplomacy: diplomacy,
-    playerManager: PlayerManager(players: {
-      for (final id in ['a', 'b', 'c', 'd']) id: Player.ai(id: id, name: id, resources: ResourcesCollection.initial()),
-    }),
-    currentPlayerId: 'a',
-    turn: 5,
-  );
-}
-
-Unit unit(UnitType t, int x, int y, String owner) => UnitFactory.createUnit(t, pos(x, y), ownerID: owner);
-
-int healthOf(GameState s, Unit u) => s.units.where((x) => x.id == u.id).map((x) => x.currentHealth).firstOrNull ?? 0;
 
 void main() {
   setUp(() => GameRng.seed(1));

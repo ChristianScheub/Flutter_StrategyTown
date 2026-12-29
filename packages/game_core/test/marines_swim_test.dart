@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-
-import 'naval_test.dart' show coast, pos, unit;
+import 'package:game_core/testing/naval.dart' show coast, pos, unit;
 
 // The coast: land for x <= 0, water for x >= 1.
 void main() {
