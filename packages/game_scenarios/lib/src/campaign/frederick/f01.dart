@@ -16,12 +16,13 @@ final frederickMollwitz = mission(
       unit(UnitType.commander, 9, 9),
       ...block(UnitType.musketeer, 11, 4, 10), ...block(UnitType.cannon, 10, 8, 2),
       ...block(UnitType.rider, 8, 3, 2),
+      ...block(UnitType.musketeer, 4, 3, 4),
     ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 2200)),
-    scripted('horse', 'Prussian horse', SeatRole.guard, [...block(UnitType.rider, 11, 14, 6, width: 3, tag: 'horse')], const {}, hostFood),
-    scripted('cuirassiers', 'Austrian horse', SeatRole.assault, [...block(UnitType.dragoon, 22, 13, 4, width: 2, tag: 'charge')], const {}, hostFood),
-    scripted('foot', 'Austrian foot', SeatRole.guard, [
+    directed('horse', 'Prussian horse', [...block(UnitType.rider, 11, 14, 6, width: 3, tag: 'horse')]),
+    directed('cuirassiers', 'Austrian horse', [...block(UnitType.dragoon, 22, 13, 4, width: 2, tag: 'charge')], quietRounds: 0, otherwise: const Assault()),
+    directed('foot', 'Austrian foot', [
       ...block(UnitType.musketeer, 23, 5, 7, tag: 'foot'), unit(UnitType.cannon, 25, 8, 'foot'),
-    ], const {}, hostFood),
+    ]),
   ],
   wars: const [War([you, 'cuirassiers']), War([you, 'foot']), War(['horse', 'cuirassiers'])],
   alliances: const [Alliance([you, 'horse']), Alliance(['cuirassiers', 'foot'])],
@@ -31,12 +32,10 @@ final frederickMollwitz = mission(
       Stage('drive', [Goal('drive', GroupBroken({'foot'}, fewerThan: 3))]),
     ],
     triggers: const [
-      Trigger('footStruck', GroupBroken({'foot'}, fewerThan: 6), []),
       Trigger('runs', AnyOf([Units(side: 'cuirassiers', area: Area(8, 10, 18, 17)), RoundReached(4)]), []),
     ],
     orders: [
       const Order('horse', Flee(Area(1, 14, 3, 16)), when: Fired('runs')),
-      ...sally('foot', 'foot', 'footStruck', post: const Area(12, 5, 14, 12)),
       const Order('foot', Advance(Area(12, 5, 14, 12)), when: RoundReached(3)),
     ],
     defeat: const [Not(Units(types: {UnitType.musketeer}, min: 4))],

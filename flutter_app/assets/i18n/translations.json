@@ -7820,7 +7820,7 @@
           "relief": "Stop the relief column",
           "camp": "Throw the Saxon sortie back into the camp",
           "river": "The column never crosses the river",
-          "few": "Lose at most 6 units"
+          "few": "Lose at most 10 units"
         },
         "hint": {
           "column": "Meet the column with your cannons before it crosses the river."
@@ -17356,7 +17356,7 @@
           "relief": "Halte die Entsatzkolonne auf",
           "camp": "Wirf den sächsischen Ausfall ins Lager zurück",
           "river": "Die Kolonne kommt nie über den Fluss",
-          "few": "Verliere höchstens 6 Einheiten"
+          "few": "Verliere höchstens 10 Einheiten"
         },
         "hint": {
           "column": "Fang die Kolonne mit Geschützen ab, ehe sie über den Fluss kommt."

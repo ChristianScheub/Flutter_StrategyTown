@@ -25,7 +25,7 @@ final hannibalSaguntum = mission(
       ...block(UnitType.soldierTroop, 9, 7, 12, width: 2), ...block(UnitType.archer, 11, 8, 4), ...block(UnitType.ram, 12, 10, 2),
       ...block(UnitType.catapult, 12, 12, 2), ...block(UnitType.rider, 8, 13, 2, width: 2),
     ], techs: siegeTechs, stock: stock(wood: 600, stone: 200, iron: 200, food: 4800)),
-    scripted('saguntum', 'Saguntum', SeatRole.guard, [
+    directed('saguntum', 'Saguntum', [
       library(37, 9),
       for (var y = 7; y <= 15; y++) wall(_gate.x, y),
       tower(29, 7), tower(29, 15),
@@ -33,7 +33,7 @@ final hannibalSaguntum = mission(
       ...block(UnitType.soldierTroop, 29, 9, 4, tag: 'sally1'), ...block(UnitType.soldierTroop, 30, 9, 4, tag: 'sally2'),
       ...block(UnitType.soldierTroop, 33, 10, 2, tag: 'keep'), ...block(UnitType.archer, 28, 9, 3, tag: 'wall'),
       ...block(UnitType.archer, 34, 10, 3, tag: 'keep'),
-    ], punicTechs),
+    ], techs: punicTechs),
   ],
   wars: warWith(['saguntum']),
   objectives: Objectives(

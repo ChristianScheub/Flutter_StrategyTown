@@ -31,7 +31,8 @@ void main() {
   });
 
   for (final (id, side, fired) in const [
-    ('genghis_02', 'ambush', 'ambushStruck'),
+    // The ambush holds until it is hit: the trigger is the end of that order.
+    ('genghis_02', 'ambush', 'until:ambushStays'),
   ]) {
     test('$id: the waiting $side rides as soon as one of them is wounded', () {
       final bot = Bot(id);

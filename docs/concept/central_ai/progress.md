@@ -18,7 +18,8 @@ Updated with every step, and by each pull request before it is merged: what is d
 | | 5a to 5d: the order rules, the engagement and the march as actions, the lock at the session, the directive, the executor of the orders, the directed side. On the branch of pull request 4; no mission uses them |
 | | The second independent review of 4, 5b and 5d is worked off: ten points, all dealt with (D-53 to D-55, the fixes of the order path, two as text only) |
 | | 6 the pilot missions (#905): The Persian Gates, Prague, Vimy Ridge; the cookbook (concept 6.10) |
-| **In work** | 7 the chapters (pull requests 6 and 7) |
+| | 7 first half of the chapters (#906): Foundations, Hannibal, Genghis Khan, Frederick, Napoleon play on the central AI |
+| **In work** | 7 second half of the chapters (pull request 7): Alexander, Caesar, Foch, Eisenhower, Elin Varga; the next target in the free game (D-56, #909) |
 | **Next** | 8 the overall acceptance and the end of the script AI |
 | **Open decision** | none |
 
@@ -34,7 +35,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 3B | Architecture inside | merged | [#903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903) | cbb388d4e |
 | 4 | Orders | merged | [#901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901) | |
 | 5 | Pilots | merged | [#905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905) | |
-| 6 | Chapters, first half | – | | |
+| 6 | Chapters, first half | reviewed, merges as soon as CI is green | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | |
 | 7 | Chapters, second half | – | | |
 | 8 | The end | – | | |
 
@@ -53,6 +54,11 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 | 2026-12-29 | 7, Caesar: `caesar_01` to `_03`, `_06`, `_08`, `_09`, `_19` directed; `caesar_05`, `_07`, `_10` not converted (the tests of their bonus stars fail with the central AI); pieces: `_01` 6 galleys for 2, `_02` +3 legionaries a line and +3 riders, `_09` +8 archers; no test, no text changed (B) | fabac98f6 | game-scenarios (all), architecture green; determinism differs in `missions` for converted missions only. Model solutions: stars as before or more; losses 18 (11) at Thapsus; idle never wins | open |
 | 2026-12-29 | 7, Alexander again: field armies free or holding only until hit, `Stand()` only where history or the map ties a group to its place (the galleys of Tyre with a measured reason); `alexander_06` +4 pikemen on each line, +4 archers (B) | 8fb5a9708 | game-scenarios (all), architecture green; determinism differs in `missions` for converted missions of the chapter only. Model solutions: same stars; losses 8 (4) at Gaugamela, else as before or near; idle never wins | open |
 | 2026-12-29 | 7, Alexander: the nine missions still on the script are directed (A's cookbook, `allies.md`); pieces: `alexander_01` +2 pikemen, `alexander_03` +2 pikemen on each line; model solution of `alexander_02` over the northern ford; no text, no order changed (B) | 2d32e063a | game-scenarios (all), architecture green; determinism differs in `missions` for `alexander_01` to `_04`, `_06` to `_10` only. Model solutions: same stars everywhere; idle never wins; blunt wins 7 (8) | open |
+| 2026-12-29 | 7, Napoleon: all ten on the central AI; sallies of Toulon and Waterloo stay, two garrisons stand (Borodino redoubts, far bank of the Berezina), the rest free; more pieces and some new model solutions. Waterloo's model solution loses 31 units instead of 12 (no way found to bring it down) (A) | 0853cee, b9809f5 | game-scenarios, architecture green; determinism differs for `napoleon_01` to `_10` only | coordinator: measured again; Waterloo gets a new model solution in the second half |
+| 2026-12-29 | 7, Frederick: nine converted (`_06` was a pilot); Lobositz's star asks for at most 10 units lost (D-57) (A) | da34d15, 81c9079 | game-scenarios, architecture, app l10n green; determinism differs for the converted ones only | coordinator: no open point |
+| 2026-12-29 | 7, Genghis: all ten; more pieces for the player in eight (A) | d4586ea, 81c9079 | game-scenarios, architecture green; determinism differs for `genghis_01` to `_10` | coordinator: no open point |
+| 2026-12-29 | 7, Hannibal: all ten; field armies free or holding until hit, garrisons stand (A) | 8e53d79, 8627ec3 | game-scenarios, architecture green; determinism differs for Hannibal only | coordinator: no open point |
+| 2026-12-29 | 7, Foundations: all with a computer side (A) | 10c399b | game-scenarios green; determinism differs for `foundations_03` to `_06`, `_08`, `_09` only | coordinator: no open point |
 | 2026-12-29 | 6, Q-05: a side of a mission with a role is offered nothing (`DiplomacyRules.negotiates`, in `propose` too) and the diplomacy window says so; UX expert agreed, also to the pictures (B) | #907 | game-core, game-scenarios, game-ai, flutter-app, architecture green; determinism identical to the step before | coordinator: no open point |
 | 2026-12-29 | 6, the cookbook (concept 6.10, commit 119a06a) and N-03: computer turns of the three pilots, dart2js -O4 (the compiler of the web build; the game without its screens) in Chromium, CPU slowed 4 times. Longest round before → after: `alexander_05` 6 → 18 ms, `frederick_06` 35 → 60 ms, `foch_05` 66 → 82 ms; limit 3,000 ms (A) | 119a06a | text only | coordinator: no open point |
 | 2026-12-29 | 6, `analysis/allies.md` checked against the cookbook: the rules fit; what the pilots add for an ally is written down. Diplomacy window in a directed mission (Q-05): pictures in `docs/pr-screenshots/central_ai/`, proposal accepted by the UX expert, built in a pull request of its own (B) | 7c1db1b85 | text only | coordinator: no open point |
@@ -121,3 +127,5 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - **Amiens in Danger** (`foch_07`): no piece changed; the model solution is new.
 - **Out of the Forest** (`foch_09`): no piece changed; the model solution is new.
 - **Nancy** (`foch_02`): the player has 2 howitzers more, and the star "Lose at most 16 units" counts them too.
+- **A star became easier to reach (D-57):** `frederick_05` asks for "at most 10" units lost instead of 6 (best measured with the central AI: 9). The model
+  solutions of `frederick_05` and `_08` are new; `_08` has 6 cannons more for the player, so that its star "at most 7" holds.

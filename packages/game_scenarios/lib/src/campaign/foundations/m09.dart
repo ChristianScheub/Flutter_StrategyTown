@@ -34,7 +34,8 @@ final brokenRealm = mission(
       unit(UnitType.soldierTroop, 23, 7), unit(UnitType.soldierTroop, 23, 8), unit(UnitType.archer, 23, 9),
       unit(UnitType.archer, 15, 9), unit(UnitType.soldierTroop, 7, 6),
     ], stock: stock(wood: 500, stone: 250, iron: 100, food: 160)),
-    scripted('raiders', 'Raiders', SeatRole.assault),
+    // Raiders come to attack: they storm from the moment they appear.
+    directed('raiders', 'Raiders', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['raiders']),
   objectives: const Objectives(

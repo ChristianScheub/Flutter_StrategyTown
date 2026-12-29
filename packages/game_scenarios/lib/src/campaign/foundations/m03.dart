@@ -25,7 +25,8 @@ final smokeInTheEast = mission(
   sides: [
     player([city(6, 6, level: 3), farm(4, 6), farm(4, 7), barracks(8, 8), unit(UnitType.commander, 8, 6, 'ida'), unit(UnitType.soldierTroop, 9, 6)],
         stock: stock(wood: 500, stone: 300, iron: 200, food: 500)),
-    scripted('raiders', 'Raiders', SeatRole.assault),
+    // Raiders come to attack: they storm from the moment they appear.
+    directed('raiders', 'Raiders', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['raiders']),
   objectives: const Objectives(

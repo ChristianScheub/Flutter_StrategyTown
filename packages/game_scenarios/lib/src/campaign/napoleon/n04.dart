@@ -21,13 +21,14 @@ final napoleonMarengo = mission(
       unit(UnitType.commander, 7, 11, 'army'),
       ...block(UnitType.musketeer, 25, 6, 18, width: 2, tag: 'army'), ...block(UnitType.dragoon, 23, 8, 4, tag: 'army'),
       ...block(UnitType.cannon, 23, 12, 4, tag: 'army'),
+      unit(UnitType.cannon, 17, 10, 'army'), unit(UnitType.cannon, 17, 11, 'army'),
     ], techs: powderTechs, stock: stock(wood: 300, stone: 100, iron: 100, food: 5200)),
-    scripted('desaix', 'Desaix', SeatRole.assault, const [], const {}, hostFood),
-    scripted('austria', 'Austrians', SeatRole.assault, [
+    directed('desaix', 'Desaix', const [], quietRounds: 0, otherwise: const Assault()),
+    directed('austria', 'Austrians', [
       ...block(UnitType.musketeer, 35, 5, 22, width: 2, tag: 'austrians'), ...block(UnitType.dragoon, 38, 8, 7, width: 1, tag: 'austrians'),
       ...block(UnitType.cannon, 39, 8, 4, width: 1, tag: 'austrians'),
-    ], const {}, hostFood),
-    scripted('flank', 'Flank column', SeatRole.assault, const [], const {}, hostFood),
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('flank', 'Flank column', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: const [War([you, 'austria']), War([you, 'flank']), War(['desaix', 'austria']), War(['desaix', 'flank'])],
   alliances: const [Alliance([you, 'desaix']), Alliance(['austria', 'flank'])],
