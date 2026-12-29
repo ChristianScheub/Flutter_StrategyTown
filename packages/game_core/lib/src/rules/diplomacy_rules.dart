@@ -19,6 +19,10 @@ import 'territory_rules.dart';
 class DiplomacyRules {
   DiplomacyRules._();
 
+  /// Whether [player] ever answers an offer: a side a mission gives a role (scripted or directed) never does, neither as
+  /// enemy nor as ally. The screens offer such a side nothing and show nothing about what it thinks of others.
+  static bool negotiates(GameState state, String player) => !(state.scenario?.seats.containsKey(player) ?? false);
+
   /// How many players an alliance may hold in this game: the limit of its scenario, else [Diplomacy.maxAlliance]. Only the
   /// proposal of an alliance (a computer player's too: it goes through `propose`) and the text of the diplomacy window read it.
   static int allianceLimit(GameState state) => state.scenario?.allianceLimit ?? Diplomacy.maxAlliance;
@@ -227,6 +231,10 @@ class DiplomacyRules {
     }
 
     final asked = kind == ProposalKind.alliance ? approvers(state, from, to) : {to};
+    // Whoever would have to answer must be somebody who does: else the offer only lies there until it lapses.
+    if (!asked.every((other) => negotiates(state, other))) {
+      return ActionResult.fail(state, ActionError.diplomacyInvalid);
+    }
     if (kind == ProposalKind.alliance) {
       if ({...d.groupOf(from), ...d.groupOf(to)}.length > allianceLimit(state)) {
         return ActionResult.fail(state, ActionError.groupTooBig);

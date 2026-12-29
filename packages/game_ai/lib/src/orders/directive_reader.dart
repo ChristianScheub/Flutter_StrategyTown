@@ -13,7 +13,7 @@ abstract final class DirectiveReader {
       economy: brief.economy,
       // A side of a mission founds no cities, and its alliances are the mission's.
       expansion: false,
-      diplomacy: false,
+      diplomacy: DiplomacyRules.negotiates(state, playerId),
       fieldArmy: true,
       orders: OrderRules.of(state, playerId),
       otherwise: OrderRules.otherwiseOf(state, playerId),

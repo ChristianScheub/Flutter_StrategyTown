@@ -55,7 +55,10 @@ class DiplomacyOffersTab extends ConsumerWidget {
   /// What I have offered: one entry for each offer. An alliance asks everybody of both groups: it is one offer to each
   /// group outside mine, and the others who must agree are named with it.
   List<({String other, ProposalKind kind, List<String> alsoAsked})> _sent(GameState state) {
-    final mine = [for (final p in state.diplomacy.proposals) if (p.from == me) p];
+    final mine = [
+      for (final p in state.diplomacy.proposals)
+        if (p.from == me && DiplomacyRules.negotiates(state, p.to)) p,
+    ];
     final group = state.diplomacy.groupOf(me);
     final asked = [for (final p in mine) if (p.kind == ProposalKind.alliance) p.to];
     final own = [for (final id in asked) if (group.contains(id)) id];
