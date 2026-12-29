@@ -33,14 +33,18 @@ final nancy = mission(
       ...army(UnitType.soldierTroop, 8, 8, 14, wide: 2),
       ...army(UnitType.machineGunTeam, 10, 11, 3, wide: 1),
       ...army(UnitType.cannon, 6, 14, 4, wide: 2),
+      // Guns of its own against theirs: the enemy hits harder than it used to.
+      ...army(UnitType.howitzer, 6, 9, 2, wide: 2),
       ...army(UnitType.dragoon, 10, 15, 3, wide: 1),
     ], techs: ww1Techs, stock: stock(wood: 600, stone: 600, iron: 600, food: 2500)),
-    scripted('column', 'Siege column', SeatRole.guard, [
+    // The escort goes with its guns: both have their orders from the first round.
+    directed('column', 'Siege column', [
       for (final y in const [10, 12, 13, 15]) Piece.unit(UnitType.howitzer, 34, y, tag: 'guns'),
       ...block(UnitType.soldierTroop, 32, 9, 8, wide: 1, tag: 'column'),
       Piece.unit(UnitType.machineGunTeam, 33, 11, tag: 'column'), Piece.unit(UnitType.machineGunTeam, 33, 14, tag: 'column'),
-    ], ww1Techs, enemyFood),
-    scripted('sixth', 'Sixth Army', SeatRole.assault, const [], ww1Techs, enemyFood),
+    ], techs: ww1Techs, otherwise: const Stand()),
+    // The storm and the horse attack as soon as they are there.
+    directed('sixth', 'Sixth Army', const [], techs: ww1Techs, quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['column', 'sixth']),
   objectives: Objectives(
@@ -74,7 +78,7 @@ final nancy = mission(
     roundLimit: 45,
     stars: const [
       Goal('farms', LostAtMost(0, buildings: {BuildingType.farm})),
-      Goal('army', LostAtMost(16, units: [UnitType.soldierTroop, UnitType.machineGunTeam, UnitType.cannon, UnitType.dragoon])),
+      Goal('army', LostAtMost(16, units: [UnitType.soldierTroop, UnitType.machineGunTeam, UnitType.cannon, UnitType.howitzer, UnitType.dragoon])),
     ],
     locks: ww1Locks,
     hints: const [Hint('guns', InStage('guns'))],
