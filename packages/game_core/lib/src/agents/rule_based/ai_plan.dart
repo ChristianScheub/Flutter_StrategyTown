@@ -741,7 +741,7 @@ class AiPlan {
       final cost = c.position.manhattanDistance(origin) +
           localDefence(v, c.position, radius: 10) / 15 +
           12 * towers -
-          (c.id == capital ? capitalBonus : 0) -
+          (c.id == capital ? AiView.capitalBonus : 0) -
           (c.position == keep ? campaignStick : 0);
       if (cost < bestCost) {
         bestCost = cost;
@@ -776,9 +776,6 @@ class AiPlan {
 
   /// How many tiles farther the army marches for the enemy's library.
   static const double libraryBonus = 25;
-
-  /// How many tiles farther it marches for the enemy's capital.
-  static const int capitalBonus = 20;
 
   /// How much bolder an attack is that wins back the own capital.
   static const double retakeBoldness = 0.35;

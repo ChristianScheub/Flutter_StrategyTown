@@ -5,7 +5,6 @@ import 'package:equatable/equatable.dart';
 import 'dart:math' show max, min;
 import '../../rules/rule_helpers.dart';
 import '../../rules/capital_rules.dart';
-import 'ai_plan.dart';
 import '../../models/buildings/buildings_by_owner.dart';
 import '../../models/list_changes.dart';
 import 'dart:typed_data';
@@ -50,6 +49,9 @@ class AiView {
   /// not allied or bound by a pact (used to decide whom to declare war on);
   /// otherwise only the players at war are opponents.
   AiView(this.state, this.me, {this.planning = false});
+
+  /// How many tiles farther the army marches for the enemy's capital.
+  static const int capitalBonus = 20;
 
   final bool planning;
 
@@ -1468,7 +1470,7 @@ class AiView {
       for (var i = 0; i < of.length; i++) {
         final p = of[i].position;
         if (claim != null && of[i].id == claim.cityId) return p;
-        final d = p.manhattanDistance(from) - (of[i].id == capital ? AiPlan.capitalBonus : 0);
+        final d = p.manhattanDistance(from) - (of[i].id == capital ? capitalBonus : 0);
         if (i == 0 || d < bestDistance) {
           bestDistance = d;
           best = p;
