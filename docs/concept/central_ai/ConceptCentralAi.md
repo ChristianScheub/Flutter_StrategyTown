@@ -331,7 +331,8 @@ The orders differ in four values only. So there is **one** executor and a table,
 Special kinds of units follow the table with the rules they have today (they must not get lost, see 21.3): unarmed carts only
 march; aircraft fly a strike under Assault and else keep one patrol over their base; ships that are ordered onto land take the
 nearest water they can fire from; units aboard a boat wait. When the ward of `Protect` is gone, the order no longer applies and the
-next one counts.
+next one counts. Units of the quiet start hold their fire; a fighter still patrols over its base, which only answers what the player
+flies.
 
 `expansion` is always false for a directed side: it founds no city (R-08), and its brief has no field for it.
 
@@ -603,7 +604,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-20 | 2026-12-28 | The change for sides without a city applies to directed sides only (`fieldArmy`). | The free game then does not change at all, and needs no tournament. A rival of the free game that has lost its last city plays on as today. | Decided (owner, after Q-09) |
 | D-21 | 2026-12-28 | Directed sides play Medium, Hard or Very hard. A test over all missions refuses the others. | Narrows D-07. Measured: the two lower levels ignore an enemy beside them in more than half of the turns when they own no building (6.5). The Adaptive AI has never been trained on such a game. | Superseded by D-30 |
 | D-22 | 2026-12-28 | A directed side has no economy by default and never founds a city. | Faithful to today and to D-06: the central AI would otherwise train settlers and expand, on 99,999 food. | Proposed |
-| D-23 | 2026-12-28 | Units of the quiet start hold their fire. | D-04: the enemy does not open the battle. Without this, ranged units would fire first where armies start close together. | Proposed |
+| D-23 | 2026-12-28 | Units of the quiet start hold their fire; a fighter still patrols over its base, which only answers what the player flies. | D-04: the enemy does not open the battle. Without this, ranged units would fire first where armies start close together. | Proposed |
 | D-24 | 2026-12-28 | `MapScan` (steps towards a place) and the question "is this tile flooded" become rules of the engine. | Three autopilots of the app use them (harvest, march, worker), and `MapScan` imports nothing of the AI already. | Proposed |
 | D-25 | 2026-12-28 | Two tracks with a Go of their own: A, one AI for all missions; B, the AI as a package. B is decided after the pilot, with everything that only serves it (port, settings, cuts). | The pilot answers whether the idea works in play and needs of B nothing but the one parameter in `neural/` (Q-01). The package brings nothing the player sees. Files still move only once. | Superseded by D-26 |
 | D-26 | 2026-12-28 | One line of work: the package first, then the missions. The owner plays the finished whole at the end; there are no trial builds before. | Owner. Nothing is built twice, the large move can be proved to change nothing, and after it there is a clean place to stop (table in 16). | Decided (owner) |
