@@ -1,5 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/scripted/scripted_agents.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -20,7 +20,7 @@ GameState world(List<Unit> units, List<Building> buildings) => GameState.empty()
 Unit unit(UnitType t, int x, int y, [String owner = me]) => UnitFactory.createUnit(t, pos(x, y), ownerID: owner);
 
 GameState played(GameState state, SeatRole role) {
-  final session = AgentSession(state, me);
+  final session = PlayerSession(state, me);
   scriptedAgentFor(role).playTurn(session);
   return session.real;
 }

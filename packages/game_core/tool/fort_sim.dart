@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// A passive human fortress (level-20 towers and walls around the capital)
 /// against one rule-based AI. Reports how many AI fighters the towers killed
@@ -8,7 +9,7 @@ import 'package:riverpod/riverpod.dart';
 /// technology once it has a library (so it can fly paratroopers over the walls).
 void main(List<String> args) {
   CentralAi.install();
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final seed = args.isNotEmpty ? int.parse(args[0]) : 1;
   final turns = args.length > 1 ? int.parse(args[1]) : 120;
   GameRng.seed(seed);

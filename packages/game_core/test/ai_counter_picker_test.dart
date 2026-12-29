@@ -1,9 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/air_module.dart';
-import 'package:game_core/src/agents/rule_based/counter_picker.dart';
-import 'package:game_core/src/agents/rule_based/fleet_module.dart';
-import 'package:game_core/src/agents/rule_based/training_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The golden choices of Very easy and Easy (arsenal concept, 6.5, stage 0, PR 0.3d): **the only frozen record of
@@ -170,7 +166,7 @@ final Map<String, GameState Function()> states = {
 };
 
 /// A session that notes every accepted `TrainUnit`: type at building.
-class Recording extends AgentSession {
+class Recording extends PlayerSession {
   final List<String> trained = [];
   Recording(super.real, super.playerId);
 

@@ -13,6 +13,7 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'player_spec.dart';
+import 'package:game_ai/internals.dart';
 
 void main(List<String> args) {
   CentralAi.install();
@@ -27,7 +28,7 @@ void main(List<String> args) {
   final every = int.parse(opt('every', '200'));
   AiExperiment.off.addAll(opt('off', '').split(',').where((x) => x.isNotEmpty));
   AiExperiment.maxExtraRecruits = int.parse(opt('levy', '${AiExperiment.maxExtraRecruits}'));
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(

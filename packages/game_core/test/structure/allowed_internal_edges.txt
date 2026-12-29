@@ -2,7 +2,7 @@
 # in B. A folder is the first path segment under lib/src. Edges inside one folder are not listed.
 #
 # Measured 2026-12-20 (concept ADR-008, requirement R-13, section 2.1 "Layering"): models, rules,
-# commands, agents and the engine-side services form ONE connected import block today, so most
+# commands, the computer players (now game_ai) and the engine-side services form ONE connected import block today, so most
 # pairs are present in both directions. Moving round-end logic and score/stats into rules/ is the
 # optional hygiene step that would remove some of them.
 #
@@ -11,9 +11,6 @@
 # THIS LIST CAN ONLY SHRINK. Never add an edge: a new dependency between folders is a design
 # decision, not a test fix. When an edge disappears, delete its line here (the test fails until
 # you do), so the new state stays enforced.
-agents -> models
-agents -> rules
-agents -> services
 commands -> models
 commands -> rules
 models -> rules
@@ -22,7 +19,6 @@ ports -> models
 ports -> rules
 rules -> commands
 rules -> models
-services -> agents
 services -> commands
 services -> models
 services -> ports

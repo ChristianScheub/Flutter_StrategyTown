@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// The start options of the new-game screen used together: near start, a city
 /// gap of 12, three computer players on Medium.
@@ -11,7 +12,7 @@ void main() {
   CentralAi.install();
   test('near start, city gap 12 run through 150 rounds', () {
     GameRng.seed(5);
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 3, distance: StartDistance.near, cityGap: 12);

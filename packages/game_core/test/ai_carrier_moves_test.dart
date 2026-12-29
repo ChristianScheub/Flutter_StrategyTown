@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/air_module.dart';
-import 'package:game_core/src/agents/rule_based/carrier_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -28,7 +26,7 @@ GameState world(List<Unit> units, {List<Building> buildings = const []}) => Game
 Unit unit(UnitType t, int x, int y, [String owner = me]) => UnitFactory.createUnit(t, pos(x, y), ownerID: owner);
 
 /// An attack on the enemy, the rest as the decision for the state gives it.
-AiPlan attack(AgentSession session) {
+AiPlan attack(PlayerSession session) {
   final base = AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.hard.profile);
   return AiPlan(
     phase: AiPhase.attack,
@@ -52,9 +50,9 @@ AiPlan attack(AgentSession session) {
   );
 }
 
-AgentSession moved(GameState state) {
+PlayerSession moved(GameState state) {
   GameRng.seed(1);
-  final session = AgentSession(state, me);
+  final session = PlayerSession(state, me);
   CarrierModule(session, attack(session)).run();
   return session;
 }
@@ -62,7 +60,7 @@ AgentSession moved(GameState state) {
 void main() {
   setUp(() => GameRng.seed(1));
 
-  int away(AgentSession s, Unit u) => GameState.unitById(s.real.units, u.id)!.position.manhattanDistance(pos(40, -1));
+  int away(PlayerSession s, Unit u) => GameState.unitById(s.real.units, u.id)!.position.manhattanDistance(pos(40, -1));
 
   test('a carrier is brought toward the target, with its aircraft', () {
     final carrier = unit(UnitType.carrier, 10, 4);
@@ -99,7 +97,7 @@ void main() {
     final bomber = unit(UnitType.bomber, 2, -1);
     final carrier = unit(UnitType.carrier, 20, 0);
     final state = world([bomber, carrier], buildings: [Building.create(BuildingType.airfield, pos(2, -1), ownerID: me)]);
-    final session = AgentSession(state, me);
+    final session = PlayerSession(state, me);
     AirModule(session, attack(session), AiMemory()).flyUnit(bomber.id);
     expect(GameState.unitById(session.real.units, bomber.id)!.position, pos(20, 0));
   });

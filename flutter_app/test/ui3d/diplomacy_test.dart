@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
 
 import '../diplomacy_window.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   GameState start({List<Proposal> offers = const []}) {

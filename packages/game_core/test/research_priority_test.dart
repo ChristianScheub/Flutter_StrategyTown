@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The research choice of the computer players with the technologies of the arsenal concept (K-20, N-08): every technology of the tree has
@@ -70,7 +69,7 @@ GameState world({required Set<String> done, int universities = 1}) {
 
 /// The technology that the module starts first for a player of [level] in [s] (null when it starts none).
 String? firstPick(GameState s, AiDifficulty level) {
-  final session = AgentSession(s, me);
+  final session = PlayerSession(s, me);
   final mem = AiMemory();
   ResearchModule(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile)).run();
   final active = session.state.researchOf(me).active.values.map((a) => a.techId).toList();
@@ -93,7 +92,7 @@ void main() {
     int mastery(AiDifficulty level) {
       final s = at();
       expect(EraRules.eraOf(s, me), 6);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       final mem = AiMemory();
       ResearchModule(session, mem, AiPlan.decide(AiView(session.state, me), mem, level.profile)).run();
       return session.state.researchOf(me).masteryActive.length;

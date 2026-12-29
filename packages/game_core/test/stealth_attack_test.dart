@@ -96,7 +96,7 @@ void main() {
       expect(seen.units.map((u) => u.id), [mover.id], reason: 'the concealed unit is not in the perception');
       expect(MovementRules.validMoves(seen, mover), contains(pos(3, 0)));
       expect(MovementRules.moveUnit(seen, a, mover.id, pos(3, 0)).state.units.single.position, pos(3, 0), reason: 'on what the player sees nothing is in the way');
-      final session = AgentSession(real, a);
+      final session = PlayerSession(real, a);
       expect(session.move(mover.id, pos(3, 0)), isTrue);
       expect(get(session.real, mover).position, pos(2, 0), reason: 'the command ran on the real state: the bump');
       expect(get(session.real, mover).actionsLeft, 0);

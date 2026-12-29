@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import '../tool/bench/fixed_calls.dart';
+import 'package:game_ai/internals.dart';
 
 /// The program of the fixed calls (arsenal concept, N-02 (2), PR 0.3c) counted by hand on an open field.
 
@@ -35,7 +36,7 @@ Map<String, dynamic> counters(Map<String, dynamic> run) => run['counters'] as Ma
 
 void main() {
   setUp(() {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     GameRng.seed(1);
   });
 

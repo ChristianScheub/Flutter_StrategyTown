@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 
 import 'support/bot.dart';
 import 'support/solutions.dart';
+import 'package:game_ai/internals.dart';
 
 /// The flank at Bibracte comes later: its goal waits for it, then for it to be thrown back.
 void main() {
@@ -55,7 +56,7 @@ void main() {
 
   // The flank comes from the far edge: that must not take the star for a fast win away.
   test('caesar_02: the fast star can still be won', () {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     GameRng.seed(5);
     final bot = Bot('caesar_02');
     final verdict = bot.play(solutions['caesar_02']!(), rounds: 90);
@@ -65,7 +66,7 @@ void main() {
 
   // The villages have to be held against the raids, not before them.
   test('alexander_08: a player who never moves does not get the villages', () {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     GameRng.seed(5);
     final bot = Bot('alexander_08');
     bot.play((_) {}, rounds: 20);

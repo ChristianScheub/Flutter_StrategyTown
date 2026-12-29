@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:riverpod/riverpod.dart';
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Headless simulation: a passive human and one AI player for N turns.
 /// Usage: dart run tool/sim.dart [turns] [reportEvery] [seed]
@@ -8,7 +9,7 @@ import 'package:game_core/game_core.dart';
 /// state, which is identical for the same seed.
 void main(List<String> args) {
   CentralAi.install();
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final turns = args.isNotEmpty ? int.parse(args[0]) : 60;
   final every = args.length > 1 ? int.parse(args[1]) : 10;
   if (args.length > 2) GameRng.seed(int.parse(args[2]));

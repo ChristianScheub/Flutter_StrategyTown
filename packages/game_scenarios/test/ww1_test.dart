@@ -7,6 +7,7 @@ import 'support/blunt_play.dart';
 import 'support/bot.dart';
 import 'support/gunner.dart';
 import 'support/solutions_ww1.dart';
+import 'package:game_ai/internals.dart';
 
 /// Chapter 8: every mission is won by a test player and not by waiting or by stupid play.
 void main() {
@@ -17,7 +18,7 @@ void main() {
       final start = m.start as PlacedStart;
       Maps.register(start.mapId, SketchWorld(start.rows));
     }
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

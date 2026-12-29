@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/strike_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'missile_strike_test.dart' show at, silo, unit, world;
@@ -9,7 +8,7 @@ import 'missile_strike_test.dart' show at, silo, unit, world;
 void main() {
   setUp(() => GameRng.seed(8));
 
-  void strike(AgentSession session) {
+  void strike(PlayerSession session) {
     final profile = AiProfile.balanced.copyWith(arsenal: ArsenalSkill.advanced);
     StrikeModule(session, AiPlan.decide(AiView(session.state, 'a'), AiMemory(), profile)).run();
   }
@@ -23,7 +22,7 @@ void main() {
   }
 
   test('a silo without a missile still trains one', () {
-    final session = AgentSession(armed([unit(UnitType.tank, 'b', 6)], [silo('a', 0)]), 'a');
+    final session = PlayerSession(armed([unit(UnitType.tank, 'b', 6)], [silo('a', 0)]), 'a');
     strike(session);
     expect(session.state.units.where((u) => u.ownerID == 'a' && u.spec.expendable), isNotEmpty);
   });
@@ -31,7 +30,7 @@ void main() {
   test('a missile on its silo is still fired; without a silo the rules fire none', () {
     for (final standing in [true, false]) {
       final missile = unit(UnitType.cruiseMissile, 'a', 0);
-      final session = AgentSession(
+      final session = PlayerSession(
           armed([missile, unit(UnitType.tank, 'b', 6)], [if (standing) silo('a', 0)]), 'a');
       strike(session);
       expect(session.state.units.any((u) => u.id == missile.id), !standing);

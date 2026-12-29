@@ -1,11 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:game_core/src/agents/neural/extended_model.dart';
-import 'package:game_core/src/agents/neural/features.dart';
-import 'package:game_core/src/agents/neural/hard_weights.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
-import 'package:game_core/src/agents/neural/observation.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 void main() {

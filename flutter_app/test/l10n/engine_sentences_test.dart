@@ -5,7 +5,7 @@ import 'package:flutter_city_frontend/l10n/app_texts.dart';
 import 'package:flutter_city_frontend/l10n/engine_sentences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
+import 'package:game_ai/internals.dart';
 
 /// The engine writes English and names each sentence with a [TextRef]; the app shows the text of that name from the
 /// translations file. In English the two must be the same, letter for letter, for what real game states produce.
@@ -50,8 +50,10 @@ void main() {
     final key = RegExp(
         r"'(opinionFactor|diplomacyFactor|diplomacyWhy|dealFactor|tradeReason|eventForecast|eventAdvice):(\w+)'");
     final asked = <(String, String)>{};
-    for (final f in Directory('../packages/game_core/lib/src').listSync(recursive: true).whereType<File>()) {
-      if (f.path.endsWith('.dart')) asked.addAll(key.allMatches(f.readAsStringSync()).map((m) => (m[1]!, m[2]!)));
+    for (final package in const ['game_core', 'game_ai']) {
+      for (final f in Directory('../packages/$package/lib/src').listSync(recursive: true).whereType<File>()) {
+        if (f.path.endsWith('.dart')) asked.addAll(key.allMatches(f.readAsStringSync()).map((m) => (m[1]!, m[2]!)));
+      }
     }
     expect(asked.length, greaterThan(50));
     expect([for (final (s, k) in asked) if ((english[s] as Map?)?[k] == null) '$s:$k'], isEmpty);

@@ -1,7 +1,7 @@
 # Stealth and the covert move (arsenal concept, stage 2)
 
 What the rule-based computer players do with stealth units (submarines today) and with detectors. Minimum scope of stage 2 (decision D-14);
-the rules are in `docs/concept/arsenal/ConceptArsenal.md` (6.2.2, 6.2.3, 6.5), the code in `agents/rule_based/covert_module.dart`.
+the rules are in `docs/concept/arsenal/ConceptArsenal.md` (6.2.2, 6.2.3, 6.5), the code in `packages/game_ai/lib/src/modules/arsenal/covert_module.dart`.
 
 ## The dials (`ArsenalSkill`)
 

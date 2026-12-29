@@ -4,8 +4,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/hard_weights.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
+import 'package:game_ai/internals.dart';
 
 import '../baseline_plan.dart' show styles;
 import 'environment.dart';

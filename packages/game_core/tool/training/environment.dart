@@ -4,8 +4,7 @@ library;
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
-import 'package:game_core/src/agents/neural/neural_agent.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../early_call.dart';
@@ -104,7 +103,7 @@ Outcome playGame(GameSpec spec, Mlp network, {int maxRounds = 2000}) {
   CentralAi.install();
   final clock = Stopwatch()..start();
   final limit = roundsFor(spec.seats.length, maxRounds);
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(spec.seed);
   final c = ProviderContainer();
   try {

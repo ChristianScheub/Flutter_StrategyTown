@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'overseas_layout.dart';
+import 'package:game_ai/internals.dart';
 
 /// Builds a save for trying the hunt over the water by hand: you
 /// (`human_player_1`) and one computer player at the start of a game on the
@@ -19,7 +20,7 @@ void main(List<String> args) {
     return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback;
   }
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(int.parse(opt('seed', '7')));
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initSinglePlayerGame(

@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/land_field.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// [LandField.landReachable] keeps its answers. A kept answer must be the one a search made now would give, also after the map,

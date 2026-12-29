@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -142,7 +141,7 @@ void sample(
     int from = 8,
     int every = 12,
     required void Function(GameState s, List<String> ids, int i) visit}) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: StartDistance.near);

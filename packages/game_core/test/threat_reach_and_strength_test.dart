@@ -3,17 +3,18 @@ import 'package:game_core/src/rules/army_strengths.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// Two shortcuts of the computer players, checked against the long way on the states of a game.
 void main() {
   /// Europe 2020 played for a while by the computer players, one state per round.
   Iterable<GameState> game(int rounds) sync* {
     GameRng.seed(5);
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     final c = ProviderContainer();
     c.read(gameStarterProvider).startNow(europe2020, const GameSetup(levels: ['hardRules']), faction: 'DEU');
     var state = c.read(gameStateProvider);
-    final orchestrator = TurnOrchestrator(profile: AiDifficulty.hardRules.profile);
+    final orchestrator = CentralPlayers(profile: AiDifficulty.hardRules.profile);
     for (var i = 0; i < rounds; i++) {
       state = TurnService.finishRound(orchestrator.runAiPlayers(state), recordRound: true);
       yield state;

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Measures the standing armies of a Europe 2020 game: how many fighters of each country have not moved or fought for
 /// [_idle] rounds, how many countries are at war, how high the stacks are and how many of the idle fighters are boxed in
@@ -36,7 +37,7 @@ bool _fighter(Unit u) => u.isCombatUnit && u.type != UnitType.commander;
 
 Future<void> _run() async {
   AiExperiment.off.addAll(_off.split('+').where((p) => p.isNotEmpty));
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = false;
   GameRng.seed(_seed);
   final c = ProviderContainer();
@@ -46,7 +47,7 @@ Future<void> _run() async {
   final notifier = c.read(gameStateProvider.notifier);
   final human = c.read(gameStateProvider).playerManager.humanPlayers.single.id;
   final profile = _side.isEmpty ? null : AiSeat.resolve(_side)?.profile;
-  final orch = TurnOrchestrator();
+  final orch = CentralPlayers();
   final lastActive = <String, int>{};
   final watch = Stopwatch();
   _out('Europe 2020, seed $_seed, computers $_level, human side ${_side.isEmpty ? 'idle' : _side}, fog $_fog, '
@@ -141,5 +142,5 @@ Future<void> _run() async {
     if (_detail) lines.forEach(_out);
   }
   _out('agent time of the computer countries, rounds 81-130: ${watch.elapsed.inSeconds} s');
-  _out('checksum ${GameRecorder.checksum(c.read(gameStateProvider))} agent errors ${TurnOrchestrator.agentErrors}');
+  _out('checksum ${GameRecorder.checksum(c.read(gameStateProvider))} agent errors ${CentralPlayers.agentErrors}');
 }

@@ -3,6 +3,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import '../tool/start_era.dart';
+import 'package:game_ai/internals.dart';
 
 /// `--start-era N` and `--tech ids` of the measuring tools (arsenal concept, stage 0, PR 0.3e).
 
@@ -123,7 +124,7 @@ void main() {
   });
 
   test('--start-era 3 in a game of two computer players: they start with the technologies of era 3 and research goes on', () {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     GameRng.seed(7);
     final seed = SeededResearch.fromArgs(const ['--start-era', '3'])!;
     final c = ProviderContainer();

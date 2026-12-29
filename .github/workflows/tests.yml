@@ -4,6 +4,7 @@ name: tests
 #  - game-core:      the engine's unit tests (`dart test`), a pure Dart package;
 #  - game-world:     the world package below the engine (terrain sources, frames, the built-in maps);
 #  - game-scenarios: the scenarios and their catalog (one smoke test over every scenario);
+#  - game-ai:        the computer players (`dart test`), a pure Dart package;
 #  - flutter-app:    the app's tests (`flutter test`), which no workflow ran before;
 #  - determinism:    fixed AI games on the base and on the head of a pull request must give
 #                    byte-identical results (a refactoring must not move the game); the sets are listed
@@ -128,6 +129,29 @@ jobs:
         run: dart analyze --fatal-infos
       - name: Tests (the catalog smoke test)
         working-directory: packages/game_scenarios
+        run: dart test
+
+  game-ai:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: SDK versions
+        id: sdk
+        run: grep -E '^[A-Z_]+=' tool/sdk_versions.env >> "$GITHUB_OUTPUT"
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
+        with:
+          sdk: ${{ steps.sdk.outputs.DART_VERSION }}
+      - name: Install dependencies
+        working-directory: packages/game_ai
+        run: dart pub get
+      - name: Analyze
+        working-directory: packages/game_ai
+        run: dart analyze --fatal-infos
+      - name: Tests
+        working-directory: packages/game_ai
         run: dart test
 
   flutter-app:
@@ -274,7 +298,7 @@ jobs:
 
   # The one check a merge waits for. A skipped job counts as passed, a failed or cancelled one does not.
   ci-ok:
-    needs: [changes, game-core, game-world, game-scenarios, flutter-app, web-build, architecture, determinism, backend-service]
+    needs: [changes, game-core, game-world, game-scenarios, game-ai, flutter-app, web-build, architecture, determinism, backend-service]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

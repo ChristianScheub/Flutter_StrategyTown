@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 
 import 'support/fixture_world.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 Future<Uint8List> _fixtureFiles(String key) async => File('test/fixtures/$key').readAsBytesSync();
 
@@ -169,7 +170,7 @@ void main() {
 
     test('the computer players play the first rounds without errors', () {
       c.read(gameStarterProvider).startNow(_fixtureScenario, const GameSetup(levels: ['easy']), faction: 'N');
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       final ctl = c.read(gameControllerProvider);
       for (var i = 0; i < 3; i++) {
         ctl.endTurn();

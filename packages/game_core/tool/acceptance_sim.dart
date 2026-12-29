@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/episode.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'overseas_layout.dart';
@@ -93,7 +93,7 @@ void main(List<String> args) {
   _boost = [for (final s in opt('boost', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
   _rich = [for (final s in opt('rich', '').split(',')) if (s.isNotEmpty) int.parse(s) - 1];
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = true;
   GameEventLog.echo = false;
   GameEventLog.includeMoves = false;

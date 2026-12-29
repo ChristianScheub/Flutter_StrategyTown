@@ -2,13 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Runs a saved game forward with a passive human and reports how the rule AI
 /// does against the human's defences.
 /// Usage: `dart run tool/benchmark.dart <save.json> [turns] [seeds]`
 void main(List<String> args) {
   CentralAi.install();
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final file = args.isNotEmpty ? args[0] : 'tool/saves/benchmark_unbesiegbar.json';
   final turns = args.length > 1 ? int.parse(args[1]) : 80;
   final seeds = args.length > 2 ? int.parse(args[2]) : 3;

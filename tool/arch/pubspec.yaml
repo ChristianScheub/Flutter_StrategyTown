@@ -20,3 +20,5 @@ dev_dependencies:
     path: ../../packages/game_core
   game_scenarios:
     path: ../../packages/game_scenarios
+  game_ai:
+    path: ../../packages/game_ai

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays [turns] rounds of an AI-only game while recording it.
 (GameRecorder, GameState) record({
@@ -11,7 +12,7 @@ import 'package:test/test.dart';
   int turns = 60,
   List<AiDifficulty> levels = const [AiDifficulty.easy],
 }) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   addTearDown(c.dispose);
@@ -48,7 +49,7 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 3)));
 
     test('a game that is not seeded, as in the app, replays exactly, also with levels changed in between', () {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       GameRng.unseed();
       final c = ProviderContainer();
       addTearDown(c.dispose);

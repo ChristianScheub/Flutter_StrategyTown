@@ -2,6 +2,7 @@
 // what the state records is still known.
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 class _SomebodyElse implements ComputerPlayers {
   @override

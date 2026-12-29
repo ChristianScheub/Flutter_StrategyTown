@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/air_module.dart';
-import 'package:game_core/src/agents/rule_based/covert_module.dart';
-import 'package:game_core/src/agents/rule_based/training_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'ai_covert_module_test.dart'

@@ -9,7 +9,8 @@ const mayUse = <String, Set<String>>{
   'game_world': {},
   'game_core': {'game_world'},
   'game_scenarios': {'game_core', 'game_world'},
-  'backend_service': {'game_core'},
+  'game_ai': {'game_core'},
+  'backend_service': {'game_core', 'game_ai'},
 };
 
 /// The external packages the `lib/` of a package may import. The backend is a server and not restricted.
@@ -17,6 +18,7 @@ const externalPackages = <String, Set<String>>{
   'game_world': {},
   'game_core': {'equatable', 'riverpod'},
   'game_scenarios': {},
+  'game_ai': {'equatable', 'riverpod'},
 };
 
 /// The only files in the `lib/` of the game packages that may import a platform library, and which.
@@ -65,37 +67,31 @@ Iterable<String> _inBrowser(Directive directive) {
 
 /// The folders under `game_core/lib/src`. A new folder, or a file directly in `lib/src`, has no place in the layers
 /// yet, so it is refused until it is given one here.
-const engineFolders = {'agents', 'commands', 'models', 'ports', 'providers', 'rules', 'scenario', 'services'};
+const engineFolders = {'commands', 'models', 'ports', 'providers', 'rules', 'scenario', 'services'};
 
 /// The libraries directly in `lib/` of the game packages: each is a way into the package, so a new one is declared.
 const publicLibraries = <String, Set<String>>{
   'game_world': {'game_world.dart', 'io.dart'},
   'game_core': {'game_core.dart', 'ai_support.dart'},
   'game_scenarios': {'game_scenarios.dart'},
-};
-
-/// The two barrels export the computer players until they are a package of their own; no other file of the engine
-/// imports them.
-const mayImportAgents = {
-  'packages/game_core/lib/src/services/services.dart',
-  'packages/game_core/lib/game_core.dart',
+  'game_ai': {'game_ai.dart', 'internals.dart'},
 };
 
 /// The folders of [engineFolders] and those each of them must never import. `models`, `rules` and `commands` are the
 /// game rules and import nothing from above; between themselves `models` stays clear of `commands`, the other
 /// directions happen today. The scenario kit starts games and does not use the services.
 const forbiddenImports = <String, Set<String>>{
-  'models': {'agents', 'commands', 'ports', 'providers', 'scenario', 'services'},
-  'rules': {'agents', 'ports', 'providers', 'scenario', 'services'},
-  'commands': {'agents', 'ports', 'providers', 'scenario', 'services'},
-  'ports': {'agents', 'providers', 'scenario', 'services'},
+  'models': {'commands', 'providers', 'scenario', 'services'},
+  'rules': {'providers', 'scenario', 'services'},
+  'commands': {'providers', 'scenario', 'services'},
+  'ports': {'providers', 'scenario', 'services'},
   'scenario': {'providers', 'services'},
 };
 
 /// The folders under `game_core/lib/src` that stay free of state management.
 const withoutRiverpod = {'models', 'rules', 'commands', 'ports', 'scenario'};
 
-const _gamePackages = ['game_world', 'game_core', 'game_scenarios'];
+const _gamePackages = ['game_world', 'game_core', 'game_scenarios', 'game_ai'];
 
 /// No pure package knows Flutter: not in any Dart file and not in its `pubspec.yaml`.
 List<String> flutterUses(Repo repo) {
@@ -241,7 +237,7 @@ List<String> riverpodInEngineCore(Repo repo) => [
 /// and `commands/game_recorder.dart` has one of its own.
 List<String> nondeterminism(Repo repo) {
   final found = <String>{};
-  for (final name in const ['game_world', 'game_core']) {
+  for (final name in const ['game_world', 'game_core', 'game_ai']) {
     for (final file in repo.filesOf(name)) {
       final t = file.tokens;
       final maySleep = file.underSrc.firstOrNull == 'services';
@@ -292,48 +288,6 @@ List<String> importsBetweenScenarios(Repo repo) {
   return found..sort();
 }
 
-/// The engine asks the computer players only through the port, see [mayImportAgents].
-List<String> computerPlayerImports(Repo repo) {
-  final found = <String>[];
-  final src = '${packages['game_core']}/lib/src/';
-  for (final file in repo.filesOf('game_core')) {
-    if (mayImportAgents.contains(file.path) || file.underSrc.firstOrNull == 'agents') continue;
-    for (final uri in file.uris) {
-      final target = repo.resolve(file, uri);
-      if (target != null && target.startsWith('${src}agents/')) found.add('${file.path} -> $uri');
-    }
-  }
-  return found..sort();
-}
-
-/// The computer players see the engine through `ai_support.dart` only, which hands on no service. The training
-/// environment of the network is the exception: it starts its games through the services.
-const aiEngineExceptions = {
-  'packages/game_core/lib/src/agents/neural/episode.dart',
-  // For tools and tests: it extends the notifier of the services.
-  'packages/game_core/lib/src/agents/notifier_dials.dart',
-  'packages/game_core/lib/src/agents/neural/features.dart',
-  'packages/game_core/lib/src/agents/neural/game_env.dart',
-};
-
-List<String> aiEngineImports(Repo repo) {
-  final found = <String>[];
-  final lib = '${packages['game_core']}/lib/';
-  for (final file in repo.filesOf('game_core')) {
-    if (file.underSrc.firstOrNull != 'agents' || aiEngineExceptions.contains(file.path)) continue;
-    for (final uri in file.uris) {
-      final target = repo.resolve(file, uri);
-      if (target != null && target.startsWith(lib) && !target.startsWith(_aiFolder) && target != '${lib}ai_support.dart') {
-        found.add('${file.path} -> $uri');
-      }
-    }
-  }
-  for (final path in aiEngineExceptions) {
-    if (!repo.files.containsKey(path)) found.add('aiEngineExceptions names $path, which does not exist');
-  }
-  return found..sort();
-}
-
 /// The layers inside the engine, see [forbiddenImports].
 List<String> upwardImports(Repo repo) {
   final found = <String>[];
@@ -358,10 +312,11 @@ List<String> upwardImports(Repo repo) {
 /// What would make the other rules pass without looking: a file the parser cannot read, a folder a rule names that
 /// is not there any more, and code the rules do not know about (a new package, engine folder or public library).
 List<String> blindSpots(Repo repo) => [
-      for (final file in repo.files.values)
+      for (final file in [...repo.files.values, ...repo.appFiles.values])
         if (file.syntaxErrors.isNotEmpty) '${file.path}: ${file.syntaxErrors.first}',
       for (final name in packages.keys)
         if (repo.filesOf(name).isEmpty) '${packages[name]}/lib holds no Dart file',
+      if (repo.appFiles.isEmpty) '$appLib holds no Dart file',
       for (final folder in repo.packageFolders)
         if (!packages.containsValue(folder)) '$folder is a package the rules do not know',
       for (final folder in engineFolders)
@@ -370,115 +325,114 @@ List<String> blindSpots(Repo repo) => [
       for (final file in repo.filesOf('game_core'))
         if (file.underSrc.isNotEmpty && (file.underSrc.length == 1 || !engineFolders.contains(file.underSrc.first)))
           '${file.path} is in no folder of engineFolders',
+      for (final file in repo.filesOf('game_ai'))
+        if (file.underSrc.isNotEmpty && (file.underSrc.length == 1 || !aiLayers.contains(file.underSrc.first)))
+          '${file.path} is in no folder of aiLayers',
+      for (final layer in aiLayers)
+        if (!repo.filesOf('game_ai').any((f) => f.underSrc.length > 1 && f.underSrc.first == layer))
+          'packages/game_ai/lib/src/$layer is named by the rules and does not exist',
       for (final MapEntry(key: name, value: known) in publicLibraries.entries)
         for (final file in repo.filesOf(name))
           if (file.underSrc.isEmpty && !known.contains(file.path.substring('${packages[name]}/lib/'.length)))
             '${file.path} is not one of publicLibraries',
     ]..sort();
 
-/// The layers inside the computer players, from the bottom up: each file (below `agents/`, without `.dart`) has one.
-/// A file imports its own layer and those below. The barrel `agents.dart` has none. `orders` and `empire` do not
-/// import each other: the executor of orders needs the fighting code and below, a side without a city never needs the
-/// economy code (concept of the central AI, 11.1).
-const aiLayers = <String, Set<String>>{
-  'dials': {
-    'rule_based/ai_profile', 'rule_based/ai_levels', 'rule_based/ai_difficulty', 'rule_based/deal_policy',
-    'rule_based/strategy_knobs',
-  },
-  'session': {
-    'agent_session', 'combat_session', 'player_agent', 'ai_timing', 'upgrade_batch', 'rule_based/build_helper',
-  },
-  'picture': {
-    'rule_based/ai_view', 'rule_based/unit_places', 'rule_based/cell_index',
-    'rule_based/land_parts', 'rule_based/land_set', 'rule_based/land_field', 'rule_based/land_reach',
-    'rule_based/ring_planner', 'rule_based/farm_work', 'rule_based/fort_memory', 'rule_based/counter_picker',
-  },
-  'mind': {
-    'rule_based/ai_memory', 'rule_based/air_intel', 'rule_based/ai_threat', 'rule_based/ai_plan',
-    'rule_based/idle_army', 'rule_based/doctrine',
-  },
-  'combat': {
-    'rule_based/tactics', 'rule_based/military_module', 'rule_based/front_builder', 'rule_based/siege_module',
-    'rule_based/fleet_module', 'rule_based/carrier_module', 'rule_based/air_module', 'rule_based/covert_module',
-    'rule_based/strike_module', 'rule_based/defence_module', 'rule_based/fortify_module', 'rule_based/event_response',
-    'rule_based/passage_exit',
-  },
-  'empire': {
-    'rule_based/economy_module', 'rule_based/expansion_module', 'rule_based/settle_water',
-    'rule_based/research_module', 'rule_based/training_module', 'rule_based/trade_module',
-    'rule_based/diplomacy_module', 'rule_based/diplomacy_texts', 'rule_based/upgrade_module',
-    'rule_based/unit_upgrade_module', 'rule_based/capital_module', 'rule_based/explore_module',
-    'rule_based/ruin_module', 'rule_based/hazard_module', 'rule_based/cyber_module', 'rule_based/hunt_module',
-  },
-  'orders': {
-    'scripted/scripted_agents',
-  },
-  'brains': {
-    'ai_insight', 'ai_forecast', 'central_ai',
-    'rule_based/rule_based_agent', 'combat_turn', 'erratic_agent', 'settler_pilot', 'turn_orchestrator',
-    'neural/neural_agent', 'neural/observation', 'neural/legacy_techs', 'neural/mlp', 'neural/hard_weights',
-  },
-  'training': {
-    'neural/game_env', 'neural/episode', 'neural/features', 'neural/extended_model', 'notifier_dials',
-  },
+/// The layers inside the computer players, from the bottom up: each folder of `game_ai/lib/src` is one, and one kind
+/// of building block (concept of the central AI, 11.1). A file imports its own folder and those before it.
+const aiLayers = [
+  'dials',
+  'perception',
+  'analysis',
+  'memory',
+  'planning',
+  'session',
+  'actions',
+  'modules',
+  'orders',
+  'agents',
+  'learning',
+];
+
+/// The imports from one topic of `modules/` into another: "importing file -> imported file", without `.dart`. **This
+/// list can only shrink**: what two topics share moves down, or the step that calls both hands it over.
+const aiTopicImports = <String>{
+  'army/military_module -> safety/event_response',
+  'army/military_module -> sea_air/carrier_module',
+  'army/military_module -> sea_air/fleet_module',
+  'economy/economy_module -> safety/event_response',
+  'economy/research_module -> arsenal/covert_module',
+  'economy/research_module -> arsenal/cyber_module',
+  'economy/research_module -> arsenal/strike_module',
+  'economy/research_module -> safety/event_response',
+  'economy/training_module -> arsenal/covert_module',
+  'economy/training_module -> defence/fortify_module',
+  'economy/training_module -> safety/event_response',
+  'expansion/hunt_module -> army/military_module',
+  'sea_air/air_module -> arsenal/covert_module',
+  'sea_air/fleet_module -> arsenal/covert_module',
 };
 
-/// Layers that do not import each other, though the order above would allow one direction.
-const aiStrangers = <(String, String)>{('orders', 'empire')};
+const _aiSrc = 'packages/game_ai/lib/src/';
 
-const _aiFolder = 'packages/game_core/lib/src/agents/';
-const _aiBarrel = '${_aiFolder}agents.dart';
-
-/// Every file of the computer players with the files of them it imports, the barrel left out.
+/// Every file of the computer players with the files of them it imports.
 Map<String, Set<String>> _aiGraph(Repo repo) {
   final files = {
-    for (final file in repo.filesOf('game_core'))
-      if (file.path.startsWith(_aiFolder) && file.path != _aiBarrel) file.path: file,
+    for (final file in repo.filesOf('game_ai'))
+      if (file.path.startsWith(_aiSrc)) file.path: file,
   };
   return {
     for (final MapEntry(key: path, value: file) in files.entries)
       path: {
         for (final uri in file.uris)
-          if (repo.resolve(file, uri) case final target? when files.containsKey(target) || target == _aiBarrel) target,
+          if (repo.resolve(file, uri) case final target? when files.containsKey(target)) target,
       },
   };
 }
 
-String _aiName(String path) => path.substring(_aiFolder.length, path.length - '.dart'.length);
+String _aiName(String path) => path.substring(_aiSrc.length, path.length - '.dart'.length);
 
-/// Upward imports inside the computer players (see [aiLayers]), files without a layer and entries without a file.
+/// Upward imports between the folders of the computer players (see [aiLayers]), and imports of one of their two public
+/// libraries from inside, which would reach every layer.
 List<String> aiLayerViolations(Repo repo) {
-  final layerOf = <String, int>{};
-  final names = aiLayers.keys.toList();
-  for (var i = 0; i < names.length; i++) {
-    for (final name in aiLayers[names[i]]!) {
-      layerOf[name] = i;
-    }
-  }
-  final graph = _aiGraph(repo);
   final found = <String>[];
+  final graph = _aiGraph(repo);
   for (final MapEntry(key: path, value: targets) in graph.entries) {
-    final own = layerOf[_aiName(path)];
-    if (own == null) {
-      found.add('$path has no layer in aiLayers');
-      continue;
-    }
+    final own = aiLayers.indexOf(_aiName(path).split('/').first);
     for (final target in targets) {
-      // The barrel reaches every layer.
-      if (target == _aiBarrel) {
-        found.add('$path -> agents.dart');
-        continue;
-      }
-      final other = layerOf[_aiName(target)];
-      if (other == null) continue;
-      if (other > own || aiStrangers.contains((names[own], names[other])) || aiStrangers.contains((names[other], names[own]))) {
-        found.add('$path (${names[own]}) -> ${_aiName(target)} (${names[other]})');
+      final other = aiLayers.indexOf(_aiName(target).split('/').first);
+      if (other > own) found.add('${_aiName(path)} -> ${_aiName(target)}');
+    }
+  }
+  for (final file in repo.filesOf('game_ai')) {
+    if (file.underSrc.isEmpty) continue;
+    for (final uri in file.uris) {
+      final target = repo.resolve(file, uri);
+      if (target != null && target.startsWith('${packages['game_ai']}/lib/') && !target.startsWith(_aiSrc)) {
+        found.add('${file.path} -> $uri');
       }
     }
   }
-  final present = {for (final path in graph.keys) _aiName(path)};
-  for (final name in layerOf.keys) {
-    if (!present.contains(name)) found.add('aiLayers names $name, which does not exist');
+  return found..sort();
+}
+
+/// Imports between the topics of `modules/` that [aiTopicImports] does not name, names without an import, and an
+/// import of a module from `orders/`: an order is carried out with the acts of `actions/`.
+List<String> aiTopicViolations(Repo repo) {
+  final found = <String>[];
+  final used = <String>{};
+  for (final MapEntry(key: path, value: targets) in _aiGraph(repo).entries) {
+    final from = _aiName(path).split('/');
+    for (final target in targets) {
+      final to = _aiName(target).split('/');
+      if (to.first != 'modules') continue;
+      if (from.first == 'orders') found.add('${_aiName(path)} -> ${_aiName(target)}');
+      if (from.first != 'modules' || from[1] == to[1]) continue;
+      final line = '${from.skip(1).join('/')} -> ${to.skip(1).join('/')}';
+      if (!used.add(line) || !aiTopicImports.contains(line)) found.add(line);
+    }
+  }
+  for (final line in aiTopicImports) {
+    if (!used.contains(line)) found.add('aiTopicImports names $line, which is not there: remove the line');
   }
   return found..sort();
 }
@@ -513,43 +467,165 @@ List<String> aiImportCycles(Repo repo) {
   return found..sort();
 }
 
+/// Of the engine, the computer players import `ai_support.dart` only, which hands on no service, and they know no
+/// state management. The training of the network (`learning/`) is the exception: it starts games through the services.
+List<String> aiEngineImports(Repo repo) {
+  final found = <String>[];
+  final lib = '${packages['game_core']}/lib/';
+  for (final file in repo.filesOf('game_ai')) {
+    if (file.underSrc.firstOrNull == 'learning') continue;
+    for (final uri in file.uris) {
+      final target = repo.resolve(file, uri);
+      if (target != null && target.startsWith(lib) && target != '${lib}ai_support.dart' ||
+          (packageOf(uri)?.contains('riverpod') ?? false)) {
+        found.add('${file.path} -> $uri');
+      }
+    }
+  }
+  return found..sort();
+}
+
+/// The session of the engine is the only way of a computer player into the game: it runs no command itself and sets no
+/// state.
+const aiStateWriters = {
+  // Pays for and raises several buildings at once, past the command, for speed: until it is a rule of the engine.
+  'packages/game_ai/lib/src/actions/upgrade_batch.dart',
+};
+
+List<String> aiOwnMoves(Repo repo) {
+  final found = <String>{};
+  final used = <String>{};
+  for (final file in repo.filesOf('game_ai')) {
+    if (file.underSrc.firstOrNull == 'learning') continue;
+    final t = file.tokens;
+    for (var i = 0; i < t.length; i++) {
+      final what = switch (t[i]) {
+        'executeCommand' || 'executeMovesAlike' || 'updateState' => t[i],
+        '.' when i + 2 < t.length && (t[i + 1] == 'state' || t[i + 1] == 'real') && t[i + 2] == '=' => '.${t[i + 1]} =',
+        _ => null,
+      };
+      if (what == null) continue;
+      if (aiStateWriters.contains(file.path)) {
+        used.add(file.path);
+      } else {
+        found.add('${file.path} -> $what');
+      }
+    }
+  }
+  for (final path in aiStateWriters) {
+    if (!used.contains(path)) found.add('aiStateWriters names $path, which writes nothing: remove the line');
+  }
+  return found.toList()..sort();
+}
+
+/// The files of the app that may import the computer players: the two places the program starts, the two autopilots
+/// that think, and the one door of the screens.
+const appUsersOfAi = {
+  '$appLib/main.dart',
+  '$appLib/main_3d.dart',
+  '$appLib/services/autopilot/combat_runner.dart',
+  '$appLib/services/autopilot/settler_runner.dart',
+  '$appLib/services/computer_players.dart',
+};
+
+/// Nobody else in the app imports the computer players, and in the backend only `bin/`.
+List<String> computerPlayerImports(Repo repo) {
+  final found = <String>[];
+  final used = <String>{};
+  for (final file in [...repo.appFiles.values, ...repo.filesOf('backend_service')]) {
+    for (final uri in file.uris) {
+      if (packageOf(uri) != 'game_ai') continue;
+      if (appUsersOfAi.contains(file.path)) {
+        used.add(file.path);
+      } else {
+        found.add('${file.path} -> $uri');
+      }
+    }
+  }
+  for (final path in appUsersOfAi) {
+    if (!used.contains(path)) found.add('appUsersOfAi names $path, which does not import game_ai: remove the line');
+  }
+  return found..sort();
+}
+
+/// The imports of a screen part by a service of the app that are there today. **This list can only shrink.**
+const serviceScreenImports = <String>{
+  'providers/scenario_providers.dart -> ui3d/hud/faction_view.dart',
+  'services/autopilot/architect_runner.dart -> ui3d/render/scene_painter.dart',
+  'services/autopilot/research_planner.dart -> ui3d/hud/era_gift.dart',
+  'services/autopilot/research_planner.dart -> ui3d/hud/era_view.dart',
+  'services/autopilot/research_planner.dart -> ui3d/hud/mastery_panel.dart',
+  'services/blueprint/blueprint_rules.dart -> ui3d/plan/wall_plan.dart',
+  'services/game/game_state_notifier.dart -> widgets/map_controller.dart',
+  'services/save_game_service.dart -> widgets/explored_area.dart',
+};
+
+const _screenParts = {'screens', 'ui3d', 'ui_scene', 'widgets'};
+
+/// The services and providers of the app import no screen.
+List<String> serviceImportsOfScreens(Repo repo) {
+  final found = <String>[];
+  final used = <String>{};
+  for (final file in repo.appFiles.values) {
+    final parts = file.path.substring(appLib.length + 1).split('/');
+    if (parts.first != 'services' && parts.first != 'providers') continue;
+    for (final uri in file.uris) {
+      final target = uri.startsWith('package:flutter_city_frontend/')
+          ? '$appLib/${uri.substring('package:flutter_city_frontend/'.length)}'
+          : repo.resolve(file, uri);
+      if (target == null || !target.startsWith('$appLib/')) continue;
+      if (!_screenParts.contains(target.substring(appLib.length + 1).split('/').first)) continue;
+      final line = '${file.path.substring(appLib.length + 1)} -> ${target.substring(appLib.length + 1)}';
+      if (serviceScreenImports.contains(line)) {
+        used.add(line);
+      } else {
+        found.add(line);
+      }
+    }
+  }
+  for (final line in serviceScreenImports) {
+    if (!used.contains(line)) found.add('serviceScreenImports names $line, which is not there: remove the line');
+  }
+  return found..sort();
+}
+
 /// The static variables of the computer players that can be assigned again. A new one is refused until it is named
 /// here, because what outlives a turn can make the same game come out differently (concept of the central AI, 11.4).
 const aiStaticState = <String, Set<String>>{
   // Kept answers and tables keyed by what they were made from, and work areas reused from one search to the next.
-  'rule_based/ai_view': {
+  'perception/ai_view': {
     'AiView._lastOpponents', 'AiView._ownersSlot', 'AiView._partsSlot', 'AiView._groupedCities', 'AiView._cityGroups',
     'AiView._breachGen', 'AiView._nearestOwnList', 'AiView._nearestOwnMap',
   },
-  'rule_based/air_module': {'AirModule._airfieldsList', 'AirModule._airfieldsMap'},
-  'rule_based/cell_index': {'CellIndex._cxs', 'CellIndex._cys'},
-  'rule_based/front_builder': {'FrontBuilder._detours'},
-  'rule_based/hunt_module': {'HuntModule._landCell', 'HuntModule._landRuns', 'HuntModule._landsNext'},
-  'rule_based/idle_army': {'_Tiles._runs'},
-  'rule_based/land_field': {
+  'modules/sea_air/air_module': {'AirModule._airfieldsList', 'AirModule._airfieldsMap'},
+  'perception/grid/cell_index': {'CellIndex._cxs', 'CellIndex._cys'},
+  'modules/army/front_builder': {'FrontBuilder._detours'},
+  'modules/expansion/hunt_module': {'HuntModule._landCell', 'HuntModule._landRuns', 'HuntModule._landsNext'},
+  'planning/idle_army': {'_Tiles._runs'},
+  'perception/land/land_field': {
     'LandField._reachCell', 'LandField._reachSeedsX', 'LandField._reachSeedsY', 'LandField._reachRuns',
     'LandField._reachSeeds', 'LandField._reachFound', 'LandField._cell', 'LandField._steps', 'LandField._runs',
   },
-  'rule_based/military_module': {
+  'modules/army/military_module': {
     'MilitaryModule._nearBuf', 'MilitaryModule._fieldsTurn', 'MilitaryModule._fieldsMap', 'MilitaryModule._searched',
     'MilitaryModule._searchedBefore', 'MilitaryModule._searchedSince', 'MilitaryModule._searchMap',
     'MilitaryModule._searchBuildings', 'MilitaryModule._searchDams', '_UnitGrid._found',
   },
-  'rule_based/tactics': {'Tactics._hitBuf'},
+  'analysis/tactics': {'Tactics._hitBuf'},
   // Set by a tool or a trainer, empty or off in play.
-  'ai_timing': {'AiTiming.measure'},
-  'neural/neural_agent': {'neuralOverride'},
-  'rule_based/ai_profile': {'AiExperiment.maxExtraRecruits'},
-  'rule_based/rule_based_agent': {'RuleBasedAgent.onTrainingReserved'},
-  'turn_orchestrator': {'TurnOrchestrator.verbose'},
+  'session/ai_timing': {'AiTiming.measure'},
+  'agents/network/neural_agent': {'neuralOverride'},
+  'dials/ai_profile': {'AiExperiment.maxExtraRecruits'},
+  'agents/rule_based_agent': {'RuleBasedAgent.onTrainingReserved'},
+  'agents/central_players': {'CentralPlayers.verbose'},
 };
 
 /// Static variables of the computer players that [aiStaticState] does not name, and names without a variable.
 List<String> aiStaticStateViolations(Repo repo) {
   final found = <String>[];
   final present = <String>{};
-  for (final file in repo.filesOf('game_core')) {
-    if (!file.path.startsWith(_aiFolder)) continue;
+  for (final file in repo.filesOf('game_ai')) {
+    if (!file.path.startsWith(_aiSrc)) continue;
     final name = _aiName(file.path);
     final allowed = aiStaticState[name] ?? const <String>{};
     for (final field in file.mutableStatics) {

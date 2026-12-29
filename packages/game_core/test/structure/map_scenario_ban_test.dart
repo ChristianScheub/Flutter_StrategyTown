@@ -24,6 +24,7 @@ const _scanned = [
   'backend_service/lib',
   'packages/game_core/lib',
   'packages/game_core/tool',
+  'packages/game_ai/lib',
 ];
 
 /// The other developer's code, which may keep using the alias.

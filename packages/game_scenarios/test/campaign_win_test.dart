@@ -4,12 +4,13 @@ import 'package:test/test.dart';
 
 import 'support/bot.dart';
 import 'support/solutions.dart';
+import 'package:game_ai/internals.dart';
 
 /// Every mission is won by playing it through the same commands a player gives.
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

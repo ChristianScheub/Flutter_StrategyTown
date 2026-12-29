@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// "I stand next to it and it attacks me": every rule level strikes an enemy beside one of its units, wherever that is and
 /// whatever the side still owns. 'ai_player' moves; 'player' stands next to its soldier, far from every building of
@@ -55,7 +56,7 @@ GameState world({
 }
 
 /// The attacks and moves of a computer player in one turn.
-class Watched extends AgentSession {
+class Watched extends PlayerSession {
   Watched(super.real, super.playerId);
   final given = <GameCommand>[];
 

@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/air_module.dart';
-import 'package:game_core/src/agents/rule_based/fleet_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -65,7 +63,7 @@ void main() {
       // Room in the store for the catch.
       s = s.updatePlayerResources(me, s.getPlayerResources(me).subtract(ResourceType.food, s.getPlayerResources(me).getAmount(ResourceType.food) - 20));
       final food = s.getPlayerResources(me).getAmount(ResourceType.food);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       FleetModule(session, planOf(s), AiMemory()).fish(boat.id);
       expect(session.state.getPlayerResources(me).getAmount(ResourceType.food), greaterThan(food));
       expect(session.state.units.single.position, pos(4, 0));
@@ -76,7 +74,7 @@ void main() {
       var s = world(units: [boat]);
       final fishTile = s.map.getTile(pos(12, 0)).copyWith(resourceType: ResourceType.food, resourceAmount: 60);
       s = s.copyWith(map: s.map.withTile(fishTile));
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       FleetModule(session, planOf(s), AiMemory()).fish(boat.id);
       expect(session.state.units.single.position.x, greaterThan(2));
     });
@@ -88,7 +86,7 @@ void main() {
       final fighter = unit(UnitType.fighter, -10, 0);
       final enemy = unit(UnitType.soldierTroop, -4, 0, 'player');
       final s = world(units: [fighter, enemy], buildings: [field]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(fighter.id);
       final after = session.state.units.firstWhere((u) => u.id == fighter.id);
       expect(after.position, pos(-10, 0));
@@ -101,7 +99,7 @@ void main() {
       final fighter = unit(UnitType.fighter, -30, 0);
       final enemy = unit(UnitType.soldierTroop, -8, 0, 'player'); // 22 tiles: radius 14
       final s = world(units: [fighter, enemy], buildings: [field]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(fighter.id);
       expect(session.state.units.firstWhere((u) => u.id == enemy.id).currentHealth, enemy.maxHealth);
       expect(session.state.units.firstWhere((u) => u.id == fighter.id).position, pos(-30, 0));
@@ -113,7 +111,7 @@ void main() {
       final hurt = plane.copyWith(combatCapability: plane.combatCapability!.copyWith(currentHealth: 10));
       final enemy = unit(UnitType.soldierTroop, -4, 0, 'player');
       final s = world(units: [hurt, enemy], buildings: [field]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(plane.id);
       final after = session.state.units.firstWhere((u) => u.id == plane.id);
       expect((after.position, after.actionsLeft), (pos(-10, 0), plane.actionsLeft));
@@ -126,7 +124,7 @@ void main() {
       final tower = building(BuildingType.defensiveTower, -6, 0, 'player');
       final wall = building(BuildingType.wall, -6, 2, 'player');
       final s = world(units: [bomber], buildings: [field, tower, wall]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(bomber.id);
       expect(session.state.buildings.firstWhere((b) => b.id == tower.id).currentHealth,
           lessThan(tower.maxHealth));
@@ -142,7 +140,7 @@ void main() {
       }
       final barracks = building(BuildingType.barracks, -4, 0, 'player');
       final s = world(units: [bomber], buildings: [field, flak, barracks]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       AirModule(session, planOf(s), AiMemory()).flyUnit(bomber.id);
       final after = session.state.units.firstWhere((u) => u.id == bomber.id);
       expect(after.currentHealth, bomber.currentHealth);
@@ -167,7 +165,7 @@ void main() {
       final field = building(BuildingType.airfield, -14, 0);
       final plane = unit(UnitType.transportPlane, -14, 0);
       final para = unit(UnitType.paratrooper, -14, 0);
-      final session = AgentSession(walled(units: [plane, para, unit(UnitType.soldierTroop, -15, 3)], field: field), me);
+      final session = PlayerSession(walled(units: [plane, para, unit(UnitType.soldierTroop, -15, 3)], field: field), me);
       AirModule(session, planOf(session.state), AiMemory()).load();
       expect(session.state.isEmbarked(para.id), isTrue);
     });
@@ -180,7 +178,7 @@ void main() {
       for (final p in paras) {
         s = NavalRules.embark(s, me, p.id, plane.id).state;
       }
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       final plan = planOf(s);
       expect(plan.targetOwner, 'player');
       AirModule(session, plan, AiMemory()).airlift();
@@ -199,7 +197,7 @@ void main() {
       final para = unit(UnitType.paratrooper, -12, 0);
       var s = world(units: [plane, para, unit(UnitType.soldierTroop, -15, 3)], buildings: [field, building(BuildingType.cityCenter, -6, 0, 'player')]);
       s = NavalRules.embark(s, me, para.id, plane.id).state;
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       AirModule(session, planOf(s), AiMemory()).airlift();
       expect(session.state.isEmbarked(para.id), isTrue);
     });
@@ -232,7 +230,7 @@ void main() {
       expect(plan.targetOwner, 'player');
       final mem = AiMemory();
       for (var round = 0; round < 8; round++) {
-        final session = AgentSession(s, me);
+        final session = PlayerSession(s, me);
         FleetModule(session, plan, mem).seaLift();
         s = session.state;
         s = s.copyWith(units: s.units.map((u) => u.resetActions()).toList());
@@ -246,7 +244,7 @@ void main() {
       final army = [for (var i = 0; i < 30; i++) unit(UnitType.soldierTroop, -10 - i % 3, -15 + i ~/ 3)];
       final s = islands([boat, ...army]);
       int moved(AiDifficulty level) {
-        final session = AgentSession(s, me);
+        final session = PlayerSession(s, me);
         final plan = AiPlan.decide(AiView(s, me), AiMemory(), level.profile);
         final mem = AiMemory();
         FleetModule(session, plan, mem).seaLift();
@@ -271,7 +269,7 @@ void main() {
         building(BuildingType.harbour, 0, 0),
         building(BuildingType.cityCenter, -6, 5, 'player'),
       ]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       FleetModule(session, planOf(s), AiMemory()).seaLift();
       expect(session.state.isEmbarked(soldier.id), isFalse);
     });
@@ -284,7 +282,7 @@ void main() {
       var s = world(units: [unit(UnitType.soldierTroop, -5, 0)], buildings: [harbour, field]);
       // The only city is gone.
       s = s.copyWith(buildings: s.buildings.where((b) => !(b.type == BuildingType.cityCenter && b.ownerID == me)).toList());
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       expect(() => RuleBasedAgent(profile: AiDifficulty.easy.profile).playTurn(session), returnsNormally);
       expect(() => FleetModule(session, planOf(s), AiMemory()).run(), returnsNormally);
       expect(() => AirModule(session, planOf(s), AiMemory()).train(), returnsNormally);
@@ -293,7 +291,7 @@ void main() {
 
   group('a whole game', () {
     test('an easy AI that knows everything builds a harbour and an airfield and keeps its aircraft fed with fuel', () {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       GameRng.seed(4);
       final c = ProviderContainer();
       addTearDown(c.dispose);

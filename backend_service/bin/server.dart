@@ -6,7 +6,7 @@ import 'package:shelf/shelf_io.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'package:backend_service/game_api_service.dart';
-import 'package:game_core/game_core.dart' show CentralAi;
+import 'package:game_ai/game_ai.dart';
 
 
 shelf.Middleware customLogMiddleware() {

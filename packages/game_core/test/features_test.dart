@@ -1,11 +1,11 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/features.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 /// A game of three computer players after [rounds] rounds.
 GameState played(int rounds, {bool fog = true}) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(11);
   final c = ProviderContainer();
   addTearDown(c.dispose);

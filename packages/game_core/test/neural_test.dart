@@ -2,13 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/episode.dart';
-import 'package:game_core/src/agents/neural/game_env.dart';
-import 'package:game_core/src/agents/neural/hard_weights.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
-import 'package:game_core/src/agents/neural/neural_agent.dart';
-import 'package:game_core/src/agents/neural/observation.dart';
-import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -112,7 +106,7 @@ void main() {
       expect(hard.doctrines, isTrue);
       expect(hard.handicap.isNone, isTrue);
       String run(AiProfile profile, {Mlp? net}) {
-        TurnOrchestrator.verbose = false;
+        CentralPlayers.verbose = false;
         GameRng.seed(31);
         final c = ProviderContainer();
         addTearDown(c.dispose);

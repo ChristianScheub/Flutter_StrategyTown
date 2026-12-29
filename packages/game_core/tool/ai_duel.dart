@@ -5,6 +5,7 @@ import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'start_era.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays one game between AI levels and prints a timeline to study it: every
 /// change of diplomacy, every city that changes hands, eliminations, and every
@@ -53,7 +54,7 @@ void main(List<String> args) {
     exit(64);
   }
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = true;
   GameEventLog.echo = false;
   GameEventLog.includeMoves = false;

@@ -7,6 +7,7 @@ import 'support/blunt_play.dart';
 import 'support/bot.dart';
 import 'support/solutions_ww1.dart';
 import 'support/solutions_ww2.dart';
+import 'package:game_ai/internals.dart';
 
 /// Chapter 10 against two ways of getting it cheaply: playing without a thought (but see Night Raid below), and shooting
 /// defenders down from where they cannot answer.
@@ -69,7 +70,7 @@ void main() {
       final start = m.start as PlacedStart;
       Maps.register(start.mapId, SketchWorld(start.rows));
     }
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
 
   for (final m in modernMissions) {

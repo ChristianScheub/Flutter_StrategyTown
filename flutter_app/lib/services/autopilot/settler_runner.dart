@@ -4,6 +4,9 @@ import 'package:game_core/game_core.dart';
 import '../../l10n/app_texts.dart';
 import '../auto_harvest/auto_harvest_service.dart';
 import '../auto_harvest/auto_travel_service.dart';
+import 'package:game_ai/game_ai.dart';
+
+export 'package:game_ai/game_ai.dart' show SettlerOutcome, SettlerReport;
 
 /// The settler autopilot (app only, off by default): at the start of the
 /// player's turn every free settler walks to new land and founds a city there,

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// The replay fixture of the arsenal concept (stage 1, PR 1.6): `test/fixtures/stage1_replay.jsonl` is a seeded game of three computer
 /// players (Medium, Hard rules, Medium enhanced) of 60 rounds, recorded with `GameRecorder` by `tool/record_fixture.dart` on the head of
@@ -47,7 +48,7 @@ void main() {
     });
 
     test('plays again exactly: no mismatch, no rejected command, the recorded final checksum', () {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       final r = GameRecorder.replay(text);
       expect(r.rounds, 60);
       expect(r.checked, 60, reason: 'every round carries a checksum');

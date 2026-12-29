@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/research_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'bench/sim.dart' show loadSaveText;
@@ -33,7 +32,7 @@ void main(List<String> args) {
     '--start-era', '6', '--tech', tree.byId('agi_1')!.requires.join(','),
   ]) : null;
   final count = args.contains('--games') ? int.parse(args[args.indexOf('--games') + 1]) : 20;
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   var wins = 0, totalRounds = 0, totalBlocked = 0;
   int? earliest;
   final limit = reference && args.contains('--deadline') ? 150 : 600;
@@ -178,7 +177,7 @@ Map<String, ({int? first, int? second})> referencePayments() {
         research: {id: PlayerResearch(completed: ordinary)});
     int? first, second;
     for (var elapsed = 0; elapsed <= 150; elapsed++) {
-      final session = AgentSession(state, id)..allowsPurchase = (order, _) => order is StartResearch;
+      final session = PlayerSession(state, id)..allowsPurchase = (order, _) => order is StartResearch;
       final plan = AiPlan.decide(AiView(state, id), memory, AiDifficulty.hardRules.profile);
       ResearchModule(session, memory, plan).run();
       state = session.real;

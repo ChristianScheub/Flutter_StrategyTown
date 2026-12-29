@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Records the replay fixture of the arsenal concept (stage 1, PR 1.6): a seeded game between computer players, played with the
 /// code at hand and written as a `GameRecorder` recording that `test/replay_fixture_test.dart` plays again and expects to come out
@@ -40,7 +41,7 @@ void main(List<String> args) {
   final turns = int.parse(opt('turns', '60'));
   final levels = opt('levels', 'medium,hardRules,mediumEnhanced').split(',');
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players);
@@ -93,7 +94,7 @@ bool check(File file) {
     stderr.writeln('the recording says nothing of its id seed: it cannot be replayed exactly');
     return false;
   }
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final r = GameRecorder.replay(text);
   final finalChecksum = GameRecorder.checksum(r.state);
   final ok = r.exact && r.checked == r.rounds && expected != null && finalChecksum == expected;

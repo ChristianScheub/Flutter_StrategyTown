@@ -9,7 +9,7 @@ import 'runner.dart';
 import 'scenarios.dart';
 import 'selftest.dart';
 import 'sim.dart';
-import 'package:game_core/game_core.dart' show CentralAi;
+import 'package:game_ai/internals.dart';
 
 /// Benchmark of the game: how long the computer players and the engine take,
 /// in tables, plus the lock that tells whether the game still plays as before.

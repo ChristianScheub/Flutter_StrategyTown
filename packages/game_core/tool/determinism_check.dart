@@ -5,6 +5,7 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'start_era.dart';
+import 'package:game_ai/internals.dart';
 
 /// What `--mode` takes. `determinism_sets.sh` reads this line in the tool of the base: a set whose mode is not named here
 /// is skipped there.
@@ -44,7 +45,7 @@ void main(List<String> args) {
     exit(64);
   }
   if (mode == 'missions') {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     _playMissions(int.parse(opt('turns', '30')));
     return;
   }
@@ -68,7 +69,7 @@ void main(List<String> args) {
     exit(64);
   }
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final total = Stopwatch()..start();
   for (final players in playerCounts) {
     for (final seed in seeds) {

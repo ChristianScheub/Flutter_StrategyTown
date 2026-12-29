@@ -1,11 +1,12 @@
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// A human who hands their side to the computer logic: the same agent as the
 /// computer players, started for the human's id.
 (GameState, int) playHandedOver({required int seed, int rounds = 25, String level = 'hardRules', String? doctrine}) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   final ok = c.read(initGameForGuiServiceProvider).initSinglePlayerGame(
@@ -42,7 +43,7 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('unknown or unavailable levels are refused; a doctrine is accepted', () {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     final c = ProviderContainer();
     addTearDown(c.dispose);
     c.read(initGameForGuiServiceProvider).initSinglePlayerGame();

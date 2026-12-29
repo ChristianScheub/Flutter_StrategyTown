@@ -5,6 +5,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
 import 'city_area_test.dart' show city, land, pos;
+import 'package:game_ai/internals.dart';
 
 void main() {
   CentralAi.install();
@@ -66,7 +67,7 @@ void main() {
 
   group('computer players', () {
     test('keep the gap when they settle (two players, 120 rounds)', () {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       final c = ProviderContainer();
       addTearDown(c.dispose);
       c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 2, distance: StartDistance.near, cityGap: 12);

@@ -1,6 +1,7 @@
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 final class _Broken implements PlayerAgent {
   _Broken(this.asked);
@@ -8,7 +9,7 @@ final class _Broken implements PlayerAgent {
   final List<String> asked;
 
   @override
-  void playTurn(AgentSession session) {
+  void playTurn(PlayerSession session) {
     asked.add(session.playerId);
     throw StateError('broken');
   }
@@ -17,7 +18,7 @@ final class _Broken implements PlayerAgent {
 /// The port of the computer players: who fills it, and that a game plays on the settings its state records.
 void main() {
   CentralAi.install();
-  setUp(() => TurnOrchestrator.verbose = false);
+  setUp(() => CentralPlayers.verbose = false);
 
   ProviderContainer game({int seed = 4, List<String> levels = const ['easy', 'medium']}) {
     GameRng.seed(seed);
@@ -46,7 +47,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       ctl.endTurn();
     }
-    final players = notifier.computerPlayers as TurnOrchestrator;
+    final players = notifier.computerPlayers as CentralPlayers;
     expect(players.dialsOverride, isEmpty);
     expect(players.ruleAgents[ai.first]!.profile.sameDials(AiDifficulty.medium.profile), isTrue);
     expect(players.ruleAgents[ai.last]!.profile.sameDials(AiDifficulty.hardRules.profile), isTrue);
@@ -55,7 +56,7 @@ void main() {
   test('a computer player keeps its memory while its setting stays and is made anew when it differs', () {
     final c = game();
     final ctl = c.read(gameControllerProvider);
-    final players = c.read(gameStateProvider.notifier).computerPlayers as TurnOrchestrator;
+    final players = c.read(gameStateProvider.notifier).computerPlayers as CentralPlayers;
     ctl.endTurn();
     final before = Map.of(players.ruleAgents);
     final id = before.keys.first;
@@ -79,8 +80,8 @@ void main() {
     }
   });
 
-  TurnOrchestrator playersOf(ProviderContainer c) =>
-      c.read(gameStateProvider.notifier).computerPlayers as TurnOrchestrator;
+  CentralPlayers playersOf(ProviderContainer c) =>
+      c.read(gameStateProvider.notifier).computerPlayers as CentralPlayers;
 
   test('every game has computer players and agents of its own', () {
     final a = game();
@@ -167,20 +168,20 @@ void main() {
   test('an agent that throws is counted and the round goes on', () {
     final c = game();
     final asked = <String>[];
-    final players = TurnOrchestrator(agentFactory: (id) => _Broken(asked));
-    final errors = TurnOrchestrator.agentErrors;
+    final players = CentralPlayers(agentFactory: (id) => _Broken(asked));
+    final errors = CentralPlayers.agentErrors;
     final state = c.read(gameStateProvider);
     final ai = [for (final p in state.playerManager.allPlayers) if (p.isAI) p.id];
     players.runAiPlayers(state);
     expect(asked, unorderedEquals(ai));
-    expect(TurnOrchestrator.agentErrors, errors + ai.length);
+    expect(CentralPlayers.agentErrors, errors + ai.length);
   });
 
   test('a side played through playSide moves as the same logic asked directly', () {
     final a = game(seed: 9, levels: const ['easy']);
     final b = game(seed: 9, levels: const ['easy']);
     final me = a.read(gameStateProvider).currentPlayerId;
-    final direct = TurnOrchestrator();
+    final direct = CentralPlayers();
     for (var i = 0; i < 6; i++) {
       GameRng.seed(100 + i);
       expect(a.read(gameControllerProvider).playSide(me, 'hardRules'), isTrue);

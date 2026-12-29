@@ -82,7 +82,7 @@ GameState shortResearch(GameState s, String player) {
 /// seen at its city with the most water around it.
 Future<GameState> europe(int rounds) async {
   GameRng.seed(5);
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final c = ProviderContainer(overrides: [
     mapBytesLoaderProvider.overrideWithValue((key) async => File(key.replaceFirst(RegExp(r'^packages/[^/]+/'), '')).readAsBytesSync()),
   ]);
@@ -139,7 +139,7 @@ void main() {
     // The great battle of chapter 3 (Cannae) is played by its test player, and saved in the round in which the most troops
     // stand face to face, the camera in the thick of it.
     GameRng.seed(5);
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     final bot = Bot('hannibal_10');
     final player = hannibalSolutions['hannibal_10']!();
     var cannae = bot.state;

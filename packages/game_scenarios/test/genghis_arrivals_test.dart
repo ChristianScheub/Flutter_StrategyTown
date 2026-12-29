@@ -3,12 +3,13 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'package:game_ai/internals.dart';
 
 /// No unit of Genghis Khan's chapter appears from nowhere, and the troops that wait do not let themselves be shot.
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

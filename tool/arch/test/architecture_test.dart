@@ -32,7 +32,7 @@ void main() {
   });
 
   group('package boundaries', () {
-    rule('game_world <- game_core <- game_scenarios', wrongPackageDirection,
+    rule('game_world <- game_core <- game_scenarios and game_ai', wrongPackageDirection,
         'A lower package must not know a higher one: move the code, or pass the value in from above.');
     rule('no new external import in lib/', newExternalImports,
         'A new dependency of the engine is a design decision: if it is meant, add it to externalPackages '
@@ -47,25 +47,34 @@ void main() {
 
   group('computer players', () {
     rule('no upward import between the layers inside', aiLayerViolations,
-        'A file of a lower layer must not know a higher one: move what it needs down, or hand it in from above. A new '
-        'file gets its layer in aiLayers (tool/arch/lib/rules.dart).');
-    rule('the engine only through ai_support.dart', aiEngineImports,
+        'A file of a lower layer must not know a higher one: move what it needs down, or hand it in from above. The '
+        'folder is the layer (aiLayers, tool/arch/lib/rules.dart).');
+    rule('no new import between the topics of modules/', aiTopicViolations,
+        'Move what both need down (dials/, analysis/, memory/), or let the step that calls them hand it over.');
+    rule('the engine only through ai_support.dart, no state management', aiEngineImports,
         'Import package:game_core/ai_support.dart; export there what is missing. The services of the engine are not '
         'for the computer players.');
+    rule('no command past the session', aiOwnMoves, 'Ask the PlayerSession: issue, moveAlike.');
+    rule('only the start-up, the two autopilots and computer_players.dart know the computer players',
+        computerPlayerImports,
+        'A screen asks services/computer_players.dart; a service of the app goes through the port.');
     rule('no import cycle', aiImportCycles, 'Move what both files need into a file below them.');
     rule('no unnamed static variable', aiStaticStateViolations,
         'State that outlives a turn belongs to the agent or its memory. A cache keyed by what it was made from may be '
         'added to aiStaticState (tool/arch/lib/rules.dart).');
   });
 
+  group('app', () {
+    rule('the services of the app import no screen', serviceImportsOfScreens,
+        'Move what both need out of the screen part, or hand it in from the screen.');
+  });
+
   group('engine', () {
     rule('no upward imports between the layers', upwardImports,
-        'models/, rules/ and commands/ sit below agents/, services/, providers/ and the scenario kit. Move the logic '
+        'models/, rules/ and commands/ sit below services/, providers/ and the scenario kit. Move the logic '
         'down, or call it from the upper layer.');
-    rule('the computer players only behind their port', computerPlayerImports,
-        'Ask through ports/computer_players.dart.');
-    rule('no Riverpod below services and agents', riverpodInEngineCore,
-        'Read the providers in services/ or agents/ and hand the values to the engine.');
+    rule('no Riverpod below services', riverpodInEngineCore,
+        'Read the providers in services/ and hand the values to the engine.');
     rule('no DateTime.now or unordered collection, no timer below services', nondeterminism,
         'The same game must come out on every machine: take the time from the game state, use Map, Set or a '
         'SplayTreeMap.');

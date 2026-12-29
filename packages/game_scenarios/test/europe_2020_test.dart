@@ -3,10 +3,11 @@ import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   CentralAi.install();
-  setUp(() => TurnOrchestrator.verbose = false);
+  setUp(() => CentralPlayers.verbose = false);
 
   test('every country starts in the modern age and keeps it, with something left to research and food to live on', () {
     GameRng.seed(5);

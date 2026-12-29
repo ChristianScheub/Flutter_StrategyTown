@@ -1,8 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_threat.dart';
-import 'package:game_core/src/agents/rule_based/counter_picker.dart';
-import 'package:game_core/src/agents/rule_based/military_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The strength comparisons of the counter AI (`CounterPicker.matchupPower`, read by `ThreatModel.assess` and `MilitaryModule._allocate`) and

@@ -12,7 +12,7 @@
 
 cd "$(dirname "$0")/.." || exit 2
 
-jobs=(game-core game-world game-scenarios flutter-app web-build architecture determinism backend-service)
+jobs=(game-core game-world game-scenarios game-ai flutter-app web-build architecture determinism backend-service)
 
 job_game_core() {
   cd packages/game_core
@@ -32,6 +32,13 @@ job_game_world() {
 
 job_game_scenarios() {
   cd packages/game_scenarios
+  dart pub get
+  dart analyze --fatal-infos
+  dart test
+}
+
+job_game_ai() {
+  cd packages/game_ai
   dart pub get
   dart analyze --fatal-infos
   dart test

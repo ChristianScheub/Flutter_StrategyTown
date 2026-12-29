@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 const me = 'player', foe = 'ai_player';
 

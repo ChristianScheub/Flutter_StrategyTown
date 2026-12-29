@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart' show AiPhase;
-import 'package:game_core/src/agents/rule_based/unit_upgrade_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 import 'ai_cyber_module_test.dart' show world, me, planOf, pos;
 
@@ -16,7 +15,7 @@ void main() {
     final start = base.copyWith(buildings: [...base.buildings,
         Barracks(id: 'base', position: pos(1, 0), ownerID: me)]);
     List<String> upgraded(AiDifficulty level, {int reserve = 0}) {
-      final s = AgentSession(start, me);
+      final s = PlayerSession(start, me);
       UnitUpgradeModule(s, planOf(start, level), reserveIron: reserve).run();
       return [for (final u in s.state.units) if (u.type == UnitType.dragoon) u.id];
     }
@@ -35,7 +34,7 @@ void main() {
         units: [galley], peace: true);
     final s = base.copyWith(buildings: [...base.buildings, Harbour(id: 'port', position: pos(1, 0), ownerID: me)]);
     expect(UnitUpgradeRules.canUpgrade(s, me, galley.id), isTrue);
-    final session = AgentSession(s, me);
+    final session = PlayerSession(s, me);
     UnitUpgradeModule(session, planOf(s, AiDifficulty.hardRules)).run();
     expect(session.state.units.single.type, UnitType.galley);
   });
@@ -50,7 +49,7 @@ void main() {
     expect(UnitUpgradeRules.canUpgrade(s, me, rider.id), isTrue);
     final plan = planOf(s, AiDifficulty.hardRules);
     expect(plan.phase, AiPhase.defend);
-    final session = AgentSession(s, me);
+    final session = PlayerSession(s, me);
     UnitUpgradeModule(session, plan).run();
     expect(session.state.units.first.type, UnitType.rider);
   });

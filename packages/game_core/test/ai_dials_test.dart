@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/ai_threat.dart';
-import 'package:game_core/src/agents/rule_based/tactics.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 /// The dials of the computer levels (see AiLevels): each one switches exactly

@@ -1,10 +1,7 @@
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/expansion_module.dart';
-import 'package:game_core/src/agents/rule_based/hunt_module.dart';
-import 'package:game_core/src/agents/rule_based/settle_water.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -56,7 +53,7 @@ GameState round(GameState s, AiMemory mem) {
   s = s.copyWith(turn: s.turn + 1, units: [for (final u in s.units) u.copyWith(actionsLeft: u.maxActions)]);
   mem.homeBusy.clear();
   mem.drafted.clear();
-  final session = AgentSession(s, me);
+  final session = PlayerSession(s, me);
   final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.mediumEnhanced.profile);
   HuntModule(session, plan, mem).run();
   ExpansionModule(session, mem).run();

@@ -1,5 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/unit_places.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 void main() {

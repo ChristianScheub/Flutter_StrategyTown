@@ -3,13 +3,14 @@ import 'package:game_scenarios/game_scenarios.dart';
 import 'package:test/test.dart';
 
 import 'support/bot.dart';
+import 'package:game_ai/internals.dart';
 
 /// Troops that stand on the map from the first round, waiting for their cue, are not helpless, and beating them
 /// early does not decide the mission by itself.
 void main() {
   setUpAll(() {
     Campaign.install();
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 

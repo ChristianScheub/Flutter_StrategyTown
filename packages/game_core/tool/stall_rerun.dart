@@ -13,7 +13,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'package:game_core/game_core.dart' show CentralAi;
+import 'package:game_ai/internals.dart';
 
 Future<void> main(List<String> args) async {
   CentralAi.install();

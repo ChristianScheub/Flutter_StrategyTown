@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays AI-only rounds (no files, so it also compiles with dart2js and runs
 /// under node, where `node --cpu-prof` shows where the computer players spend
@@ -9,7 +10,7 @@ import 'package:riverpod/riverpod.dart';
 ///   node --cpu-prof /tmp/ai_prof.js
 void main() {
   CentralAi.install();
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(7);
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: 4, distance: StartDistance.medium);

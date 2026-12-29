@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
 
@@ -443,7 +444,7 @@ void main() {
     });
 
     GameState play(GameState s, AiProfile profile, {String me = 'a'}) {
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       DiplomacyModule(session, AiMemory(), profile).run();
       return session.state;
     }
@@ -558,7 +559,7 @@ void main() {
 
   group('games', () {
     (GameState, List<int>, int) run(int seed, int turns) {
-      TurnOrchestrator.verbose = false;
+      CentralPlayers.verbose = false;
       GameRng.seed(seed);
       final c = ProviderContainer();
       addTearDown(c.dispose);

@@ -1,7 +1,4 @@
-import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/hard_weights.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
-import 'package:game_core/src/agents/neural/neural_agent.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 void main() {

@@ -810,9 +810,11 @@ packages/game_ai/
         defence/      defence_module  fortify_module
         diplomacy/    diplomacy_module  diplomacy_texts
       orders/         scripted_agents, until stage 8  (directive_reader, order_executor, directed_turn)
-      agents/         central_players  ai_insight  rule_based_agent  erratic_agent  settler_pilot  combat_turn, until 5c
+      agents/         central_ai  central_players  ai_insight  ai_forecast  rule_based_agent  erratic_agent
+                      settler_pilot  combat_turn, until 5c
         network/      neural_agent  observation  legacy_techs  mlp  hard_weights
       learning/       game_env  episode  features  extended_model
+                      notifier_dials  (for tools and tests; it extends the notifier of the services)
   test/               the same folders as lib/src; support/ and fixtures/ beside them
 ```
 
@@ -1047,8 +1049,8 @@ final computerPlayersProvider = Provider<AiInsight>((ref) => AiInsight.of(ref.re
 The file also hands on the few type names a screen needs (`export ... show`, for example the occasions of a leader's words). The seven files of the
 diplomacy window ask this provider instead of `DiplomacyModule` and `ruleAgents[...].memory`. `army_overview.dart` takes the strength of a unit from
 the engine rule, `game_screen.dart` asks the provider for the name of a level (a seat without one plays the default, which the state does not record).
-Tools and tests reach the computer players themselves through `notifier.centralPlayers` (until stage 3 in the engine); `setAiProfile` and
-`setAiPlayerProfile` stay on the notifier until then, the other AI names have left it.
+Tools and tests reach the computer players themselves through `notifier.centralPlayers`, an extension of `game_ai` like `setAiProfile`,
+`setAiPlayerProfile` and `forgetDials`. It lies in `learning/`, the one folder that may see the services; `internals.dart` hands it on.
 
 **Entry points that change**
 
@@ -1057,7 +1059,7 @@ Tools and tests reach the computer players themselves through `notifier.centralP
 | `flutter_app/lib/main.dart`, `main_3d.dart` (stage 3) | one line: `CentralAi.install();` next to `Campaign.install()` |
 | Tests (stage 3) | `flutter_app/test/flutter_test_config.dart` runs before every test of the app and gets the line once (it installs nothing today). `package:test` has no such file: in `game_core` and `game_scenarios` the line goes into the support files the tests share, and into each file that plays a round without them |
 | `backend_service/bin/server.dart` (stage 3) | the same line. The backend installs nothing today (it only offers the free game). It has no tests either, its CI job only analyses and compiles. Stage 3 adds the first one: it starts `bin/server.dart` as a program, starts a game over the API and ends a round, so a forgotten line shows; `dart test` joins the job `backend-service` and `tool/check.sh` |
-| `GameStateNotifier.setAiProfile`, `setAiPlayerProfile` (29 test files, 19 tools) | New beside them: `setAiSetting(AiSetting)`, for the app. Hand-made dials land in `CentralPlayers.dialsOverride`, which wins over the setting and is empty in play (a test checks it). From stage 3 on the two old names are an extension in `game_ai`, so callers only change an import |
+| `GameStateNotifier.setAiProfile`, `setAiPlayerProfile` (29 test files, 19 tools) | New beside them: `setAiSetting(AiSetting)`, for the app. Hand-made dials land in `CentralPlayers.dialsOverride`, which wins over the setting and is empty in play (a test checks it). They last until `reset`, `handBack` of the player or a tool drops them (`forgetDials`, `setDefaultProfile`); choosing a level does not, so the engine tells the port nothing about it. From stage 3 on the two old names are an extension in `game_ai`, so callers only change an import |
 | `GameStateNotifier.aiProfile`, `aiProfileOf`, `playSide(..., AiProfile)` | the first two leave: a screen reads the name of the level from the state and asks `AiInsight` for the rest; `playSide` takes an `AiSetting` and calls `playTurn` of the port |
 | `GameStateNotifier.ruleAgents`, `allRuleLogic`, `aiPhases`, `aiDoctrines` | leave the engine; tools ask `CentralPlayers` |
 | `CombatRunner` | its turn (`startTurn`: held units, session, agent) becomes one function without Flutter beside `CombatSession` in stage 1, which the app and the determinism check both call; in stage 5 that function builds a directive (`economy`, `expansion` and `diplomacy` off, `reserved`, `defendOnly`) instead of relying on the session type, and plays through `DirectedTurn` |
@@ -1068,7 +1070,7 @@ Tools and tests reach the computer players themselves through `notifier.centralP
 
 | Library | For | Exports |
 |---|---|---|
-| `game_ai.dart` | app and backend | `CentralAi`, `AiInsight`, `DirectedTurn`, `AiDirective`, `CombatSession`, `PlayerAgent`, `RuleBasedAgent`, `SettlerPilot` with `SettlerOutcome` and `SettlerReport`, `DealPolicy`, `SayOccasion`, the dials |
+| `game_ai.dart` | app and backend | `CentralAi`, `AiInsight`, `DirectedTurn`, `AiDirective`, `CombatSession`, `PlayerAgent`, `RuleBasedAgent`, `SettlerPilot` with `SettlerOutcome` and `SettlerReport`, `DealPolicy`, `SayOccasion`, the dials, `CentralPlayers` (the switch of the event log) |
 | `internals.dart` | tests and tools only (`tool/arch` checks it) | the above and `CentralPlayers`, `AiMemory`, `AiExperiment`, `StrategyKnobs`, `externalKnobs`, plan, view and the modules that tests ask today |
 
 66 test files and 16 tools of the engine import files under `src/agents/` today. They change that one import to `internals.dart`.

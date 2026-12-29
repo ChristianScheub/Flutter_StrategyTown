@@ -10,6 +10,7 @@ import 'counter_matrix_stealth.dart';
 import 'counter_matrix_strikes.dart';
 
 export 'counter_matrix_rows.dart';
+import 'package:game_ai/internals.dart';
 
 /// The balance tool of the arsenal concept (section 17, 6.3): it fights stacks of equal cost against each other and prints
 /// the matrices and the cross-checks that the stages gate on.
@@ -63,7 +64,7 @@ void main(List<String> args) {
 }
 
 int run(List<String> args) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   String? opt(String name) {
     final i = args.indexOf('--$name');
     return i >= 0 && i + 1 < args.length ? args[i + 1] : null;

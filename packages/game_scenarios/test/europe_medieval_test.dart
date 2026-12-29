@@ -8,6 +8,7 @@ import 'package:game_core/src/scenario/start/land_filler.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   CentralAi.install();
@@ -26,7 +27,7 @@ void main() {
 
   String idOf(GameState s, String faction) => s.scenario!.factionOf.entries.firstWhere((e) => e.value == faction).key;
 
-  setUp(() => TurnOrchestrator.verbose = false);
+  setUp(() => CentralPlayers.verbose = false);
 
   test('is in the catalog beside Europe 2020, on the same map, under another heading', () {
     expect(ScenarioCatalog.byId('europe_medieval'), same(europeMedieval));

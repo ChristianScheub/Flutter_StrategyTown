@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import 'combat_defend_only_test.dart' show built, me, other, unit, world;
+import 'package:game_ai/internals.dart';
 
 /// The one turn of the combat autopilot that the app and the determinism check share.
 void main() {

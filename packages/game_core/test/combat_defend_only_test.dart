@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// "AI defends" of the Combat AI. 'player' is the human with a city at (0, 0); 'ai_player' is at war with them, its city far
 /// to the east. The player's land is the diamond round the city, so anything beyond x = 7 is abroad.

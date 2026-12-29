@@ -1,4 +1,4 @@
-/// The pure Dart packages of the repository as the rules see them: their files with the `import`, `export` and `part`
+/// The pure Dart packages of the repository (and the app's `lib/`) as the rules see them: their files with the `import`, `export` and `part`
 /// directives and the tokens of the code, and their `pubspec.yaml`.
 library;
 
@@ -15,8 +15,12 @@ const packages = {
   'game_world': 'packages/game_world',
   'game_core': 'packages/game_core',
   'game_scenarios': 'packages/game_scenarios',
+  'game_ai': 'packages/game_ai',
   'backend_service': 'backend_service',
 };
+
+/// The `lib/` of the Flutter app. It is no pure package: only the rules about who may import what look at it.
+const appLib = 'flutter_app/lib';
 
 /// The folders of a package that hold Dart code.
 const codeFolders = ['lib', 'bin', 'test', 'tool', 'hook'];
@@ -88,7 +92,7 @@ class SourceFile {
 }
 
 class Repo {
-  Repo(this.files, this.pubspecs, this.packageFolders);
+  Repo(this.files, this.pubspecs, this.packageFolders, [this.appFiles = const {}]);
 
   /// Reads the repository at [root].
   factory Repo.read(String root) {
@@ -114,7 +118,13 @@ class Repo {
       for (final dir in Directory(p.join(root, 'packages')).listSync().whereType<Directory>())
         if (File(p.join(dir.path, 'pubspec.yaml')).existsSync()) 'packages/${p.basename(dir.path)}',
     };
-    return Repo(files, pubspecs, packageFolders);
+    final appFiles = <String, SourceFile>{};
+    for (final file in Directory(p.join(root, appLib)).listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      final path = p.posix.joinAll(p.split(p.relative(file.path, from: root)));
+      appFiles[path] = SourceFile(path, 'app', file.readAsStringSync());
+    }
+    return Repo(files, pubspecs, packageFolders, appFiles);
   }
 
   /// A repository made of the given sources (path from the root -> content), for the tests of the rules.
@@ -122,7 +132,12 @@ class Repo {
     final files = <String, SourceFile>{};
     final pubspecs = <String, YamlMap>{};
     final packageFolders = <String>{};
+    final appFiles = <String, SourceFile>{};
     for (final MapEntry(key: path, value: source) in sources.entries) {
+      if (path.startsWith('$appLib/')) {
+        appFiles[path] = SourceFile(path, 'app', source);
+        continue;
+      }
       final parts = path.split('/');
       if (parts.length == 3 && parts.first == 'packages' && parts.last == 'pubspec.yaml') {
         packageFolders.add('${parts[0]}/${parts[1]}');
@@ -135,11 +150,14 @@ class Repo {
         files[path] = SourceFile(path, known.first.key, source);
       }
     }
-    return Repo(files, pubspecs, packageFolders);
+    return Repo(files, pubspecs, packageFolders, appFiles);
   }
 
   /// Path from the root -> file.
   final Map<String, SourceFile> files;
+
+  /// The files of [appLib].
+  final Map<String, SourceFile> appFiles;
 
   /// Package name -> its `pubspec.yaml`.
   final Map<String, YamlMap> pubspecs;

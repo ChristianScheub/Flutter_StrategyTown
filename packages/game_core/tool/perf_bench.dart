@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Times the engine on a big saved game (see tool/ai_duel.dart --save-at):
 /// loading, saving, single commands and the end of a round.
@@ -9,7 +10,7 @@ import 'package:riverpod/riverpod.dart';
 ///   `dart run tool/perf_bench.dart <save.json> [repeats]`
 void main(List<String> args) {
   CentralAi.install();
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   final file = args.isNotEmpty ? args[0] : 'tool/saves/big.json';
   final reps = args.length > 1 ? int.parse(args[1]) : 20;
   final text = File(file).readAsStringSync();

@@ -10,6 +10,7 @@ import '../test/support/blunt.dart';
 import '../test/support/bot.dart';
 import '../test/support/solutions.dart';
 import 'mission_report_compare.dart';
+import 'package:game_ai/internals.dart';
 
 /// The table of the missions (section 16 of `docs/concept/central_ai/ConceptCentralAi.md`): three test players play
 /// each mission, and what happened goes into one CSV line per mission and test player.
@@ -94,7 +95,7 @@ List<String> playMission(String id) {
   CentralAi.install();
   Campaign.install();
   // The engine prints one line per computer turn: it names the side and what was refused.
-  TurnOrchestrator.verbose = true;
+  CentralPlayers.verbose = true;
   final chapter = Campaign.chapters.firstWhere((c) => c.missions.any((m) => m.id == id)).id;
   final pieces = _pieces(Campaign.byId(id)!);
   return [
@@ -123,7 +124,7 @@ final _turnLine = RegExp(r'^\[AI\] turn \d+ (\S+) phase=.* rejected=\{(.*)\}$', 
 /// Plays one game; the cells from `result` to `ms`.
 List<Object> _play(String id, void Function(Bot) policy, int rounds, String pieces) {
   GameRng.seed(5);
-  TurnOrchestrator.agentErrors = 0;
+  CentralPlayers.agentErrors = 0;
   final watch = Stopwatch()..start();
   final bot = Bot(id);
   final me = bot.me;
@@ -175,7 +176,7 @@ List<Object> _play(String id, void Function(Bot) policy, int rounds, String piec
         if (side == null && computers) {
           throw StateError('$id, round ${before.turn}: a computer player moved, but no "[AI] turn" line of the engine '
               'was recognised. The columns turns, beside and refused would silently be 0: adapt _turnLine of '
-              'tool/mission_report.dart to what TurnOrchestrator prints.');
+              'tool/mission_report.dart to what CentralPlayers prints.');
         }
         if (side != null && DiplomacyRules.atWar(before, me, side)) {
           turns++;
@@ -219,7 +220,7 @@ List<Object> _play(String id, void Function(Bot) policy, int rounds, String piec
     besideNoAttack,
     enemyUnits.length,
     enemyUnits.difference(acted).length,
-    TurnOrchestrator.agentErrors,
+    CentralPlayers.agentErrors,
     refused,
     pieces,
     watch.elapsedMilliseconds,

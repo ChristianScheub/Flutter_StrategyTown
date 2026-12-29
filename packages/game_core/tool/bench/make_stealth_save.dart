@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
+import 'package:game_ai/internals.dart';
 
 /// Makes `tool/bench/saves/stealth_r125.json.gz`, the save of the scenarios `save-stealth` and `calls-stealth` (arsenal concept N-02b):
 /// the round-125 save of the benchmark (`mid_r125`, which holds no ship of any kind: the computer players of that game never built a

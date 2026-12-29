@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/air_intel.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/air_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -33,7 +31,7 @@ Building field(int x, int y) => Building.create(BuildingType.airfield, pos(x, y)
 
 GameState flown(GameState state, String id) {
   GameRng.seed(1);
-  final session = AgentSession(state, me);
+  final session = PlayerSession(state, me);
   AirModule(session, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile), AiMemory()).flyUnit(id);
   return session.real;
 }
@@ -102,7 +100,7 @@ void main() {
 
   Unit flownWith(GameState state, Unit plane, AiMemory memory) {
     GameRng.seed(1);
-    final session = AgentSession(state, me);
+    final session = PlayerSession(state, me);
     AirModule(session, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile), memory)
         .flyUnit(plane.id);
     return GameState.unitById(session.real.units, plane.id)!;
@@ -113,7 +111,7 @@ void main() {
     final theirs = Building.create(BuildingType.airfield, pos(0, 0), ownerID: enemy);
     final state = world(units: [fighter], buildings: [field(-10, 0), theirs]);
     GameRng.seed(1);
-    final session = AgentSession(state, me);
+    final session = PlayerSession(state, me);
     AirModule(session, AiPlan.decide(AiView(session.state, me), AiMemory(), AiDifficulty.medium.profile), AiMemory())
         .flyUnit(fighter.id);
     expect(session.real.patrols.map((p) => p.centre), [pos(-10, 0)]);
@@ -123,7 +121,7 @@ void main() {
     final sea = [for (var x = 18; x <= 24; x++) Tile(position: pos(x, 8), type: TileType.water)];
     final fighter = unit(UnitType.fighter, 20, 8);
     final base = world(units: [fighter, unit(UnitType.carrier, 20, 8), unit(UnitType.bomber, 24, 0, enemy)]);
-    final next = AgentSession(base.copyWith(map: base.map.withTiles(sea)), me);
+    final next = PlayerSession(base.copyWith(map: base.map.withTiles(sea)), me);
     AirModule(next, AiPlan.decide(AiView(next.state, me), AiMemory(), AiDifficulty.medium.profile), AiMemory())
         .flyUnit(fighter.id);
     expect(next.real.patrols.map((p) => p.centre), [pos(20, 8)]);
@@ -177,7 +175,7 @@ void main() {
     state = state.copyWith(
         units: [bomber], buildings: [for (final b in state.buildings) if (!ghosts.any((g) => g.id == b.id)) b]);
     final memory = AiMemory();
-    final session = AgentSession(state, me);
+    final session = PlayerSession(state, me);
     AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.medium.profile), memory).flyUnit(bomber.id);
     expect(session.real.buildings.where((b) => b.id == real.id).firstOrNull?.currentHealth ?? 0, lessThan(real.currentHealth));
   });
@@ -186,7 +184,7 @@ void main() {
     final awacs = unit(UnitType.awacs, -26, 3);
     final state = world(units: [awacs], buildings: [field(-26, 3)]);
     final memory = AiMemory();
-    final session = AgentSession(state, me);
+    final session = PlayerSession(state, me);
     AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).scout();
     expect(session.real.patrols.map((p) => p.unitId), [awacs.id]);
   });
@@ -203,7 +201,7 @@ void main() {
         if (b.ownerID != enemy || b.id == city.id) b,
     ]);
     final memory = AiMemory();
-    final session = AgentSession(state, me);
+    final session = PlayerSession(state, me);
     final module = AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory);
     module.airlift();
     expect(session.real.cargo[plane.id] ?? const <String>[], isEmpty);
@@ -214,7 +212,7 @@ void main() {
     final state = world(units: [bomber], buildings: [field(0, 0)]);
     Position? patrolOf(AiMemory memory) {
       GameRng.seed(1);
-      final session = AgentSession(state, me);
+      final session = PlayerSession(state, me);
       AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).huntSubmarines();
       return session.real.patrols.firstOrNull?.centre;
     }
@@ -236,7 +234,7 @@ void main() {
     state = state.copyWith(map: state.map.withTiles([for (var x = 4; x <= 8; x++) for (var y = -2; y <= 2; y++) Tile(position: pos(x, y), type: TileType.water)]));
     final memory = AiMemory()..submarineSeen = (pos(6, 0), 30);
     GameRng.seed(1);
-    final session = AgentSession(state, me);
+    final session = PlayerSession(state, me);
     final air = AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory);
     air.fly();
     expect(session.real.patrols, hasLength(1), reason: 'one aircraft is enough to look');
@@ -246,7 +244,7 @@ void main() {
   test('a place where the patrol finds nothing is forgotten', () {
     final memory = AiMemory()..submarineSeen = (pos(6, 0), 30);
     GameRng.seed(1);
-    final session = AgentSession(world(units: [unit(UnitType.patrolBomber, 0, 0)], buildings: [field(0, 0)]), me);
+    final session = PlayerSession(world(units: [unit(UnitType.patrolBomber, 0, 0)], buildings: [field(0, 0)]), me);
     AirModule(session, AiPlan.decide(AiView(session.state, me), memory, AiDifficulty.hard.profile), memory).huntSubmarines();
     expect(memory.submarineSeen, isNull);
   });

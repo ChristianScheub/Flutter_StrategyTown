@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/air_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import '../tool/counter_matrix_passes.dart';
@@ -131,7 +130,7 @@ void main() {
 
     test('the air module trains it: the wish comes before the plain fighter and bomber and needs the technology', () {
       final s = world({'flight', 'rotorcraft'}, armour: true);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.medium.profile);
       // The economy gate of the plan is closed in this bare world; the wish itself is what the test checks, so the plan is opened by hand.
       final open = AiPlan(

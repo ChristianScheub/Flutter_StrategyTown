@@ -1,7 +1,7 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
-/// [AgentSession.moveAlike] is [AgentSession.move] unit by unit, only faster: the same state and the same recording.
+/// [PlayerSession.moveAlike] is [PlayerSession.move] unit by unit, only faster: the same state and the same recording.
 Position pos(int x, int y) => Position(x: x, y: y);
 
 GameState world({bool stealth = false}) {
@@ -31,7 +31,7 @@ GameState world({bool stealth = false}) {
 
 (Map<String, dynamic>, String, int) run(GameState state, {required bool together}) {
   final recorder = GameRecorder.start(state);
-  final session = AgentSession(state, 'a');
+  final session = PlayerSession(state, 'a');
   final ids = [for (final u in state.units) if (u.ownerID == 'a') u.id];
   var moved = 0;
   if (together) {

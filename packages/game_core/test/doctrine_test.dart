@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/doctrine.dart';
-import 'package:game_core/src/agents/rule_based/strategy_knobs.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -59,7 +58,7 @@ void main() {
       expect(AiDifficulty.veryEasy.profile.doctrines, isTrue);
       expect(AiProfile.balanced.doctrines, isFalse, reason: 'the plain profile takes its dials from outside');
       var s = world(gap: 20, turn: 12);
-      final session = AgentSession(s, 'a');
+      final session = PlayerSession(s, 'a');
       final agent = RuleBasedAgent(profile: AiDifficulty.medium.profile);
       agent.playTurn(session);
       expect(agent.memory.doctrine, Doctrine.rusher);

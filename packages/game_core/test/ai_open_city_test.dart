@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// A city that does not defend itself is taken, however weak the soldiers: a city centre does not shoot, so waiting next to
 /// it gains nothing. The world: grass from x -20 to 20 in a ring of water, 'a' (played by the computer) with its soldiers
@@ -44,7 +45,7 @@ Position pos(int x, int y) => Position(x: x, y: y);
         playerManager: PlayerManager(players: {
       for (final e in state.playerManager.players.entries) e.key: e.value.copyWith(resources: rich),
     }));
-    final session = AgentSession(state, 'a');
+    final session = PlayerSession(state, 'a');
     agent.playTurn(session);
     state = session.real;
     final now = state.buildings.where((b) => b.id == city.id).firstOrNull;

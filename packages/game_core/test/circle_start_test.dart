@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   CentralAi.install();

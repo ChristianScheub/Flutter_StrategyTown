@@ -3,13 +3,11 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
-import 'package:game_core/src/agents/neural/hard_weights.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
+import 'package:game_ai/internals.dart';
 
 import 'environment.dart';
 import 'es.dart';
 import 'game_mix.dart';
-import 'package:game_core/game_core.dart' show CentralAi;
 
 /// Trains the network of the Adaptive AI with an evolution strategy. See
 /// README.md in this folder.

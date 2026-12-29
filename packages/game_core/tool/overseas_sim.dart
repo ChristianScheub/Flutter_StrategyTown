@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/episode.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 
 /// The overseas hunt: can a computer player find, reach and take the last
@@ -58,7 +58,7 @@ void main(List<String> args) {
   AiExperiment.off.addAll([for (final s in opt('off', '').split(',')) if (s.isNotEmpty) s]);
   final out = outPath.isEmpty ? null : File(outPath).openWrite(mode: FileMode.append);
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameEventLog.enabled = true;
   GameEventLog.echo = false;
   GameEventLog.includeMoves = false;

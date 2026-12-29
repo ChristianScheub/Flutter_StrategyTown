@@ -13,8 +13,7 @@ library;
 import 'dart:io';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/fortify_module.dart';
-import 'package:game_core/src/agents/rule_based/ring_planner.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 
 import 'player_spec.dart';
@@ -47,7 +46,7 @@ class Result {
 }
 
 Result play(List<String> levels, int seed, int rounds, int every, StartDistance distance, {bool quiet = false}) {
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: levels.length, distance: distance);

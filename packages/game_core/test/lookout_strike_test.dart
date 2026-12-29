@@ -1,5 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// With fog of war a computer player at war posts a fighter as a lookout some tiles in front of a frontier city. It strikes
 /// an enemy beside it, on every rule level, and stays at its post.
@@ -52,7 +53,7 @@ GameState world({Unit? lookout, List<Unit> units = const [], List<Building> citi
   );
 }
 
-class _Watched extends AgentSession {
+class _Watched extends PlayerSession {
   _Watched(super.real, super.playerId);
   final attacks = <Attack>[];
 

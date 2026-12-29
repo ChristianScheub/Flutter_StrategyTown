@@ -5,9 +5,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/episode.dart';
-import 'package:game_core/src/agents/neural/hard_weights.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
+import 'package:game_ai/internals.dart';
 
 /// Trains the network that plays "Hard" with an evolution strategy: every
 /// generation it tries many slightly changed copies of the weights against rule
@@ -356,10 +354,10 @@ Future<double> evaluate(
 /// Writes the weights into the file the game reads them from.
 void writeWeights(List<double> theta, List<int> layers) {
   final body = theta.map((v) => v.toStringAsFixed(6)).join(', ');
-  File('lib/src/agents/neural/hard_weights.dart').writeAsStringSync('''/// The trained weights of the "Hard" player (see tool/train_es.dart, which
+  File('../game_ai/lib/src/agents/network/hard_weights.dart').writeAsStringSync('''/// The trained weights of the "Hard" player (see tool/train_es.dart, which
 /// writes this file). Empty: not trained yet, and Hard is not offered.
 const List<int> hardLayers = $layers;
 const List<double> hardWeights = <double>[$body];
 ''');
-  stdout.writeln('wrote ${theta.length} weights to lib/src/agents/neural/hard_weights.dart');
+  stdout.writeln('wrote ${theta.length} weights to ../game_ai/lib/src/agents/network/hard_weights.dart');
 }

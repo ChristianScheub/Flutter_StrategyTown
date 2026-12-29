@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 
 import 'support/fingerprint.dart';
 import 'support/games.dart';
+import 'package:game_ai/internals.dart';
 
 /// The level, doctrine and handicap of a computer player as the table writes them.
 String _row(String stateLevel, String level, {String doctrine = '-', String handicap = '1.0/0/0/0'}) =>

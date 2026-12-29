@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Plays games against an erratic opponent: one that plays like Medium without
 /// a handicap (as a person would start) but now and then does what a person
@@ -32,7 +33,7 @@ void main(List<String> args) {
   final off = opt('off', '');
   if (off.isNotEmpty) AiExperiment.off.addAll(off.split(','));
 
-  TurnOrchestrator.verbose = false;
+  CentralPlayers.verbose = false;
   GameRng.seed(seed);
   final c = ProviderContainer();
   c.read(initGameForGuiServiceProvider).initAITestGame(aiPlayerCount: players, distance: distance);
@@ -50,7 +51,7 @@ void main(List<String> args) {
     if (!p.handicap.isNone) state = AiHandicap.applyAtStart(state, id, p.handicap);
   }
   // The levels are not written into the state: the factory below decides.
-  final orchestrator = TurnOrchestrator(agentFactory: (id) {
+  final orchestrator = CentralPlayers(agentFactory: (id) {
     final name = levelOf[id]!;
     final inner = RuleBasedAgent(profile: profileOf(name));
     return name.startsWith('erratic') ? ErraticAgent(inner, Random(seed * 31 + ids.indexOf(id)), noise) : inner;
@@ -91,7 +92,7 @@ void main(List<String> args) {
           state.units.where((u) => u.ownerID == id && u.isCombatUnit && !u.isAir).length,
         ]
     ],
-    'errors': TurnOrchestrator.agentErrors,
+    'errors': CentralPlayers.agentErrors,
   }));
 }
 
@@ -110,7 +111,7 @@ class ErraticAgent implements PlayerAgent {
   bool chance(double p) => rng.nextDouble() < p * noise;
 
   @override
-  void playTurn(AgentSession s) {
+  void playTurn(PlayerSession s) {
     final me = s.playerId;
     final others = [for (final id in s.state.activePlayerIds) if (id != me) id];
     if (others.isNotEmpty && s.state.turn >= 15) {

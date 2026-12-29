@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:game_core/game_core.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
+import 'package:game_ai/internals.dart';
 
 /// A pause of a length no other timer of the game has, so that the pauses of a round can be counted.
 const _breath = Duration(microseconds: 7);
@@ -53,7 +54,7 @@ void main() {
   CentralAi.install();
   final slice = TurnService.slice, breath = TurnService.breath, firstBreath = TurnService.firstBreath;
   setUp(() {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     TurnService.breath = _breath;
     TurnService.firstBreath = _breath;
   });

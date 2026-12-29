@@ -1,6 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/economy_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 import 'ai_counter_picker_test.dart' show world, me, pos;
@@ -34,7 +33,7 @@ void main() {
       stock = stock.add(t, -stock.getAmount(t));
     }
     s = s.updatePlayerResources(me, stock);
-    final session = AgentSession(s, me);
+    final session = PlayerSession(s, me);
     final plan = AiPlan.decide(AiView(s, me), AiMemory(), difficulty.profile);
     EconomyModule(session, AiMemory(), plan).run();
     return session.real.getPlayerResources(me).getAmount(resource) - s.getPlayerResources(me).getAmount(resource);
@@ -85,7 +84,7 @@ void main() {
     );
     final income = s.collectResourcesForPlayer(me, ResourcesCollection.empty()).getAmount(ResourceType.food);
     expect(income, greaterThanOrEqualTo(EconomyModule.handShare * 45), reason: 'the field is not worth a harvest');
-    final session = AgentSession(s, me);
+    final session = PlayerSession(s, me);
     final plan = AiPlan.decide(AiView(s, me), AiMemory(), AiDifficulty.hardRules.profile);
     expect(plan.farmsTarget * 2, greaterThan(4), reason: 'another farm is allowed');
     final mem = AiMemory();

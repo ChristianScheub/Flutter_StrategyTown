@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:game_core/game_core.dart';
 import 'package:game_scenarios/game_scenarios.dart';
 import 'package:riverpod/riverpod.dart';
+import 'package:game_ai/internals.dart';
 
 /// Profiles what the player waits for when the computer plays their side in Europe 2020: every round is the one the
 /// app plays (the computer logic plays the human's country, then every computer country moves in turn, then the round
@@ -55,7 +56,7 @@ String _ms(int micros) => (micros / 1000).toStringAsFixed(micros < 10000 ? 1 : 0
 
 Future<void> _run() async {
   // The warm-up rounds run without logs and timers (the state is the same with or without them).
-  TurnOrchestrator.verbose = _warmup == 0 && _verbose;
+  CentralPlayers.verbose = _warmup == 0 && _verbose;
   GameEventLog.enabled = _warmup == 0 && _eventLog;
   GameEventLog.printTogether = true;
   AiTiming.measure = _warmup == 0 && _sections;
@@ -75,7 +76,7 @@ Future<void> _run() async {
   var s0 = c.read(gameStateProvider);
   final human = s0.playerManager.humanPlayers.single.id;
   final profile = _side.isEmpty ? null : AiSeat.resolve(_side)?.profile;
-  final orch = TurnOrchestrator();
+  final orch = CentralPlayers();
   _out('Europe 2020, seed $_seed, countries ${s0.playerManager.allPlayers.length}, computer level $_level, '
       'human side ${profile == null ? 'idle' : _side}, fog $_fog, event log $_eventLog, [AI] lines $_verbose, '
       'buildings ${s0.buildings.length}, units ${s0.units.length}; start $startMs ms');
@@ -98,7 +99,7 @@ Future<void> _run() async {
       final w = c.read(gameStateProvider);
       _out('warm-up of $_warmup rounds done in ${wall.elapsedMilliseconds} ms: round ${w.turn}, buildings ${w.buildings.length}, '
           'units ${w.units.length}, wars ${w.diplomacy.relations.values.where((r) => r.status.name == 'war').length}');
-      TurnOrchestrator.verbose = _verbose;
+      CentralPlayers.verbose = _verbose;
       GameEventLog.enabled = _eventLog;
       AiTiming.measure = _sections;
       PathFinder.measure = _sections;
@@ -208,7 +209,7 @@ Future<void> _run() async {
   }
   if (_checksums) _out('  checksums by round: ${sums.join(' ')}');
   _out('  checksum of the last state: ${GameRecorder.checksum(fin)} (round ${fin.turn})');
-  _out('  agent errors ${TurnOrchestrator.agentErrors}; at the end: buildings ${fin.buildings.length}, units ${fin.units.length}, round ${fin.turn}');
+  _out('  agent errors ${CentralPlayers.agentErrors}; at the end: buildings ${fin.buildings.length}, units ${fin.units.length}, round ${fin.turn}');
   final rounds = playedRounds == 0 ? 1 : playedRounds;
   final first = TurnService.firstBreath.inMilliseconds, later = TurnService.breath.inMilliseconds;
   _out('  waiting the app adds on top: $first ms before the first step + ${(breaths / rounds).toStringAsFixed(1)} pauses of $later ms a round = '

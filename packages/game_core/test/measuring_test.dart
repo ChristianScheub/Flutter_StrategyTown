@@ -1,9 +1,9 @@
-import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
 import '../tool/baseline_plan.dart';
 import '../tool/early_call.dart';
 import '../tool/player_spec.dart';
+import 'package:game_ai/internals.dart';
 
 void main() {
   group('player spec', () {

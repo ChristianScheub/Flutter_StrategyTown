@@ -1,8 +1,7 @@
 // The engine knows the levels and doctrines by name, the computer players know the dials behind them. What the engine
 // states as a constant must agree with the dials, and the saved names must stay as they are.
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/neural_agent.dart' show hardIsTrained;
-import 'package:game_core/src/agents/rule_based/doctrine.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 void main() {

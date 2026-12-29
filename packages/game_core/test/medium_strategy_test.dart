@@ -1,7 +1,5 @@
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/defence_module.dart';
-import 'package:game_core/src/agents/rule_based/upgrade_module.dart';
+import 'package:game_ai/internals.dart';
 import 'package:test/test.dart';
 
 Position pos(int x, int y) => Position(x: x, y: y);
@@ -51,7 +49,7 @@ void main() {
       final farm = level(BuildingType.farm, 8, 3, 0);
       final mine = level(BuildingType.mine, 6, 4, 0);
       final s = world(buildings: [farm, mine]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       UpgradeModule(session, planOf(s)).run();
       final after = session.state.buildings;
       expect(after.firstWhere((b) => b.id == farm.id).level, greaterThan(8));
@@ -61,7 +59,7 @@ void main() {
     test('the other levels keep to level 3', () {
       final farm = level(BuildingType.farm, 3, 3, 0);
       final s = world(buildings: [farm]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       // Easy plays through the agent; one turn of it does not upgrade past 3.
       RuleBasedAgent(profile: AiDifficulty.easy.profile).playTurn(session);
       expect(session.state.buildings.firstWhere((b) => b.id == farm.id).level, 3);
@@ -73,7 +71,7 @@ void main() {
       var res = s.getPlayerResources(me);
       res = res.subtractMultiple({ResourceType.food: res.getAmount(ResourceType.food) - 150});
       s = s.updatePlayerResources(me, res);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       UpgradeModule(session, planOf(s)).run();
       expect(session.state.getPlayerResources(me).getAmount(ResourceType.food), greaterThanOrEqualTo(100));
     });
@@ -84,7 +82,7 @@ void main() {
       final tower = Building.create(BuildingType.defensiveTower, pos(2, 2), ownerID: me);
       final enemy = UnitFactory.createUnit(UnitType.soldierTroop, pos(6, 2), ownerID: 'player');
       final s = world(buildings: [hurt, tower], units: [enemy]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       UpgradeModule(session, planOf(s)).run();
       expect(session.state.buildings.firstWhere((b) => b.id == hurt.id).currentHealth, greaterThan(hurt.currentHealth));
       expect(session.state.buildings.firstWhere((b) => b.id == tower.id).level, greaterThan(1));
@@ -95,7 +93,7 @@ void main() {
     test('an architect builds a tower beside a city that has none', () {
       final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 1), ownerID: me);
       final s = world(units: [architect]);
-      final session = AgentSession(s, me);
+      final session = PlayerSession(s, me);
       final mem = AiMemory();
       // The architect walks to the site and builds when it has the points: a few rounds.
       for (var round = 0; round < 4; round++) {
@@ -112,14 +110,14 @@ void main() {
       final tower = Building.create(BuildingType.defensiveTower, pos(2, 1), ownerID: me);
       final architect = UnitFactory.createUnit(UnitType.architect, pos(1, 1), ownerID: me);
       var s = world(units: [architect], buildings: [tower]);
-      var session = AgentSession(s, me);
+      var session = PlayerSession(s, me);
       DefenceModule(session, AiMemory(), planOf(s)).run();
       expect(session.state.buildings.where((b) => b.type == BuildingType.defensiveTower).length, 1);
 
       final lone = UnitFactory.createUnit(UnitType.architect, pos(1, 1), ownerID: me);
       final near = UnitFactory.createUnit(UnitType.soldierTroop, pos(3, 1), ownerID: 'player');
       s = world(units: [lone, near]);
-      session = AgentSession(s, me);
+      session = PlayerSession(s, me);
       DefenceModule(session, AiMemory(), planOf(s)).run();
       expect(session.state.buildings.where((b) => b.type == BuildingType.defensiveTower), isEmpty);
     });

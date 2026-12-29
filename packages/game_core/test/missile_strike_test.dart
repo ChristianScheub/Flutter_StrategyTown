@@ -1,7 +1,6 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
-import 'package:game_core/src/agents/rule_based/ai_plan.dart';
-import 'package:game_core/src/agents/rule_based/strike_module.dart';
+import 'package:game_ai/internals.dart';
 
 import '../tool/counter_matrix_strikes.dart';
 
@@ -203,8 +202,8 @@ void main() {
         .add(ResourceType.food, 5000);
     final funded = worldAtWar.updatePlayerResources('a', riches);
 
-    AgentSession act(GameState state, ArsenalSkill skill) {
-      final session = AgentSession(state, 'a');
+    PlayerSession act(GameState state, ArsenalSkill skill) {
+      final session = PlayerSession(state, 'a');
       final profile = AiProfile.balanced.copyWith(arsenal: skill);
       final plan =
           AiPlan.decide(AiView(session.state, 'a'), AiMemory(), profile);

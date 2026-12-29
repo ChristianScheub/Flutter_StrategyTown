@@ -16,6 +16,7 @@ import 'support/bot.dart';
 import 'support/ride_past.dart';
 import 'support/star_proof.dart';
 import 'support/solutions_frederick.dart';
+import 'package:game_ai/internals.dart';
 
 /// The ten missions of Frederick's life.
 final missions = [
@@ -29,7 +30,7 @@ void main() {
       final start = m.start as PlacedStart;
       Maps.register(start.mapId, SketchWorld(start.rows));
     }
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
   });
   setUp(() => GameRng.seed(5));
 
@@ -68,13 +69,13 @@ void main() {
 
     test('${m.id} is not won by waiting and survives saving', () {
       var state = ScenarioStart.build(m.resolve(const GameSetup()), worldSeed: 1).state;
-      final orchestrator = TurnOrchestrator();
-      final errors = TurnOrchestrator.agentErrors;
+      final orchestrator = CentralPlayers();
+      final errors = CentralPlayers.agentErrors;
       while (!state.isGameOver && state.turn < m.objectives!.roundLimit! + 5) {
         state = TurnService.finishRound(orchestrator.runAiPlayers(state));
         if (state.turn == 4) state = GameState.fromJson(state.toJson());
       }
-      expect(TurnOrchestrator.agentErrors, errors);
+      expect(CentralPlayers.agentErrors, errors);
       final verdict = state.scenario!.objectives!.verdict;
       print('${m.id}: waiting ends ${verdict?.won} in round ${verdict?.round}');
       expect(verdict?.won, isFalse);

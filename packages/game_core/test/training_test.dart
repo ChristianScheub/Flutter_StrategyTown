@@ -3,9 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
-import 'package:game_core/src/agents/neural/hard_weights.dart';
-import 'package:game_core/src/agents/neural/mlp.dart';
-import 'package:game_core/src/agents/neural/neural_agent.dart';
+import 'package:game_ai/internals.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -159,7 +157,7 @@ void main() {
   });
 
   test('an open game counts by the share of the points', () {
-    TurnOrchestrator.verbose = false;
+    CentralPlayers.verbose = false;
     GameRng.seed(3);
     final c = ProviderContainer();
     addTearDown(c.dispose);
