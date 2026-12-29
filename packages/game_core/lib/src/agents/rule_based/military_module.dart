@@ -20,6 +20,7 @@ import 'ai_plan.dart';
 import 'ai_profile.dart';
 import 'ai_threat.dart' show Posture;
 import 'ai_view.dart';
+import 'counter_picker.dart';
 import 'carrier_module.dart';
 import 'fleet_module.dart';
 import 'cell_index.dart';
@@ -456,7 +457,7 @@ class MilitaryModule {
 
   /// The ids of the [units] that defend against [threats]: the units nearest to a threat first, until their strength is 1.6 times the
   /// threat's (the commander always defends). The arsenal concept (stage 1, 6.5): from `basic` ([weight] above 0) the threat is weighed by
-  /// how well my unit types meet it and a defender by how well it meets the threat (`AiView.matchupPower`); at `ArsenalSkill.none`
+  /// how well my unit types meet it and a defender by how well it meets the threat (`CounterPicker.matchupPower`); at `ArsenalSkill.none`
   /// ([weight] 0) the plain strengths, as before. Public so that a test can ask for the defenders of a state.
   static Set<String> defendersAgainst(AiView view, List<Unit> threats, List<Unit> units, {required double weight}) {
     final defenders = <String>{};
@@ -464,7 +465,7 @@ class MilitaryModule {
     final need = 1.6 *
         (weight == 0
             ? threats.fold(0.0, (a, u) => a + AiView.powerOf(view.state, u))
-            : view.matchupPower(threats, units, weight: weight));
+            : CounterPicker.matchupPower(view, threats, units, weight: weight));
     int distToThreat(Unit u) {
       var best = 1 << 30;
       for (var i = 0; i < threats.length; i++) {
@@ -480,7 +481,7 @@ class MilitaryModule {
     keyed.sortSame((a, b) => a.$1.compareTo(b.$1));
     final sorted = [for (final k in keyed) k.$2];
     // The mix of the threat is read once, not for every defender (`matchupPowerOf` is `AiView.powerOf` at weight 0).
-    final powerOf = view.matchupPowerOf(threats, weight: weight);
+    final powerOf = CounterPicker.matchupPowerOf(view, threats, weight: weight);
     var have = 0.0;
     for (final u in sorted) {
       if (have >= need && u.type != UnitType.commander) continue;

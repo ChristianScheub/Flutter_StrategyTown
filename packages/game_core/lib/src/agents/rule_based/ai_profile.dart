@@ -83,7 +83,7 @@ enum ArsenalSkill {
 
   bool atLeast(ArsenalSkill other) => index >= other.index;
 
-  /// How much of the counter table the unit picker and the strength comparisons use (stage 1, `CounterPicker`, `AiView.matchupPower`):
+  /// How much of the counter table the unit picker and the strength comparisons use (stage 1, `CounterPicker`, `CounterPicker.matchupPower`):
   /// 0 (the level chooses as before the concept), 0.5 or 1.0.
   double get counterWeight => switch (this) {
         ArsenalSkill.none => 0.0,
@@ -187,7 +187,7 @@ class AiProfile {
   /// How much diplomacy it uses.
   final DiplomacyLevel diplomacy;
 
-  /// How well it uses the content of the arsenal concept ([ArsenalSkill]); stage 1 reads it (`CounterPicker`, `AiView.matchupPower`,
+  /// How well it uses the content of the arsenal concept ([ArsenalSkill]); stage 1 reads it (`CounterPicker`, `CounterPicker.matchupPower`,
   /// `AirModule`), later stages add readers.
   final ArsenalSkill arsenal;
 

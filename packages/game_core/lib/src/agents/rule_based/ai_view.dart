@@ -33,7 +33,6 @@ import '../../rules/research_rules.dart';
 import '../../rules/terrain_events.dart';
 import '../../rules/tile_area.dart';
 import 'cell_index.dart';
-import 'counter_picker.dart';
 import '../../models/same_sort.dart';
 
 /// A read-only snapshot of the game from one player's point of view.
@@ -1335,15 +1334,6 @@ class AiView {
     return n;
   }
 
-  /// The strength of [mine] against [theirs]: `powerOf` of each unit times how well its type hits the opposing mix, blended with 1.0 by
-  /// [weight] (`ArsenalSkill.counterWeight`; 0 gives the plain sum of `powerOf`, so a level without the dial compares as before). The
-  /// raw `strengthOf` and `powerOf` that the network sees are unchanged (C-04). The logic is in `CounterPicker.matchupPower`.
-  double matchupPower(List<Unit> mine, List<Unit> theirs, {required double weight}) =>
-      CounterPicker.matchupPower(this, mine, theirs, weight: weight);
-
-  /// The strength of one unit against [theirs] as [matchupPower] sums it, for a loop that asks for many units against one opposing mix.
-  double Function(Unit) matchupPowerOf(List<Unit> theirs, {required double weight}) =>
-      CounterPicker.matchupPowerOf(this, theirs, weight: weight);
 
   /// Enemy flak towers (aircraft stay out of their reach).
   late final List<Building> knownEnemyFlak =

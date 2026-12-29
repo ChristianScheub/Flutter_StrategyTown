@@ -5,7 +5,7 @@ import 'package:game_core/src/agents/rule_based/counter_picker.dart';
 import 'package:game_core/src/agents/rule_based/military_module.dart';
 import 'package:test/test.dart';
 
-/// The strength comparisons of the counter AI (`AiView.matchupPower`, read by `ThreatModel.assess` and `MilitaryModule._allocate`) and
+/// The strength comparisons of the counter AI (`CounterPicker.matchupPower`, read by `ThreatModel.assess` and `MilitaryModule._allocate`) and
 /// enemy aircraft (arsenal concept, 6.5; review of stage 1, finding 1).
 ///
 /// `CounterPicker.score` gives a candidate that cannot shoot at aircraft an offence of 0 against them, which is what makes the mobile
@@ -131,11 +131,11 @@ void main() {
       final pike = v.myUnits.single;
       final power = AiView.powerOf(s, pike);
       final riders = v.enemyUnits;
-      expect(v.matchupPower([pike], riders, weight: 1.0), closeTo(power * 1.6, 1e-9));
-      expect(v.matchupPower([pike], riders, weight: 0.5), closeTo(power * 1.3, 1e-9));
+      expect(CounterPicker.matchupPower(v, [pike], riders, weight: 1.0), closeTo(power * 1.6, 1e-9));
+      expect(CounterPicker.matchupPower(v, [pike], riders, weight: 0.5), closeTo(power * 1.3, 1e-9));
       // and the other way round: the rider against the pikeman
       final rider = riders.single;
-      expect(v.matchupPower([rider], [pike], weight: 1.0), closeTo(AiView.powerOf(s, rider) * 0.6, 1e-9));
+      expect(CounterPicker.matchupPower(v, [rider], [pike], weight: 1.0), closeTo(AiView.powerOf(s, rider) * 0.6, 1e-9));
     });
   });
 
@@ -146,7 +146,7 @@ void main() {
       final mine = v.myUnits.toList();
       final plain = mine.fold(0.0, (a, u) => a + AiView.powerOf(s, u));
       for (final weight in [0.5, 1.0]) {
-        expect(v.matchupPower(mine, v.enemyUnits, weight: weight), closeTo(plain, 1e-9), reason: 'weight $weight');
+        expect(CounterPicker.matchupPower(v, mine, v.enemyUnits, weight: weight), closeTo(plain, 1e-9), reason: 'weight $weight');
       }
     });
 
@@ -154,8 +154,8 @@ void main() {
       final s = world(units: [unit(UnitType.mobileFlak, 6, -6), unit(UnitType.bomber, 3, 3, owner: foe)]);
       final v = AiView(s, me);
       final flak = v.myUnits.single;
-      expect(v.matchupPower([flak], v.enemyUnits, weight: 1.0), closeTo(AiView.powerOf(s, flak) * 2.5, 1e-9));
-      expect(v.matchupPower([flak], v.enemyUnits, weight: 0.5), closeTo(AiView.powerOf(s, flak) * 1.75, 1e-9));
+      expect(CounterPicker.matchupPower(v, [flak], v.enemyUnits, weight: 1.0), closeTo(AiView.powerOf(s, flak) * 2.5, 1e-9));
+      expect(CounterPicker.matchupPower(v, [flak], v.enemyUnits, weight: 0.5), closeTo(AiView.powerOf(s, flak) * 1.75, 1e-9));
     });
 
     test('the picker keeps its zero: nothing but flak can hit the bomber, so the mobile flak ranks first against it', () {
