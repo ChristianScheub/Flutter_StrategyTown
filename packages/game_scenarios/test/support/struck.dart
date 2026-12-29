@@ -4,9 +4,9 @@ import 'package:test/test.dart';
 import 'bot.dart';
 
 /// In the mission [id] the waiting units of [group] set off as soon as one of them is shot from as far as a gun reaches:
-/// the trigger [fired] fires and they leave their places. With [loss] above one they stand that many losses: the shot
+/// the trigger [fired] fires (none for a free side, which has no cue) and they leave their places. With [loss] above one they stand that many losses: the shot
 /// makes the last of them.
-void ridesWhenStruck(String id, String group, String fired, {int loss = 0}) {
+void ridesWhenStruck(String id, String group, String? fired, {int loss = 0}) {
   test('$id: the waiting $group moves when shot at from afar', () {
     final bot = Bot(id);
     final ids = bot.state.scenario!.objectives!.tags[group]!.toSet();
@@ -19,7 +19,7 @@ void ridesWhenStruck(String id, String group, String fired, {int loss = 0}) {
           if (!dead.contains(u.id)) ids.contains(u.id) ? u.copyWith(combatCapability: u.combatCapability!.copyWith(currentHealth: 1)) : u,
       ]);
     }
-    expect(bot.state.scenario!.objectives!.fired, isNot(contains(fired)));
+    if (fired != null) expect(bot.state.scenario!.objectives!.fired, isNot(contains(fired)));
     // A shooter of the player takes a shot from as far as it reaches.
     final shooters = bot.mine().where((u) => u.type == UnitType.cannon || u.type == UnitType.musketeer || u.type == UnitType.archer);
     var shot = false;
@@ -40,7 +40,7 @@ void ridesWhenStruck(String id, String group, String fired, {int loss = 0}) {
     expect(shot, isTrue);
     final before = {for (final u in bot.state.units) if (ids.contains(u.id)) u.id: u.position};
     bot.play((_) {}, rounds: 2);
-    expect(bot.state.scenario!.objectives!.fired, contains(fired));
+    if (fired != null) expect(bot.state.scenario!.objectives!.fired, contains(fired));
     expect(bot.state.units.any((u) => before[u.id] != null && before[u.id] != u.position), isTrue);
   });
 }

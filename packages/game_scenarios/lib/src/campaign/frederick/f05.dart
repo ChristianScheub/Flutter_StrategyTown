@@ -22,13 +22,13 @@ final frederickLobositz = mission(
       ...block(UnitType.musketeer, 17, 5, 12), ...block(UnitType.dragoon, 15, 6, 4), ...block(UnitType.rider, 15, 12, 4),
       ...block(UnitType.cannon, 19, 8, 3),
     ], techs: powderTechs, stock: stock(wood: 300, stone: 100, iron: 100, food: 5000)),
-    scripted('saxons', 'Saxons', SeatRole.guard, [
+    directed('saxons', 'Saxons', [
       fortress(3, 8), ...block(UnitType.musketeer, 4, 4, 10, tag: 'saxons'), unit(UnitType.cannon, 5, 8, 'saxons'),
-    ], const {}, hostFood),
-    scripted('relief', 'Relief column', SeatRole.guard, [
+    ]),
+    directed('relief', 'Relief column', [
       ...block(UnitType.musketeer, 31, 6, 12, width: 2, tag: 'column'), ...block(UnitType.dragoon, 33, 7, 4, width: 1, tag: 'column'),
       ...block(UnitType.cannon, 34, 9, 2, tag: 'column'),
-    ], const {}, hostFood),
+    ]),
   ],
   wars: warWith(['saxons', 'relief']),
   alliances: const [Alliance(['saxons', 'relief'])],
@@ -47,14 +47,13 @@ final frederickLobositz = mission(
     ],
     orders: [
       const Order('saxons', Assault(), when: Fired('engaged')),
-      ...sally('saxons', 'saxons', 'saxonsStruck', post: const Area(3, 4, 6, 14)),
       const Order('relief', Advance(Area(3, 7, 7, 11))),
     ],
     defeat: const [GroupIn({'column'}, Area(1, 4, 7, 13), min: 4), Not(Units(min: 6))],
     roundLimit: 45,
     stars: const [
       Goal('river', Not(Fired('crossed'))),
-      Goal('few', LostAtMost(6, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon})),
+      Goal('few', LostAtMost(10, units: {UnitType.musketeer, UnitType.dragoon, UnitType.rider, UnitType.cannon})),
     ],
     locks: powderAge,
     hints: const [Hint('column', InStage('relief'))],

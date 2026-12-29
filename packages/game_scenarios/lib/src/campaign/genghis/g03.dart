@@ -23,16 +23,17 @@ final genghisTatars = mission(
       city(4, 11), library(3, 11), barracks(3, 9), farm(3, 15), farm(4, 15), farm(5, 15),
       unit(UnitType.commander, 6, 11),
       ...block(UnitType.rider, 8, 6, 11, width: 2), ...block(UnitType.archer, 7, 9, 6), ...block(UnitType.knight, 6, 12, 2),
+      ...block(UnitType.archer, 1, 4, 6),
     ], techs: steppeTechs, stock: stock(wood: 300, stone: 100, iron: 100, food: 2900)),
-    scripted('tatars', 'Tatars', SeatRole.assault, [
+    directed('tatars', 'Tatars', [
       ...block(UnitType.rider, 26, 7, 9, width: 2, tag: 'army'), ...block(UnitType.archer, 28, 8, 6, tag: 'army'),
       ...block(UnitType.soldierTroop, 29, 10, 3, tag: 'army'),
-    ]),
-    scripted('tents', 'Tatar camp', SeatRole.guard, [
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('tents', 'Tatar camp', [
       house(36, 10), house(36, 12), house(37, 9),
       ...block(UnitType.soldierTroop, 35, 9, 4, tag: 'tents'),
     ]),
-    scripted('band', 'Returning band', SeatRole.assault),
+    directed('band', 'Returning band', const [], quietRounds: 0, otherwise: const Assault()),
   ],
   // The camp stands at peace until the army is broken: it cannot be taken first.
   wars: warWith(['tatars', 'band']),

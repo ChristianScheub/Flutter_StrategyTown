@@ -590,6 +590,16 @@ In all three the idle player never wins, and no text changed.
 
 #### Patterns
 
+**The rule.** `Stand()` is only for a real garrison: behind a wall, in a tower, a fort, a town or a castle, or at a ford it guards. A side that
+stands does nothing when it is shot from afar, and that is what the rebuild is meant to end. Everything else, in this order:
+
+1. no order: free, as in the free game;
+2. where the table or history does not allow that: `Hold(post), until: GroupStruck(...)`, free afterwards;
+3. then `sally`;
+4. `Stand()` for a field army only with one sentence that says what was measured otherwise.
+
+If the losses of the model solution rise by more than half **and** by more than 4 units, the player gets more pieces.
+
 **Garrison** (behind a wall, in a tower, fort, ford or city): it stays and strikes what it reaches.
 
 ```dart
@@ -734,6 +744,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-54 | 2026-12-29 | On a side with an economy a unit without a weapon is only under an order that names its group. | Else the quiet start and `otherwise` stop every harvest and building, which 6.1 promises such a side. | Decided (coordinator) |
 | D-55 | 2026-12-29 | An ordered unit on its way passes walls by; a wall counts only when it bars the way, or when the unit is where it belongs and has nothing else to strike. | Else an order to march ends at the first wall beside the road. | Decided (coordinator) |
 | D-56 | 2026-12-29 | A free unit takes the next target when it cannot get at the best: a second look at the targets it has a tile for, only where the first gives no strike. | Owner: a unit with an enemy beside it strikes. Measured against the old way, 4 players, radius 22, 1000 rounds, seats mirrored, share of the cities with and without fog: Very easy 52.8 ± 1.2 %, Easy 51.9 ± 0.6 %, Medium 51.8 ± 2.0 %, Hard 50.5 ± 1.5 %, Very hard 50.9 ± 2.0 %. Strikes on enemy units left out at the end of a turn (16 games of 300 rounds): Easy 653 → 369, Medium 2,775 → 35, Hard 3,516 → 388. Time per round +0.0 %. | Decided (coordinator) |
+| D-57 | 2026-12-29 | Where no test player can earn a bonus star for few losses any more with the central AI: first up to 6 more units or a new model solution; if that does not help, the number of the star rises to the best measured value plus 1 (text in every language). The model solution must win; idle and blunt players must not. | No mission stays on the script AI (stage 8 deletes it). | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -1945,6 +1956,7 @@ The hard ones are first put to an independent strong reviewer. At the end the ow
 | the speed check is red | repaired in that step, never carried on |
 | a step has no green commit for a day | a stronger session takes over; after two days the smaller solution |
 | the UX expert does not answer within a day | the screen or the text stays as it is, the mission is adapted so that the text stays true, and the point goes on the owner's list |
+| no test player can earn a bonus star for few losses any more | up to 6 more units or a new model solution, then the number in the star rises to the best measured value plus 1 (D-57) |
 | the historian does not answer within a day | the research in the repository decides; what it leaves open stays as the mission has it today, and the point goes on the owner's list |
 | another change on `main` breaks more than three converted missions | it waits until the last chapter is converted |
 | the acceptance finds a level clearly weaker or slower than allowed | the steps with a changed move are measured one by one and repaired; the package is not taken back |
@@ -1964,7 +1976,7 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 | 3B Architecture inside | 3d | the six steps of the cleaning (11.1, D-52) | 5a order rules, on the branch of 4 | **done** ([903](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/903)) |
 | 4 Orders (**delicate**) | 4, 5 | 4 target choice (after 3B), then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | **done** ([901](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/901)) |
 | 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | **done** ([905](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/905)) |
-| 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | open |
+| 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | **done** ([906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906)) |
 | 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
 | 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | open |
 

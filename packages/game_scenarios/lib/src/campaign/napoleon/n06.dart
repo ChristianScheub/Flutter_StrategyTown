@@ -18,18 +18,19 @@ final napoleonJena = mission(
     player([
       library(3, 8), house(3, 10),
       unit(UnitType.commander, 6, 9),
-      ...block(UnitType.musketeer, 9, 3, 28, width: 2), ...block(UnitType.dragoon, 12, 4, 10),
-      ...block(UnitType.cannon, 8, 6, 4),
-    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 7200)),
-    scripted('first', 'First Prussian corps', SeatRole.assault, [
+      ...block(UnitType.musketeer, 9, 3, 28, width: 2), ...block(UnitType.dragoon, 12, 4, 13),
+      ...block(UnitType.cannon, 8, 6, 5),
+      ...block(UnitType.musketeer, 11, 17, 8, width: 2),
+    ], techs: powderTechs, stock: stock(wood: 100, stone: 50, iron: 50, food: 8500)),
+    directed('first', 'First Prussian corps', [
       ...block(UnitType.musketeer, 24, 2, 16, width: 2, tag: 'first'), ...block(UnitType.dragoon, 26, 3, 5, tag: 'first'),
       ...block(UnitType.cannon, 27, 3, 3, tag: 'first'),
-    ], const {}, hostFood),
-    scripted('second', 'Second Prussian corps', SeatRole.guard, [
+    ], quietRounds: 0, otherwise: const Assault()),
+    directed('second', 'Second Prussian corps', [
       ...block(UnitType.musketeer, 52, 16, 14, width: 4, tag: 'second'), ...block(UnitType.dragoon, 50, 16, 4, tag: 'second'),
       ...block(UnitType.cannon, 51, 16, 3, tag: 'second'),
-    ], const {}, hostFood),
-    scripted('ruechel', "Ruechel's corps", SeatRole.assault, const [], const {}, hostFood),
+    ]),
+    directed('ruechel', "Ruechel's corps", const [], quietRounds: 0, otherwise: const Assault()),
   ],
   wars: warWith(['first', 'second', 'ruechel']),
   alliances: const [Alliance(['first', 'second', 'ruechel'])],
