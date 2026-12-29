@@ -27,6 +27,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 
 | # | Name | Status | Pull request | Merged as |
 |---|---|---|---|---|
+| 2026-12-29 | 7, texts of Alexander, Caesar, Foch, Eisenhower and Varga read against the play (17, "Texts"): ten corrected in `alexander_04`, `_06`, `_08`, `caesar_03`, `_07`, `_08`, `_10`, `foch_06`, `_10`, `varga_10` (en, de); historian and UX expert agreed (D) | (this commit) | l10n and campaign tests of the app green | open |
 | 2026-12-29 | 7, `ike_05`: the briefing tells the player to guard the commander (en, de); UX expert agreed (D) | (this commit) | l10n tests of the app green | open |
 | 2026-12-29 | 7, `ike_05` directed: the town stands and keeps its order, the counter-attack attacks at once, the paratroopers on the home airfield go for the headquarters; no piece added; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 4 losses (before: round 27, 7); blunt, idle and the plan-less plays never win | open |
 | 2026-12-29 | 7, `ike_08` directed: the boats attack at once, the battery stands and keeps its order; +4 destroyers; new model solution; no test, no text changed (D) | (this commit) | model solution 3 stars, round 22, 2 losses (before: round 24, 2), the late order wins too; blunt and idle never win | open |
@@ -156,3 +157,6 @@ What the owner gets to read at the end: decisions made for them, missions that s
 - **Sicily (`ike_05`):** the paratroopers who come down on the home airfield make for the headquarters and no longer for whatever stands nearest: who leaves the
   commander alone at home loses. The model solution is new: draw up on the beach between the two columns, then straight for the harbour.
 - **Out of the Forest** (`foch_09`): the spearhead now fights the allied corps instead of stopping before it; two more guards at the airfield.
+- **Allies who fall before the player arrives** (known, not new): at the Somme (`foch_06`) the British and at Port Ambry (`varga_10`) the coast defence are all
+  dead by about round 20 when the model solution plays, and it arrives later. Before the rebuild it was the same (8e4f6945: by round 18 and round 21). Only the
+  texts are corrected, they name the place and no longer the men; the pieces stay as they are.
