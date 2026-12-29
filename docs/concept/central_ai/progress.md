@@ -35,6 +35,7 @@ Newest first: date, step, commit, result of the checks, who reviewed it.
 
 | Date | Step | Commit | Checks | Review |
 |---|---|---|---|---|
+| 2026-12-29 | 2b: levels, doctrines, handicap and `AiSetting` in `models/ai`; `StartedGame.profiles` gone (B) | 62f6fb1d7 | game-core, game-scenarios, flutter-app, architecture green, backend analysed; determinism identical to the step before (123 games) | – |
 | 2026-12-29 | 1: label `mission-change` (A) | 75710d422 | game-core, game-scenarios, flutter-app, architecture, determinism green; a changed script AI is red in `missions` only and passes with `MISSION_CHANGE=1`, a changed rule AI stays red with it | – |
 | 2026-12-29 | 1: determinism sets `hard`, `missions`, `combat`, `full` (A) | e98bf09ec | as above; head twice identical (123 games); `missions`, `combat`, `full` are compared from the next pull request on | – |
 | 2026-12-29 | 1: turn of the combat autopilot in `game_core` (A) | 254f33ec5 | as above | – |
