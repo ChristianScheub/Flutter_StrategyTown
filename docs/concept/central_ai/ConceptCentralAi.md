@@ -1,13 +1,13 @@
 # Concept: One computer player for everything (central AI)
 
-> **PROPOSED**: this is a concept, not a specification. Only stage 0 is implemented; the rest waits for the Go.
+> **IN PROGRESS**: the owner has given the Go; what is done so far stands in [progress.md](progress.md).
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | In progress |
 | **Created** | 2026-12-28 |
 | **Last updated** | 2026-12-29 |
-| **Implementation** | Stage 0 merged (PR 895); stages 1 to 8 wait for the Go (section 16) |
+| **Implementation** | Stage 0 merged (PR 895); Go for stages 1 to 8 given on 2026-12-29, log in [progress.md](progress.md) |
 | **Scope** | Computer players of the free game, the scenarios, the campaign and the autopilots: `packages/game_core` (`agents/`, `rules/objectives/`, `scenario/`, `services/game/`), a new package `packages/game_ai`, `packages/game_scenarios` (missions), the start-up code of `flutter_app` and `backend_service`, CI. No screen changes. |
 | **Related** | [Campaign of lives](../campaign_lives/ConceptCampaignLives.md) (orders, D-03 to D-07), [Scenario engine](../scenario_engine/ConceptScenarioEngine.md) (packages, layers), [Local LLM opponent](../llm_opponent/ConceptLlmOpponent.md) and [Online multiplayer](../multiplayer/ConceptMultiplayer.md) (both call the computer players), [`docs/ai/README.md`](../../ai/README.md), [`docs/ai_levels.md`](../../ai_levels.md), [`docs/combat-autopilot.md`](../../combat-autopilot.md) |
 
@@ -612,6 +612,7 @@ Not applicable: no screen changes. Structure and flow are drawn in section 12.
 | D-42 | 2026-12-29 | After the last merge other work on the AI and the missions goes on at once; nothing waits for the owner to have played. | Owner: several reverts are no problem, being fast, efficient and good matters more. | Decided (owner) |
 | D-43 | 2026-12-29 | Every pull request goes into `main` as soon as it is finished, the converted missions too; no long-lived branch that collects the campaign. Each still has its own branch and its review. The large ones keep their steps as commits on `main`. | Owner: the game online may be half-way or broken for a while, as long as everything is in the repository. Simpler: one place for every mission, no merge at the end. Replaces the branch in D-39. | Decided (owner) |
 | D-44 | 2026-12-29 | The historian of the campaign is asked when a converted mission changes the course of a battle or a text about it (16). | Owner: wants them within reach for changes of missions. The enemies move more freely than before, so a battle can drift away from what happened. | Decided (owner) |
+| D-45 | 2026-12-29 | The tag `before-central-ai` is set on the merge of pull request 1, not before it. | That pull request changes no game, and from there on the tag has the new sets and tools, so the later comparisons can use them on both sides. | Decided (coordinator) |
 
 ## 10. Alternatives considered
 
@@ -1657,7 +1658,7 @@ package needs nothing of the missions.
 
 The reviewers had asked for missions first because of the first and the last row.
 
-**Approval gate.** One: the explicit "Go" of the owner for stages 1 to 8, which has not been given yet. After it nobody waits for the owner (D-39).
+**Approval gate.** One: the explicit "Go" of the owner for stages 1 to 8, given on 2026-12-29. Since then nobody waits for the owner (D-39).
 Stage 0 is done (PR 895).
 
 **Decisions on the way (D-39).** Every decision that this document does not make goes into section 9 as a new row, with its reason, marked "coordinator".
@@ -1683,16 +1684,16 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
 
 **Eight pull requests (D-38).** Stages say what is built, pull requests how it is delivered.
 
-| Pull request | Stages | Session A | Session B | Goes to |
-|---|---|---|---|---|
-| 1 Preparation | 1 | comparison of moves: Hard, Very hard, missions, both autopilots | check of the speed, the tag, the tool for the table per chapter | `main` |
-| 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port | 2b levels and styles, then 2d inside of the AI; 3a screens last | `main` |
-| 3 The move | 3b, 3c | all | – | `main` |
-| 4 Orders (**delicate**) | 4, 5 | 4 target choice, then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | `main` |
-| 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | `main` |
-| 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | `main` |
-| 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | `main` |
-| 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | `main` |
+| Pull request | Stages | Session A | Session B | Status |
+| --- | --- | --- | --- | --- |
+| 1 Preparation | 1 | comparison of moves: Hard, Very hard, missions, both autopilots | check of the speed, the tag, the tool for the table per chapter | **done** ([898](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/898)) |
+| 2 Untangling (**delicate**) | 2, 3a | 2a rules, then 2c port | 2b levels and styles, then 2d inside of the AI; 3a screens last | in work ([899](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/899)) |
+| 3 The move | 3b, 3c | all | – | open |
+| 4 Orders (**delicate**) | 4, 5 | 4 target choice, then 5b lock, then `fieldArmy` and `directed(...)`, then the executor | 5a order rules, then `March`, then 5c directive and autopilot | open |
+| 5 Pilots | 6 | The Persian Gates, then Prague | the 32 missions with allies, tests over all missions; Vimy Ridge, once The Persian Gates stands | open |
+| 6 Chapters, first half | 7 | foundations, hannibal, genghis, frederick, napoleon | – | open |
+| 7 Chapters, second half | 7 | – | alexander, caesar, foch, ike, varga | open |
+| 8 The end | 8 | overall acceptance (17), then the script AI is deleted | – | open |
 
 - **Order inside 2 and 4.** The steps build on one another, so side by side only goes in waves. In 2: 2a with 2b, then 2c with 2d, then 3a and the
   removal of the old names (`aiProfileOf` stays until then, seven files of the diplomacy window call it). In 4: 4 with 5a, then 5b with `March`,
@@ -1724,6 +1725,8 @@ Not part of the task, whatever happens: a release to the stores (version tags), 
   blunt player, first round in which the idle player is hurt, turns with an enemy within 2 tiles and no attack, units that never did anything,
   errors of the agent, refused commands, tests changed or deleted, pieces and orders added. The reviewer reads the table, not only the diff. Limits: no
   test is deleted without a named replacement; the wins of the blunt player stay within two of today per chapter, or the report says why.
+- **The state is written down with every merge (owner).** Each pull request, before it is merged, sets its status in the table above, notes in
+  `progress.md` what is done and what comes next, and corrects this document where the code came out differently.
 - **Nobody is watching, so the work watches itself.** A log beside this document (`progress.md`: pull request, step, last green commit, who holds it,
   open decision) is updated with every step, so that a new coordinator can take over from the two files. A scheduled task wakes the coordinator
   several times a day; it reads the log and the checks and acts by the table above.

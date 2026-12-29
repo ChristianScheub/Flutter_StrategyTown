@@ -53,3 +53,21 @@ More games later: `--from 100 --to 200` (only new games are added).
 
 Build the binary once and keep it for the whole measurement: all games of a
 comparison must play the same code.
+
+## Not slower
+
+`speedup_check.sh` has two modes. Without options it checks a speed-up (identical games, the test suite, the time saved:
+what `speedup-guard.yml` runs). For work that must not become slower, above all the rebuild of the central AI (N-04 of
+[its concept](../../../docs/concept/central_ai/ConceptCentralAi.md)):
+
+```
+bash tool/speedup_check.sh --no-slower 15 [head] [base]      (defaults: HEAD, origin/main)
+```
+
+- It compares commits, not the working tree (for something not committed yet: `git stash create` gives a commit of it).
+- It plays 9 fixed games (2 to 4 players, 250 turns, Medium, the Adaptive AI, Easy, Very easy) three times on each side, base
+  and head in turn, about 3 minutes with compiling. Run nothing else meanwhile.
+- It compares the time per round played of the best of three runs, so games that differ do not pass for a faster game.
+  That they differ is reported and is no failure here.
+- On a 4-core cloud machine the same code on both sides came out at -1.4 and +1.4 %, single runs up to 8 % apart; a
+  built-in wait of a quarter of each computer turn came out at +20.7 % (red).
