@@ -67,6 +67,8 @@ final class Engagement {
       {MapScan? scan, bool Function(Position)? mayStand}) {
     final cap = unit.combatCapability;
     if (cap == null) return Struck.none;
+    // Gas is only ever used against units (`CombatRules.attack`): a building picked for it would be refused.
+    if (unit.spec.role == CombatRole.gas) buildings = const [];
     scan ??= MapScan(session.state);
     // [reach] is as far as it can be over own land; past [near] the way is looked at.
     final open = MovementRules.reachBudget(session.state, unit, reserve: 1) + cap.attackRange;

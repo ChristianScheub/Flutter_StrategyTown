@@ -110,6 +110,13 @@ void main() {
     expect(_strike(state, _post, mayStand: _onPost), (Struck.hit, const Position(x: 7, y: 3)));
   });
 
+  test('gas strikes the unit beside a tower, not the tower the rules refuse it', () {
+    final state = _start(const [Piece.unit(UnitType.gasArtillery, 5, 3)],
+        const [Piece.building(BuildingType.defensiveTower, 6, 3), Piece.unit(UnitType.soldierTroop, 5, 4)]);
+    expect(_strike(state, _post).$2, const Position(x: 5, y: 4));
+    expect(_strike(state, _post, mayStand: _onPost), (Struck.hit, const Position(x: 5, y: 4)));
+  });
+
   test('a tower that is not worth breaking is left alone', () {
     final state = _start(const [soldier], const [Piece.building(BuildingType.defensiveTower, 6, 3)]);
     expect(_strike(state, _post, mayStand: _onPost, breaks: false), (Struck.none, null));
