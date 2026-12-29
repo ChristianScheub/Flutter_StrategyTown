@@ -40,6 +40,7 @@ Updated with every step, and by each pull request before it is merged: what is d
 | 6 | Chapters, first half | merged | [#906](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/906) | 1e650c9f |
 | 7 | Chapters, second half | merged | [#908](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/908) | 74cdf8a2 |
 | – | Next target (D-56) | merged | [#909](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/909) | 566f4cf0 |
+| 8 | What the overall acceptance found: texts, D-59 | open | [#911](https://github.com/ChristianScheub/Flutter_StrategyTown/pull/911) | |
 | 8 | The end | – | | |
 
 ## Steps
