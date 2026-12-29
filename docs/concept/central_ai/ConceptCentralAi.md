@@ -339,6 +339,10 @@ As built (`orders/order_executor.dart`): units act in the order of the state's l
 or from a permitted tile, then marches, then may strike from where it arrived. An ordered unit takes every tower in reach and leaves none to a comrade.
 An unarmed unit marches under `Hold`, `Advance`, `Flee` and `Protect` and does nothing under `Stand` and `Assault`.
 
+Where a directed side differs from a side of the script, on purpose: target and tile are weighed (`Engagement`) instead of the first target in reach
+being taken from the own tile; a unit may step to strike as its order allows (`Hold` inside its area and leash, `Advance` and `Assault` anywhere,
+`Protect` within reach of the ward); `Protect` without a living ward does not fall back to a role (21.3).
+
 #### 6.2.3 While, until, quiet start, release: one latch
 
 - `when: condition` – the order applies **while** the condition holds. It can come back. Exists today.
@@ -905,7 +909,7 @@ final class Step {
 |---|---|---|---|
 | `Engagement` | actions | "Strike the best target this unit can reach", and among which targets, from which tiles. Target choice, tile choice, command. | the target search of `MilitaryModule._engage` with its helpers; `MilitaryModule` calls it too |
 | `March` | actions | "Get this unit towards a place whatever is in the way": breach a wall, take passages, sail to water it can fire from. The marching code of the script AI, moved without a change but for one parameter, the state it looks at (the script AI hands in the real one, the executor the session's, or a directed side would see stealth units): next target or a breach when there is no way, farthest step the game accepts. The script AI calls it too until it goes, so missions that are not converted play on move for move and the code exists once from the start. It shares the search for ways (`PathFinder`) with the central AI, not its steps (`MapScan.stepToward` walks to the nearest tile instead). | the marching parts of the script AI |
-| `DirectedTurn` | orders | `play(agent, session, directive)`: locks reserved units, runs the executor, locks ordered units, calls the brain. The executor runs in a window of its own in which routes are remembered (`PathFinder.memoize`, `AiView.forgetLists`); the brain keeps its own, as today, so it never uses a route from before the executor's strikes. Without orders and reserved units it only calls the brain. | the start of `RuleBasedAgent.playTurn`, `CombatRunner` |
+| `DirectedTurn` | orders | `play(agent, session, directive, dials:)` (the dials of the level, which the executor chooses targets with): locks reserved units, runs the executor, locks ordered units, calls the brain. The executor runs in a window of its own in which routes are remembered (`PathFinder.memoize`, `AiView.forgetLists`); the brain keeps its own, as today, so it never uses a route from before the executor's strikes. Without orders and reserved units it only calls the brain. | the start of `RuleBasedAgent.playTurn`, `CombatRunner` |
 | `OrderExecutor` | orders | The table of 6.2.2: chooses goal and limits, calls the two above | replaces `ScriptedAgent` |
 | `DirectiveReader` | orders | State → `AiDirective` for free game and mission | new |
 | `UnitLock` | engine, `ports/` | Knows for each command which units it moves (with cargo and carriers) and refuses it when one is locked. Filled from the directive: `reserved` at the start of the turn, the ordered units after the executor has run. So the executor needs no special right, and `CombatSession` keeps no list of its own. | taken out of `CombatSession` |
